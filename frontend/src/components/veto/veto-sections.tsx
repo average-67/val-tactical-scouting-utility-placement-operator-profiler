@@ -8,7 +8,6 @@ import { Share } from '@/components/shared/share'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/shared/viz'
 import { OpponentField } from '@/components/teams/team-picker'
 import { useTeamList } from '@/hooks/use-teams'
-import type { OffReason } from '@/hooks/page-scope'
 import { useTop } from '@/hooks/use-top'
 import { mapTitle } from '@/lib/text/format'
 import { windowLabel } from '@/lib/nav/window'
@@ -148,10 +147,9 @@ type OrderBlockProps = {
   planFailed: boolean
   opponent?: string
   team: string
-  off?: OffReason
 }
 
-export function OrderBlock({ p, planPending, planFailed, opponent, team, off }: OrderBlockProps) {
+export function OrderBlock({ p, planPending, planFailed, opponent, team }: OrderBlockProps) {
   return (
     <Block
       title="What order does the veto take?"
@@ -166,7 +164,7 @@ export function OrderBlock({ p, planPending, planFailed, opponent, team, off }: 
         )
       }
     >
-      {!opponent && <OpponentField off={off} />}
+      {!opponent && <OpponentField />}
       {planPending && <Skeleton role="status" className="h-24" aria-label="Loading" />}
       {planFailed && <Note>Could not build an order for this pair.</Note>}
       {p && opponent && <Plan p={p} opponent={opponent} team={team} />}

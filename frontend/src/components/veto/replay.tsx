@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useReplay } from '@/api/generated'
-import type { ReplayEntry, ReplayOut, ReplayStep } from '@/api/generated'
+import { useHistory, useReplay } from '@/api/generated'
+import type { HistorySeries, ReplayOut, ReplayStep } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { useTeamList } from '@/hooks/use-teams'
@@ -19,7 +19,7 @@ const SUB =
 const loading = <Skeleton role="status" className="h-24" aria-label="Loading" />
 
 type PickerProps = {
-  matches: ReplayEntry[]
+  matches: HistorySeries[]
   value?: string
   onPick: (key: string) => void
 }
@@ -43,9 +43,6 @@ function Picker({ matches, value, onPick }: PickerProps) {
             >
               <span className="min-w-0 truncate">
                 {m.date} vs {name(m.opponent)}
-              </span>
-              <span className="xn shrink-0">
-                {m.hit.total === 0 ? 'no maps named' : `${m.hit.count} of ${m.hit.total} steps`}
               </span>
             </button>
           </li>
@@ -118,11 +115,11 @@ type ReplayProps = { team: string }
 
 export function Replay({ team }: ReplayProps) {
   const [picked, setPicked] = useState<string>()
-  const index = useReplay(team)
+  const index = useHistory(team)
   const matches = ok(index.data)
-  const list = matches && 'matches' in matches ? matches.matches : []
+  const list = matches?.matches.filter((m) => m.replay) ?? []
   const series = picked ?? list[0]?.key
-  const one = useReplay(team, { series }, { query: { enabled: !!series } })
+  const one = useReplay(team, series ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
     <Block title="How would the plan have done in a past series?" sub={SUB}>

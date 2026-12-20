@@ -14,7 +14,7 @@ describe('operator data', () => {
     } as unknown as OperatorOut
     expect(mapsByHold(o).map((m) => m.map)).toEqual(['bind', 'ascent'])
   })
-  it('leaves out a figure the answer does not have and notes a known pickup spot', () => {
+  it('leaves out a figure the answer does not have', () => {
     const o = {
       won_with: rate(5),
       won_without: rate(4),
@@ -22,10 +22,9 @@ describe('operator data', () => {
       league_opening_duels: rate(3),
       changes_hands: null,
       pickups: rate(2),
-      pickups_precise: rate(1),
     } as unknown as OperatorOut
     const kpis = operatorKpis(o, 'Operator')
     expect(kpis.map((k) => k.label)).not.toContain('Maps where it changed hands')
-    expect(kpis.at(-1)?.note).toBe('1/10 rounds with a known pickup spot')
+    expect(kpis.at(-1)?.label).toBe('Rounds with a mid-round pickup')
   })
 })

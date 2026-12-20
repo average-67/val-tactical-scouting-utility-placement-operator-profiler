@@ -5,7 +5,7 @@ import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import type { MapPoint } from '@/components/map/map-view'
 import { sideWord } from '@/lib/text/format'
-import { apart, LABEL, SHORT } from '@/lib/stats/habits'
+import { LABEL, SHORT } from '@/lib/stats/habits'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { errorOf } from '@/lib/query/api'
@@ -19,10 +19,7 @@ export type MapPair = { map: string; t: MatchupMapRow; o?: MatchupMapRow }
 export const habitLabel = (h: MatchupHabit) =>
   `${SHORT[h.key]}${h.side ? `, ${sideWord(h.side)}` : ''}`
 
-export const habitDiffs = (m: MatchupOut) => m.habits.filter((h) => apart(h.team, h.opponent) !== 0)
-
-export const habitKpis = (m: MatchupOut, diffs: MatchupHabit[]) =>
-  [...diffs, ...m.habits.filter((h) => !diffs.includes(h))].slice(0, 4)
+export const habitKpis = (m: MatchupOut) => m.habits.slice(0, 4)
 
 export const mapPairs = (m: MatchupOut): MapPair[] =>
   m.team.maps.map((t) => ({ map: t.map, t, o: m.opponent.maps.find((x) => x.map === t.map) }))
@@ -47,9 +44,9 @@ export const sideMapOf = (picked: string | undefined, sideMaps: string[], hitMap
     ? picked
     : (hitMaps.find((x) => sideMaps.includes(x)) ?? sideMaps[0])
 
-export function habitLines(diffs: MatchupHabit[], them: string, us: string): Line[] {
-  return diffs.slice(0, 3).map((h) => ({
-    lead: `${LABEL[h.key]}${h.side ? ` on ${sideWord(h.side)}` : ''}: ${apart(h.team, h.opponent) > 0 ? them : us} more.`,
+export function habitLines(habits: MatchupHabit[], them: string, us: string): Line[] {
+  return habits.slice(0, 3).map((h) => ({
+    lead: `${LABEL[h.key]}${h.side ? ` on ${sideWord(h.side)}` : ''}`,
     rest: (
       <>
         {them} <Share share={h.team} unit="rounds" percent />, {us}{' '}

@@ -1,5 +1,4 @@
-import type { HabitKey, Share } from '@/api/generated'
-import { percentOf, solid } from '@/lib/stats/shapes'
+import type { HabitKey } from '@/api/generated'
 
 export const LABEL: Record<HabitKey, string> = {
   pace: 'Early first kill',
@@ -23,13 +22,4 @@ export const SHORT: Record<HabitKey, string> = {
   utility_5: 'Early utility',
   light_buy: 'Light buy',
   comp: 'Top comp',
-}
-
-// Points apart before two solid shares are called different; the API carries no interval any more.
-const APART_POINTS = 10
-
-export function apart(a: Share, b: Share): 1 | 0 | -1 {
-  if (!solid(a) || !solid(b)) return 0
-  const gap = percentOf(a) - percentOf(b)
-  return gap >= APART_POINTS ? 1 : gap <= -APART_POINTS ? -1 : 0
 }

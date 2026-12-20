@@ -1,5 +1,5 @@
 import { useParams, useSearch } from '@tanstack/react-router'
-import { WindowKind } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
 
 export const useStart = () => {
   const { team } = useParams({ from: '/teams/$team/' })

@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import { X } from 'lucide-react'
-import type { OffReason } from '@/hooks/page-scope'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 import { Control } from '@/components/filters/filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
@@ -40,14 +39,12 @@ export function NotInData({ what }: NotInDataProps) {
 }
 
 type OpponentFieldProps = {
-  off?: OffReason
   allowed?: (slug: string) => boolean
   label?: string
   any?: string
 }
 
 export function OpponentField({
-  off,
   allowed,
   label = 'Your team',
   any = 'Choose a team',
@@ -73,13 +70,7 @@ export function OpponentField({
           any,
           required: true,
           values: search.vs ? [search.vs] : [],
-          choices: choices
-            .map((t) => ({
-              value: t.slug,
-              label: t.name,
-              off: off?.(t.slug),
-            }))
-            .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
+          choices: choices.map((t) => ({ value: t.slug, label: t.name })),
           onChange: (v) => set(v[0]),
         }}
       />

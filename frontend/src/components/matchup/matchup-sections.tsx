@@ -12,13 +12,13 @@ import type { MapPair, MatchupHabit } from './matchup-data'
 
 type Names = { them: string; us: string }
 
-type MatchupVerdictProps = Names & { diffs: MatchupHabit[]; edge?: MapPair }
+type MatchupVerdictProps = Names & { habits: MatchupHabit[]; edge?: MapPair }
 
-export function MatchupVerdict({ diffs, edge, them, us }: MatchupVerdictProps) {
+export function MatchupVerdict({ habits, edge, them, us }: MatchupVerdictProps) {
   return (
     <Verdict
-      lines={habitLines(diffs, them, us)}
-      empty="No clear difference in habits that also carries to later games."
+      lines={habitLines(habits, them, us)}
+      empty="No habits to set side by side in this window."
       image={
         edge && (
           <MapImage

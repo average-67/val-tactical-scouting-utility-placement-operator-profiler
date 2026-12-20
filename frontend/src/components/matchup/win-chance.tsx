@@ -1,12 +1,9 @@
-import { useWinChance } from '@/api/generated'
 import type { WinEstimate } from '@/api/generated'
-import { ErrorNotice } from '@/components/errors/error-notice'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
-import { errorOf, ok } from '@/lib/query/api'
 import { chancePercent } from '@/lib/text/history-text'
-import { Skeleton } from '@/components/ui/skeleton'
+import { HoldsUp } from '@/components/shared/holds-up'
 
 type RecordsProps = { w: WinEstimate; team: string; opponent: string }
 
@@ -50,25 +47,17 @@ function Answer({ w, team, opponent }: AnswerProps) {
   )
 }
 
-type WinChanceProps = { team: string; opponent: string }
+type WinChanceProps = { w: WinEstimate; team: string; opponent: string }
 
-export function WinChance({ team, opponent }: WinChanceProps) {
-  const q = useWinChance(team, { opponent })
-  const w = ok(q.data)
-  const err = errorOf(q.data)
+export function WinChance({ w, team, opponent }: WinChanceProps) {
   return (
     <Block
       title="Chance on one map"
       sub="Estimated from both teams' maps in every window. It is the chance on one map, with no home side."
     >
-      {q.isPending && <Skeleton role="status" aria-label="Loading" className="h-20" />}
-      {err && <ErrorNotice code={err.code} params={err.params} />}
-      {w && (
-        <>
-          <Answer w={w} team={team} opponent={opponent} />
-          <Records w={w} team={team} opponent={opponent} />
-        </>
-      )}
+      <Answer w={w} team={team} opponent={opponent} />
+      <Records w={w} team={team} opponent={opponent} />
+      <HoldsUp row={w.accuracy ?? undefined} unit="maps" className="mt-2 block" />
     </Block>
   )
 }

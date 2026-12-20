@@ -151,9 +151,6 @@ export function PayoffBlock({ o, gun }: PayoffBlockProps) {
             share: o.opening_duels,
             ref: o.league_opening_duels,
           },
-          ...(o.pickups_precise
-            ? [{ key: 'pick', label: 'Known pickup spot', share: o.pickups_precise }]
-            : []),
         ]}
         refName="comparison"
       />

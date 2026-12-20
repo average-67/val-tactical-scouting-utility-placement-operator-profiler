@@ -1,49 +1,22 @@
 import type { MapRecord } from '@/api/generated'
 import { useFilterValues, useOverview } from '@/api/generated'
-import { windowLabel } from '@/lib/nav/window'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
-
-export type OffReason = (slug: string) => string | undefined
 
 function usePageWindow() {
   const team = useRouteTeam()
   const search = usePageSearch()
   const base = useFilterValues(team ?? '', undefined, { query: { enabled: !!team } })
-  return search.window ?? (base.data?.status === 200 ? base.data.data.meta?.value : undefined)
+  return search.window ?? (base.data?.status === 200 ? base.data.data.window : undefined)
 }
 
-export const sameCut = (
-  f: { windows?: { value: string; also?: string[] }[] } | undefined,
-  a?: string,
-  b?: string,
-) => {
-  if (!a || !b) return false
-  return (
-    a === b ||
-    !!f?.windows?.some(
-      (w) => [w.value, ...(w.also ?? [])].includes(a) && [w.value, ...(w.also ?? [])].includes(b),
-    )
-  )
-}
-
-export const LAST_N_OFF = 'Not with Last N maps: pick a season, event or patch range first'
-
-export function useYourTeamOff() {
+export function useOpponentMaps() {
   const team = useRouteTeam()
   const window = usePageWindow()
-  const last = !!window?.startsWith('last-')
-  const f = useFilterValues(team ?? '', { window }, { query: { enabled: !last && !!team } })
+  const f = useFilterValues(team ?? '', { window }, { query: { enabled: !!team } })
   const d = f.data?.status === 200 ? f.data.data : undefined
-  const maps = new Map(d?.teams_with_maps?.map((t) => [t.team, t.played]))
-  const off: OffReason = (slug) =>
-    last
-      ? LAST_N_OFF
-      : d && !maps.has(slug)
-        ? window
-          ? `No maps in ${windowLabel(window)}`
-          : 'No maps in this window'
-        : undefined
-  return { off, ready: last || !!f.data, verified: last || f.data?.status === 200, window, maps }
+  // /filters lists only the opponents with stored answers: a count here, never a reason to refuse a team.
+  const maps = new Map(d?.opponents.map((o) => [o.value, o.maps]))
+  return { ready: !!f.data, verified: f.data?.status === 200, window, maps }
 }
 
 const playedOf = (maps: MapRecord[]) =>
@@ -60,11 +33,11 @@ export const topOverviewMap = (maps: MapRecord[]) => topMap(playedOf(maps), roun
 
 export function rankPageMaps(
   against: string | undefined,
-  met: { by_map: { map: string; played: number | null }[] } | undefined,
+  met: { by_map: { value: string; maps: number }[] } | undefined,
   maps: MapRecord[] | undefined,
 ) {
   const played = new Map<string, number | null>(
-    met ? met.by_map.map((m) => [m.map, m.played]) : !against && maps ? [...playedOf(maps)] : [],
+    met ? met.by_map.map((m) => [m.value, m.maps]) : !against && maps ? [...playedOf(maps)] : [],
   )
   const rounds = !against && maps ? roundsOf(maps) : new Map<string, number>()
   return { played, top: topMap(played, rounds) }
@@ -86,7 +59,7 @@ export function usePageMap(against?: string, enabled = true, startWindow?: strin
   )
   const met =
     against && f.data?.status === 200
-      ? f.data.data.opponents?.find((o) => o.team === against)
+      ? f.data.data.opponents?.find((o) => o.value === against)
       : undefined
   const { played, top } = rankPageMaps(
     against,

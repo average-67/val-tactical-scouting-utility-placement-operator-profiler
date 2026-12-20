@@ -11,7 +11,7 @@ import {
 import { usePageSearch } from '@/hooks/use-teams'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { WindowKind } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
 
 export function useStartSearch() {
   const search = usePageSearch()

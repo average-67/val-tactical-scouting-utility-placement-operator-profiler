@@ -18,7 +18,7 @@ import {
   Select as SelectControl,
   type SelectProps,
 } from './select'
-import type { WindowKind } from '@/api/generated'
+import type { WindowKind } from '@/lib/nav/window'
 
 export type Choice = {
   value: string
@@ -31,10 +31,8 @@ export type Choice = {
   hint?: string
 }
 
-type PatchChoice = Choice & { scopes?: string[] }
-
 type FilterAnswer = { value: string; games: number }
-export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
+export type WindowChoice = Choice & { kind: WindowKind }
 export type Field = {
   key: string
   label: string
@@ -51,10 +49,6 @@ export type PanelProps = {
   window: string
   defaultWindow?: string
   onWindow: (value: string) => void
-  patches?: PatchChoice[]
-  hidden?: Record<string, number>
-  labelOf?: (value: string) => string
-  lastOff?: string
   fields: Field[]
   answer?: FilterAnswer | null
   total?: number

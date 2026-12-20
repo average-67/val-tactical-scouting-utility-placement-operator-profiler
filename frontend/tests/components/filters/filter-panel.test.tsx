@@ -22,7 +22,7 @@ it('draws the Filters button first, before the window chips that load with it', 
       ? [
           { value: 'all', label: 'All games', kind: 'all', count: 40 },
           { value: '2026', label: 'Season 2026', kind: 'season', count: 20 },
-          { value: 'last-10', label: 'Last 10 maps', kind: 'last', count: 10 },
+          { value: 'patches-1-2', label: 'Patch 1', kind: 'patch', count: 10 },
         ]
       : [],
     window: 'all',
