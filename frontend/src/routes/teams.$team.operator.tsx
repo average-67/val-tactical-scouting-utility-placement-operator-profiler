@@ -9,6 +9,13 @@ import { capitalise } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { NoWeapon } from '@/components/operator/operator-no-weapon'
 import { holderAgentOf, mapsByHold, operatorKpis } from '@/components/operator/operator-data'
+import {
+  AgentSelectBlock,
+  ChangesHandsBlock,
+  GunBuysBlock,
+  TiersBlock,
+  WindowsBlock,
+} from '@/components/operator/operator-extras'
 import { Timing } from '@/components/operator/operator-timing'
 import {
   HolderBlock,
@@ -107,6 +114,13 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
         <PayoffBlock o={o} gun={gun} />
         <MapsHeldBlock o={o} gun={gun} shownMap={shownMap} />
       </div>
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+        <AgentSelectBlock o={o} gun={gun} />
+        <TiersBlock o={o} />
+        <GunBuysBlock o={o} gun={gun} />
+        <ChangesHandsBlock o={o} gun={gun} />
+      </div>
+      <WindowsBlock team={team} window={window} map={shownMap} weapon={weapon} against={against} />
     </>
   )
 }
