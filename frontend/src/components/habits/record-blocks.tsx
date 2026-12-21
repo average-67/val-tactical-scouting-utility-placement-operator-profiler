@@ -124,6 +124,7 @@ export function SeenMostBlock({ h }: SeenMostProps) {
         sub="Across spots, the Operator and habits; rows under 8 are left out. Counted, not a forecast."
       >
         <BarList
+          wide
           unit="rounds or maps"
           items={rows.map((r) => ({
             key: r.label,

@@ -1,3 +1,4 @@
+import { useCarry } from '@/lib/nav/carry'
 import { useNavigate } from '@tanstack/react-router'
 import { Side } from '@/api/generated'
 import type { OperatorOut, Weapon } from '@/api/generated'
@@ -165,22 +166,23 @@ export function PayoffBlock({ o, gun }: PayoffBlockProps) {
   )
 }
 
-type MapsHeldBlockProps = { o: OperatorOut; gun: string; shownMap?: string }
+type MapsHeldBlockProps = { o: OperatorOut; gun: string }
 
-export function MapsHeldBlock({ o, gun, shownMap }: MapsHeldBlockProps) {
+// the page's map picker: where they hold and kill needs one map
+export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
   const navigate = useNavigate()
   const maps = useTop(mapsByHold(o), 10)
   return (
     <Block
       title="Which maps do they hold it on?"
-      sub={`Rounds with the ${gun} held, most rounds first; click a map to show it above`}
+      sub={`Rounds with the ${gun} held, most rounds first. Pick a map to see where they hold and where they kill on it`}
     >
       <BarList
-        hl={shownMap}
         refName="none"
-        onPick={(m) =>
-          navigate({ to: '.', search: (s) => ({ ...s, map: s.map === m ? undefined : m }) })
-        }
+        onPick={(map) => {
+          useCarry.getState().set('map', map)
+          void navigate({ to: '.', search: (s) => ({ ...s, map }) })
+        }}
         items={maps.rows.map((m) => ({
           key: m.map,
           label: mapTitle(m.map),

@@ -16,17 +16,17 @@ import { SidebarGroup } from '@/components/ui/sidebar'
 import { RailTip } from './sidebar-rail'
 
 // Links carry the address's value, else the carried one, to the next page. The sidebar shows what
-// the page uses: on a page that takes the key, the address (or the map the page picks itself).
+// the page uses: on a page that takes the key, the address.
 export function useCarriedSearch(team?: string, shown = false) {
   const search = usePageSearch()
-  const { map, vs, pageMap } = useCarry()
+  const { map, vs } = useCarry()
   // the leaf route's own search lists every key it takes, set or not
   const takes = useMatches({ select: (m) => Object.keys(m.at(-1)?.search ?? {}) })
   const own = (key: 'map' | 'vs') => shown && takes.includes(key)
   const opponent = own('vs') ? search.vs : (search.vs ?? vs)
   return {
     ...search,
-    map: own('map') ? (search.map ?? pageMap) : (search.map ?? map),
+    map: own('map') ? search.map : (search.map ?? map),
     vs: opponent === team ? undefined : opponent,
   }
 }

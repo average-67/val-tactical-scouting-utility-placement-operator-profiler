@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { FiltersOut } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
 import { Weapon } from '@/api/generated'
@@ -26,7 +26,6 @@ type TeamOption = { slug: string; name: string }
 type FilterProps = {
   keys: FilterKey[]
   abilities?: Choice[]
-  required?: FilterKey[]
   scope?: Scope
   extra?: Field[]
   defaultWindow?: string
@@ -49,7 +48,6 @@ type Ctx = {
   next?: string // the next opponent, from the sidebar
   search: Search
   team: string
-  required: FilterKey[]
   abilities?: Choice[]
   set: (patch: Record<string, string | undefined>) => void
   name: (slug: string) => string
@@ -79,7 +77,6 @@ const mapField = (c: Ctx, against: boolean): Field => ({
   key: 'map',
   label: 'Map',
   any: 'All maps',
-  required: c.required.includes('map'),
   values: c.map ? [c.map] : [],
   choices: [...c.mapList]
     .sort((a, b) => (c.played.get(b) ?? 0) - (c.played.get(a) ?? 0))
@@ -213,7 +210,6 @@ function useFilterData(keys: FilterKey[], search: Search, team: string, pageDefa
 function useFilterFields({
   keys,
   abilities,
-  required = [],
   scope,
   extra = [],
   defaultWindow: pageDefault,
@@ -226,13 +222,6 @@ function useFilterFields({
   const data = useFilterData(keys, search, team, pageDefault)
   const { f, g, base, page, listed, inWindow } = data
   const { defaultWindow, current, used } = resolveWindow(scope, search.window, pageDefault)
-  const pageMap = required.includes('map') ? page.map : undefined
-  useEffect(() => {
-    useCarry.setState({ pageMap })
-    return () => {
-      useCarry.setState({ pageMap: undefined })
-    }
-  }, [pageMap])
   const set = (patch: Record<string, string | undefined>) => {
     // the map and the opponent go with the coach to the next page
     for (const key of ['map', 'vs'] as const)
@@ -244,13 +233,12 @@ function useFilterFields({
     next,
     search,
     team,
-    required,
     abilities,
     set,
     name,
     teams,
     mapList: ok(maps.data) ?? [],
-    map: search.map ?? (required.includes('map') ? page.map : undefined),
+    map: search.map,
     played: page.played,
     used,
     listed,

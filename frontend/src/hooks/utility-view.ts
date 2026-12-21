@@ -13,6 +13,9 @@ import { useNoMap } from '@/hooks/use-no-map'
 import { usePin } from '@/hooks/use-pin'
 import { markId, utilityMarks } from '@/lib/map/utility-marks'
 
+// what the utility map shows: one layer at a time
+export type MapShow = 'cast' | 'aim' | 'shapes' | 'hits'
+
 export const UtilityClass = {
   all: 'all',
   placeable: 'placeable',
@@ -167,10 +170,12 @@ export function useUtilityView() {
     agent: agentParam,
     player: playerParam,
     ability,
+    map,
   } = useSearch({ from: '/teams/$team/utility' })
   const [agent, player] = [splitCsv(agentParam), splitCsv(playerParam)]
   const navigate = useNavigate()
-  const { window, map } = usePageMap(against)
+  // the page needs a map the coach chose: no default
+  const { window, played } = usePageMap(against)
   const enabled = { query: { enabled: !!team && !!map } }
   const q = useMapsUtility(team, { map: map ?? '', window, opponent: against }, enabled)
   const sp = useSpots(team, { map: map ?? '', window, opponent: against }, enabled)
@@ -180,7 +185,7 @@ export function useUtilityView() {
   const noMap = useNoMap('Utility', team, window, against, map)
   const [cls, setCls] = useState<UtilityClass>(UtilityClass.all)
   const [role, setRole] = useState<Role | 'all'>('all')
-  const [draw, setDraw] = useState(false)
+  const [view, setView] = useState<MapShow>('cast')
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = usePin([
     team,
@@ -234,12 +239,13 @@ export function useUtilityView() {
     layer,
     rowsAll,
     noMap,
+    played,
     cls,
     setCls,
     role,
     setRole,
-    draw,
-    setDraw,
+    view,
+    setView,
     spotsOut: ok(sp.data),
     setHover,
     pin,

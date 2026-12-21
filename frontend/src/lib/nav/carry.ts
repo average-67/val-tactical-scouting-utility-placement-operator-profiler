@@ -5,7 +5,6 @@ export type CarryKey = 'map' | 'vs'
 type Carry = {
   map?: string
   vs?: string
-  pageMap?: string // the map a page that needs one shows when none is chosen
   set: (key: CarryKey, value?: string) => void
 }
 

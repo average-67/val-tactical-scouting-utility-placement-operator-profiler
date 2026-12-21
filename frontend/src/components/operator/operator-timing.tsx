@@ -1,13 +1,15 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Stance, useMapsOperator, Weapon } from '@/api/generated'
 import type { OperatorTimingOut, Side } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { Block, Note } from '@/components/shared/layout'
+import { Block, Note, Seg } from '@/components/shared/layout'
 import { TimelineStrip } from '@/components/shared/timeline-strip'
 import { forwardMarks } from './operator-data'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
-import { MapSide } from '@/components/map/use-map-view'
+import { MapMode, MapSide } from '@/components/map/use-map-view'
+import { MapArrows } from '@/components/map/map-arrows'
+import { angleArrows } from './operator-angles'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { LAYERED } from '@/lib/game/weapons'
 import { usePin } from '@/hooks/use-pin'
@@ -30,10 +32,9 @@ type TimingProps = {
   weapon: Weapon
   against?: string
   mode: 'map' | 'timing'
-  chosen?: boolean
 }
 
-export function Timing({ team, window, map, side, weapon, against, mode, chosen }: TimingProps) {
+export function Timing({ team, window, map, side, weapon, against, mode }: TimingProps) {
   const q = useMapsOperator(
     team,
     { map: map ?? '', window, weapon, opponent: against },
@@ -56,7 +57,6 @@ export function Timing({ team, window, map, side, weapon, against, mode, chosen 
       side={side}
       weapon={weapon}
       against={against}
-      chosen={chosen}
       empty={empty}
     />
   )
@@ -120,9 +120,14 @@ type PositionsBlockProps = {
   side?: Side
   weapon: Weapon
   against?: string
-  chosen?: boolean
   empty: ReactNode
 }
+
+const VIEWS = [
+  ['hold', 'Where they hold'],
+  ['kills', 'Where they kill'],
+] as const
+type View = (typeof VIEWS)[number][0]
 
 function PositionsBlock({
   t,
@@ -132,14 +137,15 @@ function PositionsBlock({
   side,
   weapon,
   against,
-  chosen,
   empty,
 }: PositionsBlockProps) {
   const gun = capitalise(weapon)
   const onSide = useSideSearch()
-  const [hover, setHover] = usePin([team, window, map, weapon, against])
-  const [pin, setPin] = usePin([team, window, map, weapon, against])
-  const all = t ? cells(t.layer) : []
+  const [view, setView] = useState<View>('hold')
+  const [hover, setHover] = usePin([team, window, map, weapon, against, view])
+  const [pin, setPin] = usePin([team, window, map, weapon, against, view])
+  const kills = view === 'kills'
+  const all = t ? cells(kills ? t.kills : t.layer) : []
   const total = all.reduce((n, c) => n + c.count, 0)
   const points: MapPoint[] = all.map((c) => ({
     id: `${c.u},${c.v},${c.side}`,
@@ -148,35 +154,62 @@ function PositionsBlock({
     weight: c.count,
     of: total,
     side: c.side,
-    label: `${gun} holder`,
+    label: kills ? `${gun} kills from here` : `${gun} holder`,
   }))
+  const angles = (t?.angles ?? []).filter((a) => !side || a.side === side)
+  const arrows =
+    kills && angles.length > 0 ? (
+      <MapArrows
+        marks={angleArrows(
+          angles,
+          t?.angle_grid ?? 10,
+          (id) => id === pin,
+          (id) => setPin(pin === id ? undefined : id),
+        )}
+      />
+    ) : undefined
   const noLayer = !LAYERED.includes(weapon) && (
     <Note>Too few {gun} rounds to place on the map; the timing below still counts them.</Note>
   )
   return (
     <Block
       title={
-        map ? `Where does the ${gun} stand on ${mapTitle(map)}?` : `Where does the ${gun} stand?`
+        map ? `Where does the ${gun} play on ${mapTitle(map)}?` : `Where does the ${gun} play?`
       }
-      sub={`${map && !chosen ? 'Their most held map. The numbers on this page count all maps. ' : ''}Holder positions in the first 100 s of the round, cells with 8 or more positions; pick a map in the filters or in the list below`}
+      sub={
+        kills
+          ? `The cells the holder stood in when they got a ${gun} kill, sized by kills. Arrows: the angles they killed on 3 or more times in 2 or more series, from the holder to the victim`
+          : 'Holder positions in the first 100 s of the round, heat by time spent there'
+      }
       className="h-full"
     >
       {empty ?? noLayer}
       {t && map && LAYERED.includes(weapon) && (
-        <MapView
-          map={map}
-          unit="positions"
-          grid={t.layer.grid}
-          points={points}
-          defaultMode="heat"
-          side={side ?? MapSide.both}
-          onSide={onSide}
-          hover={hover}
-          onHover={setHover}
-          selected={pin}
-          onSelect={setPin}
-          className="max-w-[720px]"
-        />
+        <>
+          <div className="mb-3">
+            <Seg label="Show" value={view} options={VIEWS} onChange={setView} />
+          </div>
+          {kills && total === 0 ? (
+            <Note>No {gun} kill placed on this map in this window.</Note>
+          ) : (
+            <MapView
+              key={view}
+              map={map}
+              unit={kills ? 'kills' : 'positions'}
+              grid={t.layer.grid}
+              points={points}
+              mode={kills ? MapMode.dots : MapMode.heat}
+              side={side ?? MapSide.both}
+              onSide={onSide}
+              hover={hover}
+              onHover={setHover}
+              selected={pin}
+              onSelect={setPin}
+              layer={arrows}
+              className="max-w-[720px]"
+            />
+          )}
+        </>
       )}
     </Block>
   )

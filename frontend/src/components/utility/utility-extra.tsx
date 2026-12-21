@@ -5,6 +5,7 @@ import { Block, Note } from '@/components/shared/layout'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useTop } from '@/hooks/use-top'
 import { capitalise, sideWord } from '@/lib/text/format'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
@@ -35,7 +36,11 @@ const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
 
 export function StackedBlock({ layer, rows }: LayerProps) {
   const { row: acc } = useAccuracyRows()
-  const { stacked = [], stacked_rounds: tested } = layer
+  const { stacked: found = [], stacked_rounds: tested } = layer
+  const stacked = useTop(
+    [...found].sort((a, b) => b.rounds.count - a.rounds.count),
+    5,
+  )
   return (
     <Block
       title="Where do they stack utility?"
@@ -48,11 +53,11 @@ export function StackedBlock({ layer, rows }: LayerProps) {
           <HoldsUp row={acc('stacked_placeables')} unit="rounds" />
         </p>
       )}
-      {stacked.length === 0 ? (
+      {found.length === 0 ? (
         <Note>No area with a stack for this filter.</Note>
       ) : (
         <ul className="divide-y divide-border">
-          {stacked.map((s) => (
+          {stacked.rows.map((s) => (
             <li key={`${s.side}${s.area}${s.kind}`} className={row}>
               <span className="flex items-center gap-2">
                 {kindAbility(rows, s.kind) && (
@@ -68,6 +73,7 @@ export function StackedBlock({ layer, rows }: LayerProps) {
           ))}
         </ul>
       )}
+      {stacked.toggle}
     </Block>
   )
 }
@@ -78,66 +84,56 @@ const span = (start: number, end: number) =>
 export function TimeBlock({ layer }: Pick<LayerProps, 'layer'>) {
   const { row: acc } = useAccuracyRows()
   const { by_time: times = [], smoke_by: smokes = [] } = layer
-  const windows = [...new Set(times.map((t) => `${t.start}-${t.end}`))]
+  // the most frequent kind and window first: the habit to expect leads
+  const top = useTop(
+    [...times].sort((a, b) => b.rounds_with.count - a.rounds_with.count),
+    5,
+  )
   return (
     <Block
       title="When do they use utility?"
-      sub="Rounds with a cast of the kind in each window after the buy phase, out of their rounds on the map. A record of what they did."
+      sub="Rounds with a cast of the kind in each window after the buy phase, out of their rounds on the map, most rounds first. A record of what they did."
     >
       {smokes.length > 0 && (
-        <div className="mb-4">
-          <p className="mb-1">
-            First smoke cast by: <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
-          </p>
-          <ul className="divide-y divide-border">
-            {smokes.map((s) => (
-              <li key={s.seconds} className={row}>
-                <span>{s.seconds} s</span>
-                <Share share={s.rounds} unit="rounds" percent compact />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <p className="mb-3">
+          First smoke cast by {smokes[0].seconds} s:{' '}
+          <Share share={smokes[0].rounds} unit="rounds" percent />{' '}
+          <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
+        </p>
       )}
-      {windows.length === 0 ? (
+      {times.length === 0 ? (
         <Note>No cast by time for this filter.</Note>
       ) : (
-        windows.map((w) => {
-          const here = times.filter((t) => `${t.start}-${t.end}` === w)
-          return (
-            <div key={w} className="mb-3">
-              <p className="text-label font-medium text-faint">
-                {span(here[0].start, here[0].end)}
-              </p>
-              <ul className="divide-y divide-border">
-                {here.map((t) => (
-                  <li key={t.kind} className={row}>
-                    <span>{capitalise(t.kind)}</span>
-                    <Share share={t.rounds_with} unit="rounds" percent compact />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-        })
+        <ul className="divide-y divide-border">
+          {top.rows.map((t) => (
+            <li key={`${t.start}${t.kind}`} className={row}>
+              <span>
+                {capitalise(t.kind)}{' '}
+                <span className="text-muted-foreground">{span(t.start, t.end)}</span>
+              </span>
+              <Share share={t.rounds_with} unit="rounds" percent compact />
+            </li>
+          ))}
+        </ul>
       )}
+      {top.toggle}
     </Block>
   )
 }
 
 export function CombosBlock({ layer, rows }: LayerProps) {
   const { row: acc } = useAccuracyRows()
-  const combos = layer.combos ?? []
+  const combos = useTop(layer.combos ?? [], 5)
   return (
     <Block
       title="Which utility do they combine?"
       sub="Rounds with the pair of casts, out of their rounds with any utility cast."
     >
-      {combos.length === 0 ? (
+      {combos.rows.length === 0 ? (
         <Note>No combo for this filter.</Note>
       ) : (
         <ul className="divide-y divide-border">
-          {combos.map((c) => (
+          {combos.rows.map((c) => (
             <li key={c.combo} className={row}>
               <span className="flex items-center gap-3">
                 <Chain icons={chainAbilities(c.combo, rows)} />
@@ -153,6 +149,7 @@ export function CombosBlock({ layer, rows }: LayerProps) {
           ))}
         </ul>
       )}
+      {combos.toggle}
     </Block>
   )
 }

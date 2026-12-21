@@ -8,7 +8,7 @@ import { scopeOf } from '@/lib/nav/scope'
 import { capitalise } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { NoWeapon } from '@/components/operator/operator-no-weapon'
-import { holderAgentOf, mapsByHold, operatorKpis } from '@/components/operator/operator-data'
+import { holderAgentOf, operatorKpis } from '@/components/operator/operator-data'
 import {
   AgentSelectBlock,
   ChangesHandsBlock,
@@ -17,7 +17,6 @@ import {
   WindowsBlock,
 } from '@/components/operator/operator-extras'
 import { Timing } from '@/components/operator/operator-timing'
-import { Angles } from '@/components/operator/operator-angles'
 import {
   HolderBlock,
   KpiTiles,
@@ -87,61 +86,50 @@ type BodyProps = {
 function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
   const gun = capitalise(weapon)
   const holderAgent = holderAgentOf(o)
-  const shownMap = map ?? mapsByHold(o)[0]?.map
   const kpis = operatorKpis(o, gun)
+  const timing = (mode: 'map' | 'timing') => (
+    <Timing
+      team={team}
+      window={window}
+      map={map}
+      side={side}
+      weapon={weapon}
+      against={against}
+      mode={mode}
+    />
+  )
   return (
     <>
       <OperatorVerdict o={o} gun={gun} weapon={weapon} holderAgent={holderAgent} />
-      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-12 xl:*:first:col-span-7 xl:*:last:col-span-5">
-        <div data-attn="operator-map" className="min-w-0">
-          <Timing
-            team={team}
-            window={window}
-            map={shownMap}
-            side={side}
-            weapon={weapon}
-            against={against}
-            mode="map"
-            chosen={!!map}
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <HolderBlock o={o} gun={gun} weapon={weapon} side={side} holderAgent={holderAgent} />
-          <div data-attn="operator-timing" className="min-w-0 flex-1 [&>section]:h-full">
-            <Timing
-              team={team}
-              window={window}
-              map={shownMap}
-              side={side}
-              weapon={weapon}
-              against={against}
-              mode="timing"
-            />
+      {map ? (
+        <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-12 xl:*:first:col-span-7 xl:*:last:col-span-5">
+          <div data-attn="operator-map" className="min-w-0">
+            {timing('map')}
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <HolderBlock o={o} gun={gun} weapon={weapon} side={side} holderAgent={holderAgent} />
+            <div data-attn="operator-timing" className="min-w-0 flex-1 [&>section]:h-full">
+              {timing('timing')}
+            </div>
           </div>
         </div>
-      </div>
-      <div className="mt-(--g)">
-        <Angles
-          team={team}
-          window={window}
-          map={shownMap}
-          side={side}
-          weapon={weapon}
-          against={against}
-        />
-      </div>
+      ) : (
+        <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
+          <MapsHeldBlock o={o} gun={gun} />
+          <HolderBlock o={o} gun={gun} weapon={weapon} side={side} holderAgent={holderAgent} />
+        </div>
+      )}
       <KpiTiles kpis={kpis} />
       <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
         <PayoffBlock o={o} gun={gun} />
-        <MapsHeldBlock o={o} gun={gun} shownMap={shownMap} />
-      </div>
-      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
         <AgentSelectBlock o={o} gun={gun} />
         <TiersBlock o={o} />
         <GunBuysBlock o={o} gun={gun} />
         <ChangesHandsBlock o={o} gun={gun} />
       </div>
-      <WindowsBlock team={team} window={window} map={shownMap} weapon={weapon} against={against} />
+      {map && (
+        <WindowsBlock team={team} window={window} map={map} weapon={weapon} against={against} />
+      )}
     </>
   )
 }

@@ -4,13 +4,16 @@ import { Side } from '@/api/generated'
 import { Block, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
 import { MapView } from '@/components/map/map-view'
 import { MapLayers } from '@/components/map/map-layers'
-import { MapSide } from '@/components/map/use-map-view'
+import { MapMode, MapSide } from '@/components/map/use-map-view'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { hitAbilities, hitPoints } from './utility-hits'
 import { EmptyState } from '@/components/shared/section'
 import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { portrait } from '@/lib/game/val-assets'
-import { casts, CLS_OPTIONS, classHeading, ROLE_OPTIONS } from '@/hooks/utility-view'
+import { casts, CLS_OPTIONS, classHeading, ROLE_OPTIONS, type MapShow } from '@/hooks/utility-view'
 import { Button } from '@/components/ui/button'
 import {
   drawCells,
@@ -118,39 +121,48 @@ type UtilityMapBlockProps = ViewProps & {
   layer: NonNullable<UtilityView['layer']>
   onSide: (s: MapSide) => void
   setAbility: (a?: string) => void
-  // lines and places drawn on the map: the habit spots with their aim
-  extra?: ReactNode
+  // the habit spots with their aim, drawn on the bare map
+  aim: ReactNode
 }
 
-export function UtilityMapBlock({
-  v,
-  map,
-  layer,
-  onSide,
-  setAbility,
-  extra,
-}: UtilityMapBlockProps) {
+const SHOW: Record<MapShow, [string, string]> = {
+  cast: [
+    'Cast from',
+    'Where the caster stood, not where the ability landed; heat by casts. Hover or focus an ability in the list to light its casts; tap a cell to keep only its casts',
+  ],
+  aim: [
+    'Aim',
+    'Their habit spots: an arrow runs from where they stand to where they aim, for casts repeated across series',
+  ],
+  shapes: ['Shapes', 'The cells their utility covers, drawn as the ability would sit there'],
+  hits: [
+    'Hits',
+    'The cell the enemy stood in when the ability hurt them, as rounds with a hit of the rounds with the cast on that side. Recorded damage, cells only',
+  ],
+}
+
+export function UtilityMapBlock({ v, map, layer, onSide, setAbility, aim }: UtilityMapBlockProps) {
   const { ability, rowsAll, drawn, againstName, side, player, dot, setDot, on, pin, setPin, all } =
     v
   const points = utilityPoints(v.points, v.total)
+  const hits = layer.hits ?? []
+  const hitList = hitAbilities(hits)
+  const shows = (Object.keys(SHOW) as MapShow[]).filter((k) => k !== 'hits' || hitList.length > 0)
+  const view = shows.includes(v.view) ? v.view : 'cast'
+  const hitAbility = ability && hitList.includes(ability) ? ability : hitList[0]
+  const { row } = useAccuracyRows()
   return (
     <div data-attn="utility-map" className="min-w-0 [&>section]:h-full">
-      <Block
-        title="Where do they cast from?"
-        sub="Where the caster stood, not where the ability landed; cells with 8 or more casts. Size is the casts there, hover or focus a row of the list to light its casts; tap one to keep only its casts"
-      >
+      <Block title={`Where does their utility go on ${mapTitle(map)}?`} sub={SHOW[view][1]}>
         <div className="mb-3">
           <Seg
-            label="Map view"
-            value={v.draw ? 'draw' : 'heat'}
-            options={[
-              ['heat', 'Density'],
-              ['draw', 'Draw'],
-            ]}
-            onChange={(x) => v.setDraw(x === 'draw')}
+            label="Show"
+            value={view}
+            options={shows.map((k) => [k, SHOW[k][0]] as const)}
+            onChange={v.setView}
           />
         </div>
-        {ability && points.length === 0 ? (
+        {view === 'cast' && ability && points.length === 0 ? (
           <EmptyState
             what={`No ${abilityTitle(ability)} cell to draw`}
             why={noCellWhy({
@@ -166,28 +178,42 @@ export function UtilityMapBlock({
               },
             ]}
           />
-        ) : v.draw ? (
+        ) : view === 'shapes' ? (
           <DrawMap v={v} map={map} layer={layer} />
         ) : (
           <MapView
+            key={view}
             map={map}
-            points={points}
-            unit="casts"
+            points={
+              view === 'cast'
+                ? points
+                : view === 'hits' && hitAbility
+                  ? hitPoints(hits, hitAbility, layer.grid)
+                  : []
+            }
+            unit={view === 'hits' ? 'rounds' : 'casts'}
             grid={layer.grid}
             side={side ?? MapSide.both}
             onSide={onSide}
-            hover={dot}
-            lit={on}
-            onHover={setDot}
-            selected={pin}
-            onSelect={setPin}
-            max={Math.max(1, ...all.map((c) => c.count))}
-            defaultMode="heat"
-            layer={extra}
+            hover={view === 'cast' ? dot : undefined}
+            lit={view === 'cast' ? on : undefined}
+            onHover={view === 'cast' ? setDot : undefined}
+            selected={view === 'cast' ? pin : undefined}
+            onSelect={view === 'cast' ? setPin : undefined}
+            max={view === 'cast' ? Math.max(1, ...all.map((c) => c.count)) : undefined}
+            mode={MapMode.heat}
+            layer={view === 'aim' ? aim : undefined}
+            bare={view === 'aim'}
             className="max-w-[720px]"
           />
         )}
-        {player.length > 0 && (
+        {view === 'hits' && hitAbility && (
+          <p className="mt-3 text-label text-faint">
+            Showing {abilityTitle(hitAbility)}. Pick another ability in the list to see its hits.{' '}
+            <HoldsUp row={row('utility_hit_cells')} unit="rounds" />
+          </p>
+        )}
+        {player.length > 0 && view === 'cast' && (
           <p className="mt-3 text-label text-faint">
             With a player chosen, the list keeps abilities that player has cast at a listed spot, so
             it can miss some. The map still draws every cast of those abilities, because the map

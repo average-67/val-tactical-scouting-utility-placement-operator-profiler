@@ -2,6 +2,9 @@ import { useSideSearch } from '@/components/map/use-side-search'
 import { pageSearch } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
+import { Block } from '@/components/shared/layout'
+import { MapCards } from '@/components/map/map-cards'
+import { useCarry } from '@/lib/nav/carry'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { abilityTitle } from '@/lib/map/layer'
@@ -16,7 +19,6 @@ import {
   UtilityListBlock,
   UtilityMapBlock,
 } from '@/components/utility/utility-sections'
-import { HitsBlock } from '@/components/utility/utility-hits'
 import { MapArrows } from '@/components/map/map-arrows'
 import { SpotDetail } from '@/components/spots/spot-detail'
 import { SpotsKpis, SpotsListBlock, SpotsVerdict } from '@/components/spots/spots-sections'
@@ -31,7 +33,7 @@ export const Route = createFileRoute('/teams/$team/utility')({
 function Utility() {
   const v = useUtilityView()
   const onSide = useSideSearch()
-  const { map, q, sp, layer, rowsAll, noMap, navigate, base, side } = v
+  const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
   const setAbility = (a?: string) =>
     navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
   const clear = (k: SearchKey) => {
@@ -46,10 +48,8 @@ function Utility() {
         scope={scopeOf(q.data)}
         artMap={map}
         map={map}
-        artWait={!map && !noMap}
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         extra={utilityFields(v)}
-        required={['map']}
         abilities={rowsAll
           .map((r) => ({
             value: r.ability,
@@ -60,6 +60,22 @@ function Utility() {
       />
       <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />
       {noMap && <EmptyState {...noMap} />}
+      {!map && !noMap && (
+        <Block
+          title="Pick a map"
+          sub="Where utility lands only reads on one map. Most played first"
+          className="mt-(--g)"
+        >
+          <MapCards
+            maps={[...v.played].filter(([, n]) => n).map(([m]) => m)}
+            played={v.played}
+            onPick={(m) => {
+              useCarry.getState().set('map', m)
+              void navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
+            }}
+          />
+        </Block>
+      )}
       {layer && map && base.length === 0 && <NoAbility v={v} map={map} remove={remove} />}
       {layer && map && base.length > 0 && (
         <>
@@ -71,12 +87,9 @@ function Utility() {
               layer={layer}
               onSide={onSide}
               setAbility={setAbility}
-              extra={<MapArrows marks={spots.arrows} dots={spots.dots} />}
+              aim={<MapArrows marks={spots.arrows} dots={spots.dots} />}
             />
             <UtilityListBlock v={v} />
-          </div>
-          <div className="mt-(--g)">
-            <HitsBlock map={map} hits={layer.hits ?? []} grid={layer.grid} side={side} />
           </div>
           {spots.pinned && (
             <div className="mt-(--g)">

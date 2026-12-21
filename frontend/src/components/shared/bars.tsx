@@ -23,6 +23,8 @@ type BarListProps = {
   onPick?: (k: string) => void
   refName?: string
   unit?: string
+  // long labels: a wider label column
+  wide?: boolean
 }
 
 export function BarList({
@@ -32,6 +34,7 @@ export function BarList({
   onPick,
   refName = 'league',
   unit = 'rounds',
+  wide,
 }: BarListProps) {
   return (
     <ul className="space-y-1">
@@ -50,6 +53,8 @@ export function BarList({
         }`
         const row = cn(
           'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]',
+          wide &&
+            'grid-cols-[minmax(0,17rem)_1fr_8.5rem] max-sm:grid-cols-[minmax(0,10rem)_1fr_6.5rem]',
           hl === it.key && 'bg-accent-tint',
         )
         const inner = (

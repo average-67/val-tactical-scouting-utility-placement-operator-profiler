@@ -21,7 +21,6 @@ type PageHeadProps = {
   children?: ReactNode
   filters?: FilterKey[]
   abilities?: Choice[]
-  required?: FilterKey[]
   extra?: Field[]
   title?: string
   sub?: ReactNode
@@ -37,7 +36,6 @@ export function PageHead({
   children,
   filters,
   abilities,
-  required,
   extra,
   title,
   sub,
@@ -94,7 +92,6 @@ export function PageHead({
         <PageFilters
           keys={filters}
           abilities={abilities}
-          required={required}
           extra={extra}
           scope={scope}
           defaultWindow={defaultWindow}
