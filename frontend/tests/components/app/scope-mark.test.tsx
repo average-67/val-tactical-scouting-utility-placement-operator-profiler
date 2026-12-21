@@ -26,7 +26,7 @@ afterEach(() => {
 
 it('draws still when not live', () => {
   const view = render(<ScopeMark />)
-  expect(view.container.querySelectorAll('rect')).toHaveLength(5)
+  expect(view.container.querySelectorAll('rect')).toHaveLength(1)
   expect(frames.size).toBe(0)
 })
 

@@ -76,7 +76,7 @@ A clickable card (`.lift`) rises 2 px with `shadow-2` on hover and presses 1 px 
 
 ## Logo
 
-The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src/components/app/scope-mark.tsx`): a ring with four compass ticks, and inside it the letter drawn as two parallel stripes. The ring and the inner stripe take the accent (`brand`), the outer stripe takes the text colour. Five contacts sit on the scope, in the accent and in `side-2`.
+The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src/components/app/scope-mark.tsx`): a thin ring broken by four gaps at the compass points, and inside it the letter drawn as two parallel stripes. The ring and the inner stripe take the accent (`brand`), the outer stripe takes the text colour. One contact sits above the letter, in the accent.
 
 - Live (intro, sidebar hover): a sweep turns once every 3.2 s and each contact flares as the beam passes. Still under reduced motion.
 - The favicon (`public/favicon.svg`) is a separate 16 × 16 drawing of the same mark; `favicon.png` is its 32 px copy.
