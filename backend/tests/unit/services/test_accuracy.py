@@ -113,6 +113,7 @@ def test_a_test_without_counts_keeps_a_row_without_counts() -> None:
     rows = {r.kind: r for r in accuracy.build(found.model_copy(update={"spots_own": bare})).rows}
     own = rows[AccuracyKind.spots_own]
     assert (own.ours, own.guess) == (None, None)
+    assert (own.maps, own.teams) == (40, 10)
 
 
 # no interval is too few games; the guess over other tries is not compared

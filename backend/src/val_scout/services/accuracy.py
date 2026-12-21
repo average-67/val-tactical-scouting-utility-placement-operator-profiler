@@ -50,7 +50,11 @@ def _share(rate: Share | None) -> Share | None:
 
 # ours and guess are given only on the same tries: a guess over other tries is not comparable
 def _row(
-    kind: AccuracyKind, evidence: Evidence, ours: Share | None, guess: Share | None
+    kind: AccuracyKind,
+    evidence: Evidence,
+    ours: Share | None,
+    guess: Share | None,
+    sample: tuple[int, int] = (0, 0),
 ) -> AccuracyRow:
     same = ours is not None and guess is not None and ours.total == guess.total
     result = RESULT[evidence]
@@ -58,6 +62,8 @@ def _row(
         kind=kind,
         ours=_share(ours) if same else None,
         guess=_share(guess) if same else None,
+        maps=sample[0] or None,
+        teams=sample[1] or None,
         better=result == AccuracyResult.holds_up,
         result=result,
     )
@@ -66,7 +72,9 @@ def _row(
 def _note_row(
     kind: AccuracyKind, note: RepeatNote, evidence: Evidence | None = None
 ) -> AccuracyRow:
-    return _row(kind, evidence or evidence_of(note.low), note.hit, note.league)
+    return _row(
+        kind, evidence or evidence_of(note.low), note.hit, note.league, (note.maps, note.teams)
+    )
 
 
 # the round chance is tested in squared error, not hits: no hit counts, so a record row

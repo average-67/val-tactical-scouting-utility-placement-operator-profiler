@@ -4,7 +4,7 @@ import { Share } from '@/components/shared/share'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
 import { Kpi } from '@/components/shared/viz'
 import { KpiStrip } from '@/components/shared/layout'
-import { isRateTest, kindWeapon, type Tally } from '@/components/accuracy/accuracy-data'
+import { isRateTest, kindWeapon, rateSample, type Tally } from '@/components/accuracy/accuracy-data'
 import { Card } from '@/components/ui/card'
 import { historyWords, kindWords, STATUS_WORDS } from '@/lib/stats/accuracy-words'
 import { LABEL } from '@/lib/stats/habits'
@@ -68,7 +68,11 @@ export function HeldBlock({ rows }: RowsProps) {
                   {r.better ? 'Beats the plain guess' : 'Does not beat the plain guess'}
                 </span>
               </span>
-              {isRateTest(r) && <span className="text-label text-muted-foreground">Rate test</span>}
+              {isRateTest(r) && (
+                <span className="text-label text-muted-foreground">
+                  Rate test{rateSample(r) && ` on ${rateSample(r)}`}
+                </span>
+              )}
               {counted(r) && (
                 <span className="mt-1 grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 gap-y-1 text-label">
                   <span className="text-muted-foreground">Ours</span>
@@ -106,7 +110,10 @@ export function HistoryBlock({ rows, kinds }: HistoryBlockProps) {
             <span>
               {kindWords(r.kind)}
               {isRateTest(r) && (
-                <span className="text-label text-muted-foreground"> (rate test)</span>
+                <span className="text-label text-muted-foreground">
+                  {' '}
+                  (rate test{rateSample(r) && ` on ${rateSample(r)}`})
+                </span>
               )}
               <span className="block text-label text-muted-foreground">
                 Earlier games did not predict later ones.

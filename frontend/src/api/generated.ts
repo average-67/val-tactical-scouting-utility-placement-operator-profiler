@@ -211,10 +211,14 @@ export interface AccuracyRow {
   guess: Share | null;
   /** The call. A flag with the same `kind` in /api/teams/{team}/flags is this call. */
   kind: AccuracyKind;
+  /** The maps in the test, when it counts maps (a rate test has no hit count); null when it counts tries or the sample was not recorded. */
+  maps?: number | null;
   /** count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count). */
   ours: Share | null;
   /** holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
+  /** The teams in the test, when it counts teams; null when it counts maps or tries, or the sample was not recorded. */
+  teams?: number | null;
 }
 
 /**

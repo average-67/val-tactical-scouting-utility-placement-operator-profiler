@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRateTest, kindWeapon, tally } from '@/components/accuracy/accuracy-data'
+import { isRateTest, kindWeapon, rateSample, tally } from '@/components/accuracy/accuracy-data'
 import type { AccuracyRow } from '@/lib/stats/shapes'
 
 const row = (result: AccuracyRow['result'], ours: AccuracyRow['ours'] = null): AccuracyRow =>
@@ -18,5 +18,11 @@ describe('accuracy data', () => {
   it('flags rate tests', () => {
     expect(isRateTest(row('holds_up'))).toBe(true)
     expect(isRateTest(row('holds_up', { count: 3, total: 9 }))).toBe(false)
+  })
+  it('names the sample of a rate test in maps, else teams', () => {
+    const base = row('holds_up')
+    expect(rateSample({ ...base, maps: 1743, teams: 44 })).toBe('1,743 maps')
+    expect(rateSample({ ...base, maps: null, teams: 27 })).toBe('27 teams')
+    expect(rateSample(base)).toBeUndefined()
   })
 })

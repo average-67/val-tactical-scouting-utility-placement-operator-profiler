@@ -15,3 +15,6 @@ export const kindWeapon = (kind: string): 'operator' | 'outlaw' | undefined =>
 
 // A rate test carries no hit count: ours and the guess are both null.
 export const isRateTest = (r: AccuracyRow) => !r.ours || !r.guess
+
+export const rateSample = (r: AccuracyRow) =>
+  r.maps ? `${r.maps.toLocaleString('en-US')} maps` : r.teams ? `${r.teams} teams` : undefined
