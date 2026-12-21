@@ -1,14 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useHealth } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
-import { ok } from '@/lib/query/api'
+import { useDataCut } from '@/hooks/use-data-cut'
 import { AUTHORS, CREDIT, LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 
 export const Route = createFileRoute('/terms')({ component: Terms })
 
 function Terms() {
-  const cut = ok(useHealth({ query: { staleTime: Infinity } }).data)
+  const cut = useDataCut()
   return (
     <>
       <PageHead title="Terms of service" />
@@ -18,12 +17,7 @@ function Terms() {
           {CREDIT} {LICENCE} {TEAM_MARKS}
         </p>
         <p>
-          {AUTHORS}{' '}
-          {cut && cut.status === 'ok'
-            ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.played.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`
-            : cut
-              ? 'No data loaded.'
-              : null}
+          {AUTHORS} {cut}
         </p>
       </Card>
     </>

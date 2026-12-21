@@ -1,141 +1,132 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { SECTION } from './product'
 
-const LINKS = [
+const PEOPLE = [
   {
-    group: 'GitHub',
-    items: [
-      {
-        name: 'average-67',
-        note: 'team',
-        href: 'https://github.com/average-67',
-        text: 'github.com/average-67',
-      },
-      { name: 'bury7', href: 'https://github.com/bury7', text: 'github.com/bury7' },
-      { name: 'zdtexus', href: 'https://github.com/zdtexus', text: 'github.com/zdtexus' },
+    name: 'Artem Nizhyvenko',
+    handle: 'bury7',
+    part: 'Backend and data',
+    headline:
+      'Software Engineer at Osavul · Cybersecurity enthusiast · Student at Kharkiv National University of Radio Electronics',
+    bio: [
+      'I work as a Software Engineer at Osavul and study Cybersecurity and Information Protection at Kharkiv National University of Radio Electronics, with high academic results.',
+      'I write Python, C++, JavaScript, SQL, HTML and CSS, with a strong base in web security and computer networks and hands-on work running Linux and Windows systems. I build ETL and ELT pipelines, design and tune databases, and ship with Docker, Kubernetes and GitHub Actions on AWS and GCP.',
+      'I take part in CTF competitions and hackathons for practical security challenges and team problem solving.',
     ],
-  },
-  {
-    group: 'LinkedIn',
-    items: [
+    links: [
+      { label: 'GitHub', href: 'https://github.com/bury7', text: 'github.com/bury7' },
       {
-        name: 'Vladyslav Chelyk',
-        href: 'https://www.linkedin.com/in/vladyslav-chelyk',
-        text: 'linkedin.com/in/vladyslav-chelyk',
-      },
-      {
-        name: 'Artem Nizhyvenko',
+        label: 'LinkedIn',
         href: 'https://www.linkedin.com/in/bury7',
         text: 'linkedin.com/in/bury7',
       },
     ],
   },
+  {
+    name: 'Vladyslav Chelyk',
+    handle: 'zdtexus',
+    part: 'Frontend',
+    headline: 'Full-stack developer · Student at University of West Bohemia',
+    bio: [
+      'I study Computer Science at the University of West Bohemia and am advancing in AI and Data Science through the GCI World program at the University of Tokyo.',
+      'I write Python, JavaScript, SQL, HTML and CSS, with a strong base in web security and computer networks, and have hands-on experience building complex enterprise products in a team across many repositories.',
+    ],
+    links: [
+      { label: 'GitHub', href: 'https://github.com/zdtexus', text: 'github.com/zdtexus' },
+      {
+        label: 'LinkedIn',
+        href: 'https://www.linkedin.com/in/vladyslav-chelyk',
+        text: 'linkedin.com/in/vladyslav-chelyk',
+      },
+    ],
+  },
 ] as const
 
-type AboutTeamProps = { app: string; sibling: string }
+type Person = (typeof PEOPLE)[number]
 
-export function AboutTeam({ app, sibling }: AboutTeamProps) {
+function PersonCard({ person }: { person: Person }) {
   return (
-    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
-      <div>
-        <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">Team</h2>
-        <Card className="shadow-1 p-6">
-          <div className="flex items-center gap-4">
-            <img
-              src="/logo-val.png"
-              alt="average-67 logo"
-              className="logo-dark size-16 object-contain"
-            />
-            <img
-              src="/logo-val-light.png"
-              alt="average-67 logo"
-              className="logo-light size-16 object-contain"
-            />
-            <div>
-              <h3 className="text-page leading-tight font-semibold">average-67</h3>
-              <p className="text-muted-foreground">
-                Just an average team with above-average ambitions. Ukraine.
-              </p>
-            </div>
-          </div>
-          <p className="mt-5 max-w-[62ch] text-muted-foreground">
-            We built {app} and its sibling, {sibling}, for the Cloud9 × JetBrains “Sky’s the Limit”
-            Hackathon 2026, with JetBrains IDEs, Junie and Air. Every number in the app comes with
-            the games behind it, so a coach can tell a habit from a coincidence.
-          </p>
-        </Card>
+    <Card className="flex flex-col shadow-1 p-6">
+      <div className="flex items-center gap-4">
+        <img
+          src={`/team/${person.handle}.webp`}
+          alt=""
+          width={72}
+          height={72}
+          className="size-18 shrink-0 rounded-lg border border-border object-cover"
+        />
+        <div className="min-w-0">
+          <h3 className="text-section font-semibold">{person.name}</h3>
+          <p className="font-mono text-label text-accent-text">{person.part}</p>
+        </div>
       </div>
-      <div className="space-y-4">
-        {LINKS.map((g) => (
-          <div key={g.group}>
-            <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">{g.group}</h2>
-            <Card asChild className="divide-y divide-border overflow-hidden shadow-1">
-              <ul>
-                {g.items.map((l) => (
-                  <li key={l.href}>
-                    <a
-                      href={l.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium text-foreground">
-                          {l.name}
-                          {'note' in l && (
-                            <span className="ml-1.5 text-label font-normal text-faint">
-                              {l.note}
-                            </span>
-                          )}
-                        </span>
-                        <span className="block truncate font-mono text-label text-muted-foreground">
-                          {l.text}
-                        </span>
-                      </span>
-                      <ArrowUpRight
-                        className="size-4 shrink-0 text-faint group-hover:text-accent-text"
-                        aria-hidden
-                      />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          </div>
+      <p className="mt-4 text-label text-faint">{person.headline}</p>
+      <div className="mt-3 space-y-2 text-muted-foreground">
+        {person.bio.map((p) => (
+          <p key={p}>{p}</p>
         ))}
       </div>
-    </div>
+      <ul className="mt-auto flex flex-wrap gap-2 pt-5">
+        {person.links.map((l) => (
+          <li key={l.href}>
+            <a
+              href={l.href}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${person.name} on ${l.label}`}
+              className="group flex items-center gap-1.5 rounded-md bg-raised px-3 py-1.5 text-label hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {l.label}
+              <ArrowUpRight
+                aria-hidden
+                className="size-3.5 text-faint group-hover:text-accent-text"
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 
-const TOOLS = [
-  'get_flags',
-  'get_habits',
-  'get_operator',
-  'get_utility_map',
-  'get_spots',
-  'get_accuracy',
-]
-
-export function AboutAssistant() {
+export function AboutTeam() {
   return (
-    <section className="mt-6 max-w-[62ch]">
-      <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">
-        Ask the same answers from an assistant
-      </h2>
+    <section className="mt-6">
+      <h2 className={SECTION}>Who built it</h2>
       <Card className="shadow-1 p-6">
-        <p className="text-muted-foreground">
-          An assistant in your editor can read the same answers through the MCP server{' '}
-          <code className="font-mono">val-scout mcp</code>, one tool per page, for example{' '}
-          {TOOLS.map((t, i) => (
-            <span key={t}>
-              {i > 0 && ', '}
-              <code className="font-mono">{t}</code>
-            </span>
-          ))}
-          . It gives the same numbers with the same games behind them.
+        <div className="flex flex-wrap items-center gap-4">
+          <img src="/logo-val.png" alt="" className="logo-dark size-16 object-contain" />
+          <img src="/logo-val-light.png" alt="" className="logo-light size-16 object-contain" />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-page leading-tight font-semibold">average-67</h3>
+            <p className="text-muted-foreground">
+              Just an average team with above-average ambitions. Ukraine.
+            </p>
+          </div>
+          <a
+            href="https://github.com/average-67"
+            target="_blank"
+            rel="noreferrer"
+            className="group flex items-center gap-1.5 rounded-md bg-raised px-3 py-1.5 text-label hover:text-foreground"
+          >
+            github.com/average-67
+            <ArrowUpRight
+              aria-hidden
+              className="size-3.5 text-faint group-hover:text-accent-text"
+            />
+          </a>
+        </div>
+        <p className="mt-5 max-w-[68ch] text-muted-foreground">
+          We made Vantage and its sibling Lookout for the Cloud9 × JetBrains “Sky’s the Limit”
+          Hackathon 2026, with JetBrains IDEs, Junie and Air.
         </p>
       </Card>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {PEOPLE.map((p) => (
+          <PersonCard key={p.handle} person={p} />
+        ))}
+      </div>
     </section>
   )
 }
