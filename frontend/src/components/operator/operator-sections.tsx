@@ -1,10 +1,11 @@
 import { useCarry } from '@/lib/nav/carry'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useRouteTeam } from '@/hooks/use-teams'
 import { Side } from '@/api/generated'
 import type { OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
-import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
+import { Block, KpiStrip, Note, Verdict } from '@/components/shared/layout'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { MapImage } from '@/components/shared/map-image'
@@ -90,7 +91,7 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
       <div className="mt-5 border-t border-border pt-4">
         <BarList
           hl={side}
-          refName="none"
+          refName="league"
           onPick={(k) => onSide(side === k ? MapSide.both : k)}
           items={[
             {
@@ -98,12 +99,14 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
               label: SIDE_LABEL[Side.attacker],
               icon: <SideDot side={Side.attacker} />,
               share: o.hold.attacker,
+              ref: o.league_hold.attacker,
             },
             {
               key: Side.defender,
               label: SIDE_LABEL[Side.defender],
               icon: <SideDot side={Side.defender} />,
               share: o.hold.defender,
+              ref: o.league_hold.defender,
             },
           ]}
         />
@@ -147,12 +150,17 @@ export function PayoffBlock({ o, gun }: PayoffBlockProps) {
   return (
     <Block
       title={`Does the ${gun} pay off?`}
-      sub="Share of rounds won; the tick marks the comparison (rounds without it, or the league)"
+      sub="Share of rounds won; the tick marks every other team"
     >
       <BarList
         items={[
-          { key: 'with', label: 'Won with it', share: o.won_with, ref: o.won_without },
-          { key: 'without', label: 'Won without it', share: o.won_without },
+          { key: 'with', label: 'Won with it', share: o.won_with, ref: o.league_won_with },
+          {
+            key: 'without',
+            label: 'Won without it',
+            share: o.won_without,
+            ref: o.league_won_without,
+          },
           {
             key: 'duel',
             label: 'Opening duels won',
@@ -160,7 +168,7 @@ export function PayoffBlock({ o, gun }: PayoffBlockProps) {
             ref: o.league_opening_duels,
           },
         ]}
-        refName="comparison"
+        refName="league"
       />
     </Block>
   )
@@ -171,12 +179,27 @@ type MapsHeldBlockProps = { o: OperatorOut; gun: string }
 // the page's map picker: where they hold and kill needs one map
 export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
   const navigate = useNavigate()
+  const team = useRouteTeam() ?? ''
   const maps = useTop(mapsByHold(o), 10)
   return (
     <Block
       title="Which maps do they hold it on?"
       sub={`Rounds with the ${gun} held, most rounds first. Pick a map to see where they hold and where they kill on it`}
     >
+      {maps.rows.length === 0 && (
+        <Note>
+          The map list is not split by player.{' '}
+          <Link
+            to="/teams/$team/map"
+            params={{ team }}
+            search={(x) => ({ ...x, from: '/operator' as const })}
+            className="text-accent-text underline"
+          >
+            Choose a map
+          </Link>{' '}
+          to see where they hold and where they kill on it.
+        </Note>
+      )}
       <BarList
         refName="none"
         onPick={(map) => {

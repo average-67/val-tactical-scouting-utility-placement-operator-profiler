@@ -9,6 +9,7 @@ export type PageSearch = {
   player?: string
   agent?: string
   ability?: string
+  gone?: string
   weapon?: Weapon
 }
 
@@ -28,6 +29,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   player: text,
   agent: text,
   ability: text,
+  gone: text,
   weapon: (v) =>
     typeof v === 'string' && Object.hasOwn(Weapon, v) && v !== Weapon.operator
       ? (v as Weapon)

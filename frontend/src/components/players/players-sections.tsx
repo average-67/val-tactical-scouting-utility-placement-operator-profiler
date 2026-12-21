@@ -1,5 +1,5 @@
 import type { Player } from '@/api/generated'
-import { PlayerFlag } from '@/components/shared/player-flag'
+import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
@@ -183,6 +183,7 @@ function PoolRow({ pl, onFilter }: PoolRowProps) {
         >
           <PlayerFlag handle={pl.name} />
           {pl.name}
+          <PlayerRegion handle={pl.name} />
         </button>
       </TableCell>
       <TableCell className="py-2 text-right">

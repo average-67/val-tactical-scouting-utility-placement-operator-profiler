@@ -5,12 +5,13 @@ import type { OperatorOut, Side } from '@/api/generated'
 import { MIN_HELD } from '@/lib/game/weapons'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { capitalise } from '@/lib/text/format'
+import { capitalise, splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { NoWeapon } from '@/components/operator/operator-no-weapon'
 import { holderAgentOf, operatorKpis } from '@/components/operator/operator-data'
 import {
   AgentSelectBlock,
+  ByPlayerBlock,
   ChangesHandsBlock,
   GunBuysBlock,
   TiersBlock,
@@ -26,14 +27,21 @@ import {
 } from '@/components/operator/operator-sections'
 
 export const Route = createFileRoute('/teams/$team/operator')({
-  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon', 'agent'),
+  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon', 'agent', 'player'),
   component: Operator,
 })
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against, agent, weapon = Weapon.operator } = Route.useSearch()
-  const q = useOperator(team, { window, map, weapon, opponent: against, agent })
+  const { window, map, side, against, agent, player, weapon = Weapon.operator } = Route.useSearch()
+  const q = useOperator(team, {
+    window,
+    map,
+    weapon,
+    opponent: against,
+    agent,
+    player: splitCsv(player)[0],
+  })
   const o = ok(q.data)
   const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map
   return (
@@ -44,7 +52,7 @@ function Operator() {
         map={map}
         artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
-        filters={['weapon', 'against', 'map', 'side', 'agent']}
+        filters={['weapon', 'against', 'map', 'side', 'agent', 'player']}
       />
       <Status pending={q.isPending} res={q.data} />
       {o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD && (
@@ -120,8 +128,9 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
         </div>
       )}
       <KpiTiles kpis={kpis} />
-      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
+      <div className="mt-(--g) grid items-stretch gap-(--g) xl:grid-cols-2">
         <PayoffBlock o={o} gun={gun} />
+        <ByPlayerBlock o={o} gun={gun} />
         <AgentSelectBlock o={o} gun={gun} />
         <TiersBlock o={o} />
         <GunBuysBlock o={o} gun={gun} />

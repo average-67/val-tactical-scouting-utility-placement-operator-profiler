@@ -5,19 +5,24 @@ import { Block, Note, Verdict } from '@/components/shared/layout'
 import { icon, words } from '@/components/shared/counter-lines'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
+import { CountersCard } from '@/components/matchup/counters-card'
+import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/counters')({
-  validateSearch: pageSearch('window'),
+  validateSearch: pageSearch('window', 'vs'),
   component: Counters,
 })
 
 function Counters() {
   const { team } = Route.useParams()
-  const { window } = Route.useSearch()
-  const q = useCounters(team, { window })
+  const { window, vs } = Route.useSearch()
+  const q = useCounters(team, { window, opponent: vs })
+  const { name } = useTeamList()
   const out = ok(q.data)
   const rows = out?.flags ?? []
+  const hits = (out?.counters ?? []).filter((c) => c.clear_with.length > 0)
+  const hitMaps = [...new Set(hits.map((c) => c.map))]
   return (
     <>
       <PageHead scope={scopeOf(q.data)} filters={[]} />
@@ -49,6 +54,24 @@ function Counters() {
                 })}
               </ul>
             </Block>
+          )}
+          {vs ? (
+            hits.length > 0 && (
+              <CountersCard
+                counters={out.counters ?? []}
+                hits={hits}
+                hitMaps={hitMaps}
+                them={name(team)}
+                us={name(vs)}
+              />
+            )
+          ) : (
+            <div className="mt-(--g)">
+              <Note>
+                Choose the next opponent in the sidebar to see what they cast near each of{' '}
+                {name(team)}'s favourite defence spots.
+              </Note>
+            </div>
           )}
           <div className="reveal mt-(--g)">
             <Note>
