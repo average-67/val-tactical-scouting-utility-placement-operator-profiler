@@ -53,19 +53,21 @@ def test_ranges_between_blocks_and_single_patches_are_served_and_the_rest_listed
         "patches-1.0-1.2",
         "patches-1.0-1.3",
         "patches-1.1-1.1",
+        "patches-1.1-1.2",
+        "patches-1.1-1.3",
         "patches-1.2-1.2",
         "patches-1.2-1.3",
         "patches-1.3-1.3",
     ]
     assert got.served["patches-1.0-1.3"].kind == "meta"  # the latest blocks until 5 maps
-    # 1.1 alone ends no block: those ranges are listed with their maps, not served
-    assert got.unavailable == {"patches-1.1-1.2": ("range", 3), "patches-1.1-1.3": ("range", 5)}
+    # every from-to stretch of the team's patches is served: nothing bare is left unavailable
+    assert got.unavailable == {}
 
 
-def test_a_range_equal_to_all_is_not_a_second_window() -> None:
+def test_every_stretch_is_served_also_the_one_equal_to_all() -> None:
     found = league([("1.0", 2), ("1.1", 2)])
     got = plan(found, [frozenset(g.game for g in found)])
-    assert sorted(got.served) == ["patches-1.0-1.0", "patches-1.1-1.1"]
+    assert sorted(got.served) == ["patches-1.0-1.0", "patches-1.0-1.1", "patches-1.1-1.1"]
 
 
 def test_every_patch_the_team_played_is_served_alone() -> None:
@@ -90,10 +92,9 @@ def test_a_range_with_the_maps_of_another_window_is_its_alias() -> None:
     found = league([("1.0", 2), ("1.1", 2)])
     everything = frozenset(g.game for g in found)
     out = plan(found, {everything}, {everything: "all"})
-    assert set(out.served) == {"patches-1.0-1.0", "patches-1.1-1.1"}
-    # the whole stretch is the window "all", whatever its base
+    assert set(out.served) == {"patches-1.0-1.0", "patches-1.0-1.1", "patches-1.1-1.1"}
+    # a season's or an event's whole stretch is the window "all"
     assert {k: v for k, v in out.aliases.items() if k.endswith("1.0-1.1")} == {
-        "patches-1.0-1.1": "all",
         "2025~patches-1.0-1.1": "all",
         "cup~patches-1.0-1.1": "all",
     }
