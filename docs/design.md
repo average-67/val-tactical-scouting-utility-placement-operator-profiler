@@ -50,18 +50,18 @@ Numbers are tabular. Every number shown to coaches carries its sample (`21 of 41
 ## Space, corners, borders
 
 - Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8).
-- Corners 4 px everywhere (`rounded-sm` to `rounded-xl`, chips too); 2 px (`rounded-xs`) on small marks; round only for avatars and dots.
+- Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars and dots.
 - Borders 1 px, `border` colour.
 
 ## Elevation
 
-Layers read as stacked tiles: a hard pixel offset for the 3D step, a soft drop for depth, a 1 px rim of light on top.
+Layers read as hardware tiles: a 1 px rim of light on top, a 2 px bevel at the bottom edge, a soft drop under.
 
-| Token | Offset | Use |
+| Token | Drop | Use |
 | -- | -- | -- |
-| `shadow-1` (`--shadow-hard`) | 3 px | cards |
-| `shadow-2` (`--shadow-float`) | 5 px | popovers, a lifted card |
-| `shadow-3` | 7 px | dialogs |
+| `shadow-1` (`--shadow-hard`) | small | cards |
+| `shadow-2` (`--shadow-float`) | medium | popovers, a lifted card |
+| `shadow-3` | large | dialogs |
 
 A clickable card (`.lift`) rises 2 px with `shadow-2` on hover and presses 1 px in on click.
 
