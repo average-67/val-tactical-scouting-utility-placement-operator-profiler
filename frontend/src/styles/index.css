@@ -71,20 +71,25 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
 
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-label: 12px;
-  --text-label--line-height: 16px;
-  --text-body: 14px;
+  /* every text size scales with --fs, set by the text size choice in Display */
+  --text-xs: calc(12px * var(--fs, 1));
+  --text-sm: calc(14px * var(--fs, 1));
+  --text-base: calc(16px * var(--fs, 1));
+  --text-lg: calc(18px * var(--fs, 1));
+  --text-caption: calc(12px * var(--fs, 1));
+  --text-caption--line-height: calc(16px * var(--fs, 1));
+  --text-label: calc(12px * var(--fs, 1));
+  --text-label--line-height: calc(16px * var(--fs, 1));
+  --text-body: calc(14px * var(--fs, 1));
   --text-body--line-height: 1.45;
-  --text-section: 16px;
-  --text-section--line-height: 22px;
-  --text-kpi: 28px;
-  --text-kpi--line-height: 32px;
-  --text-page: 40px;
-  --text-page--line-height: 44px;
-  --text-answer: 28px;
-  --text-answer--line-height: 32px;
+  --text-section: calc(16px * var(--fs, 1));
+  --text-section--line-height: calc(22px * var(--fs, 1));
+  --text-kpi: calc(28px * var(--fs, 1));
+  --text-kpi--line-height: calc(32px * var(--fs, 1));
+  --text-page: calc(40px * var(--fs, 1));
+  --text-page--line-height: calc(44px * var(--fs, 1));
+  --text-answer: calc(28px * var(--fs, 1));
+  --text-answer--line-height: calc(32px * var(--fs, 1));
 }
 
 :root {
@@ -182,8 +187,8 @@
   --ink-6: #2e333b;
   --ink-7: #3a3f48;
   --ink-8: #50565f;
-  --ink-9: #6d7580;
-  --ink-10: #6d7580;
+  --ink-9: #808894;
+  --ink-10: #808894;
   --ink-11: #a3aab4;
   --ink-12: #eef0f3;
   --stripe: #101012;
@@ -329,11 +334,12 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
-/* Display menu: reduce motion, bigger text, underlined links */
+/* Display menu: reduce motion, bigger text */
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-html[data-size="large"] { --text-caption: 13px; --text-label: 14px; --text-body: 16px; --text-section: 18px; }
-html[data-size="larger"] { --text-caption: 15px; --text-label: 16px; --text-body: 18px; --text-section: 20px; }
-html[data-underline="on"] :is(main, footer) a { text-decoration: underline; text-underline-offset: 3px; }
+html[data-size="large"] { --fs: 1.125; }
+html[data-size="larger"] { --fs: 1.25; }
+/* links inside running text are underlined so colour is not the only cue */
+main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
 
 @media print {
   @page {
@@ -355,3 +361,9 @@ html[data-underline="on"] :is(main, footer) a { text-decoration: underline; text
 [data-game="val"] h1 {
   text-shadow: 3px 3px 0 var(--hard);
 }
+
+/* Display menu: more contrast (also when the system asks for it), colour-blind safe sides. Last in the file so they win over the theme blocks. */
+html[data-game="val"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
+@media (prefers-contrast: more) { html[data-game="val"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
+html[data-game="val"][data-palette="safe"] { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
+html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }

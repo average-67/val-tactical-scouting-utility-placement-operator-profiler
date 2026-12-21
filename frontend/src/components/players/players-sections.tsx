@@ -73,7 +73,12 @@ export function AgentHeatBlock({ players, cols }: AgentHeatBlockProps) {
       title="Which agents does each player use?"
       sub="Share of the player's maps on each agent; hatched: fewer than 8 maps"
     >
-      <div className="overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Agents by player"
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+      >
         <Table className="min-w-[460px] border-separate border-spacing-0">
           <TableHeader>
             <TableRow className="border-0">

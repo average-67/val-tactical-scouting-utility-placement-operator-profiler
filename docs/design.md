@@ -17,7 +17,7 @@ Palette "Ink": a near-black base, one red for the accent and attack, one ice-blu
 | `line-strong` | `#3a3f48` | `#aeb3b9` | hovered or strong lines |
 | `foreground` | `#eef0f3` | `#0b0c0e` | text |
 | `muted-foreground` | `#a3aab4` | `#2f343b` | secondary text |
-| `faint` | `#6d7580` | `#565d67` | labels, hints |
+| `faint` | `#808894` | `#565d67` | labels, hints |
 | `brand`, `side-1`, `chart-1` | `#ff5a66` | `#a82636` | accent, selected, attack |
 | `side-2`, `chart-2` | `#7fc8d6` | `#186573` | defence |
 | `positive` | `#5bd68a` | `#17583a` | win |

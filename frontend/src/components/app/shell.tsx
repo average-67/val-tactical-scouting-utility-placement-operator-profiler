@@ -25,7 +25,7 @@ import { TeamBadge } from '@/components/teams/team-badge'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { DisplayMenu } from './display-menu'
-import { SiteFooter } from './site-footer'
+import { LateFooter } from './late-footer'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 const APP = { name: 'Vantage' }
@@ -38,7 +38,8 @@ function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
   const [hover, setHover] = useState(false)
-  const className = 'flex items-center gap-2.5 pl-1 text-[18px] font-semibold'
+  const className =
+    'flex items-center gap-2.5 pl-1 text-[length:calc(18px*var(--fs,1))] font-semibold'
   const mark = (
     <span
       className="contents"
@@ -215,7 +216,7 @@ export function AppShell() {
   const team = useNavTeam()
   return (
     <>
-      <div className="flex min-h-svh">
+      <div data-app className="flex min-h-svh">
         <Intro name={APP.name} />
         <Sidebar className="dark-panel sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
           <SidebarHeader>
@@ -241,7 +242,7 @@ export function AppShell() {
             <ApiDownBanner />
             <Page />
           </main>
-          <SiteFooter />
+          <LateFooter />
         </div>
       </div>
     </>

@@ -81,7 +81,7 @@ export function MapOverlay({ view, lit, grid, unit, selected, pinnable }: MapOve
       {tags.map((t) => (
         <span
           key={t.text + t.x}
-          className="absolute -translate-x-1/2 -translate-y-1/2 rounded-sm bg-background/80 px-1 text-[12px] leading-4 font-medium whitespace-nowrap text-foreground xn"
+          className="absolute -translate-x-1/2 -translate-y-1/2 rounded-sm bg-background/80 px-1 text-[length:calc(12px*var(--fs,1))] leading-4 font-medium whitespace-nowrap text-foreground xn"
           style={{ left: t.x, top: t.y }}
         >
           {t.text}

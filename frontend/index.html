@@ -16,7 +16,8 @@
         const root = document.documentElement.dataset
         root.motion = access.still ? 'reduce' : ''
         root.size = access.size ?? 'normal'
-        root.underline = access.underline ? 'on' : ''
+        root.contrast = access.contrast ? 'more' : ''
+        root.palette = access.safe ? 'safe' : ''
       } catch {}
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

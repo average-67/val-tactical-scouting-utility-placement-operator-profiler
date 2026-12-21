@@ -70,7 +70,7 @@ export function PageHead({
         <div className="relative">
           {scouted && (
             <p
-              className={`${teamIn}mb-2.5 font-label text-[13px] font-medium text-muted-foreground [--hd:120ms]`}
+              className={`${teamIn}mb-2.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
             >
               <span className="text-brand">{'{'}</span> {name}
               {team?.competition && `, ${team.competition}`}
@@ -78,7 +78,7 @@ export function PageHead({
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
-            <h1 className="min-w-0 flex-[1_1_22rem] text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">
+            <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
             {scouted && team && (

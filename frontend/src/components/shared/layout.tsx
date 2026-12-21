@@ -44,7 +44,7 @@ export function Verdict({ lines, empty, image, compact }: VerdictProps) {
                     i === 0 &&
                       (compact
                         ? 'text-page'
-                        : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'),
+                        : 'text-[length:calc(22px*var(--fs,1))] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'),
                   )}
                 >
                   {l.lead}

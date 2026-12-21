@@ -102,11 +102,11 @@ export function AboutFaq() {
   const questions = useQuestions()
   return (
     <section id="faq" className="mt-10 scroll-mt-6">
-      <h2 className="text-[40px] leading-none font-semibold">Questions</h2>
+      <h2 className="text-[length:calc(40px*var(--fs,1))] leading-none font-semibold">Questions</h2>
       <div className="mt-6 border-t border-dashed border-border">
         {questions.map(({ q, a }) => (
           <details key={q} className="group border-b border-dashed border-border">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[18px] text-accent-text hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[length:calc(18px*var(--fs,1))] text-accent-text hover:text-foreground [&::-webkit-details-marker]:hidden">
               {q}
               <Plus aria-hidden className="size-4 shrink-0 text-faint group-open:hidden" />
               <Minus aria-hidden className="hidden size-4 shrink-0 text-faint group-open:block" />

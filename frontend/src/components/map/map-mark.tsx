@@ -61,7 +61,7 @@ export function MapMark({
     <button
       ref={(el) => register(p.id, el)}
       className={cn(
-        'absolute grid -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-pointer place-items-center rounded-full border-2 border-background text-[12px] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'absolute grid -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-pointer place-items-center rounded-full border-2 border-background text-[length:calc(12px*var(--fs,1))] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         mode === MapMode.icons && 'bg-card',
         mode === MapMode.heat &&
           '!pointer-events-none border-transparent opacity-0 focus-visible:opacity-100',
