@@ -2,7 +2,7 @@
 
 The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them all in the current theme; switch the theme there to check the other one.
 
-Direction: calm and analytical, cool and neutral, retro through pixel ornaments (the header's dotted minimap and pixel ruler, pixel art), never through fonts. Dark and light are equal: every surface, including the header and the sidebar, follows the theme.
+Direction: calm and analytical, cool and neutral, retro through pixel ornaments (dithered bands, pixel art), never through fonts. Dark and light are equal: every surface, including the header and the sidebar, follows the theme.
 
 ## Colour
 
