@@ -26,8 +26,8 @@ function useLeagueFilter(teams: TeamOption[]) {
     key: 'region',
     pin: true,
     label: 'Region',
-    any: 'All',
-    segmented: true,
+    any: 'All regions',
+    multi: true,
     values: regions,
     choices: REGIONS.filter((r) => teams.some((t) => teamRegion(t) === r)).map((r) => ({
       value: r,
@@ -129,7 +129,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
         unit="teams"
         onClear={() => fields.forEach((f) => f.onChange([]))}
       />
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-(--g) flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input

@@ -302,7 +302,8 @@ export function FilterPanel(p: PanelProps) {
   const { list, drop } = useChipFocus(count)
   const timed = !!p.window
   const shownCount = narrow ? compactCount(count, timed ? windowChanges(p) : 0, pinned) : count
-  const hasBody = optional.length > 0 || (narrow && (timed || pinned.length > 0))
+  // the Filters button is on every page and lists every filter, also those shown as chips
+  const hasBody = optional.length > 0 || timed || pinned.length > 0
   const shut = () =>
     dialog &&
     leave(
@@ -315,8 +316,10 @@ export function FilterPanel(p: PanelProps) {
     )
   const body = (
     <div className="grid grid-cols-[auto_1fr] items-center justify-items-start gap-x-3 gap-y-3 [&>div]:contents">
-      {narrow && timed && <WindowControls p={p} />}
-      {narrow && pinned.map((f) => <Control key={f.key} f={f} />)}
+      {timed && <WindowControls p={p} />}
+      {pinned.map((f) => (
+        <Control key={f.key} f={f} />
+      ))}
       {optional.map((f) => (
         <Control key={f.key} f={f} />
       ))}

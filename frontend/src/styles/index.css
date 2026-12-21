@@ -303,7 +303,7 @@ html[data-game="val"][data-theme="light"] {
 html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }
 .pin { position: sticky; top: calc(var(--pin-top, 0px) + 12px); z-index: 30; }
 .pin::before { content: ""; position: absolute; inset: -12px 0; z-index: -1; pointer-events: none; opacity: 0; translate: 0 -10px; scale: 0.98; transform-origin: top; transition: opacity 200ms ease-out, translate 200ms ease-out, scale 200ms ease-out; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); box-shadow: var(--shadow-float); }
-@media (min-width: 1024px) { .pin { padding-inline: 12px; } }
+@media (min-width: 1024px) { .pin::before { inset-inline: -12px; } }  /* the row lines up with the cards; the stuck panel reaches past it */
 @media (max-width: 1023px) { .pin { --pin-top: 57px; } .pin::before { inset-inline: -24px; } }
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
