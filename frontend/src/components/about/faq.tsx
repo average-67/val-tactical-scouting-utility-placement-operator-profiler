@@ -4,8 +4,6 @@ import type { ReactNode } from 'react'
 import { useDataCut } from '@/hooks/use-data-cut'
 import { LOOKOUT, LOOKOUT_REPO, REPO } from '@/lib/text/notices'
 
-const code = (text: string) => <code className="font-mono text-foreground">{text}</code>
-
 const link = (to: '/accuracy' | '/privacy' | '/terms', text: string) => (
   <Link to={to} className="text-accent-text hover:underline">
     {text}
@@ -34,13 +32,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
     },
     {
       q: 'Can an AI assistant read it?',
-      a: (
-        <>
-          Yes. The MCP server {code('val-scout mcp')} gives an assistant in your editor one tool per
-          page, such as {code('get_operator')} or {code('get_utility_map')}, with the same numbers
-          and the same games behind them.
-        </>
-      ),
+      a: 'Yes. An AI assistant in your editor can read the same pages and give the same numbers, with the same games behind them.',
     },
     {
       q: 'Is Vantage made by Riot Games or Cloud9?',
