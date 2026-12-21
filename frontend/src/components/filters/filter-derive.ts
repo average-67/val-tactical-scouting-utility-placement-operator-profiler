@@ -7,14 +7,13 @@ export type WindowSearch = { window?: string; map?: string; vs?: string; against
 
 export type ResolvedWindow = { defaultWindow: string | undefined; current: string; used: string }
 
-// `base` is /filters asked without a window: its `window` is the default one.
+// Every page starts on all games (Any) unless it names its own default.
 export function resolveWindow(
-  base: FiltersOut | undefined,
   scope: Scope | undefined,
   window: string | undefined,
   pageDefault: string | undefined,
 ): ResolvedWindow {
-  const defaultWindow = pageDefault ?? base?.window.key ?? scope?.window
+  const defaultWindow = pageDefault ?? WindowKind.all
   const current = window ?? defaultWindow ?? ''
   return { defaultWindow, current, used: scope?.window ?? current }
 }

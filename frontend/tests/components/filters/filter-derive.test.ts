@@ -12,15 +12,16 @@ const filters = (more: Partial<FiltersOut>) =>
     ...more,
   }) as FiltersOut
 
-it('resolveWindow falls back from page default to the served default to scope', () => {
-  const f = filters({ window: { key: 'patches-1-2', kind: 'range' } })
-  expect(resolveWindow(f, undefined, undefined, 'all')).toEqual({
+it('resolveWindow starts on all games unless the page names a default', () => {
+  expect(resolveWindow(undefined, undefined, undefined)).toEqual({
     defaultWindow: 'all',
     current: 'all',
     used: 'all',
   })
-  expect(resolveWindow(f, undefined, undefined, undefined).current).toBe('patches-1-2')
-  expect(resolveWindow(undefined, undefined, undefined, undefined).current).toBe('')
+  expect(resolveWindow(undefined, undefined, '2026').current).toBe('2026')
+  expect(resolveWindow({ window: 'patches-1-2' } as never, 'patches-1-2', undefined).used).toBe(
+    'patches-1-2',
+  )
 })
 
 it('windowChoices lists all games, then seasons, events and patches with their maps', () => {

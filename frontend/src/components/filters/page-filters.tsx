@@ -253,7 +253,7 @@ function useFilterFields({
   const { list: teams, name } = useTeamList()
   const data = useFilterData(keys, search, team, pageDefault)
   const { f, g, base, page, listed, inWindow } = data
-  const { defaultWindow, current, used } = resolveWindow(base, scope, search.window, pageDefault)
+  const { defaultWindow, current, used } = resolveWindow(scope, search.window, pageDefault)
   const set = (patch: Record<string, string | undefined>) =>
     navigate({ to: '.', search: { ...search, ...patch } })
   const ctx: Ctx = {
