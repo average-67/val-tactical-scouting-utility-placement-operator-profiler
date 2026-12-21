@@ -12,6 +12,6 @@ describe('what a tab does with the sidebar choices', () => {
   it('marks the tabs that need a map or an opponent', () => {
     expect(USES.operator).toEqual({ map: 'needs' })
     expect(USES.matchup).toEqual({ vs: 'needs' })
-    expect(USES.overview).toEqual({})
+    expect(USES.economy).toEqual({})
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Fights, MapFights } from '@/api/generated'
-import { bestWorst, kdText, perRound, styles } from '@/components/players/fights-data'
+import type { Fights, MapFights, Player } from '@/api/generated'
+import { bestWorst, kdText, perRound, styles, tradeGrid } from '@/components/players/fights-data'
 import type { Fought } from '@/components/players/fights-data'
 
 const s = (count: number, total: number) => ({ count, total })
@@ -38,5 +38,18 @@ describe('fights data', () => {
     ])
     expect(out.get('a')?.map((x) => x.key)).toEqual(['entry', 'clutch', 'survivor'])
     expect(out.get('b')).toEqual([])
+  })
+})
+
+describe('tradeGrid', () => {
+  const p = (
+    name: string,
+    trades: { teammate: string; traded: { count: number; total: number } }[],
+  ) => ({ name, trades }) as unknown as Player
+  it('leaves the diagonal empty and reads each pair from the row player', () => {
+    const g = tradeGrid([p('a', [{ teammate: 'b', traded: { count: 5, total: 50 } }]), p('b', [])])
+    expect(g.cols).toEqual(['a', 'b'])
+    expect(g.rows[0].cells).toEqual([undefined, { count: 5, total: 50 }])
+    expect(g.rows[1].cells).toEqual([undefined, undefined])
   })
 })

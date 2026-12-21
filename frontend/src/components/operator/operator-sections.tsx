@@ -6,6 +6,7 @@ import type { OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { Block, KpiStrip, Note, Verdict } from '@/components/shared/layout'
+import type { Line } from '@/components/shared/layout'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { MapImage } from '@/components/shared/map-image'
@@ -28,13 +29,15 @@ type OperatorVerdictProps = {
   gun: string
   weapon: Weapon
   holderAgent: HolderAgent
+  // the spec sentence, first when a map is chosen
+  lead?: Line
 }
 
-export function OperatorVerdict({ o, gun, weapon, holderAgent }: OperatorVerdictProps) {
+export function OperatorVerdict({ o, gun, weapon, holderAgent, lead }: OperatorVerdictProps) {
   return (
     <Verdict
       compact
-      lines={operatorLines(o, gun)}
+      lines={[...(lead ? [lead] : []), ...operatorLines(o, gun)]}
       empty={`No clear ${gun} pattern: little holding, or no clear gap in wins or opening duels.`}
       image={
         holderAgent ? (

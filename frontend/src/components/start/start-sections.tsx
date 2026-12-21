@@ -3,7 +3,7 @@ import {
   BriefTile,
   CounterTile,
   HabitsTile,
-  MapsTile,
+  EconomyTile,
   MatchupTile,
   OperatorTile,
   PlayersTile,
@@ -20,7 +20,7 @@ export function ToolTiles() {
       <CounterTile />
       <BriefTile />
       <PlayersTile />
-      <MapsTile />
+      <EconomyTile />
       <HabitsTile />
       <VetoTile />
       <SpotsTile />

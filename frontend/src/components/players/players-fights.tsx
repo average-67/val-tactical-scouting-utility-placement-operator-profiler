@@ -93,21 +93,21 @@ const COLS: Col[] = [
   {
     key: 'fk',
     label: 'First kills',
-    tip: "Rounds he made the round's first kill",
+    tip: "Rounds the player made the round's first kill",
     sort: (f) => percentOf(f.first_kills),
     cell: (f) => <Pct share={f.first_kills} />,
   },
   {
     key: 'fd',
     label: 'First deaths',
-    tip: "Rounds he was the round's first death",
+    tip: "Rounds the player was the round's first death",
     sort: (f) => percentOf(f.first_deaths),
     cell: (f) => <Pct share={f.first_deaths} />,
   },
   {
     key: 'clutch',
     label: 'Clutches',
-    tip: 'Rounds won after he was the last of his team alive, of all such rounds',
+    tip: 'Rounds won after the player was the last of the team alive, of all such rounds',
     sort: (f) => (f.clutches.total ? percentOf(f.clutches) : -1),
     cell: (f) => <Pct share={f.clutches} />,
   },
@@ -201,7 +201,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
   return (
     <Block
       title="Who plays what on each map?"
-      sub="Each player's most played agent on the map, and the site he stands nearest 20 s into his defence rounds"
+      sub="Each player's most played agent on the map, and the site they stand nearest 20 s into their defence rounds"
       className="mt-(--g)"
     >
       <div

@@ -76,13 +76,7 @@ export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
       `K/D ${kdText(s.fights)} on ${sideWord(s.side)} (${s.fights.kills} kills, ${s.fights.deaths} deaths)`,
   )
   const { best, worst } = bestWorst(p.maps)
-  const guns = [
-    ...gunsOf(p, 'rifle').slice(0, 1),
-    ...gunsOf(p, 'pistol').slice(0, 1),
-    ...gunsOf(p, 'sniper')
-      .filter((g) => percentOf(g.rounds) >= 5)
-      .slice(0, 1),
-  ]
+  const gun = gunsOf(p, 'rifle')[0]
   return (
     <Card asChild className="min-w-0 p-(--g)">
       <section aria-label={p.name}>
@@ -146,11 +140,9 @@ export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
             </li>
           ))}
         </ul>
-        {guns.length > 0 && (
-          <ul className="mt-4 space-y-1.5 border-t pt-3">
-            {guns.map((g) => (
-              <Gun key={`${g.kind}-${g.weapon}`} g={g} />
-            ))}
+        {gun && (
+          <ul className="mt-4 border-t pt-3">
+            <Gun g={gun} />
           </ul>
         )}
         <dl className="mt-4 space-y-1.5 border-t pt-3">
@@ -185,7 +177,7 @@ export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
           {p.lurks && p.lurks.rounds.count > 0 && (
             <Line
               label="Plays alone"
-              tip="Attack rounds he stood 30 m or more from the other attackers 20, 40 or 60 s in"
+              tip="Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in"
             >
               <Share share={p.lurks.rounds} unit="attack rounds" percent />
               {p.lurks.callout && p.lurks.map && (

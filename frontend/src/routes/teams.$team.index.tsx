@@ -2,7 +2,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
 import { EvidenceLine } from '@/components/start/evidence-line'
-import { SeenMost } from '@/components/start/seen-most'
+import { MapsBlock } from '@/components/start/maps-block'
+import { HistoryList } from '@/components/history/history-list'
 import { Answers } from '@/components/start/answers'
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
@@ -70,11 +71,12 @@ function Start() {
       <GapList>
         <EvidenceLine o={ok(ovq.data)} />
         <FlagsBlock team={team} window={window} />
-        <SeenMost team={team} window={window} />
         <Answers window={window} />
+        {o && <MapsBlock maps={o.maps} />}
         <h2 className="mt-8 text-section font-semibold">Tools</h2>
         <ToolTiles />
       </GapList>
+      <HistoryList team={team} window={window} title="Recent matches" />
     </>
   )
 }

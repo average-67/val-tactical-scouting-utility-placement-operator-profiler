@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router'
-import type { MapReadiness, VetoBoard, VetoUsual } from '@/api/generated'
-import { Block, Note } from '@/components/shared/layout'
+import type { NextMap, MapReadiness, VetoBoard, VetoUsual } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
+import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
@@ -58,17 +58,26 @@ export function BoardBlock({ rows }: BoardProps) {
   )
 }
 
-type BetweenLinkProps = { team: string }
+type AfterLostProps = { picks: NextMap[] }
 
-export function BetweenMapsLink({ team }: BetweenLinkProps) {
+// The own pick that followed a lost map, one bar per map.
+export function AfterLostMapBlock({ picks }: AfterLostProps) {
+  if (picks.length === 0) return null
   return (
-    <Note>
-      What they pick after a lost map, and whether a half-time lead held, is on the{' '}
-      <Link to="/teams/$team/overview" params={{ team }} className="underline">
-        Economy page
-      </Link>
-      .
-    </Note>
+    <Block
+      title="Which map do they pick after losing one?"
+      sub="Their own pick in the next game of a series after a lost map. Counted from recorded series. History, not a forecast."
+    >
+      <BarList
+        unit="lost maps"
+        items={picks.map((p) => ({
+          key: p.map,
+          label: mapTitle(p.map),
+          icon: <MapImage map={p.map} width={44} height={20} />,
+          share: { count: p.count, total: p.total },
+        }))}
+      />
+    </Block>
   )
 }
 

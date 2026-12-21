@@ -17,7 +17,7 @@ describe('BUY', () => {
   it('labels the four buy types', () => {
     expect(Object.keys(BUY)).toEqual(['pistol', 'eco', 'half', 'full'])
     expect(BUY.pistol).toBe('Pistol rounds')
-    expect(BUY.half).toBe('Half buy')
+    expect(BUY.half).toBe('Force buy')
   })
 })
 

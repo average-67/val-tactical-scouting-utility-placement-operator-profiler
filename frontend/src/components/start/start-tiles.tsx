@@ -14,12 +14,12 @@ import {
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { noMapWhy } from '@/components/start/no-map'
 import { icon as counterIcon, words as counterWords } from '@/components/shared/counter-lines'
-import { mapTotals } from '@/lib/stats/totals'
+import { biggestGap } from '@/components/economy/economy-data'
 import { FeatureTile, Peek } from '@/components/start/feature-tile'
 import { MapImage } from '@/components/shared/map-image'
 import { usePageMap } from '@/hooks/page-scope'
 import { Share } from '@/components/shared/share'
-import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
+import { BUY, mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import type { OperatorOut } from '@/api/generated'
@@ -47,8 +47,8 @@ export function OperatorTile() {
   return (
     <FeatureTile
       to="/teams/$team/operator"
-      name="Operator"
-      line="Who holds the Operator and the other big guns, where they stand and when."
+      name="Weapons"
+      line="Who holds the Operator and the other big guns, what they pick and kill with."
       lead
       empty={!q.isPending && !side}
     >
@@ -154,35 +154,25 @@ export function BriefTile() {
   )
 }
 
-export function MapsTile() {
+export function EconomyTile() {
   const { team, window } = useStart()
   const q = useOverview(team, { window })
   const ov = ok(q.data)
-  const best = ov?.maps
-    .filter((m) => solid(m.rounds))
-    .sort((a, b) => percentOf(b.rounds) - percentOf(a.rounds))[0]
-  const totals = ov && mapTotals(ov.maps)
+  const gap = ov && biggestGap(ov.buy_mix)
   return (
     <FeatureTile
-      to="/teams/$team/overview"
+      to="/teams/$team/economy"
       name="Economy"
-      line="Which maps and buys win rounds."
-      empty={!q.isPending && !ov}
+      line="Which buys they make on each side and which win rounds."
+      empty={!q.isPending && !gap}
     >
-      <Peek pending={q.isPending} data={totals}>
-        {(t) => (
+      <Peek pending={q.isPending} data={gap}>
+        {(g) => (
           <>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-label text-muted-foreground">Maps won</span>
-              <Share share={t.maps} unit="maps" percent />
+            <div className="text-label text-muted-foreground">
+              {BUY[g.buy]} on {sideWord(g.side)}, the league {percentOf(g.league)}%
             </div>
-            {best && (
-              <div className="flex items-center gap-2">
-                <MapImage map={best.map} width={44} height={20} />
-                <span>Best: {mapTitle(best.map)}</span>
-                <Share share={best.rounds} unit="rounds" percent compact />
-              </div>
-            )}
+            <Share share={g.rounds} unit="rounds" percent className="text-kpi" />
           </>
         )}
       </Peek>

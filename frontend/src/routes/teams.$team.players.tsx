@@ -10,6 +10,7 @@ import { matchesAgent } from '@/lib/game/agents'
 import { fought, styles } from '@/components/players/fights-data'
 import { PlayerCard } from '@/components/players/player-card'
 import { MapAgentsBlock, RecentBlock, ScoreboardBlock } from '@/components/players/players-fights'
+import { TradeGridBlock } from '@/components/players/trade-grid'
 import { PlayersVerdict } from '@/components/players/players-sections'
 
 export const Route = createFileRoute('/teams/$team/players')({
@@ -76,6 +77,9 @@ function Body({ p, team, window, map, onPick }: BodyProps) {
         {players.map((pl) => (
           <PlayerCard key={pl.name} p={pl} styles={style.get(pl.name) ?? []} />
         ))}
+      </div>
+      <div className="mt-(--g)">
+        <TradeGridBlock players={players} />
       </div>
       <MapAgentsBlock players={players} />
       <RecentBlock players={players} team={team} window={window} map={map} />

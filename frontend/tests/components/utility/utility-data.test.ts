@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { AbilityRow } from '@/api/generated'
+import type { AbilityRow, Spot } from '@/api/generated'
 import {
   activeRemovals,
   cellFloor,
   chainAbilities,
   drawCells,
+  headlineSpot,
   kindAbility,
   noCellWhy,
   roundPos,
@@ -79,5 +80,22 @@ describe('draw cells', () => {
     expect(chainAbilities('flash_combo', rows)).toEqual(['cascade', 'blaze', 'nebula-dissipate'])
     expect(chainAbilities('flash_chain', rows)).toEqual(['cascade', 'cascade'])
     expect(chainAbilities('flash_wall', [row('blaze', 'wall', 1)])).toEqual(['blaze'])
+  })
+})
+
+describe('headlineSpot', () => {
+  const spot = (ability: string, count: number, callout: string | null = 'A Main') =>
+    ({ ability, callout, side: 'defender', rounds: { count, total: 20 } }) as unknown as Spot
+  const rows = [
+    { ability: 'trapwire', cls: 'placeable' },
+    { ability: 'flash', cls: 'flash' },
+  ] as AbilityRow[]
+  it('prefers a placed ability over a bigger share of another class', () => {
+    expect(headlineSpot(rows, [spot('flash', 19), spot('trapwire', 12)])?.ability).toBe('trapwire')
+  })
+  it('falls back to any class, and skips spots without a place or a sample', () => {
+    expect(
+      headlineSpot([], [spot('flash', 15), spot('smoke', 19, null), spot('wall', 3)])?.ability,
+    ).toBe('flash')
   })
 })

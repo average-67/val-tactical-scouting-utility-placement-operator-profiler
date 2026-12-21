@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useOperator, Weapon } from '@/api/generated'
+import { useMapsOperator, useOperator, Weapon } from '@/api/generated'
 import type { OperatorOut, Side } from '@/api/generated'
 import { MIN_HELD } from '@/lib/game/weapons'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -8,7 +8,7 @@ import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { NoWeapon } from '@/components/operator/operator-no-weapon'
-import { holderAgentOf, operatorKpis } from '@/components/operator/operator-data'
+import { holderAgentOf, operatorKpis, timingLine } from '@/components/operator/operator-data'
 import {
   AgentSelectBlock,
   ByPlayerBlock,
@@ -17,6 +17,7 @@ import {
   TiersBlock,
   WindowsBlock,
 } from '@/components/operator/operator-extras'
+import { TheirGuns } from '@/components/operator/their-guns'
 import { Timing } from '@/components/operator/operator-timing'
 import {
   HolderBlock,
@@ -47,7 +48,7 @@ function Operator() {
   return (
     <>
       <PageHead
-        sub="Who holds the Operator, on which maps and sides, the angles they hold and whether it pays off."
+        sub="Who holds the Operator and the other big guns, where they stand and whether it pays off, then which guns each player picks and kills with."
         defaultWindow="all"
         artMap={drawn}
         map={map}
@@ -78,6 +79,7 @@ function Operator() {
           against={against}
         />
       )}
+      <TheirGuns team={team} window={window} map={map} />
     </>
   )
 }
@@ -96,6 +98,14 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
   const gun = capitalise(weapon)
   const holderAgent = holderAgentOf(o)
   const kpis = operatorKpis(o, gun)
+  // the same query as the timing block under it: one request
+  const spec = ok(
+    useMapsOperator(
+      team,
+      { map: map ?? '', window, weapon, opponent: against },
+      { query: { enabled: !!team && !!map } },
+    ).data,
+  )
   const timing = (mode: 'map' | 'timing') => (
     <Timing
       team={team}
@@ -109,7 +119,13 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
   )
   return (
     <>
-      <OperatorVerdict o={o} gun={gun} weapon={weapon} holderAgent={holderAgent} />
+      <OperatorVerdict
+        o={o}
+        gun={gun}
+        weapon={weapon}
+        holderAgent={holderAgent}
+        lead={map && spec ? timingLine(spec, o.main_holder, gun) : undefined}
+      />
       {map ? (
         <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-12 xl:*:first:col-span-7 xl:*:last:col-span-5">
           <div data-attn="operator-map" className="min-w-0">

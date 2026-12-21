@@ -115,8 +115,11 @@ export function shapeUtility({
       (!ability || r.ability === ability) &&
       onSide(r.ability),
   )
+  // placed utility is the default view; a map with none shows every class instead
+  const shown =
+    cls === UtilityClass.placeable && !base.some((r) => r.cls === cls) ? UtilityClass.all : cls
   const rows = base
-    .filter((r) => cls === UtilityClass.all || r.cls === cls)
+    .filter((r) => shown === UtilityClass.all || r.cls === shown)
     .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.count - a.rounds.count)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: Cell) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
@@ -183,7 +186,7 @@ export function useUtilityView() {
   const layer = ok(q.data)
   const rowsAll = ok(sp.data)?.abilities ?? []
   const noMap = useNoMap('Utility', team, window, against, map)
-  const [cls, setCls] = useState<UtilityClass>(UtilityClass.all)
+  const [cls, setCls] = useState<UtilityClass>(UtilityClass.placeable)
   const [role, setRole] = useState<Role | 'all'>('all')
   const [view, setView] = useState<MapShow>('cast')
   const [hover, setHover] = useState<string>()

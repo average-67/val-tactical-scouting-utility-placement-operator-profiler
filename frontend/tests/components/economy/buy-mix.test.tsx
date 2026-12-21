@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import type { BuyRecord } from '@/api/generated'
-import { BuyMix } from '@/components/overview/buy-mix'
+import { BuyMix } from '@/components/economy/buy-mix'
 
 const rec = (buy: string, total: number) =>
   ({ buy, won: { count: 1, total } }) as unknown as BuyRecord

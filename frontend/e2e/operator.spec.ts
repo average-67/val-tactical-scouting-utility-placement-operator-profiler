@@ -7,7 +7,7 @@ import { APP } from './app'
 desktopDark()
 
 test('loads for Cloud9', async ({ page }) => {
-  const errors = await smoke(page, `${APP.teamPath}/operator`, 'Operator')
+  const errors = await smoke(page, `${APP.teamPath}/operator`, 'Weapons')
   await expect(page.getByText('Rounds won with the Operator')).toBeVisible()
   await expect(
     page

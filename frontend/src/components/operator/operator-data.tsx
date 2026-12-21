@@ -12,7 +12,7 @@ import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { BUY } from '@/lib/text/format'
-import { live } from '@/lib/stats/shapes'
+import { live, percentOf, solid } from '@/lib/stats/shapes'
 
 export type OperatorKpi = {
   label: string
@@ -152,3 +152,25 @@ export const forwardMarks = (t: OperatorTimingOut, fwd: string): TimelineMark[] 
 // The ticked agents in the league's holder order.
 export const holderOrder = (ranks: AgentOperatorRank[], ticked: string[]) =>
   ranks.filter((r) => ticked.includes(r.agent)).map((r) => r.agent)
+
+// The spec sentence for a chosen map: where the holder stands in the first 20 s, and the 20 to 40 s after.
+export function timingLine(
+  t: OperatorTimingOut,
+  holder: string | null | undefined,
+  gun: string,
+): Line | undefined {
+  const [first, second] = t.windows
+  const at = first?.cells[0]
+  if (!holder || !at || !solid(at.rounds)) return undefined
+  const text = (s: ShareValue) => `${s.count} of ${s.total} defence rounds (${percentOf(s)}%)`
+  const same = second?.cells.find((c) => c.callout === at.callout)
+  const next = second?.cells[0]
+  return {
+    lead: `${holder}, their main ${gun} player, holds ${at.callout} in ${text(at.rounds)} between 0 and 20 s.`,
+    rest: same
+      ? `Between 20 and 40 s: ${percentOf(same.rounds)}% there, ${same.rounds.count} of ${same.rounds.total} defence rounds.`
+      : next
+        ? `Between 20 and 40 s: ${next.callout}, ${text(next.rounds)}.`
+        : 'Fewer than five of their places reach 8 rounds between 20 and 40 s.',
+  }
+}

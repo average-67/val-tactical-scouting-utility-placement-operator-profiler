@@ -20,7 +20,7 @@ const PAGES = [
   'spots',
   'players',
   'habits',
-  'overview',
+  'economy',
   'veto',
   'counters',
   'matchup',
@@ -42,7 +42,7 @@ export const USES: Record<PageName | 'start', Uses> = {
   spots: { map: 'uses' },
   operator: { map: 'needs' },
   utility: { map: 'needs' },
-  overview: {},
+  economy: {},
   veto: { vs: 'needs' },
   matchup: { vs: 'needs' },
   report: { vs: 'needs' },
@@ -55,11 +55,11 @@ export const tabOf = (to: string): PageName | 'start' | undefined =>
 
 // "Needs a map", "Uses the opponent", "Counts every map and opponent"
 
-const OPERATOR = {
+const WEAPONS = {
   to: '/teams/$team/operator',
-  label: 'Operator',
-  sub: 'Operator, Outlaw, Marshal, Odin, Judge',
-  brief: 'Who holds it and where',
+  label: 'Weapons',
+  sub: 'Operator holders, guns picked and kills by weapon',
+  brief: 'Who holds the big guns',
   icon: Crosshair,
 } as const
 const UTILITY = {
@@ -70,10 +70,10 @@ const UTILITY = {
   icon: MapPinned,
 } as const
 const ECONOMY = {
-  to: '/teams/$team/overview',
-  label: 'Maps and economy',
-  sub: 'Which maps and buys win rounds',
-  brief: 'Maps and buys that win',
+  to: '/teams/$team/economy',
+  label: 'Economy',
+  sub: 'Which buys they make and which win rounds',
+  brief: 'How they spend',
   icon: Coins,
 } as const
 const REPORT = {
@@ -85,7 +85,7 @@ const REPORT = {
 } as const
 
 // the key tools, also listed on the about page
-export const FEATURED = [OPERATOR, UTILITY, ECONOMY, REPORT] as const
+export const FEATURED = [WEAPONS, UTILITY, ECONOMY, REPORT] as const
 
 // grouped by the coach's question: the team, its play on the map, the next match
 export const NAV = [
@@ -98,7 +98,7 @@ export const NAV = [
       { to: '/teams/$team/habits', label: 'Habits', brief: 'What they repeat', icon: Repeat2 },
     ],
   },
-  { group: 'On the map', items: [OPERATOR, UTILITY] },
+  { group: 'On the map', items: [WEAPONS, UTILITY] },
   {
     group: 'Next opponent',
     items: [

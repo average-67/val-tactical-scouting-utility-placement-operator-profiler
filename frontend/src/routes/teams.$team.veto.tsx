@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useVeto, useVetoPlan } from '@/api/generated'
-import type { VetoOut, VetoPlanOut } from '@/api/generated'
+import { useOverview, useVeto, useVetoPlan } from '@/api/generated'
+import type { NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
@@ -10,7 +10,7 @@ import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
 import {
-  BetweenMapsLink,
+  AfterLostMapBlock,
   UsualBlock,
   BoardBlock,
   ReadinessBlock,
@@ -39,6 +39,7 @@ function Veto() {
     { opponent: opponent ?? '', window: asked, gone: goneMaps },
     { query: { enabled: !!team && !!opponent } },
   )
+  const overview = ok(useOverview(team, { window: asked }).data)
   const v = ok(veto.data)
   const p = ok(plan.data)
   return (
@@ -58,6 +59,7 @@ function Veto() {
           opponent={opponent}
           team={team}
           gone={goneMaps}
+          lost={overview?.between_maps.after_lost_map_pick ?? []}
         />
       )}
     </>
@@ -72,9 +74,10 @@ type BodyProps = {
   opponent?: string
   team: string
   gone: string[]
+  lost: NextMap[]
 }
 
-function Body({ v, p, planPending, planFailed, opponent, team, gone }: BodyProps) {
+function Body({ v, p, planPending, planFailed, opponent, team, gone, lost }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
   const pick = top(v.maps, (m) => m.picks)
@@ -101,7 +104,7 @@ function Body({ v, p, planPending, planFailed, opponent, team, gone }: BodyProps
       <Grid2>
         <Replay team={team} />
       </Grid2>
-      <BetweenMapsLink team={team} />
+      <AfterLostMapBlock picks={lost} />
       <AfterCard rows={v.after.filter((a) => live(a.rate))} />
     </>
   )

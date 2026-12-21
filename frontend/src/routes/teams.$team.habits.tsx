@@ -22,7 +22,8 @@ import { usePageMap } from '@/hooks/page-scope'
 import { useTeamList } from '@/hooks/use-teams'
 import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
-import { BonusBlock, MacroStrip, SeenMostBlock } from '@/components/habits/record-blocks'
+import { HalfLeadBlock } from '@/components/habits/half-lead'
+import { MacroStrip, SeenMostBlock } from '@/components/habits/record-blocks'
 import { LABEL, SHORT } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
@@ -63,7 +64,6 @@ function Habits() {
   const empty = h && h.habits.every((x) => !live(x.rate))
   const needsMap = !!h && !empty && !h.habits.find((x) => x.key === HabitKey.comp)?.comp
   const { played } = usePageMap(undefined, needsMap)
-  const who = useTeamList().name(team)
   const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
   return (
     <>
@@ -89,7 +89,9 @@ function Habits() {
           }
         />
       )}
-      {h && !empty && <Body h={h} who={who} maps={[...played.keys()]} onPickMap={pickMap} />}
+      {h && !empty && (
+        <Body h={h} team={team} window={window} maps={[...played.keys()]} onPickMap={pickMap} />
+      )}
     </>
   )
 }
@@ -119,12 +121,14 @@ function MapChoice({ maps, onPick }: MapChoiceProps) {
 
 type BodyProps = {
   h: HabitsOut
-  who: string
+  team: string
+  window?: string
   maps: string[]
   onPickMap: (map: string) => void
 }
 
-function Body({ h, who, maps, onPickMap }: BodyProps) {
+function Body({ h, team, window, maps, onPickMap }: BodyProps) {
+  const who = useTeamList().name(team)
   const { habit } = useAccuracyRows()
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
@@ -169,7 +173,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
         ))}
       </KpiStrip>
       <MacroStrip h={h} />
-      <BonusBlock h={h} who={who} lightBuy={rows.find((x) => x.key === HabitKey.light_buy)} />
+      <HalfLeadBlock team={team} window={window} />
       <SeenMostBlock h={h} />
       <Grid2>
         <Block

@@ -1,4 +1,4 @@
-import type { Fights, GunPick, MapFights, Player } from '@/api/generated'
+import type { Fights, GunPick, MapFights, Player, Share } from '@/api/generated'
 import { Side } from '@/api/generated'
 import { percentOf, solid } from '@/lib/stats/shapes'
 
@@ -94,4 +94,23 @@ export function mapRows(players: Fought[]): string[] {
   const n = new Map<string, number>()
   players.forEach((p) => p.maps.forEach((m) => n.set(m.map, (n.get(m.map) ?? 0) + m.won.total)))
   return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m]) => m)
+}
+
+export type TradeRow = { name: string; cells: (Share | undefined)[] }
+
+// Rows: the player who died. Columns: the teammate who traded him. The diagonal and any pair without a record are empty.
+export function tradeGrid(players: Player[]): { cols: string[]; rows: TradeRow[] } {
+  const cols = [
+    ...new Set([
+      ...players.map((p) => p.name),
+      ...players.flatMap((p) => p.trades.map((t) => t.teammate)),
+    ]),
+  ]
+  const rows = players.map((p) => ({
+    name: p.name,
+    cells: cols.map((c) =>
+      c === p.name ? undefined : p.trades.find((t) => t.teammate === c)?.traded,
+    ),
+  }))
+  return { cols, rows }
 }

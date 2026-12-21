@@ -1,8 +1,7 @@
 import type { BuyRecord } from '@/api/generated'
 import { BUY } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-
-export const FILL = ['bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4']
+import { BUY_FILL } from './economy-data'
 
 type BuyMixProps = { economy: BuyRecord[] }
 
@@ -18,10 +17,10 @@ export function BuyMix({ economy }: BuyMixProps) {
         aria-label={`Rounds by buy: ${economy.map((b) => `${BUY[b.buy] ?? b.buy} ${b.won.total} of ${all} rounds`).join(', ')}`}
         className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-track"
       >
-        {economy.map((b, i) => (
+        {economy.map((b) => (
           <span
             key={b.buy}
-            className={cn('block h-full', FILL[i % 4], b.won.total < 8 && 'opacity-40')}
+            className={cn('block h-full', BUY_FILL[b.buy], b.won.total < 8 && 'opacity-40')}
             style={{ width: `${(100 * b.won.total) / all}%` }}
           />
         ))}

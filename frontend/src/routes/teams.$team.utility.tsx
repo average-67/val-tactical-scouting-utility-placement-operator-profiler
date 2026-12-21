@@ -16,13 +16,14 @@ import {
   NoAbility,
   utilityFields,
   UtilityKpis,
+  UtilityVerdict,
   UtilityListBlock,
   UtilityMapBlock,
 } from '@/components/utility/utility-sections'
 import { HistoryList } from '@/components/history/history-list'
 import { MapArrows } from '@/components/map/map-arrows'
 import { SpotDetail } from '@/components/spots/spot-detail'
-import { SpotsKpis, SpotsListBlock, SpotsVerdict } from '@/components/spots/spots-sections'
+import { SpotsKpis, SpotsListBlock } from '@/components/spots/spots-sections'
 import { kpiSpots } from '@/components/spots/spots-data'
 import { OwnersBlock, SmokeStackBlock, SpreadBlock } from '@/components/spots/spot-widgets'
 import { FlashDuelsBlock } from '@/components/utility/flash-duels'
@@ -83,6 +84,7 @@ function Utility() {
       {layer && map && base.length === 0 && <NoAbility v={v} map={map} remove={remove} />}
       {layer && map && base.length > 0 && (
         <>
+          <UtilityVerdict v={v} />
           <UtilityKpis v={v} />
           <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
             <UtilityMapBlock
@@ -120,7 +122,6 @@ function Utility() {
           </div>
           {spots.kept.length > 0 && (
             <>
-              <SpotsVerdict kept={spots.kept} />
               <SpotsKpis spots={kpiSpots(spots.kept)} />
               <div className="mt-(--g)">
                 <SpotsListBlock

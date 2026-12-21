@@ -61,7 +61,7 @@ export function PageHead({
   const scouted = !!slug
   const name = team?.name ?? slug
   // the title line names only what this tab counts: its map, and the opponent when it uses one
-  const tabUses = USES[tabOf(path) ?? 'overview']
+  const tabUses = USES[tabOf(path) ?? 'economy']
   const vs = useCarriedSearch(slug, true).vs
   const vsName = useTeamList().name
   return (

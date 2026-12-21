@@ -10,7 +10,6 @@ export function BuyResultsBlock({ o }: BuyResultsBlockProps) {
   const { pistol, conversion, bonus } = o.pistol
   return (
     <Block
-      className="mt-4"
       title="Pistol rounds and what follows"
       sub="Pistol: the first round of each half. Next round: won after a pistol win. Round after: won after a converted pistol. Overtime rounds are left out: in overtime every player resets to 5,000 credits."
     >

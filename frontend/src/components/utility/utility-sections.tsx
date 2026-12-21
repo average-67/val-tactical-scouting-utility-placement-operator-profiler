@@ -2,6 +2,10 @@ import type { ReactNode } from 'react'
 import type { AbilityRow } from '@/api/generated'
 import { Side } from '@/api/generated'
 import { Block, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
+import type { Line } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
+import { useTeamList } from '@/hooks/use-teams'
+import { percentOf } from '@/lib/stats/shapes'
 import { MapView } from '@/components/map/map-view'
 import { MapLayers } from '@/components/map/map-layers'
 import { MapMode, MapSide } from '@/components/map/use-map-view'
@@ -19,6 +23,7 @@ import {
   drawCells,
   drawNames,
   drawShapes,
+  headlineSpot,
   noCellWhy,
   utilityLines,
   utilityPoints,
@@ -48,11 +53,28 @@ export function NoAbility({ v, map, remove }: NoAbilityProps) {
 }
 
 export function UtilityVerdict({ v }: ViewProps) {
-  const { base, top } = v
+  const { base, top, map, team, spotsOut, side } = v
+  const name = useTeamList().name(team)
+  const spot = headlineSpot(base, spotsOut?.spots ?? [], side)
+  const lead: Line[] =
+    spot && map
+      ? [
+          {
+            lead: `${name} most often (${percentOf(spot.rounds)}%) uses their ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()} at ${spot.callout} on ${mapTitle(map)}.`,
+            rest: (
+              <>
+                <Share share={spot.rounds} unit="rounds" percent /> with {capitalise(spot.agent)} on{' '}
+                {sideWord(spot.side)}, the league{' '}
+                <Share share={spot.league} unit="rounds" percent />.
+              </>
+            ),
+          },
+        ]
+      : []
   return (
     <Verdict
       compact
-      lines={utilityLines(v.lines)}
+      lines={[...lead, ...utilityLines(v.lines)]}
       empty={`0/${base.length} abilities here are placed often enough to name a favourite.`}
       image={
         top && <img src={portrait(top.agent)} alt="" className="h-full max-h-40 object-contain" />

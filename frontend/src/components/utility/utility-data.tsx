@@ -7,6 +7,7 @@ import type { MapPoint } from '@/components/map/map-view'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
 import { abilityTitle, cellToUv, type Cell } from '@/lib/map/layer'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import { capitalise, sideWord } from '@/lib/text/format'
 
 export type UtilityView = ReturnType<typeof useUtilityView>
@@ -170,3 +171,14 @@ export const kindAbility = (rows: AbilityRow[], kind: string) =>
 // One icon key per link of a combo; links with no ability of that kind on the map are left out.
 export const chainAbilities = (combo: string, rows: AbilityRow[]) =>
   (CHAIN[combo] ?? []).flatMap((k) => kindAbility(rows, k) ?? [])
+
+// The spot to name in the headline: the placed ability with the biggest share of rounds from one
+// place (any class when nothing placed has one), on the chosen side or either.
+export function headlineSpot(rows: AbilityRow[], spots: Spot[], side?: string) {
+  const placed = new Set(rows.filter((r) => r.cls === 'placeable').map((r) => r.ability))
+  const named = spots.filter((s) => s.callout && solid(s.rounds) && (!side || s.side === side))
+  const pool = named.filter((s) => placed.has(s.ability))
+  return (pool.length ? pool : named).sort(
+    (a, b) => percentOf(b.rounds) - percentOf(a.rounds) || b.rounds.count - a.rounds.count,
+  )[0]
+}
