@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Stance, useMapsOperator, Weapon } from '@/api/generated'
-import type { OperatorTimingOut, Side } from '@/api/generated'
+import type { OperatorTimingOut, Side, SightLine } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note, Seg } from '@/components/shared/layout'
 import { TimelineStrip } from '@/components/shared/timeline-strip'
@@ -9,11 +9,16 @@ import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { MapMode, MapSide } from '@/components/map/use-map-view'
 import { MapArrows } from '@/components/map/map-arrows'
+import { SightCones, sightId } from '@/components/map/sight-cones'
+import { sideColour } from '@/components/map/mark-logic'
+import { AgentIcon } from '@/components/shared/agent-icon'
+import { Share } from '@/components/shared/share'
+import { cn } from '@/lib/utils'
 import { angleArrows } from './operator-angles'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { LAYERED } from '@/lib/game/weapons'
 import { usePin } from '@/hooks/use-pin'
-import { mapTitle, capitalise, STANCE_LABEL } from '@/lib/text/format'
+import { mapTitle, capitalise, sideWord, STANCE_LABEL } from '@/lib/text/format'
 import { isSmall } from '@/lib/stats/shapes'
 import { cells } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
@@ -124,10 +129,19 @@ type PositionsBlockProps = {
 }
 
 const VIEWS = [
-  ['hold', 'Where they hold'],
+  ['angles', 'Angles they hold'],
+  ['hold', 'Where they stand'],
   ['kills', 'Where they kill'],
 ] as const
 type View = (typeof VIEWS)[number][0]
+
+const SUB: Record<View, (gun: string) => string> = {
+  angles: (gun) =>
+    `From each spot they got 3 or more ${gun} kills in 2 or more series: a cone along the line of fire, wide enough for 8 in 10 of those kills, as long as their usual kill distance. The agent is the one most kills there were made on`,
+  hold: () => 'Holder positions in the first 100 s of the round, heat by time spent there',
+  kills: (gun) =>
+    `The cells the holder stood in when they got a ${gun} kill, sized by kills. Arrows: the kills repeated from one cell to another`,
+}
 
 function PositionsBlock({
   t,
@@ -141,7 +155,7 @@ function PositionsBlock({
 }: PositionsBlockProps) {
   const gun = capitalise(weapon)
   const onSide = useSideSearch()
-  const [view, setView] = useState<View>('hold')
+  const [view, setView] = useState<View>('angles')
   const [hover, setHover] = usePin([team, window, map, weapon, against, view])
   const [pin, setPin] = usePin([team, window, map, weapon, against, view])
   const kills = view === 'kills'
@@ -157,17 +171,7 @@ function PositionsBlock({
     label: kills ? `${gun} kills from here` : `${gun} holder`,
   }))
   const angles = (t?.angles ?? []).filter((a) => !side || a.side === side)
-  const arrows =
-    kills && angles.length > 0 ? (
-      <MapArrows
-        marks={angleArrows(
-          angles,
-          t?.angle_grid ?? 10,
-          (id) => id === pin,
-          (id) => setPin(pin === id ? undefined : id),
-        )}
-      />
-    ) : undefined
+  const sights = (t?.sight_lines ?? []).filter((a) => !side || a.side === side)
   const noLayer = !LAYERED.includes(weapon) && (
     <Note>Too few {gun} rounds to place on the map; the timing below still counts them.</Note>
   )
@@ -176,11 +180,7 @@ function PositionsBlock({
       title={
         map ? `Where does the ${gun} play on ${mapTitle(map)}?` : `Where does the ${gun} play?`
       }
-      sub={
-        kills
-          ? `The cells the holder stood in when they got a ${gun} kill, sized by kills. Arrows: the angles they killed on 3 or more times in 2 or more series, from the holder to the victim`
-          : 'Holder positions in the first 100 s of the round, heat by time spent there'
-      }
+      sub={SUB[view](gun)}
       className="h-full"
     >
       {empty ?? noLayer}
@@ -189,7 +189,40 @@ function PositionsBlock({
           <div className="mb-3">
             <Seg label="Show" value={view} options={VIEWS} onChange={setView} />
           </div>
-          {kills && total === 0 ? (
+          {view === 'angles' ? (
+            sights.length === 0 ? (
+              <Note>
+                No spot with 3 or more {gun} kills from 2 or more series on this map in this window.
+              </Note>
+            ) : (
+              <>
+                <MapView
+                  map={map}
+                  unit="kills"
+                  grid={t.layer.grid}
+                  points={[]}
+                  bare
+                  layer={
+                    <SightCones
+                      lines={sights}
+                      grid={t.layer.grid}
+                      gun={gun}
+                      active={hover ?? pin}
+                      onPick={setPin}
+                      onHover={setHover}
+                    />
+                  }
+                  className="max-w-[720px]"
+                />
+                <SightList
+                  lines={sights}
+                  active={hover ?? pin}
+                  onPick={(id) => setPin(pin === id ? undefined : id)}
+                  onHover={setHover}
+                />
+              </>
+            )
+          ) : kills && total === 0 ? (
             <Note>No {gun} kill placed on this map in this window.</Note>
           ) : (
             <MapView
@@ -205,12 +238,69 @@ function PositionsBlock({
               onHover={setHover}
               selected={pin}
               onSelect={setPin}
-              layer={arrows}
+              layer={
+                kills && angles.length > 0 ? (
+                  <MapArrows
+                    marks={angleArrows(
+                      angles,
+                      t.angle_grid ?? 10,
+                      (id) => id === pin,
+                      (id) => setPin(pin === id ? undefined : id),
+                    )}
+                  />
+                ) : undefined
+              }
               className="max-w-[720px]"
             />
           )}
         </>
       )}
     </Block>
+  )
+}
+
+type SightListProps = {
+  lines: SightLine[]
+  active?: string
+  onPick: (id: string) => void
+  onHover: (id?: string) => void
+}
+
+function SightList({ lines, active, onPick, onHover }: SightListProps) {
+  return (
+    <ul className="mt-3 grid gap-1 sm:grid-cols-2" aria-label="Spots">
+      {lines.map((s) => {
+        const id = sightId(s)
+        return (
+          <li key={id}>
+            <button
+              type="button"
+              aria-pressed={active === id}
+              onClick={() => onPick(id)}
+              onPointerEnter={() => onHover(id)}
+              onPointerLeave={() => onHover(undefined)}
+              onFocus={() => onHover(id)}
+              onBlur={() => onHover(undefined)}
+              className={cn(
+                'flex w-full items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left text-sm hover:border-brand hover:bg-accent-tint',
+                active === id && 'border-brand bg-accent-tint',
+              )}
+            >
+              <span
+                aria-hidden
+                className="size-2 shrink-0 rounded-full"
+                style={{ background: sideColour(s.side) }}
+              />
+              {s.agent && <AgentIcon name={s.agent} size={22} />}
+              <span className="min-w-0 flex-1 truncate">
+                {s.callout || 'Spot'}{' '}
+                <span className="text-muted-foreground">on {sideWord(s.side)}</span>
+              </span>
+              <Share share={s.kills} unit="kills" compact />
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

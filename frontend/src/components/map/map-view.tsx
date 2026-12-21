@@ -178,7 +178,7 @@ export function MapView({
           })}
         </div>
       </ZoomFrame>
-      {bare && legend}
+      {bare && points.length > 0 && legend}
     </div>
   )
 }
