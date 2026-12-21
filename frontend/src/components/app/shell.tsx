@@ -42,7 +42,7 @@ function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
   const className = cn(
-    'flex items-center gap-2.5 text-[length:calc(18px*var(--fs,1))] font-semibold',
+    'flex max-w-full items-center gap-2.5 overflow-hidden text-[length:calc(18px*var(--fs,1))] font-semibold',
     'pl-0.5',
   )
   const mark = (
@@ -173,7 +173,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
 // in the rail the group name fades out and a short line marks where the group starts
 function GroupLabel({ children }: { children: string }) {
   return (
-    <SidebarGroupLabel className="relative px-3 whitespace-nowrap">
+    <SidebarGroupLabel className="relative overflow-hidden px-3 whitespace-nowrap">
       <span className="rail-fade">{children}</span>
       <span aria-hidden className="rail-line absolute top-1/2 left-3 h-px w-6 bg-border" />
     </SidebarGroupLabel>
