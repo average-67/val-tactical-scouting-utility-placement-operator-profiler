@@ -4,6 +4,7 @@ import {
   addToken,
   ordered,
   placePin,
+  moveOnto,
   removeToken,
   reorderIn,
 } from '@/lib/report/report-store'
@@ -15,7 +16,8 @@ export const CANNOT_MOVE =
 type Point = { x: number; y: number }
 type Box = { left: number; top: number; width: number; height: number }
 
-export type DropState = Pick<Layout, 'own' | 'order'>
+// sections: the ids on the sheet, in order
+export type DropState = Pick<Layout, 'own' | 'order' | 'sections'>
 
 export type DropInput = {
   state: DropState
@@ -29,12 +31,16 @@ export type DropResult = {
   say?: string
   own?: { block: string; patch: Partial<OwnBlock> }
   order?: { section: string; stored: string[] }
+  sections?: string[]
+  add?: { spot: NewSpot; before?: string }
   focus?: { block: string; row: string; name: string }
 }
 
 type TokenSpot = Extract<Spot, { type: 'token' }>
 type PinSpot = Extract<Spot, { type: 'pin' }>
 type CopySpot = Extract<Spot, { type: 'copy' }>
+type SectionSpot = Extract<Spot, { type: 'section' }>
+type NewSpot = Extract<Spot, { type: 'new' }>
 type SlotSpot = Extract<Spot, { type: 'row' | 'token' }>
 
 export const fractionIn = (at: Point | undefined, box: Box): Point => ({
@@ -118,9 +124,26 @@ function dropCopyOnSlot(a: CopySpot & { name: string }, o: SlotSpot, input: Drop
   return { own: { block: o.block, patch: { rows: next } }, say }
 }
 
+function dropSection(a: SectionSpot, o: Spot | undefined, input: DropInput): DropResult {
+  const { sections } = input.state
+  if (o?.type !== 'section' || o.id === a.id) return { say: `${a.label} stays where it was.` }
+  const next = moveOnto(sections, a.id, o.id)
+  return { sections: next, say: `${a.label}: ${placeOf(next, a.id)}` }
+}
+
+const dropNew = (a: NewSpot, o: Spot | undefined): DropResult =>
+  o?.type === 'section' || o?.type === 'sheet'
+    ? {
+        add: { spot: a, before: o.type === 'section' ? o.id : undefined },
+        say: `${a.label} added to the sheet.`,
+      }
+    : { say: `${a.label} was not added.` }
+
 const hasName = (a: CopySpot): a is CopySpot & { name: string } => !!a.name
 
 export function planDrop(a: Spot, o: Spot | undefined, input: DropInput): DropResult | undefined {
+  if (a.type === 'section') return dropSection(a, o, input)
+  if (a.type === 'new') return dropNew(a, o)
   if (a.type === 'token') return dropToken(a, o, input)
   if (a.type === 'pin' && !o) return dropPin(a, input)
   if (!o) return { say: `${a.label} put back where it was.` }

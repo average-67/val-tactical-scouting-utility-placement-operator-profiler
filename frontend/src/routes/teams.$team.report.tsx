@@ -47,7 +47,6 @@ function Report() {
       {s && draftWindow && s.maps.length > 0 && (
         <Sheet
           maps={s.maps}
-          findings={s.findings}
           meta={meta}
           team={team}
           opponent={opponent}

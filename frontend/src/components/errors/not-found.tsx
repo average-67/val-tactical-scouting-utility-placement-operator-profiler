@@ -1,6 +1,6 @@
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Link, useLocation } from '@tanstack/react-router'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode } from 'react'
 import { teamFromPath } from '@/lib/nav/nav'
 import { getSavedTeam } from '@/lib/teams/saved-team'
 import { useRouteTeam } from '@/hooks/use-teams'
@@ -80,9 +80,7 @@ export function TeamNotFound() {
   )
 }
 
-export function RouteError({ error, reset }: ErrorComponentProps) {
-  const [copied, setCopied] = useState(false)
-  const details = `${error instanceof Error ? `${error.name}: ${error.message}\n${error.stack ?? ''}` : String(error)}\n${location.pathname}${location.search}`
+export function RouteError({ reset }: ErrorComponentProps) {
   return (
     <Panel title="Something went wrong on this page">
       <p className="mt-2 text-muted-foreground">
@@ -91,13 +89,6 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="touch" onClick={reset}>
           Try again
-        </Button>
-        <Button
-          variant="outline"
-          size="touch"
-          onClick={() => navigator.clipboard.writeText(details).then(() => setCopied(true))}
-        >
-          {copied ? 'Copied' : 'Copy details'}
         </Button>
         <StartLink className={buttonVariants({ variant: 'outline', size: 'touch' })}>
           Go to Start

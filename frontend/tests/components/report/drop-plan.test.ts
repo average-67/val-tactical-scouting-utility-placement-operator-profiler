@@ -18,7 +18,7 @@ const block = (over: Partial<OwnBlock> = {}): OwnBlock => ({
 })
 
 const input = (over: Partial<DropInput> = {}): DropInput => ({
-  state: { own: { b: block() }, order: { s: ['x', 'y', 'z'] } },
+  state: { own: { b: block() }, sections: ['a', 'b', 'c'], order: { s: ['x', 'y', 'z'] } },
   byKeys: false,
   leftBoard: () => true,
   miniAt: () => ({ x: 50, y: 25 }),
@@ -92,6 +92,7 @@ test('pin dropped off the map is removed, on a map it is placed', () => {
       }),
     },
     order: {},
+    sections: [],
   }
   const a: Spot = { type: 'pin', block: 'm', index: 0, name: 'A', label: 'A' }
   const removed = planDrop(a, undefined, input({ state }))
@@ -139,4 +140,14 @@ test('copy onto a row adds the token with its badge, refuses a full row', () => 
   expect(added?.say).toBe('Raze: Row 3, 1 of 1.')
   expect(added?.own?.patch.rows?.[2].badges).toEqual({ Raze: '3/5' })
   expect(planDrop(a, row('r2'), input())).toEqual({ say: CANNOT_MOVE })
+})
+
+test('moves a section onto the place of another and adds a palette block before one', () => {
+  const at = (id: string) => ({ type: 'section', id, label: id }) as const
+  const fresh = { type: 'new', label: 'Text', kind: 'note' } as const
+  expect(planDrop(at('c'), at('a'), input())?.sections).toEqual(['c', 'a', 'b'])
+  expect(planDrop(at('c'), undefined, input())?.sections).toBeUndefined()
+  expect(planDrop(fresh, at('b'), input())?.add).toEqual({ spot: fresh, before: 'b' })
+  expect(planDrop(fresh, { type: 'sheet', label: '' }, input())?.add?.before).toBeUndefined()
+  expect(planDrop(fresh, undefined, input())?.add).toBeUndefined()
 })

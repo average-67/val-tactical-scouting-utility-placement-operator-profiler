@@ -1,236 +1,163 @@
-import { useSortable } from '@dnd-kit/sortable'
-import { CSS as Css } from '@dnd-kit/utilities'
-import { ChevronDown, ChevronUp, GripVertical, Plus, RotateCcw, Trash2 } from 'lucide-react'
-import { type ReactNode, useContext, useRef, useState } from 'react'
+import { useDraggable } from '@dnd-kit/core'
 import {
-  addOwnBlock,
-  newBlockTitle,
-  removeOwnBlock,
-  resetSection,
-  toggleHidden,
-} from '@/lib/report/draft-ops'
-import { type Group, type OwnBlock, ReportBlockKind, emptyDraft } from '@/lib/report/report-store'
+  FilePlus2,
+  Grid3x3,
+  ListChecks,
+  Map as MapIcon,
+  Redo2,
+  RotateCcw,
+  StickyNote,
+  Trash2,
+  Undo2,
+  Users,
+} from 'lucide-react'
+import { type ReactNode, useContext } from 'react'
+import { blankDraft } from '@/lib/report/draft-ops'
+import { type OwnBlock, ReportBlockKind, emptyDraft } from '@/lib/report/report-store'
 import { Tip } from '@/components/shared/hint'
-import { cn } from '@/lib/utils'
-import { Select } from '@/components/filters/filter-panel'
 import { useTemplates } from './use-templates'
-import { EditorCtx, OrderCtx, type BoardDef } from './dnd'
-import { placeMessage, stepLists } from './section-moves'
-
-export type TitleOf = (id: string) => string
-
-const KIND: Record<OwnBlock['kind'], string> = {
-  note: 'Note',
-  list: 'List',
-  map: 'Map',
-  check: 'Checklist',
-  board: 'Board',
-}
+import { EditorCtx, OrderCtx, type BoardDef, type SectionDef, type Spot } from './dnd'
 
 const ICON = 'size-3.5'
 
-type SectionRowProps = { id: string; title: string; children: ReactNode }
+type AddProps = {
+  onAdd: (a: { kind?: OwnBlock['kind']; section?: string }) => void
+}
 
-export function SectionRow({ id, title, children }: SectionRowProps) {
-  const s = useSortable({ id })
+type PaletteItemProps = AddProps & {
+  label: string
+  icon?: ReactNode
+  kind?: OwnBlock['kind']
+  section?: string
+}
+
+// A block to drag onto the sheet; a click puts it at the end.
+function PaletteItem({ label, icon, kind, section, onAdd }: PaletteItemProps) {
+  const d = useDraggable({
+    id: `new:${section ?? kind}`,
+    data: { type: 'new', label, kind, section } satisfies Spot,
+  })
   return (
-    <li
-      ref={s.setNodeRef}
-      style={{ transform: Css.Translate.toString(s.transform), transition: s.transition }}
-      className={cn('ed-row', s.isDragging && 'ed-lifted')}
-    >
+    <li>
       <button
         type="button"
-        ref={s.setActivatorNodeRef}
-        className="ed-icon ed-handle"
-        aria-label={`Drag ${title}`}
-        {...s.attributes}
-        {...s.listeners}
+        ref={d.setNodeRef}
+        className="ed-block"
+        {...d.attributes}
+        {...d.listeners}
+        onClick={() => onAdd({ kind, section })}
       >
-        <GripVertical className={ICON} aria-hidden />
+        {icon}
+        {label}
       </button>
-      {children}
     </li>
   )
 }
 
-type SectionLineProps = {
-  id: string
-  group: Group
-  index: number
-  count: number
-  titleOf: TitleOf
-}
-
-function SectionLine({ id, group, index, count, titleOf }: SectionLineProps) {
-  const ed = useContext(EditorCtx)!
-  const { order } = useContext(OrderCtx)
-  const { draft, update, say } = ed
-  const own = draft.own[id]
-  const atStart = index === 0 && !(own && group === 'later')
-  const atEnd = index === count - 1 && !(own && group === 'cover')
-  const hidden = draft.hidden.includes(id)
-  const title = titleOf(id)
-  const step = (by: number) => {
-    const lists = { cover: order('cover'), later: order('later') }
-    const next = stepLists(lists, { id, group, own: !!own, by })
-    update((d) => ({ ...d, ...next }))
-    say(placeMessage(title, next, id))
-  }
-  return (
-    <SectionRow id={id} title={title}>
-      <label className="ed-title">
-        <input
-          type="checkbox"
-          checked={!hidden}
-          onChange={() => update((d) => toggleHidden(d, id))}
-        />
-        <span className={cn(hidden && 'text-faint line-through')}>{title}</span>
-        {own && <span className="text-faint">{KIND[own.kind].toLowerCase()}</span>}
-      </label>
-      <button
-        type="button"
-        className="ed-icon"
-        aria-label={`Move ${title} up`}
-        disabled={atStart}
-        onClick={() => step(-1)}
-      >
-        <ChevronUp className={ICON} aria-hidden />
-      </button>
-      <button
-        type="button"
-        className="ed-icon"
-        aria-label={`Move ${title} down`}
-        disabled={atEnd}
-        onClick={() => step(1)}
-      >
-        <ChevronDown className={ICON} aria-hidden />
-      </button>
-      {own ? (
-        <button
-          type="button"
-          className="ed-icon"
-          aria-label={`Remove ${title}`}
-          onClick={() => update((d) => removeOwnBlock(d, id))}
-        >
-          <Trash2 className={ICON} aria-hidden />
-        </button>
-      ) : (
-        <Tip tip="Reset this section: show it, keep all items, restore edited text">
-          <button
-            type="button"
-            className="ed-icon"
-            aria-label={`Reset ${title} to data`}
-            onClick={() => update((d) => resetSection(d, id))}
-          >
-            <RotateCcw className={ICON} aria-hidden />
-          </button>
-        </Tip>
-      )}
-    </SectionRow>
-  )
-}
-
-type SectionGroupProps = { group: Group; heading: string; titleOf: TitleOf }
-
-export function SectionGroup({ group, heading, titleOf }: SectionGroupProps) {
-  const { order } = useContext(OrderCtx)
-  const ids = order(group)
-  return (
-    <section aria-label={heading}>
-      <h3 className="ed-h">{heading}</h3>
-      <ul>
-        {ids.map((id, i) => (
-          <SectionLine
-            key={id}
-            id={id}
-            group={group}
-            index={i}
-            count={ids.length}
-            titleOf={titleOf}
-          />
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-type AddButtonProps = {
-  kind: ReportBlockKind
-  onAdd: (kind: ReportBlockKind) => void
-  children: ReactNode
-}
-
-function AddButton({ kind, onAdd, children }: AddButtonProps) {
-  return (
-    <button type="button" className="ed-btn" onClick={() => onAdd(kind)}>
-      <Plus className={ICON} aria-hidden /> {children}
-    </button>
-  )
-}
-
-type AddBlockProps = {
-  all: string[]
-  titleOf: TitleOf
+type PaletteProps = AddProps & {
+  sections: SectionDef[]
   poolLabel: string
   hasMaps: boolean
   board?: BoardDef
 }
 
-export function AddBlock({ all, titleOf, poolLabel, hasMaps, board }: AddBlockProps) {
-  const { update } = useContext(EditorCtx)!
-  const { order } = useContext(OrderCtx)
-  const [after, setAfter] = useState('')
-  const add = (kind: ReportBlockKind) => {
-    const id = `own-${crypto.randomUUID().slice(0, 8)}`
-    const group: Group = after && order('cover').includes(after) ? 'cover' : 'later'
-    const block = {
-      id,
-      kind,
-      title: newBlockTitle(kind, { poolLabel, boardTitle: board?.title }),
-      group,
-      after: after || undefined,
-      placed: order(group),
-      rows: board?.rows,
-    }
-    update((d) => addOwnBlock(d, block))
-    setAfter(id)
-  }
+export function Palette({ sections, poolLabel, hasMaps, board, onAdd }: PaletteProps) {
+  const { draft } = useContext(EditorCtx)!
+  const off = sections.filter((s) => draft.hidden.includes(s.id))
+  const own = [
+    {
+      kind: ReportBlockKind.note,
+      label: 'Text',
+      icon: <StickyNote className={ICON} aria-hidden />,
+    },
+    {
+      kind: ReportBlockKind.check,
+      label: 'Checklist',
+      icon: <ListChecks className={ICON} aria-hidden />,
+    },
+    {
+      kind: ReportBlockKind.list,
+      label: poolLabel.replace(/^./, (c) => c.toUpperCase()),
+      icon: <Users className={ICON} aria-hidden />,
+    },
+    ...(hasMaps
+      ? [
+          {
+            kind: ReportBlockKind.map,
+            label: 'Map to draw on',
+            icon: <MapIcon className={ICON} aria-hidden />,
+          },
+        ]
+      : []),
+    ...(board
+      ? [
+          {
+            kind: ReportBlockKind.board,
+            label: board.title,
+            icon: <Grid3x3 className={ICON} aria-hidden />,
+          },
+        ]
+      : []),
+  ]
   return (
-    <section aria-label="Add block">
-      <h3 className="ed-h">Add block</h3>
-      <label className="ed-line">
-        <span>After</span>
-        <Select
-          label="After"
-          value={after}
-          any="End of the report"
-          options={all.map((id) => ({ value: id, label: titleOf(id) }))}
-          onChange={setAfter}
-        />
-      </label>
-      <div className="ed-btns">
-        <AddButton kind={ReportBlockKind.note} onAdd={add}>
-          Note
-        </AddButton>
-        <AddButton kind={ReportBlockKind.list} onAdd={add}>
-          List of {poolLabel}
-        </AddButton>
-        <AddButton kind={ReportBlockKind.check} onAdd={add}>
-          Checklist
-        </AddButton>
-        {hasMaps && (
-          <AddButton kind={ReportBlockKind.map} onAdd={add}>
-            Map
-          </AddButton>
-        )}
-        {board && (
-          <AddButton kind={ReportBlockKind.board} onAdd={add}>
-            {board.title}
-          </AddButton>
-        )}
-      </div>
+    <section aria-label="Blocks">
+      <h3 className="ed-h">Drag onto the sheet</h3>
+      <ul className="ed-blocks">
+        {own.map((b) => (
+          <PaletteItem key={b.kind} {...b} onAdd={onAdd} />
+        ))}
+      </ul>
+      {off.length > 0 && (
+        <>
+          <h3 className="ed-h mt-3">Off the sheet</h3>
+          <ul className="ed-blocks">
+            {off.map((x) => (
+              <PaletteItem key={x.id} label={x.title} section={x.id} onAdd={onAdd} />
+            ))}
+          </ul>
+        </>
+      )}
     </section>
+  )
+}
+
+export function History({ known }: { known: string[] }) {
+  const ed = useContext(EditorCtx)!
+  return (
+    <div className="ed-btns">
+      <Tip tip="Undo (Ctrl+Z)">
+        <button
+          type="button"
+          className="ed-icon"
+          aria-label="Undo"
+          disabled={!ed.canUndo}
+          onClick={ed.undo}
+        >
+          <Undo2 className={ICON} aria-hidden />
+        </button>
+      </Tip>
+      <Tip tip="Redo (Ctrl+Shift+Z)">
+        <button
+          type="button"
+          className="ed-icon"
+          aria-label="Redo"
+          disabled={!ed.canRedo}
+          onClick={ed.redo}
+        >
+          <Redo2 className={ICON} aria-hidden />
+        </button>
+      </Tip>
+      <button
+        type="button"
+        className="ed-btn"
+        onClick={() => ed.update((d) => blankDraft(d, known))}
+      >
+        <FilePlus2 className={ICON} aria-hidden /> Start empty
+      </button>
+      <button type="button" className="ed-btn" onClick={() => ed.update(() => emptyDraft())}>
+        <RotateCcw className={ICON} aria-hidden /> Full report
+      </button>
+    </div>
   )
 }
 
@@ -239,8 +166,7 @@ type TemplatesProps = { game: string }
 export function Templates({ game }: TemplatesProps) {
   const ed = useContext(EditorCtx)!
   const { order } = useContext(OrderCtx)
-  const heading = useRef<HTMLHeadingElement>(null)
-  const { templates, name, setName, save, apply, remove, undoApply, applied } = useTemplates({
+  const { templates, name, setName, save, apply, remove } = useTemplates({
     game,
     draft: ed.draft,
     update: ed.update,
@@ -250,12 +176,7 @@ export function Templates({ game }: TemplatesProps) {
   })
   return (
     <section aria-label="Templates">
-      <h3 className="ed-h" tabIndex={-1} ref={heading}>
-        Templates
-      </h3>
-      <p className="ed-help">
-        A template keeps sections, order, own blocks and kept items, not edited text.
-      </p>
+      <h3 className="ed-h">Templates</h3>
       <form
         className="ed-line"
         onSubmit={(e) => {
@@ -292,42 +213,9 @@ export function Templates({ game }: TemplatesProps) {
           </li>
         ))}
       </ul>
-      {applied && (
-        <p className="ed-help">
-          Template {applied} replaced your sections, notes and boards.{' '}
-          <button
-            type="button"
-            className="ed-btn ed-undo"
-            onClick={() => {
-              undoApply()
-              heading.current?.focus()
-            }}
-          >
-            Undo
-          </button>
-        </p>
+      {templates.length === 0 && (
+        <p className="ed-help">Save this layout to use it for the next opponent.</p>
       )}
-      {templates.length === 0 && <p className="ed-help">No template saved yet.</p>}
     </section>
-  )
-}
-
-export function ResetAll() {
-  const { update } = useContext(EditorCtx)!
-  return (
-    <button
-      type="button"
-      className="ed-btn"
-      onClick={() => {
-        if (
-          confirm(
-            'Reset all: sections, order, own blocks, kept items and edited text go back to the data version?',
-          )
-        )
-          update(() => emptyDraft())
-      }}
-    >
-      <RotateCcw className={ICON} aria-hidden /> Reset all
-    </button>
   )
 }

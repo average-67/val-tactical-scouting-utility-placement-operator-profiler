@@ -1,18 +1,19 @@
-import { Side, Weapon, useMapsOperator, type SheetFinding, type SheetMap } from '@/api/generated'
+import type { SheetMap, Share as ShareValue } from '@/api/generated'
+import { useMapsOperator, Weapon } from '@/api/generated'
+import { MapFloor } from '@/components/map/map-floor'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { AbilityIcon, SideDot } from '@/components/shared/icons'
+import { CastIcon, SideDot } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
-import { MapImageKind, weaponImage } from '@/lib/game/val-assets'
+import { weaponImage } from '@/lib/game/val-assets'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
-import { findingKey } from '@/lib/report/lines'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
 import { live } from '@/lib/stats/shapes'
-import { capitalise, mapTitle } from '@/lib/text/format'
-import { Tile, Tiles, Topic } from './report'
-import { DragChip, Ed, Kept, KeptTile, TileList } from './report-editor'
+import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
+import { Tile, Tiles } from './report'
+import { DragChip, Ed, KeptTile, TileList } from './report-editor'
 import { BIG_MAP } from './sheet-size'
 
 type VetoSectionProps = { maps: SheetMap[] }
@@ -47,147 +48,107 @@ export function VetoSection({ maps }: VetoSectionProps) {
   )
 }
 
-type MapsSectionProps = { maps: SheetMap[]; team: string; window?: string }
+type MapSectionProps = { m: SheetMap; team: string; window?: string }
 
-export function MapsSection({ maps, team, window }: MapsSectionProps) {
-  return (
-    <Topic page title="Maps">
-      <p className="rp-legend">
-        <span className="flex items-center gap-1.5">
-          <SideDot side={Side.attacker} />
-          attack
-        </span>
-        <span className="flex items-center gap-1.5">
-          <SideDot side={Side.defender} />
-          defence
-        </span>
-        <span>ring: Operator</span>
-      </p>
-      <ul>
-        {maps.map((m) => (
-          <MapRow key={m.map} m={m} team={team} window={window} />
-        ))}
-      </ul>
-    </Topic>
-  )
-}
+const setupKey = (d: SheetMap['defaults'][number]) => `${d.cell}${d.agent}${d.ability}${d.side}`
 
-type MapRowProps = { m: SheetMap; team: string; window?: string }
-
-function MapRow({ m, team, window }: MapRowProps) {
+// One map on one card: who they field, where their setups stand, how often, and the rounds that swing it.
+export function MapSection({ m, team, window }: MapSectionProps) {
   // only a map with Operator rounds has a timing layer: other maps answer 404
   const timing = useMapsOperator(
     team,
     { map: m.map, window },
     { query: { enabled: !!team && !!m.operator.hold?.count } },
   )
-  const layer = ok(timing.data)?.layer
-  const spot = operatorSpot(layer)
-  const hold = m.operator.hold
+  const spot = operatorSpot(ok(timing.data)?.layer)
   return (
-    <Kept corner k={`map:${m.map}`} className="rp-maprow">
-      <div className="rp-mapname">
-        <MapImage map={m.map} width={100} height={60} />
-        <span>{mapTitle(m.map)}</span>
-      </div>
-      <div>
+    <div className="rp-block rp-card">
+      <header className="rp-cardhead">
+        <MapImage map={m.map} width={76} height={34} />
+        <Ed k="title" text={mapTitle(m.map)} as="h2" className="rp-name" />
         <ul className="rp-agents">
-          {!m.comp?.comp?.length ? (
-            <li className="text-faint">no comp yet</li>
-          ) : (
-            m.comp.comp.map((a) => (
-              <li key={a}>
-                <DragChip name={capitalise(a)}>
-                  <AgentIcon name={capitalise(a)} size={44} />
-                </DragChip>
-              </li>
-            ))
-          )}
-        </ul>
-        <ul className="rp-setups">
-          {m.defaults.slice(0, 2).map((d, i) => (
-            <li key={`${d.cell}${d.ability}${d.side}${i}`}>
-              <SideDot side={d.side} />
-              <AbilityIcon ability={d.ability} size={24} />
-              <span>{abilityTitle(d.ability)}</span>
-              <Share share={d.rounds} unit="rounds" percent />
+          {(m.comp?.comp ?? []).map((a) => (
+            <li key={a}>
+              <DragChip name={capitalise(a)}>
+                <AgentIcon name={capitalise(a)} size={30} />
+              </DragChip>
             </li>
           ))}
         </ul>
-      </div>
-      <div className="rp-op">
-        <div
-          className="rp-mini"
-          role="img"
-          aria-label={`${mapTitle(m.map)} minimap: ${m.defaults.length} setup spots${spot ? ', Operator spot ringed' : ''}`}
-        >
-          <MapImage map={m.map} kind={MapImageKind.map} width={98} height={98} />
-          {m.defaults.map((d, i) => (
-            <span
-              key={`${d.cell}${d.ability}${d.side}${i}`}
-              className="rp-dot"
-              style={{
-                left: `${cellToUv(d.cell).u * 100}%`,
-                top: `${cellToUv(d.cell).v * 100}%`,
-                background: d.side === Side.attacker ? 'var(--side-1)' : 'var(--side-2)',
-              }}
-            />
-          ))}
+      </header>
+      <div className="rp-mapbody">
+        <div className="rp-floor">
+          <MapFloor map={m.map} />
+          {m.defaults.map((d) => {
+            const at = cellToUv(d.cell)
+            return (
+              <span
+                key={setupKey(d)}
+                className="rp-mark"
+                data-side={d.side}
+                style={{ left: `${at.u * 100}%`, top: `${at.v * 100}%` }}
+              >
+                <CastIcon agent={capitalise(d.agent)} ability={d.ability} size={20} />
+              </span>
+            )
+          })}
           {spot && (
             <span
-              className="rp-ring"
+              className="rp-opmark"
               style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }}
-            />
+            >
+              <img src={weaponImage(Weapon.operator)} alt="Operator" />
+            </span>
           )}
         </div>
-        <div>
-          <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-4 w-auto" />
-          <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
-          {hold && <Share share={hold} unit="rounds" percent />}
-        </div>
+        <ul className="rp-setups">
+          <TileList>
+            {m.defaults.map((d) => {
+              const place = d.callout ?? 'Open ground'
+              return (
+                <KeptTile
+                  key={setupKey(d)}
+                  k={setupKey(d)}
+                  label={`${abilityTitle(d.ability)} at ${place}, ${sideWord(d.side)}`}
+                  rate={d.rounds}
+                  className="rp-setup"
+                >
+                  <CastIcon agent={capitalise(d.agent)} ability={d.ability} size={24} />
+                  <span className="rp-setupname">
+                    <SideDot side={d.side} />
+                    <Ed k={`place:${setupKey(d)}`} text={place} />
+                  </span>
+                  <Share share={d.rounds} unit="rounds" compact percent />
+                </KeptTile>
+              )
+            })}
+          </TileList>
+        </ul>
       </div>
-    </Kept>
+      <ul className="rp-meters">
+        <TileList>
+          <Meter
+            k="operator"
+            label={m.operator.main_holder ? `Operator, ${m.operator.main_holder}` : 'Operator'}
+            share={m.operator.hold}
+          />
+          <Meter k="pistol" label="Pistols won" share={m.pistol.rate} />
+          <Meter k="plant" label="Post-plant won" share={m.post_plant.rate} />
+        </TileList>
+      </ul>
+    </div>
   )
 }
 
-type FindingsSectionProps = { findings: SheetFinding[] }
-
-/** One block per map: each finding as a bar with its x of n. Each line can be kept off or moved; reset puts back the suggested set and order. */
-export function FindingsSection({ findings }: FindingsSectionProps) {
-  const maps = [...new Set(findings.map((f) => f.map))]
+function Meter({ k, label, share }: { k: string; label: string; share?: ShareValue | null }) {
+  if (!live(share)) return null
   return (
-    <div className="rp-maps">
-      {maps.map((m) => (
-        <section key={m} className="rp-topic rp-page rp-map" aria-label={`${mapTitle(m)} findings`}>
-          <div className="rp-mapname flex-row! items-center gap-2">
-            <MapImage map={m} width={64} height={38} />
-            <Ed k={`title:${m}`} text={mapTitle(m)} as="h2" className="rp-h2 flex-1" />
-          </div>
-          <ul className="rp-findings">
-            <TileList>
-              {findings
-                .filter((f) => f.map === m)
-                .map((f) => (
-                  <KeptTile
-                    key={findingKey(f)}
-                    k={findingKey(f)}
-                    label={f.label}
-                    rate={f}
-                    className="rp-finding"
-                  >
-                    <Ed k={`label:${findingKey(f)}`} text={f.label} className="rp-flab" />
-                    <span className="rp-bar" aria-hidden>
-                      <i
-                        style={{ width: `${f.total ? Math.round((f.count / f.total) * 100) : 0}%` }}
-                      />
-                    </span>
-                    <Share share={f} unit="" percent />
-                  </KeptTile>
-                ))}
-            </TileList>
-          </ul>
-        </section>
-      ))}
-    </div>
+    <KeptTile k={k} label={label} rate={share} className="rp-meter">
+      <Ed k={`label:${k}`} text={label} className="rp-lab" />
+      <span className="rp-bar" aria-hidden>
+        <i style={{ width: `${(100 * share.count) / share.total}%` }} />
+      </span>
+      <Share share={share} unit="rounds" compact percent />
+    </KeptTile>
   )
 }
