@@ -202,7 +202,7 @@ function SpotRow({ s, on, pinned, onHover, onPin }: RowProps) {
               <SideDot side={s.side} />
               <span className="truncate font-medium">{s.callout ?? 'Open ground'}</span>
               {player && (
-                <span className="truncate text-label text-muted-foreground">
+                <span className="truncate text-label text-muted-foreground max-sm:hidden">
                   <PlayerFlag handle={player} />
                   {player}
                   {s.owner && ', always'}
@@ -213,7 +213,10 @@ function SpotRow({ s, on, pinned, onHover, onPin }: RowProps) {
           </span>
           <LeagueBar s={s} />
           <span className="mt-1 flex justify-between gap-3 text-caption text-muted-foreground">
-            <span>{abilityTitle(s.ability)}</span>
+            <span>
+              {abilityTitle(s.ability)}
+              {player && <span className="sm:hidden">, {player}</span>}
+            </span>
             <span>
               {s.concentration?.warn && 'mostly one series'}
               {s.concentration?.warn && s.median_t !== null && ', '}

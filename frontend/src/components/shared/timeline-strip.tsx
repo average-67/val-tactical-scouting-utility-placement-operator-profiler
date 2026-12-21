@@ -87,7 +87,7 @@ export function TimelineStrip({
           <span
             key={t}
             aria-hidden
-            className="absolute top-3 -translate-x-1/2 text-caption text-faint"
+            className="absolute top-3 -translate-x-1/2 text-caption whitespace-nowrap text-faint"
             style={{ left: pos(t) }}
           >
             {ax.tick(Math.round(t))}

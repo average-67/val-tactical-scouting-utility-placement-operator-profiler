@@ -19,7 +19,7 @@ type DifferenceMapProps = {
 
 const SIDES = [
   ['attacker', 'Attack'],
-  ['defender', 'Defense'],
+  ['defender', 'Defence'],
 ] as const
 
 // The gap of the two teams' shares of rounds with a cast there, in the colour of the team ahead.
