@@ -4,7 +4,7 @@ import { useMatchup } from '@/api/generated'
 import { WindowKind } from '@/lib/nav/window'
 import type { MatchupOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
-import { useTeamList, useTeamOption } from '@/hooks/use-teams'
+import { useTeamList } from '@/hooks/use-teams'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { NotInData, useVersus } from '@/components/teams/team-picker'
 import { rememberMyTeam } from '@/lib/teams/my-team'
@@ -13,7 +13,6 @@ import { EmptyState } from '@/components/shared/section'
 import { windowLabel } from '@/lib/nav/window'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { TeamPair } from '@/components/teams/team-tag'
 import { HeadToHead } from '@/components/matchup/head-to-head'
 import { CountersCard } from '@/components/matchup/counters-card'
 import { edgeMap, habitKpis, isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
@@ -54,7 +53,6 @@ function Matchup() {
         required={['vs']}
         yours
       />
-      <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       {missing && (
         <NotInData what="there is nothing to set side by side here. The match report still works without it." />
       )}
@@ -74,13 +72,13 @@ function Matchup() {
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
+      {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
       <HeadToHead
         team={team}
         opponent={q.data && !m ? undefined : opponent}
         window={asked}
         win={m?.win}
       />
-      {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
     </>
   )
 }

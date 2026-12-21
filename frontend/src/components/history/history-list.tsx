@@ -20,9 +20,10 @@ type HistoryListProps = {
   window?: string
   opponent?: string
   title: string
+  filters?: boolean
 }
 
-export function HistoryList({ team, window, opponent, title }: HistoryListProps) {
+export function HistoryList({ team, window, opponent, title, filters = true }: HistoryListProps) {
   const [cut, setCut] = useState<Cut>(NO_CUT)
   const base = { window, opponent }
   const all = useHistory(team, base)
@@ -51,11 +52,13 @@ export function HistoryList({ team, window, opponent, title }: HistoryListProps)
       }
       sub="Counted from the recorded results, newest series first. This is history, not a forecast."
     >
-      <HistoryFilters
-        cut={cut}
-        setCut={setCut}
-        options={opponent ? { ...options, opponents: [] } : options}
-      />
+      {filters && (
+        <HistoryFilters
+          cut={cut}
+          setCut={setCut}
+          options={opponent ? { ...options, opponents: [] } : options}
+        />
+      )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && h.matches.length === 0 && (

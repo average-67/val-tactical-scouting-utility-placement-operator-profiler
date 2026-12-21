@@ -14,7 +14,13 @@ export function HeadToHead({ team, opponent, window, win }: HeadToHeadProps) {
   return (
     <>
       {win && <WinChance w={win} team={team} opponent={opponent} />}
-      <HistoryList team={team} opponent={opponent} window={window} title="Past meetings" />
+      <HistoryList
+        team={team}
+        opponent={opponent}
+        window={window}
+        title="Past meetings"
+        filters={false}
+      />
     </>
   )
 }
