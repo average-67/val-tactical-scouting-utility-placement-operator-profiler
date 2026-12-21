@@ -129,15 +129,21 @@ type SegProps<T extends string> = {
 
 export function Seg<T extends string>({ label, value, options, onChange }: SegProps<T>) {
   return (
-    <ToggleGroup value={[value]} aria-label={label} className="flex flex-wrap gap-1">
+    <ToggleGroup
+      value={[value]}
+      aria-label={label}
+      className="inline-flex h-8 w-fit items-center rounded-md border border-input p-0.5"
+    >
       {options.map(([v, text]) => (
         <ToggleGroupItem
           key={v}
           value={v}
           onClick={() => onChange(v)}
           className={cn(
-            'rounded-chip border border-input px-2 py-1 font-label text-label font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-            value === v && 'border-primary bg-accent-tint text-foreground',
+            'h-full rounded-[4px] px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+            value === v
+              ? 'bg-secondary font-medium text-foreground'
+              : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {text}

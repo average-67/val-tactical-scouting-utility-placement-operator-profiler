@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
-import { useContext } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { dataLine, type Exported, sheetCsv } from '@/lib/report/csv'
 import { EditorCtx, OrderCtx } from './dnd'
 
@@ -13,6 +14,9 @@ type CsvButtonProps = {
 export function CsvButton({ known, team, opponent }: CsvButtonProps) {
   const ed = useContext(EditorCtx)
   const { order } = useContext(OrderCtx)
+  // shown with the page's other actions in the filter row, when that row is there
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setSlot(document.getElementById(CSV_SLOT)), [])
   if (!ed) return null
   const save = () => {
     const csv = sheetCsv(ed.draft, [...order('cover'), ...order('later')], known, dataLine())
@@ -23,8 +27,8 @@ export function CsvButton({ known, team, opponent }: CsvButtonProps) {
     a.click()
     URL.revokeObjectURL(a.href)
   }
-  return (
-    <div className="no-print mb-2">
+  const button = (
+    <div className={slot ? 'contents' : 'no-print mb-2'}>
       <button
         type="button"
         onClick={save}
@@ -34,4 +38,7 @@ export function CsvButton({ known, team, opponent }: CsvButtonProps) {
       </button>
     </div>
   )
+  return slot ? createPortal(button, slot) : button
 }
+
+export const CSV_SLOT = 'report-csv-slot'

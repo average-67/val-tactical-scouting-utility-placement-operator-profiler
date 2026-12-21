@@ -36,12 +36,7 @@ function Veto() {
   const p = ok(plan.data)
   return (
     <>
-      <PageHead
-        scope={scopeOf(veto.data)}
-        filters={['vs']}
-        labels={{ vs: 'Your team' }}
-        yours={!!asked}
-      />
+      <PageHead scope={scopeOf(veto.data)} filters={['vs']} yours={!!asked} />
       <Status pending={veto.isPending} res={veto.data} />
       {v && (
         <Body

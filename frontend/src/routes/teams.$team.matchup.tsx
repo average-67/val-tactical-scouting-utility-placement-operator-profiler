@@ -48,11 +48,10 @@ function Matchup() {
     <>
       <PageHead
         title={title}
-        sub="Head to head sets their habits and maps next to your team's, from the games both teams played in the window."
+        sub="Head to head sets their habits and maps next to the opponent's, from the games both teams played in the window."
         scope={scopeOf(q.data)}
         filters={opponent ? ['vs'] : undefined}
         required={['vs']}
-        labels={{ vs: 'Your team' }}
         yours
       />
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
@@ -60,7 +59,7 @@ function Matchup() {
         <NotInData what="there is nothing to set side by side here. The match report still works without it." />
       )}
       {!opponent && !missing && ready && (
-        <NeedOpponent missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." />
+        <NeedOpponent missing="If the opponent is not in the list, head to head has nothing to compare, but the match report still works." />
       )}
       {opponent && noMaps && window && (
         <NoMaps

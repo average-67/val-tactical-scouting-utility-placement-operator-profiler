@@ -104,9 +104,10 @@ export function PageHead({
           scope={scope}
           yours={yours}
           defaultWindow={defaultWindow}
+          actions={children}
         />
       )}
-      {children && (
+      {children && !filters && (
         <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
       )}
     </>

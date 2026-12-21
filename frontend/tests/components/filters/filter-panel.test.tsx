@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { FilterPanel, type PanelProps } from '@/components/filters/filter-panel'
 
-it('draws the Filters button first, before the window chips that load with it', () => {
+it('shows every filter as a chip on wide screens, with no Filters button', () => {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -46,8 +46,7 @@ it('draws the Filters button first, before the window chips that load with it', 
   expect(screen.queryByRole('button', { name: 'Filters 0' })).toBeNull()
   now += 400
   rerender(<FilterPanel {...props(true)} />)
-  const d = (el: HTMLElement | null) => Number(el?.style.getPropertyValue('--d'))
-  const season = screen.getByText('Season: Any').closest<HTMLElement>('.dot-in')
-  const filters = screen.getByRole('button', { name: 'Filters 0' })
-  expect(d(filters)).toBeLessThan(d(season))
+  expect(screen.getByText('Season: Any')).toBeTruthy()
+  expect(screen.getByText('Side: Both')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Filters 0' })).toBeNull()
 })

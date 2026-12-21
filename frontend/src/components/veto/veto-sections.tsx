@@ -130,7 +130,7 @@ export function OrderBlock({ p, planPending, planFailed, opponent, team }: Order
             {p && <Windows p={p} team={team} opponent={opponent} />}
           </>
         ) : (
-          'Best of three, the scouted team bans first. Pick your team to build the order.'
+          'Best of three, the scouted team bans first. Pick the opponent to build the order.'
         )
       }
     >

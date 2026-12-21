@@ -1,15 +1,15 @@
+import { CSV_SLOT } from './csv-button'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { type SlotKind, useSheetTheme } from '@/lib/report/report-store'
-import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/nav/window'
 import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
 import { Button } from '@/components/ui/button'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Seg } from '@/components/shared/layout'
 
 type WindowList = { window?: { key: string } }
 
@@ -47,6 +47,7 @@ export function ReportActions({ ready = true }: ReportActionsProps) {
       </Button>
       <SheetThemePicker />
       <EditToggle />
+      <span id={CSV_SLOT} className="contents" />
     </div>
   )
 }
@@ -55,27 +56,15 @@ function SheetThemePicker() {
   const theme = useSheetTheme((s) => s.theme)
   const set = useSheetTheme((s) => s.set)
   return (
-    <ToggleGroup
-      value={[theme]}
-      aria-label="Sheet colours"
-      className="inline-flex h-8 items-center rounded-md border border-input p-0.5"
-    >
-      {(['light', 'dark'] as const).map((t) => (
-        <ToggleGroupItem
-          key={t}
-          value={t}
-          onClick={() => set(t)}
-          className={cn(
-            'h-full rounded-[4px] px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
-            theme === t
-              ? 'bg-secondary font-medium text-foreground'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          {t === 'light' ? 'Light sheet' : 'Dark sheet'}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <Seg
+      label="Sheet colours"
+      value={theme}
+      options={[
+        ['light', 'Light sheet'],
+        ['dark', 'Dark sheet'],
+      ]}
+      onChange={set}
+    />
   )
 }
 

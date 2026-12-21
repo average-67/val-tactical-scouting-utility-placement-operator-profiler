@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import type { FiltersOut } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
 import { Weapon } from '@/api/generated'
@@ -41,10 +42,18 @@ type FilterProps = {
   extra?: Field[]
   defaultWindow?: string
   yours?: boolean
+  actions?: ReactNode
 }
 
 export function PageFilters(props: FilterProps) {
-  return <FilterPanel {...useFilterFields(props)} total={props.scope?.games} unit="maps" />
+  return (
+    <FilterPanel
+      {...useFilterFields(props)}
+      total={props.scope?.games}
+      unit="maps"
+      actions={props.actions}
+    />
+  )
 }
 
 type Search = ReturnType<typeof usePageSearch>

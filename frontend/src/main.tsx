@@ -51,6 +51,9 @@ let renderedPath = window.location.pathname
 const router = createRouter({
   routeTree,
   context: { queryClient },
+  // hovering a link loads the page's code and data before the click
+  defaultPreload: 'intent',
+  defaultPreloadStaleTime: 0,
   scrollRestoration: ({ location }) => {
     const newPage = location.pathname !== renderedPath
     renderedPath = location.pathname

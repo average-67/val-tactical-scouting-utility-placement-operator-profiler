@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { PanelProps } from '@/components/filters/filter-panel'
 import { WindowChips } from '@/components/filters/window-fields'
-import { windowFields } from '@/components/filters/window-parts'
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -41,11 +40,9 @@ it('offers no reset while the window is the page default', () => {
   expect(screen.queryAllByRole('button', { name: /^Reset/ })).toHaveLength(0)
 })
 
-it('keeps event out of the chips and in the filters panel', () => {
-  const p = props('patches-12.08-13.00')
-  chips(p)
-  expect(screen.queryByRole('button', { name: /^Edit event:/ })).toBeNull()
-  expect(windowFields(p).map((f) => f.label)).toEqual(['Event'])
+it('shows event as a chip with season and patches', () => {
+  chips(props('patches-12.08-13.00'))
+  expect(screen.getByRole('button', { name: /^Edit event:/ })).toBeTruthy()
 })
 
 it('resets a chosen season to the page default', () => {

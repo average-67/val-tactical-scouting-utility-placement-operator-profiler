@@ -22,13 +22,10 @@ export function windowParts(p: PanelProps) {
 
 export type WindowParts = ReturnType<typeof windowParts>
 
-export const windowFields = (p: PanelProps): Field[] =>
-  [windowParts(p).event].filter((f) => f.choices.length > 0)
-
 export function windowChipSpecs(p: PanelProps) {
   const w = windowParts(p)
   const fallback = p.defaultWindow ?? WindowKind.all
-  const chips = [w.season, w.patch].map((f) => {
+  const chips = [w.season, w.event, w.patch].map((f) => {
     const chosen = f.choices.find((c) => c.value === f.values[0])
     return {
       key: f.key,

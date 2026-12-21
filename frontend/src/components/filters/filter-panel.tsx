@@ -57,6 +57,7 @@ export type PanelProps = {
   unit: string
   onClear: () => void
   loading?: boolean
+  actions?: ReactNode // page buttons at the right end of the filter row
 }
 
 export function Select(p: SelectProps) {
@@ -270,6 +271,7 @@ function ChipRow({ list, p, all, clear, children }: ChipRowProps) {
       {p.window && <WindowChips p={p} />}
       {children}
       {clear && <li className="shrink-0">{clear}</li>}
+      {p.actions && <li className="ml-auto flex flex-wrap items-center gap-2">{p.actions}</li>}
     </ul>
   )
 }
@@ -298,11 +300,11 @@ export function FilterPanel(p: PanelProps) {
   const stagger = useStagger<HTMLElement>()
   const stuck = useStuck(stagger)
   const { winCount, winText } = windowCount(p)
-  const { pinned, rows, optional, active, count, clearable } = splitFields(p)
+  const { pinned, rows, optional, active, count, clearable } = splitFields(p, !narrow)
   const { list, drop } = useChipFocus(count)
   const timed = !!p.window
   const shownCount = narrow ? compactCount(count, timed ? windowChanges(p) : 0, pinned) : count
-  // the Filters button is on every page and lists every filter, also those shown as chips
+  // on phones the Filters button lists every filter; wider screens show each as a chip
   const hasBody = optional.length > 0 || timed || pinned.length > 0
   const shut = () =>
     dialog &&
@@ -327,7 +329,7 @@ export function FilterPanel(p: PanelProps) {
   )
   const clear = clearable && <ClearAll list={list} onClear={p.onClear} />
   const all =
-    p.loading || !hasBody ? null : (
+    p.loading || !hasBody || !narrow ? null : (
       <AllFilters narrow={narrow} count={shownCount} onOpenDialog={() => dialog?.showModal()}>
         {body}
       </AllFilters>

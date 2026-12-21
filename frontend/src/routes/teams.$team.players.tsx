@@ -40,6 +40,7 @@ function Players() {
   const { window, map, player: playerParam, agent: agentParam } = Route.useSearch()
   const [player, agent] = [splitCsv(playerParam), splitCsv(agentParam)]
   const navigate = Route.useNavigate()
+  const [tab, setTab] = useState<'scout' | 'review'>('scout')
   const q = usePlayers(team, { window, map })
   const raw = ok(q.data)
   const p = raw && {
@@ -50,7 +51,17 @@ function Players() {
   }
   return (
     <>
-      <PageHead scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
+      <PageHead scope={scopeOf(q.data)} filters={['map', 'player', 'agent']}>
+        <Seg
+          label="Players view"
+          value={tab}
+          options={[
+            ['scout', 'Scout'],
+            ['review', 'Review'],
+          ]}
+          onChange={setTab}
+        />
+      </PageHead>
       <Status pending={q.isPending} res={q.data} />
       {p && (
         <Body
@@ -58,6 +69,7 @@ function Players() {
           team={team}
           window={window}
           map={map}
+          tab={tab}
           onFilter={(key, v) => navigate({ search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })}
         />
       )}
@@ -70,32 +82,17 @@ type BodyProps = {
   team: string
   window?: string
   map?: string
+  tab: 'scout' | 'review'
   onFilter: (key: 'player' | 'agent', v: string) => void
 }
 
-function Body({ p, team, window, map, onFilter }: BodyProps) {
-  const [tab, setTab] = useState<'scout' | 'review'>('scout')
-  const tabs = (
-    <Seg
-      label="Players view"
-      value={tab}
-      options={[
-        ['scout', 'Scout'],
-        ['review', 'Review'],
-      ]}
-      onChange={setTab}
-    />
-  )
+function Body({ p, team, window, map, tab, onFilter }: BodyProps) {
   if (tab === 'review')
     return (
-      <>
-        {tabs}
-        <ReviewBlock team={team} window={window} map={map} agents={agentColumns(p.players, 30)} />
-      </>
+      <ReviewBlock team={team} window={window} map={map} agents={agentColumns(p.players, 30)} />
     )
   return (
     <>
-      {tabs}
       <PlayersVerdict leans={leanings(p.players)} />
       <PlayersKpis tops={topPlayers(p.players)} />
       <Grid2>
