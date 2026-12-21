@@ -25,16 +25,10 @@ import { TeamBadge } from '@/components/teams/team-badge'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { DisplayMenu } from './display-menu'
+import { SiteFooter } from './site-footer'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 const APP = { name: 'Vantage' }
-
-const FOOTER = [
-  { to: '/accuracy', label: 'Accuracy' },
-  { to: '/about', label: 'About' },
-  { to: '/privacy', label: 'Privacy' },
-  { to: '/terms', label: 'Terms' },
-] as const
 
 function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined
@@ -247,15 +241,7 @@ export function AppShell() {
             <ApiDownBanner />
             <Page />
           </main>
-          <footer className="border-t border-border px-6 py-4 text-label lg:px-10 print:hidden">
-            <nav aria-label="Site" className="mx-auto flex max-w-[1300px] gap-5">
-              {FOOTER.map((l) => (
-                <Link key={l.to} to={l.to} className="text-faint hover:text-foreground">
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
-          </footer>
+          <SiteFooter />
         </div>
       </div>
     </>

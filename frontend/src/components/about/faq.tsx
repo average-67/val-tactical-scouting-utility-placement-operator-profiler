@@ -1,9 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronDown } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDataCut } from '@/hooks/use-data-cut'
-import { Card } from '@/components/ui/card'
-import { SECTION } from './product'
 
 const code = (text: string) => <code className="font-mono text-foreground">{text}</code>
 
@@ -71,22 +69,20 @@ function useQuestions(): { q: string; a: ReactNode }[] {
 export function AboutFaq() {
   const questions = useQuestions()
   return (
-    <section className="mt-6">
-      <h2 className={SECTION}>Questions</h2>
-      <Card className="divide-y divide-border shadow-1">
+    <section id="faq" className="mt-10 scroll-mt-6">
+      <h2 className="text-[40px] leading-none font-semibold">Questions</h2>
+      <div className="mt-6 border-t border-dashed border-border">
         {questions.map(({ q, a }) => (
-          <details key={q} className="group px-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium hover:text-brand-2 [&::-webkit-details-marker]:hidden">
+          <details key={q} className="group border-b border-dashed border-border">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[18px] text-accent-text hover:text-foreground [&::-webkit-details-marker]:hidden">
               {q}
-              <ChevronDown
-                aria-hidden
-                className="size-4 shrink-0 text-faint transition-transform group-open:rotate-180 motion-reduce:transition-none"
-              />
+              <Plus aria-hidden className="size-4 shrink-0 text-faint group-open:hidden" />
+              <Minus aria-hidden className="hidden size-4 shrink-0 text-faint group-open:block" />
             </summary>
-            <p className="max-w-[68ch] pb-4 text-muted-foreground">{a}</p>
+            <p className="max-w-[68ch] pb-6 text-body text-muted-foreground">{a}</p>
           </details>
         ))}
-      </Card>
+      </div>
     </section>
   )
 }

@@ -6,3 +6,5 @@ export const LICENCE =
   'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, aggregates only.'
 export const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 export const AUTHORS = 'By average-67, not affiliated with Cloud9, JetBrains or GRID.'
+export const REPO =
+  'https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler'
