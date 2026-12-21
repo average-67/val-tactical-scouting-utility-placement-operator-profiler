@@ -1,38 +1,66 @@
-import { ChevronRight } from 'lucide-react'
 import { BuyKind } from '@/api/generated'
-import type { Habit, HabitsOut } from '@/api/generated'
-import { BarList, PairBars } from '@/components/shared/bars'
+import type { BuyChain, Habit, HabitsOut, Share as ShareValue } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
+import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
+import { live, percentOf } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 
-type BonusBlockProps = { h: HabitsOut; who: string; lightBuy?: Habit }
+type StepProps = { label: string; share: ShareValue; first?: boolean }
 
-// Records of what happened: no verdict, no "holds up".
-export function BonusBlock({ h, who, lightBuy }: BonusBlockProps) {
+function Step({ label, share, first }: StepProps) {
+  return (
+    <li className="flex items-center gap-3 max-lg:flex-1">
+      <span aria-hidden className="w-3 text-center text-faint">
+        {first ? '' : '→'}
+      </span>
+      <Tip
+        tip={`${label}: ${share.count} of ${share.total} (${live(share) ? percentOf(share) : 0}%)`}
+      >
+        <span
+          tabIndex={0}
+          className="block rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span className="block text-label text-muted-foreground">{label}</span>
+          <span className="block text-section font-semibold tabular-nums">
+            {live(share) ? `${percentOf(share)}%` : '—'}
+          </span>
+          <Share share={share} unit="rounds" compact className="text-caption text-faint" />
+        </span>
+      </Tip>
+    </li>
+  )
+}
+
+type BonusBlockProps = { h: HabitsOut; pistol?: BuyChain | null; lightBuy?: Habit }
+
+// The rounds a pistol decides: how far a won one carries, and what they buy after it.
+export function BonusBlock({ h, pistol, lightBuy }: BonusBlockProps) {
   const b = h.bonus
   if (!b) return null
-  const kinds = [BuyKind.eco, BuyKind.half, BuyKind.full]
   return (
     <Block
-      title="What do they buy after a won pistol?"
-      sub="Round 2 and round 14 after a pistol win, as a share of those rounds. What happened, not a forecast."
+      title="What happens after a pistol round?"
+      sub="Pistol: the first round of each half, so the next rounds are 2 and 14, then 3 and 15."
     >
-      <BonusChain bonus={b} />
-      <PairBars
-        names={[who, 'League']}
-        items={[
-          ...kinds.flatMap((k) => {
-            const a = b.buys[k]
-            const l = b.league_buys[k]
-            return a && l ? [{ key: k, label: BUY[k], a, b: l }] : []
-          }),
-          { key: 'won', label: 'Round won', a: b.won, b: b.league_won },
-        ]}
+      {pistol && (
+        <ol className="mb-6 flex flex-wrap gap-x-8 gap-y-3">
+          <Step first label="Pistol won" share={pistol.pistol} />
+          <Step label="Next round won" share={pistol.conversion} />
+          <Step label="Round after won" share={pistol.bonus} />
+        </ol>
+      )}
+      <h3 className="mb-2 text-label text-muted-foreground">What they buy after a won pistol</h3>
+      <BarList
+        items={[BuyKind.eco, BuyKind.half, BuyKind.full].flatMap((k) => {
+          const share = b.buys[k]
+          return share ? [{ key: k, label: BUY[k], share, ref: b.league_buys[k] }] : []
+        })}
       />
       {lightBuy && (
-        <div className="mt-5 space-y-2">
-          <h3 className="text-label text-muted-foreground">After a lost pistol</h3>
+        <>
+          <h3 className="mt-5 mb-2 text-label text-muted-foreground">After a lost pistol</h3>
           <BarList
             items={[
               {
@@ -43,48 +71,8 @@ export function BonusBlock({ h, who, lightBuy }: BonusBlockProps) {
               },
             ]}
           />
-        </div>
+        </>
       )}
     </Block>
-  )
-}
-
-type ChainProps = { bonus: NonNullable<HabitsOut['bonus']> }
-
-// Won pistol, then the buy, then the round: three linked steps, each with its own x of n.
-function BonusChain({ bonus: b }: ChainProps) {
-  const kinds = [BuyKind.eco, BuyKind.half, BuyKind.full]
-  const step = 'min-w-0 flex-1 space-y-1'
-  const link = <ChevronRight aria-hidden className="size-4 shrink-0 text-faint" />
-  return (
-    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start">
-      <div className={step}>
-        <h3 className="text-label text-muted-foreground">1. Pistol won</h3>
-        <p className="tabular-nums">{b.won.total} rounds followed it</p>
-      </div>
-      {link}
-      <div className={step}>
-        <h3 className="text-label text-muted-foreground">2. Buy in the next round</h3>
-        <ul className="space-y-0.5">
-          {kinds.map((k) => {
-            const s = b.buys[k]
-            return (
-              s && (
-                <li key={k}>
-                  {BUY[k]}: <Share share={s} unit="rounds" percent />
-                </li>
-              )
-            )
-          })}
-        </ul>
-      </div>
-      {link}
-      <div className={step}>
-        <h3 className="text-label text-muted-foreground">3. Round won</h3>
-        <p>
-          <Share share={b.won} unit="rounds" percent />
-        </p>
-      </div>
-    </div>
   )
 }

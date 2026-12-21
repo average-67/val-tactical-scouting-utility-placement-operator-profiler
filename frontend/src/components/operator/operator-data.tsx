@@ -6,25 +6,12 @@ import type {
   Share as ShareValue,
   WeaponTier,
 } from '@/api/generated'
-import type { TimelineMark } from '@/components/shared/timeline-strip'
 import type { MapPoint } from '@/components/map/map-view'
 import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { BUY } from '@/lib/text/format'
-import { live, percentOf, solid } from '@/lib/stats/shapes'
-
-export type OperatorKpi = {
-  label: string
-  share: ShareValue
-  unit: string
-  league?: ShareValue
-  against?: string
-  note?: string
-}
-
-export const holderAgentOf = (o: OperatorOut) =>
-  (o.by_agent ?? []).filter((a) => live(a.held)).sort((a, b) => b.held.count - a.held.count)[0]
+import { percentOf, solid } from '@/lib/stats/shapes'
 
 export const mapsByHold = (o: OperatorOut) =>
   [...o.by_map].sort((a, b) => b.hold.count - a.hold.count)
@@ -35,67 +22,34 @@ export const buyRows = (o: OperatorOut) =>
     return share ? [{ key: b, label: BUY[b], share }] : []
   })
 
-export function operatorKpis(o: OperatorOut, gun: string): OperatorKpi[] {
-  return [
-    {
-      label: `Rounds won with the ${gun}`,
-      share: o.won_with,
-      unit: 'rounds',
-      league: o.league_won_with,
-    },
-    {
-      label: 'Opening duels won by the holder',
-      share: o.opening_duels,
-      unit: 'rounds',
-      league: o.league_opening_duels,
-    },
-    { label: 'Maps where it changed hands', share: o.changes_hands, unit: 'maps' },
-    {
-      label: 'Rounds with a mid-round pickup',
-      share: o.pickups,
-      unit: 'rounds',
-    },
-  ].flatMap((k) => (k.share ? [{ ...k, share: k.share }] : []))
-}
+// full buys early and late in a series: the gun shows up more or less as it goes on
+export const mapNumberRows = ({ by_map_number: n }: OperatorOut) =>
+  n
+    ? [
+        { key: 'early', label: 'Full buy, maps 1 and 2', share: n.early },
+        { key: 'late', label: 'Full buy, map 3 on', share: n.late },
+      ]
+    : []
 
-export function operatorLines(o: OperatorOut, gun: string): Line[] {
-  const lines: Line[] = []
-  if (o.main_holder && o.hold.attacker.count + o.hold.defender.count > 0)
-    lines.push({
-      lead: `${gun} holder: ${o.main_holder}`,
-      rest: (
-        <>
-          Held on defence <Share share={o.hold.defender} unit="rounds" percent />, on attack{' '}
-          <Share share={o.hold.attacker} unit="rounds" percent />. Every other team: defence{' '}
-          <Share share={o.league_hold.defender} unit="rounds" percent />, attack{' '}
-          <Share share={o.league_hold.attacker} unit="rounds" percent />.
-        </>
-      ),
-    })
-  lines.push(
-    {
-      lead: `Rounds won with and without the ${gun}`,
-      rest: (
-        <>
-          With it <Share share={o.won_with} unit="rounds" percent />, without{' '}
-          <Share share={o.won_without} unit="rounds" percent />. Every other team: with{' '}
-          <Share share={o.league_won_with} unit="rounds" percent />, without{' '}
-          <Share share={o.league_won_without} unit="rounds" percent />.
-        </>
-      ),
-    },
-    {
-      lead: `Opening duels won by the ${gun} holder`,
-      rest: (
-        <>
-          <Share share={o.opening_duels} unit="rounds" percent />. Every other team:{' '}
-          <Share share={o.league_opening_duels} unit="rounds" percent />.
-        </>
-      ),
-    },
+// maps where more than one player had the gun, of the maps where anyone did
+export const handsChanged = (o: OperatorOut): ShareValue =>
+  o.by_map.reduce(
+    (s, m) => ({ count: s.count + m.changes_hands.count, total: s.total + m.changes_hands.total }),
+    { count: 0, total: 0 },
   )
-  return lines
-}
+
+export const holderLine = (o: OperatorOut, gun: string): Line | undefined =>
+  o.main_holder
+    ? {
+        lead: `${o.main_holder} is their ${gun} player.`,
+        rest: (
+          <>
+            The team has one in <Share share={o.hold.defender} unit="defence rounds" percent /> and{' '}
+            <Share share={o.hold.attacker} unit="attack rounds" percent />.
+          </>
+        ),
+      }
+    : undefined
 
 // The tested rule: of the ticked agents, the one highest in the league's list holds it most.
 export function topTicked(ranks: AgentOperatorRank[], ticked: string[]) {
@@ -138,36 +92,30 @@ export const TIER_WEAPON: Record<WeaponTier, string> = {
   heavy: 'odin',
 }
 
-// One mark per time window, at its middle second; a window with 8+ rounds names its stance.
-export const forwardMarks = (t: OperatorTimingOut, fwd: string): TimelineMark[] =>
-  t.windows.map((w) => ({
-    label: `${w.start_s}–${w.end_s} s${w.rate.total >= 8 && w.stance !== 'none' ? `, ${w.stance === 'forward' ? fwd : 'held back'}` : ''}`,
-    seconds: (w.start_s + w.end_s) / 2,
-    sample: w.rate,
-  }))
-
 // The ticked agents in the league's holder order.
 export const holderOrder = (ranks: AgentOperatorRank[], ticked: string[]) =>
   ranks.filter((r) => ticked.includes(r.agent)).map((r) => r.agent)
 
-// The spec sentence for a chosen map: where the holder stands in the first 20 s, and the 20 to 40 s after.
+// The spec sentence for a chosen map: how often the holder stands forward (or back) in the first
+// 20 s, of the defence rounds with the gun, then the 20 s after and their usual place.
 export function timingLine(
   t: OperatorTimingOut,
   holder: string | null | undefined,
   gun: string,
 ): Line | undefined {
   const [first, second] = t.windows
-  const at = first?.cells[0]
-  if (!holder || !at || !solid(at.rounds)) return undefined
-  const text = (s: ShareValue) => `${s.count} of ${s.total} defence rounds (${percentOf(s)}%)`
-  const same = second?.cells.find((c) => c.callout === at.callout)
-  const next = second?.cells[0]
+  if (!holder || !first || !solid(first.rate)) return undefined
+  const forward = 2 * first.rate.count > first.rate.total
+  const part = (r: ShareValue) => (forward ? r : { count: r.total - r.count, total: r.total })
+  const text = (r: ShareValue) => `${r.count} of ${r.total} defence rounds (${percentOf(r)}%)`
+  const at = first.cells[0]?.callout
   return {
-    lead: `${holder}, their main ${gun} player, holds ${at.callout} in ${text(at.rounds)} between 0 and 20 s.`,
-    rest: same
-      ? `Between 20 and 40 s: ${percentOf(same.rounds)}% there, ${same.rounds.count} of ${same.rounds.total} defence rounds.`
-      : next
-        ? `Between 20 and 40 s: ${next.callout}, ${text(next.rounds)}.`
-        : 'Fewer than five of their places reach 8 rounds between 20 and 40 s.',
+    lead: `${holder}, their main ${gun} player, ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))} between 0 and 20 s.`,
+    rest: [
+      second && second.rate.total > 0 && `From 20 to 40 s: ${text(part(second.rate))}.`,
+      at && `Most often at ${at}.`,
+    ]
+      .filter(Boolean)
+      .join(' '),
   }
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { calloutUv, mapLabels } from '@/lib/game/callouts'
+import { calloutUv, mapLabels, placeAt } from '@/lib/game/callouts'
 import copy from '@/lib/game/callouts.json'
 import { MAPS } from '@/lib/game/val-assets'
 
@@ -20,6 +20,11 @@ it('names the sites of every map by their letter and never drops one', () => {
 })
 
 it('finds a place by its name', () => {
-  expect(calloutUv('lotus', 'B Site')).toEqual({ u: 0.5029, v: 0.4593 })
+  expect(calloutUv('lotus', 'B Site')).toEqual({ u: 0.4827, v: 0.433 })
   expect(calloutUv('lotus', 'nowhere')).toBeUndefined()
+})
+
+it('names the place nearest to a point', () => {
+  expect(placeAt('lotus', 0.28, 0.62)).toBe('C Mound')
+  expect(placeAt('nowhere', 0.5, 0.5)).toBe('Open ground')
 })

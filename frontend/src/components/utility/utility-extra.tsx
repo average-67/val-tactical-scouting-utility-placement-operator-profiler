@@ -8,7 +8,7 @@ import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useTop } from '@/hooks/use-top'
 import { live, percentOf } from '@/lib/stats/shapes'
-import { capitalise } from '@/lib/text/format'
+import { kindLabel } from '@/hooks/utility-view'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
 
@@ -36,9 +36,10 @@ const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
   flash_chain: { text: 'Two flashes within 2 s' },
 }
 
+type Combo = NonNullable<UtilityLayer['combos']>[number]
 type Cast = NonNullable<UtilityLayer['by_time']>[number]
 
-const span = (t: Cast) => (t.end >= 100 ? `${t.start} s+` : `${t.start}-${t.end}`)
+const span = (t: Cast) => (t.end >= 100 ? `${t.start} s on` : `${t.start}-${t.end} s`)
 
 // One row per kind and one more for two smokes together, the busiest kind first.
 export function timeRows(times: Cast[]) {
@@ -53,9 +54,9 @@ export function timeRows(times: Cast[]) {
   return kinds
     .sort((a, b) => sum(b) - sum(a))
     .flatMap((k) => [
-      row(k, (t) => t.rounds_with, capitalise(k)),
+      row(k, (t) => t.rounds_with, kindLabel(k)),
       ...(times.some((t) => t.kind === k && t.rounds_two_plus?.count)
-        ? [row(k, (t) => t.rounds_two_plus, `${capitalise(k)}, 2 or more`)]
+        ? [row(k, (t) => t.rounds_two_plus, `2+ ${kindLabel(k).toLowerCase()}`)]
         : []),
     ])
 }
@@ -70,7 +71,8 @@ export function TimeBlock({ layer, rows }: LayerProps) {
   return (
     <Block
       title="When do they use utility?"
-      sub="Rounds with a cast of the kind in each window, in seconds after the buy phase, out of all their rounds on the map."
+      sub="Seconds after the buy phase. Each cell: rounds with a cast of the kind, out of all their rounds on the map."
+      lead="Redder: they cast it at that time in more rounds."
     >
       {times.length === 0 ? (
         <Note>No cast by time for this filter.</Note>
@@ -112,7 +114,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
                         key={w.start}
                         share={s}
                         top={top}
-                        tip={s ? `${r.label}, ${span(w)} s: ${s.count} of ${s.total} rounds` : ''}
+                        tip={s ? `${r.label}, ${span(w)}: ${s.count} of ${s.total} rounds` : ''}
                         empty
                       />
                     )
@@ -134,9 +136,16 @@ export function TimeBlock({ layer, rows }: LayerProps) {
   )
 }
 
+// The union of two pairs that have a row of their own says nothing new, and a pair never cast goes.
+export const distinctCombos = (combos: Combo[]) =>
+  combos.filter((c) => c.rounds.count > 0 && c.combo !== 'flash_combo')
+
 export function CombosBlock({ layer, rows }: LayerProps) {
   const { row: acc } = useAccuracyRows()
-  const combos = useTop(layer.combos ?? [], 5)
+  const combos = useTop(
+    distinctCombos(layer.combos ?? []).sort((a, b) => b.rounds.count - a.rounds.count),
+    5,
+  )
   return (
     <Block
       title="Which utility do they combine?"

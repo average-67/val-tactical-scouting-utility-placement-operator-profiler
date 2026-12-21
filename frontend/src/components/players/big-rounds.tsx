@@ -40,7 +40,8 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
   return (
     <Block
       title="Who carries the big rounds?"
-      sub="Multikills: rounds with that many kills. Clutches: rounds won out of rounds played as the last player alive against that many. Plants: attack rounds with the spike planted. Defuses: defence rounds with it defused. Darker is a higher rate. Hover a cell for x of n."
+      sub="Multikills: rounds with that many kills. Clutches: rounds won out of rounds played as the last player alive against that many. Plants: attack rounds with the spike planted. Defuses: defence rounds with it defused."
+      lead="Redder: a higher rate. Hover a cell for the count."
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center">

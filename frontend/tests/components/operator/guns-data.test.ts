@@ -30,22 +30,25 @@ it('names the weapons the team kills with most, six at most', () => {
 })
 
 describe('timingLine', () => {
-  const cell = (callout: string, count: number, total = 20) => ({
-    callout,
-    cell: 1,
-    rounds: { count, total },
+  const part = (count: number, total: number, callout?: string) => ({
+    rate: { count, total },
+    cells: callout ? [{ callout, cell: 1, rounds: { count: 4, total: 50 } }] : [],
   })
-  const t = (a: ReturnType<typeof cell>[], b: ReturnType<typeof cell>[]) =>
-    ({ windows: [{ cells: a }, { cells: b }] }) as unknown as OperatorTimingOut
-  it('says the 20 to 40 s share of the same place', () => {
-    const l = timingLine(t([cell('A Main', 16)], [cell('A Main', 2)]), 'mitch', 'Operator')
+  const t = (...windows: ReturnType<typeof part>[]) => ({ windows }) as unknown as OperatorTimingOut
+  it('says how often the holder is forward early, then later, of the rounds with the gun', () => {
+    const l = timingLine(t(part(16, 20, 'A Main'), part(2, 20)), 'mitch', 'Operator')
     expect(l?.lead).toBe(
-      'mitch, their main Operator player, holds A Main in 16 of 20 defence rounds (80%) between 0 and 20 s.',
+      'mitch, their main Operator player, holds forward in 16 of 20 defence rounds (80%) between 0 and 20 s.',
     )
-    expect(l?.rest).toBe('Between 20 and 40 s: 10% there, 2 of 20 defence rounds.')
+    expect(l?.rest).toBe('From 20 to 40 s: 2 of 20 defence rounds (10%). Most often at A Main.')
   })
-  it('says nothing without a holder or a solid place', () => {
-    expect(timingLine(t([cell('A Main', 3, 5)], []), 'mitch', 'Operator')).toBeUndefined()
-    expect(timingLine(t([cell('A Main', 16)], []), null, 'Operator')).toBeUndefined()
+  it('counts the other way round for one who stays back', () => {
+    const l = timingLine(t(part(5, 20), part(8, 10)), 'mitch', 'Operator')
+    expect(l?.lead).toContain('stays back in 15 of 20 defence rounds (75%)')
+    expect(l?.rest).toBe('From 20 to 40 s: 2 of 10 defence rounds (20%).')
+  })
+  it('says nothing without a holder or with too few rounds', () => {
+    expect(timingLine(t(part(3, 5)), 'mitch', 'Operator')).toBeUndefined()
+    expect(timingLine(t(part(16, 20)), null, 'Operator')).toBeUndefined()
   })
 })

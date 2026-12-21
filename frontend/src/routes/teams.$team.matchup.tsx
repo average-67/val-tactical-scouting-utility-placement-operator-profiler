@@ -3,8 +3,7 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { useMatchup } from '@/api/generated'
 import { WindowKind } from '@/lib/nav/window'
 import type { MatchupOut } from '@/api/generated'
-import { Grid2 } from '@/components/shared/layout'
-import { useTeamList } from '@/hooks/use-teams'
+import { useTeamList, usePageSearch } from '@/hooks/use-teams'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { NotInData, useVersus } from '@/components/teams/team-picker'
 import { rememberMyTeam } from '@/lib/teams/my-team'
@@ -14,15 +13,9 @@ import { windowLabel } from '@/lib/nav/window'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { HeadToHead } from '@/components/matchup/head-to-head'
-import { CountersCard } from '@/components/matchup/counters-card'
-import { edgeMap, habitKpis, isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
-import {
-  HabitsBlock,
-  MapsFavourBlock,
-  MatchupKpis,
-  MatchupVerdict,
-  SideSection,
-} from '@/components/matchup/matchup-sections'
+import { WinChance } from '@/components/matchup/win-chance'
+import { isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
+import { HabitsBlock, MapsFavourBlock, UtilityMaps } from '@/components/matchup/matchup-sections'
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/matchup')({
@@ -47,7 +40,7 @@ function Matchup() {
     <>
       <PageHead
         title={title}
-        sub="Head to head sets their habits and maps next to the opponent's, from the games both teams played in the window."
+        sub="Both teams side by side: who is better at what."
         scope={scopeOf(q.data)}
         filters={opponent ? [] : undefined}
       />
@@ -70,13 +63,9 @@ function Matchup() {
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
+      {m?.win && opponent && <WinChance w={m.win} team={team} opponent={opponent} />}
       {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
-      <HeadToHead
-        team={team}
-        opponent={q.data && !m ? undefined : opponent}
-        window={asked}
-        win={m?.win}
-      />
+      <HeadToHead team={team} opponent={q.data && !m ? undefined : opponent} window={asked} />
     </>
   )
 }
@@ -114,27 +103,22 @@ function Body({ m, team, opponent, window }: BodyProps) {
   const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
   const pairs = mapPairs(m)
-  const hits = m.counters.filter((c) => c.clear_with.length > 0)
-  const hitMaps = [...new Set(hits.map((c) => c.map))]
-  const sideMaps = pairs.filter((x) => x.o).map((x) => x.map)
   return (
-    <>
-      <MatchupVerdict habits={m.habits} edge={edgeMap(pairs)} them={them} us={us} />
-      <MatchupKpis kpis={habitKpis(m)} them={them} us={us} />
-      <Grid2>
-        <HabitsBlock habits={m.habits} them={them} us={us} />
+    <div className="mt-(--g) grid gap-(--g)">
+      <div className="grid gap-(--g) xl:grid-cols-2">
         <MapsFavourBlock m={m} pairs={pairs} them={them} us={us} />
-      </Grid2>
-      <SideSection
+        <HabitsBlock habits={m.habits} them={them} us={us} />
+      </div>
+      <UtilityMaps
         team={team}
         opponent={opponent}
         window={window}
-        sideMaps={sideMaps}
-        hitMaps={hitMaps}
+        counters={m.counters}
+        chosen={usePageSearch().map}
+        sideMaps={pairs.filter((x) => x.o).map((x) => x.map)}
         them={them}
         us={us}
       />
-      <CountersCard counters={m.counters} hits={hits} hitMaps={hitMaps} them={them} us={us} />
-    </>
+    </div>
   )
 }

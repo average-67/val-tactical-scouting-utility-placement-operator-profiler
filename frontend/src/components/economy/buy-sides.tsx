@@ -13,7 +13,7 @@ type BarProps = { rows: BuyShare[]; league?: boolean; thin?: boolean }
 // One stacked bar over eco, half and full; the segment tooltip gives the full numbers.
 function Stack({ rows, league, thin }: BarProps) {
   return (
-    <div className={cn('flex gap-0.5 overflow-hidden rounded-full bg-track', thin ? 'h-2' : 'h-7')}>
+    <div className={cn('flex gap-0.5 overflow-hidden bg-track', thin ? 'h-2' : 'h-7')}>
       {rows.map((b) => {
         const s = league ? b.league : b.rounds
         if (s.total === 0 || s.count === 0) return null
@@ -21,7 +21,7 @@ function Stack({ rows, league, thin }: BarProps) {
         return (
           <Tip
             key={b.buy}
-            tip={`${BUY[b.buy]}: ${s.count} of ${s.total} rounds (${pct}%)${league ? ', every other team' : `, the league ${percentOf(b.league)}%`}`}
+            tip={`${BUY[b.buy]}: ${s.count} of ${s.total} rounds (${pct}%)${league ? ', the league' : `, the league ${percentOf(b.league)}%`}`}
           >
             <span
               tabIndex={0}
@@ -50,7 +50,7 @@ function SideRow({ side, rows }: { side: Side; rows: BuyShare[] }) {
           <SideDot side={side} />
           {SIDE_LABEL[side]}
         </span>
-        <span className="text-label text-muted-foreground">{total} rounds after the pistol</span>
+        <span className="text-label text-muted-foreground">{total} rounds</span>
       </div>
       <Stack rows={rows} />
       <div className="mt-1">
@@ -59,8 +59,7 @@ function SideRow({ side, rows }: { side: Side; rows: BuyShare[] }) {
       <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-label text-muted-foreground">
         {rows.map((b) => (
           <li key={b.buy}>
-            {BUY[b.buy]}: <Share share={b.rounds} unit="rounds" percent />, league{' '}
-            {percentOf(b.league)}%
+            {BUY[b.buy]} <Share share={b.rounds} unit="rounds" percent compact />
           </li>
         ))}
       </ul>
@@ -79,7 +78,8 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
   return (
     <Block
       title="How do they spend on each side?"
-      sub="Each bar is the team's rounds after the pistol round on that side, split by buy. The thin bar under it is every other team. A record of what they did; it repeats only in part."
+      sub="Rounds after the pistol round on that side, split by buy."
+      lead="Thick bar: this team. Thin bar: the league."
     >
       <ul className="space-y-5">
         {sides.map(({ side, rows }) => (
@@ -93,7 +93,7 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
             {BUY[k]}
           </span>
         ))}
-        <span>Thin bar: every other team</span>
+        <span>Thin bar: the league</span>
       </p>
     </Block>
   )

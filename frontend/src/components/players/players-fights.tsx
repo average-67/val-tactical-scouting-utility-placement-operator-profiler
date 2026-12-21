@@ -122,7 +122,8 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
   return (
     <Block
       title="How does each player fight?"
-      sub="Every round of the window. Tap a column to sort, a name to filter. A record, not a forecast."
+      sub="Every round of the window."
+      lead="Tap a column to sort, a name to see only that player."
       className="mt-(--g)"
     >
       <div
@@ -285,7 +286,8 @@ export function RecentBlock({ players, team, window, map }: RecentProps) {
   return (
     <Block
       title="How did they play their last maps?"
-      sub="Each player's agent and kills / deaths / assists on the team's latest maps, newest first"
+      sub="The team's latest maps, newest first."
+      lead="Kills / deaths / assists."
       className="mt-(--g)"
     >
       <div

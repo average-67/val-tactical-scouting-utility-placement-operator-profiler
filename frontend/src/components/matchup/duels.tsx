@@ -56,8 +56,9 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   return (
     <Block
       title="Who wins which duel?"
-      sub="Each cell: how many times the player on the left killed the player on top, then how many times he was killed by him. Green: the left player wins more of them. Red: fewer. The five players with the most kills and deaths on each side."
-      aside={<Seg label="Kills to count" value={mode} options={MODES} onChange={setMode} />}
+      sub="Kills by the player on the left, then their deaths to the player on top. The five players of each side with the most of both."
+      lead="Green: the player on the left wins the duel more often. Red: less often."
+      aside={<Seg label="Kills" value={mode} options={MODES} onChange={setMode} />}
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] border-separate border-spacing-1 text-center">

@@ -55,9 +55,6 @@ export const cellFloor = (againstName?: string) =>
 export const noCellWhy = ({ ability, hasRow, drawn, againstName }: CellCopyArgs) =>
   `${drawn ?? (hasRow ? `${abilityTitle(ability)}: too few casts to publish a count.` : `${abilityTitle(ability)}: no cast in these maps.`)} ${cellFloor(againstName)}`
 
-// Position of a median on the 0-100 s round axis, in percent; clamped so a late cast stays on the strip.
-export const roundPos = (seconds: number) => Math.min(Math.max(seconds, 0), 100)
-
 const CHAIN: Record<string, string[]> = {
   flash_wall: ['flash', 'wall'],
   flash_smoke: ['flash', 'smoke'],

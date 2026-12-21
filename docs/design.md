@@ -47,11 +47,13 @@ Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `fon
 | `text-kpi`, `text-answer` | 28 px | one headline number |
 | `text-page` | 40 px | the page title |
 
+The bigger the type, the tighter it is set: letter spacing is -4% on the page title, -2% on card titles, none on sentences.
+
 Numbers are tabular. Every number shown to coaches carries its sample (`21 of 41 rounds`).
 
 ## Space, corners, borders
 
-- Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8).
+- Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8). Blocks sit in one column or two equal ones (`Grid2`); a block left alone on its row takes the whole row, and two on a row end at the same height.
 - Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars and dots.
 - Borders 1 px, `border` colour.
 
@@ -67,16 +69,29 @@ Layers read as hardware tiles: a 1 px rim of light on top, a 2 px bevel at the b
 
 A clickable card (`.lift`) rises 2 px with `shadow-2` on hover and presses 1 px in on click.
 
+Every button answers the press at once: it shrinks to 97% while held (a full-width row to 99%), and goes straight back. Marks on a map keep still. Nothing bounces; with reduced motion the change is instant.
+
 ## Hover and chosen
 
 - Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the map and opponent pickers, nav items (the icon tile's border turns `brand`) and the team card (a `brand` ring) all follow it.
 - Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
+- A tile one picks from (`.press`: guns, abilities, players) uses the same two states.
+- A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
 - Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`.
 - The filter bar reads broad to narrow: Filters, then what (map, weapon), against whom (opponent), when (season, event, patch), then cuts inside a round (side, class, role, player, agent, ability); Clear and the page's own buttons sit at the right end.
 
+## Maps
+
+- One floor (`MapFloor`): Riot's minimap image, dimmed (inverted on light and on the printed report).
+- The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records". A site is its letter. A name keeps clear of marks and other names: it moves a little up or down, or is left out. A map under 24 rem wide shows the letters only.
+- Marks are an agent with the ability or gun, the player's name under it where there is room. A bigger mark is a bigger number.
+- What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, the dot is where it ends, dashed is an estimate.
+- Heatmaps (`HeatMap`) are a soft field in `heat-1` to `heat-4` with three contour lines, drawn from the 20 by 20 squares. The six busiest places carry their number, the same number as in the list beside the map.
+- The list beside a map (`PlaceList`) has the same rows in the same order; hover one to find the other.
+
 ## Pages and the sidebar
 
-- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. The team figures strip (series, maps, rounds, Operator) sits in the head of Start only (`kpis` on `PageHead`).
+- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (series, maps, rounds, Operator) sits in the head of Start only (`kpis` on `PageHead`).
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
 - A row that reacts to the pointer must be clickable; otherwise it does not react.
@@ -101,3 +116,12 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 ## Not settled yet
 
 Header, filters, background, logo and app name come next, each as its own change on these tokens.
+
+## Clear at first look
+
+- A block reads in one order: the question, one short line on what to do or how to read it (`lead`), the controls, the picture. The longer reading sits behind the title and its small `i`.
+- A control shows its name: `Seg` prints its label ("Show", "Side", "When").
+- The league is one white line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
+- A headline names the team or the map it speaks about. "They" is the scouted team, never the opponent.
+- A row says what its number counts: "Fewer early first kills", not "They play slow".
+- One fact has one home. Two blocks that count the same thing become one.

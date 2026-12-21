@@ -37,7 +37,7 @@ export function Sheet({
   const forTag = useTeamOption(opponent)?.tag
   const picks = sheetPicks(maps)
   const { rounds, top } = picks
-  const items = tendencyItems(picks)
+  const items = tendencyItems(picks, tag, forTag)
   const sections: SectionDef[] = [
     {
       id: 'tendencies',

@@ -56,7 +56,9 @@ describe('HoldsUp', () => {
   it('tells held and guess', () => {
     render(<HoldsUp row={row} />)
     expect(
-      screen.getByText(/Holds up: right on 68 of 100 unseen maps \(68%\); a plain guess gets 53%/),
+      screen.getByText(
+        /Tested on later games: right in 68 of 100 maps \(68%\), a plain guess in 53%/,
+      ),
     ).toBeTruthy()
   })
   it('history only and too few', () => {

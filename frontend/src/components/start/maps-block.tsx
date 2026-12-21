@@ -15,7 +15,8 @@ export function MapsBlock({ maps }: MapsBlockProps) {
   return (
     <Block
       title="Which maps win rounds?"
-      sub="Share of rounds won per map, most played first; the tick marks an even split (50%). Under the name: maps won."
+      sub="Share of rounds won per map, most played first. Under the name: maps won."
+      lead="Bar past the line: they win more rounds than they lose there."
     >
       <BarList
         wide

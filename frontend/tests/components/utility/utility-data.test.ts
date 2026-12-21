@@ -7,7 +7,6 @@ import {
   headlineSpot,
   kindAbility,
   noCellWhy,
-  roundPos,
 } from '@/components/utility/utility-data'
 
 describe('utility data', () => {
@@ -38,9 +37,6 @@ describe('utility data', () => {
 })
 
 describe('utility helpers', () => {
-  it('clamps a median onto the 0-100 s axis', () => {
-    expect([roundPos(-3), roundPos(42), roundPos(130)]).toEqual([0, 42, 100])
-  })
   it('stands for a kind with its most used ability and chains combos', () => {
     const row = (ability: string, cls: string, count: number) =>
       ({ ability, cls, rounds: { count, total: 20 } }) as AbilityRow

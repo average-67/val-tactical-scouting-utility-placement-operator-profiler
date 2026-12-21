@@ -1,4 +1,5 @@
 import { pageSearch } from '@/lib/nav/page-search'
+import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { usePlayerPlaces, usePlayers } from '@/api/generated'
 import type { PlayersOut } from '@/api/generated'
@@ -12,24 +13,17 @@ import { BigRoundsBlock } from '@/components/players/big-rounds'
 import { PlayerCard } from '@/components/players/player-card'
 import { MapAgentsBlock, RecentBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
-import { PlayersVerdict } from '@/components/players/players-sections'
+import { FaceRow, PlayersVerdict } from '@/components/players/players-sections'
 
 export const Route = createFileRoute('/teams/$team/players')({
   validateSearch: pageSearch('window', 'map', 'player', 'agent'),
   component: Players,
 })
 
-const toggle = (list: string | undefined, v: string) => {
-  const now = splitCsv(list)
-  const next = now.includes(v) ? now.filter((x) => x !== v) : [...now, v]
-  return next.join(',') || undefined
-}
-
 function Players() {
   const { team } = Route.useParams()
   const { window, map, player: playerParam, agent: agentParam } = Route.useSearch()
   const [player, agent] = [splitCsv(playerParam), splitCsv(agentParam)]
-  const navigate = Route.useNavigate()
   const q = usePlayers(team, { window, map })
   const raw = ok(q.data)
   const p = raw && {
@@ -43,49 +37,38 @@ function Players() {
       <PageHead
         scope={scopeOf(q.data)}
         filters={['map', 'player', 'agent']}
-        sub="How each player fights, what they like to play and where, and how they played their last maps."
+        sub="Pick a player to see how they fight and what they play."
       />
       <Status pending={q.isPending} res={q.data} />
-      {p && (
-        <Body
-          p={p}
-          team={team}
-          window={window}
-          map={map}
-          onPick={(v) => navigate({ search: (x) => ({ ...x, player: toggle(x.player, v) }) })}
-        />
-      )}
+      {p && <Body p={p} team={team} window={window} map={map} />}
     </>
   )
 }
 
-type BodyProps = {
-  p: PlayersOut
-  team: string
-  window?: string
-  map?: string
-  onPick: (name: string) => void
-}
+type BodyProps = { p: PlayersOut; team: string; window?: string; map?: string }
 
-function Body({ p, team, window, map, onPick }: BodyProps) {
+function Body({ p, team, window, map }: BodyProps) {
   const players = fought(p.players)
   const style = styles(players)
+  const [asked, setOpen] = useState<string>()
+  const open = players.find((x) => x.name === asked) ?? players[0]
   return (
     <>
       <PlayersVerdict players={players} />
-      <ScoreboardBlock players={players} onPick={onPick} />
+      {open && (
+        <div className="mt-(--g) grid gap-3">
+          <FaceRow players={players} open={open.name} onOpen={setOpen} />
+          <PlayerCard key={open.name} p={open} styles={style.get(open.name) ?? []} />
+        </div>
+      )}
+      <ScoreboardBlock players={players} onPick={setOpen} />
       <div className="mt-(--g)">
         <BigRoundsBlock players={players} />
       </div>
-      <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] gap-(--g) lg:grid-cols-2 2xl:grid-cols-3">
-        {players.map((pl) => (
-          <PlayerCard key={pl.name} p={pl} styles={style.get(pl.name) ?? []} />
-        ))}
-      </div>
+      <MapAgentsBlock players={players} />
       <div className="mt-(--g)">
         <TradeGridBlock players={players} />
       </div>
-      <MapAgentsBlock players={players} />
       <RecentBlock players={players} team={team} window={window} map={map} />
       <PlacesDate />
     </>

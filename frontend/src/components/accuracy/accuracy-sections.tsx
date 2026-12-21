@@ -23,9 +23,9 @@ const counted = (r: AccuracyRow): r is Counted => !!r.ours && !!r.guess
 const ofN = (s: Share) => `${s.count} of ${s.total} (${percentOf(s)}%)`
 
 const Bar = ({ share, cls }: { share: Share; cls: string }) => (
-  <span className="relative block h-2 rounded-full bg-track">
+  <span className="relative block h-2 overflow-hidden rounded-full bg-track">
     <span
-      className={`bar-fill absolute inset-y-0 left-0 block rounded-full ${cls}`}
+      className={`bar-fill absolute inset-y-0 left-0 block ${cls}`}
       style={{ width: `${percentOf(share)}%` }}
     />
   </span>

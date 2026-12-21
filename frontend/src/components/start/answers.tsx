@@ -2,17 +2,18 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useMapsOperator, useOperator, useOverview, useSpots, Side } from '@/api/generated'
 import type { Spot } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { noMapWhy } from '@/components/start/no-map'
+import { heatCells } from '@/lib/map/heat'
+import { HeatMap } from '@/components/map/heat-map'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { useMapOrDefault } from '@/hooks/use-weapon-rounds'
 import { Share } from '@/components/shared/share'
-import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { mapTitle, sideWord, capitalise, STANCE_LABEL } from '@/lib/text/format'
+import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
+import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle, cellToUv, cells } from '@/lib/map/layer'
-import { isSmall, percentText, solid } from '@/lib/stats/shapes'
+import { isSmall, solid } from '@/lib/stats/shapes'
 import { roleOf } from '@/lib/game/val-assets'
 import { errorOf, ok } from '@/lib/query/api'
 import { useGap } from './start-blocks'
@@ -28,6 +29,9 @@ type BrokeProps = { isError: boolean; data?: { status: number } }
 
 const broke = (q: BrokeProps) => q.isError || failed(q.data)
 
+const OPEN =
+  'mt-4 inline-block press rounded-md bg-raised px-3 py-1.5 text-label font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring'
+
 type NoMap = { waiting: boolean; why: string }
 
 type AnswersProps = { window?: string }
@@ -36,7 +40,6 @@ export function Answers({ window: shown }: AnswersProps = {}) {
   const team = useRouteTeam() ?? ''
   const { window: asked, map: mapParam, side } = usePageSearch()
   const window = asked ?? shown
-  const { name } = useTeamList()
   const overview = useOverview(team, { window })
   const op = useOperator(team, { window })
   const o = ok(op.data)
@@ -46,13 +49,12 @@ export function Answers({ window: shown }: AnswersProps = {}) {
     [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map ??
     playedMap
   const why = mapParam ? '' : ', their most played Operator map'
-  const sentinelTeam = name(team)
   const noMap: NoMap = {
     waiting: !heldMap && overview.isPending,
     why: noMapWhy(overview),
   }
   return (
-    <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
+    <div className="mt-(--g) grid gap-(--g) lg:grid-cols-2">
       <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
         <UtilityAnswer
           key={mapParam}
@@ -61,7 +63,6 @@ export function Answers({ window: shown }: AnswersProps = {}) {
           map={heldMap}
           why={why}
           side={side}
-          who={sentinelTeam}
           noMap={noMap}
         />
       </div>
@@ -73,7 +74,6 @@ export function Answers({ window: shown }: AnswersProps = {}) {
           map={heldMap}
           why={why}
           side={side}
-          who={sentinelTeam}
           noMap={noMap}
         />
       </div>
@@ -87,11 +87,10 @@ type UtilityAnswerProps = {
   map?: string
   why: string
   side?: Spot['side']
-  who: string
   noMap: NoMap
 }
 
-function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnswerProps) {
+function UtilityAnswer({ team, window, map, why, side, noMap }: UtilityAnswerProps) {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const d = ok(q.data)
   const [hover, setHover] = useState<string>()
@@ -118,11 +117,11 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
     side: s.side,
     agent: capitalise(s.agent),
     ability: s.ability,
+    tag: s.owner ?? s.players[0],
     label: abilityTitle(s.ability),
     rate: s.rounds,
     ring: lead && id(s) === id(lead),
   }))
-  const where = lead?.callout
   const waiting = map ? q.isPending : noMap.waiting
   const empty = !waiting && (!lead || !map)
   const on = `${map ? mapTitle(map) : 'any map'}${side ? ` on ${sideWord(side)}` : ''}`
@@ -141,7 +140,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
   if (empty) return null
   return (
     <Block
-      title="Where does their utility go?"
+      title={`Where does their utility go${map ? ` on ${mapTitle(map)}` : ''}?`}
       sub={
         map
           ? `On ${mapTitle(map)}${why}${side ? `, ${sideWord(side)} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds`
@@ -153,52 +152,28 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
-            {who} put {capitalise(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()}{' '}
-            {where ? `at ${where}` : 'on the same spot'} in {percentText(lead.rounds)} of their{' '}
-            {capitalise(lead.agent)} rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
+            {capitalise(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()}
+            {lead.callout && ` at ${lead.callout}`}, on {sideWord(lead.side)}
           </p>
-          <p className="mt-1 text-muted-foreground">
-            <Share share={lead.rounds} unit="rounds" percent />; league{' '}
-            <Share share={lead.league} unit="rounds" percent />.
+          <p className="mt-1 mb-4 text-muted-foreground">
+            <Share share={lead.rounds} unit="rounds" percent />, league{' '}
+            <Share share={lead.league} unit="rounds" percent />
           </p>
-          <div className="mt-4 space-y-4">
-            <MapView
-              className="max-w-[340px]"
-              map={map}
-              points={points}
-              unit="rounds"
-              hover={hover}
-              onHover={setHover}
-              max={Math.max(1, ...rows.map((s) => s.rounds.count))}
-            />
-            <BarList
-              items={[
-                {
-                  key: 'r',
-                  label: 'Rounds with it',
-                  share: lead.rounds,
-                  ref: lead.league,
-                },
-                { key: 'e', label: 'Cast before 20 s', share: lead.early },
-                {
-                  key: 't',
-                  label: 'Cast after 20 s',
-                  share: {
-                    count: lead.early.total - lead.early.count,
-                    total: lead.early.total,
-                  },
-                },
-              ]}
-              refName="league"
-            />
-          </div>
+          <MapView
+            map={map}
+            points={points}
+            unit="rounds"
+            hover={hover}
+            onHover={setHover}
+            max={Math.max(1, ...rows.map((s) => s.rounds.count))}
+          />
           <Link
             to="/teams/$team/utility"
             params={{ team }}
             search={{ window, map, side }}
-            className="mt-3 inline-block text-label text-accent-text hover:underline"
+            className={OPEN}
           >
-            Open utility
+            All their utility
           </Link>
         </>
       )}
@@ -212,11 +187,10 @@ type OperatorAnswerProps = {
   map?: string
   why: string
   side?: Side
-  who: string
   noMap: NoMap
 }
 
-function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAnswerProps) {
+function OperatorAnswer({ team, window, map, why, side, noMap }: OperatorAnswerProps) {
   const q = useMapsOperator(
     team,
     { map: map ?? '', window },
@@ -225,22 +199,12 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAn
   const t = ok(q.data)
   const [hover, setHover] = useState<string>()
   const all = t ? cells(t.layer).filter((c) => !side || c.side === side) : []
-  const total = all.reduce((n, c) => n + c.count, 0)
-  const points: MapPoint[] = all.map((c) => ({
-    id: `${c.u},${c.v},${c.side}`,
-    u: c.u,
-    v: c.v,
-    weight: c.count,
-    of: total,
-    side: c.side,
-    label: 'Operator holder',
-  }))
   const [w0, w1] = [
     t?.windows.find((w) => w.start_s === 0),
     t?.windows.find((w) => w.start_s === 20),
   ]
   const waiting = map ? q.isPending : noMap.waiting
-  const empty = !waiting && (!t || !map || !w0 || !w1)
+  const empty = !waiting && (!t || !map || !w0 || !w1 || all.length === 0)
   const reason = waiting
     ? 'Loading their Operator positions.'
     : !map
@@ -255,7 +219,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAn
   if (empty) return null
   return (
     <Block
-      title="How does the Operator player hold?"
+      title={`How do they hold the Operator${map ? ` on ${mapTitle(map)}` : ''}?`}
       sub={
         map
           ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${sideWord(side)} only` : ''}. The timing counts defence rounds only`
@@ -268,44 +232,28 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAn
         <>
           <p className="text-section leading-snug font-semibold">
             {thin
-              ? `${who}'s Operator holders have too few defence rounds on ${mapTitle(map)} to say how they hold.`
-              : `${who}'s Operator holders hold forward in ${percentText(w0.rate)} of their defence rounds between 0 and 20 s, and in ${percentText(w1.rate)} between 20 and 40 s, on ${mapTitle(map)}.`}
+              ? `Too few defence rounds with an Operator to say how they hold it`
+              : `Early in the round their Operator ${2 * w0.rate.count > w0.rate.total ? 'stands forward' : 'stays back'}`}
           </p>
-          <p className="mt-1 text-muted-foreground">
-            0 to 20 s <Share share={w0.rate} unit="rounds" percent />; 20 to 40 s{' '}
-            <Share share={w1.rate} unit="rounds" percent />.
+          <p className="mt-1 mb-4 text-muted-foreground">
+            {thin ? 'So far forward' : 'Forward'} in{' '}
+            <Share share={w0.rate} unit="defence rounds" percent /> before 20 s,{' '}
+            <Share share={w1.rate} unit="defence rounds" percent /> from 20 to 40 s
           </p>
-          <div className="mt-4 space-y-4">
-            <MapView
-              className="max-w-[340px]"
-              map={map}
-              points={points}
-              unit="positions"
-              hover={hover}
-              onHover={setHover}
-            />
-            <BarList
-              refName="half"
-              items={t.windows.map((w) => ({
-                key: String(w.start_s),
-                label: isSmall(w.rate) ? 'few rounds' : STANCE_LABEL[w.stance],
-                icon: (
-                  <span className="w-[4.5rem] shrink-0 text-muted-foreground">
-                    {w.start_s} to {w.end_s} s
-                  </span>
-                ),
-                share: w.rate,
-                ref: 50,
-              }))}
-            />
-          </div>
+          <HeatMap
+            map={map}
+            cells={heatCells(all)}
+            unit="seconds"
+            active={hover}
+            onHover={setHover}
+          />
           <Link
             to="/teams/$team/operator"
             params={{ team }}
             search={{ window, map, side }}
-            className="mt-3 inline-block text-label text-accent-text hover:underline"
+            className={OPEN}
           >
-            Open Operator profile
+            All their weapons
           </Link>
         </>
       )}

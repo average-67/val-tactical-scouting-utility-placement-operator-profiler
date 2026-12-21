@@ -25,20 +25,20 @@ export const UtilityClass = {
 export type UtilityClass = (typeof UtilityClass)[keyof typeof UtilityClass]
 
 const CLASSES = [
-  [UtilityClass.placeable, 'Placed', 'traps, cameras, walls and sensors'],
-  [UtilityClass.recon, 'Recon', 'darts, drones, bolts'],
-  [UtilityClass.smoke, 'Smokes', 'vision blockers'],
-  [UtilityClass.wall, 'Walls', 'barriers and lines of fire'],
-  [UtilityClass.stall, 'Stalls', 'slows, stuns, nets'],
-  [UtilityClass.flash, 'Flashes', 'blinds'],
-  [UtilityClass.ultimate, 'Ultimates', ''],
-  [UtilityClass.other, 'Other', ''],
+  [UtilityClass.placeable, 'Placeables'],
+  [UtilityClass.recon, 'Recon'],
+  [UtilityClass.smoke, 'Smokes'],
+  [UtilityClass.wall, 'Walls'],
+  [UtilityClass.stall, 'Mollies, slows'],
+  [UtilityClass.flash, 'Flashes'],
+  [UtilityClass.ultimate, 'Ultimates'],
+  [UtilityClass.other, 'Other'],
 ] as const
+export const kindLabel = (kind: string) => CLASSES.find(([k]) => k === kind)?.[1] ?? kind
 export const CLS_OPTIONS: readonly (readonly [UtilityClass, string])[] = [
-  [UtilityClass.all, 'All classes'],
-  ...CLASSES.map(([k, l]) => [k, l] as const),
+  ...CLASSES,
+  [UtilityClass.all, 'All'],
 ]
-export const classHeading = (c: string) => CLASSES.find(([k]) => k === c)
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
 export const ROLE_OPTIONS: readonly (readonly [Role | 'all', string])[] = [
@@ -100,23 +100,30 @@ export function shapeUtility({
 }: Shape) {
   const casters = castersOf(rowsAll, spots)
   const onSide = onSideOf(all, spots, side)
-  const base = rowsAll.filter(
+  const pickable = rowsAll.filter(
     (r) =>
       matchesAgent(r.agent, agent) &&
       (!role || AGENT_ROLE[agentKey(r.agent)] === role) &&
       (!player.length || player.some((p) => casters.get(r.ability)?.has(p))) &&
-      (!ability || r.ability === ability) &&
       onSide(r.ability),
   )
+  const base = pickable.filter((r) => !ability || r.ability === ability)
   // placed utility is the default view; a map with none shows every class instead
+  // and an ability chosen by a link opens its own kind
+  const own = pickable.find((r) => r.ability === ability)?.cls as UtilityClass | undefined
   const shown =
-    cls === UtilityClass.placeable && !base.some((r) => r.cls === cls) ? UtilityClass.all : cls
-  const rows = base
+    own && cls !== UtilityClass.all
+      ? own
+      : cls === UtilityClass.placeable && !pickable.some((r) => r.cls === cls)
+        ? UtilityClass.all
+        : cls
+  // every ability of the kind stays pickable while one of them is chosen
+  const visible = pickable
     .filter((r) => shown === UtilityClass.all || r.cls === shown)
     .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.count - a.rounds.count)
+  const rows = visible.filter((r) => base.includes(r))
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: Cell) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
-  const visible = rows
   const drawnCells = all.filter(inCell)
   const total = drawnCells.reduce((t, c) => t + c.count, 0)
   const sum = (f: (c: Cell) => boolean) => drawnCells.filter(f).reduce((t, c) => t + c.count, 0)
@@ -133,6 +140,7 @@ export function shapeUtility({
     drawnCells,
     allowed,
     visible,
+    shown,
     total,
     sum,
     placed,

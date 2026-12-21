@@ -7,17 +7,6 @@ import { BUYS, STYLE_ROWS, styleVerdict } from './economy-data'
 
 type BuyStyleBlockProps = { style: BuyStyle[] }
 
-const bar = (s: Share, cls: string) => (
-  <span className="relative block h-2 rounded-full bg-track">
-    {live(s) && (
-      <span
-        className={`absolute inset-y-0 left-0 block rounded-full ${cls}`}
-        style={{ width: `${percentOf(s)}%`, opacity: isSmall(s) ? 0.5 : 1 }}
-      />
-    )}
-  </span>
-)
-
 type RowProps = { label: string; unit: string; mine: Share; league: Share; buy: string }
 
 function Row({ label, unit, mine, league, buy }: RowProps) {
@@ -39,9 +28,19 @@ function Row({ label, unit, mine, league, buy }: RowProps) {
             {live(mine) ? `${percentOf(mine)}%` : '—'}
           </span>
         </div>
-        <div className="mt-1 space-y-1">
-          {bar(mine, 'bg-chart-1')}
-          {bar(league, 'bg-chart-2')}
+        <div className="relative mt-1.5 h-2 rounded-full bg-track">
+          {live(mine) && (
+            <span
+              className="absolute inset-y-0 left-0 block rounded-full bg-bar"
+              style={{ width: `${percentOf(mine)}%`, opacity: isSmall(mine) ? 0.5 : 1 }}
+            />
+          )}
+          {live(league) && (
+            <span
+              className="absolute -inset-y-1 w-0.5 bg-foreground"
+              style={{ left: `${percentOf(league)}%` }}
+            />
+          )}
         </div>
         <div className="mt-1 flex justify-between gap-2 text-caption text-faint tabular-nums">
           <span>{live(mine) ? `${mine.count} of ${mine.total}` : ''}</span>
@@ -58,7 +57,8 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
   return (
     <Block
       title="How do they play each buy?"
-      sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s, rounds with an Operator. Red bar: this team. Blue bar: every other team."
+      sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s, rounds with an Operator."
+      lead="The white line is the league."
     >
       {verdict && <p className="mb-4 max-w-[65ch] font-medium">{verdict}</p>}
       <div className="grid gap-x-6 gap-y-6 md:grid-cols-3">
@@ -87,17 +87,6 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
           )
         })}
       </div>
-      <p className="mt-4 flex flex-wrap items-center gap-3 text-caption text-faint">
-        <span>
-          <span aria-hidden className="mr-1 inline-block size-2 bg-chart-1" />
-          This team
-        </span>
-        <span>
-          <span aria-hidden className="mr-1 inline-block size-2 bg-chart-2" />
-          League
-        </span>
-        <span>Plant: attack rounds only. Dimmed: fewer than 8.</span>
-      </p>
     </Block>
   )
 }

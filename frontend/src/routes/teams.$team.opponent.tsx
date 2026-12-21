@@ -48,7 +48,7 @@ function ChooseOpponent() {
           <button
             type="button"
             onClick={() => pick(undefined)}
-            className="inline-flex h-8 items-center rounded-md border border-input px-3 text-label transition-colors hover:border-brand hover:bg-accent-tint"
+            className="inline-flex h-8 items-center press rounded-md bg-raised px-3 text-label hover:bg-secondary"
           >
             No opponent
           </button>

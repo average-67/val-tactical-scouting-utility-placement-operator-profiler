@@ -9,11 +9,12 @@ type AfterLostProps = { picks: NextMap[] }
 
 // The own pick that followed a lost map, one bar per map.
 export function AfterLostMapBlock({ picks }: AfterLostProps) {
-  if (picks.length === 0) return null
+  // one pick each says nothing
+  if (!picks.some((p) => p.count > 1)) return null
   return (
     <Block
       title="Which map do they pick after losing one?"
-      sub="Their own pick in the next game of a series after a lost map. Counted from recorded series. History, not a forecast."
+      sub="Their own pick in the next game of a series after a lost map."
     >
       <BarList
         unit="lost maps"
@@ -44,7 +45,8 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
   return (
     <Block
       title="Do opponents ban their best maps?"
-      sub="Series where the opponent's first ban took the map. Tick is every other team in the window"
+      sub="Series where the opponent's first ban took the map. "
+      lead="Past the league line: opponents take the map away on purpose."
     >
       <BarList
         wide

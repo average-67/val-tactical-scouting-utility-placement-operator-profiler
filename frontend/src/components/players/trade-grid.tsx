@@ -18,7 +18,8 @@ export function TradeGridBlock({ players }: TradeGridBlockProps) {
   return (
     <Block
       title="Who trades for whom?"
-      sub="Rows: the player who died. Columns: the teammate who killed their killer within 5 s. Darker is more of their deaths. A record, not a forecast."
+      sub="A trade: a teammate kills the killer within 5 s."
+      lead="Left: who died. Top: who traded them. Redder: more often."
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[420px] border-separate border-spacing-1 text-center">

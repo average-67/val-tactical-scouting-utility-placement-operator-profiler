@@ -1,6 +1,6 @@
 import type { SheetMap, Share as ShareValue } from '@/api/generated'
 import { useMapsOperator, Weapon } from '@/api/generated'
-import { MapFloor } from '@/components/map/map-floor'
+import { MapFloor, MapNames } from '@/components/map/map-floor'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { CastIcon, SideDot } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
@@ -40,7 +40,7 @@ export function VetoSection({ maps }: VetoSectionProps) {
                 ) : undefined
               }
               rate={m.veto?.bans}
-              unit="series"
+              unit="banned"
             />
           ))}
       </Tiles>
@@ -79,6 +79,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
       <div className="rp-mapbody">
         <div className="rp-floor">
           <MapFloor map={m.map} />
+          <MapNames map={m.map} />
           {m.defaults.map((d) => {
             const at = cellToUv(d.cell)
             return (
@@ -117,6 +118,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
                   <span className="rp-setupname">
                     <SideDot side={d.side} />
                     <Ed k={`place:${setupKey(d)}`} text={place} />
+                    <span className="rp-lab">{sideWord(d.side)}</span>
                   </span>
                   <Share share={d.rounds} unit="rounds" compact percent />
                 </KeptTile>

@@ -7,7 +7,7 @@ import { MapImage } from '@/components/shared/map-image'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
-import { hasWeaponImage, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
+import { hasWeaponImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { percentOf } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { bestWorst, gunsOf, kdText, perRound, strongSide } from './fights-data'
@@ -79,115 +79,129 @@ export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
   const gun = gunsOf(p, 'rifle')[0]
   return (
     <Card asChild className="min-w-0 p-(--g)">
-      <section aria-label={p.name}>
-        <header className="flex items-start gap-3">
-          {main && <AgentIcon name={main} size={52} />}
-          <div className="min-w-0 flex-1">
-            <h3 className="flex items-center gap-1 text-section font-semibold">
-              <PlayerFlag handle={p.name} />
-              {p.name}
-              <PlayerRegion handle={p.name} />
-            </h3>
-            <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
-              {main && <RoleIcon agent={main} size={14} />}
-              {role ? ROLE_NAME[role] : 'No main role'} ·{' '}
-              <Share share={p.played} unit="maps" compact /> maps
-            </p>
+      <section
+        aria-label={p.name}
+        className="grid gap-x-10 gap-y-5 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
+      >
+        {main && (
+          <img
+            src={portrait(main)}
+            alt=""
+            className="h-64 w-48 self-end object-cover max-lg:hidden"
+          />
+        )}
+        <div className="min-w-0">
+          <header className="flex items-start gap-3">
+            {main && <AgentIcon name={main} size={44} className="lg:hidden" />}
+            <div className="min-w-0 flex-1">
+              <h3 className="flex items-center gap-1 text-section font-semibold">
+                <PlayerFlag handle={p.name} />
+                {p.name}
+                <PlayerRegion handle={p.name} />
+              </h3>
+              <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+                {main && <RoleIcon agent={main} size={14} />}
+                {role ? ROLE_NAME[role] : 'No main role'} ·{' '}
+                <Share share={p.played} unit="maps" compact /> maps
+              </p>
+            </div>
+          </header>
+          {styles.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {styles.map((s) => (
+                <li key={s.key}>
+                  <Tip tip={s.why}>
+                    <span
+                      tabIndex={0}
+                      className="inline-block rounded-sm bg-secondary px-2 py-0.5 text-caption font-medium"
+                    >
+                      {s.label}
+                    </span>
+                  </Tip>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t pt-3">
+            <Stat
+              label="Kills per death"
+              value={kdText(f)}
+              sub={`${f.kills} kills, ${f.deaths} deaths`}
+            />
+            <Stat label="Damage a round" value={perRound(f)} sub={`${f.rounds} rounds`} />
+            <Stat
+              label="KAST"
+              value={`${percentOf(f.kast)}%`}
+              sub={`${f.kast.count} of ${f.kast.total} rounds`}
+            />
           </div>
-        </header>
-        {styles.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5">
-            {styles.map((s) => (
-              <li key={s.key}>
-                <Tip tip={s.why}>
-                  <span
-                    tabIndex={0}
-                    className="inline-block rounded-sm border border-line-strong px-2 py-0.5 text-caption font-medium"
-                  >
-                    {s.label}
+          {gun && (
+            <ul className="mt-4 border-t pt-3">
+              <Gun g={gun} />
+            </ul>
+          )}
+        </div>
+        <div className="min-w-0">
+          <ul className="space-y-1.5">
+            {p.agents.slice(0, 3).map((a) => (
+              <li key={a.agent} className="flex flex-wrap items-center gap-x-2.5">
+                <AgentIcon name={a.agent} size={26} />
+                <span className="w-20 font-medium">{capitalise(a.agent)}</span>
+                <Share share={a.maps} unit="maps" compact />
+                <span className="text-caption text-muted-foreground">maps</span>
+                {a.won && (
+                  <span className="ml-auto text-caption text-muted-foreground tabular-nums max-sm:ml-9 max-sm:basis-full">
+                    won {a.won.count} of {a.won.total}
+                    {a.fights && ` · K/D ${kdText(a.fights)}`}
                   </span>
-                </Tip>
+                )}
               </li>
             ))}
           </ul>
-        )}
-        <div className="mt-4 grid grid-cols-3 gap-3 border-t pt-3">
-          <Stat
-            label="Kills per death"
-            value={kdText(f)}
-            sub={`${f.kills} kills, ${f.deaths} deaths`}
-          />
-          <Stat label="Damage a round" value={perRound(f)} sub={`${f.rounds} rounds`} />
-          <Stat
-            label="KAST"
-            value={`${percentOf(f.kast)}%`}
-            sub={`${f.kast.count} of ${f.kast.total} rounds`}
-          />
+          <dl className="mt-4 space-y-1.5 border-t pt-3">
+            {side && (
+              <Line label="Stronger side">
+                <span className="font-medium">{capitalise(sideWord(side))}</span>
+                <span className="block text-caption text-muted-foreground">{sides.join(', ')}</span>
+              </Line>
+            )}
+            {best && worst && (
+              <Line label="Best map">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <MapImage map={best.map} width={40} height={18} />
+                  <span className="font-medium">{mapTitle(best.map)}</span>
+                  <span className="text-muted-foreground">
+                    K/D {kdText(best.fights)}, won {best.won.count} of {best.won.total}
+                  </span>
+                </span>
+              </Line>
+            )}
+            {best && worst && (
+              <Line label="Hardest map">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <MapImage map={worst.map} width={40} height={18} />
+                  <span className="font-medium">{mapTitle(worst.map)}</span>
+                  <span className="text-muted-foreground">
+                    K/D {kdText(worst.fights)}, won {worst.won.count} of {worst.won.total}
+                  </span>
+                </span>
+              </Line>
+            )}
+            {p.lurks && p.lurks.rounds.count > 0 && (
+              <Line
+                label="Plays alone"
+                tip="Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in"
+              >
+                <Share share={p.lurks.rounds} unit="attack rounds" percent />
+                {p.lurks.callout && p.lurks.map && (
+                  <span className="text-muted-foreground">
+                    , most at {p.lurks.callout} on {mapTitle(p.lurks.map)}
+                  </span>
+                )}
+              </Line>
+            )}
+          </dl>
         </div>
-        <ul className="mt-4 space-y-1.5 border-t pt-3">
-          {p.agents.slice(0, 3).map((a) => (
-            <li key={a.agent} className="flex flex-wrap items-center gap-x-2.5">
-              <AgentIcon name={a.agent} size={26} />
-              <span className="w-20 font-medium">{capitalise(a.agent)}</span>
-              <Share share={a.maps} unit="maps" compact />
-              <span className="text-caption text-muted-foreground">maps</span>
-              {a.won && (
-                <span className="ml-auto text-caption text-muted-foreground tabular-nums max-sm:ml-9 max-sm:basis-full">
-                  won {a.won.count} of {a.won.total}
-                  {a.fights && ` · K/D ${kdText(a.fights)}`}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-        {gun && (
-          <ul className="mt-4 border-t pt-3">
-            <Gun g={gun} />
-          </ul>
-        )}
-        <dl className="mt-4 space-y-1.5 border-t pt-3">
-          {side && (
-            <Line label="Stronger side">
-              <span className="font-medium">{capitalise(sideWord(side))}</span>
-              <span className="block text-caption text-muted-foreground">{sides.join(', ')}</span>
-            </Line>
-          )}
-          {best && worst && (
-            <Line label="Best map">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <MapImage map={best.map} width={40} height={18} />
-                <span className="font-medium">{mapTitle(best.map)}</span>
-                <span className="text-muted-foreground">
-                  K/D {kdText(best.fights)}, won {best.won.count} of {best.won.total}
-                </span>
-              </span>
-            </Line>
-          )}
-          {best && worst && (
-            <Line label="Hardest map">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <MapImage map={worst.map} width={40} height={18} />
-                <span className="font-medium">{mapTitle(worst.map)}</span>
-                <span className="text-muted-foreground">
-                  K/D {kdText(worst.fights)}, won {worst.won.count} of {worst.won.total}
-                </span>
-              </span>
-            </Line>
-          )}
-          {p.lurks && p.lurks.rounds.count > 0 && (
-            <Line
-              label="Plays alone"
-              tip="Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in"
-            >
-              <Share share={p.lurks.rounds} unit="attack rounds" percent />
-              {p.lurks.callout && p.lurks.map && (
-                <span className="text-muted-foreground">
-                  , most at {p.lurks.callout} on {mapTitle(p.lurks.map)}
-                </span>
-              )}
-            </Line>
-          )}
-        </dl>
       </section>
     </Card>
   )

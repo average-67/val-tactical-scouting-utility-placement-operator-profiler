@@ -17,6 +17,8 @@ export type MapPoint = {
   ability?: string
   abilities?: string[]
   weapon?: string
+  // printed under the mark: who it is
+  tag?: string
   label: string
   rate?: Share
   // the numbers line of the tip when a rate does not say it

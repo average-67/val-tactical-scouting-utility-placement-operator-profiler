@@ -7,17 +7,11 @@ import { MapCards } from '@/components/map/map-cards'
 import { useCarry } from '@/lib/nav/carry'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { abilityTitle } from '@/lib/map/layer'
 import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
-import {
-  NoAbility,
-  utilityFields,
-  UtilityVerdict,
-  UtilityListBlock,
-} from '@/components/utility/utility-sections'
+import { NoAbility, utilityFields, UtilityVerdict } from '@/components/utility/utility-sections'
 import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
@@ -41,20 +35,13 @@ function Utility() {
   return (
     <>
       <PageHead
-        sub="Where their utility lands on one map: where they cast from, where it flies and who sets it up."
+        sub="Pick an ability to see where they use it and how often."
         defaultWindow="all"
         scope={scopeOf(q.data)}
         artMap={map}
         map={map}
-        filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
+        filters={['against', 'map', 'agent', 'player']}
         extra={utilityFields(v)}
-        abilities={rowsAll
-          .map((r) => ({
-            value: r.ability,
-            label: abilityTitle(r.ability),
-            note: `${r.rounds.count}/${r.rounds.total} rounds`,
-          }))
-          .sort((a, b) => a.label.localeCompare(b.label))}
       />
       <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />
       {noMap && <EmptyState {...noMap} />}
@@ -78,12 +65,13 @@ function Utility() {
       {layer && map && base.length > 0 && (
         <>
           <UtilityVerdict v={v} />
-          <div className="mt-(--g) grid items-start gap-(--g)">
+          <div className="mt-(--g)">
             <UtilityMapBlock
               v={v}
               map={map}
               spots={spots.kept}
-              stacks={layer.stacked ?? []}
+              layer={layer}
+              metre={v.spotsOut?.metre ?? 0.008}
               abilities={rowsAll}
               grid={v.spotsOut?.grid}
               hover={spots.hover}
@@ -92,7 +80,6 @@ function Utility() {
               onPin={spots.setPin}
               onSide={onSide}
             />
-            <UtilityListBlock v={v} />
           </div>
           {spots.pinned && (
             <div className="mt-(--g)">

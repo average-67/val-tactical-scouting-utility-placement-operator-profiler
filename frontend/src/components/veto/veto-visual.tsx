@@ -1,12 +1,13 @@
 import { ArrowRight } from 'lucide-react'
 import { VetoAction, VetoWho } from '@/api/generated'
 import type { VetoFollow, VetoMap, VetoStep } from '@/api/generated'
+import { HeatCell } from '@/components/shared/heat-cell'
 import { GamesPopover } from '@/components/shared/games-popover'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { useHistoryGames } from '@/hooks/use-history-games'
 import { mapTitle } from '@/lib/text/format'
-import { isSmall, live } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf } from '@/lib/stats/shapes'
 import type { Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
@@ -27,7 +28,10 @@ type PlanStripProps = { steps: VetoStep[]; whoName: (w: VetoWho) => string }
 
 export function PlanStrip({ steps, whoName }: PlanStripProps) {
   return (
-    <ol data-testid="veto-order" className="flex gap-2 overflow-x-auto pb-2">
+    <ol
+      data-testid="veto-order"
+      className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3 max-sm:flex max-sm:overflow-x-auto max-sm:pb-2"
+    >
       {steps.map((s) => {
         const ban = s.action === VetoAction.ban
         const body = (
@@ -36,12 +40,12 @@ export function PlanStrip({ steps, whoName }: PlanStripProps) {
               {s.map ? (
                 <MapImage
                   map={s.map}
-                  width={112}
-                  height={56}
-                  className={cn('block w-full', ban && 'opacity-45 grayscale')}
+                  width={260}
+                  height={96}
+                  className={cn('block !w-full', ban && 'opacity-45 grayscale')}
                 />
               ) : (
-                <span className="grid h-14 place-items-center rounded-sm bg-secondary text-label text-faint">
+                <span className="grid h-24 place-items-center rounded-sm bg-secondary text-label text-faint">
                   No clear map
                 </span>
               )}
@@ -68,7 +72,7 @@ export function PlanStrip({ steps, whoName }: PlanStripProps) {
           </>
         )
         return (
-          <li key={s.step} className="w-28 shrink-0">
+          <li key={s.step} className="max-sm:w-36 max-sm:shrink-0">
             {s.map ? (
               <button
                 type="button"
@@ -88,62 +92,72 @@ export function PlanStrip({ steps, whoName }: PlanStripProps) {
   )
 }
 
-type RateBarProps = { label: string; share: ShareValue; games?: boolean; map: string }
+const RATES: readonly (readonly [string, (m: VetoMap) => ShareValue])[] = [
+  ['Banned', (m) => m.bans],
+  ['Banned first', (m) => m.first_bans],
+  ['Picked', (m) => m.picks],
+  ['Decider', (m) => m.decider],
+]
 
-function RateBar({ label, share, games, map }: RateBarProps) {
+function MapName({ map }: { map: string }) {
   const load = useHistoryGames({ map })
-  const has = live(share)
-  const count = <Share share={share} unit="series" compact />
   return (
-    <div className="min-w-0">
-      <span className="text-caption text-faint">{label}</span>
-      <span className="relative my-1 block h-2 rounded-full bg-track">
-        {has && (
-          <span
-            className={cn(
-              'bar-fill absolute inset-y-0 left-0 block rounded-full bg-bar',
-              isSmall(share) && 'opacity-50',
-            )}
-            style={{ width: `${(100 * share.count) / share.total}%` }}
-          />
-        )}
-      </span>
-      <span className="text-label">
-        {games && has ? (
-          <GamesPopover load={load} title={`Maps played on ${mapTitle(map)}`}>
-            {count}
-          </GamesPopover>
-        ) : (
-          count
-        )}
-      </span>
+    <GamesPopover load={load} title={`Maps played on ${mapTitle(map)}`}>
+      {mapTitle(map)}
+    </GamesPopover>
+  )
+}
+
+// A map a row, a choice a column; the darker the cell, the more often it happened.
+export function MapRates({ maps }: { maps: VetoMap[] }) {
+  const top = Math.max(1, ...maps.flatMap((m) => RATES.map(([, f]) => pct(f(m)))))
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[460px] border-separate border-spacing-1 text-center">
+        <caption className="sr-only">Bans and picks by map</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">Map</span>
+            </th>
+            {RATES.map(([name]) => (
+              <th key={name} scope="col" className="text-label font-normal text-muted-foreground">
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {maps.map((m) => (
+            <tr
+              key={m.map}
+              id={mapAnchor(m.map)}
+              tabIndex={-1}
+              className="focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <th scope="row" className="pr-3 text-left font-medium">
+                <span className="flex items-center gap-3">
+                  <MapImage map={m.map} width={88} height={40} />
+                  <MapName map={m.map} />
+                </span>
+              </th>
+              {RATES.map(([name, f]) => (
+                <HeatCell
+                  key={name}
+                  share={f(m)}
+                  top={top}
+                  tip={`${mapTitle(m.map)}, ${name.toLowerCase()}: ${f(m).count} of ${f(m).total} series`}
+                />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
 
-export function MapRates({ maps }: { maps: VetoMap[] }) {
-  return (
-    <ul className="space-y-2">
-      {maps.map((m) => (
-        <li
-          key={m.map}
-          id={mapAnchor(m.map)}
-          tabIndex={-1}
-          className="grid grid-cols-[7rem_repeat(4,minmax(0,1fr))] items-center gap-3 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring max-sm:grid-cols-2"
-        >
-          <span className="flex items-center gap-2 max-sm:col-span-2">
-            <MapImage map={m.map} width={56} height={28} />
-            {mapTitle(m.map)}
-          </span>
-          <RateBar label="Banned" share={m.bans} map={m.map} />
-          <RateBar label="First ban" share={m.first_bans} map={m.map} />
-          <RateBar label="Picked" share={m.picks} map={m.map} games />
-          <RateBar label="Decider" share={m.decider} map={m.map} />
-        </li>
-      ))}
-    </ul>
-  )
-}
+const pct = (s: ShareValue) => (live(s) ? percentOf(s) : 0)
 
 export function AfterRows({ rows }: { rows: VetoFollow[] }) {
   return (
@@ -166,7 +180,7 @@ export function AfterRows({ rows }: { rows: VetoFollow[] }) {
             {live(a.rate) && (
               <span
                 className={cn(
-                  'bar-fill absolute inset-y-0 left-0 block rounded-full bg-bar',
+                  'bar-fill absolute inset-y-0 left-0 block bg-bar',
                   isSmall(a.rate) && 'opacity-50',
                 )}
                 style={{ width: `${(100 * a.rate.count) / a.rate.total}%` }}

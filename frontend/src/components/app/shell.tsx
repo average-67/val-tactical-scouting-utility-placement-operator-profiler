@@ -4,7 +4,7 @@ import { Tooltip } from 'radix-ui'
 import { useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
-import { chooseTarget, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
+import { chooseTarget, NAV, pageOf, tabOf, UNSCOUTED, USES } from '@/lib/nav/nav'
 import { NavMarks } from './nav-marks'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/teams/saved-team'
@@ -167,11 +167,20 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
   )
 }
 
+// what a group of tabs still needs from the two pickers above it
+const missing = (to: string, search: PageSearch) => {
+  const tab = tabOf(to)
+  const use = tab ? USES[tab] : undefined
+  if (use?.vs === 'needs' && !search.vs) return 'pick opponent'
+  return use?.map === 'needs' && !search.map ? 'pick map' : undefined
+}
+
 // in the rail the group name fades out and a short line marks where the group starts
-function GroupLabel({ children }: { children: string }) {
+function GroupLabel({ children, note }: { children: string; note?: string }) {
   return (
-    <SidebarGroupLabel className="relative overflow-hidden px-3 whitespace-nowrap">
+    <SidebarGroupLabel className="relative flex overflow-hidden px-3 whitespace-nowrap">
       <span className="rail-fade">{children}</span>
+      {note && <span className="rail-fade ml-auto text-accent-text">{note}</span>}
       <span aria-hidden className="rail-line absolute top-1/2 left-3 h-px w-6 bg-border" />
     </SidebarGroupLabel>
   )
@@ -181,6 +190,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
   const team = useNavTeam()
   const search = useCarriedSearch(team, true)
   const { pathname } = useLocation()
+  const { name } = useTeamList()
   const { list, mark } = useActiveMark(`${pathname} ${team} ${rail}`)
   return (
     <SidebarContent ref={list} aria-label="Main" className="relative isolate">
@@ -192,7 +202,9 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
       />
       {(team ? NAV : UNSCOUTED).map((g) => (
         <SidebarGroup key={g.group}>
-          <GroupLabel>{g.group}</GroupLabel>
+          <GroupLabel note={team && missing(g.items[0].to, search)}>
+            {team && g.group === 'Team' ? name(team) : g.group}
+          </GroupLabel>
           <SidebarMenu className="space-y-0.5">
             {g.items.map((t) => (
               <NavItem

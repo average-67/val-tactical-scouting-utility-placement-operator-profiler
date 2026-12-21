@@ -46,8 +46,8 @@ const pct = (s: Share) => (100 * s.count) / s.total
 export const buyGrid = (vs: BuyVs[]): (BuyVs | undefined)[][] =>
   BUYS.map((buy) => BUYS.map((against) => vs.find((v) => v.buy === buy && v.against === against)))
 
-const TINT_FULL = 25 // percentage points from the league that give the darkest tint
-const TINT_MAX = 60 // darkest tint, % of the colour
+const TINT_FULL = 15 // percentage points from the league that give the darkest tint
+const TINT_MAX = 75 // darkest tint, % of the colour
 
 // How a cell is tinted: better than the league is positive, worse negative, by the gap in points.
 export function vsTint(

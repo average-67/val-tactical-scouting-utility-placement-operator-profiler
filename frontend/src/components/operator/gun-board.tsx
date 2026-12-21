@@ -32,7 +32,8 @@ export function GunBoard({ team, window, map }: GunBoardProps) {
   return (
     <Block
       title="Which guns win them rounds?"
-      sub="Player-rounds with the gun in hand after the buy, and how many of those rounds they won. The line on each bar is the league."
+      sub="Rounds a player had the gun after the buy, and how many of them the team won."
+      lead="Arrow: rounds won with it, in points above or below the league (white line)."
     >
       <Seg label="Buy" value={buy} options={KINDS} onChange={setBuy} />
       <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
@@ -79,7 +80,7 @@ function Meter({ label, share, league, strong }: MeterProps) {
       <div className="relative h-1.5 rounded-full bg-track" aria-hidden>
         <span
           className={cn(
-            'absolute inset-y-0 left-0 rounded-full',
+            'absolute inset-y-0 left-0',
             strong && solid(share) ? 'bg-bar' : 'bg-muted-foreground/50',
           )}
           style={{ width: `${share.total ? percentOf(share) : 0}%` }}

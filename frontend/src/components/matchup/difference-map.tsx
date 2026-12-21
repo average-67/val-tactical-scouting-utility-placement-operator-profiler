@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useMatchup } from '@/api/generated'
 import type { CellDiff } from '@/api/generated'
-import { Block, Note, Seg } from '@/components/shared/layout'
+import { PairBars } from '@/components/shared/bars'
+import { Note, Seg } from '@/components/shared/layout'
 import type { MapPoint } from '@/components/map/map-view'
 import { MapView } from '@/components/map/map-view'
 import { Share } from '@/components/shared/share'
 import { cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
-import { mapTitle } from '@/lib/text/format'
 
 type DifferenceMapProps = {
   team: string
@@ -22,8 +22,10 @@ const SIDES = [
   ['defender', 'Defence'],
 ] as const
 
+const SHOWN = 8
+
 // The gap of the two teams' shares of rounds with a cast there, in the colour of the team ahead.
-export const gapPoint = (r: CellDiff): MapPoint => {
+export const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
   const [t, o] = [
     r.them.total ? r.them.count / r.them.total : 0,
     r.us.total ? r.us.count / r.us.total : 0,
@@ -36,7 +38,8 @@ export const gapPoint = (r: CellDiff): MapPoint => {
     label: r.callout,
     value: (
       <>
-        Them <Share share={r.them} unit="rounds" />; us <Share share={r.us} unit="rounds" />
+        {names[0]} <Share share={r.them} unit="rounds" />; {names[1]}{' '}
+        <Share share={r.us} unit="rounds" />
       </>
     ),
   }
@@ -44,36 +47,44 @@ export const gapPoint = (r: CellDiff): MapPoint => {
 
 export function DifferenceMap({ team, opponent, map, window, names }: DifferenceMapProps) {
   const [side, setSide] = useState<(typeof SIDES)[number][0]>('defender')
+  const [hover, setHover] = useState<string>()
   const q = useMatchup(team, { opponent, window, map })
-  const rows = (ok(q.data)?.difference ?? []).filter((r) => r.side === side)
-  const first = rows[0]
+  const rows = (ok(q.data)?.difference ?? [])
+    .filter((r) => r.side === side)
+    .map((r) => ({ r, p: gapPoint(r, names) }))
+    .filter((x) => x.p.weight > 0)
+    .sort((a, b) => b.p.weight - a.p.weight)
+    .slice(0, SHOWN)
   return (
-    <Block
-      title={`Where do ${names[0]} and ${names[1]} cast on ${mapTitle(map)}?`}
-      sub="Rounds with a cast of any ability in a cell, each team over its own rounds on that side. No verdict"
-      className="mt-4"
-    >
+    <>
       <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
-      {first ? (
-        <MapView
-          map={map}
-          className="mt-3"
-          unit="rounds"
-          limit={8}
-          points={rows.map(gapPoint).filter((p) => p.weight > 0)}
-          hint={
-            <>
-              {' '}
-              <span aria-hidden className="mr-1 inline-block size-2 bg-chart-1" />
-              more common for them,{' '}
-              <span aria-hidden className="mr-1 inline-block size-2 bg-chart-2" />
-              more common for us.
-            </>
-          }
-        />
-      ) : (
-        q.data && <Note>No cast cells for both teams on this map and side.</Note>
+      {rows.length === 0 && q.data && (
+        <Note>No cast cells for both teams on this map and side.</Note>
       )}
-    </Block>
+      {rows.length > 0 && (
+        <div className="mt-3 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <MapView
+            map={map}
+            unit="rounds"
+            limit={SHOWN}
+            quiet
+            hover={hover}
+            onHover={setHover}
+            points={rows.map((x) => x.p)}
+          />
+          <PairBars
+            names={names}
+            hl={hover}
+            onHover={setHover}
+            items={rows.map(({ r, p }) => ({
+              key: p.id,
+              label: r.callout,
+              a: r.them,
+              b: r.us,
+            }))}
+          />
+        </div>
+      )}
+    </>
   )
 }

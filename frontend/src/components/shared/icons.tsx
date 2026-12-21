@@ -103,6 +103,24 @@ export const CastIcon = ({ agent, ability, size, className }: CastIconProps) => 
   </span>
 )
 
+type GunFaceProps = { agent: string; weapon?: string; size: number }
+
+// Who fired and with what: the agent's portrait with the gun across its foot.
+export const GunFace = ({ agent, weapon, size }: GunFaceProps) => (
+  <span className="relative inline-grid shrink-0">
+    <AgentIcon name={agent} size={size} className="rounded-none" />
+    {weapon && hasWeaponImage(weapon) && (
+      <span className="absolute -bottom-1 left-1/2 grid h-3 w-[calc(100%+6px)] -translate-x-1/2 place-items-center rounded-xs bg-foreground">
+        <WeaponImage
+          weapon={weapon}
+          width={Math.min(size, (9 * 512) / WEAPON_H[weapon])}
+          className="bg-background"
+        />
+      </span>
+    )}
+  </span>
+)
+
 type RoleIconProps = {
   agent: string
   size?: number

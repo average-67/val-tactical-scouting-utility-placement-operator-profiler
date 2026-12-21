@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
 import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
@@ -11,13 +12,7 @@ import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
 import { AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
 import { top } from '@/components/veto/veto-top'
-import {
-  AfterCard,
-  MapsBlock,
-  OrderBlock,
-  VetoKpis,
-  VetoVerdict,
-} from '@/components/veto/veto-sections'
+import { AfterCard, MapsBlock, OrderBlock, VetoVerdict } from '@/components/veto/veto-sections'
 
 export const Route = createFileRoute('/teams/$team/veto')({
   validateSearch: pageSearch('window', 'vs', 'gone'),
@@ -41,7 +36,7 @@ function Veto() {
   return (
     <>
       <PageHead
-        sub="Which maps they ban and pick, and a veto plan for the next opponent."
+        sub="Which maps to expect, and in what order."
         scope={scopeOf(veto.data)}
         filters={[]}
       />
@@ -77,15 +72,20 @@ type BodyProps = {
 
 function Body({ v, p, planPending, planFailed, opponent, team, gone, lost, flags }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
-  const anyBan = top(v.maps, (m) => m.bans)
-  const pick = top(v.maps, (m) => m.picks)
-  const decider = top(v.maps, (m) => m.decider)
+  const who = useTeamList().name(team)
   return (
     <>
-      <VetoVerdict ban={ban} pick={pick} anyBan={anyBan} after={v.after} />
-      <VetoKpis ban={ban} anyBan={anyBan} pick={pick} decider={decider} />
-      <Grid2>
-        <MapsBlock maps={v.maps} />
+      <VetoVerdict
+        who={who}
+        order={p?.order}
+        ban={ban}
+        // the headline names two maps, never one as both
+        pick={top(
+          v.maps.filter((m) => m.map !== ban?.map),
+          (m) => m.picks,
+        )}
+      />
+      <div className="mt-(--g) grid gap-(--g)">
         <OrderBlock
           p={p}
           planPending={planPending}
@@ -95,13 +95,18 @@ function Body({ v, p, planPending, planFailed, opponent, team, gone, lost, flags
           maps={v.maps.map((m) => m.map)}
           gone={gone}
         />
-      </Grid2>
+        <MapsBlock maps={v.maps} />
+      </div>
       <Grid2>
         <OpponentBansBlock flags={flags} />
         <AfterLostMapBlock picks={lost} />
-        <Replay team={team} />
       </Grid2>
-      <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+      <div className="mt-(--g)">
+        <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+      </div>
+      <div className="mt-(--g)">
+        <Replay team={team} />
+      </div>
     </>
   )
 }

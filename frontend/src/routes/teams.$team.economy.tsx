@@ -11,7 +11,6 @@ import { EconomyVerdict } from '@/components/economy/economy-verdict'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
-import { useTeamList } from '@/hooks/use-teams'
 import { strongestMap } from '@/lib/stats/totals'
 
 export const Route = createFileRoute('/teams/$team/economy')({
@@ -27,7 +26,7 @@ function Economy() {
   return (
     <>
       <PageHead
-        sub="How they spend: which buys they make on each side, what wins against what, how they play each buy, and what follows a pistol round."
+        sub="What they buy, and which buys win them rounds."
         artMap={o && strongestMap(o.maps)?.map}
         artWait={q.isPending}
         scope={scopeOf(q.data)}
@@ -43,7 +42,6 @@ type BodyProps = { o: OverviewOut; team: string; window?: string }
 
 function Body({ o, team, window }: BodyProps) {
   const h = ok(useHabits(team, { window }).data)
-  const who = useTeamList().name(team)
   return (
     <>
       <EconomyVerdict mix={o.buy_mix} economy={o.economy} />
@@ -51,7 +49,7 @@ function Body({ o, team, window }: BodyProps) {
         <BuySidesBlock mix={o.buy_mix} />
       </div>
       <div className="mt-(--g)">
-        <BuyVsBlock vs={o.buy_vs} pistol={o.pistol} />
+        <BuyVsBlock vs={o.buy_vs} />
       </div>
       <div className="mt-(--g)">
         <BuyStyleBlock style={o.buy_style} />
@@ -60,7 +58,7 @@ function Body({ o, team, window }: BodyProps) {
         <div className="mt-(--g)">
           <BonusBlock
             h={h}
-            who={who}
+            pistol={o.pistol}
             lightBuy={h.habits.find((x) => x.key === HabitKey.light_buy)}
           />
         </div>

@@ -1,22 +1,17 @@
+import { SIDE_OPTIONS } from '@/components/map/side-options'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { mapTitle, SIDE_LABEL } from '@/lib/text/format'
+import { mapTitle } from '@/lib/text/format'
 import { hasWeaponImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
 import { Seg } from '@/components/shared/layout'
-import { AbilityIcon, CastIcon, WeaponImage } from '@/components/shared/icons'
+import { AbilityIcon, CastIcon, GunFace, WeaponImage } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { MapFloor, MAP_PANEL } from './map-floor'
+import { MapFloor, MapNames, MAP_PANEL } from './map-floor'
 import { ActiveTip } from './map-overlay'
-import { markLabel, nextIndex, sideColour } from './mark-logic'
+import { markLabel, markSize, nextIndex, sideColour, tagged, takenBy } from './mark-logic'
 import { MAP_LIMIT, MapSide, type MapPoint, isLit, useMapView } from './use-map-view'
 
 export type { MapPoint }
-
-const SIDES: readonly (readonly [MapSide, string])[] = [
-  [MapSide.both, 'Both sides'],
-  [MapSide.attacker, SIDE_LABEL[MapSide.attacker]],
-  [MapSide.defender, SIDE_LABEL[MapSide.defender]],
-]
 
 export type MapViewProps = {
   map: string
@@ -31,16 +26,18 @@ export type MapViewProps = {
   selected?: string
   onSelect?: (id?: string) => void
   limit?: number
-  // drawn under the marks, filling the frame: a MapArrows line from cast to landing
+  // drawn under the marks, filling the frame: what each mark reaches, or a heatmap
   layer?: ReactNode
   // the numbers are shown beside the map already: no tip over it
   quiet?: boolean
   // after the one caption line
   hint?: ReactNode
+  // how much happened at each named place, printed with its name
+  counts?: Map<string, number>
+  // instead of the caption line; false: none
+  caption?: ReactNode
   className?: string
 }
-
-const markSize = (icon: boolean, k: number) => Math.round(icon ? 22 + 12 * k : 10 + 16 * k)
 
 export function MapView({
   map,
@@ -57,17 +54,20 @@ export function MapView({
   limit = MAP_LIMIT,
   layer,
   hint,
+  counts,
+  caption,
   quiet,
   className,
 }: MapViewProps) {
   const view = useMapView({ points, max, side, limit, hover, onHover, selected })
   const { drawn, ordered, active, hovered } = view
+  const names = tagged(drawn)
   const lighted = drawn.some((p) => isLit(p, lit))
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
       {onSide && view.hasSides && (
         <div className="mb-3">
-          <Seg label="Side" value={side ?? MapSide.both} options={SIDES} onChange={onSide} />
+          <Seg label="Side" value={side ?? MapSide.both} options={SIDE_OPTIONS} onChange={onSide} />
         </div>
       )}
       <div
@@ -81,6 +81,7 @@ export function MapView({
       >
         <MapFloor map={map} />
         {layer}
+        <MapNames map={map} counts={counts} taken={takenBy(drawn, view.top, names)} />
         {ordered.map((p, index) => {
           const on = hovered === p.id || selected === p.id || isLit(p, lit)
           const gun = p.weapon && hasWeaponImage(p.weapon) ? p.weapon : undefined
@@ -116,7 +117,7 @@ export function MapView({
               onFocus={() => view.set(p.id)}
               onBlur={() => view.set(undefined)}
               className={cn(
-                'absolute grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-xs border-2 border-background text-primary-foreground shadow-[2px_2px_0_0_rgb(var(--shadow-ink)/0.35)] transition-[width,height,opacity] duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'absolute grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-sm border-2 border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 on && 'z-10 outline-2 outline-foreground',
                 (selected || lighted) && !on && 'opacity-40',
               )}
@@ -130,6 +131,8 @@ export function MapView({
             >
               {p.agent && p.ability ? (
                 <CastIcon agent={p.agent} ability={p.ability} size={d - 6} />
+              ) : p.agent && gun ? (
+                <GunFace agent={p.agent} weapon={gun} size={d - 6} />
               ) : p.ability ? (
                 <AbilityIcon ability={p.ability} size={d - 10} className="!bg-primary-foreground" />
               ) : p.agent ? (
@@ -137,6 +140,14 @@ export function MapView({
               ) : gun ? (
                 <WeaponImage weapon={gun} width={d * 1.7 - 8} className="bg-primary-foreground" />
               ) : null}
+              {p.tag && (on || (names.has(p.id) && !hovered)) && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-xs bg-background/80 px-1 text-[11px] leading-3.5 font-medium whitespace-nowrap text-foreground max-sm:hidden"
+                >
+                  {p.tag}
+                </span>
+              )}
             </button>
           )
         })}
@@ -150,11 +161,15 @@ export function MapView({
         )}
       </div>
       <p className="mt-2 text-caption text-faint">
-        {view.all > drawn.length
-          ? `Top ${drawn.length} of ${view.all} places`
-          : `${drawn.length} ${drawn.length === 1 ? 'place' : 'places'}`}
-        , bigger mark = more {unit}. Hover or focus for numbers{onSelect ? ', click to pin' : ''}.
-        {hint}
+        {caption ?? (
+          <>
+            {view.all > drawn.length
+              ? `Top ${drawn.length} of ${view.all} places`
+              : `${drawn.length} ${drawn.length === 1 ? 'place' : 'places'}`}
+            , bigger mark = more {unit}. Hover or focus for numbers
+            {onSelect ? ', click to pin' : ''}.{hint}
+          </>
+        )}
       </p>
     </div>
   )

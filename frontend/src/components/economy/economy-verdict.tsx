@@ -33,7 +33,7 @@ export function EconomyVerdict({ mix, economy }: EconomyVerdictProps) {
     })
   return (
     <Verdict
-      lines={lines}
+      line={lines[0]}
       empty="No buy stands out: every buy is within 5 points of the league, or has too few rounds."
     />
   )

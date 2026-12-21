@@ -1,85 +1,55 @@
 import type { AbilityRow } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { PickIcon } from '@/components/shared/pick-icon'
-import { Share } from '@/components/shared/share'
-import { Tip } from '@/components/shared/hint'
+import { CastIcon } from '@/components/shared/icons'
+import { Seg } from '@/components/shared/layout'
+import { PickTiles } from '@/components/shared/pick-tiles'
+import { usePick } from '@/hooks/use-pick'
+import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
+import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
-import { isSmall } from '@/lib/stats/shapes'
-import { cn } from '@/lib/utils'
-import { PlayerFlag } from '@/components/shared/player-flag'
-import { roundPos } from './utility-data'
+import type { UtilityView } from './utility-data'
 
-type AbilityTileProps = {
-  r: AbilityRow
-  on: boolean
-  onHover: (a?: string) => void
-}
+// The rest of an ability's numbers, one hover away: who, when and how much before the round starts.
+const about = (r: AbilityRow) =>
+  [
+    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}: ${r.rounds.count} of ${r.rounds.total} rounds (${percentOf(r.rounds)}%)`,
+    r.top_player && `mostly ${r.top_player}`,
+    r.median_t !== null &&
+      `usually ${Math.round(r.median_t)} s in (${r.timed.count} of ${r.timed.total} casts timed)`,
+    r.buy_phase.total > 0 && `${r.buy_phase.count} of ${r.buy_phase.total} casts in the buy phase`,
+  ]
+    .filter(Boolean)
+    .join(', ')
 
-// One ability: icon (the filter control), caster, share bar and the median cast time on a 0-100 s axis.
-export function AbilityTile({ r, on, onHover }: AbilityTileProps) {
-  const small = isSmall(r.rounds)
-  const pct = r.rounds.total ? (100 * r.rounds.count) / r.rounds.total : 0
+// The abilities as pictures: pick a kind, then one ability to see only its spots.
+export function AbilityPicker({ v }: { v: UtilityView }) {
+  const { toggle, setPick } = usePick('ability')
+  const onKind = (k: UtilityClass) => {
+    v.setCls(k)
+    if (v.ability) void setPick(undefined)
+  }
+  const kinds = CLS_OPTIONS.filter(
+    ([k]) => k === UtilityClass.all || v.rowsAll.some((r) => r.cls === k),
+  )
   return (
-    <li
-      onMouseEnter={() => onHover(r.ability)}
-      onMouseLeave={() => onHover(undefined)}
-      onFocus={() => onHover(r.ability)}
-      onBlur={() => onHover(undefined)}
-      className={cn(
-        'grid gap-1.5 rounded-md p-2 hover:bg-accent-tint',
-        on && 'bg-accent',
-        small && 'opacity-60',
-      )}
-    >
-      <div className="flex items-center gap-2">
-        <PickIcon kind="ability" name={r.ability} size={32} />
-        <div className="min-w-0">
-          <p className="truncate">{abilityTitle(r.ability)}</p>
-          <p className="flex items-center gap-1 text-caption text-muted-foreground">
-            <AgentIcon name={capitalise(r.agent)} size={16} />
-            {r.top_player && (
-              <span className="truncate">
-                <PlayerFlag handle={r.top_player} />
-                {r.top_player}
-              </span>
-            )}
-          </p>
-        </div>
-      </div>
-      <div className="h-1.5 rounded-full bg-track" aria-hidden>
-        <div
-          className={cn('h-full rounded-full', small ? 'bg-muted-foreground/40' : 'bg-bar')}
-          style={{ width: `${pct}%` }}
+    <>
+      <Seg label="Kind" value={v.shown} options={kinds} onChange={onKind} />
+      <div className="mt-3">
+        <PickTiles
+          label="Abilities"
+          value={v.ability}
+          onPick={toggle}
+          onHover={v.setHover}
+          tiles={v.visible.map((r) => ({
+            key: r.ability,
+            name: abilityTitle(r.ability),
+            image: <CastIcon agent={capitalise(r.agent)} ability={r.ability} size={32} />,
+            note: `${r.rounds.count} of ${r.rounds.total}${isSmall(r.rounds) ? '' : ` (${percentOf(r.rounds)}%)`}`,
+            fill: percentOf(r.rounds),
+            tip: about(r),
+          }))}
         />
       </div>
-      <Share share={r.rounds} unit="rounds" percent />
-      {r.median_t === null ? (
-        <Tip tip="Under 2 maps">
-          <span className="text-label text-faint">no median time</span>
-        </Tip>
-      ) : (
-        <div>
-          <div className="relative h-1 rounded-full bg-track" aria-hidden>
-            <span
-              className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chart-2"
-              style={{ left: `${roundPos(r.median_t)}%` }}
-            />
-          </div>
-          <p className="mt-0.5 flex justify-between text-caption text-faint">
-            <span>0 s</span>
-            <span className="xn">
-              median {Math.round(r.median_t)} s, {r.timed.count} of {r.timed.total} casts
-            </span>
-            <span>100 s</span>
-          </p>
-        </div>
-      )}
-      {r.buy_phase.total > 0 && (
-        <p className="text-caption text-muted-foreground">
-          In buy phase: <Share share={r.buy_phase} unit="casts" percent compact />
-        </p>
-      )}
-    </li>
+    </>
   )
 }
