@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 SPEC = [("Cup A", "1.0", 2), ("Cup A", "1.1", 2), ("Cup B", "1.2", 3), ("Cup B", "1.3", 2)]
 
 
-def _league(tmp_path: Path, spec=SPEC):  # noqa: ANN001, ANN202
+def _league(tmp_path: Path, spec=SPEC, detail: set[str] | None = None):  # noqa: ANN001, ANN202
     game_rows = []
     for event, patch, n in spec:
         game_rows += [
@@ -26,7 +26,10 @@ def _league(tmp_path: Path, spec=SPEC):  # noqa: ANN001, ANN202
             | {"event": event, "patch": patch, "started_at": datetime(2025, 6, 1, tzinfo=UTC)}
             for i in range(n)
         ]
-    return build_db.write(tmp_path / "build.duckdb", {"game_team": game_rows})
+    tables = {"game_team": game_rows}
+    if detail is not None:
+        tables["games"] = [{"game_id": game} for game in detail]
+    return build_db.write(tmp_path / "build.duckdb", tables)
 
 
 def test_the_windows_hold_the_planned_games(tmp_path: Path) -> None:
@@ -95,6 +98,34 @@ def test_unserved_ranges_are_stored_in_the_shape_the_api_serves(tmp_path: Path) 
     body = Filters.model_validate(next(r["payload"] for r in found if not r.get("map")))
     assert body.unavailable
     assert all(u.detail == 0 for u in body.unavailable)
+
+
+def test_unserved_ranges_count_round_detail_in_their_games(tmp_path: Path) -> None:
+    spec = [
+        ("Cup A", "1.0", 1),
+        ("Cup A", "1.1", 1),
+        ("Cup B", "1.2", 2),
+        ("Cup B", "1.3", 2),
+    ]
+    detail = {"1.0-0", "1.1-0", "1.2-0", "1.2-1", "1.3-0", "1.3-1"}
+    engine = _league(tmp_path, spec, detail)
+    try:
+        with engine.connect() as c:
+            groups = defaultdict(lambda: defaultdict(list))
+            for k in kept_rows.windows(c):
+                groups[k.team][k.window].append(k.map)
+            groups = {
+                t: sorted((w, sorted(set(m))) for w, m in ws.items()) for t, ws in groups.items()
+            }
+            found = answer_rows.filters(c, groups)
+    finally:
+        engine.dispose()
+        run_cache.clear()
+    body = Filters.model_validate(next(r["payload"] for r in found if not r.get("map")))
+    assert [(u.value, u.detail) for u in body.unavailable] == [
+        ("patches-1.1-1.3", 5),
+        ("patches-1.1-1.2", 3),
+    ]
 
 
 def test_filters_name_the_keys_that_mean_the_same_maps(tmp_path: Path) -> None:
