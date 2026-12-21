@@ -6,25 +6,25 @@ Direction: calm and analytical, cool and neutral, retro through pixel ornaments 
 
 ## Colour
 
-Palette "Ink": a near-black base, one red for the accent and attack, one ice-blue for defence. The light theme is a neutral mid grey, never white and with no colour cast: the page darkest, cards a step lighter. Red text on it is `#9e2230` (`accent-text`) so it passes AA. Components use the role names below, never a hex value.
+Palette "Ink": a near-black base, one red for the accent and attack, one ice-blue for defence. The light theme is a neutral mid grey, never white and with no colour cast: the page darkest, cards a step lighter. Red text on it is `#8a1c29` (`accent-text`) so it passes AA. Components use the role names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#0e1013` | `#c4c6c9` | the page |
-| `card` | `#181b20` | `#cdcfd2` | cards, the header |
-| `raised` | `#20242a` | `#d6d8da` | chips, popovers, inputs |
-| `border` | `#2e333b` | `#aaadb2` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#979ba0` | hovered or strong lines |
+| `background` | `#0e1013` | `#b4b7bb` | the page |
+| `card` | `#181b20` | `#bdc0c3` | cards, the header |
+| `raised` | `#20242a` | `#c7c9cc` | chips, popovers, inputs |
+| `border` | `#2e333b` | `#9a9ea3` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#878b91` | hovered or strong lines |
 | `foreground` | `#eef0f3` | `#111214` | text |
-| `muted-foreground` | `#a3aab4` | `#323539` | secondary text |
-| `faint` | `#6d7580` | `#43474c` | labels, hints |
-| `brand`, `side-1`, `chart-1` | `#ff5a66` | `#c7303f` | accent, selected, attack |
-| `side-2`, `chart-2` | `#7fc8d6` | `#1f7f91` | defence |
-| `positive` | `#5bd68a` | `#1f6f43` | win |
-| `negative` | `#f59896` | `#a8301f` | loss |
-| `track` | `#262a31` | `#b8bbbf` | the empty part of a bar |
-| `ring` | `#7fc8d6` | `#1f7f91` | keyboard focus |
-| `hard` | `#000000` | `#979ba0` | the pixel shadow |
+| `muted-foreground` | `#a3aab4` | `#2c2f33` | secondary text |
+| `faint` | `#6d7580` | `#3a3d42` | labels, hints |
+| `brand`, `side-1`, `chart-1` | `#ff5a66` | `#a82636` | accent, selected, attack |
+| `side-2`, `chart-2` | `#7fc8d6` | `#186573` | defence |
+| `positive` | `#5bd68a` | `#17583a` | win |
+| `negative` | `#f59896` | `#8f2819` | loss |
+| `track` | `#262a31` | `#a9adb1` | the empty part of a bar |
+| `ring` | `#7fc8d6` | `#186573` | keyboard focus |
+| `hard` | `#000000` | `#878b91` | the pixel shadow |
 
 Rules:
 
@@ -34,6 +34,8 @@ Rules:
 - Text on any surface keeps WCAG AA contrast (4.5:1, 3:1 for 18 px and up).
 
 ## Type
+
+Page titles carry a retro drop shadow: 3 px down and right in `hard`, no blur.
 
 Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `font-label`), Inter for sentences (`font-sans`). No Riot font.
 
