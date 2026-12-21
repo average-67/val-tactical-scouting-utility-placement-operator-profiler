@@ -8,6 +8,7 @@ import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
 import { fought, styles } from '@/components/players/fights-data'
+import { BigRoundsBlock } from '@/components/players/big-rounds'
 import { PlayerCard } from '@/components/players/player-card'
 import { MapAgentsBlock, RecentBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
@@ -73,6 +74,9 @@ function Body({ p, team, window, map, onPick }: BodyProps) {
     <>
       <PlayersVerdict players={players} />
       <ScoreboardBlock players={players} onPick={onPick} />
+      <div className="mt-(--g)">
+        <BigRoundsBlock players={players} />
+      </div>
       <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] gap-(--g) lg:grid-cols-2 2xl:grid-cols-3">
         {players.map((pl) => (
           <PlayerCard key={pl.name} p={pl} styles={style.get(pl.name) ?? []} />

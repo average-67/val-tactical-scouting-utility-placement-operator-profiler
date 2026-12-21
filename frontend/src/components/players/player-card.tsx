@@ -187,15 +187,6 @@ export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
               )}
             </Line>
           )}
-          <Line label="Clutches">
-            {f.clutches.total ? (
-              <>
-                Won <Share share={f.clutches} unit="rounds as the last alive" percent />
-              </>
-            ) : (
-              <span className="text-faint">never the last alive</span>
-            )}
-          </Line>
         </dl>
       </section>
     </Card>
