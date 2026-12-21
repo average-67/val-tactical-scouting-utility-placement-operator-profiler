@@ -5,7 +5,6 @@ import { TABS } from '@/lib/nav/nav'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import type { Choice } from '@/components/filters/filter-panel'
-import { Horizon } from './horizon'
 import { PageFilters } from '@/components/filters/page-filters'
 import type { FilterKey, FilterLabels } from '@/components/filters/page-filters'
 import { Heading } from './heading'
@@ -63,10 +62,9 @@ export function PageHead({
     <>
       <Card
         data-head
-        className={`${shownBefore ? 'in ' : ''}dark-panel relative min-h-[237px] overflow-hidden p-(--g) pb-12 lg:min-h-[236px] lg:pb-18`}
+        className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g)`}
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
-        <Horizon />
         <div className="relative">
           {scouted && (
             <p

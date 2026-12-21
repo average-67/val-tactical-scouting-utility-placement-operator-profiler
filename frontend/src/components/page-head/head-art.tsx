@@ -2,7 +2,26 @@ import { useSearch } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { COLLAGE_MAPS, isMapSlug, splashUrl } from '@/lib/game/head-maps'
 
-const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
+// the art dissolves into PX-sized pixels towards the title: an ordered (Bayer) dither as its mask
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+const PX = 4
+
+function ditherMask(el: HTMLElement) {
+  const w = Math.ceil(el.clientWidth / PX)
+  const c = document.createElement('canvas')
+  const ctx = c.getContext('2d')
+  if (!ctx || !w) return
+  c.width = w
+  c.height = 4
+  for (let y = 0; y < 4; y++)
+    for (let x = 0; x < w; x++) {
+      const k = Math.min(1, Math.max(0, (x / w - 0.15) / 0.55))
+      if (BAYER[y * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
+    }
+  const mask = `url(${c.toDataURL()}) 0 0 / ${w * PX}px ${4 * PX}px repeat-y`
+  el.style.mask = mask
+  el.style.setProperty('-webkit-mask', mask)
+}
 const FADE_MS = 650
 // each image's borders sink into shadow, so the art reads as part of the card, not pasted in
 const EDGE = 'inset 0 0 48px 12px rgb(var(--shadow-ink) / 0.75)'
@@ -70,11 +89,19 @@ export function HeadArt({ map: shown, wait }: HeadArtProps) {
     const timer = setTimeout(() => setLayers((all) => all.slice(-1)), FADE_MS)
     return () => clearTimeout(timer)
   }, [layers])
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const size = new ResizeObserver(() => ditherMask(el))
+    size.observe(el)
+    return () => size.disconnect()
+  }, [])
   return (
     <div
+      ref={box}
       aria-hidden
-      className="pointer-events-none absolute inset-0 opacity-28 print:hidden"
-      style={{ maskImage: FADE, WebkitMaskImage: FADE }}
+      className="pointer-events-none absolute inset-0 opacity-40 [image-rendering:pixelated] print:hidden"
     >
       {layers.map((layer) => (
         <ArtLayer key={layer.id} map={layer.map} fresh={layer.fresh} />
