@@ -375,7 +375,8 @@ html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a
 .nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
 .nav-item[aria-current="page"] > svg, .nav-item:hover > svg { color: var(--brand-2); }
 .nav-item[aria-current="page"] .nav-tile { background: var(--brand); border-color: var(--brand); color: var(--primary-foreground); }
-.nav-item:not([aria-current="page"]):hover .nav-tile { border-color: var(--ink-7); color: var(--foreground); }
+.nav-item:not([aria-current="page"]):hover .nav-tile { border-color: var(--brand); color: var(--foreground); }
+.nav-item:not([aria-current="page"]):hover { background: var(--accent-tint); }
 
 /* heat maps: the team colour by default; with colour-blind colours a grey to white ramp,
    so the orange and blue side marks on top never blend into the heat */

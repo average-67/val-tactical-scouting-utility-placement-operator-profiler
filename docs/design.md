@@ -67,6 +67,13 @@ Layers read as hardware tiles: a 1 px rim of light on top, a 2 px bevel at the b
 
 A clickable card (`.lift`) rises 2 px with `shadow-2` on hover and presses 1 px in on click.
 
+## Hover and chosen
+
+- Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the map and opponent pickers, nav items (the icon tile's border turns `brand`) and the team card (a `brand` ring) all follow it.
+- Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
+- Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`.
+- The filter bar reads broad to narrow: Filters, then what (map, weapon), against whom (opponent), when (season, event, patch), then cuts inside a round (side, class, role, player, agent, ability); Clear and the page's own buttons sit at the right end.
+
 ## Motion
 
 - Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (page and card entrances).

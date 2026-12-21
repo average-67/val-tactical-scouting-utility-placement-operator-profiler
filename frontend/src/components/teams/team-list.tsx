@@ -179,7 +179,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
           <Button
             onClick={() => setShown(shown + STEP)}
             variant="secondary"
-            className="min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent"
+            className="min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent-tint"
           >
             Load more ({left})
           </Button>

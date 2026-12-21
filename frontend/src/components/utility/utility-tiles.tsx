@@ -27,7 +27,7 @@ export function AbilityTile({ r, on, onHover }: AbilityTileProps) {
       onFocus={() => onHover(r.ability)}
       onBlur={() => onHover(undefined)}
       className={cn(
-        'grid gap-1.5 rounded-md p-2 hover:bg-accent',
+        'grid gap-1.5 rounded-md p-2 hover:bg-accent-tint',
         on && 'bg-accent',
         small && 'opacity-60',
       )}

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import type { FiltersOut } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
 import { Weapon } from '@/api/generated'
@@ -18,6 +18,7 @@ import { AbilityIcon, WeaponImage } from '@/components/shared/icons'
 import { resolveWindow, windowAnswer, windowChoices } from './filter-derive'
 import { type Choice, type Field, FilterPanel } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { useCarry } from '@/components/app/sidebar-context'
 
 export type FilterKey =
   | 'map'
@@ -265,8 +266,16 @@ function useFilterFields({
   const data = useFilterData(keys, search, team, pageDefault)
   const { f, g, base, page, listed, inWindow } = data
   const { defaultWindow, current, used } = resolveWindow(scope, search.window, pageDefault)
-  const set = (patch: Record<string, string | undefined>) =>
-    navigate({ to: '.', search: { ...search, ...patch } })
+  const pageMap = required.includes('map') ? page.map : undefined
+  useEffect(() => {
+    useCarry.setState({ pageMap })
+  }, [pageMap])
+  const set = (patch: Record<string, string | undefined>) => {
+    // the map and the opponent go with the coach to the next page
+    for (const key of ['map', 'vs'] as const)
+      if (key in patch) useCarry.getState().set(key, patch[key])
+    return navigate({ to: '.', search: { ...search, ...patch } })
+  }
   const ctx: Ctx = {
     search,
     team,
@@ -309,6 +318,7 @@ function useFilterFields({
     fields: [...keys.map((k) => out[k]()), ...extra],
     onClear: () => {
       extra.forEach((x) => x.onChange([]))
+      for (const key of ['map', 'vs'] as const) if (keys.includes(key)) useCarry.getState().set(key)
       navigate({ to: '.', search: {} })
     },
   }

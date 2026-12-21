@@ -100,7 +100,7 @@ export function BarList({
                   onClick={() => onPick(it.key)}
                   className={cn(
                     row,
-                    'cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+                    'cursor-pointer hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
                   )}
                 >
                   {inner}

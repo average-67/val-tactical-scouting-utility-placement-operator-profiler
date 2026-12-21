@@ -31,58 +31,61 @@ export type PageName = (typeof PAGES)[number]
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
 
-export const FEATURED = [
-  {
-    to: '/teams/$team/operator',
-    label: 'Operator',
-    sub: 'Operator, Outlaw, Marshal, Odin, Judge',
-    brief: 'Who holds it and where',
-    icon: Crosshair,
-  },
-  {
-    to: '/teams/$team/utility',
-    label: 'Utility',
-    sub: 'Placement and abilities',
-    brief: 'Where abilities land',
-    icon: MapPinned,
-  },
-  {
-    to: '/teams/$team/overview',
-    label: 'Economy',
-    sub: 'Which maps and buys win rounds',
-    brief: 'Maps and buys that win',
-    icon: Coins,
-  },
-  {
-    to: '/teams/$team/report',
-    label: 'Match report',
-    sub: 'One to three printable pages for the desk',
-    brief: 'Pages for the desk',
-    icon: FileText,
-  },
-] as const
+const OPERATOR = {
+  to: '/teams/$team/operator',
+  label: 'Operator',
+  sub: 'Operator, Outlaw, Marshal, Odin, Judge',
+  brief: 'Who holds it and where',
+  icon: Crosshair,
+} as const
+const UTILITY = {
+  to: '/teams/$team/utility',
+  label: 'Utility',
+  sub: 'Placement and abilities',
+  brief: 'Where abilities land',
+  icon: MapPinned,
+} as const
+const ECONOMY = {
+  to: '/teams/$team/overview',
+  label: 'Maps and economy',
+  sub: 'Which maps and buys win rounds',
+  brief: 'Maps and buys that win',
+  icon: Coins,
+} as const
+const REPORT = {
+  to: '/teams/$team/report',
+  label: 'Match report',
+  sub: 'One to three printable pages for the desk',
+  brief: 'Pages for the desk',
+  icon: FileText,
+} as const
+
+// the key tools, also listed on the about page
+export const FEATURED = [OPERATOR, UTILITY, ECONOMY, REPORT] as const
+
+// grouped by the coach's question: the team, its play on the map, the next match
 export const NAV = [
   {
-    group: 'Scout',
+    group: 'Team',
     items: [
       { to: START, label: 'Start', icon: House },
       { to: '/teams/$team/players', label: 'Players', icon: Users },
+      ECONOMY,
       { to: '/teams/$team/habits', label: 'Habits', icon: Repeat2 },
-      { to: '/teams/$team/veto', label: 'Map veto', icon: MapIcon },
     ],
   },
+  { group: 'On the map', items: [OPERATOR, UTILITY] },
   {
-    group: 'Prepare',
+    group: 'Next opponent',
     items: [
-      { to: '/teams/$team/counters', label: 'Counters', icon: ShieldHalf },
+      { to: '/teams/$team/veto', label: 'Map veto', icon: MapIcon },
       { to: '/teams/$team/matchup', label: 'Head to head', icon: ArrowLeftRight },
+      { to: '/teams/$team/counters', label: 'Counters', icon: ShieldHalf },
+      REPORT,
     ],
   },
 ] as const
-export const TABS: readonly { to: string; label: string }[] = [
-  ...FEATURED,
-  ...NAV.flatMap((g) => [...g.items]),
-]
+export const TABS: readonly { to: string; label: string }[] = NAV.flatMap((g) => [...g.items])
 export const UNSCOUTED = [
   { group: 'Scout', items: [{ to: '/teams', label: 'Choose team', icon: Search }] },
 ] as const

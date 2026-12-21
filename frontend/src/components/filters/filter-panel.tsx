@@ -94,6 +94,29 @@ type FilterChipProps = {
   wide?: boolean
   leaves?: boolean
   idle?: boolean
+  rank?: string // the filter's key: sets its place in the bar
+}
+
+// the bar reads broad to narrow: what (map, weapon), against whom, when (season, event, patch), then
+// cuts inside a round; the Filters button comes first, Clear and the page's buttons last
+const CHIP_ORDER = [
+  'map',
+  'weapon',
+  'vs',
+  'against',
+  'window-season',
+  'window-event',
+  'window-patch',
+  'side',
+  'class',
+  'role',
+  'player',
+  'agent',
+  'ability',
+]
+const orderOf = (key?: string) => {
+  const at = key ? CHIP_ORDER.indexOf(key) : -1
+  return at < 0 ? CHIP_ORDER.length + 1 : at + 1
 }
 
 export function FilterChip({
@@ -106,14 +129,15 @@ export function FilterChip({
   wide,
   leaves,
   idle,
+  rank,
 }: FilterChipProps) {
   const container = useContext(Portal)
   return (
     <li
       data-leaves={leaves || undefined}
+      style={{ order: orderOf(rank) }}
       className={cn(
-        'dot-in inline-flex shrink-0 items-stretch rounded-md border text-label',
-        lead && 'order-first',
+        'dot-in inline-flex shrink-0 items-stretch rounded-md border text-label transition-colors duration-150 hover:border-brand',
         idle ? 'border-input text-muted-foreground' : 'border-brand bg-accent-tint',
       )}
     >
@@ -122,7 +146,7 @@ export function FilterChip({
           data-chip
           aria-label={`Edit ${label}: ${text}`}
           className={cn(
-            'flex min-h-[30px] items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+            'flex min-h-[30px] items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent-tint hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
             lead && 'gap-2.5 pl-1 font-medium',
             !remove && 'rounded-r-md',
           )}
@@ -155,7 +179,7 @@ export function FilterChip({
             li?.querySelector<HTMLElement>('[data-chip]')?.focus()
           }}
           aria-label={removeLabel ?? `Remove ${label}: ${text}`}
-          className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+          className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
         >
           <X aria-hidden className="size-3 text-faint" />
         </button>
@@ -200,6 +224,7 @@ function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
             label={f.label.toLowerCase()}
             text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}${f.values.length > 1 ? ` +${f.values.length - 1}` : ''}`}
             lead={f.key === 'map' ? <MapLead map={f.values[0]} /> : undefined}
+            rank={f.key}
             idle={f.values.length === 0 || f.required}
             remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
             removeLabel={`Reset ${f.label.toLowerCase()}`}
@@ -212,6 +237,7 @@ function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
           <FilterChip
             key={`${f.key}:${v}`}
             leaves
+            rank={f.key}
             label={f.label.toLowerCase()}
             text={`${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`}
             remove={drop(() => f.onChange(f.values.filter((x) => x !== v)))}
@@ -270,8 +296,10 @@ function ChipRow({ list, p, all, clear, children }: ChipRowProps) {
       {all && <li className="shrink-0">{all}</li>}
       {p.window && <WindowChips p={p} />}
       {children}
-      {clear && <li className="shrink-0">{clear}</li>}
-      {p.actions && <li className="ml-auto flex flex-wrap items-center gap-2">{p.actions}</li>}
+      {clear && <li className="order-[90] shrink-0">{clear}</li>}
+      {p.actions && (
+        <li className="order-[99] ml-auto flex flex-wrap items-center gap-2">{p.actions}</li>
+      )}
     </ul>
   )
 }
@@ -304,7 +332,7 @@ export function FilterPanel(p: PanelProps) {
   const { list, drop } = useChipFocus(count)
   const timed = !!p.window
   const shownCount = narrow ? compactCount(count, timed ? windowChanges(p) : 0, pinned) : count
-  // on phones the Filters button lists every filter; wider screens show each as a chip
+  // the Filters button lists every filter; wider screens also show each as a chip
   const hasBody = optional.length > 0 || timed || pinned.length > 0
   const shut = () =>
     dialog &&
@@ -329,7 +357,7 @@ export function FilterPanel(p: PanelProps) {
   )
   const clear = clearable && <ClearAll list={list} onClear={p.onClear} />
   const all =
-    p.loading || !hasBody || !narrow ? null : (
+    p.loading || !hasBody ? null : (
       <AllFilters narrow={narrow} count={shownCount} onOpenDialog={() => dialog?.showModal()}>
         {body}
       </AllFilters>

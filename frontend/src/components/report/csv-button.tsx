@@ -32,7 +32,7 @@ export function CsvButton({ known, team, opponent }: CsvButtonProps) {
       <button
         type="button"
         onClick={save}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-label border-input hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-label border-input transition-colors hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
       >
         <Download className="size-3.5" aria-hidden /> Download spreadsheet (CSV)
       </button>

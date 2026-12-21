@@ -74,7 +74,7 @@ export function PlanStrip({ steps, whoName }: PlanStripProps) {
                 type="button"
                 aria-label={`${s.step}. ${stepName(s)} ${mapTitle(s.map)}, show its rates`}
                 onClick={() => goToMap(s.map as string)}
-                className="w-full rounded-sm p-1 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                className="w-full rounded-sm p-1 text-left hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
               >
                 {body}
               </button>

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { FilterPanel, type PanelProps } from '@/components/filters/filter-panel'
 
-it('shows every filter as a chip on wide screens, with no Filters button', () => {
+it('shows every filter as a chip on wide screens, beside the Filters button', () => {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -48,5 +48,5 @@ it('shows every filter as a chip on wide screens, with no Filters button', () =>
   rerender(<FilterPanel {...props(true)} />)
   expect(screen.getByText('Season: Any')).toBeTruthy()
   expect(screen.getByText('Side: Both')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Filters 0' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Filters 0' })).toBeTruthy()
 })

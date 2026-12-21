@@ -4,7 +4,7 @@ import { Tooltip } from 'radix-ui'
 import { useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
-import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
+import { chooseTarget, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/teams/saved-team'
 import { ApiDownBanner } from '@/components/errors/api-down'
@@ -29,6 +29,7 @@ import { teamPlace } from '@/lib/teams/team-info'
 import { DisplayMenu } from './display-menu'
 import { RAIL, RailTip, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
 import { LateFooter } from './late-footer'
+import { SidebarContext, useCarriedSearch } from './sidebar-context'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 const APP = { name: 'Vantage' }
@@ -77,7 +78,7 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
           {...chooseTarget(page, { window })}
           aria-label={`Change team, scouting ${current?.name ?? team}`}
           className={cn(
-            'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float)',
+            'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
             'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
             rail ? 'p-0' : 'p-3',
           )}
@@ -116,7 +117,6 @@ function Page() {
 }
 
 type NavTo =
-  | (typeof FEATURED)[number]['to']
   | (typeof NAV)[number]['items'][number]['to']
   | (typeof UNSCOUTED)[number]['items'][number]['to']
 
@@ -182,7 +182,7 @@ function GroupLabel({ children }: { children: string }) {
 
 function NavLinks({ rail = false }: { rail?: boolean }) {
   const team = useNavTeam()
-  const search = usePageSearch()
+  const search = useCarriedSearch(team)
   const { pathname } = useLocation()
   const { list, mark } = useActiveMark(`${pathname} ${team} ${rail}`)
   return (
@@ -193,16 +193,6 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
         hidden
         className="nav-mark pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-md bg-accent-tint"
       />
-      {team && (
-        <SidebarGroup>
-          <GroupLabel>Key tools</GroupLabel>
-          <SidebarMenu className="space-y-1.5">
-            {FEATURED.map((t) => (
-              <NavItem key={t.to} {...t} team={team} search={search} rail={rail} />
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-      )}
       {(team ? NAV : UNSCOUTED).map((g) => (
         <SidebarGroup key={g.group}>
           <GroupLabel>{g.group}</GroupLabel>
@@ -213,6 +203,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
                 to={t.to}
                 label={t.label}
                 icon={t.icon}
+                brief={'brief' in t ? t.brief : undefined}
                 team={team}
                 search={search}
                 rail={rail}
@@ -248,6 +239,7 @@ function PhoneNav() {
             </SheetClose>
           </SidebarHeader>
           {team && <TeamCard team={team} />}
+          {team && <SidebarContext team={team} />}
           <NavLinks />
         </Sidebar>
       </SheetContent>
@@ -277,6 +269,7 @@ export function AppShell() {
               <RailToggle />
             </SidebarHeader>
             {team && <TeamCard team={team} rail={rail} />}
+            {team && <SidebarContext team={team} rail={rail} />}
             <NavLinks rail={rail} />
             <SidebarFooter>
               <DisplayMenu rail={rail} />
