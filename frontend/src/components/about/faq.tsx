@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDataCut } from '@/hooks/use-data-cut'
+import { LOOKOUT, LOOKOUT_REPO } from '@/lib/text/notices'
 
 const code = (text: string) => <code className="font-mono text-foreground">{text}</code>
 
@@ -61,7 +62,20 @@ function useQuestions(): { q: string; a: ReactNode }[] {
     },
     {
       q: 'Is there one for League of Legends?',
-      a: 'Yes, Lookout: draft scouting for League of Legends, built by the same team.',
+      a: (
+        <>
+          Yes. {LOOKOUT} Its code is on{' '}
+          <a
+            href={LOOKOUT_REPO}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent-text hover:underline"
+          >
+            GitHub
+          </a>
+          .
+        </>
+      ),
     },
   ]
 }

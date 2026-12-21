@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { LOOKOUT, LOOKOUT_REPO } from '@/lib/text/notices'
 import { SECTION } from './product'
 
 const PEOPLE = [
@@ -127,6 +128,27 @@ export function AboutTeam() {
           <PersonCard key={p.handle} person={p} />
         ))}
       </div>
+      <Card className="mt-4 flex flex-wrap items-center gap-4 shadow-1 p-6">
+        <span
+          aria-hidden
+          className="grid size-14 shrink-0 place-items-center rounded-lg border border-border bg-raised font-mono text-[28px] font-bold text-side-2"
+        >
+          L
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-section font-semibold">Also by us: Lookout</h3>
+          <p className="mt-1 max-w-[68ch] text-muted-foreground">{LOOKOUT}</p>
+        </div>
+        <a
+          href={LOOKOUT_REPO}
+          target="_blank"
+          rel="noreferrer"
+          className="group flex items-center gap-1.5 rounded-md bg-raised px-3 py-1.5 text-label hover:text-foreground"
+        >
+          Lookout on GitHub
+          <ArrowUpRight aria-hidden className="size-3.5 text-faint group-hover:text-accent-text" />
+        </a>
+      </Card>
     </section>
   )
 }

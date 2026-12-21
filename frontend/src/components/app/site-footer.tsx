@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { REPO } from '@/lib/text/notices'
+import { LOOKOUT_REPO, REPO } from '@/lib/text/notices'
 import { FooterWord } from './footer-word'
 import { ScopeMark } from './scope-mark'
 
@@ -24,6 +24,10 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: 'MIT licence', href: `${REPO}/blob/main/LICENSE` },
       { label: 'Report an issue', href: `${REPO}/issues` },
     ],
+  },
+  {
+    title: 'Also by us',
+    links: [{ label: 'Lookout, for League of Legends', href: LOOKOUT_REPO }],
   },
   {
     title: 'Team',
@@ -60,7 +64,7 @@ export function SiteFooter() {
   return (
     <footer className="dark-panel relative isolate overflow-hidden border-t border-border bg-card px-6 pt-[clamp(96px,13vw,190px)] pb-6 lg:px-10 print:hidden">
       <FooterWord />
-      <div className="mx-auto grid max-w-[1300px] gap-10 md:grid-cols-[1.2fr_repeat(4,1fr)]">
+      <div className="mx-auto grid max-w-[1300px] gap-10 md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(5,1fr)]">
         <div>
           <div className="flex items-center gap-2.5 text-[18px] font-semibold">
             <ScopeMark size={32} />
