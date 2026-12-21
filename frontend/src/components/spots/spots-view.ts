@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { MapSide } from '@/components/map/use-map-view'
 import type { SpotFilters } from '@/components/spots/spots-data'
-import { activeRemovals, spotId, spotKeep, spotList } from '@/components/spots/spots-data'
+import {
+  activeRemovals,
+  numberSpots,
+  spotId,
+  spotKeep,
+  spotList,
+} from '@/components/spots/spots-data'
 import type { UtilityView } from '@/components/utility/utility-data'
 import { useTop } from '@/hooks/use-top'
 import { usePin } from '@/hooks/use-pin'
@@ -30,6 +36,7 @@ export function useSpotsView(
     'spot',
   ])
   const spots = spotsOut?.spots ?? []
+  numberSpots(spots)
   const keep = spotKeep(filters)
   const kept = spots.filter(keep)
   const list = spotList(spots, keep, pin)

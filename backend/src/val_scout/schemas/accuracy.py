@@ -29,6 +29,11 @@ class AccuracyRow(Out):
         description="The teams in the test, when it counts teams; null when it counts maps or "
         "tries, or the sample was not recorded.",
     )
+    series: int | None = Field(
+        default=None,
+        description="The held-out series the test scored, for a research test whose maps and "
+        "teams were not recorded; null when `maps` or `teams` is given or nothing was recorded.",
+    )
     better: bool = Field(
         description="True when the held-out test passed (`result` holds_up): ours beat the guess."
     )

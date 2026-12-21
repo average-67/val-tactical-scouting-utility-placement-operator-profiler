@@ -24,14 +24,18 @@ def catalog_of(
     games: dict[str, dict[str, int]] = GAMES,
     also: dict[str, dict[str, list[str]]] | None = None,
     meta: dict[str, dict] | None = None,
+    detail: dict[str, dict[str, int]] | None = None,
 ) -> Catalog:
     teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0) for t, n in games.items()]
     answers = []
     for team, by_window in games.items():
         shown = (also or {}).get(team, {})
-        windows = [
-            {"value": w, "played": n, "also": shown.get(w, [])} for w, n in by_window.items()
-        ]
+        windows = []
+        for w, n in by_window.items():
+            entry = {"value": w, "played": n, "also": shown.get(w, [])}
+            if detail is not None and w in detail.get(team, {}):
+                entry["detail"] = detail[team][w]
+            windows.append(entry)
         key = dict.fromkeys(ANSWER_KEY, "") | {"feature": "filters", "team": team}
         answers.append(
             (

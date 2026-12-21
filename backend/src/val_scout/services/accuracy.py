@@ -87,12 +87,16 @@ ROUND_CHANCE_ROW = AccuracyRow(
 )
 
 
+# `series` is the held-out series each research test scored (research archive phase-a2-2026-12-19:
+# engine-val/results RERUN5 and engine-val/spec/out; FINAL_VAL ids MV-5, MV-210, MV-234, MV-280,
+# MV-281, SP-V2a, SP-V2d, SP-V9, SP-V2e, SP-XL4)
 def snapshot() -> list[AccuracyRow]:
     return [
         AccuracyRow(
             kind=r["kind"],
             ours=r["ours"],
             guess=r["guess"],
+            series=r.get("series"),
             better=r["result"] == AccuracyResult.holds_up,
             result=r["result"],
         )
