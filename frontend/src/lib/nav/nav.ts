@@ -31,6 +31,38 @@ export type PageName = (typeof PAGES)[number]
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
 
+// What a tab counts from the sidebar's map and opponent: needs one, uses one when set, or (left
+// out) counts every map and every opponent whatever the sidebar holds.
+export type Use = 'needs' | 'uses'
+export type Uses = { map?: Use; vs?: Use }
+export const USES: Record<PageName | 'start', Uses> = {
+  start: { map: 'uses' },
+  players: { map: 'uses' },
+  habits: { map: 'uses' },
+  spots: { map: 'uses' },
+  operator: { map: 'needs' },
+  utility: { map: 'needs' },
+  overview: {},
+  veto: { vs: 'needs' },
+  matchup: { vs: 'needs' },
+  report: { vs: 'needs' },
+  counters: { vs: 'uses' },
+}
+
+// the tab a nav target or a path names, 'start' for the team's own page
+export const tabOf = (to: string): PageName | 'start' | undefined =>
+  /^\/teams\/[^/]+\/?$/.test(to) ? 'start' : pageOf(to)
+
+// "Needs a map", "Uses the opponent", "Counts every map and opponent"
+export function usesLine(u: Uses): string {
+  const parts = [
+    u.map && (u.map === 'needs' ? 'needs a map' : 'uses the map'),
+    u.vs && (u.vs === 'needs' ? 'needs the opponent' : 'uses the opponent'),
+  ].filter(Boolean)
+  const line = parts.length ? parts.join(' and ') : 'counts every map and opponent'
+  return line[0].toUpperCase() + line.slice(1)
+}
+
 const OPERATOR = {
   to: '/teams/$team/operator',
   label: 'Operator',

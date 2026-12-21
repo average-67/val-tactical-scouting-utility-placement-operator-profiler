@@ -1,7 +1,9 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { Scope } from '@/lib/nav/scope'
-import { TABS } from '@/lib/nav/nav'
+import { TABS, tabOf, USES } from '@/lib/nav/nav'
+import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useTeamList } from '@/hooks/use-teams'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import type { Choice, Field } from '@/components/filters/filter-panel'
@@ -58,6 +60,10 @@ export function PageHead({
   const teamIn = sameTeam ? '' : 'head-sub '
   const scouted = !!slug
   const name = team?.name ?? slug
+  // the title line names only what this tab counts: its map, and the opponent when it uses one
+  const tabUses = USES[tabOf(path) ?? 'overview']
+  const vs = useCarriedSearch(slug, true).vs
+  const vsName = useTeamList().name
   return (
     <>
       <Card
@@ -76,7 +82,8 @@ export function PageHead({
             >
               <span className="text-brand">{'{'}</span> {name}
               {team?.competition && `, ${team.competition}`}
-              {map && ` · ${mapTitle(map)}`} <span className="text-brand">{'}'}</span>
+              {map && ` · ${mapTitle(map)}`}
+              {tabUses.vs && vs && ` · vs ${vsName(vs)}`} <span className="text-brand">{'}'}</span>
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
@@ -93,7 +100,13 @@ export function PageHead({
               />
             )}
           </div>
-          {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
+          {sub && (
+            <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
+              <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
+                {sub}
+              </span>
+            </p>
+          )}
         </div>
       </Card>
       {filters && (

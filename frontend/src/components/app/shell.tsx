@@ -4,7 +4,7 @@ import { Tooltip } from 'radix-ui'
 import { useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
-import { chooseTarget, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
+import { chooseTarget, NAV, pageOf, tabOf, UNSCOUTED, USES, usesLine } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/teams/saved-team'
 import { ApiDownBanner } from '@/components/errors/api-down'
@@ -130,6 +130,12 @@ type NavItemProps = {
   rail: boolean
 }
 
+// on a team's tabs, the tooltip says what the tab does with the sidebar's map and opponent
+const usesTip = (to: string, team?: string) => {
+  const tab = team ? tabOf(to) : undefined
+  return tab ? `. ${usesLine(USES[tab])}.` : ''
+}
+
 function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemProps) {
   const children = (
     <>
@@ -148,7 +154,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
   const activeOptions = { exact: true, includeSearch: false }
   return (
     <SidebarMenuItem>
-      <RailTip on tip={rail ? label : (brief ?? label)}>
+      <RailTip on tip={rail ? label : (brief ?? label) + usesTip(to, team)}>
         <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1', brief ? 'pl-1' : 'px-3')}>
           {to.includes('$team') && team ? (
             <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>

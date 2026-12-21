@@ -7,7 +7,7 @@ import { Flag } from '@/components/shared/player-flag'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { useCarry } from '@/lib/nav/carry'
-import { pageOf } from '@/lib/nav/nav'
+import { pageOf, tabOf, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
 import { mapTitle } from '@/lib/text/format'
@@ -41,10 +41,12 @@ type RowProps = {
   title: string
   lines: ReactNode
   empty: boolean
+  // the tab counts every map or opponent: the choice waits for the tabs that use it
+  off?: boolean
 }
 
 // one row of the match card: a picture, a name, a line, and a way to change it
-function ContextRow({ to, team, search, rail, tip, art, title, lines, empty }: RowProps) {
+function ContextRow({ to, team, search, rail, tip, art, title, lines, empty, off }: RowProps) {
   return (
     <RailTip on={rail} tip={tip}>
       <Link
@@ -59,14 +61,19 @@ function ContextRow({ to, team, search, rail, tip, art, title, lines, empty }: R
           rail ? 'p-0' : 'px-3 py-2',
         )}
       >
-        <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-md">
+        <span
+          className={cn(
+            'grid size-9 shrink-0 place-items-center overflow-hidden rounded-md',
+            off && 'opacity-40 grayscale',
+          )}
+        >
           {art}
         </span>
         <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
           <span
             className={cn(
               'block truncate font-semibold group-hover:text-brand-2',
-              empty && 'font-medium text-muted-foreground',
+              (empty || off) && 'font-medium text-muted-foreground',
             )}
           >
             {title}
@@ -90,6 +97,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const carried = useCarriedSearch(team, true)
   const links = useCarriedSearch(team)
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
+  const tab = useLocation({ select: (l) => tabOf(l.pathname) })
+  const use = tab && USES[tab]
   const { options } = useTeamList()
   const f = ok(useFilterValues(team, { window: search.window }).data)
   const back = { ...links, ...(page ? { from: `/${page}` } : {}) }
@@ -97,7 +106,13 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const met = f?.opponents.find((o) => o.value === carried.vs)?.maps ?? 0
   const place = opp && teamPlace(opp)
   const played = carried.map ? (f?.maps.find((m) => m.value === carried.map)?.maps ?? 0) : f?.games
-  const caption = 'block text-caption text-faint'
+  const caption = 'block truncate text-caption text-faint'
+  const need = 'block truncate text-caption font-medium text-accent-text'
+  // what the current tab does with each choice, said in the row's second line
+  const state = (key: 'map' | 'vs', set: boolean) =>
+    !use ? undefined : !use[key] && set ? 'off' : use[key] === 'needs' && !set ? 'need' : undefined
+  const vsState = state('vs', !!opp)
+  const mapState = state('map', !!carried.map)
   return (
     <SidebarGroup>
       <div className="divide-y divide-border overflow-hidden rounded-lg bg-raised shadow-(--shadow-float) ring-1 ring-transparent">
@@ -107,7 +122,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           search={back}
           rail={rail}
           empty={!opp}
-          tip={opp ? `Change the opponent: ${opp.name}` : 'Choose the next opponent'}
+          off={vsState === 'off'}
+          tip={`${opp ? `Change the opponent: ${opp.name}` : 'Choose the next opponent'}${vsState === 'off' ? '. Not used on this tab' : vsState === 'need' ? '. This tab needs one' : ''}`}
           art={
             opp ? (
               <TeamBadge slug={opp.slug} tag={opp.tag} className="size-10" />
@@ -117,7 +133,11 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           }
           title={opp ? `vs ${opp.name}` : 'No opponent set'}
           lines={
-            opp ? (
+            vsState === 'off' ? (
+              <span className={caption}>Not used on this tab</span>
+            ) : vsState === 'need' ? (
+              <span className={need}>This tab needs an opponent</span>
+            ) : opp ? (
               <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                 {place?.flag && <Flag src={place.flag} />}
                 <span className="truncate">
@@ -135,7 +155,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           search={back}
           rail={rail}
           empty={!carried.map}
-          tip={carried.map ? `Change the map: ${mapTitle(carried.map)}` : 'Choose a map'}
+          off={mapState === 'off'}
+          tip={`${carried.map ? `Change the map: ${mapTitle(carried.map)}` : 'Choose a map'}${mapState === 'off' ? '. Not used on this tab' : mapState === 'need' ? '. This tab needs one' : ''}`}
           art={
             carried.map ? (
               <MapImage map={carried.map} width={40} height={40} />
@@ -144,7 +165,15 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
             )
           }
           title={carried.map ? `on ${mapTitle(carried.map)}` : 'All maps'}
-          lines={<span className={caption}>{played ?? 0} maps played</span>}
+          lines={
+            mapState === 'off' ? (
+              <span className={caption}>Not used on this tab</span>
+            ) : mapState === 'need' ? (
+              <span className={need}>This tab needs a map</span>
+            ) : (
+              <span className={caption}>{played ?? 0} maps played</span>
+            )
+          }
         />
       </div>
     </SidebarGroup>
