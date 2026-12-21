@@ -40,7 +40,7 @@ function Body({ r }: BodyProps) {
         lines={[
           {
             lead: `${held.length} of ${r.rows.length} calls held up on games the rule never saw.`,
-            rest: `${tooFew} had too few games to test; the rest are shown as what happened, not as a forecast.`,
+            rest: `${tooFew} of ${r.rows.length} had too few games to test; the rest are shown as what happened, not as a forecast.`,
           },
         ]}
         empty="No test results yet."
