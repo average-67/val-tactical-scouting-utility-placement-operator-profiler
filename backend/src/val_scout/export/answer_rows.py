@@ -138,6 +138,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
                 {
                     "value": k,
                     "played": n,
+                    "detail": len(tr.unavailable_games[k] & detail),
                     "kind": kind,
                     "first": None,
                     "last": None,

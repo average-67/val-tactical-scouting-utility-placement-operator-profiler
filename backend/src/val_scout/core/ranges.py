@@ -48,6 +48,7 @@ class TeamRanges:
     patches: list[str]  # played, in version order
     served: dict[str, Served] = field(default_factory=dict)
     unavailable: dict[str, tuple[str, int]] = field(default_factory=dict)  # key -> kind, maps (2+)
+    unavailable_games: dict[str, frozenset[str]] = field(default_factory=dict)
     # key -> the window of the same maps it is not served as: a range with the maps of all, a
     # season, an event or an earlier range
     aliases: dict[str, str] = field(default_factory=dict)
@@ -184,3 +185,4 @@ def _unavailable(
                     continue
                 seen_sets.add(got)
                 out.unavailable[key] = (kind, kept_maps(span))
+                out.unavailable_games[key] = got
