@@ -138,10 +138,10 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
           <button
             type="button"
             aria-label={rail ? 'Display settings' : undefined}
-            className={`nav-item flex w-full items-center gap-2 rounded-md py-[9px] font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground ${rail ? 'justify-center' : 'px-2.5'}`}
+            className={`nav-item flex w-full items-center gap-2 rounded-md px-3 py-[9px] font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground`}
           >
             <SlidersHorizontal aria-hidden className="size-4" />
-            {!rail && 'Display'}
+            <span className="rail-fade whitespace-nowrap">Display</span>
           </button>
         )}
       </Popover.Trigger>

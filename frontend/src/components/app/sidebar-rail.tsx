@@ -3,7 +3,7 @@ import { Tooltip } from 'radix-ui'
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement } from 'react'
 import { create } from 'zustand'
 
-export const RAIL = 76
+export const RAIL = 64
 const WIDE = { min: 208, max: 360, start: 252 }
 // below this width a drag folds the sidebar to the rail
 const FOLD_AT = 150

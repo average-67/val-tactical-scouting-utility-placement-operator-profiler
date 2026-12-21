@@ -62,7 +62,7 @@ export function BarList({
             <span className="relative h-2 rounded-full bg-track">
               {has && (
                 <span
-                  className="bar-fill absolute inset-y-0 left-0 block rounded-full bg-primary"
+                  className="bar-fill absolute inset-y-0 left-0 block rounded-full bg-bar"
                   style={{
                     width: `${w}%`,
                     ...(isSmall(r)

@@ -38,17 +38,17 @@ function useNavTeam() {
 }
 
 // the desktop sidebar folds to a rail of icons; the choice is kept in the browser
-function Brand({ rail = false }: { rail?: boolean }) {
+function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
   const className = cn(
     'flex items-center gap-2.5 text-[length:calc(18px*var(--fs,1))] font-semibold',
-    !rail && 'pl-1',
+    'pl-0.5',
   )
   const mark = (
     <>
       <ScopeMark size={36} live />
-      <span className={cn(rail && 'sr-only')}>{APP.name}</span>
+      <span className="rail-fade whitespace-nowrap">{APP.name}</span>
     </>
   )
   return team ? (
@@ -78,11 +78,12 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
           aria-label={`Change team, scouting ${current?.name ?? team}`}
           className={cn(
             'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float)',
-            rail ? 'justify-center p-1.5' : 'p-3',
+            'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
+            rail ? 'p-0' : 'p-3',
           )}
         >
           <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
-          <span className={cn('min-w-0 flex-1', rail && 'hidden')}>
+          <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
             <span className="block truncate text-section font-semibold group-hover:text-brand-2">
               {current?.name ?? team}
             </span>
@@ -98,10 +99,7 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
           </span>
           <ChevronsUpDown
             aria-hidden
-            className={cn(
-              'size-4 shrink-0 text-muted-foreground group-hover:text-foreground',
-              rail && 'hidden',
-            )}
+            className="rail-fade size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
           />
         </Link>
       </RailTip>
@@ -142,7 +140,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
       ) : (
         <Icon aria-hidden className="size-4 shrink-0" />
       )}
-      <span className={cn('min-w-0', rail && 'sr-only')}>
+      <span className="rail-fade min-w-0 whitespace-nowrap">
         <span className="block truncate">{label}</span>
         {brief && (
           <span className="block truncate font-sans text-caption font-normal text-faint">
@@ -156,14 +154,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
   return (
     <SidebarMenuItem>
       <RailTip on={rail} tip={label}>
-        <SidebarMenuButton
-          asChild
-          className={cn(
-            brief && 'gap-3 py-1.5',
-            brief && !rail && 'pl-1.5',
-            rail && 'justify-center px-0',
-          )}
-        >
+        <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1.5', brief ? 'pl-1' : 'px-3')}>
           {to.includes('$team') && team ? (
             <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>
               {children}
@@ -179,13 +170,13 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
   )
 }
 
-function GroupLabel({ rail, children }: { rail: boolean; children: string }) {
-  return rail ? (
-    <SidebarGroupLabel className="mx-auto mb-2 h-px w-6 bg-border px-0">
-      <span className="sr-only">{children}</span>
+// in the rail the group name fades out and a short line marks where the group starts
+function GroupLabel({ children }: { children: string }) {
+  return (
+    <SidebarGroupLabel className="relative px-3 whitespace-nowrap">
+      <span className="rail-fade">{children}</span>
+      <span aria-hidden className="rail-line absolute top-1/2 left-3 h-px w-6 bg-border" />
     </SidebarGroupLabel>
-  ) : (
-    <SidebarGroupLabel>{children}</SidebarGroupLabel>
   )
 }
 
@@ -204,7 +195,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
       />
       {team && (
         <SidebarGroup>
-          <GroupLabel rail={rail}>Key tools</GroupLabel>
+          <GroupLabel>Key tools</GroupLabel>
           <SidebarMenu className="space-y-1.5">
             {FEATURED.map((t) => (
               <NavItem key={t.to} {...t} team={team} search={search} rail={rail} />
@@ -214,7 +205,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
       )}
       {(team ? NAV : UNSCOUTED).map((g) => (
         <SidebarGroup key={g.group}>
-          <GroupLabel rail={rail}>{g.group}</GroupLabel>
+          <GroupLabel>{g.group}</GroupLabel>
           <SidebarMenu>
             {g.items.map((t) => (
               <NavItem
@@ -275,14 +266,14 @@ export function AppShell() {
           <Sidebar
             data-rail={rail || undefined}
             className={cn(
-              'dark-panel sticky top-0 hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--dur) ease-(--ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
-              rail ? 'px-3' : 'px-4',
+              'dark-panel sticky top-0 hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
+              'px-3',
             )}
             style={{ width: rail ? RAIL : width }}
           >
             <ResizeEdge />
             <SidebarHeader className={cn('gap-2', rail ? 'flex-col' : 'justify-between')}>
-              <Brand rail={rail} />
+              <Brand />
               <RailToggle />
             </SidebarHeader>
             {team && <TeamCard team={team} rail={rail} />}

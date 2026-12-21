@@ -44,6 +44,7 @@
   --color-scroll-hover: var(--scroll-hover);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
+  --color-bar: var(--bar);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
@@ -332,12 +333,12 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .bg-card.rounded-lg { border-width: 1px; box-shadow: var(--shadow-hard); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 }
 /* Swiss grid: one gutter for gaps between blocks, space between sections and padding inside cards */
 @media (width >= 64rem) { :root { --g: 24px; } }
 /* Display menu: reduce motion, bigger text */
-html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 html[data-size="large"] { --fs: 1.125; }
 html[data-size="larger"] { --fs: 1.25; }
 /* links inside running text are underlined so colour is not the only cue */
@@ -386,3 +387,16 @@ html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a
 }
 html[data-palette="safe"] { --heat-1: #262a31; --heat-2: #4f5661; --heat-3: #8b929c; --heat-4: #c9ced5; }
 html[data-theme="light"][data-palette="safe"] { --heat-1: #d3d6da; --heat-2: #9aa0a8; --heat-3: #565d67; --heat-4: #0b0c0e; }
+
+/* sidebar fold: the width glides, labels fade out fast before it narrows and fade in after it widens */
+:root { --rail-dur: 420ms; --rail-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+.rail-fade { transition: opacity 260ms var(--rail-ease) 180ms; }
+[data-rail] .rail-fade { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.rail-line { opacity: 0; transition: opacity 120ms ease-out; }
+[data-rail] .rail-line { opacity: 1; transition: opacity 260ms var(--rail-ease) 180ms; }
+
+/* one-colour data bars: red by default; blue with colour-blind colours, since red on a dark
+   track reads dim for red-weak eyes */
+:root { --bar: var(--primary); }
+html[data-palette="safe"] { --bar: #5aa9ff; }
+html[data-theme="light"][data-palette="safe"] { --bar: #1a5fb4; }
