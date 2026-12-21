@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { REPO } from '@/lib/text/notices'
+import { PixelWord } from './pixel-word'
 import { ScopeMark } from './scope-mark'
 
 type FooterLink = {
@@ -55,17 +56,9 @@ function FooterLinkItem({ label, to, href }: FooterLink) {
   )
 }
 
-const TILE = 'grid size-12 place-items-center rounded-md border border-border bg-raised'
-
 export function SiteFooter() {
   return (
-    <footer className="relative isolate overflow-hidden border-t border-border px-6 pt-16 pb-6 lg:px-10 print:hidden">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -top-[0.18em] left-1/2 -z-10 -translate-x-1/2 font-mono text-[clamp(96px,18vw,260px)] leading-none font-bold tracking-tight whitespace-nowrap text-foreground opacity-[0.04] select-none"
-      >
-        VANTAGE
-      </span>
+    <footer className="dark-panel border-t border-border bg-card px-6 pt-14 pb-6 lg:px-10 print:hidden">
       <div className="mx-auto grid max-w-[1300px] gap-10 md:grid-cols-[1.2fr_repeat(4,1fr)]">
         <div>
           <div className="flex items-center gap-2.5 text-[18px] font-semibold">
@@ -73,23 +66,11 @@ export function SiteFooter() {
             Vantage
           </div>
           <p className="mt-2 text-label text-faint">VALORANT scouting for esports coaches.</p>
-          <div className="mt-5 flex gap-2">
-            <span className={TILE}>
-              <ScopeMark size={32} />
-            </span>
-            <span className={TILE}>
-              <img
-                src="/logo-val.png"
-                alt="average-67"
-                className="logo-dark size-8 object-contain"
-              />
-              <img
-                src="/logo-val-light.png"
-                alt="average-67"
-                className="logo-light size-8 object-contain"
-              />
-            </span>
-          </div>
+          <p className="mt-5 flex items-center gap-2 text-label text-muted-foreground">
+            <img src="/logo-val.png" alt="" className="logo-dark size-6 object-contain" />
+            <img src="/logo-val-light.png" alt="" className="logo-light size-6 object-contain" />
+            Made by average-67
+          </p>
         </div>
         {COLUMNS.map((c) => (
           <nav key={c.title} aria-label={c.title}>
@@ -104,7 +85,11 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="mx-auto mt-12 flex max-w-[1300px] flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
+      <PixelWord
+        word="VANTAGE"
+        className="mx-auto mt-14 block w-full max-w-[1300px] text-foreground"
+      />
+      <div className="mx-auto mt-8 flex max-w-[1300px] flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
         <span>© 2026 average-67</span>
         <span>Open source · MIT licence</span>
         <span className="flex gap-2">
