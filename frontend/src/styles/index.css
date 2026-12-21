@@ -209,31 +209,31 @@
   --track: var(--ink-5);
 }
 html[data-game="val"][data-theme="light"] {
-  /* grey with a cool lavender cast, after Catppuccin Latte: page darker than cards, no pure white */
-  --shadow-ink: 76 79 105;
-  --ink-1: #d3d7e0;
-  --ink-2: #dce0e8;
-  --ink-3: #e6e9ef;
-  --ink-4: #dfe2ea;
-  --ink-5: #ccd0da;
-  --ink-6: #bcc0cc;
-  --ink-7: #acb0be;
-  --ink-8: #8c8fa1;
-  --ink-9: #545770;
-  --ink-10: #545770;
-  --ink-11: #484b63;
-  --ink-12: #363a4f;
-  --stripe: #dfe2ea;
-  --hard: #acb0be;
-  --rim: rgb(255 255 255 / 0.55);
-  --bevel: rgb(76 79 105 / 0.12);
-  --snow: #8c8fa1;
+  /* neutral light grey: page a step darker than near-white cards, hairline borders */
+  --shadow-ink: 20 22 25;
+  --ink-1: #f2f3f4;
+  --ink-2: #f7f7f8;
+  --ink-3: #fcfcfc;
+  --ink-4: #eceeef;
+  --ink-5: #e4e6e8;
+  --ink-6: #d9dbde;
+  --ink-7: #c4c7cb;
+  --ink-8: #9a9ea4;
+  --ink-9: #5f646b;
+  --ink-10: #5f646b;
+  --ink-11: #45494f;
+  --ink-12: #1d1e20;
+  --stripe: #eceeef;
+  --hard: #c4c7cb;
+  --rim: rgb(255 255 255 / 0.9);
+  --bevel: rgb(20 22 25 / 0.08);
+  --snow: #a0a5ab;
 --primary: #c7303f;
   --primary-foreground: #ffffff;
-  --accent-text: #ad2533;
+  --accent-text: #c7303f;
   --accent-tint: rgb(199 48 63 / 0.08);
   --brand: #c7303f;
-  --brand-2: #363a4f;
+  --brand-2: #1d1e20;
   --brand-3: #e0737d;
   --side-1: #c7303f;
   --side-2: #1f7f91;
