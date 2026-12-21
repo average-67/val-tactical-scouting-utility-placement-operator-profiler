@@ -74,11 +74,6 @@ function TeamCard({ team }: TeamCardProps) {
   const place = current && teamPlace(current)
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>
-        <span className="flex w-full justify-between">
-          Scouting <span className="font-normal text-faint">click to change</span>
-        </span>
-      </SidebarGroupLabel>
       <Link
         {...chooseTarget(page, { window })}
         aria-label={`Change team, scouting ${current?.name ?? team}`}
