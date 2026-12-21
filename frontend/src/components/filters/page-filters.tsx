@@ -276,7 +276,7 @@ function useFilterFields({
     onClear: () => {
       extra.forEach((x) => x.onChange([]))
       // the sidebar's map and opponent stay: Clear resets this page's own filters
-      navigate({ to: '.', search: { map: search.map, vs: search.vs } })
+      void navigate({ to: '.', search: { map: search.map, vs: search.vs } })
     },
   }
 }
