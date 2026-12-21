@@ -10,7 +10,7 @@
  *
  * **Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.
  *
- * **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is all games in scope for the Operator, its timing, the utility map and spots, and the meta window for the rest. Nothing stored for the request is 404 `no_games_in_window`, `no_round_detail` when the team has games there but none with round detail (result-only data), or `not_recorded` when the data never recorded the feature (map vetoes).
+ * **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is all games in scope for the Operator, its timing, the utility map and spots, and the meta window for the rest (all games when the meta window is result-only). Nothing stored for the request is 404 `no_games_in_window`, `no_round_detail` when the team has games there but none with round detail (result-only data), or `not_recorded` when the data never recorded the feature (map vetoes).
  *
  * **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's catalog minimap image (`frame` in the answer). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.
  *
@@ -615,7 +615,7 @@ export interface FiltersOut {
 }
 
 /**
- * One tested call about the team that held up: how often it happened in the window.
+ * A call about one team that passed a held-out test: its numbers, the league's beside them.
  */
 export interface Flag {
   /** The team's count behind it: rounds or series. */
@@ -1829,7 +1829,7 @@ export interface VetoPlanOut {
 }
 
 export type CountersParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window: 422. */
   opponent?: string | null;
@@ -1838,17 +1838,17 @@ export type CountersParams = {
 export type FilterValuesParams = {
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
 };
 
 export type FlagsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
 };
 
 export type HabitsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -1857,7 +1857,7 @@ export type HabitsParams = {
 };
 
 export type HistoryParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** Keep only the series against this team (its slug from /api/teams). Unset: every opponent. Unknown: 404; the team itself: 422. No meeting: an empty list. */
   opponent?: string | null;
@@ -1874,7 +1874,7 @@ export type HistoryParams = {
 export type MapsOperatorParams = {
   /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds. */
   weapon?: Weapon;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
   opponent?: string | null;
@@ -1885,7 +1885,7 @@ export type MapsOperatorParams = {
 };
 
 export type MapsUtilityParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
   opponent?: string | null;
@@ -1909,7 +1909,7 @@ export type MatchupParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -1918,7 +1918,7 @@ export type MatchupParams = {
 export type OperatorParams = {
   /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds. */
   weapon?: Weapon;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
   opponent?: string | null;
@@ -1931,26 +1931,26 @@ export type OperatorParams = {
 };
 
 export type OverviewParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
 };
 
 export type PlayersParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type SheetParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window: 422. */
   opponent?: string | null;
 };
 
 export type SpotsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
   /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
   opponent?: string | null;
@@ -1967,7 +1967,7 @@ export type SpotsParams = {
 };
 
 export type VetoParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
 };
 
@@ -1979,7 +1979,7 @@ export type VetoPlanParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
 };
 
@@ -3028,7 +3028,7 @@ export const getFilterValuesUrl = (team: string,
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export const filterValues = async (team: string,
@@ -3090,7 +3090,7 @@ export type FilterValuesQueryError = ErrorOut
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -3109,7 +3109,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -3128,7 +3128,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -3141,7 +3141,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
