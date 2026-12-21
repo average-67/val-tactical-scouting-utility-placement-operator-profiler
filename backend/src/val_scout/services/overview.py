@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
@@ -11,6 +11,7 @@ from val_scout.schemas.overview import (
     BetweenMaps,
     BuyChain,
     BuyRecord,
+    BuyShare,
     FlashDuels,
     MapRecord,
     NextMap,
@@ -36,6 +37,7 @@ class Record:
         default_factory=dict
     )  # map -> times it was their next pick after a lost map
     half_lead: tuple[int, int] = (0, 0)  # (won, maps led after the first half)
+    side_buys: Counter[tuple[str, str]] = field(default_factory=Counter)  # (side, buy) -> rounds
     duels: dict[bool, tuple[int, int]] = field(
         default_factory=dict
     )  # flashed -> (first duels won, first duels)
@@ -56,6 +58,11 @@ def _picks_after_lost(conn: Connection, k: Table, out: dict[tuple[str, str], Rec
         after[m] = after.get(m, 0) + 1
 
 
+def _side_buys(conn: Connection, k: Table, out: dict[tuple[str, str], Record]) -> None:
+    for team, window, side, buy, n in round_reads.side_buys(conn, k):
+        out[team, window].side_buys[side, buy] += int(n)
+
+
 @per_run
 @cache
 def records(conn: Connection) -> dict[tuple[str, str], Record]:
@@ -69,6 +76,7 @@ def records(conn: Connection) -> dict[tuple[str, str], Record]:
         out[team, window].rounds[m] = _pair(won_played)
     for team, window, buy, *won_played in round_reads.buy_records(conn, k):
         out[team, window].buys[buy] = _pair(won_played)
+    _side_buys(conn, k, out)
     for team, window, side, *won_played in round_reads.side_records(conn, k):
         out[team, window].sides[side] = _pair(won_played)
     for team, window, *won_chain, count in round_reads.pistol_chains(conn, k):
@@ -105,6 +113,35 @@ def buy_chain(chains: dict[tuple[bool, bool | None, bool | None], int]) -> BuyCh
     )
 
 
+# (window) -> (side, buy) -> rounds, over every team
+@per_run
+@cache
+def league_buys(conn: Connection) -> dict[str, Counter[tuple[str, str]]]:
+    out: dict[str, Counter[tuple[str, str]]] = defaultdict(Counter)
+    for (_, window), r in records(conn).items():
+        out[window].update(r.side_buys)
+    return out
+
+
+def _buy_mix(mine: Counter[tuple[str, str]], everyone: Counter[tuple[str, str]]) -> list[BuyShare]:
+    rest = everyone - mine
+    out = []
+    for side in Side:
+        n = sum(v for (s, _), v in mine.items() if s == side)
+        league = sum(v for (s, _), v in rest.items() if s == side)
+        out += [
+            BuyShare(
+                side=side,
+                buy=b,
+                rounds=Share(count=mine[side, b], total=n),
+                league=Share(count=rest[side, b], total=league),
+            )
+            for b in BuyKind
+            if b != BuyKind.pistol
+        ]
+    return out
+
+
 def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
     r = records(conn).get((team, window))
     if r is None:
@@ -132,6 +169,7 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
             ],
             half_lead_held=_rate(r.half_lead),
         ),
+        buy_mix=_buy_mix(r.side_buys, league_buys(conn)[window]),
         duels=FlashDuels(
             with_flash=_rate(r.duels.get(True, (0, 0))),
             without_flash=_rate(r.duels.get(False, (0, 0))),

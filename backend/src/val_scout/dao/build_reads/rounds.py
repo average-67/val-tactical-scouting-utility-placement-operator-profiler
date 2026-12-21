@@ -279,6 +279,20 @@ def buy_records(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
+# rounds per team, window, side and buy, pistol rounds and rounds without a buy left out
+def side_buys(conn: Connection, k: Table) -> CursorResult:
+    tr = detail_team_round.c
+    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    keys = (k.c.team_id, k.c.window, tr.side, tr.buy)
+    query = (
+        select(*keys, func.count())
+        .join_from(detail_team_round, k, on)
+        .where(tr.buy.is_not(None), tr.buy != BuyKind.pistol)
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
 def pistol_chains(conn: Connection, k: Table) -> CursorResult:
     tr = detail_team_round.c
     first, second = detail_team_round.alias("first"), detail_team_round.alias("second")

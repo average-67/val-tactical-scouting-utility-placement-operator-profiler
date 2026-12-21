@@ -442,6 +442,20 @@ export interface BuyRecord {
 }
 
 /**
+ * How often the team made one buy on one side, beside every other team.
+ */
+export interface BuyShare {
+  /** Buy kind: eco, half or full. */
+  buy: BuyKind;
+  /** The same over every other team's rounds in the window. */
+  league: Share;
+  /** count = the team's rounds with this buy on the side; total = its rounds on the side that are not pistol rounds. */
+  rounds: Share;
+  /** attacker or defender. */
+  side: Side;
+}
+
+/**
  * One minimap cell and side where either team casts utility on the map, both shares.
  */
 export interface CellDiff {
@@ -1418,6 +1432,8 @@ export interface SideRecord {
 export interface OverviewOut {
   /** What the team does after a lost map and how it holds a half lead. */
   between_maps: BetweenMaps;
+  /** Per side, then eco, half and full: how often the team made each buy. A record: the shares repeat into later games only in part. */
+  buy_mix: BuyShare[];
   /** The first kill of each round, won or lost by the team, with and without a teammate's flash in the 2 s before it: counted history, no forecast. */
   duels: FlashDuels;
   /** Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`. */
@@ -1451,6 +1467,26 @@ export interface SideFights {
 }
 
 /**
+ * How often one teammate traded a player's deaths.
+ */
+export interface Trade {
+  /** The teammate's handle. */
+  teammate: string;
+  /** count = his deaths this teammate traded (killed his killer within 5 s); total = his deaths. */
+  traded: Share;
+}
+
+/**
+ * The kills a player made with one weapon.
+ */
+export interface WeaponKills {
+  /** count = his kills with it; total = all his kills. */
+  kills: Share;
+  /** Weapon name; `ability` for kills by an ability. */
+  weapon: string;
+}
+
+/**
  * One player of the team with their agent pool in the window.
  */
 export interface Player {
@@ -1478,6 +1514,10 @@ export interface Player {
   rounds: number;
   /** His fights per side, attack first. */
   sides: SideFights[];
+  /** The teammates who traded his deaths, most first (ties by name). */
+  trades: Trade[];
+  /** His kills by weapon, most first (ties by name). */
+  weapon_kills: WeaponKills[];
 }
 
 /**

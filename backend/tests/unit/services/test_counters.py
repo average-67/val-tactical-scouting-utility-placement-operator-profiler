@@ -70,6 +70,7 @@ def overview_out(won: Share) -> OverviewOut:
         record=None,
         maps=[],
         economy=[BuyRecord(buy=BuyKind.eco, won=won)],
+        buy_mix=[],
         rounds=won.total,
         maps_played=0,
         sides=[],

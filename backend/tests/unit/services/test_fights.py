@@ -11,16 +11,17 @@ PLAYERS = [
 
 def test_a_round_counts_kills_trades_clutches_assists_and_kast() -> None:
     kills = [
-        (10.0, "xan", "B", "bee", "A"),  # first kill: Xan on Bee
-        (12.0, "ace", "A", "xan", "B"),  # Ace trades Bee 2 s later, and is A's last alive
-        (30.0, "ace", "A", "yul", "B"),  # Ace wins the 1v1
+        (10.0, "xan", "B", "bee", "A", "vandal"),  # first kill: Xan on Bee
+        (12.0, "ace", "A", "xan", "B", "vandal"),  # Ace trades Bee 2 s later, and is A's last alive
+        (30.0, "ace", "A", "yul", "B", None),  # Ace wins the 1v1
     ]
     damage = {("bee", "yul"): (60, 1, 2), ("ace", "yul"): (90, 1, 1), ("xan", "bee"): (150, 1, 3)}
     out = Round(PLAYERS, kills, damage).lines()
     ace, bee, xan, yul = out["ace"], out["bee"], out["xan"], out["yul"]
     assert (xan["first_kills"], bee["first_deaths"]) == (1, 1)
     assert (ace["kills"], ace["deaths"], bee["deaths"]) == (2, 0, 1)
-    assert bee["traded"] == 1
+    assert (bee["traded"], bee["traded_by:ace"]) == (1, 1)
+    assert (ace["weapon:vandal"], ace["weapon:ability"]) == (1, 1)
     assert (bee["assists"], bee["damage"], bee["head"], bee["hits"]) == (1, 60, 1, 2)
     assert (ace["clutches"], ace["clutches_won"]) == (1, 1)
     assert (ace["kast"], bee["kast"], xan["kast"], yul["kast"]) == (1, 1, 1, 0)

@@ -123,6 +123,8 @@ def build(
                 sides=f.sides if f else [],
                 maps=f.maps if f else [],
                 guns=f.guns if f else [],
+                weapon_kills=f.weapon_kills if f else [],
+                trades=f.trades if f else [],
             )
         )
     return PlayersOut(players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN])

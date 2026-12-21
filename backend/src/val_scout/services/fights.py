@@ -13,7 +13,14 @@ from val_scout.dao.build_reads import fights as fight_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Side
 from val_scout.schemas.history import MapPlayer
-from val_scout.schemas.players import Fights, GunPick, MapFights, SideFights
+from val_scout.schemas.players import (
+    Fights,
+    GunPick,
+    MapFights,
+    SideFights,
+    Trade,
+    WeaponKills,
+)
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -69,7 +76,7 @@ class Round:
 
     def __init__(self, players: list, found: list, damage: dict) -> None:
         self.players = players  # (team, player, side, agent, items, won, buy)
-        self.kills = found  # (t, killer, killer_team, victim, victim_team)
+        self.kills = found  # (t, killer, killer_team, victim, victim_team, weapon)
         self.damage = damage  # (attacker, victim) -> (amount, head, hits)
         self.out: dict[str, Counter[str]] = {p[1]: Counter(rounds=1) for p in players}
         self.killed: set[str] = set()
@@ -91,7 +98,7 @@ class Round:
     def _first(self) -> None:
         timed = [k for k in self.kills if k[0] is None or k[0] >= 0]
         if timed:
-            _, killer, killer_team, victim, victim_team = timed[0]
+            _, killer, killer_team, victim, victim_team, _ = timed[0]
             if killer_team != victim_team:
                 self._add(killer, "first_kills")
             self._add(victim, "first_deaths")
@@ -101,14 +108,17 @@ class Round:
         for team, player, *_ in self.players:
             alive[team].add(player)
         clutch: dict[str, str] = {}
-        for i, (t, killer, killer_team, victim, victim_team) in enumerate(self.kills):
+        for i, (t, killer, killer_team, victim, victim_team, weapon) in enumerate(self.kills):
             if killer_team != victim_team:
                 self._add(killer, "kills")
+                self._add(killer, f"weapon:{weapon or 'ability'}")
             self._add(victim, "deaths")
             if victim not in self.killed:
                 self._add(victim, "deaths_rounds")
-            if self._traded(i, t, killer, victim_team):
+            trader = self._trader(i, t, killer, victim_team)
+            if trader:
                 self._add(victim, "traded")
+                self._add(victim, f"traded_by:{trader}")
             self.killed.add(victim)
             alive[victim_team].discard(victim)
             for team, left in alive.items():
@@ -123,7 +133,7 @@ class Round:
     # damage, head hits and damage assists: a hit on a player a teammate then killed
     def _damage(self) -> None:
         team_of = {p[1]: p[0] for p in self.players}
-        killers = {v: (k, kt) for _, k, kt, v, vt in self.kills if kt != vt}
+        killers = {v: (k, kt) for _, k, kt, v, vt, _ in self.kills if kt != vt}
         for (attacker, victim), (amount, head, hits) in self.damage.items():
             self._add(attacker, "damage", amount)
             self._add(attacker, "head", head)
@@ -132,13 +142,17 @@ class Round:
             if killer and attacker != killer and team_of.get(attacker) == killer_team:
                 self._add(attacker, "assists")
 
-    # the victim's death was traded: his team killed his killer within the trade window after it
-    def _traded(self, i: int, t: float | None, killer: str, team: str) -> bool:
+    # who traded the victim's death: the teammate who killed his killer within the trade window
+    def _trader(self, i: int, t: float | None, killer: str, team: str) -> str | None:
         if t is None:
-            return False
-        return any(
-            v == killer and kt == team and t2 is not None and t2 - t <= TRADE_WINDOW
-            for t2, _, kt, v, _ in self.kills[i + 1 :]
+            return None
+        return next(
+            (
+                k
+                for t2, k, kt, v, _, _ in self.kills[i + 1 :]
+                if v == killer and kt == team and t2 is not None and t2 - t <= TRADE_WINDOW
+            ),
+            None,
         )
 
 
@@ -158,8 +172,8 @@ def _games(conn: Connection) -> tuple[dict[tuple[str, str, str], PlayerGame], di
     for game, rnd, team, player, side, agent, items, won, buy in fight_reads.player_rounds(conn, k):
         players[game, rnd].append((team, player, side, agent, items, won, buy))
     found = defaultdict(list)
-    for game, rnd, t, killer, kt, victim, vt in fight_reads.round_kills(conn, k):
-        found[game, rnd].append((t, killer, kt, victim, vt))
+    for game, rnd, t, killer, kt, victim, vt, weapon in fight_reads.round_kills(conn, k):
+        found[game, rnd].append((t, killer, kt, victim, vt, weapon))
     damage: dict[tuple[str, int], dict] = defaultdict(dict)
     for game, rnd, attacker, victim, amount, head, hits in fight_reads.round_damage(conn, k):
         damage[game, rnd][attacker, victim] = (int(amount or 0), int(head or 0), int(hits or 0))
@@ -252,7 +266,29 @@ class PlayerFights:
     def __init__(self, fights: Fights, sides: list[SideFights], maps: list[MapFights]) -> None:
         self.fights, self.sides, self.maps = fights, sides, maps
         self.guns: list[GunPick] = []
+        self.weapon_kills: list[WeaponKills] = []
+        self.trades: list[Trade] = []
         self.agents: dict[str, tuple[Share, Fights]] = {}
+
+
+def _by_prefix(c: Counter[str], prefix: str) -> list[tuple[str, int]]:
+    found = [(k.removeprefix(prefix), n) for k, n in c.items() if k.startswith(prefix)]
+    return sorted(found, key=lambda kv: (-kv[1], kv[0]))
+
+
+# his kills by weapon, and the teammates who traded his deaths
+def _kills_out(conn: Connection, c: Counter[str]) -> tuple[list[WeaponKills], list[Trade]]:
+    names = rows.handles(conn)
+    weapons = [
+        WeaponKills(weapon=w, kills=Share(count=n, total=c["kills"]))
+        for w, n in _by_prefix(c, "weapon:")
+    ]
+    trades = [
+        Trade(teammate=names[p], traded=Share(count=n, total=c["deaths"]))
+        for p, n in _by_prefix(c, "traded_by:")
+        if p in names
+    ]
+    return weapons, trades
 
 
 # (team, window, map, player) -> the sites he stood nearest on defence, in rounds
@@ -300,6 +336,7 @@ def build(
     ]
     out = PlayerFights(line.total.out(), sides, maps)
     out.guns = _guns_out(line.guns, line.total.c["rounds"])
+    out.weapon_kills, out.trades = _kills_out(conn, line.total.c)
     out.agents = {a: (_share(line.agent_maps[a]), t.out()) for a, t in line.agents.items()}
     return out
 

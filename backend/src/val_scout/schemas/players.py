@@ -75,6 +75,23 @@ class MapFights(Out):
     )
 
 
+class WeaponKills(Out):
+    """The kills a player made with one weapon."""
+
+    weapon: str = Field(description="Weapon name; `ability` for kills by an ability.")
+    kills: Share = Field(description="count = his kills with it; total = all his kills.")
+
+
+class Trade(Out):
+    """How often one teammate traded a player's deaths."""
+
+    teammate: str = Field(description="The teammate's handle.")
+    traded: Share = Field(
+        description="count = his deaths this teammate traded (killed his killer within 5 s); "
+        "total = his deaths."
+    )
+
+
 class GunPick(Out):
     """How often a player buys one gun of a kind."""
 
@@ -136,6 +153,12 @@ class Player(Out):
     sides: list[SideFights] = Field(description="His fights per side, attack first.")
     maps: list[MapFights] = Field(
         description="Per map, most maps first (ties by name); with `map` that map alone.",
+    )
+    weapon_kills: list[WeaponKills] = Field(
+        description="His kills by weapon, most first (ties by name)."
+    )
+    trades: list[Trade] = Field(
+        description="The teammates who traded his deaths, most first (ties by name)."
     )
     guns: list[GunPick] = Field(description="Rifle, pistol, then sniper picks, most rounds first.")
 

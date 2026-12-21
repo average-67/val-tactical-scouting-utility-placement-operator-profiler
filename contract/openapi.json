@@ -631,6 +631,35 @@
         "title": "BuyRecord",
         "type": "object"
       },
+      "BuyShare": {
+        "description": "How often the team made one buy on one side, beside every other team.",
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/BuyKind",
+            "description": "Buy kind: eco, half or full."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over every other team's rounds in the window."
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the team's rounds with this buy on the side; total = its rounds on the side that are not pistol rounds."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "attacker or defender."
+          }
+        },
+        "required": [
+          "side",
+          "buy",
+          "rounds",
+          "league"
+        ],
+        "title": "BuyShare",
+        "type": "object"
+      },
       "BySide": {
         "description": "One rate per side.",
         "properties": {
@@ -2764,6 +2793,14 @@
             "$ref": "#/components/schemas/BetweenMaps",
             "description": "What the team does after a lost map and how it holds a half lead."
           },
+          "buy_mix": {
+            "description": "Per side, then eco, half and full: how often the team made each buy. A record: the shares repeat into later games only in part.",
+            "items": {
+              "$ref": "#/components/schemas/BuyShare"
+            },
+            "title": "Buy Mix",
+            "type": "array"
+          },
           "duels": {
             "$ref": "#/components/schemas/FlashDuels",
             "description": "The first kill of each round, won or lost by the team, with and without a teammate's flash in the 2 s before it: counted history, no forecast."
@@ -2835,6 +2872,7 @@
           "pistol",
           "between_maps",
           "duels",
+          "buy_mix",
           "rounds",
           "maps_played",
           "window",
@@ -2939,6 +2977,22 @@
             },
             "title": "Sides",
             "type": "array"
+          },
+          "trades": {
+            "description": "The teammates who traded his deaths, most first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "title": "Trades",
+            "type": "array"
+          },
+          "weapon_kills": {
+            "description": "His kills by weapon, most first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/WeaponKills"
+            },
+            "title": "Weapon Kills",
+            "type": "array"
           }
         },
         "required": [
@@ -2953,6 +3007,8 @@
           "fights",
           "sides",
           "maps",
+          "weapon_kills",
+          "trades",
           "guns"
         ],
         "title": "Player",
@@ -4148,6 +4204,26 @@
         "title": "TimingWindow",
         "type": "object"
       },
+      "Trade": {
+        "description": "How often one teammate traded a player's deaths.",
+        "properties": {
+          "teammate": {
+            "description": "The teammate's handle.",
+            "title": "Teammate",
+            "type": "string"
+          },
+          "traded": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = his deaths this teammate traded (killed his killer within 5 s); total = his deaths."
+          }
+        },
+        "required": [
+          "teammate",
+          "traded"
+        ],
+        "title": "Trade",
+        "type": "object"
+      },
       "UtilityLayer": {
         "description": "The team's utility casts on one map as cells; the casts per ability are in /spots.",
         "properties": {
@@ -4719,6 +4795,26 @@
           "league"
         ],
         "title": "WeaponHeld",
+        "type": "object"
+      },
+      "WeaponKills": {
+        "description": "The kills a player made with one weapon.",
+        "properties": {
+          "kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = his kills with it; total = all his kills."
+          },
+          "weapon": {
+            "description": "Weapon name; `ability` for kills by an ability.",
+            "title": "Weapon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weapon",
+          "kills"
+        ],
+        "title": "WeaponKills",
         "type": "object"
       },
       "WeaponTier": {

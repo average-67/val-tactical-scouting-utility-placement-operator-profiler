@@ -131,7 +131,8 @@ from val_scout.schemas.enums import (
 # 98: `/players` fights: kills, deaths, damage assists, damage, head hits, first kills and
 #     deaths, KAST, survival, clutches per player, side, agent and map; guns, defence site and
 #     last maps
-EXPORT_VERSION = 98
+# 99: `/players` `weapon_kills` and `trades`; `/overview` `buy_mix` per side beside the league
+EXPORT_VERSION = 99
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

@@ -53,7 +53,14 @@ def round_kills(conn: Connection, k: Table) -> CursorResult:
     kl = kills.c
     query = (
         select(
-            kl.game_id, kl.round, kl.t, kl.killer_id, kl.killer_team, kl.victim_id, kl.victim_team
+            kl.game_id,
+            kl.round,
+            kl.t,
+            kl.killer_id,
+            kl.killer_team,
+            kl.victim_id,
+            kl.victim_team,
+            kl.weapon,
         )
         .where(kl.game_id.in_(_games(k)))
         .order_by(kl.game_id, kl.round, kl.t, kl.killer_id, kl.victim_id)
