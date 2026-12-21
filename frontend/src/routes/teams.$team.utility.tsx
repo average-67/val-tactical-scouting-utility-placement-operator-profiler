@@ -24,6 +24,7 @@ import { MapArrows } from '@/components/map/map-arrows'
 import { SpotDetail } from '@/components/spots/spot-detail'
 import { SpotsKpis, SpotsListBlock, SpotsVerdict } from '@/components/spots/spots-sections'
 import { kpiSpots } from '@/components/spots/spots-data'
+import { OwnersBlock, SmokeStackBlock, SpreadBlock } from '@/components/spots/spot-widgets'
 import { useSpotsView } from '@/components/spots/spots-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({
@@ -142,6 +143,11 @@ function Utility() {
               </div>
             </>
           )}
+          <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
+            <OwnersBlock spots={spots.kept} />
+            <SpreadBlock spots={spots.kept} />
+            <SmokeStackBlock layer={layer} />
+          </div>
         </>
       )}
     </>

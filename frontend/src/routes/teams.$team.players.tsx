@@ -1,6 +1,6 @@
 import { pageSearch } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
-import { usePlayers } from '@/api/generated'
+import { usePlayerPlaces, usePlayers } from '@/api/generated'
 import type { PlayersOut } from '@/api/generated'
 import { useState } from 'react'
 import { Grid2, Seg } from '@/components/shared/layout'
@@ -105,6 +105,15 @@ function Body({ p, team, window, map, tab, onFilter }: BodyProps) {
       </Grid2>
       <CompareBlock key={p.players.map((x) => x.name).join()} players={p.players} />
       <PoolsCard players={p.players} onFilter={onFilter} />
+      <PlacesDate />
     </>
   )
+}
+
+// the date the players' countries and regions were taken
+function PlacesDate() {
+  const fetched = ok(usePlayerPlaces({ query: { staleTime: Infinity } }).data)?.fetched
+  return fetched ? (
+    <p className="mt-(--g) text-caption text-faint">Countries and regions as of {fetched}.</p>
+  ) : null
 }
