@@ -2,7 +2,40 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
+from val_scout.schemas.enums import Side
 from val_scout.schemas.window import Windowed
+
+
+class Fights(Out):
+    """A player's fights over some rounds. A record, not a forecast."""
+
+    rounds: int = Field(description="Rounds played.")
+    kills: int = Field(description="Players of the other team he killed.")
+    deaths: int = Field(description="Times he was killed.")
+    assists: int = Field(
+        description="Players of the other team he hit in the round before a teammate killed them "
+        "(damage only: the data has no flash or ability assists)."
+    )
+    damage: int = Field(description="Damage he dealt to the other team.")
+    head: Share = Field(
+        description="count = his hits on the head; total = his hits on head, body or legs."
+    )
+    first_kills: Share = Field(
+        description="count = rounds he made the round's first kill (after the buy phase); total "
+        "= `rounds`."
+    )
+    first_deaths: Share = Field(
+        description="count = rounds he was the round's first death; total = `rounds`."
+    )
+    kast: Share = Field(
+        description="count = rounds he killed, assisted, survived or was traded in (a teammate "
+        "killed his killer within 5 s); total = `rounds`."
+    )
+    survived: Share = Field(description="count = rounds he was not killed in; total = `rounds`.")
+    clutches: Share = Field(
+        description="count = rounds won after he was the last of his team alive against one or "
+        "more players; total = such rounds."
+    )
 
 
 class AgentRate(Out):
@@ -10,6 +43,49 @@ class AgentRate(Out):
 
     agent: str = Field(description="Agent name.")
     maps: Share = Field(description="count = the player's maps on it; total = the player's maps.")
+    won: Share | None = Field(
+        description="count = those maps won; total = the player's maps on it with round detail. "
+        "Null without such a map.",
+    )
+    fights: Fights | None = Field(description="His fights on it; null without round detail.")
+
+
+class SideFights(Out):
+    """A player's fights on one side."""
+
+    side: Side = Field(description="The side.")
+    fights: Fights = Field(description="His fights on that side.")
+
+
+class MapFights(Out):
+    """A player's record on one map."""
+
+    map: str = Field(description="Map name.")
+    won: Share = Field(description="count = his maps on it won; total = his maps on it.")
+    agent: str | None = Field(description="His most played agent on it (ties by name).")
+    agent_maps: int = Field(description="His maps on it on `agent`.")
+    fights: Fights = Field(description="His fights on it.")
+    site: str | None = Field(
+        description="The site he stood nearest 20 s into his defence rounds most often; null "
+        "without a position sample.",
+    )
+    site_rounds: Share | None = Field(
+        description="count = defence rounds he stood nearest `site`; total = his defence rounds "
+        "with a position sample.",
+    )
+
+
+class GunPick(Out):
+    """How often a player buys one gun of a kind."""
+
+    kind: str = Field(
+        description="`rifle`: Vandal or Phantom, over rounds he held either; `pistol`: the best "
+        "pistol he held in pistol rounds; `sniper`: a sniper rifle, over all his rounds."
+    )
+    weapon: str = Field(description="Weapon name.")
+    rounds: Share = Field(
+        description="count = rounds he held it; total = his rounds with a gun of that kind."
+    )
 
 
 class Lurk(Out):
@@ -50,12 +126,18 @@ class Player(Out):
         "the end of the buy phase."
     )
     lurks: Lurk | None = Field(
-        default=None, description="Null when no attack round of his has a position sample."
+        description="Null when no attack round of his has a position sample."
     )
     league_operator_survival: Share | None = Field(
         description="The same over every other team's players in the window; null without any "
         "round."
     )
+    fights: Fights | None = Field(description="His fights in the slice; null without round detail.")
+    sides: list[SideFights] = Field(description="His fights per side, attack first.")
+    maps: list[MapFights] = Field(
+        description="Per map, most maps first (ties by name); with `map` that map alone.",
+    )
+    guns: list[GunPick] = Field(description="Rifle, pistol, then sniper picks, most rounds first.")
 
 
 class PlayersOut(Windowed):

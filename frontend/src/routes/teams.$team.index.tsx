@@ -32,7 +32,12 @@ function Start() {
   const best = o && strongestMap(o.maps)
   return (
     <>
-      <PageHead kpis title={`Scouting ${name}`} scope={scopeOf(ovq.data)} />
+      <PageHead
+        sub="Their record in the window, the maps they play and the first things to plan for."
+        kpis
+        title={`Scouting ${name}`}
+        scope={scopeOf(ovq.data)}
+      />
       <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} defaultWindow="all" />
       <Verdict
         empty="No maps in this window."

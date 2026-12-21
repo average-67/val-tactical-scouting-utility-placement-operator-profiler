@@ -25,6 +25,7 @@ import { SpotDetail } from '@/components/spots/spot-detail'
 import { SpotsKpis, SpotsListBlock, SpotsVerdict } from '@/components/spots/spots-sections'
 import { kpiSpots } from '@/components/spots/spots-data'
 import { OwnersBlock, SmokeStackBlock, SpreadBlock } from '@/components/spots/spot-widgets'
+import { FlashDuelsBlock } from '@/components/utility/flash-duels'
 import { useSpotsView } from '@/components/spots/spots-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({
@@ -46,6 +47,7 @@ function Utility() {
   return (
     <>
       <PageHead
+        sub="Where their utility lands on one map: where they cast from, where it flies and who sets it up."
         defaultWindow="all"
         scope={scopeOf(q.data)}
         artMap={map}
@@ -147,6 +149,7 @@ function Utility() {
             <OwnersBlock spots={spots.kept} />
             <SpreadBlock spots={spots.kept} />
             <SmokeStackBlock layer={layer} />
+            <FlashDuelsBlock team={v.team} window={v.window} />
           </div>
         </>
       )}

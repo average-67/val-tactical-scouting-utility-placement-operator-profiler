@@ -54,14 +54,6 @@ export const tabOf = (to: string): PageName | 'start' | undefined =>
   /^\/teams\/[^/]+\/?$/.test(to) ? 'start' : pageOf(to)
 
 // "Needs a map", "Uses the opponent", "Counts every map and opponent"
-export function usesLine(u: Uses): string {
-  const parts = [
-    u.map && (u.map === 'needs' ? 'needs a map' : 'uses the map'),
-    u.vs && (u.vs === 'needs' ? 'needs the opponent' : 'uses the opponent'),
-  ].filter(Boolean)
-  const line = parts.length ? parts.join(' and ') : 'counts every map and opponent'
-  return line[0].toUpperCase() + line.slice(1)
-}
 
 const OPERATOR = {
   to: '/teams/$team/operator',

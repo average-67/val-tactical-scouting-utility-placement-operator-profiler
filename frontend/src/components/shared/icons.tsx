@@ -8,6 +8,7 @@ import {
   ROLE_NAME,
   roleIcon,
   roleOf,
+  WEAPON_H,
   weaponImage,
 } from '@/lib/game/val-assets'
 import { Side, Weapon } from '@/api/generated'
@@ -114,8 +115,6 @@ export const RoleGlyph = ({ role, size = 18 }: RoleGlyphProps) => (
     className="bg-muted-foreground"
   />
 )
-
-const WEAPON_H = { operator: 104, outlaw: 109, marshal: 89, odin: 139, judge: 150 } as const
 
 type WeaponImageProps = {
   weapon?: keyof typeof WEAPON_H

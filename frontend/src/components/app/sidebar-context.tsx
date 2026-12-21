@@ -43,10 +43,24 @@ type RowProps = {
   empty: boolean
   // the tab counts every map or opponent: the choice waits for the tabs that use it
   off?: boolean
+  // the tab needs this choice and it is not made
+  need?: boolean
 }
 
 // one row of the match card: a picture, a name, a line, and a way to change it
-function ContextRow({ to, team, search, rail, tip, art, title, lines, empty, off }: RowProps) {
+function ContextRow({
+  to,
+  team,
+  search,
+  rail,
+  tip,
+  art,
+  title,
+  lines,
+  empty,
+  off,
+  need,
+}: RowProps) {
   return (
     <RailTip on={rail} tip={tip}>
       <Link
@@ -65,6 +79,7 @@ function ContextRow({ to, team, search, rail, tip, art, title, lines, empty, off
           className={cn(
             'grid size-9 shrink-0 place-items-center overflow-hidden rounded-md',
             off && 'opacity-40 grayscale',
+            need && 'outline-1 outline-offset-1 outline-accent-text outline-dashed',
           )}
         >
           {art}
@@ -74,6 +89,7 @@ function ContextRow({ to, team, search, rail, tip, art, title, lines, empty, off
             className={cn(
               'block truncate font-semibold group-hover:text-brand-2',
               (empty || off) && 'font-medium text-muted-foreground',
+              off && 'opacity-60',
             )}
           >
             {title}
@@ -108,7 +124,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const played = carried.map ? (f?.maps.find((m) => m.value === carried.map)?.maps ?? 0) : f?.games
   const caption = 'block truncate text-caption text-faint'
   const need = 'block truncate text-caption font-medium text-accent-text'
-  // what the current tab does with each choice, said in the row's second line
+  // what the current tab does with each choice: a dimmed row it ignores, a marked row it needs
   const state = (key: 'map' | 'vs', set: boolean) =>
     !use ? undefined : !use[key] && set ? 'off' : use[key] === 'needs' && !set ? 'need' : undefined
   const vsState = state('vs', !!opp)
@@ -123,7 +139,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           rail={rail}
           empty={!opp}
           off={vsState === 'off'}
-          tip={`${opp ? `Change the opponent: ${opp.name}` : 'Choose the next opponent'}${vsState === 'off' ? '. Not used on this tab' : vsState === 'need' ? '. This tab needs one' : ''}`}
+          need={vsState === 'need'}
+          tip={opp ? `Change the opponent: ${opp.name}` : 'Choose the next opponent'}
           art={
             opp ? (
               <TeamBadge slug={opp.slug} tag={opp.tag} className="size-10" />
@@ -133,10 +150,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           }
           title={opp ? `vs ${opp.name}` : 'No opponent set'}
           lines={
-            vsState === 'off' ? (
-              <span className={caption}>Not used on this tab</span>
-            ) : vsState === 'need' ? (
-              <span className={need}>This tab needs an opponent</span>
+            vsState === 'need' ? (
+              <span className={need}>Pick an opponent</span>
             ) : opp ? (
               <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                 {place?.flag && <Flag src={place.flag} />}
@@ -156,7 +171,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           rail={rail}
           empty={!carried.map}
           off={mapState === 'off'}
-          tip={`${carried.map ? `Change the map: ${mapTitle(carried.map)}` : 'Choose a map'}${mapState === 'off' ? '. Not used on this tab' : mapState === 'need' ? '. This tab needs one' : ''}`}
+          need={mapState === 'need'}
+          tip={carried.map ? `Change the map: ${mapTitle(carried.map)}` : 'Choose a map'}
           art={
             carried.map ? (
               <MapImage map={carried.map} width={40} height={40} />
@@ -166,10 +182,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           }
           title={carried.map ? `on ${mapTitle(carried.map)}` : 'All maps'}
           lines={
-            mapState === 'off' ? (
-              <span className={caption}>Not used on this tab</span>
-            ) : mapState === 'need' ? (
-              <span className={need}>This tab needs a map</span>
+            mapState === 'need' ? (
+              <span className={need}>Pick a map</span>
             ) : (
               <span className={caption}>{played ?? 0} maps played</span>
             )

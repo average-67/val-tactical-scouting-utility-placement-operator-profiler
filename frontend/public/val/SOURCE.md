@@ -12,6 +12,6 @@ All images come from Riot Games' VALORANT Public Content Catalog, which Riot pub
 
 Release 13.11 added agents Tejo, Vyse and Waylay (icon, portrait, abilities) and maps Abyss, Corrode and Summit (`map/<map>.webp`, `map/list-<map>.webp`). Their minimaps were checked against the API frame: with the catalog's `xMultiplier`/`xScalarToAdd`/`yMultiplier`/`yScalarToAdd` (u from the game y, v from the game x), 99% (Abyss), 98% (Corrode) and 95% (Summit) of the API outline cells fall on the minimap image, against 99-100% for the older maps.
 
-Still without an image: Astra's `stars` (no ability icon, the app shows a monogram). Weapons: the five the Power weapons page can switch to (Operator, Outlaw, Odin, Judge, Marshal) and the Classic, Spectre and Vandal for the buy tiers are kept.
+Still without an image: Astra's `stars` (no ability icon, the app shows a monogram). Weapons: the five the Power weapons page can switch to (Operator, Outlaw, Odin, Judge, Marshal) and the Classic, Spectre and Vandal for the buy tiers are kept, with the Phantom (`EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A`), Ghost (`1BAA85B4-4C70-1284-64BB-6481DFC3BB4E`), Sheriff (`E336C6B8-418D-9340-D77F-7A9E4CFE0702`), Frenzy (`44D4E95C-4157-0037-81B2-17841BF2E8E3`) and Shorty (`42DA8CCC-40D5-AFFC-BEEC-15AA47B42EDA`) for each player's gun picks on the Players page (trimmed, 512 px wide).
 
 Riot's legal notice is shown in the app footer. These images are Riot Games' property.

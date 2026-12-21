@@ -67,7 +67,11 @@ function Habits() {
   const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
   return (
     <>
-      <PageHead scope={scopeOf(q.data)} filters={['map', 'side']} />
+      <PageHead
+        sub="What they do round after round: buys, plants, retakes and the comps they run, next to the league."
+        scope={scopeOf(q.data)}
+        filters={['map', 'side']}
+      />
       <Status pending={q.isPending} res={q.data} />
       {empty && (
         <EmptyState

@@ -52,3 +52,22 @@ export const mapImage = (map: string, kind: MapImageKind = MapImageKind.map) =>
 export const weaponImage = (weapon: string) => `/val/weapon/${weapon}.webp`
 
 export const agentImage = (agent: string) => `/val/agent/${agentKey(agent)}.webp`
+
+// each image's height at 512 px wide
+export const WEAPON_H = {
+  operator: 104,
+  outlaw: 109,
+  marshal: 89,
+  odin: 139,
+  judge: 150,
+  vandal: 153,
+  phantom: 118,
+  classic: 360,
+  ghost: 162,
+  sheriff: 254,
+  frenzy: 382,
+  shorty: 152,
+  spectre: 179,
+} as const
+
+export const hasWeaponImage = (w: string): w is keyof typeof WEAPON_H => w in WEAPON_H

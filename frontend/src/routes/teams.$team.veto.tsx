@@ -43,7 +43,11 @@ function Veto() {
   const p = ok(plan.data)
   return (
     <>
-      <PageHead scope={scopeOf(veto.data)} filters={[]} />
+      <PageHead
+        sub="Which maps they ban and pick, and a veto plan for the next opponent."
+        scope={scopeOf(veto.data)}
+        filters={[]}
+      />
       <Status pending={veto.isPending} res={veto.data} />
       {v && (
         <Body

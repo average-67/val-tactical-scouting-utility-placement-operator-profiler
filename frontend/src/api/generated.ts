@@ -278,13 +278,45 @@ export interface AgentOperatorRank {
 }
 
 /**
+ * A player's fights over some rounds. A record, not a forecast.
+ */
+export interface Fights {
+  /** Players of the other team he hit in the round before a teammate killed them (damage only: the data has no flash or ability assists). */
+  assists: number;
+  /** count = rounds won after he was the last of his team alive against one or more players; total = such rounds. */
+  clutches: Share;
+  /** Damage he dealt to the other team. */
+  damage: number;
+  /** Times he was killed. */
+  deaths: number;
+  /** count = rounds he was the round's first death; total = `rounds`. */
+  first_deaths: Share;
+  /** count = rounds he made the round's first kill (after the buy phase); total = `rounds`. */
+  first_kills: Share;
+  /** count = his hits on the head; total = his hits on head, body or legs. */
+  head: Share;
+  /** count = rounds he killed, assisted, survived or was traded in (a teammate killed his killer within 5 s); total = `rounds`. */
+  kast: Share;
+  /** Players of the other team he killed. */
+  kills: number;
+  /** Rounds played. */
+  rounds: number;
+  /** count = rounds he was not killed in; total = `rounds`. */
+  survived: Share;
+}
+
+/**
  * One agent of a player's pool in the window.
  */
 export interface AgentRate {
   /** Agent name. */
   agent: string;
+  /** His fights on it; null without round detail. */
+  fights: Fights | null;
   /** count = the player's maps on it; total = the player's maps. */
   maps: Share;
+  /** count = those maps won; total = the player's maps on it with round detail. Null without such a map. */
+  won: Share | null;
 }
 
 export type Evidence = typeof Evidence[keyof typeof Evidence];
@@ -687,6 +719,18 @@ export interface Frame {
 }
 
 /**
+ * How often a player buys one gun of a kind.
+ */
+export interface GunPick {
+  /** `rifle`: Vandal or Phantom, over rounds he held either; `pistol`: the best pistol he held in pistol rounds; `sniper`: a sniper rifle, over all his rounds. */
+  kind: string;
+  /** count = rounds he held it; total = his rounds with a gun of that kind. */
+  rounds: Share;
+  /** Weapon name. */
+  weapon: string;
+}
+
+/**
  * One habit of the team with the league figure beside it.
  */
 export interface Habit {
@@ -789,6 +833,26 @@ export const VetoWho = {
   both: 'both',
 } as const;
 
+/**
+ * One player of the team on one map: his agent and fights, as a summary row.
+ */
+export interface MapPlayer {
+  /** The agent he played most rounds on. */
+  agent: string | null;
+  /** Players of the other team he hit before a teammate killed them. */
+  assists: number;
+  /** Damage he dealt to the other team. */
+  damage: number;
+  /** Times he was killed. */
+  deaths: number;
+  /** Players of the other team he killed. */
+  kills: number;
+  /** Player handle. */
+  name: string;
+  /** Rounds he played. */
+  rounds: number;
+}
+
 export type RoundWinner = typeof RoundWinner[keyof typeof RoundWinner];
 
 
@@ -825,6 +889,8 @@ export interface HistoryMap {
   number: number;
   /** Who picked the map in the veto (both: the decider); null when no veto is recorded. */
   picked_by: VetoWho | null;
+  /** The team's players on the map, most kills first (ties by name); empty without round detail. */
+  players: MapPlayer[];
   /** Every round of the map in play order; empty when the data has none. */
   rounds: HistoryRound[];
   /** count = rounds the team won; total = rounds played on the map. */
@@ -967,6 +1033,26 @@ export interface Lurk {
   map: string | null;
   /** count = attack rounds he stood 30 m or more from the mean of the other attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = his attack rounds with such a sample. A record, not a forecast. */
   rounds: Share;
+}
+
+/**
+ * A player's record on one map.
+ */
+export interface MapFights {
+  /** His most played agent on it (ties by name). */
+  agent: string | null;
+  /** His maps on it on `agent`. */
+  agent_maps: number;
+  /** His fights on it. */
+  fights: Fights;
+  /** Map name. */
+  map: string;
+  /** The site he stood nearest 20 s into his defence rounds most often; null without a position sample. */
+  site: string | null;
+  /** count = defence rounds he stood nearest `site`; total = his defence rounds with a position sample. */
+  site_rounds: Share | null;
+  /** count = his maps on it won; total = his maps on it. */
+  won: Share;
 }
 
 /**
@@ -1355,15 +1441,31 @@ export interface OverviewOut {
 }
 
 /**
+ * A player's fights on one side.
+ */
+export interface SideFights {
+  /** His fights on that side. */
+  fights: Fights;
+  /** The side. */
+  side: Side;
+}
+
+/**
  * One player of the team with their agent pool in the window.
  */
 export interface Player {
   /** Without `map`: most maps first (ties by name). With `map`: ranked by the player's last 20 maps (of any map, in the window) played on it, then most maps on it (ties by name); count and total are the maps on that map in the window, not the last 20. */
   agents: AgentRate[];
+  /** His fights in the slice; null without round detail. */
+  fights: Fights | null;
+  /** Rifle, pistol, then sniper picks, most rounds first. */
+  guns: GunPick[];
   /** The same over every other team's players in the window; null without any round. */
   league_operator_survival: Share | null;
   /** Null when no attack round of his has a position sample. */
-  lurks?: Lurk | null;
+  lurks: Lurk | null;
+  /** Per map, most maps first (ties by name); with `map` that map alone. */
+  maps: MapFights[];
   /** Player handle, the `player` filter value. */
   name: string;
   /** count = rounds he made the round's first kill (after the buy phase); total = `rounds`. */
@@ -1374,6 +1476,8 @@ export interface Player {
   played: Share;
   /** Rounds the player played for the team in the slice. */
   rounds: number;
+  /** His fights per side, attack first. */
+  sides: SideFights[];
 }
 
 /**

@@ -47,6 +47,7 @@ function Operator() {
   return (
     <>
       <PageHead
+        sub="Who holds the Operator, on which maps and sides, the angles they hold and whether it pays off."
         defaultWindow="all"
         artMap={drawn}
         map={map}

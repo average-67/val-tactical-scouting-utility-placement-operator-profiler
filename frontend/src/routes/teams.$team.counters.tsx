@@ -25,7 +25,11 @@ function Counters() {
   const hitMaps = [...new Set(hits.map((c) => c.map))]
   return (
     <>
-      <PageHead scope={scopeOf(q.data)} filters={[]} />
+      <PageHead
+        sub="Calls against the next opponent that held up in their earlier games."
+        scope={scopeOf(q.data)}
+        filters={[]}
+      />
       <Status pending={q.isPending} res={q.data} />
       {out && (
         <>

@@ -382,14 +382,38 @@
             "title": "Agent",
             "type": "string"
           },
+          "fights": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fights"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "His fights on it; null without round detail."
+          },
           "maps": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's maps on it; total = the player's maps."
+          },
+          "won": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "count = those maps won; total = the player's maps on it with round detail. Null without such a map."
           }
         },
         "required": [
           "agent",
-          "maps"
+          "maps",
+          "won",
+          "fights"
         ],
         "title": "AgentRate",
         "type": "object"
@@ -859,6 +883,75 @@
         "title": "Evidence",
         "type": "string"
       },
+      "Fights": {
+        "description": "A player's fights over some rounds. A record, not a forecast.",
+        "properties": {
+          "assists": {
+            "description": "Players of the other team he hit in the round before a teammate killed them (damage only: the data has no flash or ability assists).",
+            "title": "Assists",
+            "type": "integer"
+          },
+          "clutches": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds won after he was the last of his team alive against one or more players; total = such rounds."
+          },
+          "damage": {
+            "description": "Damage he dealt to the other team.",
+            "title": "Damage",
+            "type": "integer"
+          },
+          "deaths": {
+            "description": "Times he was killed.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "first_deaths": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds he was the round's first death; total = `rounds`."
+          },
+          "first_kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds he made the round's first kill (after the buy phase); total = `rounds`."
+          },
+          "head": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = his hits on the head; total = his hits on head, body or legs."
+          },
+          "kast": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds he killed, assisted, survived or was traded in (a teammate killed his killer within 5 s); total = `rounds`."
+          },
+          "kills": {
+            "description": "Players of the other team he killed.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "rounds": {
+            "description": "Rounds played.",
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "survived": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds he was not killed in; total = `rounds`."
+          }
+        },
+        "required": [
+          "rounds",
+          "kills",
+          "deaths",
+          "assists",
+          "damage",
+          "head",
+          "first_kills",
+          "first_deaths",
+          "kast",
+          "survived",
+          "clutches"
+        ],
+        "title": "Fights",
+        "type": "object"
+      },
       "FiltersOut": {
         "description": "The values the filters of one team take.",
         "properties": {
@@ -1172,6 +1265,32 @@
         "title": "GameRef",
         "type": "object"
       },
+      "GunPick": {
+        "description": "How often a player buys one gun of a kind.",
+        "properties": {
+          "kind": {
+            "description": "`rifle`: Vandal or Phantom, over rounds he held either; `pistol`: the best pistol he held in pistol rounds; `sniper`: a sniper rifle, over all his rounds.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds he held it; total = his rounds with a gun of that kind."
+          },
+          "weapon": {
+            "description": "Weapon name.",
+            "title": "Weapon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "weapon",
+          "rounds"
+        ],
+        "title": "GunPick",
+        "type": "object"
+      },
       "Habit": {
         "description": "One habit of the team with the league figure beside it.",
         "properties": {
@@ -1448,6 +1567,14 @@
             ],
             "description": "Who picked the map in the veto (both: the decider); null when no veto is recorded."
           },
+          "players": {
+            "description": "The team's players on the map, most kills first (ties by name); empty without round detail.",
+            "items": {
+              "$ref": "#/components/schemas/MapPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
           "rounds": {
             "description": "Every round of the map in play order; empty when the data has none.",
             "items": {
@@ -1490,7 +1617,8 @@
           "picked_by",
           "agents",
           "their_agents",
-          "rounds"
+          "rounds",
+          "players"
         ],
         "title": "HistoryMap",
         "type": "object"
@@ -1857,6 +1985,75 @@
         "title": "Macro",
         "type": "object"
       },
+      "MapFights": {
+        "description": "A player's record on one map.",
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "His most played agent on it (ties by name).",
+            "title": "Agent"
+          },
+          "agent_maps": {
+            "description": "His maps on it on `agent`.",
+            "title": "Agent Maps",
+            "type": "integer"
+          },
+          "fights": {
+            "$ref": "#/components/schemas/Fights",
+            "description": "His fights on it."
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The site he stood nearest 20 s into his defence rounds most often; null without a position sample.",
+            "title": "Site"
+          },
+          "site_rounds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "count = defence rounds he stood nearest `site`; total = his defence rounds with a position sample."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = his maps on it won; total = his maps on it."
+          }
+        },
+        "required": [
+          "map",
+          "won",
+          "agent",
+          "agent_maps",
+          "fights",
+          "site",
+          "site_rounds"
+        ],
+        "title": "MapFights",
+        "type": "object"
+      },
       "MapHold": {
         "description": "How often the team holds the Operator on one map.",
         "properties": {
@@ -1968,6 +2165,64 @@
           "late"
         ],
         "title": "MapNumberHold",
+        "type": "object"
+      },
+      "MapPlayer": {
+        "description": "One player of the team on one map: his agent and fights, as a summary row.",
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent he played most rounds on.",
+            "title": "Agent"
+          },
+          "assists": {
+            "description": "Players of the other team he hit before a teammate killed them.",
+            "title": "Assists",
+            "type": "integer"
+          },
+          "damage": {
+            "description": "Damage he dealt to the other team.",
+            "title": "Damage",
+            "type": "integer"
+          },
+          "deaths": {
+            "description": "Times he was killed.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "kills": {
+            "description": "Players of the other team he killed.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Player handle.",
+            "title": "Name",
+            "type": "string"
+          },
+          "rounds": {
+            "description": "Rounds he played.",
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "agent",
+          "rounds",
+          "kills",
+          "deaths",
+          "assists",
+          "damage"
+        ],
+        "title": "MapPlayer",
         "type": "object"
       },
       "MapReadiness": {
@@ -2599,6 +2854,25 @@
             "title": "Agents",
             "type": "array"
           },
+          "fights": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fights"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "His fights in the slice; null without round detail."
+          },
+          "guns": {
+            "description": "Rifle, pistol, then sniper picks, most rounds first.",
+            "items": {
+              "$ref": "#/components/schemas/GunPick"
+            },
+            "title": "Guns",
+            "type": "array"
+          },
           "league_operator_survival": {
             "anyOf": [
               {
@@ -2620,6 +2894,14 @@
               }
             ],
             "description": "Null when no attack round of his has a position sample."
+          },
+          "maps": {
+            "description": "Per map, most maps first (ties by name); with `map` that map alone.",
+            "items": {
+              "$ref": "#/components/schemas/MapFights"
+            },
+            "title": "Maps",
+            "type": "array"
           },
           "name": {
             "description": "Player handle, the `player` filter value.",
@@ -2649,6 +2931,14 @@
             "description": "Rounds the player played for the team in the slice.",
             "title": "Rounds",
             "type": "integer"
+          },
+          "sides": {
+            "description": "His fights per side, attack first.",
+            "items": {
+              "$ref": "#/components/schemas/SideFights"
+            },
+            "title": "Sides",
+            "type": "array"
           }
         },
         "required": [
@@ -2658,7 +2948,12 @@
           "rounds",
           "opening",
           "operator_survival",
-          "league_operator_survival"
+          "lurks",
+          "league_operator_survival",
+          "fights",
+          "sides",
+          "maps",
+          "guns"
         ],
         "title": "Player",
         "type": "object"
@@ -3228,6 +3523,25 @@
         ],
         "title": "Side",
         "type": "string"
+      },
+      "SideFights": {
+        "description": "A player's fights on one side.",
+        "properties": {
+          "fights": {
+            "$ref": "#/components/schemas/Fights",
+            "description": "His fights on that side."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side."
+          }
+        },
+        "required": [
+          "side",
+          "fights"
+        ],
+        "title": "SideFights",
+        "type": "object"
       },
       "SideRecord": {
         "description": "The team's round win rate on one side.",

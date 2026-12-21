@@ -22,6 +22,7 @@ function Overview() {
   return (
     <>
       <PageHead
+        sub="Which maps and which buys win them rounds, and how their latest series went."
         artMap={o && strongestMap(o.maps)?.map}
         artWait={q.isPending}
         scope={scopeOf(q.data)}
