@@ -21,6 +21,7 @@ import {
   utilityPoints,
 } from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
+import type { Field } from '@/components/filters/filter-panel'
 import { AbilityTile } from './utility-tiles'
 
 type ViewProps = { v: UtilityView }
@@ -57,15 +58,27 @@ export function UtilityVerdict({ v }: ViewProps) {
   )
 }
 
-export function UtilityChips({ v }: ViewProps) {
-  const { cls, setCls, role, setRole } = v
-  return (
-    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-      <Seg label="Kind" value={cls} options={CLS_OPTIONS} onChange={setCls} />
-      <Seg label="Role" value={role} options={ROLE_OPTIONS} onChange={setRole} />
-    </div>
-  )
-}
+// class and role sit in the filter row as chips like the others; 'all' is their Any
+const pinned = <T extends string>(
+  key: string,
+  label: string,
+  options: readonly (readonly [T, string])[],
+  value: T,
+  set: (v: T) => void,
+): Field => ({
+  key,
+  label,
+  any: 'All',
+  pin: true,
+  choices: options.slice(1).map(([value, text]) => ({ value, label: text })),
+  values: value === options[0][0] ? [] : [value],
+  onChange: (v) => set((v[0] as T | undefined) ?? options[0][0]),
+})
+
+export const utilityFields = ({ cls, setCls, role, setRole }: UtilityView): Field[] => [
+  pinned('class', 'Class', CLS_OPTIONS, cls, setCls),
+  pinned('role', 'Role', ROLE_OPTIONS, role, setRole),
+]
 
 export function UtilityKpis({ v }: ViewProps) {
   const { placed, side, sum, total } = v

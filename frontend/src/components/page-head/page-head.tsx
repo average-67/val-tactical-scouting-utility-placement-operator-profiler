@@ -4,7 +4,7 @@ import type { Scope } from '@/lib/nav/scope'
 import { TABS } from '@/lib/nav/nav'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import type { Choice } from '@/components/filters/filter-panel'
+import type { Choice, Field } from '@/components/filters/filter-panel'
 import { PageFilters } from '@/components/filters/page-filters'
 import type { FilterKey, FilterLabels } from '@/components/filters/page-filters'
 import { Heading } from './heading'
@@ -23,6 +23,7 @@ type PageHeadProps = {
   abilities?: Choice[]
   required?: FilterKey[]
   labels?: FilterLabels
+  extra?: Field[]
   title?: string
   sub?: ReactNode
   art?: boolean
@@ -40,6 +41,7 @@ export function PageHead({
   abilities,
   required,
   labels,
+  extra,
   title,
   sub,
   art = true,
@@ -101,6 +103,7 @@ export function PageHead({
           abilities={abilities}
           required={required}
           labels={labels}
+          extra={extra}
           scope={scope}
           yours={yours}
           defaultWindow={defaultWindow}

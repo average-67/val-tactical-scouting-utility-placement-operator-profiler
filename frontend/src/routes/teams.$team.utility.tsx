@@ -11,7 +11,7 @@ import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, StackedBlock, TimeBlock } from '@/components/utility/utility-extra'
 import {
   NoAbility,
-  UtilityChips,
+  utilityFields,
   UtilityKpis,
   UtilityListBlock,
   UtilityMapBlock,
@@ -48,6 +48,7 @@ function Utility() {
         map={map}
         artWait={!map && !noMap}
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
+        extra={utilityFields(v)}
         required={['map']}
         abilities={rowsAll
           .map((r) => ({
@@ -62,7 +63,6 @@ function Utility() {
       {layer && map && base.length === 0 && <NoAbility v={v} map={map} remove={remove} />}
       {layer && map && base.length > 0 && (
         <>
-          <UtilityChips v={v} />
           <UtilityKpis v={v} />
           <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
             <UtilityMapBlock

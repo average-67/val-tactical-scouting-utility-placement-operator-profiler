@@ -12,6 +12,7 @@ import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { windowLabel } from '@/lib/nav/window'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { MapImage } from '@/components/shared/map-image'
 import { AbilityIcon, WeaponImage } from '@/components/shared/icons'
 import { resolveWindow, windowAnswer, windowChoices } from './filter-derive'
 import { type Choice, type Field, FilterPanel } from './filter-panel'
@@ -92,6 +93,7 @@ const mapField = (c: Ctx, against: boolean): Field => ({
     .map((m) => ({
       value: m,
       label: mapTitle(m),
+      icon: <MapImage map={m} width={40} height={22} />,
       note: c.played.get(m) ? `${c.played.get(m)} maps` : undefined,
       off:
         c.played.has(m) && c.played.get(m) !== 0
@@ -145,7 +147,6 @@ const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field =
   key: 'weapon',
   label: 'Weapon',
   any: 'Operator',
-  segmented: true,
   required: true,
   values: [c.search.weapon ?? Weapon.operator],
   choices: WEAPONS.map((w) => ({

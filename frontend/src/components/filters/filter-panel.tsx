@@ -1,4 +1,5 @@
-import { ChevronDown, X } from 'lucide-react'
+import { ChevronDown, Map as MapIcon, X } from 'lucide-react'
+import { MapImage } from '@/components/shared/map-image'
 import { Popover } from 'radix-ui'
 import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from 'react'
 import { useStagger } from '@/hooks/use-stagger'
@@ -83,6 +84,7 @@ export function Control({ f }: ControlProps) {
 }
 
 type FilterChipProps = {
+  lead?: ReactNode
   label: string
   text: string
   remove?: (li: HTMLElement | null) => void
@@ -94,6 +96,7 @@ type FilterChipProps = {
 }
 
 export function FilterChip({
+  lead,
   label,
   text,
   remove,
@@ -109,6 +112,7 @@ export function FilterChip({
       data-leaves={leaves || undefined}
       className={cn(
         'dot-in inline-flex shrink-0 items-stretch rounded-md border text-label',
+        lead && 'order-first',
         idle ? 'border-input text-muted-foreground' : 'border-brand bg-accent-tint',
       )}
     >
@@ -118,9 +122,11 @@ export function FilterChip({
           aria-label={`Edit ${label}: ${text}`}
           className={cn(
             'flex min-h-6 items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+            lead && 'gap-2.5 pl-1 font-medium',
             !remove && 'rounded-r-md',
           )}
         >
+          {lead}
           <span>{text}</span>
           <ChevronDown aria-hidden className="size-3 text-faint" />
         </Popover.Trigger>
@@ -157,6 +163,17 @@ export function FilterChip({
   )
 }
 
+// the map is the page's main choice: its chip carries the map's picture
+function MapLead({ map }: { map?: string }) {
+  return map ? (
+    <MapImage map={map} width={44} height={24} />
+  ) : (
+    <span className="grid h-6 w-11 place-items-center rounded-sm bg-secondary">
+      <MapIcon aria-hidden className="size-3.5 text-faint" />
+    </span>
+  )
+}
+
 type FieldBodyProps = { f: Field; done: () => void }
 
 function FieldBody({ f, done }: FieldBodyProps) {
@@ -181,7 +198,8 @@ function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
             key={f.key}
             label={f.label.toLowerCase()}
             text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}${f.values.length > 1 ? ` +${f.values.length - 1}` : ''}`}
-            idle={f.values.length === 0}
+            lead={f.key === 'map' ? <MapLead map={f.values[0]} /> : undefined}
+            idle={f.values.length === 0 || f.required}
             remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
             removeLabel={`Reset ${f.label.toLowerCase()}`}
           >
