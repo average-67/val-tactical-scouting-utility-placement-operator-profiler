@@ -6,7 +6,7 @@ function Sidebar({ className, ...props }: ComponentProps<'aside'>) {
   return (
     <aside
       data-slot="sidebar"
-      className={cn('flex flex-col gap-[14px] bg-card', className)}
+      className={cn('flex flex-col gap-6 bg-card', className)}
       {...props}
     />
   )
@@ -19,7 +19,7 @@ function SidebarHeader({ className, ...props }: ComponentProps<'div'>) {
 }
 
 function SidebarContent({ className, ...props }: ComponentProps<'nav'>) {
-  return <nav data-slot="sidebar-content" className={cn('space-y-[14px]', className)} {...props} />
+  return <nav data-slot="sidebar-content" className={cn('space-y-7', className)} {...props} />
 }
 
 function SidebarFooter({ className, ...props }: ComponentProps<'div'>) {
@@ -34,7 +34,7 @@ function SidebarGroupLabel({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="sidebar-group-label"
-      className={cn('mb-1 px-2.5 font-label text-label font-medium text-faint', className)}
+      className={cn('mb-2 px-2.5 font-label text-label font-medium text-faint', className)}
       {...props}
     />
   )

@@ -263,7 +263,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
       {team && (
         <SidebarGroup>
           <GroupLabel rail={rail}>Key tools</GroupLabel>
-          <SidebarMenu className="space-y-0.5">
+          <SidebarMenu className="space-y-1.5">
             {FEATURED.map((t) => (
               <NavItem key={t.to} {...t} team={team} search={search} rail={rail} />
             ))}
