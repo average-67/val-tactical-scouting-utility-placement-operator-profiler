@@ -219,10 +219,10 @@ html[data-game="val"][data-theme="light"] {
   --ink-6: #bcc0cc;
   --ink-7: #acb0be;
   --ink-8: #8c8fa1;
-  --ink-9: #6c6f85;
-  --ink-10: #6c6f85;
-  --ink-11: #5c5f77;
-  --ink-12: #4c4f69;
+  --ink-9: #545770;
+  --ink-10: #545770;
+  --ink-11: #484b63;
+  --ink-12: #363a4f;
   --stripe: #dfe2ea;
   --hard: #acb0be;
   --rim: rgb(255 255 255 / 0.55);
@@ -230,10 +230,10 @@ html[data-game="val"][data-theme="light"] {
   --snow: #8c8fa1;
 --primary: #c7303f;
   --primary-foreground: #ffffff;
-  --accent-text: #c7303f;
+  --accent-text: #ad2533;
   --accent-tint: rgb(199 48 63 / 0.08);
   --brand: #c7303f;
-  --brand-2: #4c4f69;
+  --brand-2: #363a4f;
   --brand-3: #e0737d;
   --side-1: #c7303f;
   --side-2: #1f7f91;
