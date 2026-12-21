@@ -329,6 +329,11 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+/* Display menu: reduce motion, bigger text, underlined links */
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+html[data-size="large"] { --text-caption: 13px; --text-label: 14px; --text-body: 16px; --text-section: 18px; }
+html[data-size="larger"] { --text-caption: 15px; --text-label: 16px; --text-body: 18px; --text-section: 20px; }
+html[data-underline="on"] :is(main, footer) a { text-decoration: underline; text-underline-offset: 3px; }
 
 @media print {
   @page {

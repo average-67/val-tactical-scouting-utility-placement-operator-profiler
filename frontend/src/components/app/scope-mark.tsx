@@ -1,3 +1,4 @@
+import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
 
 // 32x32 pixel scope: 'o' thin ring with four gaps (accent), '#' outer stripe (ink), 'r' inner stripe (accent)
@@ -105,7 +106,7 @@ export function ScopeMark({ size = 40, live = false, letter = 'v', className }: 
   useEffect(() => {
     const cv = sweep.current
     const ctx = cv?.getContext('2d')
-    if (!cv || !ctx || !live || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!cv || !ctx || !live || stillMotion()) return
     const g = blips.current
     const px = cv.width / 32
     const t0 = performance.now()

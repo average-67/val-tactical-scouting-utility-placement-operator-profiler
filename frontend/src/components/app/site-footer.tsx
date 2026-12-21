@@ -78,11 +78,6 @@ export function SiteFooter() {
             Vantage
           </div>
           <p className="mt-2 text-label text-faint">VALORANT scouting for esports coaches.</p>
-          <p className="mt-5 flex items-center gap-2 text-label text-muted-foreground">
-            <img src="/logo-val.png" alt="" className="logo-dark size-6 object-contain" />
-            <img src="/logo-val-light.png" alt="" className="logo-light size-6 object-contain" />
-            Made by average-67
-          </p>
         </div>
         {COLUMNS.map((c) => (
           <nav key={c.title} aria-label={c.title}>
@@ -98,7 +93,11 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="mx-auto mt-14 flex max-w-[1300px] flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
-        <span>© 2026 average-67</span>
+        <span className="flex items-center gap-2">
+          <img src="/logo-val.png" alt="" className="logo-dark size-5 object-contain" />
+          <img src="/logo-val-light.png" alt="" className="logo-light size-5 object-contain" />©
+          2026 average-67
+        </span>
         <span>Open source · MIT licence</span>
         <span className="flex gap-2">
           <Link to="/terms" className="hover:text-foreground">

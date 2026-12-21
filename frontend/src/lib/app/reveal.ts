@@ -1,3 +1,4 @@
+import { stillMotion } from '@/lib/app/motion'
 const CARD =
   ':is(.bg-card.rounded-lg:not(.chip-in), .reveal, :is(h2, h3):not(.bg-card.rounded-lg *)):not(.reveal *):not(.in)'
 const MAX_HOLD_MS = 1500
@@ -5,11 +6,7 @@ const MAX_HOLD_MS = 1500
 type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
 
 export function startReveal(busy: Busy, root: HTMLElement = document.body) {
-  if (
-    !matchMedia('(prefers-reduced-motion: no-preference)').matches ||
-    !('IntersectionObserver' in window)
-  )
-    return
+  if (stillMotion() || !('IntersectionObserver' in window)) return
   document.documentElement.classList.add('rv')
   const held = new Set<HTMLElement>()
   const heldOnce = new WeakSet<HTMLElement>()

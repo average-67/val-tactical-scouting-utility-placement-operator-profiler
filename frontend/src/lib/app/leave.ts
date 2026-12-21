@@ -1,3 +1,4 @@
+import { stillMotion } from '@/lib/app/motion'
 export const SHRINK: Keyframe[] = [
   { clipPath: 'inset(0 0 0 0)' },
   { clipPath: 'inset(50% 100% 50% 0 round 3px)' },
@@ -9,7 +10,7 @@ export const FOLD: Keyframe[] = [
 export const LEAVE_MS = 160
 export const LEAVE_STEP_MS = 140
 
-const moving = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
+const moving = () => !stillMotion()
 
 export function leave(els: (Element | null | undefined)[], done: () => void, frames = SHRINK) {
   const live = els.filter((el): el is Element => typeof el?.animate === 'function')

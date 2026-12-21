@@ -1,3 +1,4 @@
+import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
 
 export type HeatPoint = { u: number; v: number; w: number }
@@ -161,7 +162,7 @@ export function HeatLayer({
     draw.current()
     const fresh = shown.current !== points
     shown.current = points
-    if (fresh && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (fresh && !stillMotion())
       ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
   }, [points, max, radius, rampKey, contours, opacity, detail])
   useEffect(() => {

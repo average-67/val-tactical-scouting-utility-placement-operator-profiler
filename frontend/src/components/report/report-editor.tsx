@@ -57,13 +57,14 @@ import { planDrop } from './drop-plan'
 import { OwnView, Editable } from './own-blocks'
 import { Panel } from './panel'
 import { usePageOverflow } from './page-overflow'
+import { stillMotion } from '@/lib/app/motion'
 
 export function EditToggle() {
   const editing = useEditMode((s) => s.editing)
   const set = useEditMode((s) => s.set)
   const flip = () => set(!editing)
   const toggle = () =>
-    'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    'startViewTransition' in document && !stillMotion()
       ? document.startViewTransition(() => flushSync(flip))
       : flip()
   return (

@@ -10,7 +10,7 @@ const fake = () => {
 }
 
 it('runs done at once when the user asks for reduced motion', () => {
-  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
   const done = vi.fn()
   const { el } = fake()
   leave([el], done)
@@ -19,7 +19,7 @@ it('runs done at once when the user asks for reduced motion', () => {
 })
 
 it('shrinks each element one after another and runs done when the last one ends', () => {
-  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
   const done = vi.fn()
   const a = fake()
   const b = fake()

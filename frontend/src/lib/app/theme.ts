@@ -63,3 +63,38 @@ new MutationObserver(() => useTheme.setState({ theme: current() })).observe(root
   attributes: true,
   attributeFilter: ['data-theme'],
 })
+
+export type TextSize = 'normal' | 'large' | 'larger'
+export type Access = { still: boolean; size: TextSize; underline: boolean }
+
+const savedAccess = (): Access => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('access') ?? '{}') ?? {}
+    return {
+      still: saved.still === true,
+      size: saved.size === 'large' || saved.size === 'larger' ? saved.size : 'normal',
+      underline: saved.underline === true,
+    }
+  } catch {
+    return { still: false, size: 'normal', underline: false }
+  }
+}
+
+// index.html sets these attributes before the first paint; this keeps them in step afterwards
+const applyAccess = ({ still, size, underline }: Access) => {
+  root.dataset.motion = still ? 'reduce' : ''
+  root.dataset.size = size
+  root.dataset.underline = underline ? 'on' : ''
+}
+
+export const useAccess = create<Access & { setAccess: (next: Partial<Access>) => void }>(
+  (set, get) => ({
+    ...savedAccess(),
+    setAccess: (next) => {
+      const { still, size, underline } = { ...get(), ...next }
+      applyAccess({ still, size, underline })
+      set(next)
+      save('access', JSON.stringify({ still, size, underline }))
+    },
+  }),
+)

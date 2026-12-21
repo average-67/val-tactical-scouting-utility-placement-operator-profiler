@@ -8,7 +8,7 @@ const PEOPLE = [
   {
     name: 'Artem Nizhyvenko',
     handle: 'bury7',
-    part: 'Backend and data',
+    part: 'Backend and Data Engineer',
     headline:
       'Software Engineer at Osavul · Cybersecurity enthusiast · Student at Kharkiv National University of Radio Electronics',
     bio: [
@@ -28,7 +28,7 @@ const PEOPLE = [
   {
     name: 'Vladyslav Chelyk',
     handle: 'zdtexus',
-    part: 'Frontend',
+    part: 'Frontend Engineer',
     headline: 'Full-stack developer · Student at University of West Bohemia',
     bio: [
       'I study Computer Science at the University of West Bohemia and am advancing in AI and Data Science through the GCI World program at the University of Tokyo.',
