@@ -12,11 +12,14 @@ from val_scout.core.rules import TRADE_WINDOW
 from val_scout.dao.build_reads import fights as fight_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Side
-from val_scout.schemas.history import MapPlayer
+from val_scout.schemas.history import MapDuel, MapPlayer
 from val_scout.schemas.players import (
+    BigRounds,
+    ClutchKind,
     Fights,
     GunPick,
     MapFights,
+    Multikill,
     SideFights,
     Trade,
     WeaponKills,
@@ -24,10 +27,11 @@ from val_scout.schemas.players import (
 from val_scout.services import rows
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from sqlalchemy import Connection, Table
 
 RIFLES = ("vandal", "phantom")
 SNIPERS = ("operator", "outlaw", "marshal")
+MULTI_MIN = 2  # kills in a round that make a multikill
 PISTOLS = ("sheriff", "ghost", "frenzy", "shorty", "classic")  # best first: the one counted
 
 
@@ -107,9 +111,11 @@ class Round:
         alive: dict[str, set[str]] = defaultdict(set)
         for team, player, *_ in self.players:
             alive[team].add(player)
-        clutch: dict[str, str] = {}
+        clutch: dict[str, tuple[str, int]] = {}
+        made: Counter[str] = Counter()
         for i, (t, killer, killer_team, victim, victim_team, weapon) in enumerate(self.kills):
             if killer_team != victim_team:
+                made[killer] += 1
                 self._add(killer, "kills")
                 self._add(killer, f"weapon:{weapon or 'ability'}")
             self._add(victim, "deaths")
@@ -124,11 +130,23 @@ class Round:
             for team, left in alive.items():
                 others = sum(len(v) for x, v in alive.items() if x != team)
                 if len(left) == 1 and others and team not in clutch:
-                    clutch[team] = next(iter(left))
+                    clutch[team] = (next(iter(left)), min(others, 5))
+        self._multi(made)
+        self._clutches(clutch)
+
+    def _multi(self, made: Counter[str]) -> None:
+        for player, n in made.items():
+            if n >= MULTI_MIN:
+                self._add(player, f"multi:{min(n, 5)}")
+
+    def _clutches(self, clutch: dict[str, tuple[str, int]]) -> None:
         won = {p[0]: p[5] for p in self.players}
-        for team, player in clutch.items():
+        for team, (player, against) in clutch.items():
+            win = int(bool(won.get(team)))
             self._add(player, "clutches")
-            self._add(player, "clutches_won", int(bool(won.get(team))))
+            self._add(player, "clutches_won", win)
+            self._add(player, f"clutch:{against}")
+            self._add(player, f"clutch_won:{against}", win)
 
     # damage, head hits and damage assists: a hit on a player a teammate then killed
     def _damage(self) -> None:
@@ -165,6 +183,14 @@ def _guns(items: str | None, buy: str | None) -> list[tuple[str, str]]:
     return out
 
 
+# (game, round) -> (player, "plants" or "defuses") of the kept games
+def _objectives(conn: Connection, k: Table) -> dict[tuple[str, int], list[tuple[str, str]]]:
+    out: dict[tuple[str, int], list[tuple[str, str]]] = defaultdict(list)
+    for game, rnd, player, kind in fight_reads.round_objectives(conn, k):
+        out[game, rnd].append((player, kind))
+    return out
+
+
 # (game, team, player) -> his map; and (game, team) -> rounds won and lost
 def _games(conn: Connection) -> tuple[dict[tuple[str, str, str], PlayerGame], dict]:
     k = rows.kept(conn)
@@ -177,10 +203,14 @@ def _games(conn: Connection) -> tuple[dict[tuple[str, str, str], PlayerGame], di
     damage: dict[tuple[str, int], dict] = defaultdict(dict)
     for game, rnd, attacker, victim, amount, head, hits in fight_reads.round_damage(conn, k):
         damage[game, rnd][attacker, victim] = (int(amount or 0), int(head or 0), int(hits or 0))
+    objectives = _objectives(conn, k)
     out: dict[tuple[str, str, str], PlayerGame] = defaultdict(PlayerGame)
     score: dict[tuple[str, str], Counter[bool]] = defaultdict(Counter)
     for (game, rnd), played in players.items():
         lines = Round(played, found.get((game, rnd), []), damage.get((game, rnd), {})).lines()
+        for player, kind in objectives.get((game, rnd), []):
+            if player in lines:
+                lines[player][kind] += 1
         for team, player, side, agent, items, _, buy in played:
             pg = out[game, team, player]
             tally = Tally()
@@ -260,6 +290,25 @@ def _guns_out(c: Counter[tuple[str, str]], rounds: int) -> list[GunPick]:
     return out
 
 
+def _big_rounds(line: Line) -> BigRounds:
+    c, n = line.total.c, line.total.c["rounds"]
+    side = {s: line.sides[s].c["rounds"] for s in ("attacker", "defender")}
+    return BigRounds(
+        multikills=[
+            Multikill(kills=k, rounds=Share(count=c[f"multi:{k}"], total=n))
+            for k in range(2, 6)
+            if c[f"multi:{k}"]
+        ],
+        clutches=[
+            ClutchKind(against=a, won=Share(count=c[f"clutch_won:{a}"], total=c[f"clutch:{a}"]))
+            for a in range(1, 6)
+            if c[f"clutch:{a}"]
+        ],
+        plants=Share(count=c["plants"], total=side["attacker"]),
+        defuses=Share(count=c["defuses"], total=side["defender"]),
+    )
+
+
 class PlayerFights:
     """The fight fields of one player in one slice, for `/players`."""
 
@@ -269,6 +318,7 @@ class PlayerFights:
         self.weapon_kills: list[WeaponKills] = []
         self.trades: list[Trade] = []
         self.agents: dict[str, tuple[Share, Fights]] = {}
+        self.big_rounds: BigRounds | None = None
 
 
 def _by_prefix(c: Counter[str], prefix: str) -> list[tuple[str, int]]:
@@ -338,6 +388,7 @@ def build(
     out.guns = _guns_out(line.guns, line.total.c["rounds"])
     out.weapon_kills, out.trades = _kills_out(conn, line.total.c)
     out.agents = {a: (_share(line.agent_maps[a]), t.out()) for a, t in line.agents.items()}
+    out.big_rounds = _big_rounds(line)
     return out
 
 
@@ -364,4 +415,55 @@ def map_players(conn: Connection) -> dict[tuple[str, str], list[MapPlayer]]:
         )
     for found in out.values():
         found.sort(key=lambda p: (-p.kills, p.name))
+    return out
+
+
+# (team, game) -> the team's duels on the map: kills, first kills and Operator kills each way
+@per_run
+@cache
+def map_duels(conn: Connection) -> dict[tuple[str, str], list[MapDuel]]:
+    names = rows.handles(conn)
+    tally: dict[tuple[str, str], Counter[tuple[str, str, str]]] = defaultdict(Counter)
+    seen: set[tuple[str, int]] = set()
+    for game, rnd, t, killer, kt, victim, vt, weapon in fight_reads.round_kills(
+        conn, rows.kept(conn)
+    ):
+        if kt == vt or killer not in names or victim not in names:
+            continue
+        first = (t is None or t >= 0) and (game, rnd) not in seen
+        if first:
+            seen.add((game, rnd))
+        for team, mine, theirs, way in (
+            (kt, killer, victim, "kills"),
+            (vt, victim, killer, "deaths"),
+        ):
+            c = tally[team, game]
+            c[mine, theirs, way] += 1
+            if first:
+                c[mine, theirs, f"first_{way}"] += 1
+            if weapon == "operator":
+                c[mine, theirs, f"operator_{way}"] += 1
+    out: dict[tuple[str, str], list[MapDuel]] = {}
+    for key, c in tally.items():
+        pairs = sorted(
+            {(a, b) for a, b, _ in c}, key=lambda p: (names[p[0]], -c[*p, "kills"], names[p[1]])
+        )
+        out[key] = [
+            MapDuel(
+                player=names[a],
+                against=names[b],
+                **{
+                    w: c[a, b, w]
+                    for w in (
+                        "kills",
+                        "deaths",
+                        "first_kills",
+                        "first_deaths",
+                        "operator_kills",
+                        "operator_deaths",
+                    )
+                },
+            )
+            for a, b in pairs
+        ]
     return out

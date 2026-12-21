@@ -19,6 +19,7 @@ ROUTE_OF = {
     Feature.operator: "operator",
     Feature.operator_timing: "maps_operator",
     Feature.maps_utility: "maps_utility",
+    Feature.maps_fights: "maps_fights",
     Feature.spots: "spots",
     Feature.matchup: "matchup",
     Feature.counters: "counters",

@@ -395,6 +395,40 @@ export interface BetweenMaps {
   half_lead_held: Share;
 }
 
+/**
+ * Clutches against a number of enemies.
+ */
+export interface ClutchKind {
+  /** Enemies alive when he became his team's last player: 1 to 5. */
+  against: number;
+  /** count = those rounds won; total = those rounds. */
+  won: Share;
+}
+
+/**
+ * Rounds in which the player made this many kills.
+ */
+export interface Multikill {
+  /** Kills in the round: 2 to 5. */
+  kills: number;
+  /** count = rounds with exactly that many kills; total = his rounds. */
+  rounds: Share;
+}
+
+/**
+ * Multikills, clutches by kind, plants and defuses.
+ */
+export interface BigRounds {
+  /** 1v1 to 1v5, only those he played. */
+  clutches: ClutchKind[];
+  /** count = spikes he defused; total = his defense rounds. */
+  defuses: Share;
+  /** 2 to 5 kills, only those he made. */
+  multikills: Multikill[];
+  /** count = spikes he planted; total = his attack rounds. */
+  plants: Share;
+}
+
 export type BuyKind = typeof BuyKind[keyof typeof BuyKind];
 
 
@@ -453,6 +487,44 @@ export interface BuyShare {
   rounds: Share;
   /** attacker or defender. */
   side: Side;
+}
+
+/**
+ * How the team plays one buy, beside the league.
+ */
+export interface BuyStyle {
+  /** eco, half or full. */
+  buy: BuyKind;
+  /** count = attack rounds with a plant in the first 40 s; total = attack rounds with the buy. */
+  early_plant: Share;
+  /** count = rounds the team made the first kill. */
+  first_kill: Share;
+  /** `early_plant` over every other team. */
+  league_early_plant: Share;
+  /** `first_kill` over every other team. */
+  league_first_kill: Share;
+  /** `operator` over every other team. */
+  league_operator: Share;
+  /** `won` over every other team. */
+  league_won: Share;
+  /** count = rounds with an Operator at the end of the buy. */
+  operator: Share;
+  /** count = rounds won; total = rounds with the buy. */
+  won: Share;
+}
+
+/**
+ * Rounds the team won with one buy against one buy of the opponent, beside the league.
+ */
+export interface BuyVs {
+  /** The opponent's buy in the same round. */
+  against: BuyKind;
+  /** The team's buy: eco, half or full. */
+  buy: BuyKind;
+  /** The same over every other team's rounds in the window. */
+  league: Share;
+  /** count = rounds won; total = rounds with this pair of buys. */
+  won: Share;
 }
 
 /**
@@ -587,26 +659,32 @@ export interface ErrorOut {
   params: ErrorOutParams;
 }
 
-/**
- * One value a filter takes, with the team's maps it keeps.
- */
-export interface ValueMaps {
-  /** The team's maps with it (in `window`, on `map` when given). */
-  maps: number;
-  /** Send it back as `window`, `map`, `agent` or `player`. */
-  value: string;
-}
+export type FightKind = typeof FightKind[keyof typeof FightKind];
+
+
+export const FightKind = {
+  kill: 'kill',
+  death: 'death',
+} as const;
 
 /**
- * An opponent with a stored slice in the window, and the maps the team played against it.
+ * One place on the map where the team's players killed or died, on one side.
  */
-export interface OpponentMaps {
-  /** The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`. */
-  by_map: ValueMaps[];
-  /** The team's maps against it (on `map`, when given). */
-  maps: number;
-  /** The opponent's slug: send it back as `opponent`. */
-  value: string;
+export interface FightCell {
+  /** The nearest callout, if one is near. */
+  callout: string | null;
+  /** Cell: row * grid + col of the minimap image, as in `/maps/utility`. */
+  cell: number;
+  /** count = kills (or deaths) in the cell; total = all the team's kills (or deaths) on the map and side. */
+  count: Share;
+  /** kill: where the killer stood; death: where they died. */
+  kind: FightKind;
+  /** The team's side. */
+  side: Side;
+  /** Cell centre across the image, 0..1 from the left. */
+  u: number;
+  /** Cell centre down the image, 0..1 from the top. */
+  v: number;
 }
 
 export type WindowKind = typeof WindowKind[keyof typeof WindowKind];
@@ -636,6 +714,42 @@ export interface Window {
   patches?: string[];
   /** The season (year) it is cut to, e.g. "2026"; null when none. */
   season?: string | null;
+}
+
+/**
+ * Where the team kills from and dies on one map: the busiest cells per side. A record.
+ */
+export interface FightsLayer {
+  /** Per side and kind, up to 12 cells with the most, most first (ties by cell). */
+  cells: FightCell[];
+  /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
+  games: number;
+  /** The map. */
+  map: string;
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  window: Window;
+}
+
+/**
+ * One value a filter takes, with the team's maps it keeps.
+ */
+export interface ValueMaps {
+  /** The team's maps with it (in `window`, on `map` when given). */
+  maps: number;
+  /** Send it back as `window`, `map`, `agent` or `player`. */
+  value: string;
+}
+
+/**
+ * An opponent with a stored slice in the window, and the maps the team played against it.
+ */
+export interface OpponentMaps {
+  /** The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`. */
+  by_map: ValueMaps[];
+  /** The team's maps against it (on `map`, when given). */
+  maps: number;
+  /** The opponent's slug: send it back as `opponent`. */
+  value: string;
 }
 
 /**
@@ -838,6 +952,28 @@ export interface HealthOut {
   teams: number;
 }
 
+/**
+ * One player of the team against one of the other team on one map: kills each way.
+ */
+export interface MapDuel {
+  /** The other team's player. */
+  against: string;
+  /** Times he was killed by him. */
+  deaths: number;
+  /** Of `deaths`, the round's first kill. */
+  first_deaths: number;
+  /** Of `kills`, the round's first kill. */
+  first_kills: number;
+  /** Times he killed him. */
+  kills: number;
+  /** Of `deaths`, made with an Operator. */
+  operator_deaths: number;
+  /** Of `kills`, made with an Operator. */
+  operator_kills: number;
+  /** The team's player. */
+  player: string;
+}
+
 export type VetoWho = typeof VetoWho[keyof typeof VetoWho];
 
 
@@ -897,6 +1033,8 @@ export interface HistoryMap {
   agents: string[];
   /** Date of the map, YYYY-MM-DD; empty when unknown. */
   date: string;
+  /** Each pair of the team's and the other team's players with a kill between them, by player then most kills; empty without round detail. */
+  duels: MapDuel[];
   /** Map name. */
   map: string;
   /** Place in the series, 1-5; 0 when the data has none. */
@@ -1434,6 +1572,10 @@ export interface OverviewOut {
   between_maps: BetweenMaps;
   /** Per side, then eco, half and full: how often the team made each buy. A record: the shares repeat into later games only in part. */
   buy_mix: BuyShare[];
+  /** Eco, half, full: rounds won, first kills, early plants, Operators. A record. */
+  buy_style: BuyStyle[];
+  /** Eco, half, full against eco, half, full: the rounds won. A record. */
+  buy_vs: BuyVs[];
   /** The first kill of each round, won or lost by the team, with and without a teammate's flash in the 2 s before it: counted history, no forecast. */
   duels: FlashDuels;
   /** Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`. */
@@ -1492,6 +1634,8 @@ export interface WeaponKills {
 export interface Player {
   /** Without `map`: most maps first (ties by name). With `map`: ranked by the player's last 20 maps (of any map, in the window) played on it, then most maps on it (ties by name); count and total are the maps on that map in the window, not the last 20. */
   agents: AgentRate[];
+  /** Null without round detail. */
+  big_rounds: BigRounds | null;
   /** His fights in the slice; null without round detail. */
   fights: Fights | null;
   /** Rifle, pistol, then sniper picks, most rounds first. */
@@ -2043,6 +2187,15 @@ export type HistoryParams = {
   spot?: number | null;
   /** Keep the rows of this ability (as in /spots). Unset: all. */
   ability?: string | null;
+};
+
+export type MapsFightsParams = {
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  window?: string | null;
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  opponent?: string | null;
+  /** Map name from /api/maps; unset for all maps. Unknown: 404. */
+  map?: string | null;
 };
 
 export type MapsOperatorParams = {
@@ -3865,6 +4018,186 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHistoryQueryOptions(team,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type mapsFightsResponse200 = {
+  data: FightsLayer
+  status: 200
+}
+
+export type mapsFightsResponse401 = {
+  data: ErrorOut
+  status: 401
+}
+
+export type mapsFightsResponse404 = {
+  data: ErrorOut
+  status: 404
+}
+
+export type mapsFightsResponse422 = {
+  data: ErrorOut
+  status: 422
+}
+
+export type mapsFightsResponse429 = {
+  data: ErrorOut
+  status: 429
+}
+
+export type mapsFightsResponseSuccess = (mapsFightsResponse200) & {
+  headers: Headers;
+};
+export type mapsFightsResponseError = (mapsFightsResponse401 | mapsFightsResponse404 | mapsFightsResponse422 | mapsFightsResponse429) & {
+  headers: Headers;
+};
+
+export type mapsFightsResponse = (mapsFightsResponseSuccess | mapsFightsResponseError)
+
+export const getMapsFightsUrl = (team: string,
+    params?: MapsFightsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/teams/${team}/maps/fights?${stringifiedParams}` : `/api/teams/${team}/maps/fights`
+}
+
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export const mapsFights = async (team: string,
+    params?: MapsFightsParams, options?: RequestInit): Promise<mapsFightsResponse> => {
+
+  const res = await fetch(getMapsFightsUrl(team,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: mapsFightsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as mapsFightsResponse
+}
+
+
+
+
+
+export const getMapsFightsQueryKey = (team: string,
+    params?: MapsFightsParams,) => {
+    return [
+    `/api/teams/${team}/maps/fights`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getMapsFightsQueryOptions = <TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(team: string,
+    params?: MapsFightsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMapsFightsQueryKey(team,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof mapsFights>>> = ({ signal }) => mapsFights(team,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MapsFightsQueryResult = NonNullable<Awaited<ReturnType<typeof mapsFights>>>
+export type MapsFightsQueryError = ErrorOut
+
+
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export function useMapsFights<TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(
+ team: string,
+    params: undefined |  MapsFightsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof mapsFights>>,
+          TError,
+          Awaited<ReturnType<typeof mapsFights>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export function useMapsFights<TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsFightsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof mapsFights>>,
+          TError,
+          Awaited<ReturnType<typeof mapsFights>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export function useMapsFights<TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsFightsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export function useMapsFights<TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsFightsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMapsFightsQueryOptions(team,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

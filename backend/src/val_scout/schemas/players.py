@@ -120,6 +120,31 @@ class Lurk(Out):
     )
 
 
+class Multikill(Out):
+    """Rounds in which the player made this many kills."""
+
+    kills: int = Field(description="Kills in the round: 2 to 5.")
+    rounds: Share = Field(
+        description="count = rounds with exactly that many kills; total = his rounds."
+    )
+
+
+class ClutchKind(Out):
+    """Clutches against a number of enemies."""
+
+    against: int = Field(description="Enemies alive when he became his team's last player: 1 to 5.")
+    won: Share = Field(description="count = those rounds won; total = those rounds.")
+
+
+class BigRounds(Out):
+    """Multikills, clutches by kind, plants and defuses."""
+
+    multikills: list[Multikill] = Field(description="2 to 5 kills, only those he made.")
+    clutches: list[ClutchKind] = Field(description="1v1 to 1v5, only those he played.")
+    plants: Share = Field(description="count = spikes he planted; total = his attack rounds.")
+    defuses: Share = Field(description="count = spikes he defused; total = his defense rounds.")
+
+
 class Player(Out):
     """One player of the team with their agent pool in the window."""
 
@@ -161,6 +186,7 @@ class Player(Out):
         description="The teammates who traded his deaths, most first (ties by name)."
     )
     guns: list[GunPick] = Field(description="Rifle, pistol, then sniper picks, most rounds first.")
+    big_rounds: BigRounds | None = Field(description="Null without round detail.")
 
 
 class PlayersOut(Windowed):

@@ -112,6 +112,7 @@ class _Maps:
         self.windows = _windows(conn, self.slugs)
         self.agents = _agents(conn, self.slugs)
         self.players = fights.map_players(conn)
+        self.duels = fights.map_duels(conn)
         self.steps: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
         for series, by, action, m in veto_reads.steps(conn):
             self.steps[series].append((by, action, m))
@@ -135,6 +136,7 @@ class _Maps:
             their_agents=sorted(self.agents[opponent, r.game_id]),
             rounds=strip,
             players=self.players.get((self.ids[team], r.game_id), []),
+            duels=self.duels.get((self.ids[team], r.game_id), []),
         )
 
 

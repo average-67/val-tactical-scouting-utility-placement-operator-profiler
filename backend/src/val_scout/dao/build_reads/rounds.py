@@ -698,3 +698,55 @@ def full_buy_holds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
         .order_by(*keys)
     )
     return conn.execute(query)
+
+
+# (team, window, side, buy, opponent's buy, won, Operator held, first kill theirs, planted by
+# PLANT_EARLY, rounds) of the kept maps' bought rounds: the buy against buy grid and how each buy
+# is played
+def buy_rounds(conn: Connection, k: Table) -> CursorResult:
+    them = detail_team_round.alias("opp")
+    tr, opp = detail_team_round.c, them.c
+    kl, pl = kills.c, plants.c
+    first = (
+        select(kl.game_id, kl.round, func.arg_min(kl.killer_team, kl.t).label("team"))
+        .where(kl.t >= 0, kl.killer_team != kl.victim_team)
+        .group_by(kl.game_id, kl.round)
+        .subquery()
+    )
+    planted = (
+        select(pl.game_id, pl.round, pl.team_id, func.min(pl.t).label("t"))
+        .group_by(pl.game_id, pl.round, pl.team_id)
+        .subquery()
+    )
+    keys = (
+        k.c.team_id,
+        k.c.window,
+        tr.side,
+        tr.buy,
+        opp.buy.label("against"),
+        tr.won,
+        func.coalesce(tr.operators, 0) > 0,
+        func.coalesce(first.c.team == tr.team_id, False),
+        func.coalesce(planted.c.t < PLANT_EARLY, False),
+    )
+    query = (
+        select(*keys, func.count())
+        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join(
+            them,
+            and_(opp.game_id == tr.game_id, opp.round == tr.round, opp.team_id == tr.opp_id),
+        )
+        .join(first, and_(first.c.game_id == tr.game_id, first.c.round == tr.round), isouter=True)
+        .join(
+            planted,
+            and_(
+                planted.c.game_id == tr.game_id,
+                planted.c.round == tr.round,
+                planted.c.team_id == tr.team_id,
+            ),
+            isouter=True,
+        )
+        .where(tr.buy.is_not(None), opp.buy.is_not(None), tr.buy != BuyKind.pistol)
+        .group_by(*keys)
+    )
+    return conn.execute(query)

@@ -92,6 +92,7 @@ class Feature(StrEnum):
     operator_timing_odin = "operator_timing_odin"
     operator_timing_judge = "operator_timing_judge"
     maps_utility = "maps_utility"
+    maps_fights = "maps_fights"
     spots = "spots"
     matchup = "matchup"  # stored: per pair, the counters the opponent cast near
     counters = "counters"  # stored only: a team's counter spots, for the matchup
@@ -264,6 +265,11 @@ class AccuracyResult(StrEnum):
 
 
 # served numbers shown as a record, with no test and no claim
+class FightKind(StrEnum):
+    kill = "kill"
+    death = "death"
+
+
 class HistoryKind(StrEnum):
     overview_record = "overview_record"
     overview_economy = "overview_economy"

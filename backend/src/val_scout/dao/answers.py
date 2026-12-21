@@ -88,7 +88,7 @@ UNRECORDED_FEATURES = frozenset({Feature.veto, Feature.replay, Feature.review})
 
 # the features built from round detail (casts, loadouts, positions), which result-only games lack
 DETAIL_FEATURES = frozenset(
-    {Feature.maps_utility, Feature.spots}
+    {Feature.maps_utility, Feature.maps_fights, Feature.spots}
     | {weapon_feature(f, w) for f in (Feature.operator, Feature.operator_timing) for w in Weapon}
 )
 

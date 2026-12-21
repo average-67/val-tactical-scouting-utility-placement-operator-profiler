@@ -4,7 +4,7 @@ from pydantic import Field, model_validator
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import ComboKind, Side
+from val_scout.schemas.enums import ComboKind, FightKind, Side
 from val_scout.schemas.window import Windowed
 
 
@@ -166,4 +166,30 @@ class UtilityLayer(MapLayer, Windowed):
     )
     stacked: list[StackedRow] = Field(
         default_factory=list, description="Areas where the team stacks one kind, most rounds first."
+    )
+
+
+class FightCell(Out):
+    """One place on the map where the team's players killed or died, on one side."""
+
+    cell: int = Field(
+        description="Cell: row * grid + col of the minimap image, as in `/maps/utility`."
+    )
+    u: float = Field(description="Cell centre across the image, 0..1 from the left.")
+    v: float = Field(description="Cell centre down the image, 0..1 from the top.")
+    callout: str | None = Field(description="The nearest callout, if one is near.")
+    side: Side = Field(description="The team's side.")
+    kind: FightKind = Field(description="kill: where the killer stood; death: where they died.")
+    count: Share = Field(
+        description="count = kills (or deaths) in the cell; total = all the team's kills (or "
+        "deaths) on the map and side."
+    )
+
+
+class FightsLayer(Windowed):
+    """Where the team kills from and dies on one map: the busiest cells per side. A record."""
+
+    map: str = Field(description="The map.")
+    cells: list[FightCell] = Field(
+        description="Per side and kind, up to 12 cells with the most, most first (ties by cell)."
     )

@@ -12,6 +12,8 @@ from val_scout.schemas.overview import (
     BuyChain,
     BuyRecord,
     BuyShare,
+    BuyStyle,
+    BuyVs,
     FlashDuels,
     MapRecord,
     NextMap,
@@ -21,6 +23,8 @@ from val_scout.schemas.overview import (
 from val_scout.services import rows
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sqlalchemy import Connection, Table
 
 
@@ -38,6 +42,8 @@ class Record:
     )  # map -> times it was their next pick after a lost map
     half_lead: tuple[int, int] = (0, 0)  # (won, maps led after the first half)
     side_buys: Counter[tuple[str, str]] = field(default_factory=Counter)  # (side, buy) -> rounds
+    # (side, buy, against, won, operator, first kill, early plant) -> rounds
+    buy_rounds: Counter[tuple] = field(default_factory=Counter)
     duels: dict[bool, tuple[int, int]] = field(
         default_factory=dict
     )  # flashed -> (first duels won, first duels)
@@ -61,6 +67,8 @@ def _picks_after_lost(conn: Connection, k: Table, out: dict[tuple[str, str], Rec
 def _side_buys(conn: Connection, k: Table, out: dict[tuple[str, str], Record]) -> None:
     for team, window, side, buy, n in round_reads.side_buys(conn, k):
         out[team, window].side_buys[side, buy] += int(n)
+    for team, window, *key, n in round_reads.buy_rounds(conn, k):
+        out[team, window].buy_rounds[tuple(key)] += int(n)
 
 
 @per_run
@@ -142,6 +150,65 @@ def _buy_mix(mine: Counter[tuple[str, str]], everyone: Counter[tuple[str, str]])
     return out
 
 
+@per_run
+@cache
+def league_buy_rounds(conn: Connection) -> dict[str, Counter[tuple]]:
+    out: dict[str, Counter[tuple]] = defaultdict(Counter)
+    for (_, window), r in records(conn).items():
+        out[window].update(r.buy_rounds)
+    return out
+
+
+BOUGHT = (BuyKind.eco, BuyKind.half, BuyKind.full)
+
+
+def _won(c: Counter[tuple], keep: Callable[[tuple], bool]) -> Share:
+    found = [(key, n) for key, n in c.items() if keep(key)]
+    return Share(count=sum(n for key, n in found if key[3]), total=sum(n for _, n in found))
+
+
+def _buy_vs(mine: Counter[tuple], everyone: Counter[tuple]) -> list[BuyVs]:
+    rest = everyone - mine
+    return [
+        BuyVs(
+            buy=b,
+            against=a,
+            won=_won(mine, lambda key, b=b, a=a: key[1] == b and key[2] == a),
+            league=_won(rest, lambda key, b=b, a=a: key[1] == b and key[2] == a),
+        )
+        for b in BOUGHT
+        for a in BOUGHT
+    ]
+
+
+# rounds of one buy with flag i set: 3 won, 4 Operator, 5 first kill, 6 early plant
+def _flag(c: Counter[tuple], buy: str, i: int, *, attack: bool = False) -> Share:
+    found = [
+        (key, n)
+        for key, n in c.items()
+        if key[1] == buy and (not attack or key[0] == Side.attacker)
+    ]
+    return Share(count=sum(n for key, n in found if key[i]), total=sum(n for _, n in found))
+
+
+def _buy_style(mine: Counter[tuple], everyone: Counter[tuple]) -> list[BuyStyle]:
+    rest = everyone - mine
+    return [
+        BuyStyle(
+            buy=b,
+            won=_flag(mine, b, 3),
+            first_kill=_flag(mine, b, 5),
+            early_plant=_flag(mine, b, 6, attack=True),
+            operator=_flag(mine, b, 4),
+            league_won=_flag(rest, b, 3),
+            league_first_kill=_flag(rest, b, 5),
+            league_early_plant=_flag(rest, b, 6, attack=True),
+            league_operator=_flag(rest, b, 4),
+        )
+        for b in BOUGHT
+    ]
+
+
 def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
     r = records(conn).get((team, window))
     if r is None:
@@ -170,6 +237,8 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
             half_lead_held=_rate(r.half_lead),
         ),
         buy_mix=_buy_mix(r.side_buys, league_buys(conn)[window]),
+        buy_vs=_buy_vs(r.buy_rounds, league_buy_rounds(conn)[window]),
+        buy_style=_buy_style(r.buy_rounds, league_buy_rounds(conn)[window]),
         duels=FlashDuels(
             with_flash=_rate(r.duels.get(True, (0, 0))),
             without_flash=_rate(r.duels.get(False, (0, 0))),

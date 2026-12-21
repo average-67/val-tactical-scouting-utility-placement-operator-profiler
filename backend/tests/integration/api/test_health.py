@@ -32,7 +32,7 @@ def test_health_gives_the_cut_counts_and_export(client: TestClient) -> None:
         "data_cut": "Cup",  # an event label, never a date
         "played": 3,
         "teams": 2,
-        "export_version": str(EXPORT_VERSION),
+        "export_version": f"v{EXPORT_VERSION}",
     }
 
 

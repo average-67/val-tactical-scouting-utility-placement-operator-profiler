@@ -535,6 +535,43 @@
         "title": "BetweenMaps",
         "type": "object"
       },
+      "BigRounds": {
+        "description": "Multikills, clutches by kind, plants and defuses.",
+        "properties": {
+          "clutches": {
+            "description": "1v1 to 1v5, only those he played.",
+            "items": {
+              "$ref": "#/components/schemas/ClutchKind"
+            },
+            "title": "Clutches",
+            "type": "array"
+          },
+          "defuses": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = spikes he defused; total = his defense rounds."
+          },
+          "multikills": {
+            "description": "2 to 5 kills, only those he made.",
+            "items": {
+              "$ref": "#/components/schemas/Multikill"
+            },
+            "title": "Multikills",
+            "type": "array"
+          },
+          "plants": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = spikes he planted; total = his attack rounds."
+          }
+        },
+        "required": [
+          "multikills",
+          "clutches",
+          "plants",
+          "defuses"
+        ],
+        "title": "BigRounds",
+        "type": "object"
+      },
       "Bonus": {
         "description": "The round after a won pistol: what the team bought and whether it won, with the league.",
         "properties": {
@@ -660,6 +697,89 @@
         "title": "BuyShare",
         "type": "object"
       },
+      "BuyStyle": {
+        "description": "How the team plays one buy, beside the league.",
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/BuyKind",
+            "description": "eco, half or full."
+          },
+          "early_plant": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = attack rounds with a plant in the first 40 s; total = attack rounds with the buy."
+          },
+          "first_kill": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds the team made the first kill."
+          },
+          "league_early_plant": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`early_plant` over every other team."
+          },
+          "league_first_kill": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`first_kill` over every other team."
+          },
+          "league_operator": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`operator` over every other team."
+          },
+          "league_won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`won` over every other team."
+          },
+          "operator": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds with an Operator at the end of the buy."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds won; total = rounds with the buy."
+          }
+        },
+        "required": [
+          "buy",
+          "won",
+          "first_kill",
+          "early_plant",
+          "operator",
+          "league_won",
+          "league_first_kill",
+          "league_early_plant",
+          "league_operator"
+        ],
+        "title": "BuyStyle",
+        "type": "object"
+      },
+      "BuyVs": {
+        "description": "Rounds the team won with one buy against one buy of the opponent, beside the league.",
+        "properties": {
+          "against": {
+            "$ref": "#/components/schemas/BuyKind",
+            "description": "The opponent's buy in the same round."
+          },
+          "buy": {
+            "$ref": "#/components/schemas/BuyKind",
+            "description": "The team's buy: eco, half or full."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over every other team's rounds in the window."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds won; total = rounds with this pair of buys."
+          }
+        },
+        "required": [
+          "buy",
+          "against",
+          "won",
+          "league"
+        ],
+        "title": "BuyVs",
+        "type": "object"
+      },
       "BySide": {
         "description": "One rate per side.",
         "properties": {
@@ -738,6 +858,26 @@
           "holds"
         ],
         "title": "Check",
+        "type": "object"
+      },
+      "ClutchKind": {
+        "description": "Clutches against a number of enemies.",
+        "properties": {
+          "against": {
+            "description": "Enemies alive when he became his team's last player: 1 to 5.",
+            "title": "Against",
+            "type": "integer"
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = those rounds won; total = those rounds."
+          }
+        },
+        "required": [
+          "against",
+          "won"
+        ],
+        "title": "ClutchKind",
         "type": "object"
       },
       "ComboKind": {
@@ -912,6 +1052,69 @@
         "title": "Evidence",
         "type": "string"
       },
+      "FightCell": {
+        "description": "One place on the map where the team's players killed or died, on one side.",
+        "properties": {
+          "callout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The nearest callout, if one is near.",
+            "title": "Callout"
+          },
+          "cell": {
+            "description": "Cell: row * grid + col of the minimap image, as in `/maps/utility`.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "count": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = kills (or deaths) in the cell; total = all the team's kills (or deaths) on the map and side."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FightKind",
+            "description": "kill: where the killer stood; death: where they died."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The team's side."
+          },
+          "u": {
+            "description": "Cell centre across the image, 0..1 from the left.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0..1 from the top.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cell",
+          "u",
+          "v",
+          "callout",
+          "side",
+          "kind",
+          "count"
+        ],
+        "title": "FightCell",
+        "type": "object"
+      },
+      "FightKind": {
+        "enum": [
+          "kill",
+          "death"
+        ],
+        "title": "FightKind",
+        "type": "string"
+      },
       "Fights": {
         "description": "A player's fights over some rounds. A record, not a forecast.",
         "properties": {
@@ -979,6 +1182,41 @@
           "clutches"
         ],
         "title": "Fights",
+        "type": "object"
+      },
+      "FightsLayer": {
+        "description": "Where the team kills from and dies on one map: the busiest cells per side. A record.",
+        "properties": {
+          "cells": {
+            "description": "Per side and kind, up to 12 cells with the most, most first (ties by cell).",
+            "items": {
+              "$ref": "#/components/schemas/FightCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "games": {
+            "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "map": {
+            "description": "The map.",
+            "title": "Map",
+            "type": "string"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+          }
+        },
+        "required": [
+          "map",
+          "cells",
+          "window",
+          "games"
+        ],
+        "title": "FightsLayer",
         "type": "object"
       },
       "FiltersOut": {
@@ -1494,7 +1732,7 @@
         "examples": [
           {
             "data_cut": "Game Changers NA - Split 2 2026",
-            "export_version": "7",
+            "export_version": "v7",
             "played": 1881,
             "status": "ok",
             "teams": 146
@@ -1575,6 +1813,14 @@
             "title": "Date",
             "type": "string"
           },
+          "duels": {
+            "description": "Each pair of the team's and the other team's players with a kill between them, by player then most kills; empty without round detail.",
+            "items": {
+              "$ref": "#/components/schemas/MapDuel"
+            },
+            "title": "Duels",
+            "type": "array"
+          },
           "map": {
             "description": "Map name.",
             "title": "Map",
@@ -1647,7 +1893,8 @@
           "agents",
           "their_agents",
           "rounds",
-          "players"
+          "players",
+          "duels"
         ],
         "title": "HistoryMap",
         "type": "object"
@@ -2012,6 +2259,63 @@
           "plant_before_40"
         ],
         "title": "Macro",
+        "type": "object"
+      },
+      "MapDuel": {
+        "description": "One player of the team against one of the other team on one map: kills each way.",
+        "properties": {
+          "against": {
+            "description": "The other team's player.",
+            "title": "Against",
+            "type": "string"
+          },
+          "deaths": {
+            "description": "Times he was killed by him.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "first_deaths": {
+            "description": "Of `deaths`, the round's first kill.",
+            "title": "First Deaths",
+            "type": "integer"
+          },
+          "first_kills": {
+            "description": "Of `kills`, the round's first kill.",
+            "title": "First Kills",
+            "type": "integer"
+          },
+          "kills": {
+            "description": "Times he killed him.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "operator_deaths": {
+            "description": "Of `deaths`, made with an Operator.",
+            "title": "Operator Deaths",
+            "type": "integer"
+          },
+          "operator_kills": {
+            "description": "Of `kills`, made with an Operator.",
+            "title": "Operator Kills",
+            "type": "integer"
+          },
+          "player": {
+            "description": "The team's player.",
+            "title": "Player",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player",
+          "against",
+          "kills",
+          "deaths",
+          "first_kills",
+          "first_deaths",
+          "operator_kills",
+          "operator_deaths"
+        ],
+        "title": "MapDuel",
         "type": "object"
       },
       "MapFights": {
@@ -2401,6 +2705,26 @@
           "operator"
         ],
         "title": "MatchupSide",
+        "type": "object"
+      },
+      "Multikill": {
+        "description": "Rounds in which the player made this many kills.",
+        "properties": {
+          "kills": {
+            "description": "Kills in the round: 2 to 5.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds with exactly that many kills; total = his rounds."
+          }
+        },
+        "required": [
+          "kills",
+          "rounds"
+        ],
+        "title": "Multikill",
         "type": "object"
       },
       "NearCast": {
@@ -2801,6 +3125,22 @@
             "title": "Buy Mix",
             "type": "array"
           },
+          "buy_style": {
+            "description": "Eco, half, full: rounds won, first kills, early plants, Operators. A record.",
+            "items": {
+              "$ref": "#/components/schemas/BuyStyle"
+            },
+            "title": "Buy Style",
+            "type": "array"
+          },
+          "buy_vs": {
+            "description": "Eco, half, full against eco, half, full: the rounds won. A record.",
+            "items": {
+              "$ref": "#/components/schemas/BuyVs"
+            },
+            "title": "Buy Vs",
+            "type": "array"
+          },
           "duels": {
             "$ref": "#/components/schemas/FlashDuels",
             "description": "The first kill of each round, won or lost by the team, with and without a teammate's flash in the 2 s before it: counted history, no forecast."
@@ -2873,6 +3213,8 @@
           "between_maps",
           "duels",
           "buy_mix",
+          "buy_vs",
+          "buy_style",
           "rounds",
           "maps_played",
           "window",
@@ -2891,6 +3233,17 @@
             },
             "title": "Agents",
             "type": "array"
+          },
+          "big_rounds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BigRounds"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without round detail."
           },
           "fights": {
             "anyOf": [
@@ -3009,7 +3362,8 @@
           "maps",
           "weapon_kills",
           "trades",
-          "guns"
+          "guns",
+          "big_rounds"
         ],
         "title": "Player",
         "type": "object"
@@ -6390,6 +6744,248 @@
           }
         },
         "summary": "List one team's series and maps with their vetoes and scores",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/maps/fights": {
+      "get": {
+        "description": "Decision: which places they win and lose fights in.\n\nPer side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.",
+        "operationId": "maps_fights",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FightsLayer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "map_required": {
+                    "value": {
+                      "code": "map_required",
+                      "params": {}
+                    }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no map; the opponent is the team (`same_team`), has no game in window"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show where a team's players kill from and die on a map",
         "tags": [
           "team"
         ]
