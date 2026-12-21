@@ -685,6 +685,8 @@ export interface FightCell {
   u: number;
   /** Cell centre down the image, 0..1 from the top. */
   v: number;
+  /** The gun of the kill (`ability` for abilities); null for every weapon summed. */
+  weapon: string | null;
 }
 
 export type WindowKind = typeof WindowKind[keyof typeof WindowKind];
@@ -720,7 +722,7 @@ export interface Window {
  * Where the team kills from and dies on one map: the busiest cells per side. A record.
  */
 export interface FightsLayer {
-  /** Per side and kind, up to 12 cells with the most, most first (ties by cell). */
+  /** Per side and kind, up to 12 cells over every weapon (weapon null), then per weapon (most kills first) up to 8 cells; each most first (ties by cell). */
   cells: FightCell[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
@@ -856,6 +858,24 @@ export interface GunPick {
   rounds: Share;
   /** Weapon name. */
   weapon: string;
+}
+
+/**
+ * One gun the team's players held at the end of the buy, and how those rounds went.
+ */
+export interface GunWin {
+  /** full or pistol. */
+  buy: BuyKind;
+  /** count = player-rounds holding it; total = the team's player-rounds with this buy. */
+  held: Share;
+  /** `held` over every other team. */
+  league_held: Share;
+  /** `won` over every other team. */
+  league_won: Share;
+  /** The primary gun (full buys) or the sidearm (pistol rounds). */
+  weapon: string;
+  /** count = of `held`, the rounds the team won; total = `held`. */
+  won: Share;
 }
 
 /**
@@ -1697,6 +1717,8 @@ export interface PlayerPlacesOut {
 export interface PlayersOut {
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
+  /** Full-buy guns then pistol-round sidearms, most held first (ties by name). A record. */
+  gun_wins: GunWin[];
   /** Up to 7, most maps first (ties by name). */
   players: Player[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */

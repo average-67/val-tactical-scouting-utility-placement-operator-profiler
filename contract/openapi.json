@@ -1093,6 +1093,18 @@
             "description": "Cell centre down the image, 0..1 from the top.",
             "title": "V",
             "type": "number"
+          },
+          "weapon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The gun of the kill (`ability` for abilities); null for every weapon summed.",
+            "title": "Weapon"
           }
         },
         "required": [
@@ -1102,6 +1114,7 @@
           "callout",
           "side",
           "kind",
+          "weapon",
           "count"
         ],
         "title": "FightCell",
@@ -1188,7 +1201,7 @@
         "description": "Where the team kills from and dies on one map: the busiest cells per side. A record.",
         "properties": {
           "cells": {
-            "description": "Per side and kind, up to 12 cells with the most, most first (ties by cell).",
+            "description": "Per side and kind, up to 12 cells over every weapon (weapon null), then per weapon (most kills first) up to 8 cells; each most first (ties by cell).",
             "items": {
               "$ref": "#/components/schemas/FightCell"
             },
@@ -1556,6 +1569,46 @@
           "rounds"
         ],
         "title": "GunPick",
+        "type": "object"
+      },
+      "GunWin": {
+        "description": "One gun the team's players held at the end of the buy, and how those rounds went.",
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/BuyKind",
+            "description": "full or pistol."
+          },
+          "held": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = player-rounds holding it; total = the team's player-rounds with this buy."
+          },
+          "league_held": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`held` over every other team."
+          },
+          "league_won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`won` over every other team."
+          },
+          "weapon": {
+            "description": "The primary gun (full buys) or the sidearm (pistol rounds).",
+            "title": "Weapon",
+            "type": "string"
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = of `held`, the rounds the team won; total = `held`."
+          }
+        },
+        "required": [
+          "weapon",
+          "buy",
+          "held",
+          "won",
+          "league_held",
+          "league_won"
+        ],
+        "title": "GunWin",
         "type": "object"
       },
       "Habit": {
@@ -3482,6 +3535,14 @@
             "title": "Games",
             "type": "integer"
           },
+          "gun_wins": {
+            "description": "Full-buy guns then pistol-round sidearms, most held first (ties by name). A record.",
+            "items": {
+              "$ref": "#/components/schemas/GunWin"
+            },
+            "title": "Gun Wins",
+            "type": "array"
+          },
           "players": {
             "description": "Up to 7, most maps first (ties by name).",
             "items": {
@@ -3497,6 +3558,7 @@
         },
         "required": [
           "players",
+          "gun_wins",
           "window",
           "games"
         ],
