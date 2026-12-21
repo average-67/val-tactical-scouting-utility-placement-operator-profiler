@@ -1,15 +1,13 @@
-import { CSV_SLOT } from './csv-button'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
-import { type SlotKind, useSheetTheme } from '@/lib/report/report-store'
+import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
 import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
 import { Button } from '@/components/ui/button'
-import { Seg } from '@/components/shared/layout'
 
 type WindowList = { window?: { key: string } }
 
@@ -38,33 +36,11 @@ type ReportActionsProps = { ready?: boolean }
 export function ReportActions({ ready = true }: ReportActionsProps) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <Button
-        disabled={!ready}
-        onClick={() => globalThis.print()}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-primary px-3 text-label font-medium"
-      >
-        Print / Save as PDF
+      <Button disabled={!ready} onClick={() => globalThis.print()} className="h-8 px-3 text-label">
+        Print
       </Button>
-      <SheetThemePicker />
       <EditToggle />
-      <span id={CSV_SLOT} className="contents" />
     </div>
-  )
-}
-
-function SheetThemePicker() {
-  const theme = useSheetTheme((s) => s.theme)
-  const set = useSheetTheme((s) => s.set)
-  return (
-    <Seg
-      label="Sheet colours"
-      value={theme}
-      options={[
-        ['light', 'Light sheet'],
-        ['dark', 'Dark sheet'],
-      ]}
-      onChange={set}
-    />
   )
 }
 
@@ -98,16 +74,15 @@ type PaperProps = {
 }
 
 export function Paper({ meta, credit, app, line, children }: PaperProps) {
-  const theme = useSheetTheme((s) => s.theme)
   return (
-    <article className="paper" data-sheet={theme} aria-label="Match report">
-      <style>{pageBoxes(meta, line ? `${credit} ${line}.` : credit, app, theme === 'dark')}</style>
+    <article className="paper" data-sheet="light" aria-label="Match report">
+      <style>{pageBoxes(meta, line ? `${credit} ${line}.` : credit, app, false)}</style>
       {children}
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>
         <p>
           {credit} {LICENCE} {line && `${line}. `}
-          {TEAM_MARKS} Every figure is a share with x/n: the count and the sample behind it.
+          {TEAM_MARKS} Figures are x of n.
         </p>
       </div>
     </article>
@@ -233,12 +208,7 @@ export function Tendencies({ items }: TendenciesProps) {
     <div className="rp-block">
       <Ed k="title" text="Main calls" as="h2" className="rp-h2" />
       {items.length === 0 ? (
-        <Ed
-          k="none"
-          text="No habit stands out in this window."
-          as="p"
-          className="mt-3 text-muted-foreground"
-        />
+        <Ed k="none" text="No habit stands out." as="p" className="mt-3 text-muted-foreground" />
       ) : (
         <Tiles>
           {shown.map((t) => (

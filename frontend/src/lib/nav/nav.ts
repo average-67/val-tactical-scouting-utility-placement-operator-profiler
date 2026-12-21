@@ -8,7 +8,6 @@ import {
   MapPinned,
   Repeat2,
   Search,
-  ShieldHalf,
   Users,
 } from 'lucide-react'
 import type { PageSearch } from './page-search'
@@ -22,7 +21,6 @@ const PAGES = [
   'habits',
   'economy',
   'veto',
-  'counters',
   'matchup',
   'report',
 ] as const
@@ -46,7 +44,6 @@ export const USES: Record<PageName | 'start', Uses> = {
   veto: { vs: 'needs' },
   matchup: { vs: 'needs' },
   report: { vs: 'needs' },
-  counters: { vs: 'uses' },
 }
 
 // the tab a nav target or a path names, 'start' for the team's own page
@@ -113,12 +110,6 @@ export const NAV = [
         label: 'Head to head',
         brief: 'Both teams side by side',
         icon: ArrowLeftRight,
-      },
-      {
-        to: '/teams/$team/counters',
-        label: 'Counters',
-        brief: 'Answers to their habits',
-        icon: ShieldHalf,
       },
       REPORT,
     ],

@@ -68,6 +68,12 @@ export const WEAPON_H = {
   frenzy: 382,
   shorty: 152,
   spectre: 179,
+  stinger: 193,
+  bulldog: 155,
+  guardian: 105,
+  bucky: 96,
+  ares: 101,
+  melee: 215,
 } as const
 
 export const hasWeaponImage = (w: string): w is keyof typeof WEAPON_H => w in WEAPON_H

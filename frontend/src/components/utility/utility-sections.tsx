@@ -1,16 +1,14 @@
 import type { AbilityRow } from '@/api/generated'
-import { Side } from '@/api/generated'
-import { Block, KpiStrip, Note, Verdict } from '@/components/shared/layout'
+import { Block, Note, Verdict } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
 import { percentOf } from '@/lib/stats/shapes'
 import { EmptyState } from '@/components/shared/section'
-import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { portrait } from '@/lib/game/val-assets'
-import { casts, CLS_OPTIONS, classHeading, ROLE_OPTIONS } from '@/hooks/utility-view'
+import { CLS_OPTIONS, classHeading, ROLE_OPTIONS } from '@/hooks/utility-view'
 import { headlineSpot, noCellWhy, utilityLines } from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
 import type { Field } from '@/components/filters/filter-panel'
@@ -89,46 +87,13 @@ export const utilityFields = ({ cls, setCls, role, setRole }: UtilityView): Fiel
   pinned('role', 'Role', ROLE_OPTIONS, role, setRole),
 ]
 
-export function UtilityKpis({ v }: ViewProps) {
-  const { placed, side, sum, total } = v
-  return (
-    <KpiStrip>
-      {placed.slice(0, 2).map((r) => (
-        <Kpi
-          key={r.ability}
-          label={`${capitalise(r.agent)} ${abilityTitle(r.ability).toLowerCase()}: rounds with a cast`}
-          share={r.rounds}
-          unit="rounds"
-          note={
-            r.buy_phase.total
-              ? `${r.buy_phase.count}/${r.buy_phase.total} casts in the buy phase`
-              : undefined
-          }
-        />
-      ))}
-      {!side &&
-        Object.values(Side).map((sd) => (
-          <Kpi
-            key={sd}
-            label={`${capitalise(sideWord(sd))} casts in marked cells`}
-            share={casts(
-              sum((c) => c.side === sd),
-              total,
-            )}
-            unit="casts"
-          />
-        ))}
-    </KpiStrip>
-  )
-}
-
 export function UtilityListBlock({ v }: ViewProps) {
   const { visible } = v
   return (
     <div data-attn="utility-list" className="min-w-0 [&>section]:h-full">
       <Block
         title="Which abilities do they use?"
-        sub="Placed utility first. Rounds with a cast, out of all their rounds on the map; hover an ability to light it on the map. The dot on the 0-100 s strip is the median cast time after the buy phase, with the casts behind it. In buy phase: casts before the round goes live, out of the ability's casts. Under each ability: the agent, and who cast it most."
+        sub="Rounds with a cast, out of all their rounds on the map. The dot is the usual cast time after the buy phase. Hover an ability to light it on the map."
       >
         {visible.length === 0 ? (
           <Note>No ability for this filter.</Note>

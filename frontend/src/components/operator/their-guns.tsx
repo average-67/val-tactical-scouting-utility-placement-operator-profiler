@@ -3,7 +3,7 @@ import type { Player, Share as ShareValue } from '@/api/generated'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { Tip } from '@/components/shared/hint'
 import { Block, Grid2 } from '@/components/shared/layout'
-import { WeaponImage } from '@/components/shared/icons'
+import { Gun, WeaponImage } from '@/components/shared/icons'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { hasWeaponImage } from '@/lib/game/val-assets'
@@ -12,14 +12,6 @@ import { live, percentOf } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { killColumns, pistolOf, rifleSplit } from './guns-data'
-
-function Gun({ weapon, width }: { weapon: string; width: number }) {
-  return hasWeaponImage(weapon) ? (
-    <WeaponImage weapon={weapon} width={width} />
-  ) : (
-    <span className="text-caption text-muted-foreground">{capitalise(weapon)}</span>
-  )
-}
 
 function RifleBlock({ players }: { players: Player[] }) {
   const rows = players.flatMap((p) => {

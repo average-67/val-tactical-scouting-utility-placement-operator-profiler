@@ -123,7 +123,7 @@ export const Note = ({ children }: NoteProps) => <p className="text-muted-foregr
 type SegProps<T extends string> = {
   label: string
   value: T
-  options: readonly (readonly [T, string])[]
+  options: readonly (readonly [T, ReactNode])[]
   onChange: (v: T) => void
 }
 

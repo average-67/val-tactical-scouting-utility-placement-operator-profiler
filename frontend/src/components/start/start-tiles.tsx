@@ -4,7 +4,6 @@ import {
   useOverview,
   usePlayers,
   useSpots,
-  useCounters,
   useHabits,
   useVeto,
   AccuracyResult,
@@ -13,7 +12,6 @@ import {
 } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { noMapWhy } from '@/components/start/no-map'
-import { icon as counterIcon, words as counterWords } from '@/components/shared/counter-lines'
 import { biggestGap } from '@/components/economy/economy-data'
 import { FeatureTile, Peek } from '@/components/start/feature-tile'
 import { MapImage } from '@/components/shared/map-image'
@@ -100,30 +98,6 @@ export function UtilityTile() {
             </div>
             <Share share={lead.rounds} unit="rounds" percent className="text-kpi" />
           </>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-export function CounterTile() {
-  const { team, window } = useStart()
-  const q = useCounters(team, { window })
-  const s = ok(q.data)?.flags[0]
-  return (
-    <FeatureTile
-      to="/teams/$team/counters"
-      name="Counters"
-      line="Their strongest habits, each with the plan against it."
-      lead
-      empty={!q.isPending && !s}
-    >
-      <Peek pending={q.isPending} data={s}>
-        {(s) => (
-          <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex w-11 shrink-0 justify-center">{counterIcon(s)}</span>
-            <span className="font-medium">{counterWords(s).lead}</span>
-          </div>
         )}
       </Peek>
     </FeatureTile>

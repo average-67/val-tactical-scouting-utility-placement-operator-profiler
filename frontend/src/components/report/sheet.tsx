@@ -1,11 +1,10 @@
 import type { SheetFinding, SheetMap } from '@/api/generated'
 import { portrait } from '@/lib/game/val-assets'
-import { dataLine, knownBlocks } from '@/lib/report/csv'
+import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
 import { roundsFact } from '@/lib/stats/totals'
 import { useTeamOption } from '@/hooks/use-teams'
 import { type Meta, Cover, Paper, Tendencies } from './report'
-import { CsvButton } from './csv-button'
 import { ReportEditor, Sections } from './report-editor'
 import type { SectionDef } from './dnd'
 import { agentPool, mapChoices, sheetBoard, tendencyItems } from './sheet-model'
@@ -39,11 +38,6 @@ export function Sheet({
   const picks = sheetPicks(maps)
   const { rounds, top } = picks
   const items = tendencyItems(picks)
-  const known = knownBlocks(
-    maps,
-    findings,
-    items.map((t) => ({ key: t.label + t.name, label: t.label, name: t.name, rate: t.rate })),
-  )
   const sections: SectionDef[] = [
     {
       id: 'tendencies',
@@ -78,7 +72,6 @@ export function Sheet({
       maps={mapChoices(maps)}
     >
       <div>
-        <CsvButton known={known} team={team} opponent={opponent} />
         <Paper meta={meta} credit={CREDIT} app="Vantage" line={dataLine()}>
           <Cover
             team={meta.team}

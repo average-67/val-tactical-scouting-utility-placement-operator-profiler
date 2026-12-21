@@ -6,7 +6,7 @@ import { Share } from '@/components/shared/share'
 import { MapImageKind, weaponImage } from '@/lib/game/val-assets'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
-import { findingKey } from '@/lib/report/csv'
+import { findingKey } from '@/lib/report/lines'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
 import { live } from '@/lib/stats/shapes'
@@ -20,7 +20,7 @@ type VetoSectionProps = { maps: SheetMap[] }
 export function VetoSection({ maps }: VetoSectionProps) {
   return (
     <div className="rp-block">
-      <Ed k="title" text="Their veto: share of series a map is banned" as="h2" className="rp-h2" />
+      <Ed k="title" text="Map bans" as="h2" className="rp-h2" />
       <Tiles>
         {maps
           .filter((m) => m.veto && live(m.veto.bans))
@@ -34,7 +34,7 @@ export function VetoSection({ maps }: VetoSectionProps) {
               sub={
                 m.veto && live(m.veto.picks) ? (
                   <>
-                    picked <Share share={m.veto.picks} unit="series" percent compact />
+                    picked <Share share={m.veto.picks} unit="series" compact />
                   </>
                 ) : undefined
               }
@@ -51,17 +51,17 @@ type MapsSectionProps = { maps: SheetMap[]; team: string; window?: string }
 
 export function MapsSection({ maps, team, window }: MapsSectionProps) {
   return (
-    <Topic page title="Maps: their comp, our setups, the Operator">
+    <Topic page title="Maps">
       <p className="rp-legend">
         <span className="flex items-center gap-1.5">
           <SideDot side={Side.attacker} />
-          attack setup
+          attack
         </span>
         <span className="flex items-center gap-1.5">
           <SideDot side={Side.defender} />
-          defence setup
+          defence
         </span>
-        <span>ring: where the Operator is held</span>
+        <span>ring: Operator</span>
       </p>
       <ul>
         {maps.map((m) => (
@@ -152,19 +152,17 @@ function MapRow({ m, team, window }: MapRowProps) {
 
 type FindingsSectionProps = { findings: SheetFinding[] }
 
-/** One page per map: what the data says about it, as plain counts. Each line can be kept off or moved; reset puts back the suggested set and order. */
+/** One block per map: each finding as a bar with its x of n. Each line can be kept off or moved; reset puts back the suggested set and order. */
 export function FindingsSection({ findings }: FindingsSectionProps) {
   const maps = [...new Set(findings.map((f) => f.map))]
   return (
     <div className="rp-maps">
       {maps.map((m) => (
         <section key={m} className="rp-topic rp-page rp-map" aria-label={`${mapTitle(m)} findings`}>
-          <Ed
-            k={`title:${m}`}
-            text={`${mapTitle(m)}: what the data shows`}
-            as="h2"
-            className="rp-h2"
-          />
+          <div className="rp-mapname flex-row! items-center gap-2">
+            <MapImage map={m} width={64} height={38} />
+            <Ed k={`title:${m}`} text={mapTitle(m)} as="h2" className="rp-h2 flex-1" />
+          </div>
           <ul className="rp-findings">
             <TileList>
               {findings
@@ -177,8 +175,13 @@ export function FindingsSection({ findings }: FindingsSectionProps) {
                     rate={f}
                     className="rp-finding"
                   >
-                    <Ed k={`label:${findingKey(f)}`} text={f.label} />
-                    <Share share={f} unit="" />
+                    <Ed k={`label:${findingKey(f)}`} text={f.label} className="rp-flab" />
+                    <span className="rp-bar" aria-hidden>
+                      <i
+                        style={{ width: `${f.total ? Math.round((f.count / f.total) * 100) : 0}%` }}
+                      />
+                    </span>
+                    <Share share={f} unit="" percent />
                   </KeptTile>
                 ))}
             </TileList>

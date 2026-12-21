@@ -2,11 +2,13 @@ import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/ge
 import { AbilityIcon } from '@/components/shared/icons'
 import { chainAbilities, kindAbility } from './utility-data'
 import { Block, Note } from '@/components/shared/layout'
+import { HeatCell } from '@/components/shared/heat-cell'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useTop } from '@/hooks/use-top'
-import { capitalise, sideWord } from '@/lib/text/format'
+import { live, percentOf } from '@/lib/stats/shapes'
+import { capitalise } from '@/lib/text/format'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
 
@@ -34,89 +36,100 @@ const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
   flash_chain: { text: 'Two flashes within 2 s' },
 }
 
-export function StackedBlock({ layer, rows }: LayerProps) {
-  const { row: acc } = useAccuracyRows()
-  const { stacked: found = [], stacked_rounds: tested } = layer
-  const stacked = useTop(
-    [...found].sort((a, b) => b.rounds.count - a.rounds.count),
-    5,
-  )
-  return (
-    <Block
-      title="Where do they stack utility?"
-      sub="Rounds with 3 or more casts of one kind from one named area, out of their rounds on that side. A record of what they did."
-    >
-      {tested && (
-        <p className="mb-3">
-          Defence rounds with 3 or more placed abilities anywhere on the map:{' '}
-          <Share share={tested} unit="rounds" percent />{' '}
-          <HoldsUp row={acc('stacked_placeables')} unit="rounds" />
-        </p>
-      )}
-      {found.length === 0 ? (
-        <Note>No area with a stack for this filter.</Note>
-      ) : (
-        <ul className="divide-y divide-border">
-          {stacked.rows.map((s) => (
-            <li key={`${s.side}${s.area}${s.kind}`} className={row}>
-              <span className="flex items-center gap-2">
-                {kindAbility(rows, s.kind) && (
-                  <AbilityIcon ability={kindAbility(rows, s.kind)!} size={22} />
-                )}
-                <span>
-                  {s.area}, {s.kind}{' '}
-                  <span className="text-muted-foreground">on {sideWord(s.side)}</span>
-                </span>
-              </span>
-              <Share share={s.rounds} unit="rounds" percent compact />
-            </li>
-          ))}
-        </ul>
-      )}
-      {stacked.toggle}
-    </Block>
-  )
+type Cast = NonNullable<UtilityLayer['by_time']>[number]
+
+const span = (t: Cast) => (t.end >= 100 ? `${t.start} s+` : `${t.start}-${t.end}`)
+
+// One row per kind and one more for two smokes together, the busiest kind first.
+export function timeRows(times: Cast[]) {
+  const kinds = [...new Set(times.map((t) => t.kind))]
+  const row = (kind: string, of: (t: Cast) => Cast['rounds_two_plus'], label: string) => ({
+    kind,
+    label,
+    cells: new Map(times.filter((t) => t.kind === kind).map((t) => [t.start, of(t) ?? undefined])),
+  })
+  const sum = (kind: string) =>
+    times.filter((t) => t.kind === kind).reduce((n, t) => n + t.rounds_with.count, 0)
+  return kinds
+    .sort((a, b) => sum(b) - sum(a))
+    .flatMap((k) => [
+      row(k, (t) => t.rounds_with, capitalise(k)),
+      ...(times.some((t) => t.kind === k && t.rounds_two_plus?.count)
+        ? [row(k, (t) => t.rounds_two_plus, `${capitalise(k)}, 2 or more`)]
+        : []),
+    ])
 }
 
-const span = (start: number, end: number) =>
-  end >= 100 ? `${start} s and later` : `${start}-${end} s`
-
-export function TimeBlock({ layer }: Pick<LayerProps, 'layer'>) {
+export function TimeBlock({ layer, rows }: LayerProps) {
   const { row: acc } = useAccuracyRows()
   const { by_time: times = [], smoke_by: smokes = [] } = layer
-  // the most frequent kind and window first: the habit to expect leads
-  const top = useTop(
-    [...times].sort((a, b) => b.rounds_with.count - a.rounds_with.count),
-    5,
+  const windows = [...new Map(times.map((t) => [t.start, t])).values()].sort(
+    (a, b) => a.start - b.start,
   )
+  const top = Math.max(1, ...times.map((t) => (live(t.rounds_with) ? percentOf(t.rounds_with) : 0)))
   return (
     <Block
       title="When do they use utility?"
-      sub="Rounds with a cast of the kind in each window after the buy phase, out of their rounds on the map, most rounds first. A record of what they did."
+      sub="Rounds with a cast of the kind in each window, in seconds after the buy phase, out of all their rounds on the map."
     >
+      {times.length === 0 ? (
+        <Note>No cast by time for this filter.</Note>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center">
+            <caption className="sr-only">Rounds with a cast, by kind and time</caption>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="sr-only">Kind</span>
+                </th>
+                {windows.map((w) => (
+                  <th
+                    key={w.start}
+                    scope="col"
+                    className="text-caption font-normal text-muted-foreground"
+                  >
+                    {span(w)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {timeRows(times).map((r) => (
+                <tr key={r.label}>
+                  <th scope="row" className="pr-3 text-left text-label font-medium">
+                    <span className="flex items-center gap-2 whitespace-nowrap">
+                      {kindAbility(rows, r.kind) && (
+                        <AbilityIcon ability={kindAbility(rows, r.kind)!} size={20} />
+                      )}
+                      {r.label}
+                    </span>
+                  </th>
+                  {windows.map((w) => {
+                    const s = r.cells.get(w.start)
+                    return (
+                      <HeatCell
+                        key={w.start}
+                        share={s}
+                        top={top}
+                        tip={s ? `${r.label}, ${span(w)} s: ${s.count} of ${s.total} rounds` : ''}
+                        empty
+                      />
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {smokes.length > 0 && (
-        <p className="mb-3">
-          First smoke cast by {smokes[0].seconds} s:{' '}
+        <p className="mt-3 text-muted-foreground">
+          First smoke out by {smokes[0].seconds} s:{' '}
           <Share share={smokes[0].rounds} unit="rounds" percent />{' '}
           <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
         </p>
       )}
-      {times.length === 0 ? (
-        <Note>No cast by time for this filter.</Note>
-      ) : (
-        <ul className="divide-y divide-border">
-          {top.rows.map((t) => (
-            <li key={`${t.start}${t.kind}`} className={row}>
-              <span>
-                {capitalise(t.kind)}{' '}
-                <span className="text-muted-foreground">{span(t.start, t.end)}</span>
-              </span>
-              <Share share={t.rounds_with} unit="rounds" percent compact />
-            </li>
-          ))}
-        </ul>
-      )}
-      {top.toggle}
     </Block>
   )
 }

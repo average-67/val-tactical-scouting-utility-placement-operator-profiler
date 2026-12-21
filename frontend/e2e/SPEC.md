@@ -12,7 +12,6 @@ A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP
 - `players.spec.ts`: Players (season and map filters).
 - `habits.spec.ts`: Habits (season filter; choosing a map for the comp).
 - `veto.spec.ts`: Maps (season filter).
-- `counters.spec.ts`: Counters (season filter).
 - `matchup.spec.ts`: Head to head (picking a team).
 - `report.spec.ts`: Match report (opponent picker, print media renders without errors).
 - `accuracy.spec.ts`: Accuracy (the record, the tested calls; the page has no filter).

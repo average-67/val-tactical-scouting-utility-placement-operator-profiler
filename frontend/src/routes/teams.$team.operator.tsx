@@ -18,6 +18,7 @@ import {
   WindowsBlock,
 } from '@/components/operator/operator-extras'
 import { FightsMapBlock } from '@/components/operator/fights-map'
+import { GunBoard } from '@/components/operator/gun-board'
 import { TheirGuns } from '@/components/operator/their-guns'
 import { Timing } from '@/components/operator/operator-timing'
 import {
@@ -80,11 +81,10 @@ function Operator() {
           against={against}
         />
       )}
-      {map && (
-        <div className="mt-(--g)">
-          <FightsMapBlock team={team} map={map} window={window} against={against} />
-        </div>
-      )}
+      <div className="mt-(--g) space-y-(--g)">
+        {map && <FightsMapBlock team={team} map={map} window={window} against={against} />}
+        <GunBoard team={team} window={window} map={map} />
+      </div>
       <TheirGuns team={team} window={window} map={map} />
     </>
   )

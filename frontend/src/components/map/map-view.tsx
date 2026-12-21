@@ -1,8 +1,9 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { mapTitle, SIDE_LABEL } from '@/lib/text/format'
+import { hasWeaponImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
 import { Seg } from '@/components/shared/layout'
-import { AbilityIcon } from '@/components/shared/icons'
+import { AbilityIcon, CastIcon, WeaponImage } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapFloor, MAP_PANEL } from './map-floor'
 import { ActiveTip } from './map-overlay'
@@ -82,7 +83,8 @@ export function MapView({
         {layer}
         {ordered.map((p, index) => {
           const on = hovered === p.id || selected === p.id || isLit(p, lit)
-          const icon = !!(p.ability || p.agent)
+          const gun = p.weapon && hasWeaponImage(p.weapon) ? p.weapon : undefined
+          const icon = !!(p.ability || p.agent || gun)
           const d = markSize(icon, Math.sqrt(p.weight / view.top)) + (on ? 4 : 0)
           const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
             if (e.altKey || e.ctrlKey || e.metaKey) return
@@ -121,15 +123,19 @@ export function MapView({
               style={{
                 left: `${p.u * 100}%`,
                 top: `${p.v * 100}%`,
-                width: d,
+                width: gun && !p.agent && !p.ability ? d * 1.7 : d,
                 height: d,
                 background: p.colour ?? (p.side ? sideColour(p.side) : 'var(--primary)'),
               }}
             >
-              {p.ability ? (
+              {p.agent && p.ability ? (
+                <CastIcon agent={p.agent} ability={p.ability} size={d - 6} />
+              ) : p.ability ? (
                 <AbilityIcon ability={p.ability} size={d - 10} className="!bg-primary-foreground" />
               ) : p.agent ? (
                 <AgentIcon name={p.agent} size={d - 6} />
+              ) : gun ? (
+                <WeaponImage weapon={gun} width={d * 1.7 - 8} className="bg-primary-foreground" />
               ) : null}
             </button>
           )

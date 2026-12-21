@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useOverview, useVeto, useVetoPlan } from '@/api/generated'
-import type { NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
+import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
+import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
@@ -9,12 +9,7 @@ import { live } from '@/lib/stats/shapes'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
-import {
-  AfterLostMapBlock,
-  UsualBlock,
-  BoardBlock,
-  ReadinessBlock,
-} from '@/components/veto/veto-extra'
+import { AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
 import { top } from '@/components/veto/veto-top'
 import {
   AfterCard,
@@ -39,6 +34,7 @@ function Veto() {
     { opponent: opponent ?? '', window: asked, gone: goneMaps },
     { query: { enabled: !!team && !!opponent } },
   )
+  const flags = ok(useCounters(team, { window: asked }).data)?.flags ?? []
   const overview = ok(useOverview(team, { window: asked }).data)
   const v = ok(veto.data)
   const p = ok(plan.data)
@@ -59,6 +55,7 @@ function Veto() {
           opponent={opponent}
           team={team}
           gone={goneMaps}
+          flags={flags}
           lost={overview?.between_maps.after_lost_map_pick ?? []}
         />
       )}
@@ -75,9 +72,10 @@ type BodyProps = {
   team: string
   gone: string[]
   lost: NextMap[]
+  flags: Flag[]
 }
 
-function Body({ v, p, planPending, planFailed, opponent, team, gone, lost }: BodyProps) {
+function Body({ v, p, planPending, planFailed, opponent, team, gone, lost, flags }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
   const pick = top(v.maps, (m) => m.picks)
@@ -98,13 +96,11 @@ function Body({ v, p, planPending, planFailed, opponent, team, gone, lost }: Bod
           gone={gone}
         />
       </Grid2>
-      <UsualBlock rows={v.usual} />
-      <ReadinessBlock rows={p?.readiness ?? []} />
-      <BoardBlock rows={v.board ?? []} />
       <Grid2>
+        <OpponentBansBlock flags={flags} />
+        <AfterLostMapBlock picks={lost} />
         <Replay team={team} />
       </Grid2>
-      <AfterLostMapBlock picks={lost} />
       <AfterCard rows={v.after.filter((a) => live(a.rate))} />
     </>
   )

@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { Paper } from '@/components/report/report'
 import { FindingsSection } from '@/components/report/sheet-sections'
-import { GRID_LINE } from '@/lib/report/csv'
+import { GRID_LINE } from '@/lib/report/lines'
 
 afterEach(cleanup)
 

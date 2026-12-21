@@ -1,62 +1,9 @@
-import type { NextMap, MapReadiness, VetoBoard, VetoUsual } from '@/api/generated'
+import { AccuracyKind } from '@/api/generated'
+import type { Flag, NextMap } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
-import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
-
-type ReadinessProps = { rows: MapReadiness[] }
-
-export function ReadinessBlock({ rows }: ReadinessProps) {
-  if (rows.length === 0) return null
-  return (
-    <Block
-      title="Which maps do their sheet lines cover?"
-      sub="Their sheet lines on each map that held in the next series. History, not a forecast"
-    >
-      <ul className="divide-y divide-border">
-        {rows.map((r) => (
-          <li key={r.map} className="flex items-center justify-between gap-3 py-2">
-            <span className="flex items-center gap-2">
-              <MapImage map={r.map} width={44} height={20} />
-              {mapTitle(r.map)}
-            </span>
-            <Share share={r.lines_held} unit="lines" />
-          </li>
-        ))}
-      </ul>
-    </Block>
-  )
-}
-
-type BoardProps = { rows: VetoBoard[] }
-
-export function BoardBlock({ rows }: BoardProps) {
-  if (rows.length === 0) return null
-  return (
-    <Block
-      title="How often is each map picked or left over?"
-      sub="Series that ran to a decider. A record, too few games to test"
-    >
-      <ul className="divide-y divide-border">
-        {rows.map((r) => (
-          <li key={r.map} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 py-2">
-            <span className="flex items-center gap-2">
-              <MapImage map={r.map} width={44} height={20} />
-              {mapTitle(r.map)}
-            </span>
-            <span>
-              Picked <Share share={r.picked} unit="series" />
-            </span>
-            <span>
-              Left over <Share share={r.left} unit="series" />
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Block>
-  )
-}
 
 type AfterLostProps = { picks: NextMap[] }
 
@@ -81,37 +28,36 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
   )
 }
 
-type UsualProps = { rows: VetoUsual[] }
+const BAN_KIND = {
+  [AccuracyKind.protect_most_played]: 'most played',
+  [AccuracyKind.protect_best_win_rate]: 'best win rate',
+} as const
 
-export function UsualBlock({ rows }: UsualProps) {
+export const banFlags = (flags: Flag[]) => flags.filter((f) => f.kind in BAN_KIND)
+
+type OppBansProps = { flags: Flag[] }
+
+// Opponents' first ban landing on the team's own maps; league tick = every other team.
+export function OpponentBansBlock({ flags }: OppBansProps) {
+  const rows = banFlags(flags)
   if (rows.length === 0) return null
   return (
     <Block
-      title="What do they usually do?"
-      sub="The first ban they made most often, then the pick they made most often. A record from the shares above"
+      title="Do opponents ban their best maps?"
+      sub="Series where the opponent's first ban took the map. Tick is every other team in the window"
     >
-      <ul className="divide-y divide-border">
-        {rows.map((r) => (
-          <li
-            key={`${r.action}${r.subject}`}
-            className="flex items-center justify-between gap-3 py-2"
-          >
-            <span className="flex items-center gap-2">
-              {r.subject && <MapImage map={r.subject} width={44} height={20} />}
-              {r.action === 'ban' ? 'First ban' : 'Pick'}:{' '}
-              {r.subject ? mapTitle(r.subject) : 'none'}
-            </span>
-            <span>
-              <Share share={r.rate} unit="series" percent />
-              {r.league && (
-                <>
-                  , league <Share share={r.league} unit="series" percent />
-                </>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <BarList
+        wide
+        unit="series"
+        refName="league"
+        items={rows.map((f) => ({
+          key: `${f.kind}${f.subject}`,
+          icon: <MapImage map={f.subject ?? ''} width={44} height={20} />,
+          label: `${mapTitle(f.subject ?? '')}, ${BAN_KIND[f.kind as keyof typeof BAN_KIND]}`,
+          share: { count: f.count, total: f.total },
+          ref: f.league ?? undefined,
+        }))}
+      />
     </Block>
   )
 }

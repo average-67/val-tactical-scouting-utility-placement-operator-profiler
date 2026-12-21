@@ -1,12 +1,8 @@
-import type { Spot, SpotsOut } from '@/api/generated'
-import type { Line } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
-import type { MapPoint } from '@/components/map/map-view'
+import type { Spot } from '@/api/generated'
 import { MapSide } from '@/components/map/use-map-view'
-import { abilityTitle, cellToUv } from '@/lib/map/layer'
+import { abilityTitle } from '@/lib/map/layer'
 import { matchesAgent } from '@/lib/game/agents'
 import { sideWord, capitalise } from '@/lib/text/format'
-import { solid } from '@/lib/stats/shapes'
 
 export type Removal = { label: string; run: () => void }
 
@@ -52,14 +48,6 @@ export const spotKeep = (f: SpotFilters) => (s: Spot) =>
   (!f.player.length || f.player.some((p) => s.players.includes(p))) &&
   (!f.ability || s.ability === f.ability)
 
-export const spotList = (spots: Spot[], keep: (s: Spot) => boolean, pin?: string) =>
-  spots
-    .filter((s) => keep(s) && (!pin || spotId(s) === pin))
-    .sort((a, b) => spotShare(b) - spotShare(a))
-
-export const kpiSpots = (kept: Spot[]) =>
-  [...kept].sort((a, b) => spotShare(b) - spotShare(a)).slice(0, 4)
-
 export function activeRemovals({ filters, sideParam, pin, clear, setPin }: RemovalArgs): Removal[] {
   const { agent, player, ability } = filters
   return [
@@ -82,50 +70,3 @@ export function activeRemovals({ filters, sideParam, pin, clear, setPin }: Remov
     pin && { label: 'Remove pin', run: () => setPin(undefined) },
   ].filter((x): x is Removal => !!x)
 }
-
-export const spotPoints = (
-  kept: Spot[],
-  grid: SpotsOut['grid'] | undefined,
-  rank: Map<string, number>,
-): MapPoint[] =>
-  kept.map((s) => ({
-    id: spotId(s),
-    ...cellToUv(s.cell, grid),
-    weight: s.rounds.count,
-    side: s.side,
-    agent: capitalise(s.agent),
-    ability: s.ability,
-    label: `${abilityTitle(s.ability)}`,
-    rate: s.rounds,
-    badge: rank.get(spotId(s)),
-    tip: (
-      <div className="text-muted-foreground">
-        League <Share share={s.league} unit="rounds" percent compact />, {s.players.join(', ')}
-      </div>
-    ),
-  }))
-
-export function spotLines(kept: Spot[]): Line[] {
-  return kept
-    .filter((s) => solid(s.rounds))
-    .sort((a, b) => spotShare(b) - spotShare(a))
-    .slice(0, 3)
-    .map((s) => ({
-      lead: `${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)} is cast from the same spot.`,
-      rest: (
-        <>
-          In <Share share={s.rounds} unit="rounds" percent />, league{' '}
-          <Share share={s.league} unit="rounds" percent />.
-        </>
-      ),
-    }))
-}
-
-export const abilityChoices = (d?: SpotsOut) =>
-  (d?.abilities ?? [])
-    .map((a) => ({
-      value: a.ability,
-      label: abilityTitle(a.ability),
-      note: `${a.rounds.count}/${a.rounds.total} rounds`,
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label))

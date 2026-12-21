@@ -32,18 +32,14 @@
   :is(.dot-in, .wipe-in, li:has(> :is(.dot-in, .wipe-in))):nth-child(n+4) { --d: 3; }
   :is(.dot-in, .wipe-in, li:has(> :is(.dot-in, .wipe-in))):nth-child(n+5) { --d: 4; }
   :is(.dot-in, .wipe-in, li:has(> :is(.dot-in, .wipe-in))):nth-child(n+6) { --d: 5; }
-  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 600ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms)), border-color 150ms ease, background-color 150ms ease; }
-  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; translate: 0 28px; }
-  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) { transition: opacity var(--dur-slow) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + 180ms), translate var(--dur-slow) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + 180ms); }
-  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) + p { transition: opacity var(--dur-slow) var(--ease) 300ms, translate var(--dur-slow) var(--ease) 300ms; }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 200ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 30ms)), translate var(--reveal-rise, 200ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 30ms)), border-color 150ms ease, background-color 150ms ease; }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; translate: 0 8px; }
+  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) { transition: opacity var(--dur-slow) var(--ease) calc(var(--i, 0) * var(--reveal-step, 30ms)), translate var(--dur-slow) var(--ease) calc(var(--i, 0) * var(--reveal-step, 30ms)); }
+  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) + p { transition: opacity var(--dur-slow) var(--ease), translate var(--dur-slow) var(--ease); }
   html.rv :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *) { opacity: 0; translate: 0 0.6em; }
   html.rv :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *) + p { opacity: 0; translate: 0 0.6em; }
-  html.rv :is(.bg-card.rounded-lg:not(.chip-in):not([data-head]), .reveal):not(.reveal *).in > :not(.late-in, [class*="animate-"]) { animation: sub-up var(--dur-slow) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + var(--t, 300ms)) backwards; }
   html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) :is(.dot-in, .wipe-in) { animation: none; }
-  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *).in :is(.dot-in, .wipe-in) { --dd: calc(var(--i, 0) * var(--reveal-step, 90ms) + 420ms + var(--d, 0) * 240ms); }
-  html.rv :is(.bg-card.rounded-lg, .reveal) > :first-child { --t: 180ms; }
-  html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(2) { --t: 300ms; }
-  html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(n+3) { --t: 420ms; }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *).in :is(.dot-in, .wipe-in) { --dd: calc(var(--i, 0) * var(--reveal-step, 30ms) + var(--d, 0) * 80ms); }
 }
 @keyframes menu-in { from { opacity: 0; translate: 0 -8px; } }
 @keyframes sub-up { from { opacity: 0; translate: 0 0.6em; } }

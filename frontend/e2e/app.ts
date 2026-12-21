@@ -28,7 +28,6 @@ export const APP = {
     `${TEAM}/players`,
     `${TEAM}/habits`,
     `${TEAM}/veto`,
-    `${TEAM}/counters`,
     `${TEAM}/matchup`,
     `${TEAM}/report`,
     '/accuracy',

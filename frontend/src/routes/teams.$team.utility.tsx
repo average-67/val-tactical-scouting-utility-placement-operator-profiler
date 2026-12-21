@@ -2,7 +2,7 @@ import { useSideSearch } from '@/components/map/use-side-search'
 import { pageSearch } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
-import { Block } from '@/components/shared/layout'
+import { Block, Grid2 } from '@/components/shared/layout'
 import { MapCards } from '@/components/map/map-cards'
 import { useCarry } from '@/lib/nav/carry'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -11,20 +11,16 @@ import { abilityTitle } from '@/lib/map/layer'
 import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
-import { CombosBlock, StackedBlock, TimeBlock } from '@/components/utility/utility-extra'
+import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
 import {
   NoAbility,
   utilityFields,
-  UtilityKpis,
   UtilityVerdict,
   UtilityListBlock,
 } from '@/components/utility/utility-sections'
 import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
-import { SpotsKpis, SpotsListBlock } from '@/components/spots/spots-sections'
-import { kpiSpots } from '@/components/spots/spots-data'
-import { OwnersBlock, SmokeStackBlock, SpreadBlock } from '@/components/spots/spot-widgets'
 import { FlashDuelsBlock } from '@/components/utility/flash-duels'
 import { useSpotsView } from '@/components/spots/spots-view'
 
@@ -82,12 +78,13 @@ function Utility() {
       {layer && map && base.length > 0 && (
         <>
           <UtilityVerdict v={v} />
-          <UtilityKpis v={v} />
           <div className="mt-(--g) grid items-start gap-(--g)">
             <UtilityMapBlock
               v={v}
               map={map}
               spots={spots.kept}
+              stacks={layer.stacked ?? []}
+              abilities={rowsAll}
               grid={v.spotsOut?.grid}
               hover={spots.hover}
               onHover={spots.setHover}
@@ -115,43 +112,13 @@ function Utility() {
               />
             </div>
           )}
-          <div className="mt-(--g) grid items-start gap-(--g) lg:grid-cols-3">
-            <StackedBlock layer={layer} rows={rowsAll} />
-            <TimeBlock layer={layer} />
+          <div className="mt-(--g)">
+            <TimeBlock layer={layer} rows={rowsAll} />
+          </div>
+          <Grid2>
             <CombosBlock layer={layer} rows={rowsAll} />
-          </div>
-          {spots.kept.length > 0 && (
-            <>
-              <SpotsKpis spots={kpiSpots(spots.kept)} />
-              <div className="mt-(--g)">
-                <SpotsListBlock
-                  map={map}
-                  total={spots.spots.length}
-                  list={spots.list}
-                  rows={spots.shown.rows}
-                  toggle={spots.shown.toggle}
-                  agent={v.agent}
-                  onAgent={(a) =>
-                    navigate({
-                      to: '.',
-                      search: (x) => ({ ...x, agent: v.agent.includes(a) ? undefined : a }),
-                    })
-                  }
-                  hover={spots.hover}
-                  onHover={spots.setHover}
-                  pin={spots.pin}
-                  onPin={spots.setPin}
-                  remove={spots.remove}
-                />
-              </div>
-            </>
-          )}
-          <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
-            <OwnersBlock spots={spots.kept} />
-            <SpreadBlock spots={spots.kept} />
-            <SmokeStackBlock layer={layer} />
             <FlashDuelsBlock team={v.team} window={v.window} />
-          </div>
+          </Grid2>
         </>
       )}
     </>

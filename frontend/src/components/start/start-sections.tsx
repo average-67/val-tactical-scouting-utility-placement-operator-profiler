@@ -1,7 +1,6 @@
 import { TileGrid } from '@/components/start/feature-tile'
 import {
   BriefTile,
-  CounterTile,
   HabitsTile,
   EconomyTile,
   MatchupTile,
@@ -17,7 +16,6 @@ export function ToolTiles() {
     <TileGrid>
       <OperatorTile />
       <UtilityTile />
-      <CounterTile />
       <BriefTile />
       <PlayersTile />
       <EconomyTile />
