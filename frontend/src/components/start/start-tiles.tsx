@@ -244,7 +244,7 @@ export function VetoTile() {
   return (
     <FeatureTile
       to="/teams/$team/veto"
-      name="Map veto"
+      name="Maps"
       line="What they ban and pick first."
       empty={!q.isPending && !ban}
     >

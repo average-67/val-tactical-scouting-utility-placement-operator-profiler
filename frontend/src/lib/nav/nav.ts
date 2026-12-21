@@ -104,7 +104,7 @@ export const NAV = [
     items: [
       {
         to: '/teams/$team/veto',
-        label: 'Map veto',
+        label: 'Maps',
         brief: 'Bans and picks to expect',
         icon: MapIcon,
       },
