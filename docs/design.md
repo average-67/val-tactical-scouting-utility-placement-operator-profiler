@@ -6,25 +6,25 @@ Direction: calm and analytical, cool and neutral, retro through pixel ornaments 
 
 ## Colour
 
-Palette "Ink": a near-black base, one red for the accent and attack, one ice-blue for defence. The light theme is grey, not white. Components use the role names below, never a hex value.
+Palette "Ink": a near-black base, one red for the accent and attack, one ice-blue for defence. The light theme is grey, not white: a cool grey with a lavender cast after Catppuccin Latte, the page darker than the cards. Red text on it is `#ad2533` (`accent-text`), so it passes AA. Components use the role names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#0e1013` | `#d9dde2` | the page |
-| `card` | `#181b20` | `#e8ebee` | cards, the header |
-| `raised` | `#20242a` | `#f2f4f6` | chips, popovers, inputs |
-| `border` | `#2e333b` | `#bcc3cc` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#a6aeb8` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#13181e` | text |
-| `muted-foreground` | `#a3aab4` | `#434c57` | secondary text |
-| `faint` | `#6d7580` | `#6e7782` | labels, hints |
+| `background` | `#0e1013` | `#d3d7e0` | the page |
+| `card` | `#181b20` | `#dce0e8` | cards, the header |
+| `raised` | `#20242a` | `#e6e9ef` | chips, popovers, inputs |
+| `border` | `#2e333b` | `#bcc0cc` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#acb0be` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#363a4f` | text |
+| `muted-foreground` | `#a3aab4` | `#484b63` | secondary text |
+| `faint` | `#6d7580` | `#545770` | labels, hints |
 | `brand`, `side-1`, `chart-1` | `#ff5a66` | `#c7303f` | accent, selected, attack |
 | `side-2`, `chart-2` | `#7fc8d6` | `#1f7f91` | defence |
 | `positive` | `#5bd68a` | `#1f6f43` | win |
 | `negative` | `#f59896` | `#a8301f` | loss |
-| `track` | `#262a31` | `#cdd2d8` | the empty part of a bar |
+| `track` | `#262a31` | `#ccd0da` | the empty part of a bar |
 | `ring` | `#7fc8d6` | `#1f7f91` | keyboard focus |
-| `hard` | `#000000` | `#a9b1bb` | the pixel shadow |
+| `hard` | `#000000` | `#acb0be` | the pixel shadow |
 
 Rules:
 
