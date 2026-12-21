@@ -2,26 +2,32 @@ import { useSearch } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { COLLAGE_MAPS, isMapSlug, splashUrl } from '@/lib/game/head-maps'
 
-// the art dissolves into PX-sized pixels towards the title: an ordered (Bayer) dither as its mask
+// the art dissolves into pixel dots towards the title: an ordered (Bayer) dither picks which
+// PX cells show, and every shown cell is the same DOT square, so all dots are one size
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const PX = 4
+const DOT = 3
 
 function ditherMask(el: HTMLElement) {
   const w = Math.ceil(el.clientWidth / PX)
   const c = document.createElement('canvas')
   const ctx = c.getContext('2d')
   if (!ctx || !w) return
-  c.width = w
-  c.height = 4
+  c.width = w * PX
+  c.height = 4 * PX
   for (let y = 0; y < 4; y++)
     for (let x = 0; x < w; x++) {
-      const k = Math.min(1, Math.max(0, (x / w - 0.15) / 0.55))
-      if (BAYER[y * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
+      const k = (x / w - 0.12) / 0.5
+      if (k >= 1) ctx.fillRect(x * PX, y * PX, PX, PX)
+      else if (BAYER[y * 4 + (x % 4)] / 16 < k) ctx.fillRect(x * PX, y * PX, DOT, DOT)
     }
   const mask = `url(${c.toDataURL()}) 0 0 / ${w * PX}px ${4 * PX}px repeat-y`
   el.style.mask = mask
   el.style.setProperty('-webkit-mask', mask)
 }
+
+// the dots take the brand colour, fading back to the photo's own colours on the right
+const TINT = 'linear-gradient(90deg, black 15%, transparent 70%)'
 const FADE_MS = 650
 // each image's borders sink into shadow, so the art reads as part of the card, not pasted in
 const EDGE = 'inset 0 0 48px 12px rgb(var(--shadow-ink) / 0.75)'
@@ -101,11 +107,15 @@ export function HeadArt({ map: shown, wait }: HeadArtProps) {
     <div
       ref={box}
       aria-hidden
-      className="pointer-events-none absolute inset-0 opacity-40 [image-rendering:pixelated] print:hidden"
+      className="pointer-events-none absolute inset-0 opacity-45 print:hidden"
     >
       {layers.map((layer) => (
         <ArtLayer key={layer.id} map={layer.map} fresh={layer.fresh} />
       ))}
+      <div
+        className="absolute inset-0 bg-brand mix-blend-color"
+        style={{ maskImage: TINT, WebkitMaskImage: TINT }}
+      />
       <div className="absolute inset-0" style={{ boxShadow: EDGE }} />
     </div>
   )

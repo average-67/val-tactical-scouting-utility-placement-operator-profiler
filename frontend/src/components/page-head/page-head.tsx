@@ -62,7 +62,7 @@ export function PageHead({
     <>
       <Card
         data-head
-        className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g)`}
+        className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g) lg:min-h-[188px]`}
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
         <div className="relative">
@@ -91,12 +91,10 @@ export function PageHead({
           </div>
           {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
         </div>
-        {children && (
-          <div className="head-sub no-print relative mt-5 flex flex-wrap items-center gap-2 [--hd:760ms]">
-            {children}
-          </div>
-        )}
       </Card>
+      {children && (
+        <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
+      )}
       {filters && (
         <PageFilters
           keys={filters}
