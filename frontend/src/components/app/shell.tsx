@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
-import { Menu, Star, X } from 'lucide-react'
+import { ChevronsUpDown, Menu, Star, X } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { useActiveMark } from '@/hooks/use-active-mark'
 import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
@@ -20,7 +20,9 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { Intro } from './intro'
-import { TeamTag } from '@/components/teams/team-tag'
+import { TeamBadge } from '@/components/teams/team-badge'
+import { Flag } from '@/components/shared/player-flag'
+import { teamPlace } from '@/lib/teams/team-info'
 import { ThemeToggle } from './theme-toggle'
 import { BackgroundControls } from './background-controls'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
@@ -69,19 +71,37 @@ function TeamCard({ team }: TeamCardProps) {
   const { window } = usePageSearch()
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const current = options.find((t) => t.slug === team)
+  const place = current && teamPlace(current)
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Scouting</SidebarGroupLabel>
+      <SidebarGroupLabel>
+        <span className="flex w-full justify-between">
+          Scouting <span className="font-normal text-faint">click to change</span>
+        </span>
+      </SidebarGroupLabel>
       <Link
         {...chooseTarget(page, { window })}
-        className="tap flex w-full items-center justify-between gap-2 rounded-lg bg-raised p-3 text-left shadow-(--shadow-float) hover:text-brand-2"
+        aria-label={`Change team, scouting ${current?.name ?? team}`}
+        className="tap group flex w-full items-center gap-3 rounded-lg bg-raised p-3 text-left shadow-(--shadow-float)"
       >
-        <TeamTag
-          tag={current?.tag ?? team}
-          slug={team}
-          name={current?.name ?? team}
-          current
-          className="text-section font-semibold lg:[&_svg]:size-12"
+        <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-section font-semibold group-hover:text-brand-2">
+            {current?.name ?? team}
+          </span>
+          {place && (
+            <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+              {place.flag && <Flag src={place.flag} />}
+              <span className="truncate">{place.label}</span>
+            </span>
+          )}
+          {current && (
+            <span className="block text-caption whitespace-nowrap text-faint">{current.sub}</span>
+          )}
+        </span>
+        <ChevronsUpDown
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
         />
       </Link>
     </SidebarGroup>
