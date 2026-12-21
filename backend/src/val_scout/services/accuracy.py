@@ -116,7 +116,7 @@ def _evaluated(evaluation: Evaluation) -> list[AccuracyRow]:
         _note_row(AccuracyKind(AGENT_POOL_TEST), evaluation.agent_pool),
     ]
     return out + [
-        _note_row(AccuracyKind(n.key.value), n, n.evidence)
+        _note_row(AccuracyKind(n.key), n, n.evidence)
         for n in evaluation.features
         if not n.key.startswith(HABIT_PREFIX)
     ]

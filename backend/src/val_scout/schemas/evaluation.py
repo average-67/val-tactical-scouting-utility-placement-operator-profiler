@@ -3,7 +3,6 @@ from pydantic import Field
 from val_scout.core.evidence import Evidence, Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import (
-    CheckKey,
     HabitKey,
     HabitTest,
     Side,
@@ -115,7 +114,9 @@ class VetoHoldoutNote(Out):
 class FeatureNote(RepeatNote):
     """A held-out test of one served feature; `key` is what its `test` fields name."""
 
-    key: CheckKey = Field(description="The test key a `test` value names.")
+    key: str = Field(
+        description="The test: an accuracy `kind`, or `habit.<habit>` for a habit test."
+    )
     label: str = Field(description="What the test counts, in words, for the evaluation report.")
     evidence: Evidence = Field(
         description="repeats: the interval is above 0 and passes the Benjamini-Hochberg cut over "
