@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 
 from val_scout.api.cache import AnswerCache, Next
 from val_scout.api.errors import error_response, install_handlers
@@ -23,6 +24,8 @@ from val_scout.schemas.errors import ErrorOut
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from starlette.types import Scope
 
     from val_scout.core.settings import Settings
 
@@ -212,7 +215,21 @@ def create_app(settings: Settings) -> FastAPI:
     return app
 
 
+class _AppPages(StaticFiles):
+    """The built app; a deep link such as /teams/x/draft is a route of the app, not a file, so it
+    gets index.html with 200. Unknown /api paths and missing files (a name with a dot) stay 404."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as e:
+            page = path.rsplit("/", 1)[-1]
+            if e.status_code != status.HTTP_404_NOT_FOUND or path.startswith("api") or "." in page:
+                raise
+            return await super().get_response("index.html", scope)
+
+
 # mounted last, so every /api route keeps priority
 def _web(app: FastAPI, web: Path | None) -> None:
     if web:
-        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+        app.mount("/", _AppPages(directory=web, html=True), name="web")

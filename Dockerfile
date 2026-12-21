@@ -6,8 +6,7 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend ./
-# shortcut: a deep link (/veto) gets index.html with status 404; a real SPA fallback route if it matters
-RUN npm run build && cp dist/index.html dist/404.html
+RUN npm run build
 
 FROM python:3.14-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/uv
