@@ -375,3 +375,11 @@ html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a
 .nav-item[aria-current="page"] > svg, .nav-item:hover > svg { color: var(--brand-2); }
 .nav-item[aria-current="page"] .nav-tile { background: var(--brand); border-color: var(--brand); color: var(--primary-foreground); }
 .nav-item:not([aria-current="page"]):hover .nav-tile { border-color: var(--ink-7); color: var(--foreground); }
+
+/* page header ruler: 2 px pixel ticks every 8 px, taller every 64 px, a red origin mark */
+.head-ruler {
+  background:
+    linear-gradient(var(--brand), var(--brand)) 0 100% / 48px 4px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink-8) 0 2px, transparent 2px 64px) 0 100% / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink-6) 0 2px, transparent 2px 8px) 0 100% / 100% 4px no-repeat;
+}
