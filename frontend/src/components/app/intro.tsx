@@ -1,6 +1,7 @@
 import { useIsFetching } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { claimIntro } from '@/lib/app/intro-seen'
+import { ScopeMark } from './scope-mark'
 
 const MIN = 900
 const MAX = 2600
@@ -34,9 +35,9 @@ function field(W: number, H: number, img: HTMLImageElement): Px[] {
   return out
 }
 
-type IntroProps = { name: string; logo: string; onDone?: () => void }
+type IntroProps = { name: string; onDone?: () => void }
 
-export function Intro({ name, logo, onDone }: IntroProps) {
+export function Intro({ name, onDone }: IntroProps) {
   const [phase, setPhase] = useState<'in' | 'out' | 'done'>(play ? 'in' : 'done')
   const [minDone, setMinDone] = useState(false)
   const fetching = useIsFetching()
@@ -122,10 +123,7 @@ export function Intro({ name, logo, onDone }: IntroProps) {
     <div aria-hidden data-phase={phase} className="intro no-print" onClick={() => setPhase('out')}>
       <canvas ref={canvas} className="intro-map" />
       <div className="intro-mark">
-        <div className="intro-logo">
-          <img src={`/logo-${logo}.png`} alt="" className="logo-dark h-20" />
-          <img src={`/logo-${logo}-light.png`} alt="" className="logo-light h-20" />
-        </div>
+        <ScopeMark size={96} live className="intro-logo" />
         <span className="intro-name">{name}</span>
         <span className="intro-bar" data-done={phase === 'out' || undefined} />
       </div>

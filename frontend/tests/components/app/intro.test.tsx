@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+// the mark runs its own frame loop; this file counts only the intro's
+vi.mock('@/components/app/scope-mark', () => ({ ScopeMark: () => null }))
+
 const frames = new Map<number, FrameRequestCallback>()
 let next = 0
 let images: { onload?: () => void }[] = []
@@ -52,7 +55,7 @@ async function mount() {
   const { Intro } = await import('@/components/app/intro')
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
-      <Intro name="Scout" logo="x" />
+      <Intro name="Scout" />
     </QueryClientProvider>,
   )
   return view

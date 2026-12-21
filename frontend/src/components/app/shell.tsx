@@ -20,6 +20,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { Intro } from './intro'
+import { ScopeMark } from './scope-mark'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
@@ -27,10 +28,7 @@ import { ThemeToggle } from './theme-toggle'
 import { BackgroundControls } from './background-controls'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
-const APP = {
-  name: 'Vantage',
-  logo: 'val',
-}
+const APP = { name: 'Vantage' }
 
 const FOOTER = [
   { to: '/about', label: 'About' },
@@ -45,13 +43,17 @@ function useNavTeam() {
 function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
+  const [hover, setHover] = useState(false)
   const className = 'flex items-center gap-2.5 pl-1 text-[18px] font-semibold'
   const mark = (
-    <>
-      <img src={`/logo-${APP.logo}.png`} alt="" className="logo-dark h-[36px]" />
-      <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo-light h-[36px]" />
+    <span
+      className="contents"
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+    >
+      <ScopeMark size={36} live={hover} />
       <span>{APP.name}</span>
-    </>
+    </span>
   )
   return team ? (
     <Link to="/teams/$team" params={{ team }} search={search} className={className}>
@@ -223,7 +225,7 @@ export function AppShell() {
   return (
     <>
       <div className="flex min-h-svh">
-        <Intro name={APP.name} logo={APP.logo} />
+        <Intro name={APP.name} />
         <Sidebar className="dark-panel sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
           <SidebarHeader>
             <Brand />
