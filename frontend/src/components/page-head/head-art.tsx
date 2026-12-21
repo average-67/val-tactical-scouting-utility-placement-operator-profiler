@@ -1,107 +1,85 @@
 import { useSearch } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
-import { useOverview } from '@/api/generated'
-import { stillMotion } from '@/lib/app/motion'
-import { useTheme } from '@/lib/app/theme'
-import { isMapSlug } from '@/lib/game/head-maps'
-import { WindowKind } from '@/lib/nav/window'
-import { ok } from '@/lib/query/api'
-import { mapTitle } from '@/lib/text/format'
+import { useEffect, useRef, useState } from 'react'
+import { COLLAGE_MAPS, isMapSlug, splashUrl } from '@/lib/game/head-maps'
 
-// one dot per CELL css px; bright parts of the minimap get bigger, stronger dots
-const CELL = 6
-const FADE = 'linear-gradient(90deg, transparent 22%, black 48%)'
+const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
+const FADE_MS = 650
+// each image's borders sink into shadow, so the art reads as part of the card, not pasted in
+const EDGE = 'inset 0 0 48px 12px rgb(var(--shadow-ink) / 0.75)'
+const SEAM =
+  'inset 14px 0 18px -10px rgb(var(--shadow-ink) / 0.8), inset -14px 0 18px -10px rgb(var(--shadow-ink) / 0.8)'
+const SLICE_STAGGER_MS = 70
+
+type Layer = { id: number; map?: string; fresh: boolean }
 
 let lastArt: string | undefined
 
-function drawMinimap(cv: HTMLCanvasElement, img: HTMLImageElement) {
-  const dpr = globalThis.devicePixelRatio || 1
-  const w = cv.clientWidth
-  const h = cv.clientHeight
-  cv.width = Math.round(w * dpr)
-  cv.height = Math.round(h * dpr)
-  const ctx = cv.getContext('2d')
-  if (!ctx || !w || !h) return
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  const size = Math.round(h * 1.5)
-  const n = Math.ceil(size / CELL)
-  const small = document.createElement('canvas')
-  small.width = small.height = n
-  const sc = small.getContext('2d', { willReadFrequently: true })
-  if (!sc) return
-  sc.drawImage(img, 0, 0, n, n)
-  const px = sc.getImageData(0, 0, n, n).data
-  const x0 = Math.round(w * 0.56 - size / 2)
-  const y0 = Math.round((h - size) / 2)
-  ctx.fillStyle = getComputedStyle(cv).color
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const i = (y * n + x) * 4
-      if (px[i + 3] < 110) continue
-      const lum = (0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]) / 255
-      ctx.globalAlpha = 0.14 + 0.36 * lum
-      const dot = lum > 0.6 ? 3 : 2
-      ctx.fillRect(x0 + x * CELL, y0 + y * CELL, dot, dot)
-    }
-  }
-}
+type ArtLayerProps = { map?: string; fresh: boolean }
 
-function Minimap({ map }: { map: string }) {
-  const ref = useRef<HTMLCanvasElement>(null)
+function ArtLayer({ map, fresh }: ArtLayerProps) {
+  const [shown, setShown] = useState(!fresh)
   useEffect(() => {
-    const cv = ref.current
-    if (!cv) return
-    const img = new Image()
-    let ready = false
-    const draw = () => ready && drawMinimap(cv, img)
-    img.onload = () => {
-      ready = true
-      draw()
-      if (!stillMotion()) cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480 })
-    }
-    img.src = `/val/map/${map}.webp`
-    const size = new ResizeObserver(draw)
-    size.observe(cv)
-    const unsubscribe = useTheme.subscribe(draw)
-    return () => {
-      size.disconnect()
-      unsubscribe()
-    }
-  }, [map])
+    const frame = requestAnimationFrame(() => setShown(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  const fade = `absolute inset-0 motion-safe:transition-opacity motion-safe:duration-650 motion-safe:ease-out ${shown ? 'opacity-100' : 'opacity-0'}`
+  if (map) {
+    return (
+      <div
+        className={`${fade} bg-cover`}
+        style={{ backgroundImage: splashUrl(map), backgroundPosition: 'center 22%' }}
+      />
+    )
+  }
   return (
-    <canvas
-      ref={ref}
-      aria-hidden
-      className="pointer-events-none absolute inset-y-0 right-0 h-full w-full text-foreground"
-      style={{ maskImage: FADE, WebkitMaskImage: FADE }}
-    />
+    <div className={`${fade} flex`}>
+      {COLLAGE_MAPS.map((name, index) => (
+        <div
+          key={name}
+          className={`${index < 3 ? '' : 'hidden md:block '}flex-1 bg-cover motion-safe:transition-[opacity,translate] motion-safe:duration-650 motion-safe:ease-out ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+          style={{
+            backgroundImage: splashUrl(name),
+            backgroundPosition: 'center 22%',
+            transitionDelay: `${index * SLICE_STAGGER_MS}ms`,
+            boxShadow: SEAM,
+          }}
+        />
+      ))}
+    </div>
   )
 }
 
-type HeadArtProps = { team?: string; window?: string; map?: string; wait?: boolean }
+type HeadArtProps = { map?: string; wait?: boolean }
 
-// The header's art: the map in view drawn as pixel dots, and a pixel ruler along the bottom edge
-// that names the map. With no map chosen it is the team's most played map in the window.
-export function HeadArt({ team, window = WindowKind.all, map: shown, wait }: HeadArtProps) {
-  const { map: searched } = useSearch({ strict: false }) as { map?: unknown }
-  const ov = ok(useOverview(team ?? '', { window }, { query: { enabled: !!team } }).data)
-  const asked = shown ?? searched
-  const chosen = isMapSlug(asked) ? asked : undefined
-  const most = ov?.maps[0]?.map
-  const map = wait ? lastArt : (chosen ?? (isMapSlug(most) ? most : undefined))
+export function HeadArt({ map: shown, wait }: HeadArtProps) {
+  const { map } = useSearch({ strict: false }) as { map?: unknown }
+  const asked = shown ?? map
+  const wanted = wait ? lastArt : isMapSlug(asked) ? asked : undefined
   useEffect(() => {
-    lastArt = map
-  }, [map])
-  const label = map && (!chosen && map === most ? `${mapTitle(map)}, most played` : mapTitle(map))
+    lastArt = wanted
+  }, [wanted])
+  const [layers, setLayers] = useState<Layer[]>([{ id: 0, map: wanted, fresh: false }])
+  const nextId = useRef(1)
+  const current = layers[layers.length - 1]
+  useEffect(() => {
+    if (current.map === wanted) return
+    setLayers((all) => [...all, { id: nextId.current++, map: wanted, fresh: true }].slice(-2))
+  }, [wanted, current.map])
+  useEffect(() => {
+    if (layers.length < 2) return
+    const timer = setTimeout(() => setLayers((all) => all.slice(-1)), FADE_MS)
+    return () => clearTimeout(timer)
+  }, [layers])
   return (
-    <div className="pointer-events-none absolute inset-0 print:hidden">
-      {map && <Minimap key={map} map={map} />}
-      <div className="absolute inset-x-(--g) bottom-3 flex items-end gap-4">
-        <span aria-hidden className="head-ruler h-2.5 flex-1" />
-        {label && (
-          <span className="font-mono text-caption leading-none text-faint uppercase">{label}</span>
-        )}
-      </div>
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 opacity-28 print:hidden"
+      style={{ maskImage: FADE, WebkitMaskImage: FADE }}
+    >
+      {layers.map((layer) => (
+        <ArtLayer key={layer.id} map={layer.map} fresh={layer.fresh} />
+      ))}
+      <div className="absolute inset-0" style={{ boxShadow: EDGE }} />
     </div>
   )
 }
