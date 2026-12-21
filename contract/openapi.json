@@ -267,6 +267,18 @@
             "$ref": "#/components/schemas/AccuracyResult",
             "description": "holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
           },
+          "series": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The held-out series the test scored, for a research test whose maps and teams were not recorded; null when `maps` or `teams` is given or nothing was recorded.",
+            "title": "Series"
+          },
           "teams": {
             "anyOf": [
               {

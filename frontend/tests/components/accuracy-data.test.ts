@@ -23,6 +23,7 @@ describe('accuracy data', () => {
     const base = row('holds_up')
     expect(rateSample({ ...base, maps: 1743, teams: 44 })).toBe('1,743 maps')
     expect(rateSample({ ...base, maps: null, teams: 27 })).toBe('27 teams')
+    expect(rateSample({ ...base, series: 152 })).toBe('152 series')
     expect(rateSample(base)).toBeUndefined()
   })
 })

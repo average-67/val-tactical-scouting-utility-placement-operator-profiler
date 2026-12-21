@@ -17,4 +17,10 @@ export const kindWeapon = (kind: string): 'operator' | 'outlaw' | undefined =>
 export const isRateTest = (r: AccuracyRow) => !r.ours || !r.guess
 
 export const rateSample = (r: AccuracyRow) =>
-  r.maps ? `${r.maps.toLocaleString('en-US')} maps` : r.teams ? `${r.teams} teams` : undefined
+  r.maps
+    ? `${r.maps.toLocaleString('en-US')} maps`
+    : r.teams
+      ? `${r.teams} teams`
+      : r.series
+        ? `${r.series} series`
+        : undefined

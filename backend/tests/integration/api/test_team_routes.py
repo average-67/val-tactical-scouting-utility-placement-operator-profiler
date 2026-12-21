@@ -213,7 +213,7 @@ def test_accuracy_has_rows_habits_and_the_history_list(local: TestClient) -> Non
     habits = [(h["habit"], h["side"]) for h in out["habits"]]
     assert habits[:2] == [("pace", "attacker"), ("pace", "defender")]
     for r in out["rows"]:
-        assert set(r) == {"kind", "ours", "guess", "maps", "teams", "better", "result"}
+        assert set(r) == {"kind", "ours", "guess", "maps", "teams", "series", "better", "result"}
         assert r["better"] == (r["result"] == "holds_up")
         if r["ours"] and r["guess"]:
             assert r["ours"]["total"] == r["guess"]["total"]

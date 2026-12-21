@@ -143,14 +143,21 @@ def test_every_snapshot_row_has_a_result_and_equal_totals() -> None:
     raw = json.loads(accuracy.SNAPSHOT.read_text())
     assert raw
     for r in raw:
-        assert set(r) == {"kind", "ours", "guess", "result"}
+        assert set(r) - {"series"} == {"kind", "ours", "guess", "result"}
         assert r["result"] in {v.value for v in AccuracyResult}
         if r["ours"] is None:  # a rate test (observed v expected) has no hit count to show
             assert r["guess"] is None
+            assert r["series"] > 0  # every number carries its sample
             continue
         assert r["ours"]["total"] == r["guess"]["total"]
         assert set(r["ours"]) == {"count", "total"}
     assert {r["kind"] for r in raw} <= {k.value for k in AccuracyKind}
+
+
+def test_a_snapshot_rate_test_serves_its_series() -> None:
+    rows = {r.kind: r for r in accuracy.snapshot()}
+    assert rows[AccuracyKind.wall_flash_combo].series == 152
+    assert rows[AccuracyKind.operator_holder_at_agent_select].series is None
 
 
 def test_the_snapshot_passes_the_leak_scan() -> None:

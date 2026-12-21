@@ -15,7 +15,8 @@
     "kind": "operator_hold_by_buy",
     "ours": null,
     "guess": null,
-    "result": "record_only"
+    "result": "record_only",
+    "series": 220
   },
   {
     "kind": "operator_setup_cell",
@@ -33,19 +34,22 @@
     "kind": "operator_forward_share",
     "ours": null,
     "guess": null,
-    "result": "record_only"
+    "result": "record_only",
+    "series": 161
   },
   {
     "kind": "operator_holder_forward_share",
     "ours": null,
     "guess": null,
-    "result": "record_only"
+    "result": "record_only",
+    "series": 161
   },
   {
     "kind": "operator_possession_shift",
     "ours": null,
     "guess": null,
-    "result": "record_only"
+    "result": "record_only",
+    "series": 183
   },
   {
     "kind": "utility_next_spot",
@@ -75,7 +79,8 @@
     "kind": "map_record_vs_overall",
     "ours": null,
     "guess": null,
-    "result": "record_only"
+    "result": "record_only",
+    "series": 2034
   },
   {
     "kind": "self_scout_utility",
@@ -93,30 +98,35 @@
     "kind": "stacked_placeables",
     "ours": null,
     "guess": null,
-    "result": "holds_up"
+    "result": "holds_up",
+    "series": 138
   },
   {
     "kind": "smoke_by_window",
     "ours": null,
     "guess": null,
-    "result": "holds_up"
+    "result": "holds_up",
+    "series": 152
   },
   {
     "kind": "wall_flash_combo",
     "ours": null,
     "guess": null,
-    "result": "holds_up"
+    "result": "holds_up",
+    "series": 152
   },
   {
     "kind": "flash_combos",
     "ours": null,
     "guess": null,
-    "result": "holds_up"
+    "result": "holds_up",
+    "series": 152
   },
   {
     "kind": "flash_chain",
     "ours": null,
     "guess": null,
-    "result": "record_only"
+    "result": "record_only",
+    "series": 152
   }
 ]

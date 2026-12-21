@@ -217,6 +217,8 @@ export interface AccuracyRow {
   ours: Share | null;
   /** holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
+  /** The held-out series the test scored, for a research test whose maps and teams were not recorded; null when `maps` or `teams` is given or nothing was recorded. */
+  series?: number | null;
   /** The teams in the test, when it counts teams; null when it counts maps or tries, or the sample was not recorded. */
   teams?: number | null;
 }
