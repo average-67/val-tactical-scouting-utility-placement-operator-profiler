@@ -21,7 +21,8 @@ WindowKey = Annotated[
         description="One window: all, a season year (2025), an event slug or a patch window "
         "(`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of "
         "/api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) "
-        "has one, else its latest season; `window` of the answer says which. Unknown: 404.",
+        "has one with round detail (all games when it is result-only), else its latest season; "
+        "`window` of the answer says which. Unknown: 404.",
         examples=["2025"],
     ),
 ]

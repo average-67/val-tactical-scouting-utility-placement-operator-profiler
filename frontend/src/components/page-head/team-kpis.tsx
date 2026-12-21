@@ -9,14 +9,10 @@ import { mapTotals } from '@/lib/stats/totals'
 
 type HeadKpi = { label: string; share: Share; unit: string; small?: boolean }
 
-function useHeadKpis(team: string, series: Share, map?: string): HeadKpi[] {
-  const ov = ok(useOverview(team, { window: WindowKind.all }).data)
+function useHeadKpis(team: string, series: Share, window: string, map?: string): HeadKpi[] {
+  const ov = ok(useOverview(team, { window }).data)
   const o = ok(
-    useOperator(
-      team,
-      { window: WindowKind.all, map },
-      { query: { placeholderData: keepPreviousData } },
-    ).data,
+    useOperator(team, { window, map }, { query: { placeholderData: keepPreviousData } }).data,
   )
   if (!ov) return [{ label: 'Series won', share: series, unit: 'series' }]
   const { maps, rounds } = mapTotals(map ? ov.maps.filter((m) => m.map === map) : ov.maps)
@@ -38,11 +34,12 @@ const value = (share: Share, unit: string) =>
     <ShareText share={share} unit={unit} className="font-medium" />
   )
 
-// With a map, maps, rounds and Operator rounds count on that map; series stay the team's.
-type TeamKpisProps = { team: string; series: Share; still?: boolean; map?: string }
+// The figures count the page's window (all games until the page's answer names it). With a map,
+// maps, rounds and Operator rounds count on that map; series stay the team's.
+type TeamKpisProps = { team: string; series: Share; still?: boolean; window?: string; map?: string }
 
-export function TeamKpis({ team, series, still, map }: TeamKpisProps) {
-  const shown = useHeadKpis(team, series, map)
+export function TeamKpis({ team, series, still, window = WindowKind.all, map }: TeamKpisProps) {
+  const shown = useHeadKpis(team, series, window, map)
   if (shown.length === 0) return null
   return (
     <dl

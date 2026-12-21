@@ -23,6 +23,7 @@ def catalog_of(
     path: Path,
     games: dict[str, dict[str, int]] = GAMES,
     also: dict[str, dict[str, list[str]]] | None = None,
+    meta: dict[str, dict] | None = None,
 ) -> Catalog:
     teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0) for t, n in games.items()]
     answers = []
@@ -35,7 +36,12 @@ def catalog_of(
         answers.append(
             (
                 *key.values(),
-                pack(json.dumps({"windows": windows, "seasons": [], "events": [], "patches": []})),
+                pack(
+                    json.dumps(
+                        {"windows": windows, "seasons": [], "events": [], "patches": []}
+                        | ({"meta": meta[team]} if meta and team in meta else {})
+                    )
+                ),
             )
         )
     windows = [(t, w, n) for t, by_window in games.items() for w, n in by_window.items()]

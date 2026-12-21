@@ -85,11 +85,14 @@ class RequestPolicy:
         return Filters(team, chosen, opponent, map_name)
 
     # with no window: all games in scope, or with `meta` (patch-driven answers) the meta window when
-    # the opponent has it too, else the latest season
+    # it has round detail and the opponent has it too, else the latest season; a meta window of
+    # result-only maps would open the pages empty, so those teams open on all games
     def _default(self, team: str, keys: list[str], opponent: str | None, *, meta: bool) -> str:
         if not meta:
             return ALL
         found = self.catalog.meta_window(team)
+        if found and not self.catalog.meta_has_detail(team):
+            return ALL
         if found and (opponent is None or self.catalog.shares_window(team, opponent, found)):
             return found
         return max((k for k in keys if k.isdigit()), key=int, default=ALL)

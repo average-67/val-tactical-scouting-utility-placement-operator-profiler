@@ -118,8 +118,9 @@ def scoped() -> APIRouter:
         "with the number of maps behind it; with `map`, the values on that map alone; a map "
         "without data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
-        "`window` (default: the meta window, else the latest season, as every team route) picks "
-        "the window `maps` and `opponents` are listed for; with `map`, the opponents the team met "
+        "`window` (default: the meta window with round detail, else the latest season, as every "
+        "team route) picks the window `maps` and `opponents` are listed for; with `map`, the "
+        "opponents the team met "
         "on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow "
         "the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow "
         "its rows; a row filter a route cannot apply is 422.",
