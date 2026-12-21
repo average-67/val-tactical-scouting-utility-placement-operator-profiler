@@ -94,9 +94,6 @@ export function PageHead({
           {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
         </div>
       </Card>
-      {children && (
-        <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
-      )}
       {filters && (
         <PageFilters
           keys={filters}
@@ -108,6 +105,9 @@ export function PageHead({
           yours={yours}
           defaultWindow={defaultWindow}
         />
+      )}
+      {children && (
+        <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
       )}
     </>
   )

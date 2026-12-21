@@ -41,7 +41,7 @@ export function ReportActions({ ready = true }: ReportActionsProps) {
       <Button
         disabled={!ready}
         onClick={() => globalThis.print()}
-        className="px-3 py-1 text-label font-medium"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-primary px-3 text-label font-medium"
       >
         Print / Save as PDF
       </Button>
@@ -58,7 +58,7 @@ function SheetThemePicker() {
     <ToggleGroup
       value={[theme]}
       aria-label="Sheet colours"
-      className="inline-flex rounded-md border border-input p-0.5"
+      className="inline-flex h-8 items-center rounded-md border border-input p-0.5"
     >
       {(['light', 'dark'] as const).map((t) => (
         <ToggleGroupItem
@@ -66,7 +66,7 @@ function SheetThemePicker() {
           value={t}
           onClick={() => set(t)}
           className={cn(
-            'rounded-[4px] px-2.5 py-0.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+            'h-full rounded-[4px] px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
             theme === t
               ? 'bg-secondary font-medium text-foreground'
               : 'text-muted-foreground hover:text-foreground',

@@ -109,6 +109,7 @@ const mapField = (c: Ctx, against: boolean): Field => ({
 
 const vsField = (c: Ctx): Field => ({
   key: 'vs',
+  pin: true,
   label: c.labels.vs ?? 'Opponent',
   any: c.required.includes('vs') ? 'Choose a team' : 'Any team',
   required: c.required.includes('vs'),

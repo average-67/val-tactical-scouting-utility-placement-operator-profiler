@@ -121,7 +121,7 @@ export function FilterChip({
           data-chip
           aria-label={`Edit ${label}: ${text}`}
           className={cn(
-            'flex min-h-6 items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+            'flex min-h-[30px] items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
             lead && 'gap-2.5 pl-1 font-medium',
             !remove && 'rounded-r-md',
           )}
@@ -166,9 +166,9 @@ export function FilterChip({
 // the map is the page's main choice: its chip carries the map's picture
 function MapLead({ map }: { map?: string }) {
   return map ? (
-    <MapImage map={map} width={44} height={24} />
+    <MapImage map={map} width={40} height={22} />
   ) : (
-    <span className="grid h-6 w-11 place-items-center rounded-sm bg-secondary">
+    <span className="grid h-[22px] w-10 place-items-center rounded-sm bg-secondary">
       <MapIcon aria-hidden className="size-3.5 text-faint" />
     </span>
   )
