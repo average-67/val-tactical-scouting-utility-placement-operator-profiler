@@ -125,7 +125,6 @@ export function Intro({ name, onDone }: IntroProps) {
       <div className="intro-mark">
         <ScopeMark size={96} live className="intro-logo" />
         <span className="intro-name">{name}</span>
-        <span className="intro-bar" data-done={phase === 'out' || undefined} />
       </div>
     </div>
   )

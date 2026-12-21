@@ -71,13 +71,24 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+// the loading screen plays once a session; forget that and reload to see it again
+function replayIntro() {
+  sessionStorage.removeItem('intro-seen')
+  location.reload()
+}
+
 function Design() {
   const [moved, setMoved] = useState(false)
   return (
     <div className="mx-auto max-w-[1300px]">
       <div className="flex items-center justify-between">
         <h1 className="text-page font-bold">Design tokens</h1>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" className="px-3 py-1.5" onClick={replayIntro}>
+            Play loading screen
+          </Button>
+          <ThemeToggle />
+        </div>
       </div>
       <p className="mt-2 max-w-[70ch] text-muted-foreground">
         Every colour, size, space, corner, shadow and motion the app uses, in the current theme.
