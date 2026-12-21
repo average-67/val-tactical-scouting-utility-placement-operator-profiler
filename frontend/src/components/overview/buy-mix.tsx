@@ -1,4 +1,5 @@
 import type { BuyRecord } from '@/api/generated'
+import { BUY } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 export const FILL = ['bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4']
@@ -14,7 +15,7 @@ export function BuyMix({ economy }: BuyMixProps) {
       <p className="mb-1 text-label text-muted-foreground">Rounds by buy</p>
       <div
         role="img"
-        aria-label="Share of rounds by buy"
+        aria-label={`Rounds by buy: ${economy.map((b) => `${BUY[b.buy] ?? b.buy} ${b.won.total} of ${all} rounds`).join(', ')}`}
         className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-track"
       >
         {economy.map((b, i) => (

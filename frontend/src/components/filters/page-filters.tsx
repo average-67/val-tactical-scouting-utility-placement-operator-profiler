@@ -171,10 +171,10 @@ const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field =
     wait,
     note: wait
       ? LAYERED.includes(w)
-        ? '00/000 rounds'
+        ? '00 of 000 rounds'
         : undefined
       : c.rounds[w] && c.rounds[w].held >= MIN_HELD
-        ? `${c.rounds[w].held}/${c.rounds[w].of} rounds`
+        ? `${c.rounds[w].held} of ${c.rounds[w].of} rounds`
         : undefined,
     off:
       c.rounds[w] && w !== (c.search.weapon ?? Weapon.operator) && c.rounds[w].held < MIN_HELD

@@ -72,7 +72,7 @@ export const counterPoints = (counters: MatchupCounter[]): MapPoint[] =>
             <AbilityIcon ability={n.ability} size={14} />
             our {abilityTitle(n.ability).toLowerCase()}{' '}
             <span className="xn">
-              {n.count.count}/{n.count.total} casts
+              {n.count.count} of {n.count.total} casts
             </span>
           </li>
         ))}
