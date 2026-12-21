@@ -2,6 +2,7 @@
 # (`dao/run_cache.py`).
 
 import re
+import unicodedata
 from datetime import UTC, datetime
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
@@ -139,8 +140,10 @@ def units(conn: Connection) -> Subquery:
     return units_read.units(kept(conn))
 
 
+# accents fold to their letters ("KRÜ" is "kru"), as DuckDB's strip_accents does for event keys
 def slug(name: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "team"
+    folded = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-") or "team"
 
 
 def handle(name: str) -> str:

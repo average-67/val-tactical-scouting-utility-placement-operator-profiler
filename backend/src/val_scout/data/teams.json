@@ -3,10 +3,14 @@
   "fetched": "2026-12-20",
   "names": {
     "2Game": "2GAME GC",
+    "2GAME": "2GAME Esports",
     "2GAME ACADEMY": "2GAME Academy",
     "2GAME eSports": "2GAME Esports",
     "9z Globant": "9z Team",
+    "9z Globant (1)": "9z Team",
     "A TEAM": "A Team",
+    "AB3 Esports (1)": "AB3 Esports GC",
+    "AB3 Esports (2)": "AB3 Esports GC",
     "AGROPESCA JACARÉ": "Agropesca Jacare",
     "Akave Esports": "Akave Esports Black",
     "Al-Qadsiah Esports": "AlQadsiah Esports",
@@ -24,9 +28,11 @@
     "Bon Bon Bum": "Contra GC",
     "BONK": "Bonk",
     "CNE GC": "CNE Changers",
+    "Corinthians Esports (1)": "Corinthians Esports",
     "Corinthians Esports (2)": "Corinthians Esports GC",
     "Curralzinho": "Curralzinho Sync",
     "Divine ": "Divine",
+    "DNSTY (1)": "DNSTY",
     "Dplus KIA": "Dplus",
     "DRAGON RANGER GAMING": "Dragon Ranger Gaming",
     "E-Xolos LAZER": "LAZER",
@@ -35,10 +41,13 @@
     "Equinox": "Equinox Esports",
     "Eternal Valor Esports": "Eternal Valor GC",
     "Evictix GC": "Team Evictix GC",
+    "Evil Geniuses (1)": "Evil Geniuses",
     "Evil Geniuses (2)": "Evil Geniuses GC",
+    "Evil Genuises Academy": "Evil Geniuses Academy",
     "FALKE": "FALKE ESPORTS",
     "FENNEL HOTELAVA": "FENNEL Female",
     "Fire Flux Vatangame": "Fire Flux Esports",
+    "Fluxo": "Fluxo W7M",
     "FlyQuest Red": "FlyQuest RED",
     "Forged To Shine": "Forged to Shine GC",
     "FURIA ACADEMY": "FURIA Academy",
@@ -46,19 +55,28 @@
     "Galatasaray Espor": "Galatasaray",
     "GE Academy": "Global Esports Academy",
     "Gen.G": "Gen.G Esports",
+    "Gentle Mates (1)": "Gentle Mates",
     "Gentle Mates (2)": "Gentle Mates GC",
     "Ghost Gaming": "Ghost Gaming GC",
+    "GIANTX (1)": "GIANTX",
     "GIANTX (2)": "GIANTX GC",
     "GLOBAL ESPORTS": "Global Esports",
     "HellGuardians Esports": "HellGuardians Violett",
+    "IGZIST (1)": "IGZIST",
     "JD GAMING": "JD Gaming",
+    "JD MALL JDG ESPORTS": "JD Gaming",
     "JDG ESPORTS": "JD Gaming",
+    "Joblife (1)": "Joblife",
+    "Karmine Corp (1)": "Karmine Corp",
     "Keep Best Gaming": "KeepBest Gaming",
     "KISS": "Kiss",
     "Kiwoom DRX": "DRX",
     "KIWOOM DRX Academy": "DRX Academy",
     "KRÜ SPARK": "KRÜ Spark",
+    "KRÜ Visa": "KRÜ Esports",
     "KTANA ESPORTS": "KTANA Esports",
+    "La Masia (1)": "La Masia",
+    "La Masia (2)": "Fluxo W7M",
     "Leviatan": "Leviatán GC",
     "Leviatán Esports": "Leviatán",
     "Looking For Laburo GC": "Looking For Laburo",
@@ -68,8 +86,12 @@
     "malvadinhas 3.0": "malvadinhas",
     "Meteor": "Meteor GC",
     "MIBR (1)": "MIBR",
+    "MIBR (2)": "MIBR GC",
     "MIBR ACADEMY": "MIBR Academy",
+    "MISA Espoırts": "MISA Esports",
     "Movistar KOI": "KOI",
+    "Movistar KOI (1)": "Movistar KOI",
+    "Movistar KOI (2)": "KOI Fénix",
     "Movistar KOI Fénix": "KOI Fénix",
     "MYVRA": "MYVRA GC",
     "NAVI Junior": "Natus Vincere Junior",
@@ -79,6 +101,7 @@
     "NOVA ESPORTS": "Nova Esports",
     "OASIS GAMING": "Oasis Gaming",
     "PAYSANDU E-SPORTS": "Paysandu Esports",
+    "PEEK (2)": "PEEK",
     "Polar Squad Esports": "Polar Squad Esports GC",
     "QoR": "QoR Gaming",
     "QT DIG ∞": "QT DIG∞",
@@ -91,16 +114,21 @@
     "Sengoku Gaming": "QT DIG∞",
     "Sentinels Cubert Academy": "Cubert Academy",
     "SHARPER ESPORT": "Sharper Esports",
+    "Six Karma (1)": "Six Karma",
     "SOLEIL GAMING GC": "Soleil Gaming GC",
+    "Stellae Gaming (1)": "Stellae Gaming",
     "Stellae Gaming (2)": "Stellae Gaming GC",
+    "Stray Cats (1)": "Stray Cats",
     "Stray Cats (2)": "Stray Cats",
     "Talon Esports": "TALON",
     "Talon Esports Academy": "TALON Academy",
+    "TBK Esports (1)": "TBK Esports",
     "Team Brave Soldiers (2)": "Team Brave Soldiers GC",
     "Team Falcons Vega": "Falcons Vega",
     "Team Liquid Visa": "Team Liquid Brazil",
     "TITAN ESPORTS CLUB": "Titan Esports Club",
     "TRINITY": "Trinity",
+    "TYLOO GAMING": "TYLOO",
     "UCAM Esports": "UCAM Esports Club",
     "University War": "University War GC",
     "Uwinks": "Uwinks GC",
@@ -111,6 +139,7 @@
     "Winthrop": "Winthrop University",
     "WOLVES ESPORTS": "Wolves Esports",
     "Xi Lai Gaming": "XLG Esports",
+    "Zen Esports (1)": "Zen Esports",
     "Zen Esports (2)": "Zen eSports GC",
     "ZennIT Orange": "ZennIT Orange GC"
   },
@@ -384,13 +413,6 @@
       "tag": "CAPU",
       "country": "br",
       "region": "Brazil"
-    },
-    "bar-a-esports-gc": {
-      "country": "es",
-      "colour": "#eeb802",
-      "ink": "#111111",
-      "tag": "BAR.GC",
-      "region": "Europe"
     },
     "barca-esports": {
       "country": "es",
@@ -791,7 +813,9 @@
     "enterprise-esports": {
       "country": "cz",
       "tag": "EP",
-      "region": "Europe"
+      "region": "Europe",
+      "colour": "#e01040",
+      "ink": "#ffffff"
     },
     "envy": {
       "country": "us",
@@ -951,6 +975,12 @@
     "fisher-fumblers": {
       "tag": "FCF",
       "region": "North America"
+    },
+    "fluxo-w7m": {
+      "country": "br",
+      "region": "Brazil",
+      "colour": "#9000f0",
+      "ink": "#ffffff"
     },
     "flyquest": {
       "country": "us",
@@ -1183,6 +1213,12 @@
       "country": "tr",
       "region": "Europe"
     },
+    "giantx": {
+      "country": "gb",
+      "region": "Europe",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
     "giantx-gc": {
       "colour": "#000000",
       "ink": "#ffffff",
@@ -1331,7 +1367,9 @@
     "keepbest-gaming": {
       "country": "cn",
       "tag": "KBG",
-      "region": "China"
+      "region": "China",
+      "colour": "#503070",
+      "ink": "#ffffff"
     },
     "kessoku-band": {
       "tag": "KB",
@@ -1387,20 +1425,6 @@
       "tag": "KPI",
       "region": "Europe"
     },
-    "kr-blaze": {
-      "colour": "#fe198f",
-      "ink": "#111111",
-      "tag": "KRUB",
-      "country": "cl",
-      "region": "Latin America"
-    },
-    "kr-esports": {
-      "colour": "#fe198f",
-      "ink": "#111111",
-      "tag": "KRÜ",
-      "country": "ar",
-      "region": "Latin America"
-    },
     "kru-blaze": {
       "country": "ar",
       "colour": "#f01090",
@@ -1412,7 +1436,8 @@
       "country": "ar",
       "colour": "#f01090",
       "ink": "#ffffff",
-      "region": "Latin America"
+      "region": "Latin America",
+      "tag": "KRÜ"
     },
     "kru-spark": {
       "country": "ar",
@@ -1472,20 +1497,6 @@
     "leones": {
       "country": "un",
       "tag": "LEON"
-    },
-    "leviat-n": {
-      "country": "ar",
-      "colour": "#6aabdc",
-      "ink": "#111111",
-      "tag": "LEV",
-      "region": "Latin America"
-    },
-    "leviat-n-gc": {
-      "country": "cl",
-      "colour": "#6aabdc",
-      "ink": "#111111",
-      "tag": "LEV.GC",
-      "region": "Latin America"
     },
     "leviatan": {
       "country": "ar",
@@ -1720,11 +1731,6 @@
       "tag": "MVR.GC",
       "region": "Latin America"
     },
-    "n-o-estamos-aqui": {
-      "tag": "NEAH",
-      "country": "br",
-      "region": "Brazil"
-    },
     "nao-estamos-aqui": {
       "country": "br",
       "tag": "NEAH",
@@ -1748,6 +1754,12 @@
       "ink": "#111111",
       "tag": "NVJ",
       "region": "Europe"
+    },
+    "navi": {
+      "country": "ua",
+      "region": "Europe",
+      "colour": "#f0e000",
+      "ink": "#111111"
     },
     "nekoma-club": {
       "tag": "NKO",
@@ -1895,7 +1907,9 @@
     "onside-gaming": {
       "country": "kr",
       "tag": "ONG",
-      "region": "Korea"
+      "region": "Korea",
+      "colour": "#f0d000",
+      "ink": "#111111"
     },
     "otakar-esports": {
       "country": "es",
@@ -1920,11 +1934,6 @@
       "tag": "OXEN",
       "region": "Latin America"
     },
-    "p-o-com-rato": {
-      "tag": "RATO",
-      "country": "br",
-      "region": "Brazil"
-    },
     "paintress": {
       "tag": "PANT",
       "country": "br",
@@ -1932,7 +1941,8 @@
     },
     "pao-com-rato": {
       "country": "br",
-      "region": "Brazil"
+      "region": "Brazil",
+      "tag": "RATO"
     },
     "papara-supermassive": {
       "country": "tr",
@@ -2019,11 +2029,6 @@
       "ink": "#ffffff",
       "tag": "QTD",
       "region": "Japan"
-    },
-    "quero-injusti-a": {
-      "tag": "QRO",
-      "country": "br",
-      "region": "Brazil"
     },
     "quero-injustica": {
       "country": "br",
@@ -2487,7 +2492,9 @@
     "team-vitality": {
       "country": "fr",
       "tag": "VIT",
-      "region": "Europe"
+      "region": "Europe",
+      "colour": "#f0f000",
+      "ink": "#111111"
     },
     "teamorangegaming": {
       "country": "de",
@@ -2594,6 +2601,12 @@
       "ink": "#ffffff",
       "tag": "TSE",
       "region": "Europe"
+    },
+    "tyloo": {
+      "country": "cn",
+      "region": "China",
+      "colour": "#c03030",
+      "ink": "#ffffff"
     },
     "ucam-esports-club": {
       "country": "es",

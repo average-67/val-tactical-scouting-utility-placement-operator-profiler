@@ -163,6 +163,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
                 <span className="min-w-0">
                   <span className="block font-semibold break-words">{t.name}</span>
                   <TeamPlace team={t} />
+                  <span className="mt-0.5 block text-caption text-faint">{t.sub}</span>
                   {t.off && <span className="block text-caption text-faint">{t.off}</span>}
                 </span>
               </button>

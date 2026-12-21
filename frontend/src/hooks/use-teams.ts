@@ -12,7 +12,7 @@ export function useTeamList() {
     slug: t.slug,
     name: t.name,
     tag: t.tag || teamTag(t.name),
-    sub: `${t.played} maps`,
+    sub: `${t.played} ${t.played === 1 ? 'map' : 'maps'} · ${t.series.total} series`,
     group: t.competition,
     country: t.country,
     region: t.region,
