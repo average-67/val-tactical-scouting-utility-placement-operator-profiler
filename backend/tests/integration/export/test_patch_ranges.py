@@ -48,7 +48,8 @@ def test_the_windows_hold_the_planned_games(tmp_path: Path) -> None:
         assert found[key, s.kind] == set(s.games), key
     assert {k for k, _ in found} >= {"all", "2025", "cup-a", "cup-b"}
     assert plan.served["patches-1.2-1.3"].kind == "meta"  # the latest 5 maps
-    assert "patches-1.0-1.3" not in plan.served  # all of them: that is `all`
+    # every stretch of the team's patches is served, also the one with the maps of `all`
+    assert "patches-1.0-1.3" in plan.served
 
 
 def test_filters_list_patches_ranges_and_the_unserved(tmp_path: Path) -> None:
@@ -80,7 +81,7 @@ def test_filters_list_patches_ranges_and_the_unserved(tmp_path: Path) -> None:
     assert not {u["value"] for u in body["unavailable"]} & set(values)
 
 
-def test_unserved_ranges_are_stored_in_the_shape_the_api_serves(tmp_path: Path) -> None:
+def test_every_bare_stretch_is_served_so_none_is_listed_unavailable(tmp_path: Path) -> None:
     spec = [("Cup A", "1.0", 1), ("Cup A", "1.1", 1), ("Cup B", "1.2", 2), ("Cup B", "1.3", 2)]
     engine = _league(tmp_path, spec)
     try:
@@ -96,36 +97,7 @@ def test_unserved_ranges_are_stored_in_the_shape_the_api_serves(tmp_path: Path) 
         engine.dispose()
         run_cache.clear()
     body = Filters.model_validate(next(r["payload"] for r in found if not r.get("map")))
-    assert body.unavailable
-    assert all(u.detail == 0 for u in body.unavailable)
-
-
-def test_unserved_ranges_count_round_detail_in_their_games(tmp_path: Path) -> None:
-    spec = [
-        ("Cup A", "1.0", 1),
-        ("Cup A", "1.1", 1),
-        ("Cup B", "1.2", 2),
-        ("Cup B", "1.3", 2),
-    ]
-    detail = {"1.0-0", "1.1-0", "1.2-0", "1.2-1", "1.3-0", "1.3-1"}
-    engine = _league(tmp_path, spec, detail)
-    try:
-        with engine.connect() as c:
-            groups = defaultdict(lambda: defaultdict(list))
-            for k in kept_rows.windows(c):
-                groups[k.team][k.window].append(k.map)
-            groups = {
-                t: sorted((w, sorted(set(m))) for w, m in ws.items()) for t, ws in groups.items()
-            }
-            found = answer_rows.filters(c, groups)
-    finally:
-        engine.dispose()
-        run_cache.clear()
-    body = Filters.model_validate(next(r["payload"] for r in found if not r.get("map")))
-    assert [(u.value, u.detail) for u in body.unavailable] == [
-        ("patches-1.1-1.3", 5),
-        ("patches-1.1-1.2", 3),
-    ]
+    assert not [u for u in body.unavailable if u.value.startswith("patches-")]
 
 
 def test_filters_name_the_keys_that_mean_the_same_maps(tmp_path: Path) -> None:
