@@ -3,7 +3,7 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
 import { HistoryList } from '@/components/history/history-list'
 import { BetweenMapsBlock } from '@/components/overview/between-maps'
-import { Body, Strongest } from '@/components/overview/overview-body'
+import { Body } from '@/components/overview/overview-body'
 import { strongestMap } from '@/lib/stats/totals'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
@@ -24,15 +24,6 @@ function Overview() {
       <PageHead
         artMap={o && strongestMap(o.maps)?.map}
         artWait={q.isPending}
-        sub={
-          o ? (
-            <Strongest o={o} />
-          ) : (
-            q.isPending && (
-              <span className="invisible">Strongest on Lotus. Rounds won: 58% 62/106 rounds.</span>
-            )
-          )
-        }
         scope={scopeOf(q.data)}
         filters={[]}
       />

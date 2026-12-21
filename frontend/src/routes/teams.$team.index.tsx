@@ -25,7 +25,7 @@ function Start() {
   const name = useTeamList().name(team)
   return (
     <>
-      <PageHead title={`Scouting ${name}`} scope={scopeOf(ovq.data)} />
+      <PageHead kpis title={`Scouting ${name}`} scope={scopeOf(ovq.data)} />
       <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} defaultWindow="all" />
       <GapList>
         <EvidenceLine o={ok(ovq.data)} />

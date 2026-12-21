@@ -50,6 +50,9 @@ const flagSubject = (f: Flag) => {
 
 type FlagListProps = { items: Flag[] }
 
+// one grid for every row: the call, how often it happened, the league, and the test under it
+const ROW = 'grid gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,1fr)_13rem_13rem]'
+
 function FlagList({ items }: FlagListProps) {
   const all = useTop(items, 5)
   const { row } = useAccuracyRows()
@@ -59,21 +62,29 @@ function FlagList({ items }: FlagListProps) {
         {all.rows.map((s) => (
           <li
             key={`${s.kind}${s.subject}${s.side}`}
-            className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+            className={`${ROW} py-2.5 first:pt-0 last:pb-0`}
           >
             <span className="flex min-w-0 items-center gap-2 font-medium">
               <SubjectIcon subject={flagSubject(s)} />
               {flagText(s)}
             </span>
-            <span className="flex flex-wrap items-baseline gap-x-3 text-label text-muted-foreground">
+            <span className="text-muted-foreground sm:text-foreground">
+              <span className="text-label text-faint">They: </span>
               <Share share={{ count: s.count, total: s.total }} unit={flagUnit(s)} percent />
-              {s.league && (
-                <span>
-                  league <Share share={s.league} unit={flagUnit(s)} percent />
-                </span>
-              )}
-              <HoldsUp row={row(s.kind)} unit={flagUnit(s)} />
             </span>
+            <span className="text-muted-foreground">
+              <span className="text-label text-faint">League: </span>
+              {s.league ? (
+                <Share share={s.league} unit={flagUnit(s)} percent />
+              ) : (
+                <span className="text-faint">no league figure</span>
+              )}
+            </span>
+            <HoldsUp
+              row={row(s.kind)}
+              unit={flagUnit(s)}
+              className="sm:col-span-3 sm:col-start-1 sm:pl-6"
+            />
           </li>
         ))}
       </ol>
