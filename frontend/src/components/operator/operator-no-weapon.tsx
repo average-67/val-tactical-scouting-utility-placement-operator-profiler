@@ -34,7 +34,7 @@ export function NoWeapon({ o, team, window, map, weapon, against, agent }: NoWea
     navigate({ to: '.', search: (s) => ({ ...s, ...patch }) })
   const held = `${o.hold.attacker.count + o.hold.defender.count}/${o.hold.attacker.total + o.hold.defender.total} rounds`
   return (
-    <Card asChild className="mt-10 max-w-xl p-5 shadow-1">
+    <Card asChild className="mt-10 max-w-xl p-(--g) shadow-1">
       <section aria-label={`No ${gun} data`}>
         <WeaponImage weapon={weapon} width={120} />
         <h2 className="mt-3 text-section font-semibold">

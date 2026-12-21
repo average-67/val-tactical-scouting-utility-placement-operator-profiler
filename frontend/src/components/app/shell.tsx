@@ -233,7 +233,7 @@ export function AppShell() {
               <DisplayMenu compact />
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-[30px]">
+          <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8">
             <ApiDownBanner />
             <Page />
           </main>

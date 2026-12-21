@@ -147,7 +147,7 @@ type AfterCardProps = { rows: VetoFollow[] }
 export function AfterCard({ rows }: AfterCardProps) {
   const after = useTop(rows, 10)
   return (
-    <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+    <Card asChild className="mt-(--g) overflow-x-auto shadow-1 p-(--g)">
       <section>
         <h2 className="text-base font-bold">
           <Hint

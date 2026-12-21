@@ -317,7 +317,7 @@ export function FilterPanel(p: PanelProps) {
       role="group"
       aria-label="Filters"
       data-stuck={stuck || undefined}
-      className="pin no-print mt-[18px]"
+      className="pin no-print mt-(--g)"
     >
       <div className="flex items-center gap-2 max-sm:min-h-7.5">
         <LiveSummary p={p} winText={timed ? winText : undefined} count={shownCount} />

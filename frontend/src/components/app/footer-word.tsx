@@ -4,7 +4,7 @@ export function FooterWord() {
     <svg
       aria-hidden
       viewBox="0 0 1000 150"
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto w-full max-w-[1400px] text-foreground select-none"
+      className="pointer-events-none absolute inset-x-4 top-0 -z-10 mx-auto max-w-[1296px] sm:inset-x-6 lg:inset-x-8 text-foreground select-none"
     >
       <defs>
         <pattern id="footer-dots" width="5" height="5" patternUnits="userSpaceOnUse">

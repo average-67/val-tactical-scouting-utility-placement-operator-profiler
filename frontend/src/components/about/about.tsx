@@ -129,7 +129,7 @@ export function AboutTeam() {
           <PersonCard key={p.handle} person={p} />
         ))}
       </div>
-      <Card className="mt-4 flex flex-wrap items-center gap-4 shadow-1 p-6">
+      <Card className="mt-(--g) flex flex-wrap items-center gap-4 shadow-1 p-6">
         <ScopeMark letter="l" size={56} live="hover" />
         <div className="min-w-0 flex-1">
           <h3 className="text-section font-semibold">Also by us: Lookout</h3>

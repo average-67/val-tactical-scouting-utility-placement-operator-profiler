@@ -13,7 +13,7 @@
   --shadow-2: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 2px 4px rgb(var(--shadow-ink) / 0.25), 0 18px 36px -14px rgb(var(--shadow-ink) / 0.55);
   --shadow-3: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 4px 8px rgb(var(--shadow-ink) / 0.25), 0 28px 56px -18px rgb(var(--shadow-ink) / 0.65);
 }
-:root { --dur-fast: 120ms; --dur: 200ms; --dur-slow: 400ms; --ease: cubic-bezier(0.22, 1, 0.36, 1); --hard: #000000; --rim: rgb(255 255 255 / 0.07); --bevel: rgb(0 0 0 / 0.35); --shadow-ink: 0 0 0; --shadow-hard: var(--shadow-1); --shadow-float: var(--shadow-2); }
+:root { --g: 16px; --dur-fast: 120ms; --dur: 200ms; --dur-slow: 400ms; --ease: cubic-bezier(0.22, 1, 0.36, 1); --hard: #000000; --rim: rgb(255 255 255 / 0.07); --bevel: rgb(0 0 0 / 0.35); --shadow-ink: 0 0 0; --shadow-hard: var(--shadow-1); --shadow-float: var(--shadow-2); }
 :root:not([data-theme="light"]) { --lift-bg: var(--raised); }
 
 @theme inline {
@@ -334,6 +334,8 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+/* Swiss grid: one gutter for gaps between blocks, space between sections and padding inside cards */
+@media (width >= 64rem) { :root { --g: 24px; } }
 /* Display menu: reduce motion, bigger text */
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 html[data-size="large"] { --fs: 1.125; }

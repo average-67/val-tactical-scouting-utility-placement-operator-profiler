@@ -140,7 +140,7 @@ export function HistoryBlock({ rows, kinds }: HistoryBlockProps) {
 export function TooFewCard({ rows }: RowsProps) {
   if (rows.length === 0) return null
   return (
-    <Card asChild className="mt-4 p-5 shadow-1">
+    <Card asChild className="mt-(--g) p-(--g) shadow-1">
       <section>
         <h2 className="text-section font-semibold">{STATUS_WORDS.too_few_games}</h2>
         <p className="mt-1 text-label text-faint">Not enough games to test these calls yet.</p>
@@ -165,7 +165,7 @@ type HabitsBlockProps = { habits: AccuracyHabit[] }
 export function HabitsCard({ habits }: HabitsBlockProps) {
   if (habits.length === 0) return null
   return (
-    <Card asChild className="mt-4 p-5 shadow-1">
+    <Card asChild className="mt-(--g) p-(--g) shadow-1">
       <section>
         <h2 className="text-section font-semibold">Habits</h2>
         <ul className="mt-3 divide-y divide-border">

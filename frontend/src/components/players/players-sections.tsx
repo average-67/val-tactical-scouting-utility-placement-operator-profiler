@@ -146,7 +146,7 @@ type PoolsCardProps = { players: Player[]; onFilter: PlayerFilter }
 export function PoolsCard({ players, onFilter }: PoolsCardProps) {
   const rows = useTop(players, 10)
   return (
-    <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+    <Card asChild className="mt-(--g) overflow-x-auto shadow-1 p-(--g)">
       <section>
         <h2 className="text-section font-semibold">Players and agent pools</h2>
         <Table className="mt-3 min-w-[520px]">

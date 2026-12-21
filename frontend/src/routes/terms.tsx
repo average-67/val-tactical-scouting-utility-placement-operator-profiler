@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useDataCut } from '@/hooks/use-data-cut'
 import { Ext, LegalPage } from '@/components/legal/legal-page'
-import { CREDIT, LICENCE, REPO, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
+import { REPO, riotNotice } from '@/lib/text/notices'
 
 export const Route = createFileRoute('/terms')({ component: Terms })
 
@@ -25,9 +25,9 @@ function Terms() {
           title: 'Open source',
           body: (
             <p>
-              The code is open source under the{' '}
-              <Ext href={`${REPO}/blob/main/LICENSE`}>MIT licence</Ext> and lives on{' '}
-              <Ext href={REPO}>GitHub</Ext>. The licence covers our code only, not the data or
+              Our code is free to use, change and share under the{' '}
+              <Ext href={`${REPO}/blob/main/LICENSE`}>MIT licence</Ext>; it lives on{' '}
+              <Ext href={REPO}>GitHub</Ext>. The licence covers the code only, not the data or
               images below.
             </p>
           ),
@@ -35,18 +35,30 @@ function Terms() {
         {
           title: 'Data and images',
           body: (
-            <p>
-              {LICENCE} {CREDIT} {TEAM_MARKS}
-            </p>
+            <ul className="space-y-1.5">
+              <li>
+                <strong>Match data</strong> comes from GRID (© GRID eSports GmbH, Riot Games; © 2026
+                Cloud9 Esports) under a licence for this hackathon. We show results and statistics
+                only, never the raw data.
+              </li>
+              <li>
+                <strong>Agent, map, ability and weapon images</strong> come from Riot's VALORANT
+                content catalog and belong to Riot Games.
+              </li>
+              <li>
+                <strong>Team names and logos</strong> belong to their teams and are shown only to
+                identify them. A team can ask us to remove its logo.
+              </li>
+            </ul>
           ),
         },
         {
           title: 'Using it',
           body: (
             <p>
-              Read and share what you find, but please don't scrape the site or copy the data out in
-              bulk. The numbers come from recorded matches and can be wrong; each one shows the
-              games behind it, and the{' '}
+              Read and share what you find; please don't scrape the site or copy the data out in
+              bulk. Numbers come from recorded matches and can be wrong, so each one shows the games
+              behind it, and the{' '}
               <Link to="/accuracy" className="text-accent-text hover:underline">
                 Accuracy
               </Link>{' '}
@@ -58,10 +70,10 @@ function Terms() {
         {
           title: 'Not official',
           body: (
-            <p>
-              Vantage is not made or endorsed by Riot Games, Cloud9, JetBrains or GRID.{' '}
-              {riotNotice('Vantage')}
-            </p>
+            <>
+              <p>Vantage is not made or endorsed by Riot Games, Cloud9, JetBrains or GRID.</p>
+              <p className="text-label text-faint">{riotNotice('Vantage')}</p>
+            </>
           ),
         },
         {

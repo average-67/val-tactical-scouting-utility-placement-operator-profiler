@@ -46,7 +46,7 @@ export function SideBySide({ team, opponent, map, window, names, children }: Sid
     .sort((x, y) => y.count - x.count)[0]
   const max = Math.max(1, top?.count ?? 1)
   return (
-    <Card asChild className="mt-4 shadow-1 p-5">
+    <Card asChild className="mt-(--g) shadow-1 p-(--g)">
       <section>
         <h2 className="text-base font-bold">
           <Hint

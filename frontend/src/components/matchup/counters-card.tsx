@@ -41,7 +41,7 @@ export function CountersCard({ counters, hits, hitMaps, them, us }: CountersCard
     10,
   )
   return (
-    <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+    <Card asChild className="mt-(--g) overflow-x-auto shadow-1 p-(--g)">
       <section>
         <h2 className="text-base font-bold">
           <Hint

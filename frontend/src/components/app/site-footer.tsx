@@ -64,9 +64,9 @@ function FooterLinkItem({ label, to, href, mark }: FooterLink) {
 
 export function SiteFooter() {
   return (
-    <footer className="dark-panel relative isolate overflow-hidden border-t border-border bg-card px-6 pt-[clamp(96px,13vw,190px)] pb-6 lg:px-10 print:hidden">
+    <footer className="dark-panel relative isolate overflow-hidden border-t border-border bg-card pt-[clamp(96px,13vw,190px)] pb-6 print:hidden">
       <FooterWord />
-      <div className="mx-auto grid max-w-[1300px] gap-10 md:grid-cols-3 lg:grid-cols-[1.6fr_repeat(4,1fr)]">
+      <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-(--g) gap-y-8 px-4 sm:px-6 lg:px-8 md:grid-cols-12 md:*:col-span-4 lg:*:col-span-2 lg:*:first:col-span-4">
         <div>
           <Link to="/" className="group block">
             <span className="flex items-center gap-2.5 text-[length:calc(18px*var(--fs,1))] font-semibold group-hover:text-brand-2">
@@ -100,11 +100,13 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="mx-auto mt-14 flex max-w-[1300px] flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
-        <span>© 2026 Vantage</span>
-        <Link to="/terms" className="hover:text-foreground">
-          Not made or endorsed by Riot Games
-        </Link>
+      <div className="mx-auto mt-14 max-w-[1360px] px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
+          <span>© 2026 Vantage</span>
+          <Link to="/terms" className="hover:text-foreground">
+            Not made or endorsed by Riot Games
+          </Link>
+        </div>
       </div>
     </footer>
   )
