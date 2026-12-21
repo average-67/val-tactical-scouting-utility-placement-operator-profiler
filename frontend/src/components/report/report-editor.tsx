@@ -165,7 +165,7 @@ export function Kept({ k, as: Tag = 'li', box = true, corner, className, childre
 }
 
 const rateBadge = (r?: Share, unit?: string) =>
-  live(r) ? `${r.count}/${r.total}${unit ? ` ${unit}` : ''}` : undefined
+  live(r) ? `${r.count} of ${r.total}${unit ? ` ${unit}` : ''}` : undefined
 
 type KeptTileProps = {
   k: string

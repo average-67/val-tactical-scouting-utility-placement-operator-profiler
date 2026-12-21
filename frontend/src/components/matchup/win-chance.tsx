@@ -10,7 +10,7 @@ type RecordsProps = { w: WinEstimate; team: string; opponent: string }
 function Records({ w, team, opponent }: RecordsProps) {
   const { name } = useTeamList()
   return (
-    <ul className="mt-3 grid gap-1">
+    <ul className="mt-1 grid gap-1">
       {[team, opponent].map((slug) => {
         const r = w.records[slug]
         return (
@@ -29,7 +29,6 @@ type AnswerProps = { w: WinEstimate; team: string; opponent: string }
 
 function Answer({ w, team, opponent }: AnswerProps) {
   const { name } = useTeamList()
-  const [a, b] = [w.records[team], w.records[opponent]]
   if (!w.ready)
     return (
       <p className="font-medium">
@@ -40,8 +39,11 @@ function Answer({ w, team, opponent }: AnswerProps) {
   return (
     <>
       <p className="text-base font-medium">
-        {name(team)} would win about {chancePercent(w.chance)} of maps against {name(opponent)}
-        {a && b && `, from ${a.count}/${a.total} and ${b.count}/${b.total} maps`}.
+        Estimated chance that {name(team)} wins one map against {name(opponent)}:{' '}
+        {chancePercent(w.chance)}.
+      </p>
+      <p className="mt-1 text-muted-foreground">
+        Worked out from each team's own maps, not from the two teams' meetings:
       </p>
     </>
   )

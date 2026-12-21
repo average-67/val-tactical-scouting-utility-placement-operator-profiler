@@ -1,4 +1,4 @@
-import { percentOf, type AccuracyRow, type HoldsStatus, type Share } from '@/lib/stats/shapes'
+import { percentOf, type AccuracyRow, type HoldsStatus } from '@/lib/stats/shapes'
 
 export const STATUS_WORDS: Record<HoldsStatus, string> = {
   holds_up: 'Holds up',
@@ -60,12 +60,10 @@ export const kindWords = (kind: string) => KIND_WORDS[kind] ?? kind.replaceAll('
 export const statusOf = (row: AccuracyRow | undefined): HoldsStatus =>
   row?.result ?? 'too_few_games'
 
-const held = (s: Share) => `${percentOf(s)} in 100`
-
-// "held 68 in 100 on unseen maps (9391 of 13881), guessing: 53"
+// "right on 9391 of 13881 unseen maps (68%); a plain guess gets 53%"
 export const accuracyWords = (row: AccuracyRow, unit = 'maps') =>
   row.ours && row.guess
-    ? `held ${held(row.ours)} on unseen ${unit} (${row.ours.count} of ${row.ours.total}), guessing: ${percentOf(row.guess)}`
+    ? `right on ${row.ours.count} of ${row.ours.total} unseen ${unit} (${percentOf(row.ours)}%); a plain guess gets ${percentOf(row.guess)}%`
     : ''
 
 // Plain-words names of the served numbers that are a record, never a forecast.

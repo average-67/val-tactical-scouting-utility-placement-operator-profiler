@@ -29,6 +29,7 @@ function ChooseMap() {
   return (
     <div className="mx-auto max-w-[1300px]">
       <PageHead
+        scrim
         title="Choose the map"
         sub={`Pick a map to read ${name(team)} on it: every page then counts only its games there. ${windowLabel(filters.window ?? 'all')}.`}
       />

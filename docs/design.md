@@ -74,6 +74,14 @@ A clickable card (`.lift`) rises 2 px with `shadow-2` on hover and presses 1 px 
 - Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`.
 - The filter bar reads broad to narrow: Filters, then what (map, weapon), against whom (opponent), when (season, event, patch), then cuts inside a round (side, class, role, player, agent, ability); Clear and the page's own buttons sit at the right end.
 
+## Pages and the sidebar
+
+- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. The team figures strip (series, maps, rounds, Operator) sits in the head of Start only (`kpis` on `PageHead`).
+- A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
+- One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
+- A row that reacts to the pointer must be clickable; otherwise it does not react.
+- The sidebar holds one match card (the opponent row and the map row, each opens its chooser). Nav items are one line; only the current item gets its icon tile, and the one-line brief shows as a tooltip.
+
 ## Motion
 
 - Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (page and card entrances).

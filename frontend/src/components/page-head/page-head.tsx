@@ -29,6 +29,8 @@ type PageHeadProps = {
   map?: string
   artWait?: boolean
   defaultWindow?: string
+  kpis?: boolean
+  scrim?: boolean
 }
 
 export function PageHead({
@@ -44,6 +46,8 @@ export function PageHead({
   map,
   artWait,
   defaultWindow,
+  kpis,
+  scrim,
 }: PageHeadProps) {
   const { slug, team } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
@@ -61,7 +65,11 @@ export function PageHead({
         className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g) lg:min-h-[188px]`}
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
-        <div className="relative">
+        <div
+          className={
+            scrim ? 'relative w-fit max-w-full rounded-md bg-card/85 p-3 -m-3' : 'relative'
+          }
+        >
           {scouted && (
             <p
               className={`${teamIn}mb-2.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
@@ -75,7 +83,7 @@ export function PageHead({
             <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
-            {scouted && team && (
+            {kpis && scouted && team && (
               <TeamKpis
                 team={team.slug}
                 series={team.series}

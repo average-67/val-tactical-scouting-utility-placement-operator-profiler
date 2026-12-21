@@ -54,7 +54,7 @@ export const isLit = (p: MapPoint, lit?: string) =>
 export const tagText = (p: MapPoint, unit: string) =>
   p.tag ??
   (p.rate
-    ? `${p.rate.count}/${p.rate.total} ${unit}`
+    ? `${p.rate.count} of ${p.rate.total} ${unit}`
     : `${p.weight}${p.of ? `/${p.of}` : ''} ${unit}`)
 
 export function pickTags(

@@ -23,6 +23,7 @@ type HistoryListProps = {
   map?: string
   spot?: number
   ability?: string
+  filters?: boolean
 }
 
 export function HistoryList({
@@ -33,6 +34,7 @@ export function HistoryList({
   map,
   spot,
   ability,
+  filters = true,
 }: HistoryListProps) {
   const [cut, setCut] = useState<Cut>(NO_CUT)
   const base = { window, opponent, map, spot, ability }
@@ -62,12 +64,14 @@ export function HistoryList({
       }
       sub="Counted from the recorded results, newest series first. This is history, not a forecast."
     >
-      <HistoryFilters
-        cut={cut}
-        setCut={setCut}
-        fixedMap={!!map}
-        options={opponent ? { ...options, opponents: [] } : options}
-      />
+      {filters && (
+        <HistoryFilters
+          cut={cut}
+          setCut={setCut}
+          fixedMap={!!map}
+          options={opponent ? { ...options, opponents: [] } : options}
+        />
+      )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && h.matches.length === 0 && (

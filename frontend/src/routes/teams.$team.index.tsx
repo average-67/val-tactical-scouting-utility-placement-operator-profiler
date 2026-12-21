@@ -12,6 +12,10 @@ import { ok } from '@/lib/query/api'
 import { scopeOf } from '@/lib/nav/scope'
 import { ToolTiles } from '@/components/start/start-sections'
 import { useTeamList } from '@/hooks/use-teams'
+import { Verdict } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
+import { mapTotals, strongestMap } from '@/lib/stats/totals'
+import { mapTitle } from '@/lib/text/format'
 import { useStart } from '@/hooks/use-start'
 
 export const Route = createFileRoute('/teams/$team/')({
@@ -23,10 +27,41 @@ function Start() {
   const { team, window } = useStart()
   const ovq = useOverview(team, { window })
   const name = useTeamList().name(team)
+  const o = ok(ovq.data)
+  const maps = o && mapTotals(o.maps).maps
+  const best = o && strongestMap(o.maps)
   return (
     <>
-      <PageHead title={`Scouting ${name}`} scope={scopeOf(ovq.data)} />
+      <PageHead kpis title={`Scouting ${name}`} scope={scopeOf(ovq.data)} />
       <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} defaultWindow="all" />
+      <Verdict
+        empty="No maps in this window."
+        lines={
+          maps && maps.total > 0
+            ? [
+                {
+                  lead: `${name} won ${maps.count} of ${maps.total} maps.`,
+                  rest: (
+                    <>
+                      {o.record && (
+                        <>
+                          Series won: <Share share={o.record} unit="series" percent />.{' '}
+                        </>
+                      )}
+                      {best && (
+                        <>
+                          Best on {mapTitle(best.map)}: rounds won{' '}
+                          <Share share={best.rounds} unit="rounds" percent />.{' '}
+                        </>
+                      )}
+                      The plan below comes first.
+                    </>
+                  ),
+                },
+              ]
+            : []
+        }
+      />
       <GapList>
         <EvidenceLine o={ok(ovq.data)} />
         <FlagsBlock team={team} window={window} />

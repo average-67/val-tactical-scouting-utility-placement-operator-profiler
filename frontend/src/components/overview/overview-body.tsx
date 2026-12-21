@@ -1,16 +1,14 @@
-import { useState } from 'react'
 import type { OverviewOut } from '@/api/generated'
 import { BuyKind } from '@/api/generated'
 import { BuyResultsBlock } from '@/components/overview/buy-results'
-import { BuyMix } from '@/components/overview/buy-mix'
+import { BuyMix, FILL } from '@/components/overview/buy-mix'
 import { BarList } from '@/components/shared/bars'
-import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
+import { Block, Grid2, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
 import { strongestMap } from '@/lib/stats/totals'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
-import { Kpi } from '@/components/shared/viz'
 import { BUY, mapTitle } from '@/lib/text/format'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import {
@@ -23,23 +21,9 @@ import {
 } from '@/components/ui/table'
 import { Card } from '@/components/ui/card'
 
-type StrongestProps = { o: OverviewOut }
-
-export function Strongest({ o }: StrongestProps) {
-  const best = strongestMap(o.maps)
-  if (!best) return null
-  return (
-    <>
-      <strong className="font-semibold text-foreground">Strongest on {mapTitle(best.map)}.</strong>{' '}
-      Rounds won: <Share share={best.rounds} unit="rounds" percent />.
-    </>
-  )
-}
-
 type BodyProps = { o: OverviewOut }
 
 export function Body({ o }: BodyProps) {
-  const [hl, setHl] = useState<string>()
   const maps = o.maps
   const best = strongestMap(maps)
   const worst = maps
@@ -48,12 +32,25 @@ export function Body({ o }: BodyProps) {
   const buy = (k: string) => o.economy.find((b) => b.buy === k)
   const [eco, pistol] = [buy(BuyKind.eco), buy(BuyKind.pistol)]
   const lines: Line[] = []
-  if (worst)
+  const mapLine = (m: NonNullable<typeof best>) => (
+    <>
+      {mapTitle(m.map)}: <Share share={m.rounds} unit="rounds" percent />
+    </>
+  )
+  if (best || worst)
     lines.push({
-      lead: `Weakest on ${mapTitle(worst.map)}.`,
+      lead: [
+        best && `Strongest on ${mapTitle(best.map)}`,
+        worst && `${best ? 'weakest' : 'Weakest'} on ${mapTitle(worst.map)}`,
+      ]
+        .filter(Boolean)
+        .join(', ')
+        .concat('.'),
       rest: (
         <>
-          Rounds won: <Share share={worst.rounds} unit="rounds" percent />.
+          Rounds won on {best && mapLine(best)}
+          {best && worst && '; '}
+          {worst && mapLine(worst)}.
         </>
       ),
     })
@@ -97,19 +94,12 @@ export function Body({ o }: BodyProps) {
           )
         }
       />
-      {pistol && (
-        <KpiStrip>
-          <Kpi label="Pistol rounds won" share={pistol.won} unit="rounds" />
-        </KpiStrip>
-      )}
       <Grid2>
         <Block
           title="Which maps win rounds?"
           sub="Share of rounds won per map, most played first; the tick marks an even split (50%)"
         >
           <BarList
-            hl={hl}
-            onHover={setHl}
             refName="even split"
             items={maps.map((m) => ({
               key: m.map,
@@ -127,8 +117,9 @@ export function Body({ o }: BodyProps) {
           <BuyMix economy={o.economy} />
           <BarList
             refName="even split"
-            items={o.economy.map((b) => ({
+            items={o.economy.map((b, i) => ({
               key: b.buy,
+              icon: <span aria-hidden className={`size-2 shrink-0 rounded-full ${FILL[i % 4]}`} />,
               label: BUY[b.buy] ?? b.buy,
               share: b.won,
               ref: 50,
@@ -150,12 +141,7 @@ export function Body({ o }: BodyProps) {
             </TableHeader>
             <TableBody>
               {shown.rows.map((m) => (
-                <TableRow
-                  key={m.map}
-                  onMouseEnter={() => setHl(m.map)}
-                  onMouseLeave={() => setHl(undefined)}
-                  className="row-live h-16"
-                >
+                <TableRow key={m.map} className="h-16">
                   <TableCell className="pl-3">
                     <span className="flex items-center gap-2.5">
                       <MapImage map={m.map} width={112} height={48} />
