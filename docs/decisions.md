@@ -143,6 +143,8 @@ Measured on the real data (2026-12-11, 3,966 team-maps, 160 teams, 12 cores, sha
 
 Cap and map slices. No cap on range length was needed: the export stayed under 1.4x because the blocks leave few windows, so `MAX_SPAN` in `core/ranges.py` is `None` (set it to cap the span in blocks; windows over it are then listed as unavailable). Map slices stay on for every window: the per-map answers (players, Operator, habits, spots, utility, timing, counters and the matchup per window) multiply by the new windows too, which is the part counted in that time, so no window has fewer answers than another. If the count grows (more teams, more patches), serve only the all-maps answers for ranges first.
 
+Single patches (2026-12-21): every patch the team played is also served alone (`patches-<p>-<p>`), even when an event or a season has the same maps, so the Patch filter lists each patch. On the test export (Cloud9 and its opponents) this added about 10% to the app database and no export time.
+
 What this does not do: a patch whose maps are too few to end a block stays unselectable as an end (it is listed with its maps under `unavailable` when the range has `MIN_RANGE_MAPS`+ maps); the coach reads the count in the grey entry and moves one patch.
 
 ## 12. Weapons beside the Operator: the Odin layer (2026-12-11)

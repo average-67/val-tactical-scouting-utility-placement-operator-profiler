@@ -1,9 +1,18 @@
 import { WindowKind } from '@/lib/nav/window'
 import type { Field, PanelProps } from './filter-panel'
 
+// the Patches chip lists single patches; a range stays listed while it is the chosen window
+const onePatch = (key: string) => /^patches-(.+)-\1$/.test(key)
+
 export function windowParts(p: PanelProps) {
   const field = (kind: WindowKind, label: string): Field => {
-    const choices = p.windows.filter((w) => w.kind === kind)
+    const choices = p.windows.filter(
+      (w) =>
+        w.kind === kind && (kind !== WindowKind.patch || onePatch(w.value) || w.value === p.window),
+    )
+    // patches newest first
+    if (kind === WindowKind.patch)
+      choices.sort((a, b) => b.value.localeCompare(a.value, 'en', { numeric: true }))
     return {
       key: `window-${kind}`,
       label,
@@ -16,7 +25,7 @@ export function windowParts(p: PanelProps) {
   return {
     season: field(WindowKind.season, 'Season'),
     event: field(WindowKind.event, 'Event'),
-    patch: field(WindowKind.patch, 'Patches'),
+    patch: field(WindowKind.patch, 'Patch'),
   }
 }
 

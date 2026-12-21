@@ -34,9 +34,7 @@ const chips = (p: PanelProps) =>
 
 it('offers no reset while the window is the page default', () => {
   chips(props('patches-12.08-13.00'))
-  expect(
-    screen.getByRole('button', { name: /^Edit patches: Patches: Patches 12\.08/ }),
-  ).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Edit patch: Patch: Patches 12\.08/ })).toBeTruthy()
   expect(screen.queryAllByRole('button', { name: /^Reset/ })).toHaveLength(0)
 })
 

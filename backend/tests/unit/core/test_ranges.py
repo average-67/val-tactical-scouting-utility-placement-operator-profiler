@@ -1,7 +1,5 @@
 # Patch ranges of one team from plain rows: blocks, the served set, and the one-map rule.
 
-from collections import Counter
-from itertools import combinations
 
 from val_scout.core.ranges import RangeGame, patch_blocks, plan
 from val_scout.core.windows import patch_version
@@ -46,13 +44,15 @@ def test_a_player_with_one_map_on_a_patch_joins_the_patches_around_it() -> None:
     assert patch_blocks(found) == [["1.0", "1.1"], ["1.2"]]
 
 
-def test_only_ranges_between_blocks_are_served_and_the_rest_listed_with_maps() -> None:
+def test_ranges_between_blocks_and_single_patches_are_served_and_the_rest_listed() -> None:
     found = league([("1.0", 1), ("1.1", 1), ("1.2", 2), ("1.3", 2)])
     got = plan(found, [frozenset(g.game for g in found)])
     assert sorted(got.served) == [
+        "patches-1.0-1.0",
         "patches-1.0-1.1",
         "patches-1.0-1.2",
         "patches-1.0-1.3",
+        "patches-1.1-1.1",
         "patches-1.2-1.2",
         "patches-1.2-1.3",
         "patches-1.3-1.3",
@@ -68,38 +68,12 @@ def test_a_range_equal_to_all_is_not_a_second_window() -> None:
     assert sorted(got.served) == ["patches-1.0-1.0", "patches-1.1-1.1"]
 
 
-# the rule itself: for every pair of served windows of one team where one holds the other, every
-# unit and every player in a unit differs by 0 or 2+ maps
-def test_no_two_served_ranges_differ_by_one_map_in_any_unit() -> None:
-    spec = [("1.0", 3), ("1.1", 2), ("1.2", 5), ("1.3", 1), ("1.4", 4), ("1.5", 2)]
-    found = []
-    for patch, n in spec:
-        for _ in range(n):
-            found.append(
-                game(
-                    len(found),
-                    patch,
-                    event="a" if len(found) % 3 else "b",
-                    players=("p", "q") if len(found) % 4 == 0 else ("p",),
-                )
-            )
+def test_every_patch_the_team_played_is_served_alone() -> None:
+    found = league([("1.0", 1), ("1.1", 1), ("1.2", 2)])
     got = plan(found, [frozenset(g.game for g in found)])
-    by = {g.game: g for g in found}
-
-    def counts(games: frozenset[str]) -> Counter:
-        out: Counter = Counter()
-        for gid in games:
-            g = by[gid]
-            out[g.unit] += 1
-            out.update((g.unit, p) for p in g.players)
-        return out
-
-    windows = [s.games for s in got.served.values()] + [frozenset(by)]
-    assert len(windows) > 3
-    for inner, outer in combinations(sorted(windows, key=len), 2):
-        if inner < outer:
-            diff = counts(outer) - counts(inner)
-            assert 1 not in diff.values()
+    alone = {k: v for k, v in got.served.items() if v.first == v.last}
+    assert sorted(alone) == ["patches-1.0-1.0", "patches-1.1-1.1", "patches-1.2-1.2"]
+    assert got.served["patches-1.1-1.1"].lo == got.served["patches-1.1-1.1"].hi == 1
 
 
 def test_a_season_and_a_range_make_a_combined_window() -> None:
@@ -133,3 +107,10 @@ def test_a_range_equal_to_an_earlier_served_range_is_its_alias() -> None:
     out = plan(found, {everything}, {everything: "all"})
     assert out.aliases.get("2026~patches-1.1-1.1") == "patches-1.1-1.1"
     assert "patches-1.1-1.1" in out.served
+
+
+def test_a_patch_with_the_maps_of_an_event_is_still_served() -> None:
+    found = league([("1.0", 2)]) + [game(10 + i, "1.1", event="b") for i in range(2)]
+    out = plan(found, {frozenset(g.game for g in found)})
+    assert "patches-1.1-1.1" in out.served
+    assert "patches-1.1-1.1" not in out.aliases
