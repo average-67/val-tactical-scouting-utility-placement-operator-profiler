@@ -3,12 +3,7 @@ import { useEffect, useRef } from 'react'
 
 export type HeatPoint = { u: number; v: number; w: number }
 
-const HEAT_RAMP = [
-  'var(--chart-3)',
-  'var(--chart-1)',
-  'color-mix(in oklab, var(--brand-2) 30%, var(--chart-1))',
-  'color-mix(in oklab, var(--foreground) 40%, var(--chart-1))',
-]
+const HEAT_RAMP = ['var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
 
 export function nearestPoint<T extends { u: number; v: number }>(
   pts: T[],
