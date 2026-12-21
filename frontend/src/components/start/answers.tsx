@@ -167,8 +167,6 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
               map={map}
               points={points}
               unit="rounds"
-              bare
-              defaultMode="icons"
               hover={hover}
               onHover={setHover}
               max={Math.max(1, ...rows.map((s) => s.rounds.count))}
@@ -283,9 +281,6 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAn
               map={map}
               points={points}
               unit="positions"
-              grid={t.layer.grid}
-              bare
-              defaultMode="heat"
               hover={hover}
               onHover={setHover}
             />

@@ -10,7 +10,7 @@ import { Share } from '@/components/shared/share'
 import { EmptyState } from '@/components/shared/section'
 import { Kpi } from '@/components/shared/viz'
 import { Tip } from '@/components/shared/hint'
-import { abilityTitle, DEFAULT_GRID } from '@/lib/map/layer'
+import { abilityTitle } from '@/lib/map/layer'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { portrait } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
@@ -93,7 +93,6 @@ export function SpotsMapBlock({
         <MapView
           map={map}
           unit="rounds"
-          grid={d.grid ?? DEFAULT_GRID}
           points={points}
           side={side}
           onSide={onSide}

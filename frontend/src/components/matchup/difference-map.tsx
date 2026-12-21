@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useMatchup } from '@/api/generated'
 import type { CellDiff } from '@/api/generated'
 import { Block, Note, Seg } from '@/components/shared/layout'
-import { MapLayers } from '@/components/map/map-layers'
-import type { LayerCell } from '@/lib/map/shapes'
+import type { MapPoint } from '@/components/map/map-view'
+import { MapView } from '@/components/map/map-view'
+import { Share } from '@/components/shared/share'
 import { cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { mapTitle } from '@/lib/text/format'
@@ -21,8 +22,25 @@ const SIDES = [
   ['defender', 'Defense'],
 ] as const
 
-const cellsOf = (rows: CellDiff[], pick: 'them' | 'us'): LayerCell[] =>
-  rows.map((r) => ({ ...cellToUv(r.cell), count: r[pick].count }))
+// The gap of the two teams' shares of rounds with a cast there, in the colour of the team ahead.
+export const gapPoint = (r: CellDiff): MapPoint => {
+  const [t, o] = [
+    r.them.total ? r.them.count / r.them.total : 0,
+    r.us.total ? r.us.count / r.us.total : 0,
+  ]
+  return {
+    id: String(r.cell),
+    ...cellToUv(r.cell),
+    weight: Math.abs(t - o),
+    colour: t >= o ? 'var(--chart-1)' : 'var(--chart-2)',
+    label: r.callout,
+    value: (
+      <>
+        Them <Share share={r.them} unit="rounds" />; us <Share share={r.us} unit="rounds" />
+      </>
+    ),
+  }
+}
 
 export function DifferenceMap({ team, opponent, map, window, names }: DifferenceMapProps) {
   const [side, setSide] = useState<(typeof SIDES)[number][0]>('defender')
@@ -37,15 +55,21 @@ export function DifferenceMap({ team, opponent, map, window, names }: Difference
     >
       <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
       {first ? (
-        <MapLayers
+        <MapView
           map={map}
           className="mt-3"
-          difference={{
-            them: cellsOf(rows, 'them'),
-            themTotal: first.them.total,
-            us: cellsOf(rows, 'us'),
-            usTotal: first.us.total,
-          }}
+          unit="rounds"
+          limit={8}
+          points={rows.map(gapPoint).filter((p) => p.weight > 0)}
+          hint={
+            <>
+              {' '}
+              <span aria-hidden className="mr-1 inline-block size-2 bg-chart-1" />
+              more common for them,{' '}
+              <span aria-hidden className="mr-1 inline-block size-2 bg-chart-2" />
+              more common for us.
+            </>
+          }
         />
       ) : (
         q.data && <Note>No cast cells for both teams on this map and side.</Note>

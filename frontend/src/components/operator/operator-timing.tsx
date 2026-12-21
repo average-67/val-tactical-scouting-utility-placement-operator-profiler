@@ -7,7 +7,7 @@ import { TimelineStrip } from '@/components/shared/timeline-strip'
 import { forwardMarks } from './operator-data'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
-import { MapMode, MapSide } from '@/components/map/use-map-view'
+import { MapSide } from '@/components/map/use-map-view'
 import { MapArrows } from '@/components/map/map-arrows'
 import { SightCones, sightId } from '@/components/map/sight-cones'
 import { sideColour } from '@/components/map/mark-logic'
@@ -199,9 +199,7 @@ function PositionsBlock({
                 <MapView
                   map={map}
                   unit="kills"
-                  grid={t.layer.grid}
                   points={[]}
-                  bare
                   layer={
                     <SightCones
                       lines={sights}
@@ -229,9 +227,7 @@ function PositionsBlock({
               key={view}
               map={map}
               unit={kills ? 'kills' : 'positions'}
-              grid={t.layer.grid}
               points={points}
-              mode={kills ? MapMode.dots : MapMode.heat}
               side={side ?? MapSide.both}
               onSide={onSide}
               hover={hover}

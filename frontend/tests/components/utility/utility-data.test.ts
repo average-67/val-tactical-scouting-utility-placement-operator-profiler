@@ -4,7 +4,6 @@ import {
   activeRemovals,
   cellFloor,
   chainAbilities,
-  drawCells,
   headlineSpot,
   kindAbility,
   noCellWhy,
@@ -38,32 +37,7 @@ describe('utility data', () => {
   })
 })
 
-describe('draw cells', () => {
-  const cell = (u: number, rounds: number, total: number) => ({
-    u,
-    v: 0.5,
-    count: 9,
-    rounds,
-    roundsTotal: total,
-  })
-  it('sums one ability by rounds with each side total', () => {
-    const out = drawCells([cell(0.1, 5, 20), cell(0.1, 3, 18)], undefined, 20, {
-      ability: 'blaze',
-      cut: true,
-    })
-    expect(out).toEqual({ cells: [{ u: 0.1, v: 0.5, count: 8, total: 38 }], unit: 'rounds' })
-  })
-  it('falls back to casts when a cut is on and no ability is chosen', () => {
-    expect(drawCells([cell(0.1, 5, 20)], [], 20, { cut: true }).unit).toBe('casts')
-  })
-  it('uses the any-ability cells for the chosen side', () => {
-    const any = [
-      { cell: 0, side: 'attacker', rounds: { count: 4, total: 10 } },
-      { cell: 0, side: 'defender', rounds: { count: 6, total: 12 } },
-    ] as never
-    const out = drawCells([], any, 20, { side: 'defender', cut: false })
-    expect(out.cells[0]).toMatchObject({ count: 6, total: 12 })
-  })
+describe('utility helpers', () => {
   it('clamps a median onto the 0-100 s axis', () => {
     expect([roundPos(-3), roundPos(42), roundPos(130)]).toEqual([0, 42, 100])
   })

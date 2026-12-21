@@ -1,20 +1,11 @@
 import type { Side } from '@/api/generated'
 import { sideTone, sideWord } from '@/lib/text/format'
-import { MapMode, type MapPoint } from './use-map-view'
-
-const BADGE_MIN_SIZE = 18
-const ROVING_FROM = 60
+import type { MapPoint } from './use-map-view'
 
 export const sideColour = (s?: Side) => `var(--${sideTone(s)})`
 
-export const showBadge = (p: MapPoint, mode: MapMode, size: number) =>
-  mode === MapMode.dots && p.badge !== undefined && size >= BADGE_MIN_SIZE
-
-export const markLabel = (p: MapPoint, mode: MapMode, size: number, unit: string) =>
-  `${showBadge(p, mode, size) ? `${p.badge}. ` : ''}${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.count} of ${p.rate.total} ${unit}` : ''}`
-
-export const markTabIndex = (mode: MapMode, count: number, roving: boolean) =>
-  mode !== MapMode.heat && count <= ROVING_FROM ? 0 : roving ? 0 : -1
+export const markLabel = (p: MapPoint, unit: string) =>
+  `${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.count} of ${p.rate.total} ${unit}` : ''}`
 
 export function nextIndex(key: string, at: number, count: number): number | undefined {
   const target = (() => {

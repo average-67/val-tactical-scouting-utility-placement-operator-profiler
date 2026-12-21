@@ -18,10 +18,9 @@ import {
   UtilityKpis,
   UtilityVerdict,
   UtilityListBlock,
-  UtilityMapBlock,
 } from '@/components/utility/utility-sections'
+import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
-import { MapArrows } from '@/components/map/map-arrows'
 import { SpotDetail } from '@/components/spots/spot-detail'
 import { SpotsKpis, SpotsListBlock } from '@/components/spots/spots-sections'
 import { kpiSpots } from '@/components/spots/spots-data'
@@ -38,8 +37,6 @@ function Utility() {
   const v = useUtilityView()
   const onSide = useSideSearch()
   const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
-  const setAbility = (a?: string) =>
-    navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
   const clear = (k: SearchKey) => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
@@ -86,14 +83,17 @@ function Utility() {
         <>
           <UtilityVerdict v={v} />
           <UtilityKpis v={v} />
-          <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
+          <div className="mt-(--g) grid items-start gap-(--g)">
             <UtilityMapBlock
               v={v}
               map={map}
-              layer={layer}
+              spots={spots.kept}
+              grid={v.spotsOut?.grid}
+              hover={spots.hover}
+              onHover={spots.setHover}
+              pin={spots.pin}
+              onPin={spots.setPin}
               onSide={onSide}
-              setAbility={setAbility}
-              aim={<MapArrows marks={spots.arrows} dots={spots.dots} />}
             />
             <UtilityListBlock v={v} />
           </div>

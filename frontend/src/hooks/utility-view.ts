@@ -10,11 +10,6 @@ import { agentKey, splitCsv, capitalise } from '@/lib/text/format'
 import { abilityTitle, type Cell, cells, drawnLine } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/shapes'
 import { useNoMap } from '@/hooks/use-no-map'
-import { usePin } from '@/hooks/use-pin'
-import { markId, utilityMarks } from '@/lib/map/utility-marks'
-
-// what the utility map shows: one layer at a time
-export type MapShow = 'cast' | 'aim' | 'shapes' | 'hits'
 
 export const UtilityClass = {
   all: 'all',
@@ -90,7 +85,6 @@ type Shape = {
   ability?: string
   cls: UtilityClass
   role?: Role
-  pin?: string
 }
 
 export function shapeUtility({
@@ -103,7 +97,6 @@ export function shapeUtility({
   ability,
   cls,
   role,
-  pin,
 }: Shape) {
   const casters = castersOf(rowsAll, spots)
   const onSide = onSideOf(all, spots, side)
@@ -123,25 +116,9 @@ export function shapeUtility({
     .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.count - a.rounds.count)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: Cell) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
-  const pinned = pin
-    ? new Set(all.filter((c) => markId(c) === pin).map((c) => c.ability))
-    : undefined
-  const visible = rows.filter((r) => !pinned || pinned.has(r.ability))
+  const visible = rows
   const drawnCells = all.filter(inCell)
   const total = drawnCells.reduce((t, c) => t + c.count, 0)
-  const agentOf = (a: string) => rowsAll.find((r) => r.ability === a)?.agent
-  const points = utilityMarks(drawnCells).map(({ abilities: best, ...m }) => ({
-    ...m,
-    agent: agentOf(best[0][0]) && capitalise(agentOf(best[0][0])!),
-    ability: best[0][0],
-    abilities: best.map(([a]) => a),
-    label:
-      best.length > 1
-        ? `${abilityTitle(best[0][0])} and ${best.length - 1} more`
-        : abilityTitle(best[0][0]),
-    rate: casts(m.weight, total),
-    best,
-  }))
   const sum = (f: (c: Cell) => boolean) => drawnCells.filter(f).reduce((t, c) => t + c.count, 0)
   const placed = base
     .filter((r) => r.cls === UtilityClass.placeable && solid(r.rounds))
@@ -157,7 +134,6 @@ export function shapeUtility({
     allowed,
     visible,
     total,
-    points,
     sum,
     placed,
     lines,
@@ -188,21 +164,7 @@ export function useUtilityView() {
   const noMap = useNoMap('Utility', team, window, against, map)
   const [cls, setCls] = useState<UtilityClass>(UtilityClass.placeable)
   const [role, setRole] = useState<Role | 'all'>('all')
-  const [view, setView] = useState<MapShow>('cast')
   const [hover, setHover] = useState<string>()
-  const [pin, setPin] = usePin([
-    team,
-    window,
-    map,
-    against,
-    side,
-    agentParam,
-    playerParam,
-    ability,
-    cls,
-    role,
-  ])
-  const [dot, setDot] = useState<string>()
 
   const all = layer ? cells(layer) : []
   const shaped = shapeUtility({
@@ -215,7 +177,6 @@ export function useUtilityView() {
     ability,
     cls,
     role: role === 'all' ? undefined : role,
-    pin,
   })
   const on = hover ?? (ability && shaped.allowed.has(ability) ? ability : undefined)
   const againstName = against && teamName(against)
@@ -247,14 +208,8 @@ export function useUtilityView() {
     setCls,
     role,
     setRole,
-    view,
-    setView,
     spotsOut: ok(sp.data),
     setHover,
-    pin,
-    setPin,
-    dot,
-    setDot,
     all,
     on,
     drawn,

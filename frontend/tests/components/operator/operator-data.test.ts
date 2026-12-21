@@ -61,7 +61,7 @@ describe('agent select rule', () => {
     } as unknown as OperatorTimingOut
     const [w] = windowLayers(t)
     expect(w.label).toBe('0–20 s')
-    expect(w.cells[0]).toMatchObject({ count: 5, total: 12 })
+    expect(w.cells[0]).toMatchObject({ weight: 5, rate: { count: 5, total: 12 } })
   })
 })
 

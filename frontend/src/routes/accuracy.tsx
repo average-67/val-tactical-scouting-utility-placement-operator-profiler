@@ -1,18 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AccuracyResult, useAccuracy } from '@/api/generated'
+import { useAccuracy } from '@/api/generated'
 import type { AccuracyOut } from '@/api/generated'
-import { Verdict } from '@/components/shared/layout'
-import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { tally } from '@/components/accuracy/accuracy-data'
+import { shown, tabOfKind, TABS } from '@/components/accuracy/accuracy-data'
+import { RecordCard, TabGroup } from '@/components/accuracy/accuracy-sections'
+import { Card } from '@/components/ui/card'
 import { ok } from '@/lib/query/api'
-import {
-  HabitsCard,
-  HeldBlock,
-  HistoryBlock,
-  SummaryStrip,
-  TooFewCard,
-} from '@/components/accuracy/accuracy-sections'
 
 export const Route = createFileRoute('/accuracy')({ component: Accuracy })
 
@@ -28,30 +21,33 @@ function Accuracy() {
   )
 }
 
-type BodyProps = { r: AccuracyOut }
-
-function Body({ r }: BodyProps) {
-  const by = (result: AccuracyResult) => r.rows.filter((x) => x.result === result)
-  const held = by(AccuracyResult.holds_up)
-  const tooFew = by(AccuracyResult.too_few_games).length
+function Body({ r }: { r: AccuracyOut }) {
+  const rows = r.rows.filter(shown)
+  const habits = r.habits.filter((h) => h.result !== 'too_few_games')
+  const good = rows.filter((x) => x.better).length
   return (
     <>
-      <Verdict
-        lines={[
-          {
-            lead: `${held.length} of ${r.rows.length} calls held up on games the rule never saw.`,
-            rest: `${tooFew} of ${r.rows.length} had too few games to test; the rest are shown as what happened, not as a forecast.`,
-          },
-        ]}
-        empty="No test results yet."
-      />
-      <SummaryStrip t={tally(r.rows)} />
-      <Grid2>
-        <HeldBlock rows={held} />
-        <HistoryBlock rows={by(AccuracyResult.record_only)} kinds={r.history_only} />
-      </Grid2>
-      <TooFewCard rows={by(AccuracyResult.too_few_games)} />
-      <HabitsCard habits={r.habits} />
+      <Card asChild className="mt-(--g) p-(--g) shadow-1">
+        <section>
+          <p>
+            We hide later games, make each call from the earlier ones, then count how often it held.
+            Each call is set against a plain guess on the same tries.
+          </p>
+          <p className="mt-2 font-medium">
+            {good} of {rows.length} calls did better than a guess.
+          </p>
+        </section>
+      </Card>
+      <div className="mt-(--g) grid gap-(--g)">
+        {TABS.map((t) => {
+          const mine = rows.filter((x) => tabOfKind(x.kind) === t.key)
+          const hs = t.key === 'habits' ? habits : []
+          return mine.length + hs.length > 0 ? (
+            <TabGroup key={t.key} tab={t} rows={mine} habits={hs} />
+          ) : null
+        })}
+      </div>
+      <RecordCard kinds={r.history_only} />
     </>
   )
 }

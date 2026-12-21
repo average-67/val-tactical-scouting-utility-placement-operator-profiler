@@ -1,27 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { HitCell } from '@/api/generated'
-import { hitAbilities, hitPoints } from '@/components/utility/utility-hits'
 import { angleArrows } from '@/components/operator/operator-angles'
 import { spotArrows } from '@/components/spots/spot-arrows'
-
-const hit = (ability: string, cell: number, count: number): HitCell => ({
-  ability,
-  cell,
-  side: 'attacker',
-  rounds: { count, total: 20 },
-})
-
-describe('hit layer', () => {
-  it('lists the abilities by rounds with a hit', () => {
-    expect(hitAbilities([hit('a', 1, 2), hit('b', 2, 5), hit('a', 3, 2)])).toEqual(['b', 'a'])
-  })
-  it('keeps the rounds share on each cell of the chosen ability', () => {
-    const p = hitPoints([hit('a', 21, 4), hit('b', 2, 5)], 'a', 20)
-    expect(p).toHaveLength(1)
-    expect(p[0].rate).toEqual({ count: 4, total: 20 })
-    expect(p[0].u).toBeCloseTo(1.5 / 20)
-  })
-})
 
 describe('arrows from the answer', () => {
   it('draws an operator angle with its kills', () => {

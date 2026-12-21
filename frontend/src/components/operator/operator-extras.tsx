@@ -9,12 +9,13 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { MapImage } from '@/components/shared/map-image'
-import { MapLayers } from '@/components/map/map-layers'
+import { MapView } from '@/components/map/map-view'
+import { Seg } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { mapTitle, capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/query/api'
-import { TIER_LABEL, holderOrder, topTicked, windowLayers, windowNames } from './operator-data'
+import { TIER_LABEL, holderOrder, topTicked, windowLayers } from './operator-data'
 import { AgentMapsCount, HolderChain, MapMaps, TierImage } from './operator-visuals'
 
 export function TiersBlock({ o }: { o: OperatorOut }) {
@@ -186,6 +187,31 @@ type WindowsProps = {
   against?: string
 }
 
+function WindowMap({ map, windows }: { map: string; windows: ReturnType<typeof windowLayers> }) {
+  const [i, setI] = useState(0)
+  const w = windows[i] ?? windows[0]
+  return (
+    <div className="space-y-3">
+      {windows.length > 1 && (
+        <Seg
+          label="Time window"
+          value={w.label}
+          options={windows.map((x) => [x.label, x.label] as const)}
+          onChange={(l) =>
+            setI(
+              Math.max(
+                0,
+                windows.findIndex((x) => x.label === l),
+              ),
+            )
+          }
+        />
+      )}
+      <MapView map={map} points={w.cells} unit="rounds" limit={5} className="max-w-[520px]" />
+    </div>
+  )
+}
+
 export function WindowsBlock({ team, window, map, weapon, against }: WindowsProps) {
   const q = useMapsOperator(
     team,
@@ -202,7 +228,7 @@ export function WindowsBlock({ team, window, map, weapon, against }: WindowsProp
       sub="The five cells the holder stood in most often in each time window after the buy phase, with the rounds. Pick a window above the map. A record."
       className="mt-4"
     >
-      <MapLayers map={map} windows={windows} names={windowNames(t)} unit="rounds" />
+      <WindowMap map={map} windows={windows} />
       <ul className="mt-3 text-muted-foreground">
         {t.windows.map((w) => (
           <li key={w.start_s}>

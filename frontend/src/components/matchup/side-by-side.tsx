@@ -77,14 +77,7 @@ function SidePane({ name, map, data, res, max }: SidePaneProps) {
     <div>
       <div className="mb-2 font-medium">{name}</div>
       {data ? (
-        <MapView
-          map={map}
-          points={spotPoints(data)}
-          unit="rounds"
-          max={max}
-          defaultMode="icons"
-          bare
-        />
+        <MapView map={map} points={spotPoints(data)} unit="rounds" max={max} />
       ) : res.isPending ? (
         <Skeleton className="aspect-square w-full" role="status" aria-label="Loading" />
       ) : res.data && res.data.status !== 200 ? (

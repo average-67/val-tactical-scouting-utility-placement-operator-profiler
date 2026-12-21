@@ -1,7 +1,5 @@
 import { arrowPath, shareOpacity, shareWidth, type Pt } from '@/lib/map/arrows'
 import { cn } from '@/lib/utils'
-import { sideColour } from './mark-logic'
-import type { Side } from '@/api/generated'
 
 export type ArrowMark = {
   id: string
@@ -19,55 +17,7 @@ export type ArrowMark = {
   onHover?: (id?: string) => void
 }
 
-export type DotMark = {
-  id: string
-  at: Pt
-  count: number
-  total: number
-  side?: Side
-  title: string
-  on?: boolean
-  onPick?: (id: string) => void
-  onHover?: (id?: string) => void
-}
-
 const WALL_WIDTH = 1.8
-
-// A place the team casts from: its size follows the rounds with a cast there.
-function Dot({ d }: { d: DotMark }) {
-  const r = 1 + 2.5 * Math.sqrt(d.total ? d.count / d.total : 0)
-  return (
-    <circle
-      cx={d.at.u * 100}
-      cy={d.at.v * 100}
-      r={d.on ? r + 0.6 : r}
-      style={{ fill: sideColour(d.side), opacity: d.total < 8 ? 0.5 : 0.85 }}
-      className={cn(
-        'pointer-events-auto cursor-pointer stroke-background',
-        d.on && 'stroke-foreground',
-      )}
-      strokeWidth={d.on ? 0.6 : 0.3}
-      role="button"
-      tabIndex={0}
-      aria-pressed={d.on}
-      aria-label={d.title}
-      onClick={(e) => {
-        e.stopPropagation()
-        d.onPick?.(d.id)
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          d.onPick?.(d.id)
-        }
-      }}
-      onPointerEnter={() => d.onHover?.(d.id)}
-      onPointerLeave={() => d.onHover?.(undefined)}
-    >
-      <title>{d.title}</title>
-    </circle>
-  )
-}
 
 function Mark({ a }: { a: ArrowMark }) {
   const p = arrowPath(a.from, a.to)
@@ -133,7 +83,7 @@ function Mark({ a }: { a: ArrowMark }) {
 }
 
 // Lines on the minimap, drawn inside the map frame so they zoom with it.
-export function MapArrows({ marks, dots = [] }: { marks: ArrowMark[]; dots?: DotMark[] }) {
+export function MapArrows({ marks }: { marks: ArrowMark[] }) {
   return (
     <svg
       viewBox="0 0 100 100"
@@ -143,9 +93,6 @@ export function MapArrows({ marks, dots = [] }: { marks: ArrowMark[]; dots?: Dot
     >
       {marks.map((a) => (
         <Mark key={a.id} a={a} />
-      ))}
-      {dots.map((d) => (
-        <Dot key={d.id} d={d} />
       ))}
     </svg>
   )

@@ -68,7 +68,6 @@ export function CountersCard({ counters, hits, hitMaps, them, us }: CountersCard
               map={shownMap}
               points={counterPoints(hits.filter((c) => c.map === shownMap))}
               unit="rounds"
-              defaultMode="icons"
               hover={hover}
               onHover={setHover}
               selected={pin}

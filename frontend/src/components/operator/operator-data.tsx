@@ -7,7 +7,7 @@ import type {
   WeaponTier,
 } from '@/api/generated'
 import type { TimelineMark } from '@/components/shared/timeline-strip'
-import type { LayerName, LayerWindow } from '@/components/map/map-layers'
+import type { MapPoint } from '@/components/map/map-view'
 import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
@@ -114,22 +114,19 @@ export const TIER_LABEL: Record<WeaponTier, string> = {
   heavy: 'Heavy',
 }
 
-// Cells of one 20 s window as minimap cells; the share's total is the team's defence rounds.
-export const windowLayers = (t: OperatorTimingOut): LayerWindow[] =>
+// The cells of each 20 s window as map marks; the share's total is the team's defence rounds.
+export const windowLayers = (t: OperatorTimingOut) =>
   t.windows.map((w) => ({
     label: `${w.start_s}–${w.end_s} s`,
     total: w.no_operator_alive.total,
-    cells: w.cells.map((c) => ({
+    cells: w.cells.map((c): MapPoint => ({
+      id: String(c.cell),
       ...cellToUv(c.cell, t.layer.grid),
-      count: c.rounds.count,
-      total: c.rounds.total,
+      weight: c.rounds.count,
+      rate: c.rounds,
+      label: c.callout,
     })),
   }))
-
-export const windowNames = (t: OperatorTimingOut): LayerName[] =>
-  t.windows.flatMap((w) =>
-    w.cells.map((c) => ({ ...cellToUv(c.cell, t.layer.grid), callout: c.callout })),
-  )
 
 // One catalog weapon stands for each tier in the buy rows.
 export const TIER_WEAPON: Record<WeaponTier, string> = {

@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest'
+import type { Spot } from '@/api/generated'
+import { inBand, pickSpots, TimeBand } from '@/components/utility/utility-map'
+
+const spot = (ability: string, count: number, median_t: number | null) =>
+  ({ ability, median_t, side: 'defender', rounds: { count, total: 20 } }) as unknown as Spot
+
+describe('inBand', () => {
+  it('cuts by the median cast time and drops spots without one', () => {
+    expect([5, 20, 39, 40].map((t) => inBand(spot('a', 1, t), TimeBand.mid))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ])
+    expect(inBand(spot('a', 1, 45), TimeBand.late)).toBe(true)
+    expect(inBand(spot('a', 1, null), TimeBand.early)).toBe(false)
+    expect(inBand(spot('a', 1, null), TimeBand.any)).toBe(true)
+  })
+})
+
+describe('pickSpots', () => {
+  it('keeps the chosen abilities and time, most rounds first, up to the limit', () => {
+    const spots = [spot('a', 5, 10), spot('b', 9, 10), spot('c', 12, 10), spot('a', 7, 50)]
+    const out = pickSpots(spots, new Set(['a', 'b']), TimeBand.early, 2)
+    expect(out.map((s) => s.rounds.count)).toEqual([9, 5])
+  })
+})
