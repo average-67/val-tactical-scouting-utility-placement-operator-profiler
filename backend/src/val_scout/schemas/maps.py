@@ -72,6 +72,9 @@ class StackedRow(Out):
         description="Rounds with 3+ casts of the kind in the area of the "
         "team's rounds on the map on that side."
     )
+    abilities: list[str] = Field(
+        description="The abilities cast in those rounds, most casts first, at most 3."
+    )
 
 
 class TimeRow(Out):
@@ -169,11 +172,67 @@ class UtilityLayer(MapLayer, Windowed):
     )
 
 
+class SightLine(Out):
+    """Where a gun's holder looks from one spot: the cone the kills from there were made in."""
+
+    weapon: str = Field(description="The gun.")
+    side: Side = Field(description="The side the team was on.")
+    cell: int = Field(
+        description="Minimap cell the holder stood in: row * grid + col on the `layer` grid "
+        "(the cell of the middle of the spot's kills)."
+    )
+    callout: str = Field(
+        description="The nearest named place of the map to `cell`, or its area when none is near."
+    )
+    bearing: int = Field(
+        description="Mean direction of fire on the minimap image, degrees: 0 = right, 90 = down."
+    )
+    spread: int = Field(
+        description="Degrees each side of `bearing` that hold 80% of the spot's kills (8 to 60)."
+    )
+    reach: float = Field(
+        description="Median killer-to-victim distance, a share of the minimap's width (0.5 "
+        "at most)."
+    )
+    kills: Share = Field(
+        description="count = the team's kills with the weapon from the spot (a cell of a tenth of "
+        "the map); total = all its kills with the weapon on the map and side."
+    )
+    series: int = Field(description="Series the kills from the spot come from.")
+    agent: str = Field(
+        description="The agent most of the spot's kills were made on; empty if none."
+    )
+    player: str = Field(
+        description="The player with most of the spot's kills, by handle; empty if unknown."
+    )
+
+
+class GunRange(Out):
+    """How far away a gun's victims stood on one map and side."""
+
+    weapon: str = Field(description="The gun.")
+    side: Side = Field(description="The side the team was on.")
+    close: Share = Field(
+        description="count = kills from under 15 m; total = the team's kills with the gun on the "
+        "map and side (both ends on the minimap)."
+    )
+    mid: Share = Field(description="The same from 15 m to under 30 m.")
+    long: Share = Field(description="The same from 30 m or more.")
+
+
+class FightBy(Out):
+    """A player behind a place's kills or deaths."""
+
+    player: str = Field(description="The player's handle.")
+    agent: str = Field(description="The agent they had it on most often; empty if unknown.")
+    count: int = Field(description="Their kills (or deaths) in the place.")
+
+
 class FightCell(Out):
     """One place on the map where the team's players killed or died, on one side."""
 
     cell: int = Field(
-        description="Cell: row * grid + col of the minimap image, as in `/maps/utility`."
+        description="The place's busiest cell: row * grid + col, as in `/maps/utility`."
     )
     u: float = Field(description="Cell centre across the image, 0..1 from the left.")
     v: float = Field(description="Cell centre down the image, 0..1 from the top.")
@@ -184,16 +243,27 @@ class FightCell(Out):
         description="The gun of the kill (`ability` for abilities); null for every weapon summed."
     )
     count: Share = Field(
-        description="count = kills (or deaths) in the cell; total = all the team's kills (or "
+        description="count = kills (or deaths) in the place; total = all the team's kills (or "
         "deaths) on the map and side."
+    )
+    by: list[FightBy] = Field(
+        description="The players with most of the place's kills (or deaths), most first, at most 3."
     )
 
 
 class FightsLayer(Windowed):
-    """Where the team kills from and dies on one map: the busiest cells per side. A record."""
+    """Where the team kills from and dies on one map: the busiest places per side. A record."""
 
     map: str = Field(description="The map.")
     cells: list[FightCell] = Field(
-        description="Per side and kind, up to 12 cells over every weapon (weapon null), then per "
-        "weapon (most kills first) up to 8 cells; each most first (ties by cell)."
+        description="Per side and kind, up to 12 places over every weapon (weapon null), then per "
+        "weapon (most kills first) up to 8 places; each most first (ties by cell)."
+    )
+    sight_lines: list[SightLine] = Field(
+        description="Per gun and side, the team's 6 spots with most kills (3+ kills from 2+ "
+        "series), most kills first: where the holder looks from each, as a cone."
+    )
+    metre: float = Field(description="One metre as a share of the minimap's width.")
+    ranges: list[GunRange] = Field(
+        description="Per gun and side, how far away the victims stood; most used gun first."
     )

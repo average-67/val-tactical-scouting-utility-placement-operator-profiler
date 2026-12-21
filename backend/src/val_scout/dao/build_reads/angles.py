@@ -60,10 +60,10 @@ def _coarse(c: ColumnElement[int]) -> ColumnElement[int]:
     return cast(func.floor(c / (GRID * k)) * ANGLE_GRID + func.floor((c % GRID) / k), Integer)
 
 
-# (team, window, map, side, series, killer u, v, victim u, v, killer agent): one row per kill a
-# team made with the weapon, both ends on the minimap image
+# (team, window, map, gun, side, series, killer u, v, victim u, v, metres, killer agent, killer):
+# one row per kill a team made with a gun, both ends on the minimap image
 def sight_kills(
-    conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
+    conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
     kl, tr, ro, f = kills.c, detail_team_round.c, rosters.c, frame_table()
     ku, kv = uv(kl.kx, kl.ky, f)
@@ -73,13 +73,16 @@ def sight_kills(
             k.c.team_id,
             k.c.window,
             k.c.map,
+            kl.weapon,
             tr.side,
             k.c.series_id,
             ku,
             kv,
             vu,
             vv,
+            func.sqrt(func.pow(kl.kx - kl.vx, 2) + func.pow(kl.ky - kl.vy, 2)) / 100,
             ro.character_name,
+            kl.killer_id,
         )
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
         .join(
@@ -89,13 +92,13 @@ def sight_kills(
         .join(rosters, and_(ro.game_id == kl.game_id, ro.player_id == kl.killer_id), isouter=True)
         .join(f, f.c.map == k.c.map)
         .where(
-            kl.weapon == weapon.value,
+            kl.killer_team != kl.victim_team,
             tr.side.in_(SIDES),
             *_placed(f),
             k.c.map == map_name,
             k.c.window.in_(windows),
         )
-        .order_by(k.c.team_id, k.c.window, kl.game_id, kl.round, kl.t)
+        .order_by(k.c.team_id, k.c.window, kl.game_id, kl.round, kl.t, kl.victim_id)
     )
     return conn.execute(query)
 

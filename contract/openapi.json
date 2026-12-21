@@ -421,6 +421,18 @@
       "Aim": {
         "description": "Where the team's casts from the spot are aimed, set against other teams' casts there.",
         "properties": {
+          "bearing": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Direction of the mean aim on the minimap image in degrees, 0 = right, 90 = down; null when the aim is mostly up or down.",
+            "title": "Bearing"
+          },
           "league": {
             "anyOf": [
               {
@@ -431,6 +443,12 @@
               }
             ],
             "description": "count = other teams' casts from the same spot aimed within 25 degrees of the same aim; total = their casts with an aim there; null under 10 casts or 3 teams."
+          },
+          "pitch": {
+            "default": 0,
+            "description": "Degrees of the mean aim above (+) or below (-) the horizon.",
+            "title": "Pitch",
+            "type": "integer"
           },
           "steady": {
             "description": "Length of the mean unit aim vector of the casts, 0.9 to 1: 1 is every cast aimed alike.",
@@ -1052,9 +1070,44 @@
         "title": "Evidence",
         "type": "string"
       },
+      "FightBy": {
+        "description": "A player behind a place's kills or deaths.",
+        "properties": {
+          "agent": {
+            "description": "The agent they had it on most often; empty if unknown.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "count": {
+            "description": "Their kills (or deaths) in the place.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "player": {
+            "description": "The player's handle.",
+            "title": "Player",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player",
+          "agent",
+          "count"
+        ],
+        "title": "FightBy",
+        "type": "object"
+      },
       "FightCell": {
         "description": "One place on the map where the team's players killed or died, on one side.",
         "properties": {
+          "by": {
+            "description": "The players with most of the place's kills (or deaths), most first, at most 3.",
+            "items": {
+              "$ref": "#/components/schemas/FightBy"
+            },
+            "title": "By",
+            "type": "array"
+          },
           "callout": {
             "anyOf": [
               {
@@ -1068,13 +1121,13 @@
             "title": "Callout"
           },
           "cell": {
-            "description": "Cell: row * grid + col of the minimap image, as in `/maps/utility`.",
+            "description": "The place's busiest cell: row * grid + col, as in `/maps/utility`.",
             "title": "Cell",
             "type": "integer"
           },
           "count": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = kills (or deaths) in the cell; total = all the team's kills (or deaths) on the map and side."
+            "description": "count = kills (or deaths) in the place; total = all the team's kills (or deaths) on the map and side."
           },
           "kind": {
             "$ref": "#/components/schemas/FightKind",
@@ -1115,7 +1168,8 @@
           "side",
           "kind",
           "weapon",
-          "count"
+          "count",
+          "by"
         ],
         "title": "FightCell",
         "type": "object"
@@ -1198,10 +1252,10 @@
         "type": "object"
       },
       "FightsLayer": {
-        "description": "Where the team kills from and dies on one map: the busiest cells per side. A record.",
+        "description": "Where the team kills from and dies on one map: the busiest places per side. A record.",
         "properties": {
           "cells": {
-            "description": "Per side and kind, up to 12 cells over every weapon (weapon null), then per weapon (most kills first) up to 8 cells; each most first (ties by cell).",
+            "description": "Per side and kind, up to 12 places over every weapon (weapon null), then per weapon (most kills first) up to 8 places; each most first (ties by cell).",
             "items": {
               "$ref": "#/components/schemas/FightCell"
             },
@@ -1218,6 +1272,27 @@
             "title": "Map",
             "type": "string"
           },
+          "metre": {
+            "description": "One metre as a share of the minimap's width.",
+            "title": "Metre",
+            "type": "number"
+          },
+          "ranges": {
+            "description": "Per gun and side, how far away the victims stood; most used gun first.",
+            "items": {
+              "$ref": "#/components/schemas/GunRange"
+            },
+            "title": "Ranges",
+            "type": "array"
+          },
+          "sight_lines": {
+            "description": "Per gun and side, the team's 6 spots with most kills (3+ kills from 2+ series), most kills first: where the holder looks from each, as a cone.",
+            "items": {
+              "$ref": "#/components/schemas/SightLine"
+            },
+            "title": "Sight Lines",
+            "type": "array"
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
@@ -1226,6 +1301,9 @@
         "required": [
           "map",
           "cells",
+          "sight_lines",
+          "metre",
+          "ranges",
           "window",
           "games"
         ],
@@ -1569,6 +1647,41 @@
           "rounds"
         ],
         "title": "GunPick",
+        "type": "object"
+      },
+      "GunRange": {
+        "description": "How far away a gun's victims stood on one map and side.",
+        "properties": {
+          "close": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = kills from under 15 m; total = the team's kills with the gun on the map and side (both ends on the minimap)."
+          },
+          "long": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same from 30 m or more."
+          },
+          "mid": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same from 15 m to under 30 m."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side the team was on."
+          },
+          "weapon": {
+            "description": "The gun.",
+            "title": "Weapon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weapon",
+          "side",
+          "close",
+          "mid",
+          "long"
+        ],
+        "title": "GunRange",
         "type": "object"
       },
       "GunWin": {
@@ -3099,12 +3212,12 @@
             "title": "League",
             "type": "array"
           },
-          "sight_lines": {
-            "description": "Per side, the team's 6 spots with most kills with the weapon (3+ kills from 2+ series), most kills first: where the holder looks from each, as a cone. Empty for a weapon without a holder layer.",
+          "league_sight_lines": {
+            "description": "`sight_lines` of `/maps/fights` over every other team in the same window and map: the angles holders of the weapon usually take there, for a map where the team has few of its own. Empty for a weapon without a holder layer.",
             "items": {
               "$ref": "#/components/schemas/SightLine"
             },
-            "title": "Sight Lines",
+            "title": "League Sight Lines",
             "type": "array"
           },
           "window": {
@@ -3125,7 +3238,7 @@
           "league",
           "layer",
           "kills",
-          "sight_lines",
+          "league_sight_lines",
           "angles",
           "window",
           "games"
@@ -4035,7 +4148,7 @@
         "type": "object"
       },
       "SightLine": {
-        "description": "Where the team's holder looks from one spot: the cone its kills from there were made in.",
+        "description": "Where a gun's holder looks from one spot: the cone the kills from there were made in.",
         "properties": {
           "agent": {
             "description": "The agent most of the spot's kills were made on; empty if none.",
@@ -4061,6 +4174,11 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = the team's kills with the weapon from the spot (a cell of a tenth of the map); total = all its kills with the weapon on the map and side."
           },
+          "player": {
+            "description": "The player with most of the spot's kills, by handle; empty if unknown.",
+            "title": "Player",
+            "type": "string"
+          },
           "reach": {
             "description": "Median killer-to-victim distance, a share of the minimap's width (0.5 at most).",
             "title": "Reach",
@@ -4079,9 +4197,15 @@
             "description": "Degrees each side of `bearing` that hold 80% of the spot's kills (8 to 60).",
             "title": "Spread",
             "type": "integer"
+          },
+          "weapon": {
+            "description": "The gun.",
+            "title": "Weapon",
+            "type": "string"
           }
         },
         "required": [
+          "weapon",
           "side",
           "cell",
           "callout",
@@ -4090,7 +4214,8 @@
           "reach",
           "kills",
           "series",
-          "agent"
+          "agent",
+          "player"
         ],
         "title": "SightLine",
         "type": "object"
@@ -4113,6 +4238,224 @@
           "rounds"
         ],
         "title": "SmokeByRow",
+        "type": "object"
+      },
+      "SpikeMap": {
+        "description": "One map of the window.",
+        "properties": {
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "sides": {
+            "description": "Attack, then defence; a side needs a round.",
+            "items": {
+              "$ref": "#/components/schemas/SpikeSide"
+            },
+            "title": "Sides",
+            "type": "array"
+          }
+        },
+        "required": [
+          "map",
+          "sides"
+        ],
+        "title": "SpikeMap",
+        "type": "object"
+      },
+      "SpikeOut": {
+        "description": "Where, when and how often the spike goes down in a team's rounds, per map: a record.",
+        "properties": {
+          "games": {
+            "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "maps": {
+            "description": "Maps with round detail, by name.",
+            "items": {
+              "$ref": "#/components/schemas/SpikeMap"
+            },
+            "title": "Maps",
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+          }
+        },
+        "required": [
+          "maps",
+          "window",
+          "games"
+        ],
+        "title": "SpikeOut",
+        "type": "object"
+      },
+      "SpikeSide": {
+        "description": "The spike in the team's rounds on one side of one map.",
+        "properties": {
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`planted` over every other team, same map and window."
+          },
+          "league_won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`won` over every other team."
+          },
+          "planted": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds with a plant; total = rounds on the side."
+          },
+          "planters": {
+            "description": "Attack only: up to 5 of the team's players by spikes planted, with the agent they planted most on.",
+            "items": {
+              "$ref": "#/components/schemas/FightBy"
+            },
+            "title": "Planters",
+            "type": "array"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "attacker: the team's own plants; defender: the plants against it."
+          },
+          "sites": {
+            "description": "Every site of the map, most plants first.",
+            "items": {
+              "$ref": "#/components/schemas/SpikeSite"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "times": {
+            "description": "Before 30 s, 30 to 60 s, 60 s and later.",
+            "items": {
+              "$ref": "#/components/schemas/SpikeTime"
+            },
+            "title": "Times",
+            "type": "array"
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds this team won after the plant (on defence: retakes); total = rounds with a plant."
+          }
+        },
+        "required": [
+          "side",
+          "planted",
+          "league",
+          "won",
+          "league_won",
+          "times",
+          "sites",
+          "planters"
+        ],
+        "title": "SpikeSide",
+        "type": "object"
+      },
+      "SpikeSite": {
+        "description": "One bomb site: how often the spike went down there and how the round ended.",
+        "properties": {
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`planted` over every other team, same map and window."
+          },
+          "planted": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = spikes planted on it; total = on every site."
+          },
+          "site": {
+            "description": "Place name of the site, for example `A Site`.",
+            "title": "Site",
+            "type": "string"
+          },
+          "spots": {
+            "description": "Every cell with a plant, most used first.",
+            "items": {
+              "$ref": "#/components/schemas/SpikeSpot"
+            },
+            "title": "Spots",
+            "type": "array"
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds this team won after a plant here; total = plants here."
+          }
+        },
+        "required": [
+          "site",
+          "planted",
+          "league",
+          "won",
+          "spots"
+        ],
+        "title": "SpikeSite",
+        "type": "object"
+      },
+      "SpikeSpot": {
+        "description": "A cell the spike was planted in.",
+        "properties": {
+          "cell": {
+            "description": "Cell of the 20 by 20 frame, row * 20 + col, row 0 at the top.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "planted": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = spikes planted there; total = on the site."
+          },
+          "u": {
+            "description": "Middle of the cell on the minimap image, 0 left to 1 right.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "The same, 0 top to 1 bottom.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cell",
+          "u",
+          "v",
+          "planted"
+        ],
+        "title": "SpikeSpot",
+        "type": "object"
+      },
+      "SpikeTime": {
+        "description": "The spikes planted in one part of the round.",
+        "properties": {
+          "from_s": {
+            "description": "First second of the part, after the buy phase.",
+            "title": "From S",
+            "type": "integer"
+          },
+          "planted": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = spikes planted in it; total = spikes planted."
+          },
+          "to_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its end; null for the last part, until time runs out.",
+            "title": "To S"
+          }
+        },
+        "required": [
+          "from_s",
+          "to_s",
+          "planted"
+        ],
+        "title": "SpikeTime",
         "type": "object"
       },
       "Spot": {
@@ -4295,6 +4638,11 @@
             "title": "Grid",
             "type": "integer"
           },
+          "metre": {
+            "description": "One metre of the map as a share of the minimap's width.",
+            "title": "Metre",
+            "type": "number"
+          },
           "spots": {
             "description": "Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability).",
             "items": {
@@ -4311,6 +4659,7 @@
         "required": [
           "grid",
           "frame",
+          "metre",
           "spots",
           "abilities",
           "window",
@@ -4322,6 +4671,14 @@
       "StackedRow": {
         "description": "Rounds in which the team cast 3+ setups of one kind from one area, on one side.",
         "properties": {
+          "abilities": {
+            "description": "The abilities cast in those rounds, most casts first, at most 3.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Abilities",
+            "type": "array"
+          },
           "area": {
             "description": "The nearest callout of the casting cells, or the map area.",
             "title": "Area",
@@ -4345,7 +4702,8 @@
           "side",
           "area",
           "kind",
-          "rounds"
+          "rounds",
+          "abilities"
         ],
         "title": "StackedRow",
         "type": "object"
@@ -9045,6 +9403,172 @@
           }
         },
         "summary": "Print the one-page sheet on a team",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/spike": {
+      "get": {
+        "description": "Decision: which site to expect, how long to wait for it, who plants, and whether to give a site up or retake it.\n\nPer map and side: the rounds with a plant (the team's own on attack, the opponents' on defence), the rounds the team won after it, both beside every other team in the same window; the same per bomb site, with the cells planted in; the part of the round; and on attack the players who planted. Rounds with round detail only. A record, not a forecast.",
+        "operationId": "spike",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpikeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show where, when and how often the spike goes down in a team's rounds",
         "tags": [
           "team"
         ]

@@ -65,6 +65,14 @@ def _league(index: AimIndex, team: str, ability: str, at: Point, along: Vec) -> 
     return Share(count=aimed((c.view for c in near if c.view), along), total=len(near))
 
 
+# the cell a point ahead of a cast falls in; an aim out over the edge of the image points at none
+def _ahead(map_name: str, x: float, y: float) -> int | None:
+    try:
+        return minimaps.cell_of(map_name, x, y)
+    except ValueError:
+        return None
+
+
 def aim_line(
     map_name: str,
     spot: tuple[str, Point],
@@ -78,24 +86,28 @@ def aim_line(
     if along is None or tight < AIM_TIGHT:
         return None
     ability, at = spot
-    ux, uy, _ = along
-    toward = to_cell = None
+    ux, uy, uz = along
+    toward = to_cell = bearing = None
     if math.hypot(ux, uy) >= FLAT:
-        to_cell = minimaps.cell_of(map_name, at.x + REACH * ux, at.y + REACH * uy)
-        toward = callouts.near(map_name, to_cell)
+        to_cell = _ahead(map_name, at.x + REACH * ux, at.y + REACH * uy)
+        toward = None if to_cell is None else callouts.near(map_name, to_cell)
+        m = minimaps.MINIMAPS[map_name]
+        bearing = round(math.degrees(math.atan2(ux * m.y_mult, uy * m.x_mult))) % 360
     wall = None
     if to_cell is not None and ability in WALL_CM:
         reach = WALL_CM[ability]
-        end = minimaps.cell_of(
-            map_name, at.x + reach * ux / math.hypot(ux, uy), at.y + reach * uy / math.hypot(ux, uy)
-        )
-        wall = Wall(
-            from_cell=minimaps.cell_of(map_name, at.x, at.y), end_cell=end, length_m=reach / 100
-        )
+        flat = math.hypot(ux, uy)
+        end = _ahead(map_name, at.x + reach * ux / flat, at.y + reach * uy / flat)
+        if end is not None:
+            wall = Wall(
+                from_cell=minimaps.cell_of(map_name, at.x, at.y), end_cell=end, length_m=reach / 100
+            )
     index, team = league
     return Aim(
         toward=toward,
         to_cell=to_cell,
+        bearing=bearing,
+        pitch=round(math.degrees(math.asin(uz))),
         wall=wall,
         steady=round(tight, 2),
         within=Share(count=aimed((v for _, v in views), along), total=len(views)),

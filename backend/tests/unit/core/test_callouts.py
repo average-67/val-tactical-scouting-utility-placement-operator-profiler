@@ -9,7 +9,9 @@ def test_every_map_has_15_or_more_unique_names_inside_the_frame() -> None:
         found = callouts(m)
         names = [n for n, *_ in found]
         assert len(found) >= 15
-        assert len(set(names)) == len(names)
+        others = [n for n in names if n not in sites(m)]  # a wide site has two points
+        assert len(set(others)) == len(others)
+        assert len(set(sites(m))) == len(sites(m))
         assert all(0 <= u <= 1 and 0 <= v <= 1 for _, _, u, v in found)
         assert {"Attacker spawn", "Defender spawn"} <= set(names)
         assert len(sites(m)) >= 2

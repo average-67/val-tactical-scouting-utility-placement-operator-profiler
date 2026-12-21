@@ -37,6 +37,7 @@ LAYOUT: Mapping[Feature, Stored] = {
     Feature.veto: _window(),
     Feature.overview: _window(),
     Feature.protect: _window(),
+    Feature.spike: _window(),
     Feature.history: _window(),
     Feature.replay: _window(),
     Feature.review: _window(),

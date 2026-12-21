@@ -169,3 +169,16 @@ Same shapes and names as the LoL app.
 
 - `/maps/operator`, `/maps/utility`, `/spots` and `/operator` with `map`: `games` counts the team's maps with round detail on that map, and a map with none answers 404 `no_round_detail` (`params` also name `map`), not an empty 200. The header results of a map page stay all games.
 - `GET /teams/{team}/filters` `windows[].detail` and `GET /teams/{team}/overview` `maps[].detail`: of the maps played, those with round detail. The Operator, utility and spots pages open on the map with the most.
+
+## Spike, aims to size, guns on the map (export version 103)
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/spike` | New. `maps[] {map, sides[]}`; per side: `planted`, `won` (rounds the team won after the plant; on defence, retakes) with `league` and `league_won`, `times[]` (before 30 s, 30 to 60 s, later), `sites[] {site, planted, league, won, spots[]}` with cells, and on attack `planters[]`. Rounds with round detail only. Takes `window`. |
+| `GET /teams/{team}/spots` | `Spot.aim` adds `bearing` (degrees on the minimap image, 0 = right, 90 = down) and `pitch` (degrees above the horizon). Placed utility now has an `aim`. `metre`: one metre as a share of the minimap's width. |
+| `GET /teams/{team}/maps/fights` | `cells[]` are named places, each drawn at its busiest cell, with `by[]` (up to 3 players and their agents). New `sight_lines[]` and `ranges[]` for every gun, and `metre`. |
+| `GET /teams/{team}/maps/operator` | `sight_lines` moved to `/maps/fights`; `league_sight_lines[]` stays here. |
+
+The composition filter stays out: of about 1,280 lineups a team played on a map since 2025, 707 were played in one game only, so most cuts would hold a single game. `/habits` with a map names the most played one with its count.
+
+Place names: "Attacker side" and "Defender side" are dropped from five of them (Bridge on Fracture, Cave on Bind, Arches on Breeze, Water and Records on Pearl). Every site now stands at the middle of the recorded plants, so more spots near a site carry its name. An aim that points out over the edge of the minimap has `bearing` and `pitch` but `to_cell`, `toward` and `wall` null; before, it stopped the export.

@@ -3,7 +3,7 @@ from pydantic import Field
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import Side, Stance
-from val_scout.schemas.maps import MapLayer
+from val_scout.schemas.maps import MapLayer, SightLine
 from val_scout.schemas.window import Windowed
 
 
@@ -60,37 +60,6 @@ class KillAngle(Out):
     series: int = Field(description="Series the kills on this angle come from.")
 
 
-class SightLine(Out):
-    """Where the team's holder looks from one spot: the cone its kills from there were made in."""
-
-    side: Side = Field(description="The side the team was on.")
-    cell: int = Field(
-        description="Minimap cell the holder stood in: row * grid + col on the `layer` grid "
-        "(the cell of the middle of the spot's kills)."
-    )
-    callout: str = Field(
-        description="The nearest named place of the map to `cell`, or its area when none is near."
-    )
-    bearing: int = Field(
-        description="Mean direction of fire on the minimap image, degrees: 0 = right, 90 = down."
-    )
-    spread: int = Field(
-        description="Degrees each side of `bearing` that hold 80% of the spot's kills (8 to 60)."
-    )
-    reach: float = Field(
-        description="Median killer-to-victim distance, a share of the minimap's width (0.5 "
-        "at most)."
-    )
-    kills: Share = Field(
-        description="count = the team's kills with the weapon from the spot (a cell of a tenth of "
-        "the map); total = all its kills with the weapon on the map and side."
-    )
-    series: int = Field(description="Series the kills from the spot come from.")
-    agent: str = Field(
-        description="The agent most of the spot's kills were made on; empty if none."
-    )
-
-
 class OperatorTimingOut(Windowed):
     """The team's Operator holders on one map in the window: stance by time and where they stand."""
 
@@ -108,10 +77,10 @@ class OperatorTimingOut(Windowed):
         '"side" (index into names.side), "count" (kills); every cell with a kill is listed. Empty '
         "for a weapon without a holder layer."
     )
-    sight_lines: list[SightLine] = Field(
-        description="Per side, the team's 6 spots with most kills with the weapon (3+ kills from "
-        "2+ series), most kills first: where the holder looks from each, as a cone. Empty for a "
-        "weapon without a holder layer."
+    league_sight_lines: list[SightLine] = Field(
+        description="`sight_lines` of `/maps/fights` over every other team in the same window "
+        "and map: the angles holders of the weapon usually take there, for a map where the team "
+        "has few of its own. Empty for a weapon without a holder layer."
     )
     angles: list[KillAngle] = Field(
         description="Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ "

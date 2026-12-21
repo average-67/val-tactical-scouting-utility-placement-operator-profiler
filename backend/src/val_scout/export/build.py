@@ -37,6 +37,7 @@ from val_scout.services import (
     replay,
     review,
     rows,
+    spike,
 )
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
@@ -361,6 +362,7 @@ def _windows_of_teams(
                 (Feature.veto, veto.build(conn, tid, window)),
                 (Feature.overview, overview.build(conn, tid, window)),
                 (Feature.protect, protect.build(conn, tid, window)),
+                (Feature.spike, spike.build(conn, tid, window)),
                 *_weapon_models(conn, tid, window, None),
             ):
                 out.append(answer_rows.row(feature, passes.dump(model), team=team, window=window))

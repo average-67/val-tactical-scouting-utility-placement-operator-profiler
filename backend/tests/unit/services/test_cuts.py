@@ -36,7 +36,7 @@ FRAME = Frame(image="val-catalog:x", grid=20)
 def out() -> SpotsOut:
     a = spot(1, 6, 9, Side.defender, "trap").model_copy(update={"players": ["ann", "bob"]})
     b = spot(2, 5, 9, Side.attacker, "smoke").model_copy(update={"agent": "omen", "owner": "cid"})
-    return SpotsOut(grid=20, frame=FRAME, spots=[a, b], abilities=[])
+    return SpotsOut(grid=20, frame=FRAME, metre=0.008, spots=[a, b], abilities=[])
 
 
 def test_no_cut_changes_nothing() -> None:
@@ -213,9 +213,19 @@ def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
 def test_a_side_or_kind_cut_narrows_the_stacked_rows_and_a_cast_cut_empties_them() -> None:
     stack = [
         StackedRow(
-            side=Side.defender, area="B Site", kind="placeable", rounds=Share(count=3, total=9)
+            side=Side.defender,
+            area="B Site",
+            kind="placeable",
+            rounds=Share(count=3, total=9),
+            abilities=["trapwire"],
         ),
-        StackedRow(side=Side.attacker, area="B Site", kind="smoke", rounds=Share(count=2, total=9)),
+        StackedRow(
+            side=Side.attacker,
+            area="B Site",
+            kind="smoke",
+            rounds=Share(count=2, total=9),
+            abilities=["dark-cover"],
+        ),
     ]
     found = UtilityLayer(
         grid=20,

@@ -99,6 +99,7 @@ class Feature(StrEnum):
     accuracy = "accuracy"  # the one league-wide answer, keyed by nothing else
     rating = "rating"
     protect = "protect"
+    spike = "spike"
     history = "history"  # stored only: a team's series and maps, cut by the route
     replay = "replay"  # stored only: a team's veto replays
     review = "review"  # stored only: a team's sheet lines scored on played series

@@ -15,6 +15,7 @@ from val_scout.dao.build_reads.sources import (
     kills,
     loadouts,
     plants,
+    rosters,
     team_round,
 )
 
@@ -128,18 +129,34 @@ def round_objectives(conn: Connection, k: Table) -> CursorResult:
 
 def _fight_cells(k: Table, map_name: str, windows: Collection[str], kind: str) -> Select:
     kl, tr, f = kills.c, detail_team_round.c, frame_table()
-    team, x, y = (
-        (kl.killer_team, kl.kx, kl.ky) if kind == "kill" else (kl.victim_team, kl.vx, kl.vy)
+    team, who, x, y = (
+        (kl.killer_team, kl.killer_id, kl.kx, kl.ky)
+        if kind == "kill"
+        else (kl.victim_team, kl.victim_id, kl.vx, kl.vy)
     )
     at = cell(x, y, f).label("cell")
     gun = func.coalesce(kl.weapon, "ability").label("weapon")
+    agent = rosters.c.character_name
     keys = (k.c.team_id, k.c.window, tr.side)
     return (
-        select(*keys, literal(kind).label("kind"), at, gun, func.count().label("n"))
+        select(
+            *keys,
+            literal(kind).label("kind"),
+            at,
+            gun,
+            who.label("player"),
+            agent.label("agent"),
+            func.count().label("n"),
+        )
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, team == k.c.team_id))
         .join(
             detail_team_round,
             and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == team),
+        )
+        .join(
+            rosters,
+            and_(rosters.c.game_id == kl.game_id, rosters.c.player_id == who),
+            isouter=True,
         )
         .join(f, f.c.map == k.c.map)
         .where(
@@ -150,12 +167,12 @@ def _fight_cells(k: Table, map_name: str, windows: Collection[str], kind: str) -
             k.c.map == map_name,
             k.c.window.in_(windows),
         )
-        .group_by(*keys, at, gun)
+        .group_by(*keys, at, gun, who, agent)
     )
 
 
-# (team, window, side, "kill" or "death", cell, weapon, count): where the team's players killed
-# from and where they died, as frame-grid cells of one map
+# (team, window, side, "kill" or "death", cell, weapon, player, agent, count): where the team's
+# players killed from and where they died, as frame-grid cells of one map
 def fight_cells(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:

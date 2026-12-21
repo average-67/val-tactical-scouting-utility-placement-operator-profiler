@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts, minimaps
 from val_scout.core.abilities import CLASSES, utility_class
-from val_scout.core.aim import AIM_CLASSES
+from val_scout.core.aim import AIM_SHOWN
 from val_scout.core.evidence import Share
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import MINIMAPS
@@ -142,7 +142,7 @@ def _read_places(conn: Connection, map_name: str, windows: list[str]) -> dict[st
         c = same.get(key)
         if c is None:
             cls = utility_class(r[6], r[10])
-            view = (r[11], r[12], r[13]) if r[11] is not None and cls in AIM_CLASSES else None
+            view = (r[11], r[12], r[13]) if r[11] is not None and cls in AIM_SHOWN else None
             c = same[key] = Cast(*r[:10], handles.get(r[4]), cls, r[-1], view)
         found[window].append(c)
     base: dict[str, list[Base]] = defaultdict(list)
@@ -395,6 +395,7 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> SpotsOut |
     return SpotsOut(
         grid=GRID,
         frame=Frame(image=minimaps.frame_image(map_name), grid=GRID),
+        metre=round(MINIMAPS[map_name].x_mult * 100, 5),
         spots=sorted(
             (spot for spot, _ in spots),
             key=lambda s: (-s.rounds.count, s.side, s.cell, s.ability, s.agent),

@@ -1,11 +1,9 @@
-from collections import Counter, defaultdict
+from collections import defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.angles import ANGLE_GRID, ANGLE_KILLS, ANGLE_SERIES, SIGHT_TOP, sight
 from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
-from val_scout.core.floor import GRID
 from val_scout.core.rules import ANGLE_WEAPON, FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import angles as angle_reads
@@ -15,11 +13,10 @@ from val_scout.dao.run_cache import ByWindow, per_run
 from val_scout.schemas.enums import Stance, Weapon
 from val_scout.schemas.operator_timing import (
     OperatorTimingOut,
-    SightLine,
     TimingWindow,
     WindowCell,
 )
-from val_scout.services import angles, maps, rows
+from val_scout.services import angles, maps, rows, sights
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -65,66 +62,6 @@ def _read_kills(
 
 
 kill_cells = per_run(ByWindow(_read_kills))
-
-type Fire = tuple[
-    str, str, float, float, float, float, str
-]  # side, series, kill u v, victim u v, agent
-
-
-def _read_fire(
-    conn: Connection, scope: tuple[Weapon, str], windows: list[str]
-) -> dict[str, dict[Key, list[Fire]]]:
-    weapon, map_name = scope
-    out: dict[str, dict[Key, list[Fire]]] = {w: {} for w in windows}
-    for team, window, m, side, series, ku, kv, vu, vv, agent in angle_reads.sight_kills(
-        conn, rows.kept(conn), weapon, map_name, windows
-    ):
-        out[window].setdefault((team, window, m), []).append(
-            (side, series, ku, kv, vu, vv, agent or "")
-        )
-    return out
-
-
-fire = per_run(ByWindow(_read_fire))
-
-
-def _cell(u: float, v: float, grid: int) -> int:
-    return min(int(v * grid), grid - 1) * grid + min(int(u * grid), grid - 1)
-
-
-# the spots (cells of ANGLE_GRID) a team killed from most, each as the cone it fired in
-def sight_lines(map_name: str, found: list[Fire]) -> list[SightLine]:
-    out: list[SightLine] = []
-    for side in sorted({f[0] for f in found}):
-        mine = [f for f in found if f[0] == side]
-        spots: dict[int, list[Fire]] = defaultdict(list)
-        for f in mine:
-            spots[_cell(f[2], f[3], ANGLE_GRID)].append(f)
-        kept = [
-            (c, fs)
-            for c, fs in spots.items()
-            if len(fs) >= ANGLE_KILLS and len({f[1] for f in fs}) >= ANGLE_SERIES
-        ]
-        kept.sort(key=lambda x: (-len(x[1]), x[0]))
-        for _, fs in kept[:SIGHT_TOP]:
-            s = sight([f[2:6] for f in fs])
-            u = sum(f[2] for f in fs) / len(fs)
-            v = sum(f[3] for f in fs) / len(fs)
-            agents = Counter(f[6] for f in fs if f[6])
-            out.append(
-                SightLine(
-                    side=side,
-                    cell=_cell(u, v, GRID),
-                    callout=near(map_name, _cell(u, v, GRID)) or "",
-                    bearing=s.bearing,
-                    spread=s.spread,
-                    reach=s.reach,
-                    kills=Share(count=len(fs), total=len(mine)),
-                    series=len({f[1] for f in fs}),
-                    agent=min(agents, key=lambda a: (-agents[a], a)) if agents else "",
-                )
-            )
-    return out
 
 
 # a map's defense rounds by team and window: the total every share of the page counts against
@@ -304,6 +241,7 @@ def build(
     by_window = (
         window_cells(conn, (weapon, map_name), window).get(key, {}) if weapon in LAYERED else {}
     )
+    shots = sights.fire(conn, map_name, window) if weapon in LAYERED else {}
     return OperatorTimingOut(
         windows=[
             _window(
@@ -317,8 +255,11 @@ def build(
         league=[_window(i, *others.get(i, (0, 0))) for i in range(len(WINDOWS))],
         layer=maps.layer(map_name, cells),
         kills=maps.layer(map_name, killed),
-        sight_lines=sight_lines(map_name, fire(conn, (weapon, map_name), window).get(key, []))
-        if weapon in LAYERED
-        else [],
+        league_sight_lines=sights.lines(
+            conn,
+            map_name,
+            weapon,
+            [f for k, guns in shots.items() if k != key for f in guns.get(weapon, [])],
+        ),
         angles=angles.build(conn, team, window, map_name) if weapon == ANGLE_WEAPON else [],
     )

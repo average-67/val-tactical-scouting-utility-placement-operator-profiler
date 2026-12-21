@@ -16,6 +16,7 @@ ROUTE_OF = {
     Feature.habits: "habits",
     Feature.veto: "veto",
     Feature.overview: "overview",
+    Feature.spike: "spike",
     Feature.operator: "operator",
     Feature.operator_timing: "maps_operator",
     Feature.maps_utility: "maps_utility",
