@@ -209,31 +209,31 @@
   --track: var(--ink-5);
 }
 html[data-game="val"][data-theme="light"] {
-  /* neutral mid grey, no colour cast: page darkest, cards a step lighter */
+  /* mirror of the dark theme: near-white page, white cards, near-black text */
   --shadow-ink: 15 17 20;
-  --ink-1: #b4b7bb;
-  --ink-2: #bdc0c3;
-  --ink-3: #c7c9cc;
-  --ink-4: #babdc1;
-  --ink-5: #a9adb1;
-  --ink-6: #9a9ea3;
-  --ink-7: #878b91;
-  --ink-8: #63676d;
-  --ink-9: #3a3d42;
-  --ink-10: #3a3d42;
-  --ink-11: #2c2f33;
-  --ink-12: #111214;
-  --stripe: #babdc1;
-  --hard: #878b91;
-  --rim: rgb(255 255 255 / 0.35);
-  --bevel: rgb(15 17 20 / 0.18);
-  --snow: #7c8087;
+  --ink-1: #f1f2f3;
+  --ink-2: #ffffff;
+  --ink-3: #e8e9eb;
+  --ink-4: #dcdee1;
+  --ink-5: #d3d6da;
+  --ink-6: #c4c8cd;
+  --ink-7: #aeb3b9;
+  --ink-8: #7d838b;
+  --ink-9: #565d67;
+  --ink-10: #565d67;
+  --ink-11: #2f343b;
+  --ink-12: #0b0c0e;
+  --stripe: #ececee;
+  --hard: #c4c8cd;
+  --rim: rgb(255 255 255 / 0.8);
+  --bevel: rgb(15 17 20 / 0.1);
+  --snow: #9aa0a8;
 --primary: #a82636;
   --primary-foreground: #ffffff;
   --accent-text: #8a1c29;
   --accent-tint: rgb(199 48 63 / 0.08);
   --brand: #a82636;
-  --brand-2: #111214;
+  --brand-2: #0b0c0e;
   --brand-3: #e0737d;
   --side-1: #a82636;
   --side-2: #186573;
