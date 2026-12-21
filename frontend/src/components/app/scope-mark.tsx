@@ -36,9 +36,25 @@ const GRID = [
   '................................',
 ]
 
-function runs(ch: string) {
+// Lookout's L on the same ring: outer stripe (ink) and inner stripe (accent)
+const L_STRIPES: [string, number, number, number, number][] = [
+  ['#', 8, 7, 9, 23],
+  ['#', 8, 22, 24, 23],
+  ['r', 11, 7, 12, 20],
+  ['r', 11, 19, 24, 20],
+]
+const L_GRID = GRID.map((row, y) =>
+  [...row]
+    .map((ch, x) => {
+      const hit = L_STRIPES.find(([, x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)
+      return hit ? hit[0] : ch === 'o' ? 'o' : '.'
+    })
+    .join(''),
+)
+
+function runs(grid: string[], ch: string) {
   let d = ''
-  GRID.forEach((row, y) => {
+  grid.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       if (row[x] !== ch) continue
       const s = x
@@ -49,22 +65,29 @@ function runs(ch: string) {
   return d
 }
 
-const INK = runs('#')
-const ACCENT = runs('o') + runs('r')
+function mark(grid: string[], accent: string, blip: { x: number; y: number }) {
+  return {
+    accent,
+    ink: runs(grid, '#'),
+    lit: runs(grid, 'o') + runs(grid, 'r'),
+    // what the radar finds: one contact, flaring when the beam passes
+    blips: [{ ...blip, s: 2, rest: 1, a: Math.atan2(blip.y + 1 - 16, blip.x + 1 - 16) }],
+    // empty cells inside the ring, where the sweep shows
+    field: grid.flatMap((row, y) =>
+      [...row].flatMap((ch, x) =>
+        ch === '.' && Math.hypot(x - 15.5, y - 15.5) < 12.4
+          ? [{ x, y, a: Math.atan2(y - 15.5, x - 15.5) }]
+          : [],
+      ),
+    ),
+  }
+}
+
+const MARKS = {
+  v: mark(GRID, '--brand', { x: 15, y: 10 }),
+  l: mark(L_GRID, '--side-2', { x: 19, y: 11 }),
+}
 const TURN = 3200
-// what the radar finds: the main target in the notch, contacts of both sides around it
-const BLIPS = [{ x: 15, y: 10, s: 2, side: '--brand', rest: 1 }].map((b) => ({
-  ...b,
-  a: Math.atan2(b.y + b.s / 2 - 16, b.x + b.s / 2 - 16),
-}))
-// empty cells inside the ring, where the sweep shows
-const FIELD = GRID.flatMap((row, y) =>
-  [...row].flatMap((ch, x) =>
-    ch === '.' && Math.hypot(x - 15.5, y - 15.5) < 12.4
-      ? [{ x, y, a: Math.atan2(y - 15.5, x - 15.5) }]
-      : [],
-  ),
-)
 
 // angle from the beam back along the trail, 0..2π
 const behind = (a: number, beam: number) => {
@@ -72,9 +95,10 @@ const behind = (a: number, beam: number) => {
   return d < 0 ? d + Math.PI * 2 : d
 }
 
-type ScopeMarkProps = { size?: number; live?: boolean; className?: string }
+type ScopeMarkProps = { size?: number; live?: boolean; letter?: 'v' | 'l'; className?: string }
 
-export function ScopeMark({ size = 40, live = false, className }: ScopeMarkProps) {
+export function ScopeMark({ size = 40, live = false, letter = 'v', className }: ScopeMarkProps) {
+  const m = MARKS[letter]
   const sweep = useRef<HTMLCanvasElement>(null)
   const blips = useRef<SVGGElement>(null)
 
@@ -82,22 +106,23 @@ export function ScopeMark({ size = 40, live = false, className }: ScopeMarkProps
     const cv = sweep.current
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx || !live || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const g = blips.current
     const px = cv.width / 32
     const t0 = performance.now()
     let frame = 0
     const draw = (now: number) => {
       const beam = (((now - t0) % TURN) / TURN) * Math.PI * 2
       ctx.clearRect(0, 0, cv.width, cv.height)
-      ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--brand')
-      for (const c of FIELD) {
+      ctx.fillStyle = getComputedStyle(cv).getPropertyValue(m.accent)
+      for (const c of m.field) {
         const trail = behind(c.a, beam) / 1.1
         if (trail > 1) continue
         ctx.globalAlpha = 0.4 * (1 - trail)
         ctx.fillRect(c.x * px, c.y * px, px, px)
       }
       // a contact flares when the beam passes and fades over the rest of the turn
-      blips.current?.childNodes.forEach((n, i) => {
-        const fade = 1 - behind(BLIPS[i].a, beam) / (Math.PI * 2)
+      g?.childNodes.forEach((n, i) => {
+        const fade = 1 - behind(m.blips[i].a, beam) / (Math.PI * 2)
         ;(n as SVGRectElement).setAttribute('opacity', String(0.15 + 0.85 * fade ** 2))
       })
       frame = requestAnimationFrame(draw)
@@ -106,11 +131,11 @@ export function ScopeMark({ size = 40, live = false, className }: ScopeMarkProps
     return () => {
       cancelAnimationFrame(frame)
       ctx.clearRect(0, 0, cv.width, cv.height)
-      blips.current?.childNodes.forEach((n, i) =>
-        (n as SVGRectElement).setAttribute('opacity', String(BLIPS[i].rest)),
+      g?.childNodes.forEach((n, i) =>
+        (n as SVGRectElement).setAttribute('opacity', String(m.blips[i].rest)),
       )
     }
-  }, [live])
+  }, [live, m])
 
   return (
     <span
@@ -118,17 +143,17 @@ export function ScopeMark({ size = 40, live = false, className }: ScopeMarkProps
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges" aria-hidden>
-        <path d={ACCENT} fill="var(--brand)" />
-        <path d={INK} fill="currentColor" />
+        <path d={m.lit} fill={`var(${m.accent})`} />
+        <path d={m.ink} fill="currentColor" />
         <g ref={blips}>
-          {BLIPS.map((b) => (
+          {m.blips.map((b) => (
             <rect
               key={`${b.x}-${b.y}`}
               x={b.x}
               y={b.y}
               width={b.s}
               height={b.s}
-              fill={`var(${b.side})`}
+              fill={`var(${m.accent})`}
               opacity={b.rest}
             />
           ))}

@@ -4,6 +4,7 @@ import { FooterWord } from './footer-word'
 import { ScopeMark } from './scope-mark'
 
 type FooterLink = {
+  mark?: boolean
   label: string
   to?: '/about' | '/accuracy' | '/terms' | '/privacy'
   href?: string
@@ -27,7 +28,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
   {
     title: 'Also by us',
-    links: [{ label: 'Lookout, for League of Legends', href: LOOKOUT_REPO }],
+    links: [{ label: 'Lookout, for League of Legends', href: LOOKOUT_REPO, mark: true }],
   },
   {
     title: 'Team',
@@ -48,13 +49,19 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
 
 const LINK = 'text-muted-foreground hover:text-foreground'
 
-function FooterLinkItem({ label, to, href }: FooterLink) {
+function FooterLinkItem({ label, to, href, mark }: FooterLink) {
   return to ? (
     <Link to={to} className={LINK}>
       {label}
     </Link>
   ) : (
-    <a href={href} target="_blank" rel="noreferrer" className={LINK}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className={mark ? `${LINK} flex items-start gap-2` : LINK}
+    >
+      {mark && <ScopeMark letter="l" size={28} className="text-foreground" />}
       {label}
     </a>
   )

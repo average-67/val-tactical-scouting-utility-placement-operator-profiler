@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { LOOKOUT, LOOKOUT_REPO } from '@/lib/text/notices'
+import { ScopeMark } from '@/components/app/scope-mark'
 import { SECTION } from './product'
 
 const PEOPLE = [
@@ -129,12 +130,7 @@ export function AboutTeam() {
         ))}
       </div>
       <Card className="mt-4 flex flex-wrap items-center gap-4 shadow-1 p-6">
-        <span
-          aria-hidden
-          className="grid size-14 shrink-0 place-items-center rounded-lg border border-border bg-raised font-mono text-[28px] font-bold text-side-2"
-        >
-          L
-        </span>
+        <ScopeMark letter="l" size={56} />
         <div className="min-w-0 flex-1">
           <h3 className="text-section font-semibold">Also by us: Lookout</h3>
           <p className="mt-1 max-w-[68ch] text-muted-foreground">{LOOKOUT}</p>
