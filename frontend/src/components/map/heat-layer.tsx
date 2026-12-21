@@ -174,7 +174,7 @@ export function HeatLayer({
     const mo = new MutationObserver(redraw)
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-game', 'class'],
+      attributeFilter: ['data-theme', 'data-game', 'data-palette', 'data-contrast', 'class'],
     })
     return () => {
       ro.disconnect()

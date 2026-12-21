@@ -2,7 +2,7 @@ import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef, useState } from 'react'
 import { useAccess } from '@/lib/app/theme'
 
-// 32x32 pixel scope: 'o' thin ring with four gaps (accent), '#' outer stripe (ink), 'r' inner stripe (accent)
+// 32x32 pixel scope, drawn at 64x64 by scale2x: 'o' thin ring with four gaps (accent), '#' outer stripe (ink), 'r' inner stripe (accent)
 const GRID = [
   '................................',
   '...........oo......oo...........',
@@ -67,18 +67,38 @@ function runs(grid: string[], ch: string) {
   return d
 }
 
-function mark(grid: string[], accent: string, blip: { x: number; y: number }) {
+// Scale2x: doubles the drawing and rounds its diagonals, so the mark stays sharp at UI sizes
+function scale2x(grid: string[]) {
+  const at = (x: number, y: number) => grid[y]?.[x] ?? '.'
+  return grid.flatMap((row, y) => {
+    const top: string[] = []
+    const bottom: string[] = []
+    for (let x = 0; x < row.length; x++) {
+      const [p, a, b, c, d] = [at(x, y), at(x, y - 1), at(x + 1, y), at(x - 1, y), at(x, y + 1)]
+      top.push(c === a && c !== d && a !== b ? a : p, a === b && a !== c && b !== d ? b : p)
+      bottom.push(d === c && d !== b && c !== a ? c : p, b === d && b !== a && d !== c ? d : p)
+    }
+    return [top.join(''), bottom.join('')]
+  })
+}
+
+const N = 64
+
+function mark(small: string[], accent: string, at: { x: number; y: number }) {
+  const grid = scale2x(small)
+  const blip = { x: at.x * 2, y: at.y * 2 }
+  const mid = N / 2 - 0.5
   return {
     accent,
     ink: runs(grid, '#'),
     lit: runs(grid, 'o') + runs(grid, 'r'),
     // what the radar finds: one contact, flaring when the beam passes
-    blips: [{ ...blip, s: 2, rest: 1, a: Math.atan2(blip.y + 1 - 16, blip.x + 1 - 16) }],
+    blips: [{ ...blip, s: 4, rest: 1, a: Math.atan2(blip.y + 2 - N / 2, blip.x + 2 - N / 2) }],
     // empty cells inside the ring, where the sweep shows
     field: grid.flatMap((row, y) =>
       [...row].flatMap((ch, x) =>
-        ch === '.' && Math.hypot(x - 15.5, y - 15.5) < 12.4
-          ? [{ x, y, a: Math.atan2(y - 15.5, x - 15.5) }]
+        ch === '.' && Math.hypot(x - mid, y - mid) < 24.8
+          ? [{ x, y, a: Math.atan2(y - mid, x - mid) }]
           : [],
       ),
     ),
@@ -132,7 +152,7 @@ export function ScopeMark({ size = 40, live = false, letter = 'v', className }: 
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx || !sweeping || stillMotion()) return
     const g = blips.current
-    const px = cv.width / 32
+    const px = cv.width / N
     const t0 = performance.now()
     let frame = 0
     const draw = (now: number) => {
@@ -168,7 +188,7 @@ export function ScopeMark({ size = 40, live = false, letter = 'v', className }: 
       className={`relative inline-block shrink-0 ${className ?? ''}`}
       style={{ width: size, height: size }}
     >
-      <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges" aria-hidden>
+      <svg viewBox={`0 0 ${N} ${N}`} width={size} height={size} aria-hidden>
         <path d={m.lit} fill={`var(${m.accent})`} />
         <path d={m.ink} fill="currentColor" />
         <g ref={blips}>

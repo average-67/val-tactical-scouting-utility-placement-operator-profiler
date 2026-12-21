@@ -369,3 +369,9 @@ html[data-game="val"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: 
 @media (prefers-contrast: more) { html[data-game="val"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
 html[data-game="val"][data-palette="safe"] { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
 html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
+
+/* sidebar: the current page gets a red bar, a lit icon, and a filled tile for the key tools */
+.nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
+.nav-item[aria-current="page"] > svg, .nav-item:hover > svg { color: var(--brand-2); }
+.nav-item[aria-current="page"] .nav-tile { background: var(--brand); border-color: var(--brand); color: var(--primary-foreground); }
+.nav-item:not([aria-current="page"]):hover .nav-tile { border-color: var(--ink-7); color: var(--foreground); }

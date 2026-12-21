@@ -81,7 +81,7 @@ export function SiteFooter() {
             href="https://github.com/average-67"
             target="_blank"
             rel="noreferrer"
-            className="mt-5 flex w-fit items-center gap-2 text-label text-muted-foreground hover:text-foreground"
+            className="group mt-5 flex w-fit items-center gap-2 text-label text-muted-foreground hover:text-foreground"
           >
             <TeamMark className="w-8" />
             Made by average-67
@@ -102,10 +102,12 @@ export function SiteFooter() {
       </div>
       <div className="mx-auto mt-14 max-w-[1360px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
-          <span>© 2026 Vantage</span>
-          <Link to="/terms" className="hover:text-foreground">
-            Not made or endorsed by Riot Games
-          </Link>
+          <span>
+            © 2026 Vantage by{' '}
+            <a href="https://github.com/average-67" className="hover:text-foreground">
+              average-67
+            </a>
+          </span>
         </div>
       </div>
     </footer>

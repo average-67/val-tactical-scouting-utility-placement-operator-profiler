@@ -118,7 +118,7 @@ const SIZES: readonly Option<TextSize>[] = [
   { value: 'larger', name: 'Larger text', text: 'A', size: 'text-[length:calc(18px*var(--fs,1))]' },
 ]
 
-export function DisplayMenu({ compact }: { compact?: boolean }) {
+export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boolean }) {
   const { mode, setTheme } = useTheme()
   const { waves, wavesLevel, snow, setEffects } = useBackgroundEffects()
   const { still, size, contrast, safe, setAccess } = useAccess()
@@ -137,10 +137,11 @@ export function DisplayMenu({ compact }: { compact?: boolean }) {
         ) : (
           <button
             type="button"
-            className="nav-item flex w-full items-center gap-2 rounded-md px-2.5 py-[9px] font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground"
+            aria-label={rail ? 'Display settings' : undefined}
+            className={`nav-item flex w-full items-center gap-2 rounded-md py-[9px] font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground ${rail ? 'justify-center' : 'px-2.5'}`}
           >
             <SlidersHorizontal aria-hidden className="size-4" />
-            Display
+            {!rail && 'Display'}
           </button>
         )}
       </Popover.Trigger>
@@ -149,7 +150,7 @@ export function DisplayMenu({ compact }: { compact?: boolean }) {
           aria-label="Display settings"
           side={compact ? 'bottom' : 'right'}
           align="end"
-          sideOffset={compact ? 8 : 28}
+          sideOffset={compact ? 8 : rail ? 22 : 28}
           collisionPadding={12}
           className="z-50 grid w-60 gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)"
         >
