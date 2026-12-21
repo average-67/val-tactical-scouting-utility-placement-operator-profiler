@@ -28,6 +28,10 @@ def _number(value: float | None) -> str:
     return "-" if value is None else f"{value + 0.0:+.3f}"  # + 0.0: no "-0.000"
 
 
+def _count(value: int) -> str:
+    return str(value) if value else "-"
+
+
 def _share(value: float | None) -> str:
     return "-" if value is None else f"{100 * value:.0f}%"
 
@@ -59,6 +63,8 @@ INTRO = " ".join(
         f"{LIGHT_LEAST}+ earlier such rounds (the team's rate shrunk with {LIGHT_PRIOR} rounds",
         "against the league's earlier rate), Brier skill over those rounds; the interval",
         "resamples whole series; Hits: the light buys in the rounds forecast, x/n.",
+        "Evidence: the verdict of the row's test where it has one. A `-` in Evidence, Teams or",
+        "Maps: the row has none, or it does not count that unit.",
     ]
 )
 
@@ -185,32 +191,38 @@ def _bands_markdown(evaluation: Evaluation) -> list[str]:
     return ["", "## Map win chance by band", "", BANDS_INTRO, "", *out]
 
 
+TABLE_HEAD = (
+    "| Test | Side | Evidence | Statistic | Teams | Maps | Hits | Value | 95% interval | Baseline |"
+)
+
+
 def to_markdown(evaluation: Evaluation) -> str:
     entries: list[tuple[str, str, str, RepeatNote]] = [
         (n.key.value, n.side or "-", n.evidence.value, n) for n in evaluation.habit_notes
     ]
     entries += [
-        ("utility spot in 4+ maps and 80%+ of them", "", "", evaluation.spots_own),
-        ("utility spot in under 40% of maps", "", "", evaluation.spots_standard),
-        ("first map ban within one event", "", "", evaluation.first_ban),
-        ("owned utility spot, by event (player tier)", "", "", evaluation.spots_player),
-        ("owned placeable on defense, by event", "", "", evaluation.spots_player_placeable),
-        ("next agent from the last 20 maps on the map", "", "", evaluation.agent_pool),
+        ("utility spot in 4+ maps and 80%+ of them", "-", "-", evaluation.spots_own),
+        ("utility spot in under 40% of maps", "-", "-", evaluation.spots_standard),
+        ("first map ban within one event", "-", "-", evaluation.first_ban),
+        ("owned utility spot, by event (player tier)", "-", "-", evaluation.spots_player),
+        ("owned placeable on defense, by event", "-", "-", evaluation.spots_player_placeable),
+        ("next agent from the last 20 maps on the map", "-", "-", evaluation.agent_pool),
     ]
-    entries += [(n.label, "", "", n) for n in evaluation.features]
+    entries += [(n.label, "-", n.evidence.value, n) for n in evaluation.features]
     out = [
         "# What repeats",
         "",
         INTRO,
         "",
-        "| Habit | Side | Label | Test | Teams | Maps | Hits | Value | 95% interval | Baseline |",
+        TABLE_HEAD,
         "| -- | -- | -- | -- | -: | -: | -: | -: | -- | -: |",
     ]
     for name, side, label, n in entries:
         interval = f"{_number(n.low)} to {_number(n.high)}" if n.low is not None else "-"
         hits = f"{n.hit.count}/{n.hit.total}" if n.hit else "-"
         out.append(
-            f"| {name} | {side} | {label} | {n.statistic.value} | {n.teams} | {n.maps} | "
+            f"| {name} | {side} | {label} | {n.statistic.value} | {_count(n.teams)} | "
+            f"{_count(n.maps)} | "
             f"{hits} | {_number(n.value)} | {interval} | {_share(n.baseline)} |"
         )
     out += _bands_markdown(evaluation)

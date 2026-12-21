@@ -29,6 +29,16 @@ def test_patch_driven_default_is_the_meta_window(tmp_path: Path) -> None:
     assert meta.filters("gamma", None, None, meta=True).window == "2024"
 
 
+def test_a_meta_window_without_round_detail_is_not_the_default(tmp_path: Path) -> None:
+    games = GAMES | {"alpha": GAMES["alpha"] | {"patches-12.07-12.09": 5}}
+    meta = {"alpha": {"value": "patches-12.07-12.09", "played": 5, "detail": 0}}
+    policy = RequestPolicy(catalog_of(tmp_path / "app.duckdb", games, meta=meta))
+    assert policy.filters("alpha", None, None, meta=True).window == "all"
+    assert policy.filters("alpha", "patches-12.07-12.09", None, meta=True).window == (
+        "patches-12.07-12.09"
+    )
+
+
 def test_window_given_is_kept_with_the_map(policy: RequestPolicy) -> None:
     f = policy.filters("alpha", "2026", "beta", "lotus")
     assert (f.team, f.window, f.opponent, f.map) == ("alpha", "2026", "beta", "lotus")

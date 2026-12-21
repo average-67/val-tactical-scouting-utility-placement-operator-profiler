@@ -8,7 +8,7 @@ from val_scout.schemas.window import Windowed
 
 
 class Flag(Out):
-    """One tested call about the team that held up: how often it happened in the window."""
+    """A call about one team that passed a held-out test: its numbers, the league's beside them."""
 
     kind: AccuracyKind = Field(description="The call; the `kind` of its row in /api/accuracy.")
     subject: str | None = Field(
@@ -23,6 +23,12 @@ class Flag(Out):
     league: Share | None = Field(
         description="The same count over every other team in the window; null where no league "
         "figure is stored for it."
+    )
+    value: float | None = Field(
+        description="A measure's team mean; null for a count (every call of this app is a count)."
+    )
+    league_value: float | None = Field(
+        description="The league's mean of the same measure; null for a count."
     )
 
 

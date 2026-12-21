@@ -33,14 +33,14 @@ type BodyProps = { r: AccuracyOut }
 function Body({ r }: BodyProps) {
   const by = (result: AccuracyResult) => r.rows.filter((x) => x.result === result)
   const held = by(AccuracyResult.holds_up)
-  const tested = r.rows.length - by(AccuracyResult.too_few_games).length
+  const tooFew = by(AccuracyResult.too_few_games).length
   return (
     <>
       <Verdict
         lines={[
           {
-            lead: `${held.length} of ${tested} calls held up on games the rule never saw.`,
-            rest: 'The rest are shown as what happened, not as a forecast.',
+            lead: `${held.length} of ${r.rows.length} calls held up on games the rule never saw.`,
+            rest: `${tooFew} had too few games to test; the rest are shown as what happened, not as a forecast.`,
           },
         ]}
         empty="No test results yet."

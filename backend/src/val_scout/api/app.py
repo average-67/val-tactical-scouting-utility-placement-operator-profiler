@@ -56,7 +56,8 @@ the calls that held up: `/api/teams/{team}/flags`.
 spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the \
 matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is \
 all games in scope for the Operator, its timing, the utility map and spots, and the meta window \
-for the rest. Nothing stored for the request is 404 `no_games_in_window`, `no_round_detail` \
+for the rest (all games when the meta window is result-only). Nothing stored for the request is \
+404 `no_games_in_window`, `no_round_detail` \
 when the team has games there but none with round detail (result-only data), or `not_recorded` \
 when the data never recorded the feature (map vetoes).
 

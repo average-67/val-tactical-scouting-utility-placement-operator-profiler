@@ -211,10 +211,14 @@ export interface AccuracyRow {
   guess: Share | null;
   /** The call. A flag with the same `kind` in /api/teams/{team}/flags is this call. */
   kind: AccuracyKind;
+  /** The maps in the test, when it counts maps (a rate test has no hit count); null when it counts tries or the sample was not recorded. */
+  maps?: number | null;
   /** count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count). */
   ours: Share | null;
   /** holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
+  /** The teams in the test, when it counts teams; null when it counts maps or tries, or the sample was not recorded. */
+  teams?: number | null;
 }
 
 /**
@@ -620,12 +624,16 @@ export interface Flag {
   kind: AccuracyKind;
   /** The same count over every other team in the window; null where no league figure is stored for it. */
   league: Share | null;
+  /** The league's mean of the same measure; null for a count. */
+  league_value: number | null;
   /** The side the habit is on (operator_hold); null when it has none. */
   side: Side | null;
   /** What the flag is about: a map (first_ban_in_event, protect_*), an agent (operator_agent) or the Operator itself (operator_hold). */
   subject: string | null;
   /** Rounds or series it was counted over: the sample size. */
   total: number;
+  /** A measure's team mean; null for a count (every call of this app is a count). */
+  value: number | null;
 }
 
 /**

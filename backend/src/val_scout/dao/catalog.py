@@ -137,6 +137,11 @@ class Catalog:
             self._meta[team] = (meta or {}).get("value") if "meta" in found else first
         return self._meta[team]
 
+    def meta_has_detail(self, team: str) -> bool:
+        got = self.answers.get(Feature.filters, team=team)
+        meta = got.get("meta") if isinstance(got, dict) else None
+        return (meta or {}).get("detail", 1) > 0
+
     # an event window (one split or tournament), as the team's filters answer lists them
     def is_event(self, team: str, window: str) -> bool:
         if team not in self._events:

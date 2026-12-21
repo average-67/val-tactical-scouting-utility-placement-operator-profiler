@@ -82,7 +82,13 @@ export function PageHead({
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
             {scouted && team && (
-              <TeamKpis team={team.slug} series={team.series} still={sameTeam} map={map} />
+              <TeamKpis
+                team={team.slug}
+                series={team.series}
+                still={sameTeam}
+                window={scope?.window}
+                map={map}
+              />
             )}
           </div>
           {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}

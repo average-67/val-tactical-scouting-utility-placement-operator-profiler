@@ -161,7 +161,16 @@ def test_a_call_that_did_not_hold_up_is_no_flag() -> None:
 def flag(
     kind: AccuracyKind, subject: str, count: int, total: int, side: Side | None = None
 ) -> Flag:
-    return Flag(kind=kind, subject=subject, side=side, count=count, total=total, league=None)
+    return Flag(
+        kind=kind,
+        subject=subject,
+        side=side,
+        count=count,
+        total=total,
+        league=None,
+        value=None,
+        league_value=None,
+    )
 
 
 def test_compose_orders_by_share_then_kind_side_and_subject() -> None:

@@ -1,11 +1,11 @@
 import json
 
+from val_scout.core import rules
 from val_scout.core.evidence import Evidence, Share
 from val_scout.export.leak.payload import payload
 from val_scout.schemas.enums import (
     AccuracyKind,
     AccuracyResult,
-    CheckKey,
     HabitKey,
     HabitTest,
     VetoAction,
@@ -113,6 +113,7 @@ def test_a_test_without_counts_keeps_a_row_without_counts() -> None:
     rows = {r.kind: r for r in accuracy.build(found.model_copy(update={"spots_own": bare})).rows}
     own = rows[AccuracyKind.spots_own]
     assert (own.ours, own.guess) == (None, None)
+    assert (own.maps, own.teams) == (40, 10)
 
 
 # no interval is too few games; the guess over other tries is not compared
@@ -156,6 +157,6 @@ def test_the_snapshot_passes_the_leak_scan() -> None:
     assert payload("accuracy", "snapshot", json.loads(accuracy.SNAPSHOT.read_text())) == []
 
 
-def test_every_check_key_that_is_not_a_habit_is_an_accuracy_kind() -> None:
-    habit = lambda k: k.value.startswith("habit.")  # noqa: E731
-    assert {k.value for k in CheckKey if not habit(k)} <= {k.value for k in AccuracyKind}
+def test_every_test_key_the_rules_name_is_an_accuracy_kind_or_a_habit_test() -> None:
+    named = {v for n, v in vars(rules).items() if n.endswith("_TEST") and isinstance(v, str)}
+    assert {k for k in named if not k.startswith("habit.")} <= {k.value for k in AccuracyKind}

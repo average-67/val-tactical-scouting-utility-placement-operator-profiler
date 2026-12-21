@@ -151,9 +151,9 @@ type FindingsSectionProps = { findings: SheetFinding[] }
 export function FindingsSection({ findings }: FindingsSectionProps) {
   const maps = [...new Set(findings.map((f) => f.map))]
   return (
-    <>
+    <div className="rp-maps">
       {maps.map((m) => (
-        <section key={m} className="rp-topic rp-page" aria-label={`${mapTitle(m)} findings`}>
+        <section key={m} className="rp-topic rp-page rp-map" aria-label={`${mapTitle(m)} findings`}>
           <Ed
             k={`title:${m}`}
             text={`${mapTitle(m)}: what the data shows`}
@@ -180,6 +180,6 @@ export function FindingsSection({ findings }: FindingsSectionProps) {
           </ul>
         </section>
       ))}
-    </>
+    </div>
   )
 }

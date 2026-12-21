@@ -124,7 +124,8 @@ from val_scout.schemas.enums import (
 # 92: round-detail features count games with round detail only (not result-only Open Access)
 # 93: a map with no round-detail game answers 404 no_round_detail; `games` of a detail map answer
 # counts its detail maps; filters windows carry `detail`, overview maps carry `detail`
-EXPORT_VERSION = 93
+# 94: unserved patch ranges in /filters carry `detail`; accuracy rows carry `maps` and `teams`
+EXPORT_VERSION = 94
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -167,9 +168,6 @@ FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a 
 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones
 HISTORY_ONLY = frozenset({HabitKey.pistol, HabitKey.utility_5})
-SIDE_TESTED = frozenset(
-    {HabitKey.pace, HabitKey.post_plant, HabitKey.spacing}
-)  # the others pool the sides
 
 EARLY_CAST_SECONDS = 5  # s after the buy phase: the first casts the early share counts
 
@@ -195,12 +193,6 @@ SHRINK: dict[tuple[HabitKey, Side | None], int] = {
 # a habit's k; the habits tested on the sides pooled (trade, the Operator buys) have one k for both
 def shrink_of(key: HabitKey, side: Side | None = None) -> int:
     return SHRINK.get((key, side)) or SHRINK[key, Side.attacker]
-
-
-# the side a habit's test is keyed by: pace, post_plant and spacing are tested per side, the rest
-# pool the sides
-def tested_side(key: HabitKey, side: Side | None) -> Side | None:
-    return side if key in SIDE_TESTED else None
 
 
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
@@ -243,12 +235,6 @@ PROTECT_PLAYED_TEST = "protect_most_played"
 PROTECT_BEST_LEAST = 3  # maps: a map needs this many before it is the best by win rate
 PROTECT_PLAYED_LEAST = 5  # maps in the pool before the most played map is named
 VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
-
-
-# the key of a habit's test
-def habit_test(key: HabitKey, side: Side | None) -> str:
-    side = tested_side(key, side)
-    return f"habit.{key}.{side}" if side else f"habit.{key}"
 
 
 def habit_evidence(key: HabitKey) -> Evidence:
