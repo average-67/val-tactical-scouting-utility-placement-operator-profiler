@@ -39,6 +39,38 @@ def test_a_meta_window_without_round_detail_is_not_the_default(tmp_path: Path) -
     )
 
 
+def test_meta_default_requires_opponent_round_detail(tmp_path: Path) -> None:
+    window = "patches-12.07-12.09"
+    games = GAMES | {
+        "alpha": GAMES["alpha"] | {window: 5},
+        "beta": GAMES["beta"] | {window: 5},
+    }
+    meta = {"alpha": {"value": window, "played": 5, "detail": 5}}
+    without_detail = RequestPolicy(
+        catalog_of(
+            tmp_path / "without-detail.duckdb",
+            games,
+            meta=meta,
+            detail={"beta": {window: 0}},
+        )
+    )
+    with_detail = RequestPolicy(
+        catalog_of(
+            tmp_path / "with-detail.duckdb",
+            games,
+            meta=meta,
+            detail={"beta": {window: 5}},
+        )
+    )
+    without_detail_field = RequestPolicy(
+        catalog_of(tmp_path / "legacy.duckdb", games, meta=meta, detail={"beta": {}})
+    )
+
+    assert without_detail.filters("alpha", None, "beta", meta=True).window == "2026"
+    assert with_detail.filters("alpha", None, "beta", meta=True).window == window
+    assert without_detail_field.filters("alpha", None, "beta", meta=True).window == window
+
+
 def test_window_given_is_kept_with_the_map(policy: RequestPolicy) -> None:
     f = policy.filters("alpha", "2026", "beta", "lotus")
     assert (f.team, f.window, f.opponent, f.map) == ("alpha", "2026", "beta", "lotus")

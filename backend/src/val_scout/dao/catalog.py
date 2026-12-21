@@ -142,6 +142,13 @@ class Catalog:
         meta = got.get("meta") if isinstance(got, dict) else None
         return (meta or {}).get("detail", 1) > 0
 
+    # round-detail maps of the team in one window, as its filters answer lists them; an answer
+    # without the field (older fixtures) counts as having detail, like `meta_has_detail`
+    def window_has_detail(self, team: str, window: str) -> bool:
+        got = self.answers.get(Feature.filters, team=team)
+        found = got.get("windows", []) if isinstance(got, dict) else []
+        return any(w["value"] == window and w.get("detail", 1) > 0 for w in found)
+
     # an event window (one split or tournament), as the team's filters answer lists them
     def is_event(self, team: str, window: str) -> bool:
         if team not in self._events:

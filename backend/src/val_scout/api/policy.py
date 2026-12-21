@@ -93,7 +93,13 @@ class RequestPolicy:
         found = self.catalog.meta_window(team)
         if found and not self.catalog.meta_has_detail(team):
             return ALL
-        if found and (opponent is None or self.catalog.shares_window(team, opponent, found)):
+        if found and (
+            opponent is None
+            or (
+                self.catalog.shares_window(team, opponent, found)
+                and self.catalog.window_has_detail(opponent, found)
+            )
+        ):
             return found
         return max((k for k in keys if k.isdigit()), key=int, default=ALL)
 
