@@ -20,7 +20,7 @@ Read `AGENTS.md`, `frontend/AGENTS.md` and `rules.md` first. Every task must fol
 - **Restyle only.** Colors, fonts, radii, sidebar, card style, the page header (map art and the pixel horizon) and the page backdrop. Every page keeps its data, its text and its layout of panels. Do not rebuild any page into the reference's cards.
 - **Drop the parts that break the rules:** the hover glow, the glowing or blurred top bar, film grain, load-in animation and counting numbers, the pointer star, and controls that lean toward the pointer. The contour backdrop and the pixel horizon stay, but they do not move.
 - **Skip:** the Design panel, presets, the URL switches and the Ctrl K palette.
-- **Keep the app's names and wording:** the app is Roundbook, not "Scout". Keep the nav groups and labels in sentence case.
+- **Keep the app's names and wording:** the app is Vantage, not "Scout". Keep the nav groups and labels in sentence case.
 - **Hints stay in tooltips.** Do not bring back the visible "how to read" line under each card. Another task (`.junie/commands/frontend-quality.md`) moves hint text into tooltips and removes prose comments. Design tasks must not undo that work, and must not add comments.
 - **No commits.** Changes stay uncommitted until I review them.
 

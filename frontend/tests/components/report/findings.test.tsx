@@ -34,7 +34,7 @@ it('prints the GRID line in the page box and the footer', () => {
     date: '2026-12-20',
   }
   const { container } = render(
-    <Paper meta={meta} credit="c" app="Roundbook" line={GRID_LINE}>
+    <Paper meta={meta} credit="c" app="Vantage" line={GRID_LINE}>
       x
     </Paper>,
   )

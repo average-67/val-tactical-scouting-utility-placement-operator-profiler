@@ -79,7 +79,7 @@ export function Sheet({
     >
       <div>
         <CsvButton known={known} team={team} opponent={opponent} />
-        <Paper meta={meta} credit={CREDIT} app="Roundbook" line={dataLine()}>
+        <Paper meta={meta} credit={CREDIT} app="Vantage" line={dataLine()}>
           <Cover
             team={meta.team}
             forTeam={meta.opponent}

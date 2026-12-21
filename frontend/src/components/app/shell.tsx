@@ -28,7 +28,7 @@ import { BackgroundControls } from './background-controls'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 const APP = {
-  name: 'Roundbook',
+  name: 'Vantage',
   logo: 'val',
 }
 

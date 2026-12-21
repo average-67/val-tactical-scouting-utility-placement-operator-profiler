@@ -1,4 +1,4 @@
-# Roundbook end-to-end tests
+# Vantage end-to-end tests
 
 A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP.team`) as the team. One test per page loads it and checks the main heading, no console errors, no failed `/api/` answers (`watch`), and that every percentage carries its sample (`percentsWithoutSample`, which accepts `x/n` and `x of n`). A second test changes one filter, chip or picker and checks the URL and the page. The team list and Start also run once at 390 px (no horizontal overflow). The specs were written by Junie (Junie Lite) and checked by Claude Code; see `docs/jetbrains.md`.
 

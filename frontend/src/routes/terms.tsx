@@ -13,7 +13,7 @@ function Terms() {
     <>
       <PageHead title="Terms of service" />
       <Card className="mt-6 max-w-[70ch] space-y-3 p-6 text-body text-muted-foreground shadow-1">
-        <p>{riotNotice('Roundbook')}</p>
+        <p>{riotNotice('Vantage')}</p>
         <p>
           {CREDIT} {LICENCE} {TEAM_MARKS}
         </p>

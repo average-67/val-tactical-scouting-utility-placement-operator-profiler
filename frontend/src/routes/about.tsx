@@ -7,7 +7,7 @@ export const Route = createFileRoute('/about')({
     <>
       <PageHead />
       <AboutAssistant />
-      <AboutTeam app="Roundbook" sibling="Draftbook, for League of Legends" />
+      <AboutTeam app="Vantage" sibling="Lookout, for League of Legends" />
     </>
   ),
 })
