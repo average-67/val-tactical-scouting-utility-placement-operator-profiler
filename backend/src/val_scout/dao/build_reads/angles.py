@@ -60,6 +60,34 @@ def _coarse(c: ColumnElement[int]) -> ColumnElement[int]:
     return cast(func.floor(c / (GRID * k)) * ANGLE_GRID + func.floor((c % GRID) / k), Integer)
 
 
+# (team, window, map, cell, side, kills): the frame-grid cells a weapon's killers stood in
+def kill_cells(
+    conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
+) -> CursorResult:
+    kl, tr, f = kills.c, detail_team_round.c, frame_table()
+    at = cell(kl.kx, kl.ky, f).label("cell")
+    query = (
+        select(k.c.team_id, k.c.window, k.c.map, at, tr.side, func.count())
+        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
+        .join(
+            detail_team_round,
+            and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
+        )
+        .join(f, f.c.map == k.c.map)
+        .where(
+            kl.weapon == weapon.value,
+            tr.side.in_(SIDES),
+            kl.kx.is_not(None),
+            inside(kl.kx, kl.ky, f),
+            k.c.map == map_name,
+            k.c.window.in_(windows),
+        )
+        .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
+        .order_by(k.c.team_id, k.c.window, at, tr.side)
+    )
+    return conn.execute(query)
+
+
 # (team, window, map, side, killer cell, victim cell, kills, series) of the weapon's kills, cells
 # on the ANGLE_GRID grid
 def angle_cells(

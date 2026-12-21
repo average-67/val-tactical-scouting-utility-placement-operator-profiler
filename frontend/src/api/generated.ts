@@ -1278,6 +1278,8 @@ export interface OperatorTimingOut {
   angles: KillAngle[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
+  /** Where the holders stood when they killed with the weapon: columns "cell", "side" (index into names.side), "count" (kills); every cell with a kill is listed. Empty for a weapon without a holder layer. */
+  kills: MapLayer;
   /** Holder positions (one a second per holder, first 100 s): columns "cell", "side" (index into names.side), "count"; every cell with a count is listed. */
   layer: MapLayer;
   /** The same four windows over every other team in the same window and map: the league curve to read the team's stance against: a count. */

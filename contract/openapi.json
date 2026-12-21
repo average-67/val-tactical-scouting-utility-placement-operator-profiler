@@ -2422,6 +2422,10 @@
             "title": "Games",
             "type": "integer"
           },
+          "kills": {
+            "$ref": "#/components/schemas/MapLayer",
+            "description": "Where the holders stood when they killed with the weapon: columns \"cell\", \"side\" (index into names.side), \"count\" (kills); every cell with a kill is listed. Empty for a weapon without a holder layer."
+          },
           "layer": {
             "$ref": "#/components/schemas/MapLayer",
             "description": "Holder positions (one a second per holder, first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a count is listed."
@@ -2451,6 +2455,7 @@
           "windows",
           "league",
           "layer",
+          "kills",
           "angles",
           "window",
           "games"

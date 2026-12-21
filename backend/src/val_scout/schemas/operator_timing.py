@@ -72,6 +72,11 @@ class OperatorTimingOut(Windowed):
         description='Holder positions (one a second per holder, first 100 s): columns "cell", '
         '"side" (index into names.side), "count"; every cell with a count is listed.'
     )
+    kills: MapLayer = Field(
+        description='Where the holders stood when they killed with the weapon: columns "cell", '
+        '"side" (index into names.side), "count" (kills); every cell with a kill is listed. Empty '
+        "for a weapon without a holder layer."
+    )
     angles: list[KillAngle] = Field(
         description="Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ "
         "series), most kills first; cells only. Empty for any other weapon. A history of the "

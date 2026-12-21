@@ -66,3 +66,16 @@ def test_the_answer_serves_angles_for_the_operator_only(killed: Connection) -> N
 def test_angle_trials_do_not_carry_game_ids() -> None:
     assert angles.Kill._fields == ("at", "event", "series", "angle")
     assert angles.Trial._fields == ("team", "series", "hit", "league_hit", "n")
+
+
+def test_the_kills_layer_counts_the_cells_the_holder_killed_from(killed: Connection) -> None:
+    out = operator_timing.build(killed, TANGO, "all", "lotus")
+    grid = out.kills.grid
+    counts = {row[0]: row[-1] for row in out.kills.rows}
+    # five Operator kills: four from one cell (the victim of one is off the minimap, the killer is
+    # not), one from another; the Vandal kill is not drawn
+    assert counts == {
+        minimaps.cell_of("lotus", 6000.0, 0.0, grid): 4,
+        minimaps.cell_of("lotus", 6000.0, 3000.0, grid): 1,
+    }
+    assert operator_timing.build(killed, TANGO, "all", "lotus", Weapon.odin).kills.rows == []
