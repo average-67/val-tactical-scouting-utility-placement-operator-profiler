@@ -31,3 +31,14 @@ def test_api_wins_over_static(client: TestClient) -> None:
 
 def test_no_web_app_without_a_build(app_db2: Path) -> None:
     assert client_of(app_db2, web_dir=None).get("/").status_code == 404
+
+
+def test_a_deep_link_gets_the_app(client: TestClient) -> None:
+    r = client.get("/teams/cloud9/veto")
+    assert r.status_code == 200
+    assert "app" in r.text
+
+
+def test_unknown_api_paths_and_missing_files_stay_404(client: TestClient) -> None:
+    assert client.get("/api/nothing-here").status_code == 404
+    assert client.get("/assets/missing.js").status_code == 404
