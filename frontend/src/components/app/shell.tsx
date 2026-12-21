@@ -24,13 +24,13 @@ import { ScopeMark } from './scope-mark'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
-import { ThemeToggle } from './theme-toggle'
-import { BackgroundControls } from './background-controls'
+import { DisplayMenu } from './display-menu'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 const APP = { name: 'Vantage' }
 
 const FOOTER = [
+  { to: '/accuracy', label: 'Accuracy' },
   { to: '/about', label: 'About' },
   { to: '/privacy', label: 'Privacy' },
   { to: '/terms', label: 'Terms' },
@@ -211,9 +211,6 @@ function PhoneNav() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="gap-3 pt-4">
-            <BackgroundControls inline />
-          </SidebarFooter>
         </Sidebar>
       </SheetContent>
     </Sheet>
@@ -232,11 +229,8 @@ export function AppShell() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="items-center justify-between">
-            <div className="flex items-center gap-1">
-              <BackgroundControls />
-            </div>
-            <ThemeToggle />
+          <SidebarFooter>
+            <DisplayMenu />
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -246,7 +240,7 @@ export function AppShell() {
                 <PhoneNav />
                 <Brand />
               </div>
-              <ThemeToggle />
+              <DisplayMenu compact />
             </div>
           </header>
           <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-[30px]">
