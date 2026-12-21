@@ -215,6 +215,9 @@ button.ed-pin { cursor: grab; touch-action: none; }
   .rp-foot { display: none; }
   .rp-cover { break-after: page; }
   .rp-page { break-before: page; margin-top: 0; padding-top: 0; border-top: 0; }
+  .rp-page.rp-map { break-before: auto; break-inside: avoid; margin-top: 0; margin-bottom: 5mm; }
+  .rp-maps { columns: 2; column-gap: 8mm; }
+  .rp-maps .rp-finding { padding: 1mm 0; font-size: 9pt; }
   .rp-tile, .rp-maprow, .rp-finding, .rp-rows > div, .ed-brow { break-inside: avoid; }
   .ed-board { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
