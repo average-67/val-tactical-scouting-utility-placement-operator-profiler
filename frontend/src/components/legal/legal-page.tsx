@@ -2,14 +2,9 @@ import type { ReactNode } from 'react'
 import { PageHead } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
 
-export type LegalSection = { id: string; title: string; body: ReactNode }
+export type LegalSection = { title: string; body: ReactNode }
 
-type LegalPageProps = {
-  title: string
-  updated: string
-  intro: ReactNode
-  sections: LegalSection[]
-}
+type LegalPageProps = { title: string; updated: string; sections: LegalSection[] }
 
 export function Ext({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -19,46 +14,18 @@ export function Ext({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-export function LegalPage({ title, updated, intro, sections }: LegalPageProps) {
+export function LegalPage({ title, updated, sections }: LegalPageProps) {
   return (
     <>
       <PageHead title={title} sub={`Last updated ${updated}`} />
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[220px_1fr]">
-        <nav aria-label="On this page" className="lg:sticky lg:top-6">
-          <p className="mb-2 text-label text-faint">On this page</p>
-          <ol className="space-y-1.5 text-label">
-            {sections.map((s, i) => (
-              <li key={s.id}>
-                <a
-                  href={`#${s.id}`}
-                  className="flex gap-2 text-muted-foreground hover:text-foreground"
-                >
-                  <span className="font-mono text-faint">{String(i + 1).padStart(2, '0')}</span>
-                  {s.title}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <Card className="shadow-1 p-6 md:p-8">
-          <div className="max-w-[68ch] text-body text-muted-foreground">{intro}</div>
-          {sections.map((s, i) => (
-            <section
-              key={s.id}
-              id={s.id}
-              className="mt-8 scroll-mt-6 border-t border-dashed border-border pt-6"
-            >
-              <h2 className="flex gap-3 text-section font-semibold text-foreground">
-                <span className="font-mono text-accent-text">{String(i + 1).padStart(2, '0')}</span>
-                {s.title}
-              </h2>
-              <div className="mt-3 max-w-[68ch] space-y-3 text-muted-foreground [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-foreground">
-                {s.body}
-              </div>
-            </section>
-          ))}
-        </Card>
-      </div>
+      <Card className="mt-6 max-w-[760px] divide-y divide-dashed divide-border shadow-1 px-6 md:px-8">
+        {sections.map((s) => (
+          <section key={s.title} className="py-6">
+            <h2 className="text-section font-semibold text-foreground">{s.title}</h2>
+            <div className="mt-2 space-y-3 text-muted-foreground">{s.body}</div>
+          </section>
+        ))}
+      </Card>
     </>
   )
 }
