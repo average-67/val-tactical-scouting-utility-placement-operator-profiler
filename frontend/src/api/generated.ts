@@ -620,12 +620,16 @@ export interface Flag {
   kind: AccuracyKind;
   /** The same count over every other team in the window; null where no league figure is stored for it. */
   league: Share | null;
+  /** The league's mean of the same measure; null for a count. */
+  league_value: number | null;
   /** The side the habit is on (operator_hold); null when it has none. */
   side: Side | null;
   /** What the flag is about: a map (first_ban_in_event, protect_*), an agent (operator_agent) or the Operator itself (operator_hold). */
   subject: string | null;
   /** Rounds or series it was counted over: the sample size. */
   total: number;
+  /** A measure's team mean; null for a count (every call of this app is a count). */
+  value: number | null;
 }
 
 /**
