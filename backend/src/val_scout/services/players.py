@@ -128,4 +128,7 @@ def build(
                 big_rounds=f.big_rounds if f else None,
             )
         )
-    return PlayersOut(players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN])
+    return PlayersOut(
+        players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN],
+        gun_wins=fights.gun_wins(conn, team, window, map_name),
+    )

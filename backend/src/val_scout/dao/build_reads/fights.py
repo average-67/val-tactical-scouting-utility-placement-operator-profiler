@@ -132,9 +132,10 @@ def _fight_cells(k: Table, map_name: str, windows: Collection[str], kind: str) -
         (kl.killer_team, kl.kx, kl.ky) if kind == "kill" else (kl.victim_team, kl.vx, kl.vy)
     )
     at = cell(x, y, f).label("cell")
+    gun = func.coalesce(kl.weapon, "ability").label("weapon")
     keys = (k.c.team_id, k.c.window, tr.side)
     return (
-        select(*keys, literal(kind).label("kind"), at, func.count().label("n"))
+        select(*keys, literal(kind).label("kind"), at, gun, func.count().label("n"))
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, team == k.c.team_id))
         .join(
             detail_team_round,
@@ -149,12 +150,12 @@ def _fight_cells(k: Table, map_name: str, windows: Collection[str], kind: str) -
             k.c.map == map_name,
             k.c.window.in_(windows),
         )
-        .group_by(*keys, at)
+        .group_by(*keys, at, gun)
     )
 
 
-# (team, window, side, "kill" or "death", cell, count): where the team's players killed from and
-# where they died, as frame-grid cells of one map
+# (team, window, side, "kill" or "death", cell, weapon, count): where the team's players killed
+# from and where they died, as frame-grid cells of one map
 def fight_cells(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:

@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import Side
+from val_scout.schemas.enums import BuyKind, Side
 from val_scout.schemas.window import Windowed
 
 
@@ -189,7 +189,25 @@ class Player(Out):
     big_rounds: BigRounds | None = Field(description="Null without round detail.")
 
 
+class GunWin(Out):
+    """One gun the team's players held at the end of the buy, and how those rounds went."""
+
+    weapon: str = Field(description="The primary gun (full buys) or the sidearm (pistol rounds).")
+    buy: BuyKind = Field(description="full or pistol.")
+    held: Share = Field(
+        description="count = player-rounds holding it; total = the team's player-rounds with "
+        "this buy."
+    )
+    won: Share = Field(description="count = of `held`, the rounds the team won; total = `held`.")
+    league_held: Share = Field(description="`held` over every other team.")
+    league_won: Share = Field(description="`won` over every other team.")
+
+
 class PlayersOut(Windowed):
     """The team's players in the window."""
 
     players: list[Player] = Field(description="Up to 7, most maps first (ties by name).")
+    gun_wins: list[GunWin] = Field(
+        description="Full-buy guns then pistol-round sidearms, most held first (ties by name). "
+        "A record."
+    )

@@ -180,6 +180,9 @@ class FightCell(Out):
     callout: str | None = Field(description="The nearest callout, if one is near.")
     side: Side = Field(description="The team's side.")
     kind: FightKind = Field(description="kill: where the killer stood; death: where they died.")
+    weapon: str | None = Field(
+        description="The gun of the kill (`ability` for abilities); null for every weapon summed."
+    )
     count: Share = Field(
         description="count = kills (or deaths) in the cell; total = all the team's kills (or "
         "deaths) on the map and side."
@@ -191,5 +194,6 @@ class FightsLayer(Windowed):
 
     map: str = Field(description="The map.")
     cells: list[FightCell] = Field(
-        description="Per side and kind, up to 12 cells with the most, most first (ties by cell)."
+        description="Per side and kind, up to 12 cells over every weapon (weapon null), then per "
+        "weapon (most kills first) up to 8 cells; each most first (ties by cell)."
     )

@@ -9,15 +9,17 @@ from typing import TYPE_CHECKING
 from val_scout.core import callouts
 from val_scout.core.evidence import Share
 from val_scout.core.rules import TRADE_WINDOW
+from val_scout.core.weapons import PRIMARY_TIERS, tier_weapons
 from val_scout.dao.build_reads import fights as fight_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import Side
+from val_scout.schemas.enums import BuyKind, Side
 from val_scout.schemas.history import MapDuel, MapPlayer
 from val_scout.schemas.players import (
     BigRounds,
     ClutchKind,
     Fights,
     GunPick,
+    GunWin,
     MapFights,
     Multikill,
     SideFights,
@@ -32,7 +34,14 @@ if TYPE_CHECKING:
 RIFLES = ("vandal", "phantom")
 SNIPERS = ("operator", "outlaw", "marshal")
 MULTI_MIN = 2  # kills in a round that make a multikill
-PISTOLS = ("sheriff", "ghost", "frenzy", "shorty", "classic")  # best first: the one counted
+PISTOLS = (
+    "sheriff",
+    "ghost",
+    "bandit",
+    "frenzy",
+    "shorty",
+    "classic",
+)  # best first: the one counted
 
 
 class Tally:
@@ -69,6 +78,19 @@ class PlayerGame:
         self.total = Tally()
         self.sides: dict[str, Tally] = defaultdict(Tally)
         self.guns: Counter[tuple[str, str]] = Counter()
+        self.held: Counter[tuple[str, str, bool]] = Counter()  # (buy, gun, won) -> rounds
+
+    def add(self, played: tuple, line: Counter[str]) -> None:
+        _, _, side, agent, items, won, buy = played
+        tally = Tally()
+        tally.c = line
+        self.total.add(tally)
+        self.sides[side].add(tally)
+        if agent:
+            self.agents[agent] += 1
+        self.guns.update(_guns(items, buy))
+        if gun := _held(items, buy):
+            self.held[buy, gun, bool(won)] += 1
 
     @property
     def agent(self) -> str | None:
@@ -174,6 +196,18 @@ class Round:
         )
 
 
+# the gun a player-round counts in the gun record: the best primary on a full buy, the best
+# sidearm on a pistol round, nothing on other buys
+def _held(items: str | None, buy: str | None) -> str | None:
+    held = set((items or "").split(","))
+    if buy == "full":
+        found = [w for tier in PRIMARY_TIERS for w in tier_weapons(tier) if w in held]
+        return found[0] if found else None
+    if buy == "pistol":
+        return next((w for w in PISTOLS if w in held), None)
+    return None
+
+
 def _guns(items: str | None, buy: str | None) -> list[tuple[str, str]]:
     held = set((items or "").split(","))
     out = [("rifle", w) for w in RIFLES if w in held][:1]
@@ -211,15 +245,8 @@ def _games(conn: Connection) -> tuple[dict[tuple[str, str, str], PlayerGame], di
         for player, kind in objectives.get((game, rnd), []):
             if player in lines:
                 lines[player][kind] += 1
-        for team, player, side, agent, items, _, buy in played:
-            pg = out[game, team, player]
-            tally = Tally()
-            tally.c = lines[player]
-            pg.total.add(tally)
-            pg.sides[side].add(tally)
-            if agent:
-                pg.agents[agent] += 1
-            pg.guns.update(_guns(items, buy))
+        for p in played:
+            out[game, p[0], p[1]].add(p, lines[p[1]])
         for team in {p[0] for p in played}:
             score[game, team][bool(next(p[5] for p in played if p[0] == team))] += 1
     return out, score
@@ -238,6 +265,7 @@ class Line:
         self.map_agents: dict[str, Counter[str]] = defaultdict(Counter)
         self.guns: Counter[tuple[str, str]] = Counter()
         self.games: list[tuple[str, str, bool]] = []  # game, map, won
+        self.held: Counter[tuple[str, str, bool]] = Counter()
 
     def add(self, game: str, m: str, pg: PlayerGame, *, won: bool) -> None:
         self.total.add(pg.total)
@@ -250,6 +278,7 @@ class Line:
         self.maps[m].add(pg.total)
         self.map_won[m][won] += 1
         self.guns.update(pg.guns)
+        self.held.update(pg.held)
         self.games.append((game, m, won))
 
 
@@ -466,4 +495,50 @@ def map_duels(conn: Connection) -> dict[tuple[str, str], list[MapDuel]]:
             )
             for a, b in pairs
         ]
+    return out
+
+
+# (window, map) -> (buy, gun, won) -> player-rounds, over every team: the league for `gun_wins`
+@per_run
+@cache
+def league_held(conn: Connection) -> dict[tuple[str, str], Counter[tuple[str, str, bool]]]:
+    out: dict[tuple[str, str], Counter[tuple[str, str, bool]]] = defaultdict(Counter)
+    for (_, window, at), found in lines(conn)[0].items():
+        for line in found.values():
+            out[window, at].update(line.held)
+    return out
+
+
+def _of(c: Counter[tuple[str, str, bool]], buy: str, gun: str | None = None) -> tuple[int, int]:
+    found = [(k, n) for k, n in c.items() if k[0] == buy and (gun is None or k[1] == gun)]
+    return sum(n for k, n in found if k[2]), sum(n for _, n in found)
+
+
+def gun_wins(conn: Connection, team: str, window: str, map_name: str | None) -> list[GunWin]:
+    at = map_name or ""
+    mine: Counter[tuple[str, str, bool]] = Counter()
+    for line in lines(conn)[0].get((team, window, at), {}).values():
+        mine.update(line.held)
+    rest = league_held(conn)[window, at] - mine
+    out = []
+    for buy in ("full", "pistol"):
+        _, n = _of(mine, buy)
+        _, league_n = _of(rest, buy)
+        guns: Counter[str] = Counter()
+        for (b, gun, _), v in mine.items():
+            if b == buy:
+                guns[gun] += v
+        for gun, _ in sorted(guns.items(), key=lambda kv: (-kv[1], kv[0])):
+            won, held = _of(mine, buy, gun)
+            league_won, league_held_n = _of(rest, buy, gun)
+            out.append(
+                GunWin(
+                    weapon=gun,
+                    buy=BuyKind(buy),
+                    held=Share(count=held, total=n),
+                    won=Share(count=won, total=held),
+                    league_held=Share(count=league_held_n, total=league_n),
+                    league_won=Share(count=league_won, total=league_held_n),
+                )
+            )
     return out
