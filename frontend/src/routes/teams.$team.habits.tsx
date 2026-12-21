@@ -23,7 +23,6 @@ import { useTeamList } from '@/hooks/use-teams'
 import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
 import { BonusBlock, MacroStrip, SeenMostBlock } from '@/components/habits/record-blocks'
-import { FlagsBlock } from '@/components/habits/flags-block'
 import { LABEL, SHORT } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
@@ -70,7 +69,6 @@ function Habits() {
     <>
       <PageHead scope={scopeOf(q.data)} filters={['map', 'side']} />
       <Status pending={q.isPending} res={q.data} />
-      <FlagsBlock team={team} window={window} />
       {empty && (
         <EmptyState
           what={`No habit to show${map ? ` on ${mapTitle(map)}` : ''}`}
@@ -252,7 +250,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
             </TableHeader>
             <TableBody>
               {all.rows.map((x) => (
-                <TableRow key={`${x.key}${x.side}`} className="row-live h-9">
+                <TableRow key={`${x.key}${x.side}`} className="h-9">
                   <Tip tip={HELP[x.key]}>
                     <TableCell>{LABEL[x.key]}</TableCell>
                   </Tip>

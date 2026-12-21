@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { OverviewOut } from '@/api/generated'
 import { BuyKind } from '@/api/generated'
 import { BuyResultsBlock } from '@/components/overview/buy-results'
@@ -25,7 +24,6 @@ import { Card } from '@/components/ui/card'
 type BodyProps = { o: OverviewOut }
 
 export function Body({ o }: BodyProps) {
-  const [hl, setHl] = useState<string>()
   const maps = o.maps
   const best = strongestMap(maps)
   const worst = maps
@@ -102,8 +100,6 @@ export function Body({ o }: BodyProps) {
           sub="Share of rounds won per map, most played first; the tick marks an even split (50%)"
         >
           <BarList
-            hl={hl}
-            onHover={setHl}
             refName="even split"
             items={maps.map((m) => ({
               key: m.map,
@@ -145,12 +141,7 @@ export function Body({ o }: BodyProps) {
             </TableHeader>
             <TableBody>
               {shown.rows.map((m) => (
-                <TableRow
-                  key={m.map}
-                  onMouseEnter={() => setHl(m.map)}
-                  onMouseLeave={() => setHl(undefined)}
-                  className="row-live h-16"
-                >
+                <TableRow key={m.map} className="h-16">
                   <TableCell className="pl-3">
                     <span className="flex items-center gap-2.5">
                       <MapImage map={m.map} width={112} height={48} />
