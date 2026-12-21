@@ -27,7 +27,22 @@ type RemovalArgs = {
   setPin: (id?: string) => void
 }
 
-export const spotId = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.count}`
+const idBase = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.count}`
+const ids = new WeakMap<Spot, string>()
+
+// Two spots of one cell can share agent, ability, side and rounds: the later one in the answer's
+// (fixed) order gets a counter, so every id on a page is unique and the first keeps its old pin.
+export function numberSpots(spots: Spot[]) {
+  const seen = new Map<string, number>()
+  for (const s of spots) {
+    const base = idBase(s)
+    const n = seen.get(base) ?? 0
+    seen.set(base, n + 1)
+    ids.set(s, n ? `${base}|${n}` : base)
+  }
+}
+
+export const spotId = (s: Spot) => ids.get(s) ?? idBase(s)
 
 export const spotShare = (s: Spot) => (s.rounds.total ? s.rounds.count / s.rounds.total : 0)
 
