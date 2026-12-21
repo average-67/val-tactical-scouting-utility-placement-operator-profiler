@@ -46,7 +46,7 @@ function Privacy() {
           body: (
             <p>
               We show professional players' in-game names, teams, countries and match statistics,
-              from GRID match data, vlr.gg and Liquipedia. If you are a player and want something
+              from GRID match data and public sources. If you are a player and want something
               corrected or removed, tell us.
             </p>
           ),

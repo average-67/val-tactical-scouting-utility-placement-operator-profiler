@@ -36,9 +36,7 @@ function Terms() {
           title: 'Data and images',
           body: (
             <p>
-              {LICENCE} {CREDIT} Player countries come from vlr.gg and Liquipedia (
-              <Ext href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</Ext>).{' '}
-              {TEAM_MARKS}
+              {LICENCE} {CREDIT} {TEAM_MARKS}
             </p>
           ),
         },
