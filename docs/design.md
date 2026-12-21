@@ -6,25 +6,25 @@ Direction: calm and analytical, cool and neutral, retro through pixel ornaments 
 
 ## Colour
 
-Palette "Ink": a near-black base, one red for the accent and attack, one ice-blue for defence. The light theme is a neutral light grey, never pure white: the page a step darker than the near-white cards, hairline borders, no colour cast. Components use the role names below, never a hex value.
+Palette "Ink": a near-black base, one red for the accent and attack, one ice-blue for defence. The light theme is a neutral mid grey, never white and with no colour cast: the page darkest, cards a step lighter. Red text on it is `#9e2230` (`accent-text`) so it passes AA. Components use the role names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#0e1013` | `#f2f3f4` | the page |
-| `card` | `#181b20` | `#f7f7f8` | cards, the header |
-| `raised` | `#20242a` | `#fcfcfc` | chips, popovers, inputs |
-| `border` | `#2e333b` | `#d9dbde` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#c4c7cb` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#1d1e20` | text |
-| `muted-foreground` | `#a3aab4` | `#45494f` | secondary text |
-| `faint` | `#6d7580` | `#5f646b` | labels, hints |
+| `background` | `#0e1013` | `#c4c6c9` | the page |
+| `card` | `#181b20` | `#cdcfd2` | cards, the header |
+| `raised` | `#20242a` | `#d6d8da` | chips, popovers, inputs |
+| `border` | `#2e333b` | `#aaadb2` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#979ba0` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#111214` | text |
+| `muted-foreground` | `#a3aab4` | `#323539` | secondary text |
+| `faint` | `#6d7580` | `#43474c` | labels, hints |
 | `brand`, `side-1`, `chart-1` | `#ff5a66` | `#c7303f` | accent, selected, attack |
 | `side-2`, `chart-2` | `#7fc8d6` | `#1f7f91` | defence |
 | `positive` | `#5bd68a` | `#1f6f43` | win |
 | `negative` | `#f59896` | `#a8301f` | loss |
-| `track` | `#262a31` | `#e4e6e8` | the empty part of a bar |
+| `track` | `#262a31` | `#b8bbbf` | the empty part of a bar |
 | `ring` | `#7fc8d6` | `#1f7f91` | keyboard focus |
-| `hard` | `#000000` | `#c4c7cb` | the pixel shadow |
+| `hard` | `#000000` | `#979ba0` | the pixel shadow |
 
 Rules:
 
