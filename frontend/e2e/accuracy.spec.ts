@@ -1,8 +1,8 @@
 import { test, expect } from './fixtures'
 import { open, watch } from './helpers'
-import { smoke, useDesktopDark } from './smoke'
+import { smoke, desktopDark } from './smoke'
 
-useDesktopDark()
+desktopDark()
 
 test('loads with the record', async ({ page }) => {
   const errors = await smoke(page, '/accuracy', 'Accuracy')

@@ -3,14 +3,14 @@ import { test } from './fixtures'
 import { APP } from './app'
 import { open, percentsWithoutSample, setTheme, watch } from './helpers'
 
-export function useDesktopDark() {
+export function desktopDark() {
   test.use({ viewport: { width: 1440, height: 900 } })
   test.beforeEach(async ({ page }) => {
     await setTheme(page, 'dark')
   })
 }
 
-export function usePhoneDark() {
+export function phoneDark() {
   test.use({ viewport: { width: 390, height: 844 } })
   test.beforeEach(async ({ page }) => {
     await setTheme(page, 'dark')

@@ -1,8 +1,8 @@
 import { test, expect } from './fixtures'
 import { open, watch } from './helpers'
-import { smoke, useDesktopDark, usePhoneDark, noOverflow } from './smoke'
+import { smoke, desktopDark, phoneDark, noOverflow } from './smoke'
 
-useDesktopDark()
+desktopDark()
 
 test('teams list loads with Cloud9 first', async ({ page }) => {
   const errors = await smoke(page, '/teams', 'Choose the team to scout')
@@ -48,7 +48,7 @@ test('a team opens its Start page', async ({ page }) => {
 })
 
 test.describe('phone', () => {
-  usePhoneDark()
+  phoneDark()
 
   test('teams list fits 390 px', async ({ page }) => {
     const errors = await smoke(page, '/teams', 'Choose the team to scout')

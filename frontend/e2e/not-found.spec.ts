@@ -1,8 +1,8 @@
 import { test, expect } from './fixtures'
 import { watch } from './helpers'
-import { useDesktopDark } from './smoke'
+import { desktopDark } from './smoke'
 
-useDesktopDark()
+desktopDark()
 
 test('an unknown address shows the 404 page', async ({ page }) => {
   const errors = watch(page)

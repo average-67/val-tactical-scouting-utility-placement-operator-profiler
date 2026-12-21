@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures'
-import { smoke, useDesktopDark } from './smoke'
+import { smoke, desktopDark } from './smoke'
 
-useDesktopDark()
+desktopDark()
 
 test('About loads', async ({ page }) => {
   const errors = await smoke(page, '/about', 'About')
