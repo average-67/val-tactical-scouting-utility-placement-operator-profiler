@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useMapsOperator, Weapon } from '@/api/generated'
 import type { OperatorOut, Side } from '@/api/generated'
@@ -33,6 +34,22 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
           ref: t.league_held,
         }))}
       />
+      {(['attacker', 'defender'] as Side[]).map((sd) => (
+        <div key={sd}>
+          <div className="mt-4 mb-2 text-label text-muted-foreground">
+            Bought on {SIDE_LABEL[sd].toLowerCase()}: share of the team's rounds on that side
+          </div>
+          <BarList
+            refName="none"
+            items={tiers.map((t) => ({
+              key: t.tier,
+              label: TIER_LABEL[t.tier] ?? capitalise(t.tier),
+              icon: <TierImage tier={t.tier} />,
+              share: t.by_side[sd],
+            }))}
+          />
+        </div>
+      ))}
       <div className="mt-4 mb-2 text-label text-muted-foreground">Rounds won when bought</div>
       <BarList
         refName="none"
@@ -194,6 +211,31 @@ export function WindowsBlock({ team, window, map, weapon, against }: WindowsProp
           </li>
         ))}
       </ul>
+    </Block>
+  )
+}
+
+export function ByPlayerBlock({ o, gun }: { o: OperatorOut; gun: string }) {
+  const navigate = useNavigate()
+  const rows = o.by_player ?? []
+  if (rows.length === 0) return null
+  return (
+    <Block
+      title={`Who holds the ${gun}, player by player`}
+      sub="Rounds each player held it at the end of the buy phase, of the rounds the team held one. Click a player to show only theirs"
+    >
+      <BarList
+        refName="none"
+        onPick={(p) =>
+          navigate({ to: '.', search: (s) => ({ ...s, player: s.player === p ? undefined : p }) })
+        }
+        items={rows.map((r) => ({
+          key: r.player,
+          label: r.player,
+          share: r.held,
+          hint: `Won with it ${r.won_with.count} of ${r.won_with.total} rounds, without ${r.won_without.count} of ${r.won_without.total}. First kills ${r.opening_duels.count} of ${r.opening_duels.total}. `,
+        }))}
+      />
     </Block>
   )
 }

@@ -6,9 +6,15 @@ import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
+import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
-import { BetweenMapsLink, BoardBlock, ReadinessBlock } from '@/components/veto/veto-extra'
+import {
+  BetweenMapsLink,
+  UsualBlock,
+  BoardBlock,
+  ReadinessBlock,
+} from '@/components/veto/veto-extra'
 import { top } from '@/components/veto/veto-top'
 import {
   AfterCard,
@@ -19,17 +25,18 @@ import {
 } from '@/components/veto/veto-sections'
 
 export const Route = createFileRoute('/teams/$team/veto')({
-  validateSearch: pageSearch('window', 'vs'),
+  validateSearch: pageSearch('window', 'vs', 'gone'),
   component: Veto,
 })
 
 function Veto() {
   const { team } = Route.useParams()
-  const { vs: opponent, window: asked } = Route.useSearch()
+  const { vs: opponent, window: asked, gone } = Route.useSearch()
+  const goneMaps = splitCsv(gone)
   const veto = useVeto(team, { window: asked })
   const plan = useVetoPlan(
     team,
-    { opponent: opponent ?? '', window: asked },
+    { opponent: opponent ?? '', window: asked, gone: goneMaps },
     { query: { enabled: !!team && !!opponent } },
   )
   const v = ok(veto.data)
@@ -46,6 +53,7 @@ function Veto() {
           planFailed={!!opponent && !!plan.data && plan.data.status !== 200}
           opponent={opponent}
           team={team}
+          gone={goneMaps}
         />
       )}
     </>
@@ -59,9 +67,10 @@ type BodyProps = {
   planFailed: boolean
   opponent?: string
   team: string
+  gone: string[]
 }
 
-function Body({ v, p, planPending, planFailed, opponent, team }: BodyProps) {
+function Body({ v, p, planPending, planFailed, opponent, team, gone }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
   const pick = top(v.maps, (m) => m.picks)
@@ -78,8 +87,11 @@ function Body({ v, p, planPending, planFailed, opponent, team }: BodyProps) {
           planFailed={planFailed}
           opponent={opponent}
           team={team}
+          maps={v.maps.map((m) => m.map)}
+          gone={gone}
         />
       </Grid2>
+      <UsualBlock rows={v.usual} />
       <ReadinessBlock rows={p?.readiness ?? []} />
       <BoardBlock rows={v.board ?? []} />
       <Grid2>

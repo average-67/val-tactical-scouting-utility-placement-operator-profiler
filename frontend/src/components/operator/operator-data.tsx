@@ -41,8 +41,7 @@ export function operatorKpis(o: OperatorOut, gun: string): OperatorKpi[] {
       label: `Rounds won with the ${gun}`,
       share: o.won_with,
       unit: 'rounds',
-      league: o.won_without,
-      against: 'rounds without',
+      league: o.league_won_with,
     },
     {
       label: 'Opening duels won by the holder',
@@ -63,29 +62,33 @@ export function operatorLines(o: OperatorOut, gun: string): Line[] {
   const lines: Line[] = []
   if (o.main_holder && o.hold.attacker.count + o.hold.defender.count > 0)
     lines.push({
-      lead: `${o.main_holder} is their main ${gun} holder.`,
+      lead: `${gun} holder: ${o.main_holder}`,
       rest: (
         <>
-          On defence <Share share={o.hold.defender} unit="rounds" percent />, on attack{' '}
-          <Share share={o.hold.attacker} unit="rounds" percent />.
+          Held on defence <Share share={o.hold.defender} unit="rounds" percent />, on attack{' '}
+          <Share share={o.hold.attacker} unit="rounds" percent />. Every other team: defence{' '}
+          <Share share={o.league_hold.defender} unit="rounds" percent />, attack{' '}
+          <Share share={o.league_hold.attacker} unit="rounds" percent />.
         </>
       ),
     })
   lines.push(
     {
-      lead: `Rounds won with and without the ${gun}.`,
+      lead: `Rounds won with and without the ${gun}`,
       rest: (
         <>
-          With <Share share={o.won_with} unit="rounds" percent />, without{' '}
-          <Share share={o.won_without} unit="rounds" percent />.
+          With it <Share share={o.won_with} unit="rounds" percent />, without{' '}
+          <Share share={o.won_without} unit="rounds" percent />. Every other team: with{' '}
+          <Share share={o.league_won_with} unit="rounds" percent />, without{' '}
+          <Share share={o.league_won_without} unit="rounds" percent />.
         </>
       ),
     },
     {
-      lead: `Opening duels won by the ${gun} holder, and by the league.`,
+      lead: `Opening duels won by the ${gun} holder`,
       rest: (
         <>
-          <Share share={o.opening_duels} unit="rounds" percent /> against{' '}
+          <Share share={o.opening_duels} unit="rounds" percent />. Every other team:{' '}
           <Share share={o.league_opening_duels} unit="rounds" percent />.
         </>
       ),

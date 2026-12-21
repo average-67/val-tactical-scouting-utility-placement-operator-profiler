@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import type { MapReadiness, VetoBoard } from '@/api/generated'
+import type { MapReadiness, VetoBoard, VetoUsual } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
@@ -69,5 +69,40 @@ export function BetweenMapsLink({ team }: BetweenLinkProps) {
       </Link>
       .
     </Note>
+  )
+}
+
+type UsualProps = { rows: VetoUsual[] }
+
+export function UsualBlock({ rows }: UsualProps) {
+  if (rows.length === 0) return null
+  return (
+    <Block
+      title="What do they usually do?"
+      sub="The first ban they made most often, then the pick they made most often. A record from the shares above"
+    >
+      <ul className="divide-y divide-border">
+        {rows.map((r) => (
+          <li
+            key={`${r.action}${r.subject}`}
+            className="flex items-center justify-between gap-3 py-2"
+          >
+            <span className="flex items-center gap-2">
+              {r.subject && <MapImage map={r.subject} width={44} height={20} />}
+              {r.action === 'ban' ? 'First ban' : 'Pick'}:{' '}
+              {r.subject ? mapTitle(r.subject) : 'none'}
+            </span>
+            <span>
+              <Share share={r.rate} unit="series" percent />
+              {r.league && (
+                <>
+                  , league <Share share={r.league} unit="series" percent />
+                </>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Block>
   )
 }

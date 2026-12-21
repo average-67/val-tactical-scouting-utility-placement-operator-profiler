@@ -17,6 +17,7 @@ import {
   UtilityMapBlock,
 } from '@/components/utility/utility-sections'
 import { HitsBlock } from '@/components/utility/utility-hits'
+import { HistoryList } from '@/components/history/history-list'
 import { MapArrows } from '@/components/map/map-arrows'
 import { SpotDetail } from '@/components/spots/spot-detail'
 import { SpotsKpis, SpotsListBlock, SpotsVerdict } from '@/components/spots/spots-sections'
@@ -85,6 +86,14 @@ function Utility() {
                 ability={v.spotsOut?.abilities.find(
                   (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
                 )}
+              />
+              <HistoryList
+                team={v.team}
+                window={v.window}
+                map={map}
+                spot={spots.pinned.cell}
+                ability={spots.pinned.ability}
+                title="Maps with this cast"
               />
             </div>
           )}

@@ -6,7 +6,8 @@ import { Hint } from '@/components/shared/hint'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { Kpi } from '@/components/shared/viz'
-import { OpponentField } from '@/components/teams/team-picker'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { cn } from '@/lib/utils'
 import { useTeamList } from '@/hooks/use-teams'
 import { useTop } from '@/hooks/use-top'
 import { mapTitle } from '@/lib/text/format'
@@ -117,9 +118,19 @@ type OrderBlockProps = {
   planFailed: boolean
   opponent?: string
   team: string
+  maps: string[]
+  gone: string[]
 }
 
-export function OrderBlock({ p, planPending, planFailed, opponent, team }: OrderBlockProps) {
+export function OrderBlock({
+  p,
+  planPending,
+  planFailed,
+  opponent,
+  team,
+  maps,
+  gone,
+}: OrderBlockProps) {
   return (
     <Block
       title="What order does the veto take?"
@@ -134,7 +145,16 @@ export function OrderBlock({ p, planPending, planFailed, opponent, team }: Order
         )
       }
     >
-      {!opponent && <OpponentField />}
+      {!opponent && (
+        <Note>
+          No opponent chosen.{' '}
+          <Link to="/teams/$team/opponent" params={{ team }} className="underline">
+            Choose the next opponent
+          </Link>{' '}
+          to build the order.
+        </Note>
+      )}
+      {opponent && <GoneMaps maps={maps} gone={gone} />}
       {planPending && <Skeleton role="status" className="h-24" aria-label="Loading" />}
       {planFailed && <Note>Could not build an order for this pair.</Note>}
       {p && opponent && <Plan p={p} opponent={opponent} team={team} />}
@@ -196,5 +216,39 @@ function Plan({ p, team, opponent }: PlanProps) {
         }
       />
     </>
+  )
+}
+
+type GoneProps = { maps: string[]; gone: string[] }
+
+function GoneMaps({ maps, gone }: GoneProps) {
+  const navigate = useNavigate()
+  const toggle = (m: string) => {
+    const next = gone.includes(m) ? gone.filter((g) => g !== m) : [...gone, m]
+    void navigate({ to: '.', search: (s) => ({ ...s, gone: next.join(',') || undefined }) })
+  }
+  return (
+    <div className="mb-3">
+      <div className="mb-1.5 text-label text-muted-foreground">
+        Maps already gone: tick a map to take it out of the order
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {maps.map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={gone.includes(m)}
+            onClick={() => toggle(m)}
+            className={cn(
+              'flex h-8 items-center gap-1.5 rounded-md border border-border px-2 hover:border-primary hover:bg-accent-tint',
+              gone.includes(m) && 'border-primary bg-accent-tint line-through',
+            )}
+          >
+            <MapImage map={m} width={28} height={16} />
+            {mapTitle(m)}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

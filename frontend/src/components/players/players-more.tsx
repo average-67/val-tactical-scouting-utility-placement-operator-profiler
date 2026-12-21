@@ -86,6 +86,10 @@ export function CompareBlock({ players }: PlayersProps) {
     ['Rounds played', (p) => p.rounds],
     ['First kills', (p) => cell(p.opening, 'rounds')],
     ['Operator rounds survived', (p) => cell(p.operator_survival, 'rounds')],
+    [
+      'Every other team: Operator rounds survived',
+      (p) => cell(p.league_operator_survival, 'rounds'),
+    ],
     ['Far from the attack', (p) => cell(p.lurks?.rounds, 'attack rounds')],
   ]
   return (

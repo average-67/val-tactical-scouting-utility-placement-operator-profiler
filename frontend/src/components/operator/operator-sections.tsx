@@ -89,7 +89,7 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
       <div className="mt-5 border-t border-border pt-4">
         <BarList
           hl={side}
-          refName="none"
+          refName="league"
           onPick={(k) => onSide(side === k ? MapSide.both : k)}
           items={[
             {
@@ -97,12 +97,14 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
               label: SIDE_LABEL[Side.attacker],
               icon: <SideDot side={Side.attacker} />,
               share: o.hold.attacker,
+              ref: o.league_hold.attacker,
             },
             {
               key: Side.defender,
               label: SIDE_LABEL[Side.defender],
               icon: <SideDot side={Side.defender} />,
               share: o.hold.defender,
+              ref: o.league_hold.defender,
             },
           ]}
         />
@@ -146,12 +148,17 @@ export function PayoffBlock({ o, gun }: PayoffBlockProps) {
   return (
     <Block
       title={`Does the ${gun} pay off?`}
-      sub="Share of rounds won; the tick marks the comparison (rounds without it, or the league)"
+      sub="Share of rounds won; the tick marks every other team"
     >
       <BarList
         items={[
-          { key: 'with', label: 'Won with it', share: o.won_with, ref: o.won_without },
-          { key: 'without', label: 'Won without it', share: o.won_without },
+          { key: 'with', label: 'Won with it', share: o.won_with, ref: o.league_won_with },
+          {
+            key: 'without',
+            label: 'Won without it',
+            share: o.won_without,
+            ref: o.league_won_without,
+          },
           {
             key: 'duel',
             label: 'Opening duels won',
@@ -159,7 +166,7 @@ export function PayoffBlock({ o, gun }: PayoffBlockProps) {
             ref: o.league_opening_duels,
           },
         ]}
-        refName="comparison"
+        refName="league"
       />
     </Block>
   )
