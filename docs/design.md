@@ -10,9 +10,9 @@ Palette "Ink": a near-black base, one red for the accent and attack, one ice-blu
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#0e1013` | `#b4b7bb` | the page |
-| `card` | `#181b20` | `#bdc0c3` | cards, the header |
-| `raised` | `#20242a` | `#c7c9cc` | chips, popovers, inputs |
+| `background` | `#000000` | `#b4b7bb` | the page |
+| `card` | `#0b0b0d` | `#bdc0c3` | cards, the header |
+| `raised` | `#151518` | `#c7c9cc` | chips, popovers, inputs |
 | `border` | `#2e333b` | `#9a9ea3` | 1 px lines |
 | `line-strong` | `#3a3f48` | `#878b91` | hovered or strong lines |
 | `foreground` | `#eef0f3` | `#111214` | text |

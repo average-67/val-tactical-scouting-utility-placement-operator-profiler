@@ -174,9 +174,9 @@
 
 /* VALORANT, Ink palette (docs/design.md): near-black base, red = accent and attack, ice-blue = defence */
 [data-game="val"] {
-  --ink-1: #0e1013;
-  --ink-2: #181b20;
-  --ink-3: #20242a;
+  --ink-1: #000000;
+  --ink-2: #0b0b0d;
+  --ink-3: #151518;
   --ink-4: #262a31;
   --ink-5: #262a31;
   --ink-6: #2e333b;
@@ -186,10 +186,10 @@
   --ink-10: #6d7580;
   --ink-11: #a3aab4;
   --ink-12: #eef0f3;
-  --stripe: #1b1e23;
+  --stripe: #101012;
   --hard: #000000;
   --primary: #ff5a66;
-  --primary-foreground: #0e1013;
+  --primary-foreground: #000000;
   --accent-text: #ff5a66;
   --accent-tint: rgb(255 90 102 / 0.12);
   --brand: #ff5a66;
