@@ -18,7 +18,7 @@ import { AbilityIcon, WeaponImage } from '@/components/shared/icons'
 import { resolveWindow, windowAnswer, windowChoices } from './filter-derive'
 import { type Choice, type Field, FilterPanel } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { useCarry } from '@/components/app/sidebar-context'
+import { useCarry } from '@/lib/nav/carry'
 
 export type FilterKey =
   | 'map'
@@ -315,7 +315,8 @@ function useFilterFields({
     defaultWindow,
     loading: data.loading,
     onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
-    fields: [...keys.map((k) => out[k]()), ...extra],
+    // the map and the opponent are set once, in the sidebar, for every page
+    fields: [...keys.filter((k) => k !== 'map' && k !== 'vs').map((k) => out[k]()), ...extra],
     onClear: () => {
       extra.forEach((x) => x.onChange([]))
       for (const key of ['map', 'vs'] as const) if (keys.includes(key)) useCarry.getState().set(key)

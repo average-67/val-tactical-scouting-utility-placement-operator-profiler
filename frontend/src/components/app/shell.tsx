@@ -196,14 +196,14 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
       {(team ? NAV : UNSCOUTED).map((g) => (
         <SidebarGroup key={g.group}>
           <GroupLabel>{g.group}</GroupLabel>
-          <SidebarMenu>
+          <SidebarMenu className="space-y-1">
             {g.items.map((t) => (
               <NavItem
                 key={t.to}
                 to={t.to}
                 label={t.label}
                 icon={t.icon}
-                brief={'brief' in t ? t.brief : undefined}
+                brief={t.brief}
                 team={team}
                 search={search}
                 rail={rail}

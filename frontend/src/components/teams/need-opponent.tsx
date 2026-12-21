@@ -1,3 +1,4 @@
+import { useCarry } from '@/lib/nav/carry'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
@@ -28,6 +29,7 @@ export function NeedOpponent({ missing }: NeedOpponentProps) {
   }, [remembered])
   const set = (vs: string) => {
     rememberMyTeam(vs)
+    useCarry.getState().set('vs', vs)
     navigate({ to: '.', search: { ...search, vs } })
     const main = document.querySelector<HTMLElement>('main')
     if (main) {

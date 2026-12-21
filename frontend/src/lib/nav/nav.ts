@@ -68,26 +68,44 @@ export const NAV = [
   {
     group: 'Team',
     items: [
-      { to: START, label: 'Start', icon: House },
-      { to: '/teams/$team/players', label: 'Players', icon: Users },
+      { to: START, label: 'Start', brief: 'The team at a glance', icon: House },
+      { to: '/teams/$team/players', label: 'Players', brief: 'Who plays what', icon: Users },
       ECONOMY,
-      { to: '/teams/$team/habits', label: 'Habits', icon: Repeat2 },
+      { to: '/teams/$team/habits', label: 'Habits', brief: 'What they repeat', icon: Repeat2 },
     ],
   },
   { group: 'On the map', items: [OPERATOR, UTILITY] },
   {
     group: 'Next opponent',
     items: [
-      { to: '/teams/$team/veto', label: 'Map veto', icon: MapIcon },
-      { to: '/teams/$team/matchup', label: 'Head to head', icon: ArrowLeftRight },
-      { to: '/teams/$team/counters', label: 'Counters', icon: ShieldHalf },
+      {
+        to: '/teams/$team/veto',
+        label: 'Map veto',
+        brief: 'Bans and picks to expect',
+        icon: MapIcon,
+      },
+      {
+        to: '/teams/$team/matchup',
+        label: 'Head to head',
+        brief: 'Both teams side by side',
+        icon: ArrowLeftRight,
+      },
+      {
+        to: '/teams/$team/counters',
+        label: 'Counters',
+        brief: 'Answers to their habits',
+        icon: ShieldHalf,
+      },
       REPORT,
     ],
   },
 ] as const
 export const TABS: readonly { to: string; label: string }[] = NAV.flatMap((g) => [...g.items])
 export const UNSCOUTED = [
-  { group: 'Scout', items: [{ to: '/teams', label: 'Choose team', icon: Search }] },
+  {
+    group: 'Scout',
+    items: [{ to: '/teams', label: 'Choose team', brief: 'Pick who to scout', icon: Search }],
+  },
 ] as const
 
 export const teamFromPath = (path: string) => path.match(/^(?:\/api)?\/teams\/([^/]+)/)?.[1]
