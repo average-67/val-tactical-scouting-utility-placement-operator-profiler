@@ -19,6 +19,11 @@ export function watch(page: Page) {
   const errors: string[] = []
   page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`))
   page.on('pageerror', (e) => errors.push(`exception: ${e.message}`))
+  page.on('response', (r) => {
+    const u = new URL(r.url())
+    if (u.pathname.startsWith('/api/') && r.status() >= 400)
+      errors.push(`api ${r.status()}: ${r.request().method()} ${u.pathname}`)
+  })
   page.on('request', (r) => {
     const u = new URL(r.url())
     if (u.pathname.startsWith('/api/')) appendFileSync(CALLS, `${r.method()} ${u.pathname}\n`)
@@ -61,7 +66,8 @@ export function percentsWithoutSample(page: Page, allow: string[]) {
       let ok = false
       for (let i = 0; i < 3 && box && !ok; i += 1, box = box.parentElement)
         ok =
-          /\d+\/\d+/.test(box.textContent ?? '') || /\d+\/\d+/.test(box.getAttribute('title') ?? '')
+          /\d+(\/| of )\d+/.test(box.textContent ?? '') ||
+          /\d+(\/| of )\d+/.test(box.getAttribute('title') ?? '')
       if (!ok && !allowed.includes(text.trim()))
         out.push(
           `${text.trim().slice(0, 80)}  <${el.tagName.toLowerCase()} class="${el.className}">`,

@@ -75,7 +75,12 @@ export function MapsSection({ maps, team, window }: MapsSectionProps) {
 type MapRowProps = { m: SheetMap; team: string; window?: string }
 
 function MapRow({ m, team, window }: MapRowProps) {
-  const timing = useMapsOperator(team, { map: m.map, window }, { query: { enabled: !!team } })
+  // only a map with Operator rounds has a timing layer: other maps answer 404
+  const timing = useMapsOperator(
+    team,
+    { map: m.map, window },
+    { query: { enabled: !!team && !!m.operator.hold?.count } },
+  )
   const layer = ok(timing.data)?.layer
   const spot = operatorSpot(layer)
   const hold = m.operator.hold

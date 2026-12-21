@@ -1,9 +1,16 @@
 import type { Page } from '@playwright/test'
-import { openFilters } from './helpers'
 
 const pickMap = async (p: Page) => {
   await p.getByRole('button', { name: /^Edit map: / }).click()
   await p.getByRole('listbox', { name: 'Map' }).getByRole('option').nth(1).click()
+}
+
+const pickSeason = async (p: Page) => {
+  await p.getByRole('button', { name: /^Edit season: / }).click()
+  await p
+    .getByRole('listbox')
+    .getByRole('option', { name: /^Season 2025/ })
+    .click()
 }
 
 const TEAM = '/teams/cloud9'
@@ -21,7 +28,6 @@ export const APP = {
     `${TEAM}/players`,
     `${TEAM}/habits`,
     `${TEAM}/veto`,
-    `${TEAM}/spots`,
     `${TEAM}/counters`,
     `${TEAM}/matchup`,
     `${TEAM}/report`,
@@ -39,7 +45,7 @@ export const APP = {
   percentAllowlist: [] as string[],
   unusedEndpoints: {} as Record<string, string>,
   anyPage: `${TEAM}/players`,
-  mapPage: `${TEAM}/spots`,
+  mapPage: `${TEAM}/utility`,
   report: {
     path: '/report',
     url: `${TEAM}/report`,
@@ -51,27 +57,7 @@ export const APP = {
     },
   },
   filters: [
-    {
-      name: 'window',
-      path: `${TEAM}/spots`,
-      param: 'window',
-      act: async (p: Page) => {
-        await (await openFilters(p)).getByRole('button', { name: /^Edit season: / }).click()
-        await p
-          .getByRole('listbox')
-          .last()
-          .locator('[role=option]:not([aria-disabled=true])')
-          .nth(1)
-          .click()
-      },
-    },
-    {
-      name: 'map',
-      path: `${TEAM}/spots`,
-      param: 'map',
-      act: pickMap,
-    },
-    { name: 'map (operator)', path: `${TEAM}/operator`, param: 'map', act: pickMap },
-    { name: 'map (players)', path: `${TEAM}/players`, param: 'map', act: pickMap },
+    { name: 'season', path: `${TEAM}/operator`, param: 'window', act: pickSeason },
+    { name: 'map', path: `${TEAM}/operator`, param: 'map', act: pickMap },
   ],
 }
