@@ -1,0 +1,21 @@
+name: Data problem
+description: A wrong or missing match, team, player or number
+labels: [data]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong
+      description: Which team, player, map or number, and what it should be.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The address of the page where you saw it.
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Where the right value can be checked, if you know.

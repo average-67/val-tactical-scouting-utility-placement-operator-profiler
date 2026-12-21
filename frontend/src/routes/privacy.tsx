@@ -23,9 +23,10 @@ function Privacy() {
           title: 'In your browser',
           body: (
             <p>
-              Your browser keeps your settings on your device: theme, background effects, your team,
-              the last team you opened and your report drafts. They are never sent to us. Clear this
-              site's data in your browser to remove them.
+              Your browser keeps your settings on your device: theme, background effects, text size
+              and the other accessibility choices, your team, the last team you opened and your
+              report drafts. They are never sent to us. Clear this site's data in your browser to
+              remove them.
             </p>
           ),
         },

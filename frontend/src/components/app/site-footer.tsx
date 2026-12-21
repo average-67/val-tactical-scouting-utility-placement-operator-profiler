@@ -23,7 +23,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: 'Source code', href: REPO },
       { label: 'MIT licence', href: `${REPO}/blob/main/LICENSE` },
-      { label: 'Report an issue', href: `${REPO}/issues` },
+      { label: 'Report an issue', href: `${REPO}/issues/new/choose` },
     ],
   },
   {
@@ -78,6 +78,21 @@ export function SiteFooter() {
             Vantage
           </div>
           <p className="mt-2 text-label text-faint">VALORANT scouting for esports coaches.</p>
+          <a
+            href="https://github.com/average-67"
+            target="_blank"
+            rel="noreferrer"
+            className="group mt-5 inline-flex items-center gap-3 rounded-lg border border-border bg-raised py-2 pr-4 pl-2 hover:border-brand"
+          >
+            <img src="/logo-val.png" alt="" className="logo-dark size-9 object-contain" />
+            <img src="/logo-val-light.png" alt="" className="logo-light size-9 object-contain" />
+            <span className="leading-tight">
+              <span className="block font-mono text-caption text-faint uppercase">Built by</span>
+              <span className="block text-label font-semibold group-hover:text-brand-2">
+                average-67
+              </span>
+            </span>
+          </a>
         </div>
         {COLUMNS.map((c) => (
           <nav key={c.title} aria-label={c.title}>
@@ -93,11 +108,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="mx-auto mt-14 flex max-w-[1300px] flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
-        <span className="flex items-center gap-2">
-          <img src="/logo-val.png" alt="" className="logo-dark size-5 object-contain" />
-          <img src="/logo-val-light.png" alt="" className="logo-light size-5 object-contain" />©
-          2026 average-67
-        </span>
+        <span>© 2026 average-67</span>
         <span>Open source · MIT licence</span>
         <span className="flex gap-2">
           <Link to="/terms" className="hover:text-foreground">

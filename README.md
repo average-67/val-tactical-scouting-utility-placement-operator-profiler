@@ -121,6 +121,27 @@ The MIT licence covers our code only; these files keep their owners' terms.
 
 A free, non-commercial hackathon project (Cloud9 x JetBrains Hackathon 2026), not affiliated with or endorsed by any team, league, Riot Games, GRID, Cloud9 or JetBrains.
 
+## Issues
+
+Report problems and ideas in [GitHub issues](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/issues/new/choose). Pick a form: **Bug**, **Data problem**, **Player request** (a player asks to correct or remove their data) or **Idea**. The issues page is public, so leave out private details.
+
+| Label | Meaning |
+| -- | -- |
+| `bug` | Something does not work as it should |
+| `data` | Wrong or missing matches, teams, players or numbers |
+| `player request` | A player asks to correct or remove their data |
+| `feature` | A new feature or an idea for one |
+| `design` | Look, layout, themes, logos |
+| `accessibility` | Text size, contrast, keyboard, screen readers, motion |
+| `performance` | Slow pages, heavy loads, memory |
+| `mcp` | The MCP server for AI assistants |
+| `area: backend`, `area: frontend` | Which part of the code |
+| `documentation`, `question` | Docs and questions |
+| `good first issue`, `help wanted` | Good places to help |
+| `duplicate`, `wontfix` | Closed without a change |
+
+Reference an issue in a commit message (`fix(api): ... (#12)`) to link the two; `Fixes #12` in a pull request closes it on merge.
+
 ## Riot legal notice
 
 val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. Agent, ability, weapon and map images come from Riot's VALORANT Public Content Catalog; no Riot logos are used. The app's footer shows this notice.

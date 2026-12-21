@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDataCut } from '@/hooks/use-data-cut'
-import { LOOKOUT, LOOKOUT_REPO } from '@/lib/text/notices'
+import { LOOKOUT, LOOKOUT_REPO, REPO } from '@/lib/text/notices'
 
 const code = (text: string) => <code className="font-mono text-foreground">{text}</code>
 
@@ -57,6 +57,24 @@ function useQuestions(): { q: string; a: ReactNode }[] {
         <>
           No accounts, no analytics. Your theme, your team and your report drafts stay in your
           browser. See {link('/privacy', 'Privacy')}.
+        </>
+      ),
+    },
+    {
+      q: 'How do I report a problem or suggest an idea?',
+      a: (
+        <>
+          Open an issue on{' '}
+          <a
+            href={`${REPO}/issues/new/choose`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent-text hover:underline"
+          >
+            GitHub
+          </a>{' '}
+          and pick a form: bug, data problem, player request or idea. Labels such as data,
+          accessibility or design sort them for us.
         </>
       ),
     },
