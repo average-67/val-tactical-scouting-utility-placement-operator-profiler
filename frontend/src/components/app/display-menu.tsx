@@ -1,4 +1,5 @@
 import {
+  Check,
   Contrast,
   Eye,
   type LucideIcon,
@@ -11,6 +12,7 @@ import {
   Waves,
 } from 'lucide-react'
 import { Popover } from 'radix-ui'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import {
@@ -21,6 +23,7 @@ import {
   useBackgroundEffects,
   useTheme,
 } from '@/lib/app/theme'
+import { stillMotion } from '@/lib/app/motion'
 import { cn } from '@/lib/utils'
 
 type Option<T> = { value: T; name: string; icon?: LucideIcon; text?: string; size?: string }
@@ -60,24 +63,48 @@ function Segment<T extends string>(props: {
   )
 }
 
-function Switch(props: { icon: LucideIcon; label: string; on: boolean; onToggle: () => void }) {
-  const { icon: Icon, label, on, onToggle } = props
+type SwitchProps = {
+  icon: LucideIcon
+  label: string
+  on: boolean
+  onToggle: () => void
+  children?: ReactNode
+}
+
+// a pill switch: the knob slides with a small overshoot and shows a tick when on
+function Switch({ icon: Icon, label, on, onToggle, children }: SwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       onClick={onToggle}
-      className="group flex w-full items-center gap-2 rounded-md py-1.5 text-left text-label text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-checked:text-foreground"
+      className="group flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left text-label text-muted-foreground hover:bg-accent-tint hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-checked:text-foreground"
     >
-      <Icon aria-hidden className="size-4" />
+      <Icon
+        aria-hidden
+        className="size-4 transition-[color,scale] duration-200 group-active:scale-90 group-aria-checked:text-brand"
+      />
       <span className="flex-1">{label}</span>
-      <span className="relative h-4 w-7 rounded-full bg-track transition-colors group-aria-checked:bg-brand">
-        <span className="absolute top-0.5 left-0.5 size-3 rounded-full bg-foreground transition-[translate] group-aria-checked:translate-x-3 group-aria-checked:bg-primary-foreground" />
+      {children}
+      <span className="relative h-[18px] w-8 shrink-0 rounded-full bg-track transition-colors duration-200 group-aria-checked:bg-brand">
+        <span className="absolute top-0.5 left-0.5 grid size-3.5 place-items-center rounded-full bg-foreground shadow-sm transition-[translate,width] duration-300 ease-[cubic-bezier(.3,1.5,.5,1)] group-active:w-[18px] group-aria-checked:translate-x-3.5 group-aria-checked:group-active:-translate-x-0 group-aria-checked:bg-primary-foreground">
+          <Check
+            aria-hidden
+            strokeWidth={3.5}
+            className="size-2.5 scale-0 text-brand transition-transform duration-200 group-aria-checked:scale-100"
+          />
+        </span>
       </span>
     </button>
   )
 }
+
+// theme and colour changes cross-fade instead of snapping, unless motion is reduced
+const fade = (change: () => void) =>
+  'startViewTransition' in document && !stillMotion()
+    ? document.startViewTransition(change)
+    : change()
 
 const THEMES: readonly Option<ThemeMode>[] = [
   { value: 'system', name: 'Like my system', icon: Monitor },
@@ -126,12 +153,17 @@ export function DisplayMenu({ compact }: { compact?: boolean }) {
           collisionPadding={12}
           className="z-50 grid w-60 gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)"
         >
-          <Segment label="Theme" value={mode} options={THEMES} onChange={setTheme} />
+          <Segment
+            label="Theme"
+            value={mode}
+            options={THEMES}
+            onChange={(next) => fade(() => setTheme(next))}
+          />
           <Segment
             label="Text size"
             value={size}
             options={SIZES}
-            onChange={(next) => setAccess({ size: next })}
+            onChange={(next) => fade(() => setAccess({ size: next }))}
           />
           <div className="my-1 border-t border-dashed border-border" />
           <Switch
@@ -166,14 +198,19 @@ export function DisplayMenu({ compact }: { compact?: boolean }) {
             icon={Contrast}
             label="More contrast"
             on={contrast}
-            onToggle={() => setAccess({ contrast: !contrast })}
+            onToggle={() => fade(() => setAccess({ contrast: !contrast }))}
           />
           <Switch
             icon={Eye}
             label="Colour-blind colours"
             on={safe}
-            onToggle={() => setAccess({ safe: !safe })}
-          />
+            onToggle={() => fade(() => setAccess({ safe: !safe }))}
+          >
+            <span aria-hidden className="flex gap-0.5">
+              <span className="size-2.5 rounded-sm bg-side-1 transition-colors" />
+              <span className="size-2.5 rounded-sm bg-side-2 transition-colors" />
+            </span>
+          </Switch>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

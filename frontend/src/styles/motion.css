@@ -70,3 +70,11 @@
 @keyframes intro-mark { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
 
 @media print { .intro { display: none; } }
+
+/* average-67 logo: the red stripe paints in pixel steps and the star blinks while its link is hovered */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .group:is(:hover, :focus-visible) .t67-red { animation: t67-paint 720ms steps(12) both; }
+  .group:is(:hover, :focus-visible) .t67-star { animation: t67-blink 1.4s steps(4) infinite; transform-origin: 75% 10%; }
+}
+@keyframes t67-paint { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes t67-blink { 0%, 100% { opacity: 1; scale: 1; } 40% { opacity: 0.15; scale: 0.8; } 60% { opacity: 1; scale: 1.15; } }

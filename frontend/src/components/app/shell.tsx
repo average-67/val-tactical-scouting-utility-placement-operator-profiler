@@ -37,18 +37,13 @@ function useNavTeam() {
 function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
-  const [hover, setHover] = useState(false)
   const className =
     'flex items-center gap-2.5 pl-1 text-[length:calc(18px*var(--fs,1))] font-semibold'
   const mark = (
-    <span
-      className="contents"
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
-    >
-      <ScopeMark size={36} live={hover} />
+    <>
+      <ScopeMark size={36} live />
       <span>{APP.name}</span>
-    </span>
+    </>
   )
   return team ? (
     <Link to="/teams/$team" params={{ team }} search={search} className={className}>

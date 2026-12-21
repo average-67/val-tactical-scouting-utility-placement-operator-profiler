@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { LOOKOUT_REPO, REPO } from '@/lib/text/notices'
 import { FooterWord } from './footer-word'
 import { ScopeMark } from './scope-mark'
+import { TeamMark } from './team-mark'
 
 type FooterLink = {
   mark?: boolean
@@ -55,7 +56,7 @@ function FooterLinkItem({ label, to, href, mark }: FooterLink) {
       rel="noreferrer"
       className={mark ? `${LINK} flex items-start gap-2` : LINK}
     >
-      {mark && <ScopeMark letter="l" size={28} className="text-foreground" />}
+      {mark && <ScopeMark letter="l" size={28} live="hover" className="text-foreground" />}
       {label}
     </a>
   )
@@ -69,7 +70,7 @@ export function SiteFooter() {
         <div>
           <Link to="/" className="group block">
             <span className="flex items-center gap-2.5 text-[length:calc(18px*var(--fs,1))] font-semibold group-hover:text-brand-2">
-              <ScopeMark size={32} />
+              <ScopeMark size={32} live="hover" />
               Vantage
             </span>
             <span className="mt-2 block text-label text-faint group-hover:text-muted-foreground">
@@ -82,8 +83,7 @@ export function SiteFooter() {
             rel="noreferrer"
             className="mt-5 flex w-fit items-center gap-2 text-label text-muted-foreground hover:text-foreground"
           >
-            <img src="/logo-val.png" alt="" className="logo-dark size-6 object-contain" />
-            <img src="/logo-val-light.png" alt="" className="logo-light size-6 object-contain" />
+            <TeamMark className="w-8" />
             Made by average-67
           </a>
         </div>

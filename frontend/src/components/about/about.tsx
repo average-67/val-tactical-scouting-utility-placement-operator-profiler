@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { LOOKOUT, LOOKOUT_REPO } from '@/lib/text/notices'
 import { ScopeMark } from '@/components/app/scope-mark'
+import { TeamMark } from '@/components/app/team-mark'
 import { SECTION } from './product'
 
 const PEOPLE = [
@@ -96,10 +97,9 @@ export function AboutTeam() {
   return (
     <section className="mt-6">
       <h2 className={SECTION}>Who built it</h2>
-      <Card className="shadow-1 p-6">
+      <Card className="group shadow-1 p-6">
         <div className="flex flex-wrap items-center gap-4">
-          <img src="/logo-val.png" alt="" className="logo-dark size-16 object-contain" />
-          <img src="/logo-val-light.png" alt="" className="logo-light size-16 object-contain" />
+          <TeamMark className="w-20" />
           <div className="min-w-0 flex-1">
             <h3 className="text-page leading-tight font-semibold">average-67</h3>
             <p className="text-muted-foreground">
@@ -130,7 +130,7 @@ export function AboutTeam() {
         ))}
       </div>
       <Card className="mt-4 flex flex-wrap items-center gap-4 shadow-1 p-6">
-        <ScopeMark letter="l" size={56} />
+        <ScopeMark letter="l" size={56} live="hover" />
         <div className="min-w-0 flex-1">
           <h3 className="text-section font-semibold">Also by us: Lookout</h3>
           <p className="mt-1 max-w-[68ch] text-muted-foreground">{LOOKOUT}</p>

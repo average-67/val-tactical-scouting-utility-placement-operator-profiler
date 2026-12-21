@@ -1,5 +1,6 @@
 import { stillMotion } from '@/lib/app/motion'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useAccess } from '@/lib/app/theme'
 
 // 32x32 pixel scope: 'o' thin ring with four gaps (accent), '#' outer stripe (ink), 'r' inner stripe (accent)
 const GRID = [
@@ -96,17 +97,40 @@ const behind = (a: number, beam: number) => {
   return d < 0 ? d + Math.PI * 2 : d
 }
 
-type ScopeMarkProps = { size?: number; live?: boolean; letter?: 'v' | 'l'; className?: string }
+// live: true sweeps all the time, 'hover' sweeps while the pointer is on the link or button around the mark
+type ScopeMarkProps = {
+  size?: number
+  live?: boolean | 'hover'
+  letter?: 'v' | 'l'
+  className?: string
+}
 
 export function ScopeMark({ size = 40, live = false, letter = 'v', className }: ScopeMarkProps) {
   const m = MARKS[letter]
+  const box = useRef<HTMLSpanElement>(null)
+  const [hover, setHover] = useState(false)
+  const still = useAccess((s) => s.still)
+  const sweeping = (live === true || (live === 'hover' && hover)) && !still
+
+  useEffect(() => {
+    const host = live === 'hover' ? (box.current?.closest('a, button') ?? box.current) : null
+    if (!host) return
+    const on = () => setHover(true)
+    const off = () => setHover(false)
+    host.addEventListener('pointerenter', on)
+    host.addEventListener('pointerleave', off)
+    return () => {
+      host.removeEventListener('pointerenter', on)
+      host.removeEventListener('pointerleave', off)
+    }
+  }, [live])
   const sweep = useRef<HTMLCanvasElement>(null)
   const blips = useRef<SVGGElement>(null)
 
   useEffect(() => {
     const cv = sweep.current
     const ctx = cv?.getContext('2d')
-    if (!cv || !ctx || !live || stillMotion()) return
+    if (!cv || !ctx || !sweeping || stillMotion()) return
     const g = blips.current
     const px = cv.width / 32
     const t0 = performance.now()
@@ -136,10 +160,11 @@ export function ScopeMark({ size = 40, live = false, letter = 'v', className }: 
         (n as SVGRectElement).setAttribute('opacity', String(m.blips[i].rest)),
       )
     }
-  }, [live, m])
+  }, [sweeping, m])
 
   return (
     <span
+      ref={box}
       className={`relative inline-block shrink-0 ${className ?? ''}`}
       style={{ width: size, height: size }}
     >
