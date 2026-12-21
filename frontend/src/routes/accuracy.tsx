@@ -21,7 +21,7 @@ function Accuracy() {
   const r = ok(q.data)
   return (
     <>
-      <PageHead />
+      <PageHead title="Accuracy" />
       <Status pending={q.isPending} res={q.data} />
       {r && <Body r={r} />}
     </>

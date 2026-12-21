@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Roundbook</title>
+    <title>Vantage</title>
     <script>
       let saved = null
       try {
@@ -11,8 +11,17 @@
       } catch {}
       document.documentElement.dataset.theme =
         saved ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+      try {
+        const access = JSON.parse(localStorage.getItem('access') ?? '{}') ?? {}
+        const root = document.documentElement.dataset
+        root.motion = access.still ? 'reduce' : ''
+        root.size = access.size ?? 'normal'
+        root.contrast = access.contrast ? 'more' : ''
+        root.palette = access.safe ? 'safe' : ''
+      } catch {}
     </script>
-    <link rel="icon" href="/favicon.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" sizes="32x32" />
   </head>
   <body>
     <div id="root"></div>

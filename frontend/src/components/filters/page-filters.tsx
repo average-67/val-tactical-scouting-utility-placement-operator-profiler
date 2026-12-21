@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useEffect, type ReactNode } from 'react'
 import type { FiltersOut } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
 import { Weapon } from '@/api/generated'
@@ -12,10 +13,12 @@ import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { windowLabel } from '@/lib/nav/window'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { MapImage } from '@/components/shared/map-image'
 import { AbilityIcon, WeaponImage } from '@/components/shared/icons'
 import { resolveWindow, windowAnswer, windowChoices } from './filter-derive'
 import { type Choice, type Field, FilterPanel } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { useCarry } from '@/lib/nav/carry'
 
 export type FilterKey =
   | 'map'
@@ -40,10 +43,18 @@ type FilterProps = {
   extra?: Field[]
   defaultWindow?: string
   yours?: boolean
+  actions?: ReactNode
 }
 
 export function PageFilters(props: FilterProps) {
-  return <FilterPanel {...useFilterFields(props)} total={props.scope?.games} unit="maps" />
+  return (
+    <FilterPanel
+      {...useFilterFields(props)}
+      total={props.scope?.games}
+      unit="maps"
+      actions={props.actions}
+    />
+  )
 }
 
 type Search = ReturnType<typeof usePageSearch>
@@ -92,6 +103,7 @@ const mapField = (c: Ctx, against: boolean): Field => ({
     .map((m) => ({
       value: m,
       label: mapTitle(m),
+      icon: <MapImage map={m} width={40} height={22} />,
       note: c.played.get(m) ? `${c.played.get(m)} maps` : undefined,
       off:
         c.played.has(m) && c.played.get(m) !== 0
@@ -107,6 +119,7 @@ const mapField = (c: Ctx, against: boolean): Field => ({
 
 const vsField = (c: Ctx): Field => ({
   key: 'vs',
+  pin: true,
   label: c.labels.vs ?? 'Opponent',
   any: c.required.includes('vs') ? 'Choose a team' : 'Any team',
   required: c.required.includes('vs'),
@@ -145,7 +158,6 @@ const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field =
   key: 'weapon',
   label: 'Weapon',
   any: 'Operator',
-  segmented: true,
   required: true,
   values: [c.search.weapon ?? Weapon.operator],
   choices: WEAPONS.map((w) => ({
@@ -253,9 +265,17 @@ function useFilterFields({
   const { list: teams, name } = useTeamList()
   const data = useFilterData(keys, search, team, pageDefault)
   const { f, g, base, page, listed, inWindow } = data
-  const { defaultWindow, current, used } = resolveWindow(base, scope, search.window, pageDefault)
-  const set = (patch: Record<string, string | undefined>) =>
-    navigate({ to: '.', search: { ...search, ...patch } })
+  const { defaultWindow, current, used } = resolveWindow(scope, search.window, pageDefault)
+  const pageMap = required.includes('map') ? page.map : undefined
+  useEffect(() => {
+    useCarry.setState({ pageMap })
+  }, [pageMap])
+  const set = (patch: Record<string, string | undefined>) => {
+    // the map and the opponent go with the coach to the next page
+    for (const key of ['map', 'vs'] as const)
+      if (key in patch) useCarry.getState().set(key, patch[key])
+    return navigate({ to: '.', search: { ...search, ...patch } })
+  }
   const ctx: Ctx = {
     search,
     team,
@@ -295,9 +315,11 @@ function useFilterFields({
     defaultWindow,
     loading: data.loading,
     onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
-    fields: [...keys.map((k) => out[k]()), ...extra],
+    // the map and the opponent are set once, in the sidebar, for every page
+    fields: [...keys.filter((k) => k !== 'map' && k !== 'vs').map((k) => out[k]()), ...extra],
     onClear: () => {
       extra.forEach((x) => x.onChange([]))
+      for (const key of ['map', 'vs'] as const) if (keys.includes(key)) useCarry.getState().set(key)
       navigate({ to: '.', search: {} })
     },
   }

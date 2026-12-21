@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { LEVEL, useBackgroundEffects } from '@/lib/app/theme'
+import { stillMotion } from '@/lib/app/motion'
 
 const FPS = 15
 
@@ -29,7 +30,7 @@ export function Snow() {
 
     const paint = (t: number) => {
       ctx.clearRect(0, 0, cv.width, cv.height)
-      const moving = !still.matches
+      const moving = !still.matches && !stillMotion()
       const pace = useBackgroundEffects.getState().snowLevel / LEVEL.normal
       for (const f of snow) {
         if (moving) {

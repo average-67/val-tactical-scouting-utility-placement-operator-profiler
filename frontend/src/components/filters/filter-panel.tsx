@@ -1,4 +1,5 @@
-import { ChevronDown, X } from 'lucide-react'
+import { ChevronDown, Map as MapIcon, X } from 'lucide-react'
+import { MapImage } from '@/components/shared/map-image'
 import { Popover } from 'radix-ui'
 import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from 'react'
 import { useStagger } from '@/hooks/use-stagger'
@@ -56,6 +57,7 @@ export type PanelProps = {
   unit: string
   onClear: () => void
   loading?: boolean
+  actions?: ReactNode // page buttons at the right end of the filter row
 }
 
 export function Select(p: SelectProps) {
@@ -83,6 +85,7 @@ export function Control({ f }: ControlProps) {
 }
 
 type FilterChipProps = {
+  lead?: ReactNode
   label: string
   text: string
   remove?: (li: HTMLElement | null) => void
@@ -91,9 +94,33 @@ type FilterChipProps = {
   wide?: boolean
   leaves?: boolean
   idle?: boolean
+  rank?: string // the filter's key: sets its place in the bar
+}
+
+// the bar reads broad to narrow: what (map, weapon), against whom, when (season, event, patch), then
+// cuts inside a round; the Filters button comes first, Clear and the page's buttons last
+const CHIP_ORDER = [
+  'map',
+  'weapon',
+  'vs',
+  'against',
+  'window-season',
+  'window-event',
+  'window-patch',
+  'side',
+  'class',
+  'role',
+  'player',
+  'agent',
+  'ability',
+]
+const orderOf = (key?: string) => {
+  const at = key ? CHIP_ORDER.indexOf(key) : -1
+  return at < 0 ? CHIP_ORDER.length + 1 : at + 1
 }
 
 export function FilterChip({
+  lead,
   label,
   text,
   remove,
@@ -102,13 +129,15 @@ export function FilterChip({
   wide,
   leaves,
   idle,
+  rank,
 }: FilterChipProps) {
   const container = useContext(Portal)
   return (
     <li
       data-leaves={leaves || undefined}
+      style={{ order: orderOf(rank) }}
       className={cn(
-        'dot-in inline-flex shrink-0 items-stretch rounded-md border text-label',
+        'dot-in inline-flex shrink-0 items-stretch rounded-md border text-label transition-colors duration-150 hover:border-brand',
         idle ? 'border-input text-muted-foreground' : 'border-brand bg-accent-tint',
       )}
     >
@@ -117,10 +146,12 @@ export function FilterChip({
           data-chip
           aria-label={`Edit ${label}: ${text}`}
           className={cn(
-            'flex min-h-6 items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+            'flex min-h-[30px] items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent-tint hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+            lead && 'gap-2.5 pl-1 font-medium',
             !remove && 'rounded-r-md',
           )}
         >
+          {lead}
           <span>{text}</span>
           <ChevronDown aria-hidden className="size-3 text-faint" />
         </Popover.Trigger>
@@ -148,12 +179,23 @@ export function FilterChip({
             li?.querySelector<HTMLElement>('[data-chip]')?.focus()
           }}
           aria-label={removeLabel ?? `Remove ${label}: ${text}`}
-          className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+          className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
         >
           <X aria-hidden className="size-3 text-faint" />
         </button>
       )}
     </li>
+  )
+}
+
+// the map is the page's main choice: its chip carries the map's picture
+function MapLead({ map }: { map?: string }) {
+  return map ? (
+    <MapImage map={map} width={40} height={22} />
+  ) : (
+    <span className="grid h-[22px] w-10 place-items-center rounded-sm bg-secondary">
+      <MapIcon aria-hidden className="size-3.5 text-faint" />
+    </span>
   )
 }
 
@@ -181,7 +223,9 @@ function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
             key={f.key}
             label={f.label.toLowerCase()}
             text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}${f.values.length > 1 ? ` +${f.values.length - 1}` : ''}`}
-            idle={f.values.length === 0}
+            lead={f.key === 'map' ? <MapLead map={f.values[0]} /> : undefined}
+            rank={f.key}
+            idle={f.values.length === 0 || f.required}
             remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
             removeLabel={`Reset ${f.label.toLowerCase()}`}
           >
@@ -193,6 +237,7 @@ function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
           <FilterChip
             key={`${f.key}:${v}`}
             leaves
+            rank={f.key}
             label={f.label.toLowerCase()}
             text={`${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`}
             remove={drop(() => f.onChange(f.values.filter((x) => x !== v)))}
@@ -251,7 +296,10 @@ function ChipRow({ list, p, all, clear, children }: ChipRowProps) {
       {all && <li className="shrink-0">{all}</li>}
       {p.window && <WindowChips p={p} />}
       {children}
-      {clear && <li className="shrink-0">{clear}</li>}
+      {clear && <li className="order-[90] shrink-0">{clear}</li>}
+      {p.actions && (
+        <li className="order-[99] ml-auto flex flex-wrap items-center gap-2">{p.actions}</li>
+      )}
     </ul>
   )
 }
@@ -280,11 +328,12 @@ export function FilterPanel(p: PanelProps) {
   const stagger = useStagger<HTMLElement>()
   const stuck = useStuck(stagger)
   const { winCount, winText } = windowCount(p)
-  const { pinned, rows, optional, active, count, clearable } = splitFields(p)
+  const { pinned, rows, optional, active, count, clearable } = splitFields(p, !narrow)
   const { list, drop } = useChipFocus(count)
   const timed = !!p.window
   const shownCount = narrow ? compactCount(count, timed ? windowChanges(p) : 0, pinned) : count
-  const hasBody = optional.length > 0 || (narrow && (timed || pinned.length > 0))
+  // the Filters button lists every filter; wider screens also show each as a chip
+  const hasBody = optional.length > 0 || timed || pinned.length > 0
   const shut = () =>
     dialog &&
     leave(
@@ -297,8 +346,10 @@ export function FilterPanel(p: PanelProps) {
     )
   const body = (
     <div className="grid grid-cols-[auto_1fr] items-center justify-items-start gap-x-3 gap-y-3 [&>div]:contents">
-      {narrow && timed && <WindowControls p={p} />}
-      {narrow && pinned.map((f) => <Control key={f.key} f={f} />)}
+      {timed && <WindowControls p={p} />}
+      {pinned.map((f) => (
+        <Control key={f.key} f={f} />
+      ))}
       {optional.map((f) => (
         <Control key={f.key} f={f} />
       ))}
@@ -317,7 +368,7 @@ export function FilterPanel(p: PanelProps) {
       role="group"
       aria-label="Filters"
       data-stuck={stuck || undefined}
-      className="pin no-print mt-[18px]"
+      className="pin no-print mt-(--g)"
     >
       <div className="flex items-center gap-2 max-sm:min-h-7.5">
         <LiveSummary p={p} winText={timed ? winText : undefined} count={shownCount} />

@@ -19,7 +19,7 @@ beforeEach(() => {
   watched.clear()
   document.body.innerHTML = ''
   vi.stubGlobal('IntersectionObserver', FakeIO)
-  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -117,7 +117,7 @@ describe('startReveal', () => {
   })
 
   it('does nothing when the user asks for reduced motion', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
     expect(startReveal({ isFetching: () => 0, subscribe: () => {} })).toBeUndefined()
   })
 })

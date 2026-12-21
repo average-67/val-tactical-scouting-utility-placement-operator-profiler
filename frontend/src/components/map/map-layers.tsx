@@ -272,8 +272,10 @@ export function MapLayers({
         {shapes && <p>Standard size, not measured.</p>}
         {difference && (
           <p>
-            <span className="text-destructive">Red</span>: more common for them.{' '}
-            <span className="text-chart-2">Blue</span>: more common for us.
+            <span aria-hidden className="mr-1 inline-block size-2 rounded-full bg-destructive" />
+            more common for them.{' '}
+            <span aria-hidden className="mr-1 ml-2 inline-block size-2 rounded-full bg-chart-2" />
+            more common for us.
           </p>
         )}
         {top.length > 0 && (

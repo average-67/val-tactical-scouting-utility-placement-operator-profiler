@@ -1,0 +1,25 @@
+name: Player request
+description: You are a player and want your data corrected or removed
+labels: [player request]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Your in-game name
+    validations:
+      required: true
+  - type: dropdown
+    id: ask
+    attributes:
+      label: What you would like
+      options:
+        - Correct something
+        - Remove my country or region
+        - Remove my name from the app
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What to change. Please do not post private contact details here; this page is public.

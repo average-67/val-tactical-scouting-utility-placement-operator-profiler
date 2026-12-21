@@ -8,12 +8,13 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --shadow-1: 0 0 #0000;
-  --shadow-2: 0 1px 1px rgb(var(--shadow-ink) / 0.05), 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05);
-  --shadow-3: 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05), 0 16px 16px rgb(var(--shadow-ink) / 0.05), 0 32px 32px rgb(var(--shadow-ink) / 0.05);
+  /* elevation: hardware-like tiles; a rim of light on top, a bevel at the bottom edge, a soft drop under */
+  --shadow-1: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 1px 2px rgb(var(--shadow-ink) / 0.25), 0 10px 24px -12px rgb(var(--shadow-ink) / 0.45);
+  --shadow-2: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 2px 4px rgb(var(--shadow-ink) / 0.25), 0 18px 36px -14px rgb(var(--shadow-ink) / 0.55);
+  --shadow-3: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 4px 8px rgb(var(--shadow-ink) / 0.25), 0 28px 56px -18px rgb(var(--shadow-ink) / 0.65);
 }
-:root { --shadow-float: black 5px 7px 10px -10px; }
-:root:not([data-theme="light"]) { --shadow-1: 0 0 #0000; --shadow-2: 0 0 #0000; --shadow-3: 0 0 #0000; --lift-bg: var(--raised); }
+:root { --g: 16px; --dur-fast: 120ms; --dur: 200ms; --dur-slow: 400ms; --ease: cubic-bezier(0.22, 1, 0.36, 1); --hard: #000000; --rim: rgb(255 255 255 / 0.07); --bevel: rgb(0 0 0 / 0.35); --shadow-ink: 0 0 0; --shadow-hard: var(--shadow-1); --shadow-float: var(--shadow-2); }
+:root:not([data-theme="light"]) { --lift-bg: var(--raised); }
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
@@ -43,6 +44,7 @@
   --color-scroll-hover: var(--scroll-hover);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
+  --color-bar: var(--bar);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
@@ -63,30 +65,35 @@
   --color-negative: var(--negative);
   --color-track: var(--track);
 
-  --radius-chip: 999px;
-  --radius-sm: 8px;
+  --radius-chip: 8px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 20px;
-  --radius-xl: 20px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-label: 12px;
-  --text-label--line-height: 16px;
-  --text-body: 14px;
+  /* every text size scales with --fs, set by the text size choice in Display */
+  --text-xs: calc(12px * var(--fs, 1));
+  --text-sm: calc(14px * var(--fs, 1));
+  --text-base: calc(16px * var(--fs, 1));
+  --text-lg: calc(18px * var(--fs, 1));
+  --text-caption: calc(12px * var(--fs, 1));
+  --text-caption--line-height: calc(16px * var(--fs, 1));
+  --text-label: calc(12px * var(--fs, 1));
+  --text-label--line-height: calc(16px * var(--fs, 1));
+  --text-body: calc(14px * var(--fs, 1));
   --text-body--line-height: 1.45;
-  --text-section: 15px;
-  --text-section--line-height: 22px;
-  --text-kpi: 20px;
-  --text-kpi--line-height: 24px;
-  --text-page: 28px;
-  --text-page--line-height: 34px;
-  --text-answer: 32px;
-  --text-answer--line-height: 38px;
+  --text-section: calc(16px * var(--fs, 1));
+  --text-section--line-height: calc(22px * var(--fs, 1));
+  --text-kpi: calc(28px * var(--fs, 1));
+  --text-kpi--line-height: calc(32px * var(--fs, 1));
+  --text-page: calc(40px * var(--fs, 1));
+  --text-page--line-height: calc(44px * var(--fs, 1));
+  --text-answer: calc(28px * var(--fs, 1));
+  --text-answer--line-height: calc(32px * var(--fs, 1));
 }
 
-:root,
-html[data-theme="light"] .dark-panel {
+:root {
   --snow: var(--ink-12);
 
   --badge-1: #e0558f;
@@ -138,7 +145,7 @@ html[data-theme="light"] .dark-panel {
   --chart-4: var(--ink-7);
   --chart-5: var(--ink-5);
 
-  --radius: 0.5rem;
+  --radius: 8px;
   --lift-bg: var(--card);
   color-scheme: dark;
 }
@@ -171,37 +178,80 @@ html[data-theme="light"] .dark-panel {
   --chart-3: #0397ab;
 }
 
-[data-game="val"],
-html[data-game="val"][data-theme="light"] .dark-panel {
+/* VALORANT, Ink palette (docs/design.md): near-black base, red = accent and attack, ice-blue = defence */
+[data-game="val"] {
   --ink-1: #000000;
   --ink-2: #0b0b0d;
   --ink-3: #151518;
-  --ink-4: #2c1f29;
-  --stripe: #1c1c1f;
-  --ink-5: #2a3644;
-  --ink-6: #1f1f23;
-  --ink-7: #445466;
-  --ink-8: #607186;
-  --ink-9: #7a8a9e;
-  --ink-10: #868e99;
-  --ink-11: #b4bac2;
+  --ink-4: #262a31;
+  --ink-5: #262a31;
+  --ink-6: #2e333b;
+  --ink-7: #3a3f48;
+  --ink-8: #50565f;
+  --ink-9: #808894;
+  --ink-10: #808894;
+  --ink-11: #a3aab4;
   --ink-12: #eef0f3;
-  --primary: #ff5a64;
-  --primary-foreground: #05080c;
-  --accent-text: #ff5a64;
-  --accent-tint: rgb(255 90 100 / 0.12);
-  --brand: #ff5a64;
+  --stripe: #101012;
+  --hard: #000000;
+  --primary: #ff5a66;
+  --primary-foreground: #000000;
+  --accent-text: #ff5a66;
+  --accent-tint: rgb(255 90 102 / 0.12);
+  --brand: #ff5a66;
   --brand-2: #eef0f3;
-  --brand-3: #ba3a46;
-  --side-1: #ff5a64;
-  --side-2: #2ee6c5;
+  --brand-3: #c7303f;
+  --side-1: #ff5a66;
+  --side-2: #7fc8d6;
   --gold: var(--ink-12);
-  --chart-1: #ff5a64;
-  --chart-2: #2ee6c5;
-  --chart-3: #ba3a46;
+  --chart-1: #ff5a66;
+  --chart-2: #7fc8d6;
+  --chart-3: #c7303f;
+  --chart-4: #3f8d9c;
+  --chart-5: var(--ink-9);
   --positive: #5bd68a;
-  --ring: #ff5a64;
-  --track: var(--ink-3);
+  --negative: #f59896;
+  --ring: #7fc8d6;
+  --track: var(--ink-5);
+}
+html[data-game="val"][data-theme="light"] {
+  /* mirror of the dark theme: near-white page, white cards, near-black text */
+  --shadow-ink: 15 17 20;
+  --ink-1: #f1f2f3;
+  --ink-2: #ffffff;
+  --ink-3: #e8e9eb;
+  --ink-4: #dcdee1;
+  --ink-5: #d3d6da;
+  --ink-6: #c4c8cd;
+  --ink-7: #aeb3b9;
+  --ink-8: #7d838b;
+  --ink-9: #565d67;
+  --ink-10: #565d67;
+  --ink-11: #2f343b;
+  --ink-12: #0b0c0e;
+  --stripe: #ececee;
+  --hard: #c4c8cd;
+  --rim: rgb(255 255 255 / 0.8);
+  --bevel: rgb(15 17 20 / 0.1);
+  --snow: #9aa0a8;
+--primary: #a82636;
+  --primary-foreground: #ffffff;
+  --accent-text: #8a1c29;
+  --accent-tint: rgb(199 48 63 / 0.08);
+  --brand: #a82636;
+  --brand-2: #0b0c0e;
+  --brand-3: #e0737d;
+  --side-1: #a82636;
+  --side-2: #186573;
+  --chart-1: #a82636;
+  --chart-2: #186573;
+  --chart-3: #e0737d;
+  --chart-4: #6fb3c0;
+  --chart-5: var(--ink-9);
+  --positive: #17583a;
+  --negative: #8f2819;
+  --ring: #186573;
+  --track: var(--ink-5);
 }
 
 [data-theme="light"] {
@@ -245,84 +295,15 @@ html[data-game="val"][data-theme="light"] .dark-panel {
   --chart-3: #6fc7c9;
 }
 
-[data-game="val"][data-theme="light"] {
-  --shadow-ink: 15 25 35;
-  --ink-1: #eef0f3;
-  --ink-2: #ffffff;
-  --ink-3: #e5e8ec;
-  --ink-4: #fdecee;
-  --stripe: color-mix(in oklab, var(--muted) 30%, transparent);
-  --ink-5: #e3e6ea;
-  --ink-6: #dce0e5;
-  --ink-7: #c5cbd3;
-  --ink-8: #7c8593;
-  --ink-9: #6b7685;
-  --ink-10: #5d6670;
-  --ink-11: #3b4450;
-  --ink-12: #0f1923;
-  --primary: #c32f3e;
-  --primary-foreground: #ffffff;
-  --accent-text: #c32f3e;
-  --accent-tint: rgb(217 52 69 / 0.08);
-  --brand: #c32f3e;
-  --brand-2: #0f1923;
-  --brand-3: #ba3a46;
-  --side-1: #c32f3e;
-  --side-2: #0b7664;
-  --chart-1: #d93445;
-  --chart-2: #0e8c77;
-  --chart-3: #f07a85;
-  --ring: #d93445;
-  --positive: #177645;
-}
 
-html[data-game="val"][data-theme="light"] {
-  --shadow-ink: 15 25 35;
-  --snow: #ffffff;
-  --ink-1: #c9d6e3;
-  --ink-2: #f4f7fa;
-  --ink-3: #e4ebf2;
-  --ink-4: #fdecee;
-  --ink-5: #d3dde7;
-  --ink-6: #b4c4d4;
-  --ink-7: #a9bbcd;
-  --ink-8: #647282;
-  --ink-9: #5f7186;
-  --ink-10: #4d5b6a;
-  --ink-11: #3f4c59;
-  --ink-12: #0f1923;
-  --primary: #a82634;
-  --primary-foreground: #ffffff;
-  --accent-text: #a82634;
-  --accent-tint: rgb(168 38 52 / 0.08);
-  --brand: #a82634;
-  --brand-2: #0f1923;
-  --brand-3: #ba3a46;
-  --side-1: #a82634;
-  --side-2: #086456;
-  --chart-1: #c32f3e;
-  --chart-2: #086456;
-  --chart-3: #f07a85;
-  --ring: #a82634;
-  --positive: #11683b;
-  --negative: #a8301f;
-  --font-weight-medium: 550;
-  --font-weight-semibold: 650;
-  font-weight: 450;
-}
 
-html[data-theme="light"] .dark-panel { color: var(--foreground); --lift-bg: var(--raised); }
-html[data-theme="light"] :is(.dark-panel, .paper) { --font-weight-medium: 500; --font-weight-semibold: 600; font-weight: 400; }
-html[data-theme="light"] .bg-card.rounded-lg { border-width: 1px; box-shadow: none; }
-html[data-theme="light"] .dark-panel .logo-dark { display: inline; }
-html[data-theme="light"] .dark-panel .logo-light { display: none; }
 
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
 html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }
 .pin { position: sticky; top: calc(var(--pin-top, 0px) + 12px); z-index: 30; }
 .pin::before { content: ""; position: absolute; inset: -12px 0; z-index: -1; pointer-events: none; opacity: 0; translate: 0 -10px; scale: 0.98; transform-origin: top; transition: opacity 200ms ease-out, translate 200ms ease-out, scale 200ms ease-out; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); box-shadow: var(--shadow-float); }
-@media (min-width: 1024px) { .pin { padding-inline: 12px; } }
+@media (min-width: 1024px) { .pin::before { inset-inline: -12px; } }  /* the row lines up with the cards; the stuck panel reaches past it */
 @media (max-width: 1023px) { .pin { --pin-top: 57px; } .pin::before { inset-inline: -24px; } }
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
@@ -331,8 +312,6 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 
 @layer base {
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
-  *, ::before, ::after { corner-shape: squircle; }
-  :is(.rounded-full, .rounded-chip) { corner-shape: round; }
   @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
   :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }
@@ -344,21 +323,26 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 }
 
 @layer components {
-  .bar-fill { transition: width 300ms ease-out; }
-  .row-live { transition: background-color 120ms; }
+  .bar-fill { transition: width var(--dur) var(--ease); }
+  .row-live { transition: background-color var(--dur-fast); }
   .row-live:hover { background: var(--accent-tint); }
-  .lift { transition: translate 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
-  @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }
+  .lift { transition: translate var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+  @media (hover: hover) and (pointer: fine) { .lift:hover { translate: 0 -2px; box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } .lift:active { translate: 0 1px; box-shadow: inset 0 1px 0 var(--rim), inset 0 -1px 0 var(--bevel), 0 1px 2px rgb(var(--shadow-ink) / 0.25); } }
 }
 
-.bg-card.rounded-lg { 
-  border-width: 1px 0 0;
-  box-shadow: rgb(0 0 0 / 100%) 5px 5px 20px -5px;
-}
+.bg-card.rounded-lg { border-width: 1px; box-shadow: var(--shadow-hard); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 }
+/* Swiss grid: one gutter for gaps between blocks, space between sections and padding inside cards */
+@media (width >= 64rem) { :root { --g: 24px; } }
+/* Display menu: reduce motion, bigger text */
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+html[data-size="large"] { --fs: 1.125; }
+html[data-size="larger"] { --fs: 1.25; }
+/* links inside running text are underlined so colour is not the only cue */
+main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
 
 @media print {
   @page {
@@ -374,4 +358,54 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   main { max-width: none !important; padding: 0 !important; }
   main > :not(.paper, .page-in), main > .page-in > :not(.paper) { display: none !important; }
   h2, h3 { break-after: avoid; }
+}
+
+/* retro pixel drop shadow on page titles, in the hard-shadow colour of the theme */
+[data-game="val"] h1 {
+  text-shadow: 3px 3px 0 var(--hard);
+}
+
+/* Display menu: more contrast (also when the system asks for it), colour-blind safe sides. Last in the file so they win over the theme blocks. */
+html[data-game="val"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
+@media (prefers-contrast: more) { html[data-game="val"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
+html[data-game="val"][data-palette="safe"] { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
+html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
+
+/* sidebar: the current page gets a red bar, a lit icon, and a filled tile for the key tools */
+.nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
+.nav-item[aria-current="page"] > svg, .nav-item:hover > svg { color: var(--brand-2); }
+.nav-item[aria-current="page"] .nav-tile { background: var(--brand); border-color: var(--brand); color: var(--primary-foreground); }
+.nav-item:not([aria-current="page"]):hover .nav-tile { border-color: var(--brand); color: var(--foreground); }
+.nav-item:not([aria-current="page"]):hover { background: var(--accent-tint); }
+
+/* heat maps: the team colour by default; with colour-blind colours a grey to white ramp,
+   so the orange and blue side marks on top never blend into the heat */
+:root {
+  --heat-1: var(--chart-3);
+  --heat-2: var(--chart-1);
+  --heat-3: color-mix(in oklab, var(--brand-2) 30%, var(--chart-1));
+  --heat-4: color-mix(in oklab, var(--foreground) 40%, var(--chart-1));
+}
+html[data-palette="safe"] { --heat-1: #262a31; --heat-2: #4f5661; --heat-3: #8b929c; --heat-4: #c9ced5; }
+html[data-theme="light"][data-palette="safe"] { --heat-1: #d3d6da; --heat-2: #9aa0a8; --heat-3: #565d67; --heat-4: #0b0c0e; }
+
+/* sidebar fold: the width glides, labels fade out fast before it narrows and fade in after it widens */
+:root { --rail-dur: 420ms; --rail-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+.rail-fade { transition: opacity 260ms var(--rail-ease) 180ms; }
+[data-rail] .rail-fade { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.rail-line { opacity: 0; transition: opacity 120ms ease-out; }
+[data-rail] .rail-line { opacity: 1; transition: opacity 260ms var(--rail-ease) 180ms; }
+
+/* one-colour data bars: red by default; blue with colour-blind colours, since red on a dark
+   track reads dim for red-weak eyes */
+:root { --bar: var(--primary); }
+html[data-palette="safe"] { --bar: #5aa9ff; }
+html[data-theme="light"][data-palette="safe"] { --bar: #1a5fb4; }
+
+/* bigger text needs more room: below a very wide screen, side-by-side blocks stack and
+   four-up rows go two-up, so cards keep their layout instead of squeezing the words */
+@media (width < 96rem) {
+  html:is([data-size="large"], [data-size="larger"]) main :is(.xl\:grid-cols-2, .xl\:grid-cols-12) { grid-template-columns: minmax(0, 1fr); }
+  html:is([data-size="large"], [data-size="larger"]) main .xl\:grid-cols-12 > * { grid-column: auto; }
+  html[data-size="larger"] main :is(.lg\:grid-cols-4, .lg\:grid-cols-3) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

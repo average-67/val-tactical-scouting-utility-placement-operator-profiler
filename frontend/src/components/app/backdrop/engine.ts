@@ -1,3 +1,4 @@
+import { stillMotion } from '@/lib/app/motion'
 import type { Scene, SceneContext } from './scene'
 
 const FPS = 30
@@ -72,7 +73,7 @@ export function createEngine(
     last = now
     scene?.frame(c, now, dt)
   }
-  const moving = () => !still.matches && (theme.motion?.() ?? true)
+  const moving = () => !stillMotion() && (theme.motion?.() ?? true)
   const loop = () => {
     if (frame || !moving() || document.hidden) return
     last = performance.now()

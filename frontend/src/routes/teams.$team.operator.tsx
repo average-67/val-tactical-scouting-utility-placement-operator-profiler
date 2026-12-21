@@ -92,7 +92,7 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
   return (
     <>
       <OperatorVerdict o={o} gun={gun} weapon={weapon} holderAgent={holderAgent} />
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-12 xl:*:first:col-span-7 xl:*:last:col-span-5">
         <div data-attn="operator-map" className="min-w-0">
           <Timing
             team={team}
@@ -120,7 +120,7 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
           </div>
         </div>
       </div>
-      <div className="mt-4">
+      <div className="mt-(--g)">
         <Angles
           team={team}
           window={window}
@@ -131,11 +131,11 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
         />
       </div>
       <KpiTiles kpis={kpis} />
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
         <PayoffBlock o={o} gun={gun} />
         <MapsHeldBlock o={o} gun={gun} shownMap={shownMap} />
       </div>
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
         <AgentSelectBlock o={o} gun={gun} />
         <TiersBlock o={o} />
         <GunBuysBlock o={o} gun={gun} />

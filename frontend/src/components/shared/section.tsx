@@ -26,7 +26,7 @@ type EmptyStateProps = {
 
 export function EmptyState({ what, why, remove }: EmptyStateProps) {
   return (
-    <Card role="status" className="mt-6 max-w-xl shadow-1 p-5">
+    <Card role="status" className="mt-6 max-w-xl shadow-1 p-(--g)">
       <h2 className="text-section font-semibold">{what}</h2>
       {why && <p className="mt-1 text-muted-foreground">{why}</p>}
       {remove && remove.length > 0 && (

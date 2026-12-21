@@ -5,11 +5,8 @@ import { contour } from '@/components/app/backdrop/scenes/contour'
 it('stamps a first pointer move once per step of its own length, not across the screen', () => {
   const canvas = { width: 800, height: 600 } as HTMLCanvasElement
   const ctx = {
-    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     clearRect: vi.fn(),
-    putImageData: vi.fn(),
-    setTransform: vi.fn(),
-    stroke: vi.fn(),
+    fill: vi.fn(),
   } as unknown as CanvasRenderingContext2D
   const c: SceneContext = {
     ctx,
@@ -24,8 +21,7 @@ it('stamps a first pointer move once per step of its own length, not across the 
   vi.stubGlobal(
     'Path2D',
     class {
-      moveTo() {}
-      lineTo() {}
+      rect() {}
     },
   )
   const scene = contour()

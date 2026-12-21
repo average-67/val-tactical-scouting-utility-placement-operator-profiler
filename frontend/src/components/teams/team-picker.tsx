@@ -15,9 +15,9 @@ export function useVersus() {
   return {
     missing,
     title: search.vs
-      ? `${name(team)} (opponent) vs ${name(search.vs)} (your team)`
+      ? `${name(team)} vs ${name(search.vs)}`
       : missing
-        ? `${name(team)} (opponent) vs your team`
+        ? `${name(team)} vs an opponent not in the data`
         : undefined,
   }
 }

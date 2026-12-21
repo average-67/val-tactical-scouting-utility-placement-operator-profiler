@@ -4,8 +4,7 @@ import type { Scope } from '@/lib/nav/scope'
 import { TABS } from '@/lib/nav/nav'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import type { Choice } from '@/components/filters/filter-panel'
-import { Horizon } from './horizon'
+import type { Choice, Field } from '@/components/filters/filter-panel'
 import { PageFilters } from '@/components/filters/page-filters'
 import type { FilterKey, FilterLabels } from '@/components/filters/page-filters'
 import { Heading } from './heading'
@@ -24,6 +23,7 @@ type PageHeadProps = {
   abilities?: Choice[]
   required?: FilterKey[]
   labels?: FilterLabels
+  extra?: Field[]
   title?: string
   sub?: ReactNode
   art?: boolean
@@ -41,6 +41,7 @@ export function PageHead({
   abilities,
   required,
   labels,
+  extra,
   title,
   sub,
   art = true,
@@ -63,14 +64,13 @@ export function PageHead({
     <>
       <Card
         data-head
-        className={`${shownBefore ? 'in ' : ''}dark-panel relative min-h-[237px] overflow-hidden px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
+        className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g) lg:min-h-[188px]`}
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
-        <Horizon />
         <div className="relative">
           {scouted && (
             <p
-              className={`${teamIn}mb-2.5 font-label text-[13px] font-medium text-muted-foreground [--hd:120ms]`}
+              className={`${teamIn}mb-2.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
             >
               <span className="text-brand">{'{'}</span> {name}
               {team?.competition && `, ${team.competition}`}
@@ -78,7 +78,7 @@ export function PageHead({
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
-            <h1 className="min-w-0 flex-[1_1_22rem] text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">
+            <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
             {scouted && team && (
@@ -93,11 +93,6 @@ export function PageHead({
           </div>
           {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
         </div>
-        {children && (
-          <div className="head-sub no-print relative mt-5 flex flex-wrap items-center gap-2 [--hd:760ms]">
-            {children}
-          </div>
-        )}
       </Card>
       {filters && (
         <PageFilters
@@ -105,10 +100,15 @@ export function PageHead({
           abilities={abilities}
           required={required}
           labels={labels}
+          extra={extra}
           scope={scope}
           yours={yours}
           defaultWindow={defaultWindow}
+          actions={children}
         />
+      )}
+      {children && !filters && (
+        <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
       )}
     </>
   )

@@ -137,7 +137,7 @@ export function Body({ o }: BodyProps) {
         </Block>
       </Grid2>
       <BuyResultsBlock o={o} />
-      <Card asChild className="relative mt-4 overflow-x-auto shadow-1 p-5">
+      <Card asChild className="relative mt-(--g) overflow-x-auto shadow-1 p-(--g)">
         <section>
           <h2 className="text-section font-semibold">Map pool in detail</h2>
           <Table className="mt-3 min-w-[480px]">

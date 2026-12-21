@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { useKonami } from '@/hooks/use-konami'
-import { useBackgroundEffects, useTheme } from '@/lib/app/theme'
+import { useAccess, useBackgroundEffects, useTheme } from '@/lib/app/theme'
 import { createEngine } from './engine'
 import { contour } from './scenes/contour'
 import { numbers } from './scenes/numbers'
 import { useBackdrop } from './store'
+import { stillMotion } from '@/lib/app/motion'
 
 const FADE = 300
 
@@ -28,9 +29,13 @@ export function Backdrop() {
         const offWaves = useBackgroundEffects.subscribe(
           (now, before) => now.waves !== before.waves && onChange(),
         )
+        const offAccess = useAccess.subscribe(
+          (now, before) => now.still !== before.still && onChange(),
+        )
         return () => {
           offTheme()
           offWaves()
+          offAccess()
         }
       },
     })
@@ -50,7 +55,7 @@ export function Backdrop() {
       current.setScene(scene === 'numbers' ? numbers() : contour())
       cv.style.opacity = ''
     }
-    if (!drawn.current || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!drawn.current || stillMotion()) {
       drawn.current = true
       return swap()
     }

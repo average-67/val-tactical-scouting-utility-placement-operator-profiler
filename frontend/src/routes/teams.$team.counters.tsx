@@ -32,7 +32,7 @@ function Counters() {
             <Block
               title="Every counter, strongest first"
               sub="Each line is a call that held up, with its own sample"
-              className="mt-4"
+              className="mt-(--g)"
             >
               <ul className="divide-y divide-border">
                 {rows.map((s, i) => {
@@ -50,7 +50,7 @@ function Counters() {
               </ul>
             </Block>
           )}
-          <div className="reveal mt-4">
+          <div className="reveal mt-(--g)">
             <Note>
               Each line is a call that held up when we checked it on games its rule never saw. How
               each one did is on the Accuracy page.

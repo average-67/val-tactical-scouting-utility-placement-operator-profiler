@@ -17,7 +17,7 @@ export function Verdict({ lines, empty, image, compact }: VerdictProps) {
   return (
     <Card
       asChild
-      className={cn('relative mt-[18px] overflow-hidden', compact ? 'px-5 py-4' : 'p-6')}
+      className={cn('relative mt-(--g) overflow-hidden', compact ? 'px-(--g) py-4' : 'p-(--g)')}
     >
       <section data-attn="verdict">
         {image && !compact && (
@@ -44,7 +44,7 @@ export function Verdict({ lines, empty, image, compact }: VerdictProps) {
                     i === 0 &&
                       (compact
                         ? 'text-page'
-                        : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'),
+                        : 'text-[length:calc(22px*var(--fs,1))] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'),
                   )}
                 >
                   {l.lead}
@@ -62,13 +62,13 @@ export function Verdict({ lines, empty, image, compact }: VerdictProps) {
 type KpiStripProps = { children: ReactNode }
 
 export const KpiStrip = ({ children }: KpiStripProps) => (
-  <div className="mt-[18px] grid grid-cols-2 gap-[18px] lg:grid-cols-4">{children}</div>
+  <div className="mt-(--g) grid grid-cols-2 gap-(--g) lg:grid-cols-4">{children}</div>
 )
 
 type Grid2Props = { children: ReactNode }
 
 export const Grid2 = ({ children }: Grid2Props) => (
-  <div className="mt-[18px] grid grid-cols-[minmax(0,1fr)] items-start gap-[18px] xl:grid-cols-2">
+  <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] items-start gap-(--g) xl:grid-cols-2">
     {children}
   </div>
 )
@@ -97,7 +97,7 @@ export function Block({ title, sub, children, className, aside }: BlockProps) {
     <Card
       asChild
       className={cn(
-        'min-w-0 px-5 pt-[18px] pb-4 not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
+        'min-w-0 p-(--g) not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
         className,
       )}
     >
@@ -129,15 +129,21 @@ type SegProps<T extends string> = {
 
 export function Seg<T extends string>({ label, value, options, onChange }: SegProps<T>) {
   return (
-    <ToggleGroup value={[value]} aria-label={label} className="flex flex-wrap gap-1">
+    <ToggleGroup
+      value={[value]}
+      aria-label={label}
+      className="inline-flex h-8 w-fit items-center rounded-md border border-input p-0.5 transition-colors hover:border-brand"
+    >
       {options.map(([v, text]) => (
         <ToggleGroupItem
           key={v}
           value={v}
           onClick={() => onChange(v)}
           className={cn(
-            'rounded-chip border border-input px-2 py-1 font-label text-label font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-            value === v && 'border-primary bg-accent-tint text-foreground',
+            'h-full rounded-[4px] px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+            value === v
+              ? 'bg-secondary font-medium text-foreground'
+              : 'text-muted-foreground hover:bg-accent-tint hover:text-foreground',
           )}
         >
           {text}

@@ -11,7 +11,7 @@ import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, StackedBlock, TimeBlock } from '@/components/utility/utility-extra'
 import {
   NoAbility,
-  UtilityChips,
+  utilityFields,
   UtilityKpis,
   UtilityListBlock,
   UtilityMapBlock,
@@ -48,6 +48,7 @@ function Utility() {
         map={map}
         artWait={!map && !noMap}
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
+        extra={utilityFields(v)}
         required={['map']}
         abilities={rowsAll
           .map((r) => ({
@@ -62,9 +63,8 @@ function Utility() {
       {layer && map && base.length === 0 && <NoAbility v={v} map={map} remove={remove} />}
       {layer && map && base.length > 0 && (
         <>
-          <UtilityChips v={v} />
           <UtilityKpis v={v} />
-          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
             <UtilityMapBlock
               v={v}
               map={map}
@@ -75,11 +75,11 @@ function Utility() {
             />
             <UtilityListBlock v={v} />
           </div>
-          <div className="mt-4">
+          <div className="mt-(--g)">
             <HitsBlock map={map} hits={layer.hits ?? []} grid={layer.grid} side={side} />
           </div>
           {spots.pinned && (
-            <div className="mt-4">
+            <div className="mt-(--g)">
               <SpotDetail
                 s={spots.pinned}
                 ability={v.spotsOut?.abilities.find(
@@ -88,7 +88,7 @@ function Utility() {
               />
             </div>
           )}
-          <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+          <div className="mt-(--g) grid items-start gap-(--g) lg:grid-cols-3">
             <StackedBlock layer={layer} rows={rowsAll} />
             <TimeBlock layer={layer} />
             <CombosBlock layer={layer} rows={rowsAll} />
@@ -97,7 +97,7 @@ function Utility() {
             <>
               <SpotsVerdict kept={spots.kept} />
               <SpotsKpis spots={kpiSpots(spots.kept)} />
-              <div className="mt-4">
+              <div className="mt-(--g)">
                 <SpotsListBlock
                   map={map}
                   total={spots.spots.length}

@@ -73,7 +73,12 @@ export function AgentHeatBlock({ players, cols }: AgentHeatBlockProps) {
       title="Which agents does each player use?"
       sub="Share of the player's maps on each agent; hatched: fewer than 8 maps"
     >
-      <div className="overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Agents by player"
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+      >
         <Table className="min-w-[460px] border-separate border-spacing-0">
           <TableHeader>
             <TableRow className="border-0">
@@ -141,7 +146,7 @@ type PoolsCardProps = { players: Player[]; onFilter: PlayerFilter }
 export function PoolsCard({ players, onFilter }: PoolsCardProps) {
   const rows = useTop(players, 10)
   return (
-    <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+    <Card asChild className="mt-(--g) overflow-x-auto shadow-1 p-(--g)">
       <section>
         <h2 className="text-section font-semibold">Players and agent pools</h2>
         <Table className="mt-3 min-w-[520px]">

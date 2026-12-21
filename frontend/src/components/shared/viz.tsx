@@ -54,7 +54,7 @@ export function Kpi({ label, share, unit, league, leaguePct, note, baseline }: K
       <div className="relative mt-2 h-1 rounded-full bg-track">
         {!empty && (
           <div
-            className="bar-fill absolute inset-y-0 left-0 rounded-full bg-chart-1"
+            className="bar-fill absolute inset-y-0 left-0 rounded-full bg-bar"
             style={{
               width: `${(100 * share.count) / share.total}%`,
               ...(isSmall(share) ? { background: HATCH } : {}),

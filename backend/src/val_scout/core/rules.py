@@ -125,7 +125,8 @@ from val_scout.schemas.enums import (
 # 93: a map with no round-detail game answers 404 no_round_detail; `games` of a detail map answer
 # counts its detail maps; filters windows carry `detail`, overview maps carry `detail`
 # 94: unserved patch ranges in /filters carry `detail`; accuracy rows carry `maps` and `teams`
-EXPORT_VERSION = 94
+# 95: every from-to stretch of a team's own patches is a served window (`patches-<a>-<b>`)
+EXPORT_VERSION = 95
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

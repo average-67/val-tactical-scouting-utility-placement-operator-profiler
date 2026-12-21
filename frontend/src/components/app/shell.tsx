@@ -1,8 +1,10 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
-import { Menu, Star, X } from 'lucide-react'
+import { ChevronsUpDown, Menu, X, type LucideIcon } from 'lucide-react'
+import { Tooltip } from 'radix-ui'
 import { useState, type MouseEvent } from 'react'
+import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
-import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
+import { chooseTarget, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/teams/saved-team'
 import { ApiDownBanner } from '@/components/errors/api-down'
@@ -20,35 +22,34 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { Intro } from './intro'
-import { TeamTag } from '@/components/teams/team-tag'
-import { ThemeToggle } from './theme-toggle'
-import { BackgroundControls } from './background-controls'
+import { ScopeMark } from './scope-mark'
+import { TeamBadge } from '@/components/teams/team-badge'
+import { Flag } from '@/components/shared/player-flag'
+import { teamPlace } from '@/lib/teams/team-info'
+import { DisplayMenu } from './display-menu'
+import { RAIL, RailTip, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
+import { LateFooter } from './late-footer'
+import { SidebarContext, useCarriedSearch } from './sidebar-context'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
-const APP = {
-  name: 'Roundbook',
-  logo: 'val',
-}
-
-const FOOTER = [
-  { to: '/about', label: 'About' },
-  { to: '/privacy', label: 'Privacy' },
-  { to: '/terms', label: 'Terms' },
-] as const
+const APP = { name: 'Vantage' }
 
 function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined
 }
 
+// the desktop sidebar folds to a rail of icons; the choice is kept in the browser
 function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
-  const className = 'flex items-center gap-2.5 pl-1 text-[18px] font-semibold'
+  const className = cn(
+    'flex max-w-full items-center gap-2.5 overflow-hidden text-[length:calc(18px*var(--fs,1))] font-semibold',
+    'pl-0.5',
+  )
   const mark = (
     <>
-      <img src={`/logo-${APP.logo}.png`} alt="" className="logo-dark h-[36px]" />
-      <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo-light h-[36px]" />
-      <span>{APP.name}</span>
+      <ScopeMark size={36} live />
+      <span className="rail-fade whitespace-nowrap">{APP.name}</span>
     </>
   )
   return team ? (
@@ -62,28 +63,47 @@ function Brand() {
   )
 }
 
-type TeamCardProps = { team: string }
+type TeamCardProps = { team: string; rail?: boolean }
 
-function TeamCard({ team }: TeamCardProps) {
+function TeamCard({ team, rail = false }: TeamCardProps) {
   const { options } = useTeamList()
   const { window } = usePageSearch()
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const current = options.find((t) => t.slug === team)
+  const place = current && teamPlace(current)
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Scouting</SidebarGroupLabel>
-      <Link
-        {...chooseTarget(page, { window })}
-        className="tap flex w-full items-center justify-between gap-2 rounded-lg bg-raised p-3 text-left shadow-(--shadow-float) hover:text-brand-2"
-      >
-        <TeamTag
-          tag={current?.tag ?? team}
-          slug={team}
-          name={current?.name ?? team}
-          current
-          className="text-section font-semibold lg:[&_svg]:size-12"
-        />
-      </Link>
+      <RailTip on={rail} tip={`Change team: ${current?.name ?? team}`}>
+        <Link
+          {...chooseTarget(page, { window })}
+          aria-label={`Change team, scouting ${current?.name ?? team}`}
+          className={cn(
+            'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
+            'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
+            rail ? 'p-0' : 'p-3',
+          )}
+        >
+          <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
+          <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
+            <span className="block truncate text-section font-semibold group-hover:text-brand-2">
+              {current?.name ?? team}
+            </span>
+            {place && (
+              <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+                {place.flag && <Flag src={place.flag} />}
+                <span className="truncate">{place.label}</span>
+              </span>
+            )}
+            {current && (
+              <span className="block text-caption whitespace-nowrap text-faint">{current.sub}</span>
+            )}
+          </span>
+          <ChevronsUpDown
+            aria-hidden
+            className="rail-fade size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+          />
+        </Link>
+      </RailTip>
     </SidebarGroup>
   )
 }
@@ -97,48 +117,74 @@ function Page() {
 }
 
 type NavTo =
-  | (typeof FEATURED)[number]['to']
   | (typeof NAV)[number]['items'][number]['to']
   | (typeof UNSCOUTED)[number]['items'][number]['to']
 
 type NavItemProps = {
   to: NavTo
   label: string
+  icon: LucideIcon
+  brief?: string
   team?: string
   search: PageSearch
-  star?: boolean
+  rail: boolean
 }
 
-function NavItem({ to, label, team, search, star }: NavItemProps) {
+function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemProps) {
   const children = (
     <>
-      <span className="min-w-0">{label}</span>
-      {star && <Star aria-hidden className="ml-auto size-3.5 shrink-0 fill-current text-faint" />}
+      {brief ? (
+        <span className="nav-tile grid size-8 shrink-0 place-items-center rounded-md border border-border bg-raised">
+          <Icon aria-hidden className="size-4" />
+        </span>
+      ) : (
+        <Icon aria-hidden className="size-4 shrink-0" />
+      )}
+      <span className="rail-fade min-w-0 whitespace-nowrap">
+        <span className="block truncate">{label}</span>
+        {brief && (
+          <span className="block truncate font-sans text-caption font-normal text-faint">
+            {brief}
+          </span>
+        )}
+      </span>
     </>
   )
   const activeOptions = { exact: true, includeSearch: false }
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild>
-        {to.includes('$team') && team ? (
-          <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>
-            {children}
-          </Link>
-        ) : (
-          <Link to={to} activeOptions={activeOptions}>
-            {children}
-          </Link>
-        )}
-      </SidebarMenuButton>
+      <RailTip on={rail} tip={label}>
+        <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1.5', brief ? 'pl-1' : 'px-3')}>
+          {to.includes('$team') && team ? (
+            <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>
+              {children}
+            </Link>
+          ) : (
+            <Link to={to} activeOptions={activeOptions}>
+              {children}
+            </Link>
+          )}
+        </SidebarMenuButton>
+      </RailTip>
     </SidebarMenuItem>
   )
 }
 
-function NavLinks() {
+// in the rail the group name fades out and a short line marks where the group starts
+function GroupLabel({ children }: { children: string }) {
+  return (
+    <SidebarGroupLabel className="relative overflow-hidden px-3 whitespace-nowrap">
+      <span className="rail-fade">{children}</span>
+      <span aria-hidden className="rail-line absolute top-1/2 left-3 h-px w-6 bg-border" />
+    </SidebarGroupLabel>
+  )
+}
+
+function NavLinks({ rail = false }: { rail?: boolean }) {
   const team = useNavTeam()
-  const search = usePageSearch()
+  const search = useCarriedSearch(team)
   const { pathname } = useLocation()
-  const { list, mark } = useActiveMark(`${pathname} ${team}`)
+  const { list, mark } = useActiveMark(`${pathname} ${team} ${rail}`)
   return (
     <SidebarContent ref={list} aria-label="Main" className="relative isolate">
       <span
@@ -147,21 +193,21 @@ function NavLinks() {
         hidden
         className="nav-mark pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-md bg-accent-tint"
       />
-      {team && (
-        <SidebarGroup>
-          <SidebarMenu>
-            {FEATURED.map((t) => (
-              <NavItem key={t.to} to={t.to} label={t.label} team={team} search={search} star />
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-      )}
       {(team ? NAV : UNSCOUTED).map((g) => (
         <SidebarGroup key={g.group}>
-          <SidebarGroupLabel>{g.group}</SidebarGroupLabel>
-          <SidebarMenu>
+          <GroupLabel>{g.group}</GroupLabel>
+          <SidebarMenu className="space-y-1">
             {g.items.map((t) => (
-              <NavItem key={t.to} to={t.to} label={t.label} team={team} search={search} />
+              <NavItem
+                key={t.to}
+                to={t.to}
+                label={t.label}
+                icon={t.icon}
+                brief={t.brief}
+                team={team}
+                search={search}
+                rail={rail}
+              />
             ))}
           </SidebarMenu>
         </SidebarGroup>
@@ -193,10 +239,8 @@ function PhoneNav() {
             </SheetClose>
           </SidebarHeader>
           {team && <TeamCard team={team} />}
+          {team && <SidebarContext team={team} />}
           <NavLinks />
-          <SidebarFooter className="gap-3 pt-4">
-            <BackgroundControls inline />
-          </SidebarFooter>
         </Sidebar>
       </SheetContent>
     </Sheet>
@@ -205,23 +249,33 @@ function PhoneNav() {
 
 export function AppShell() {
   const team = useNavTeam()
+  const { rail, width } = useRail()
   return (
     <>
-      <div className="flex min-h-svh">
-        <Intro name={APP.name} logo={APP.logo} />
-        <Sidebar className="dark-panel sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
-          <SidebarHeader>
-            <Brand />
-          </SidebarHeader>
-          {team && <TeamCard team={team} />}
-          <NavLinks />
-          <SidebarFooter className="items-center justify-between">
-            <div className="flex items-center gap-1">
-              <BackgroundControls />
-            </div>
-            <ThemeToggle />
-          </SidebarFooter>
-        </Sidebar>
+      <div data-app className="flex min-h-svh">
+        <Intro name={APP.name} />
+        <Tooltip.Provider delayDuration={200}>
+          <Sidebar
+            data-rail={rail || undefined}
+            className={cn(
+              'dark-panel sticky top-0 hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
+              'px-3',
+            )}
+            style={{ width: rail ? RAIL : width }}
+          >
+            <ResizeEdge />
+            <SidebarHeader className={cn('gap-2', rail ? 'flex-col' : 'justify-between')}>
+              <Brand />
+              <RailToggle />
+            </SidebarHeader>
+            {team && <TeamCard team={team} rail={rail} />}
+            {team && <SidebarContext team={team} rail={rail} />}
+            <NavLinks rail={rail} />
+            <SidebarFooter>
+              <DisplayMenu rail={rail} />
+            </SidebarFooter>
+          </Sidebar>
+        </Tooltip.Provider>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="dark-panel sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
@@ -229,22 +283,14 @@ export function AppShell() {
                 <PhoneNav />
                 <Brand />
               </div>
-              <ThemeToggle />
+              <DisplayMenu compact />
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-[30px]">
+          <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8">
             <ApiDownBanner />
             <Page />
           </main>
-          <footer className="border-t border-border px-6 py-4 text-label lg:px-10 print:hidden">
-            <nav aria-label="Site" className="mx-auto flex max-w-[1300px] gap-5">
-              {FOOTER.map((l) => (
-                <Link key={l.to} to={l.to} className="text-faint hover:text-foreground">
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
-          </footer>
+          <LateFooter />
         </div>
       </div>
     </>

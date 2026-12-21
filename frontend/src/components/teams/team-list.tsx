@@ -26,8 +26,8 @@ function useLeagueFilter(teams: TeamOption[]) {
     key: 'region',
     pin: true,
     label: 'Region',
-    any: 'All',
-    segmented: true,
+    any: 'All regions',
+    multi: true,
     values: regions,
     choices: REGIONS.filter((r) => teams.some((t) => teamRegion(t) === r)).map((r) => ({
       value: r,
@@ -129,7 +129,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
         unit="teams"
         onClear={() => fields.forEach((f) => f.onChange([]))}
       />
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-(--g) flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input
@@ -150,7 +150,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
             <Card
               asChild
               className={cn(
-                'dark-panel lift flex w-full min-w-0 items-center gap-4 p-4 text-left hover:border-border motion-safe:hover:-translate-y-1 sm:px-6 sm:py-5',
+                'dark-panel lift flex w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
                 t.off && 'cursor-not-allowed opacity-45',
               )}
             >
@@ -163,6 +163,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
                 <span className="min-w-0">
                   <span className="block font-semibold break-words">{t.name}</span>
                   <TeamPlace team={t} />
+                  <span className="mt-0.5 block text-caption text-faint">{t.sub}</span>
                   {t.off && <span className="block text-caption text-faint">{t.off}</span>}
                 </span>
               </button>
@@ -178,7 +179,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
           <Button
             onClick={() => setShown(shown + STEP)}
             variant="secondary"
-            className="min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent"
+            className="min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent-tint"
           >
             Load more ({left})
           </Button>

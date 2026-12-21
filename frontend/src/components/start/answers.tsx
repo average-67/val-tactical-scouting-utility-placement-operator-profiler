@@ -52,7 +52,7 @@ export function Answers({ window: shown }: AnswersProps = {}) {
     why: noMapWhy(overview),
   }
   return (
-    <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+    <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
       <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
         <UtilityAnswer
           key={mapParam}

@@ -18,6 +18,7 @@ export function WindowChips({ p }: WindowProps) {
   return windowChipSpecs(p).chips.map((c) => (
     <FilterChip
       key={c.key}
+      rank={c.key}
       label={c.label.toLowerCase()}
       text={`${c.label}: ${c.text}`}
       idle={c.text === 'Any' && !c.changed}

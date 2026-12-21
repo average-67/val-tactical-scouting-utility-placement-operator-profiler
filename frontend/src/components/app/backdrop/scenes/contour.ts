@@ -9,7 +9,7 @@ import {
   makeGrid,
   makeRise,
 } from './contour-field'
-import { type Glyphs, type Surface, fill, lines } from './contour-paint'
+import { type Glyphs, type Surface, pixels } from './contour-paint'
 import { glide, newPointer, restartPointer } from './contour-pointer'
 
 export function contour(glyphs?: Glyphs): Scene {
@@ -24,8 +24,7 @@ export function contour(glyphs?: Glyphs): Scene {
   const paint = (c: SceneContext, s: Surface, dt: number) => {
     const boost = c.light ? 1.3 : 1
     c.ctx.clearRect(0, 0, c.canvas.width, c.canvas.height)
-    fill(c, s, boost)
-    if (!glyphs) lines(c, s, boost)
+    pixels(c, s, boost)
     coolHeat(s.grid, dt / LIT.fade)
   }
 
@@ -34,7 +33,6 @@ export function contour(glyphs?: Glyphs): Scene {
       area = { width: c.width, height: c.height }
       surface = {
         grid: makeGrid(area),
-        img: c.ctx.createImageData(c.canvas.width, c.canvas.height),
         dpr: c.dpr,
         ink: c.colours.ink,
         brand: c.colours.brand,

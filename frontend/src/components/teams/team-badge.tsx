@@ -23,6 +23,18 @@ type TeamBadgeProps = {
 export function TeamBadge({ slug, tag, className }: TeamBadgeProps) {
   const h = hash(slug)
   const own = ok(useTeams().data)?.find((t) => t.slug === slug)
+  if (own?.logo) {
+    const box = cn('size-16 shrink-0 object-contain', className)
+    // logo_dark is drawn for dark backgrounds; the logo-dark / logo-light classes follow the theme
+    return own.logo_dark ? (
+      <>
+        <img src={own.logo_dark} alt="" className={cn('logo-dark', box)} />
+        <img src={own.logo} alt="" className={cn('logo-light', box)} />
+      </>
+    ) : (
+      <img src={own.logo} alt="" className={box} />
+    )
+  }
   const colour = own?.colour ?? `var(--badge-${(h % COLOURS) + 1})`
   const ink = own?.ink ?? 'var(--badge-ink)'
   return (

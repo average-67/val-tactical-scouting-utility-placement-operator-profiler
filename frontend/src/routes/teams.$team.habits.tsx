@@ -237,7 +237,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
           </Block>
         </div>
       </Grid2>
-      <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+      <Card asChild className="mt-(--g) overflow-x-auto shadow-1 p-(--g)">
         <section>
           <h2 className="text-section font-semibold">Every habit against the league</h2>
           <Table className="mt-3 min-w-[640px]">

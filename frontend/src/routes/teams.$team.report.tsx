@@ -5,10 +5,10 @@ import { WindowKind } from '@/lib/nav/window'
 import { useTeamList } from '@/hooks/use-teams'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
-import { OpponentField } from '@/components/teams/team-picker'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
+import { mapTitle } from '@/lib/text/format'
 
 export const Route = createFileRoute('/teams/$team/report')({
   validateSearch: pageSearch('window', 'vs'),
@@ -31,9 +31,14 @@ function Report() {
       <PageHead
         title={opponent ? `${name(team)} vs ${name(opponent)}` : name(team)}
         scope={scopeOf(q.data)}
-        sub={opponent ? undefined : `A report on ${name(team)} alone, with no opponent.`}
+        filters={['vs']}
+        labels={{ vs: 'Opponent' }}
+        sub={
+          s && s.maps.length > 0
+            ? `Maps in the report: ${s.maps.map((m) => mapTitle(m.map)).join(', ')}.`
+            : undefined
+        }
       >
-        <OpponentField label="Opponent" any="Choose opponent" />
         <ReportActions ready={!!s} />
       </PageHead>
       <Status pending={q.isPending} res={q.data} />

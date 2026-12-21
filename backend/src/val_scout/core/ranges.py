@@ -1,5 +1,6 @@
 # Patch-range windows of one team, from plain rows (no database): which ranges are served, which are
-# only listed with their maps. docs/decisions.md, section 7.
+# only listed with their maps. Every from-to stretch of the team's own patches is also served.
+# docs/decisions.md, section 11.
 #
 # The team's patches are cut into blocks in which every unit (map x event x season) and every
 # player in a unit has 0 or `MIN_RANGE_MAPS`+ maps. A range starts at the first patch of a block
@@ -141,8 +142,35 @@ def plan(
                 out.served[key] = Served(
                     "meta" if is_meta else kind, base, first, last, lo, hi, got, kept_maps(inside)
                 )
+    _patch_spans(out, games, seen, named, index)
     _unavailable(out, bases, seen_sets={s.games for s in out.served.values()} | set(fixed))
     return out
+
+
+# every from-to stretch of the patches the team played is served, so a coach can tick any patches
+# and get the stretch from the first to the last one
+def _patch_spans(
+    out: TeamRanges,
+    games: Collection[RangeGame],
+    seen: set[frozenset[str]],
+    named: dict[frozenset[str], str],
+    index: Mapping[str, int],
+) -> None:
+    for a, first in enumerate(out.patches):
+        for last in out.patches[a:]:
+            key = patch_key(first, last)
+            if key in out.served:
+                continue
+            span = set(out.patches[a : index[last] + 1])
+            inside = [g for g in games if g.patch in span]
+            got = frozenset(g.game for g in inside)
+            # served even when all, an event or a season has the same maps: it is picked by patch
+            out.aliases.pop(key, None)
+            seen.add(got)
+            named.setdefault(got, key)
+            out.served[key] = Served(
+                "range", "", first, last, index[first], index[last], got, kept_maps(inside)
+            )
 
 
 def _oldest(found: Iterable[str]) -> str:

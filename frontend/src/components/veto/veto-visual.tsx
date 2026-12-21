@@ -74,7 +74,7 @@ export function PlanStrip({ steps, whoName }: PlanStripProps) {
                 type="button"
                 aria-label={`${s.step}. ${stepName(s)} ${mapTitle(s.map)}, show its rates`}
                 onClick={() => goToMap(s.map as string)}
-                className="w-full rounded-sm p-1 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                className="w-full rounded-sm p-1 text-left hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
               >
                 {body}
               </button>
@@ -101,7 +101,7 @@ function RateBar({ label, share, games, map }: RateBarProps) {
         {has && (
           <span
             className={cn(
-              'bar-fill absolute inset-y-0 left-0 block rounded-full bg-primary',
+              'bar-fill absolute inset-y-0 left-0 block rounded-full bg-bar',
               isSmall(share) && 'opacity-50',
             )}
             style={{ width: `${(100 * share.count) / share.total}%` }}
@@ -166,7 +166,7 @@ export function AfterRows({ rows }: { rows: VetoFollow[] }) {
             {live(a.rate) && (
               <span
                 className={cn(
-                  'bar-fill absolute inset-y-0 left-0 block rounded-full bg-primary',
+                  'bar-fill absolute inset-y-0 left-0 block rounded-full bg-bar',
                   isSmall(a.rate) && 'opacity-50',
                 )}
                 style={{ width: `${(100 * a.rate.count) / a.rate.total}%` }}

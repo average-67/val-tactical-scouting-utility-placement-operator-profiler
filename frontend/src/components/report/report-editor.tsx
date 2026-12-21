@@ -57,13 +57,14 @@ import { planDrop } from './drop-plan'
 import { OwnView, Editable } from './own-blocks'
 import { Panel } from './panel'
 import { usePageOverflow } from './page-overflow'
+import { stillMotion } from '@/lib/app/motion'
 
 export function EditToggle() {
   const editing = useEditMode((s) => s.editing)
   const set = useEditMode((s) => s.set)
   const flip = () => set(!editing)
   const toggle = () =>
-    'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    'startViewTransition' in document && !stillMotion()
       ? document.startViewTransition(() => flushSync(flip))
       : flip()
   return (
@@ -72,7 +73,7 @@ export function EditToggle() {
       aria-pressed={editing}
       onClick={toggle}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1 text-label focus-visible:outline-2 focus-visible:outline-ring',
+        'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-label border-input transition-colors hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
         editing ? 'bg-secondary font-medium text-foreground' : 'text-foreground row-live',
       )}
     >

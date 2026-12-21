@@ -16,7 +16,7 @@ const pickSeason = async (p: Page) => {
 const TEAM = '/teams/cloud9'
 
 export const APP = {
-  name: 'Roundbook',
+  name: 'Vantage',
   team: 'cloud9',
   opponent: 'sentinels',
   teamPath: TEAM,

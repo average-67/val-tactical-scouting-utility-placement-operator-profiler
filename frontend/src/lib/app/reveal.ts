@@ -1,15 +1,12 @@
+import { stillMotion } from '@/lib/app/motion'
 const CARD =
   ':is(.bg-card.rounded-lg:not(.chip-in), .reveal, :is(h2, h3):not(.bg-card.rounded-lg *)):not(.reveal *):not(.in)'
-const MAX_HOLD_MS = 1500
+const MAX_HOLD_MS = 350
 
 type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
 
 export function startReveal(busy: Busy, root: HTMLElement = document.body) {
-  if (
-    !matchMedia('(prefers-reduced-motion: no-preference)').matches ||
-    !('IntersectionObserver' in window)
-  )
-    return
+  if (stillMotion() || !('IntersectionObserver' in window)) return
   document.documentElement.classList.add('rv')
   const held = new Set<HTMLElement>()
   const heldOnce = new WeakSet<HTMLElement>()
@@ -64,6 +61,11 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
       r.removedNodes.forEach((n) => anyIn(n).forEach((c) => (io.unobserve(c), held.delete(c))))
       r.addedNodes.forEach((n) => cardsIn(n).forEach((c) => held.has(c) || io.observe(c)))
     }
-  }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+  }).observe(root, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class'],
+  })
   return io
 }

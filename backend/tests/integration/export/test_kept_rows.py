@@ -37,7 +37,7 @@ def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
 
 def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
     groups = {"alpha": [("2025", ["lotus"]), ("all", ["lotus"]), ("cup", ["lotus"])]}
-    kinds = {"2025": "season", "all": "all", "cup": "event"}
+    kinds = {"2025": "season", "all": "all", "cup": "event", "patches-11.0-11.0": "range"}
     # the three windows hold the same two maps, and so do the ranges of patch 11.0
     same = ["2025", "all", "cup", "2025~patches-11.0-11.0", "cup~patches-11.0-11.0"]
     same += ["patches-11.0-11.0"]
@@ -51,7 +51,8 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
             "first": "2025-01-01",
             "last": "2025-03-01",
         }
-        for w in ("2025", "all", "cup")
+        # the one patch is served as a window of its own (decisions.md, section 11)
+        for w in ("2025", "all", "cup", "patches-11.0-11.0")
     ]
     extra = {
         "seasons": [windows[0]],

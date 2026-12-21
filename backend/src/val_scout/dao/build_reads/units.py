@@ -39,7 +39,8 @@ def season_sql(event: ColumnElement, started_at: ColumnElement) -> ColumnElement
 
 
 def _slug(event: ColumnElement) -> ColumnElement:
-    return func.trim(func.regexp_replace(func.lower(event), "[^a-z0-9]+", "-", "g"), "-")
+    folded = func.lower(func.strip_accents(event))
+    return func.trim(func.regexp_replace(folded, "[^a-z0-9]+", "-", "g"), "-")
 
 
 def team_events(conn: Connection) -> CursorResult:

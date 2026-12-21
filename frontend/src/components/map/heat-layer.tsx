@@ -1,13 +1,9 @@
+import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
 
 export type HeatPoint = { u: number; v: number; w: number }
 
-const HEAT_RAMP = [
-  'var(--chart-3)',
-  'var(--chart-1)',
-  'color-mix(in oklab, var(--brand-2) 30%, var(--chart-1))',
-  'color-mix(in oklab, var(--foreground) 40%, var(--chart-1))',
-]
+const HEAT_RAMP = ['var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
 
 export function nearestPoint<T extends { u: number; v: number }>(
   pts: T[],
@@ -28,6 +24,8 @@ export function nearestPoint<T extends { u: number; v: number }>(
 }
 
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
+  // no transition, or the colour read back would be the old one mid-change
+  canvas.style.transition = 'none'
   canvas.style.color = css
   const c = document.createElement('canvas')
   c.width = c.height = 1
@@ -161,7 +159,7 @@ export function HeatLayer({
     draw.current()
     const fresh = shown.current !== points
     shown.current = points
-    if (fresh && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (fresh && !stillMotion())
       ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
   }, [points, max, radius, rampKey, contours, opacity, detail])
   useEffect(() => {
@@ -173,7 +171,7 @@ export function HeatLayer({
     const mo = new MutationObserver(redraw)
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-game', 'class'],
+      attributeFilter: ['data-theme', 'data-game', 'data-palette', 'data-contrast', 'class'],
     })
     return () => {
       ro.disconnect()

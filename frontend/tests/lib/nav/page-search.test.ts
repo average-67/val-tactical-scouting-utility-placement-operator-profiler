@@ -2,10 +2,10 @@ import { expect, it } from 'vitest'
 import { pageOf } from '@/lib/nav/nav'
 import { dropTeam, pageSearch, parseSide, renameOpponent } from '@/lib/nav/page-search'
 
-it('keeps only the keys a page names and reads an empty window as none', () => {
+it('keeps only the keys a page names and reads an empty window as all games', () => {
   const read = pageSearch('window', 'side')
   expect(read({ window: '', side: 'attacker', map: 'bind', team: 'x' })).toEqual({
-    window: undefined,
+    window: 'all',
     side: 'attacker',
   })
   expect(read({ window: 3, side: 'both' })).toEqual({ window: '3', side: undefined })

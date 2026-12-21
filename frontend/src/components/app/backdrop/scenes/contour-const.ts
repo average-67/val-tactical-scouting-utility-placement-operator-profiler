@@ -1,5 +1,6 @@
 export const CELL = 8
 export const GAP = 0.55
+export const DOT = 4
 export const INK = 0.05
 export const DRIFT = 0.0006
 export const PACE = 0.375

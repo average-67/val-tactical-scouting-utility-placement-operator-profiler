@@ -29,7 +29,7 @@ export function Waffle({ share, unit = 'rounds', label, cap = 100, onSquare }: W
         {Array.from({ length: n }, (_, i) => {
           const cls = cn(
             'size-3 rounded-[2px]',
-            i < filled ? (small ? 'bg-muted-foreground' : 'bg-primary') : 'bg-track',
+            i < filled ? (small ? 'bg-muted-foreground' : 'bg-bar') : 'bg-track',
           )
           return onSquare ? (
             <button

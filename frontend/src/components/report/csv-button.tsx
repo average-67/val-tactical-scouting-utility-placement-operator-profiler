@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
-import { useContext } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { dataLine, type Exported, sheetCsv } from '@/lib/report/csv'
 import { EditorCtx, OrderCtx } from './dnd'
 
@@ -13,6 +14,9 @@ type CsvButtonProps = {
 export function CsvButton({ known, team, opponent }: CsvButtonProps) {
   const ed = useContext(EditorCtx)
   const { order } = useContext(OrderCtx)
+  // shown with the page's other actions in the filter row, when that row is there
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setSlot(document.getElementById(CSV_SLOT)), [])
   if (!ed) return null
   const save = () => {
     const csv = sheetCsv(ed.draft, [...order('cover'), ...order('later')], known, dataLine())
@@ -23,15 +27,18 @@ export function CsvButton({ known, team, opponent }: CsvButtonProps) {
     a.click()
     URL.revokeObjectURL(a.href)
   }
-  return (
-    <div className="no-print mb-2">
+  const button = (
+    <div className={slot ? 'contents' : 'no-print mb-2'}>
       <button
         type="button"
         onClick={save}
-        className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1 text-label hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-label border-input transition-colors hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
       >
         <Download className="size-3.5" aria-hidden /> Download spreadsheet (CSV)
       </button>
     </div>
   )
+  return slot ? createPortal(button, slot) : button
 }
+
+export const CSV_SLOT = 'report-csv-slot'

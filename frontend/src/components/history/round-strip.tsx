@@ -39,7 +39,7 @@ export function RoundStrip({ rounds, team }: RoundStripProps) {
                 onClick={() => setOpen(open === r.number ? undefined : r.number)}
                 className={cn(
                   'block size-3.5 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring',
-                  won ? 'bg-primary' : 'bg-track',
+                  won ? 'bg-bar' : 'bg-track',
                   r.turning && 'ring-2 ring-foreground',
                   open === r.number && 'outline-2 outline-offset-1 outline-foreground',
                 )}

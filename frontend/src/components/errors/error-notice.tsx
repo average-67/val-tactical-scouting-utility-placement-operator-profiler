@@ -42,7 +42,7 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const onReport = useMatch({ from: '/teams/$team/report', shouldThrow: false })
   const versus = !!onMatchup || !!onReport
   const shown = (c: (typeof cuts)[number]) =>
-    `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
+    `${c.param === 'opponent' && versus ? 'Opponent' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
   // the round-detail message is about the window, not about the cut
   const cutNamed = cuts.length > 0 && fix === ErrorFix.wider && code !== 'no_round_detail'
@@ -54,7 +54,7 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
         : undefined
   const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !cutNamed
   return (
-    <Card role="alert" className="mt-10 max-w-xl shadow-1 p-5">
+    <Card role="alert" className="mt-10 max-w-xl shadow-1 p-(--g)">
       <p className="text-foreground">{why ?? text}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {cuts.map((c) => (
