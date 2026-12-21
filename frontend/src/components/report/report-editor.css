@@ -225,3 +225,7 @@ button.ed-pin { cursor: grab; touch-action: none; }
   main .page-in > .ed-layout.ed-layout { display: block !important; }
   .ed-icon { display: none; }
 }
+
+/* colour-blind colours reach the report sheet too: its own side and chart colours give way */
+html[data-palette="safe"] .paper { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --primary: #1a5fb4; --bar: #1a5fb4; }
+html[data-palette="safe"] .paper[data-sheet="dark"] { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --primary: #5aa9ff; --bar: #5aa9ff; }

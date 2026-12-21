@@ -49,7 +49,7 @@ export function AbilityTile({ r, on, onHover }: AbilityTileProps) {
       </div>
       <div className="h-1.5 rounded-full bg-track" aria-hidden>
         <div
-          className={cn('h-full rounded-full', small ? 'bg-muted-foreground/40' : 'bg-primary')}
+          className={cn('h-full rounded-full', small ? 'bg-muted-foreground/40' : 'bg-bar')}
           style={{ width: `${pct}%` }}
         />
       </div>
