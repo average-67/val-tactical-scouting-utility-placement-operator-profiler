@@ -9,19 +9,27 @@ import { mapTotals } from '@/lib/stats/totals'
 
 type HeadKpi = { label: string; share: Share; unit: string; small?: boolean }
 
-function useHeadKpis(team: string, series: Share, window: string, map?: string): HeadKpi[] {
-  const ov = ok(useOverview(team, { window }).data)
-  const o = ok(
-    useOperator(team, { window, map }, { query: { placeholderData: keepPreviousData } }).data,
-  )
-  if (!ov) return [{ label: 'Series won', share: series, unit: 'series' }]
+// `stale`: a figure still shows the previous window while the new one loads
+function useHeadKpis(
+  team: string,
+  series: Share,
+  window: string,
+  map?: string,
+): { kpis: HeadKpi[]; stale: boolean } {
+  const ovq = useOverview(team, { window })
+  const oq = useOperator(team, { window, map }, { query: { placeholderData: keepPreviousData } })
+  const ov = ok(ovq.data)
+  const o = ok(oq.data)
+  const stale = ovq.isPlaceholderData || oq.isPlaceholderData
+  if (!ov) return { kpis: [{ label: 'Series won', share: series, unit: 'series' }], stale }
   const { maps, rounds } = mapTotals(map ? ov.maps.filter((m) => m.map === map) : ov.maps)
-  return [
+  const kpis = [
     ...(ov.record ? [{ label: 'Series won', share: ov.record, unit: 'series' }] : []),
     { label: 'Maps won', share: maps, unit: 'maps' },
     { label: 'Rounds won', share: rounds, unit: 'rounds', small: true },
     ...(o ? [{ label: 'With Operator', share: o.won_with, unit: 'rounds', small: true }] : []),
   ]
+  return { kpis, stale }
 }
 
 const value = (share: Share, unit: string) =>
@@ -39,11 +47,12 @@ const value = (share: Share, unit: string) =>
 type TeamKpisProps = { team: string; series: Share; still?: boolean; window?: string; map?: string }
 
 export function TeamKpis({ team, series, still, window = WindowKind.all, map }: TeamKpisProps) {
-  const shown = useHeadKpis(team, series, window, map)
+  const { kpis: shown, stale } = useHeadKpis(team, series, window, map)
   if (shown.length === 0) return null
   return (
     <dl
-      className={`${still ? '' : 'head-sub '}grid gap-y-3 rounded-md bg-raised py-3.5 shadow-(--shadow-float) [--hd:640ms] sm:flex ${shown.length > 1 ? 'grid-cols-2' : ''}`}
+      aria-busy={stale}
+      className={`${still ? '' : 'head-sub '}grid gap-y-3 rounded-md bg-raised py-3.5 shadow-(--shadow-float) transition-opacity [--hd:640ms] sm:flex ${shown.length > 1 ? 'grid-cols-2' : ''} ${stale ? 'opacity-50' : ''}`}
     >
       {shown.map((k) => (
         <div
