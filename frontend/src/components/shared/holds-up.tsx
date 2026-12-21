@@ -11,9 +11,10 @@ type HoldsUpProps = {
 // Words only; the status is in the text, never in colour alone.
 export function HoldsUp({ row, unit, className }: HoldsUpProps) {
   const status = statusOf(row)
+  const words = row ? accuracyWords(row, unit) : ''
   const text =
-    status === 'holds_up' && row
-      ? `${STATUS_WORDS[status]}: ${accuracyWords(row, unit)}`
+    status === 'holds_up' && words
+      ? `${STATUS_WORDS[status]}: ${words}`
       : STATUS_WORDS[status] +
         (status === 'too_few_games' && row?.ours ? ` (${row.ours.total})` : '')
   return (

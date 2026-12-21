@@ -132,7 +132,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
     <ToggleGroup
       value={[value]}
       aria-label={label}
-      className="inline-flex h-8 w-fit items-center rounded-md border border-input p-0.5 transition-colors hover:border-brand"
+      className="inline-flex min-h-8 w-fit max-w-full flex-wrap items-center rounded-md border border-input p-0.5 transition-colors hover:border-brand"
     >
       {options.map(([v, text]) => (
         <ToggleGroupItem
@@ -140,7 +140,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
           value={v}
           onClick={() => onChange(v)}
           className={cn(
-            'h-full rounded-[4px] px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+            'h-7 rounded-[4px] px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
             value === v
               ? 'bg-secondary font-medium text-foreground'
               : 'text-muted-foreground hover:bg-accent-tint hover:text-foreground',

@@ -52,7 +52,7 @@ export function BarList({
           tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
         const row = cn(
-          'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]',
+          'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[minmax(0,7.5rem)_1fr_6.5rem] max-sm:gap-2',
           wide &&
             'grid-cols-[minmax(0,17rem)_1fr_8.5rem] max-sm:grid-cols-[minmax(0,10rem)_1fr_6.5rem]',
           hl === it.key && 'bg-accent-tint',
@@ -148,7 +148,7 @@ export function PairBars({ items, names, unit = 'rounds' }: PairBarsProps) {
         {items.map((it) => (
           <li
             key={it.key}
-            className="grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 px-1.5 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]"
+            className="grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 px-1.5 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_6.5rem] max-sm:gap-2"
           >
             <span className="flex min-w-0 items-center gap-2">
               {it.icon}
