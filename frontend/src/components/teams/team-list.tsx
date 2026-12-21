@@ -150,7 +150,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
             <Card
               asChild
               className={cn(
-                'dark-panel lift flex w-full min-w-0 items-center gap-4 p-4 text-left hover:border-border motion-safe:hover:-translate-y-1 sm:px-6 sm:py-5',
+                'dark-panel lift flex w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
                 t.off && 'cursor-not-allowed opacity-45',
               )}
             >

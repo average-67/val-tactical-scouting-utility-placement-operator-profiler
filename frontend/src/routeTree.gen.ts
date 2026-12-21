@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccuracyRouteImport } from './routes/accuracy'
+import { Route as DesignRouteImport } from './routes/design'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
@@ -47,6 +48,11 @@ const AboutRoute = AboutRouteImport.update({
 const AccuracyRoute = AccuracyRouteImport.update({
   id: '/accuracy',
   path: '/accuracy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignRoute = DesignRouteImport.update({
+  id: '/design',
+  path: '/design',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/teams/$team': typeof TeamsTeamRouteWithChildren
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/teams': typeof TeamsIndexRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/teams/$team': typeof TeamsTeamRouteWithChildren
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/design'
     | '/privacy'
     | '/terms'
     | '/teams/$team'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/design'
     | '/privacy'
     | '/terms'
     | '/teams'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/design'
     | '/privacy'
     | '/terms'
     | '/teams/$team'
@@ -258,6 +270,7 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   AboutRoute: typeof AboutRoute
   AccuracyRoute: typeof AccuracyRoute
+  DesignRoute: typeof DesignRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   TeamsTeamRoute: typeof TeamsTeamRouteWithChildren
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/accuracy'
       fullPath: '/accuracy'
       preLoaderRoute: typeof AccuracyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design': {
+      id: '/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof DesignRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -439,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   AboutRoute: AboutRoute,
   AccuracyRoute: AccuracyRoute,
+  DesignRoute: DesignRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   TeamsTeamRoute: TeamsTeamRouteWithChildren,
