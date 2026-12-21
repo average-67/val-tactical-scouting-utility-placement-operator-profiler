@@ -1269,6 +1269,30 @@ export interface TimingWindow {
 }
 
 /**
+ * Where the team's holder looks from one spot: the cone its kills from there were made in.
+ */
+export interface SightLine {
+  /** The agent most of the spot's kills were made on; empty if none. */
+  agent: string;
+  /** Mean direction of fire on the minimap image, degrees: 0 = right, 90 = down. */
+  bearing: number;
+  /** The nearest named place of the map to `cell`, or its area when none is near. */
+  callout: string;
+  /** Minimap cell the holder stood in: row * grid + col on the `layer` grid (the cell of the middle of the spot's kills). */
+  cell: number;
+  /** count = the team's kills with the weapon from the spot (a cell of a tenth of the map); total = all its kills with the weapon on the map and side. */
+  kills: Share;
+  /** Median killer-to-victim distance, a share of the minimap's width (0.5 at most). */
+  reach: number;
+  /** Series the kills from the spot come from. */
+  series: number;
+  /** The side the team was on. */
+  side: Side;
+  /** Degrees each side of `bearing` that hold 80% of the spot's kills (8 to 60). */
+  spread: number;
+}
+
+/**
  * The team's Operator holders on one map in the window: stance by time and where they stand.
  */
 export interface OperatorTimingOut {
@@ -1284,6 +1308,8 @@ export interface OperatorTimingOut {
   layer: MapLayer;
   /** The same four windows over every other team in the same window and map: the league curve to read the team's stance against: a count. */
   league: TimingWindow[];
+  /** Per side, the team's 6 spots with most kills with the weapon (3+ kills from 2+ series), most kills first: where the holder looks from each, as a cone. Empty for a weapon without a holder layer. */
+  sight_lines: SightLine[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
   /** 0-20, 20-40, 40-60 and 60-100 s, in order. */

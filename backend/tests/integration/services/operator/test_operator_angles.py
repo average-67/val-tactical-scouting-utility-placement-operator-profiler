@@ -79,3 +79,13 @@ def test_the_kills_layer_counts_the_cells_the_holder_killed_from(killed: Connect
         minimaps.cell_of("lotus", 6000.0, 3000.0, grid): 1,
     }
     assert operator_timing.build(killed, TANGO, "all", "lotus", Weapon.odin).kills.rows == []
+
+
+def test_sight_lines_cone_the_spot_the_holder_killed_from(killed: Connection) -> None:
+    (line,) = operator_timing.build(killed, TANGO, "all", "lotus").sight_lines
+    assert line.side == Side.defender
+    # four kills from the spot in two series (the one off the minimap is not drawn); the fifth
+    # kill, from (6000, 3000), is a spot of its own with too few kills
+    assert (line.kills.count, line.kills.total, line.series) == (3, 4, 2)
+    assert line.cell == minimaps.cell_of("lotus", 6000.0, 0.0, 20)
+    assert operator_timing.build(killed, TANGO, "all", "lotus", Weapon.odin).sight_lines == []

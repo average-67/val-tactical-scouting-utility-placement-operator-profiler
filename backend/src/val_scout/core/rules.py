@@ -127,7 +127,8 @@ from val_scout.schemas.enums import (
 # 94: unserved patch ranges in /filters carry `detail`; accuracy rows carry `maps` and `teams`
 # 95: every from-to stretch of a team's own patches is a served window (`patches-<a>-<b>`)
 # 96: `kills` on /maps/operator: the cells the weapon's holders killed from
-EXPORT_VERSION = 96
+# 97: `sight_lines` on /maps/operator: the cone a holder kills in from each top spot
+EXPORT_VERSION = 97
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

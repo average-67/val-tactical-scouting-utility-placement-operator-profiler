@@ -8,8 +8,8 @@ from sqlalchemy import Integer, and_, cast, distinct, func, select
 from val_scout.core.angles import ANGLE_GRID
 from val_scout.core.floor import GRID
 from val_scout.core.rules import SIDES
-from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
-from val_scout.dao.build_reads.sources import detail_team_round, kills
+from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside, uv
+from val_scout.dao.build_reads.sources import detail_team_round, kills, rosters
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -58,6 +58,46 @@ def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
 def _coarse(c: ColumnElement[int]) -> ColumnElement[int]:
     k = GRID // ANGLE_GRID
     return cast(func.floor(c / (GRID * k)) * ANGLE_GRID + func.floor((c % GRID) / k), Integer)
+
+
+# (team, window, map, side, series, killer u, v, victim u, v, killer agent): one row per kill a
+# team made with the weapon, both ends on the minimap image
+def sight_kills(
+    conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
+) -> CursorResult:
+    kl, tr, ro, f = kills.c, detail_team_round.c, rosters.c, frame_table()
+    ku, kv = uv(kl.kx, kl.ky, f)
+    vu, vv = uv(kl.vx, kl.vy, f)
+    query = (
+        select(
+            k.c.team_id,
+            k.c.window,
+            k.c.map,
+            tr.side,
+            k.c.series_id,
+            ku,
+            kv,
+            vu,
+            vv,
+            ro.character_name,
+        )
+        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
+        .join(
+            detail_team_round,
+            and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
+        )
+        .join(rosters, and_(ro.game_id == kl.game_id, ro.player_id == kl.killer_id), isouter=True)
+        .join(f, f.c.map == k.c.map)
+        .where(
+            kl.weapon == weapon.value,
+            tr.side.in_(SIDES),
+            *_placed(f),
+            k.c.map == map_name,
+            k.c.window.in_(windows),
+        )
+        .order_by(k.c.team_id, k.c.window, kl.game_id, kl.round, kl.t)
+    )
+    return conn.execute(query)
 
 
 # (team, window, map, cell, side, kills): the frame-grid cells a weapon's killers stood in

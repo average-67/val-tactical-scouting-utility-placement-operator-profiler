@@ -2438,6 +2438,14 @@
             "title": "League",
             "type": "array"
           },
+          "sight_lines": {
+            "description": "Per side, the team's 6 spots with most kills with the weapon (3+ kills from 2+ series), most kills first: where the holder looks from each, as a cone. Empty for a weapon without a holder layer.",
+            "items": {
+              "$ref": "#/components/schemas/SightLine"
+            },
+            "title": "Sight Lines",
+            "type": "array"
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
@@ -2456,6 +2464,7 @@
           "league",
           "layer",
           "kills",
+          "sight_lines",
           "angles",
           "window",
           "games"
@@ -3237,6 +3246,67 @@
           "rounds"
         ],
         "title": "SideRecord",
+        "type": "object"
+      },
+      "SightLine": {
+        "description": "Where the team's holder looks from one spot: the cone its kills from there were made in.",
+        "properties": {
+          "agent": {
+            "description": "The agent most of the spot's kills were made on; empty if none.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "bearing": {
+            "description": "Mean direction of fire on the minimap image, degrees: 0 = right, 90 = down.",
+            "title": "Bearing",
+            "type": "integer"
+          },
+          "callout": {
+            "description": "The nearest named place of the map to `cell`, or its area when none is near.",
+            "title": "Callout",
+            "type": "string"
+          },
+          "cell": {
+            "description": "Minimap cell the holder stood in: row * grid + col on the `layer` grid (the cell of the middle of the spot's kills).",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the team's kills with the weapon from the spot (a cell of a tenth of the map); total = all its kills with the weapon on the map and side."
+          },
+          "reach": {
+            "description": "Median killer-to-victim distance, a share of the minimap's width (0.5 at most).",
+            "title": "Reach",
+            "type": "number"
+          },
+          "series": {
+            "description": "Series the kills from the spot come from.",
+            "title": "Series",
+            "type": "integer"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side the team was on."
+          },
+          "spread": {
+            "description": "Degrees each side of `bearing` that hold 80% of the spot's kills (8 to 60).",
+            "title": "Spread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "side",
+          "cell",
+          "callout",
+          "bearing",
+          "spread",
+          "reach",
+          "kills",
+          "series",
+          "agent"
+        ],
+        "title": "SightLine",
         "type": "object"
       },
       "SmokeByRow": {
