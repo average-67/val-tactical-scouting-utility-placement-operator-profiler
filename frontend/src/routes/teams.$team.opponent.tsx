@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
-import { useCarry } from '@/lib/nav/carry'
 import { PageHead } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/use-teams'
@@ -26,7 +25,6 @@ function ChooseOpponent() {
     ]),
   )
   const pick = (vs?: string) => {
-    useCarry.getState().set('vs', vs)
     rememberMyTeam(vs ?? '')
     navigate(teamTarget(team, backPage(from), { ...filters, vs }))
   }

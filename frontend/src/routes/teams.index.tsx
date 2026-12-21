@@ -24,7 +24,14 @@ function Teams() {
       <section aria-label="Pick a team to scout" className="mt-(--g)">
         <TeamList
           teams={all}
-          onPick={(team) => navigate(teamTarget(team, backPage(from), filters))}
+          onPick={(team) =>
+            navigate(
+              teamTarget(team, backPage(from), {
+                ...filters,
+                vs: filters.vs === team ? undefined : filters.vs,
+              }),
+            )
+          }
         />
       </section>
     </div>

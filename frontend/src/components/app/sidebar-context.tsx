@@ -1,4 +1,4 @@
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link, useLocation, useMatches } from '@tanstack/react-router'
 import { ChevronsUpDown, LayoutGrid, Swords } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useFilterValues } from '@/api/generated'
@@ -8,7 +8,6 @@ import { TeamBadge } from '@/components/teams/team-badge'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { useCarry } from '@/lib/nav/carry'
 import { pageOf } from '@/lib/nav/nav'
-import type { PageSearch } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
 import { mapTitle } from '@/lib/text/format'
@@ -16,20 +15,18 @@ import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
 import { RailTip } from './sidebar-rail'
 
-type Key = 'map' | 'vs'
-
-// a page that takes the key shows its own value; elsewhere the carried one waits for the next page
-const shownOf = (search: PageSearch, key: Key, carried?: string) =>
-  key in search ? search[key] : carried
-
-// shown: what the sidebar shows, with the map a page picks itself; else what links carry on
+// Links carry the address's value, else the carried one, to the next page. The sidebar shows what
+// the page uses: on a page that takes the key, the address (or the map the page picks itself).
 export function useCarriedSearch(team?: string, shown = false) {
   const search = usePageSearch()
   const { map, vs, pageMap } = useCarry()
-  const opponent = shownOf(search, 'vs', vs)
+  // the leaf route's own search lists every key it takes, set or not
+  const takes = useMatches({ select: (m) => Object.keys(m.at(-1)?.search ?? {}) })
+  const own = (key: 'map' | 'vs') => shown && takes.includes(key)
+  const opponent = own('vs') ? search.vs : (search.vs ?? vs)
   return {
     ...search,
-    map: shown && 'map' in search ? (search.map ?? pageMap) : shownOf(search, 'map', map),
+    map: own('map') ? (search.map ?? pageMap) : (search.map ?? map),
     vs: opponent === team ? undefined : opponent,
   }
 }

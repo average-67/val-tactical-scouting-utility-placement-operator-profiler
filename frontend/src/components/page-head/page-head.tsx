@@ -6,7 +6,7 @@ import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import type { Choice, Field } from '@/components/filters/filter-panel'
 import { PageFilters } from '@/components/filters/page-filters'
-import type { FilterKey, FilterLabels } from '@/components/filters/page-filters'
+import type { FilterKey } from '@/components/filters/page-filters'
 import { Heading } from './heading'
 import { HeadArt } from './head-art'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
@@ -22,7 +22,6 @@ type PageHeadProps = {
   filters?: FilterKey[]
   abilities?: Choice[]
   required?: FilterKey[]
-  labels?: FilterLabels
   extra?: Field[]
   title?: string
   sub?: ReactNode
@@ -30,7 +29,6 @@ type PageHeadProps = {
   artMap?: string
   map?: string
   artWait?: boolean
-  yours?: boolean
   defaultWindow?: string
 }
 
@@ -40,7 +38,6 @@ export function PageHead({
   filters,
   abilities,
   required,
-  labels,
   extra,
   title,
   sub,
@@ -48,7 +45,6 @@ export function PageHead({
   artMap,
   map,
   artWait,
-  yours,
   defaultWindow,
 }: PageHeadProps) {
   const { slug, team } = useScouting()
@@ -99,10 +95,8 @@ export function PageHead({
           keys={filters}
           abilities={abilities}
           required={required}
-          labels={labels}
           extra={extra}
           scope={scope}
-          yours={yours}
           defaultWindow={defaultWindow}
           actions={children}
         />
