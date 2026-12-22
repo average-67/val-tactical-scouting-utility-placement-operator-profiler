@@ -51,7 +51,7 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
             "first": "2025-01-01",
             "last": "2025-03-01",
         }
-        # the one patch is served as a window of its own (decisions.md, section 11)
+        # the one patch is served as a window of its own (decisions.md, "Exact windows")
         for w in ("2025", "all", "cup", "patches-11.0-11.0")
     ]
     extra = {

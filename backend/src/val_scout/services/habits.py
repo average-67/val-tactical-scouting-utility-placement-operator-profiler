@@ -1,4 +1,4 @@
-# Repeating habits come from split-half and next-event tests: docs/decisions.md, section 5.
+# Repeating habits come from split-half and next-event tests: docs/decisions.md, "What repeats".
 # Additive counts let the league be computed as the total minus the team.
 
 from collections import Counter, defaultdict

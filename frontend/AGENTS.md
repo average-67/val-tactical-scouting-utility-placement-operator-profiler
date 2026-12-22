@@ -17,9 +17,11 @@ React and TypeScript web app for VALORANT coaches: Vite, TanStack Router and Que
 - Every share is a `Share` `{count, total}`; the unit is the field name, so the page passes it (`unit="rounds"`). Show it as "12 of 20 rounds" with `Share` in `components/shared/share.tsx`; a `total` under 8 (`GREY_UNDER`, `lib/stats/shapes.ts`) shows grey text and no percent. `total` 0: "none in this window". Never "0%". Answers carry `window` and `games`, read with `scopeOf` in `lib/nav/scope.ts`. How sure a call is comes from `/accuracy` (`useAccuracyRows`, `HoldsUp`).
 - 404 `no_games_in_window` (params: team, window): show "no games for this filter". 404 `not_recorded`: the team has games there but the data never recorded the feature (map vetoes).
 - Errors are `ErrorOut {code, params}` for every 4xx; map each `code` to a message in one place.
-- Run the API locally: from the repo root, `uv sync --extra local`, then `uv run val-scout serve` on port 8200. Allowed browser origins come from `VAL_SCOUT_CORS_ORIGINS`.
+- Run the API locally: from the repo root, `uv sync`, then `uv run val-scout serve` on port 8200. Allowed browser origins come from `VAL_SCOUT_CORS_ORIGINS`.
 
 ## Design
+
+The full design rules, with the writing, phone and motion rules, are in [docs/design.md](../docs/design.md).
 
 - Images only from the VALORANT Public Content Catalog (agents, abilities, roles, the Operator, map list images and minimaps), kept in `public/val` with a `SOURCE.md`; one splash or key-art per screen at most, the rest at data size. Team logos come from the API's `logo` and `logo_dark` URLs (served from `/logos`), never from files in git. No Riot, game or league logos, Riot fonts, client chrome or Riot-style UI. Colours only from tokens, never hex or rgb in components. Show Riot's legal notice and the GRID notice in the app.
 - Plain words for coaches: verdicts in words, never p, q or r values on the page.

@@ -1,6 +1,6 @@
-# What the hosted app database may hold (docs/decisions.md, section 2): the licence forbids the GRID
-# files and the original event data, not results and statistics. The writer and the leak scan share
-# these values.
+# What the hosted app database may hold (docs/decisions.md, "Data rules"): the licence forbids the
+# GRID files and the original event data, not results and statistics. The writer and the leak scan
+# share these values.
 
 GRID_CM = 500  # hosted map cells: every published coordinate is the centre of a 500 cm cell
 GRID = 20  # map layer cells per side of the outline box: 560 cm or more on every map

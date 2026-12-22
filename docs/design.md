@@ -103,6 +103,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - One easing: `--ease`, an ease-out curve. Pixel effects step (`steps()`), they do not glide.
 - Under `prefers-reduced-motion: reduce` everything is still.
 - Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
+- Motion starts from a tap, a key or new data, never from scrolling: no parallax, no reveal on scroll, no pinned sections. Content is visible as soon as the page loads.
+- Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.
 
 ## Logo
 
@@ -113,10 +115,6 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 - The sibling app Lookout (League of Legends) uses the same scope with an L, teal as its accent.
 - The 67 logo is the team credit, shown on the About page only.
 
-## Not settled yet
-
-Header, filters, background, logo and app name come next, each as its own change on these tokens.
-
 ## Clear at first look
 
 - A block reads in one order: the question, one short line on what to do or how to read it (`lead`), the controls, the picture. The longer reading sits behind the title and its small `i`.
@@ -125,3 +123,23 @@ Header, filters, background, logo and app name come next, each as its own change
 - A headline names the team or the map it speaks about. "They" is the scouted team, never the opponent.
 - A row says what its number counts: "Fewer early first kills", not "They play slow".
 - One fact has one home. Two blocks that count the same thing become one.
+
+## Phones
+
+- Write the phone layout first, then widen it with `sm:`, `md:` and `lg:`. Check at 320, 375, 768 and 1440 px.
+- The page never scrolls sideways. A wide table scrolls inside its own box or turns into cards.
+- A tap target is at least 44 by 44 px. Anything shown on hover is also reachable by tap and by keyboard.
+- Inputs use text of 16 px or more, so iOS does not zoom in.
+
+## Decoration
+
+- One splash or key-art image per screen; the others stay at data size.
+- No gradients as decoration, no glass or blur, no neon glow, no purple accent, no sparkle icons.
+- An icon earns its place: it replaces a word or helps find one. An icon without text has a label for screen readers.
+
+## Words in the app
+
+- Plain and short: active voice, concrete nouns, no sales language.
+- Commas, colons or a new sentence instead of dashes.
+- Say the thing directly, not "not X, but Y". No summary line at the end.
+- An empty or failed state says what happened and what to do next.
