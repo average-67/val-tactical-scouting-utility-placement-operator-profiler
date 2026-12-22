@@ -8,8 +8,8 @@ LOGOS_URL = "/logos"
 
 class Profiles:
     def __init__(self, logos: Path | None = None, data: Path = DATA) -> None:
-        teams = json.loads((data / "teams.json").read_text())
-        players = json.loads((data / "players.json").read_text())
+        teams = json.loads((data / "teams.json").read_text(encoding="utf-8"))
+        players = json.loads((data / "players.json").read_text(encoding="utf-8"))
         self.source: str = teams["source"]
         self.fetched: str = teams["fetched"]
         self._teams: dict[str, dict[str, str]] = teams["teams"]

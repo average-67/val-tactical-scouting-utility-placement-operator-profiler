@@ -96,7 +96,7 @@ def snapshot() -> list[AccuracyRow]:
             better=r["result"] == AccuracyResult.holds_up,
             result=r["result"],
         )
-        for r in json.loads(SNAPSHOT.read_text())
+        for r in json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     ]
 
 

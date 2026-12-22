@@ -82,11 +82,11 @@ class Store:
 
     def meta(self) -> Json:
         path = self.root / "sync.json"
-        return json.loads(path.read_text()) if path.is_file() else {}
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
     def save_meta(self, meta: Json) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
-        (self.root / "sync.json").write_text(json.dumps(meta, indent=2) + "\n")
+        (self.root / "sync.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
     def save_schema(self, name: str, introspection: Json) -> None:
         self._write(self.root / "schema" / f"{name}.json.zst", introspection)
@@ -100,12 +100,12 @@ class Store:
         path = self._selection_path(name, schema)
         if not path.is_file():
             self.save_selection(name, schema, find())
-        return path.read_text()
+        return path.read_text(encoding="utf-8")
 
     def save_selection(self, name: str, schema: Json, text: str) -> None:
         path = self._selection_path(name, schema)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
 
 
 def finished(state: Json | None) -> bool:

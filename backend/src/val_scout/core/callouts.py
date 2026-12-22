@@ -17,7 +17,9 @@ NEAR = 4.0  # cells
 
 @cache
 def _all() -> dict[str, list[Callout]]:
-    raw = json.loads((Path(__file__).parent.parent / "data" / "callouts.json").read_text())
+    raw = json.loads(
+        (Path(__file__).parent.parent / "data" / "callouts.json").read_text(encoding="utf-8")
+    )
     return {m: [(n, a, u, v) for n, a, u, v in rows] for m, rows in raw.items()}
 
 

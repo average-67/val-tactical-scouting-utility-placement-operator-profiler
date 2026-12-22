@@ -87,7 +87,9 @@ class IngestReport:
         return [{"metric": k, "value": self.counts[k]} for k in sorted(self.counts)]
 
     def write(self, json_path: Path) -> None:
-        json_path.write_text(json.dumps(dict(sorted(self.counts.items())), indent=2) + "\n")
+        json_path.write_text(
+            json.dumps(dict(sorted(self.counts.items())), indent=2) + "\n", encoding="utf-8"
+        )
 
     def lines(self) -> list[str]:
         width = max(map(len, self.counts), default=0)
