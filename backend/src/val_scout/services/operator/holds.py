@@ -241,10 +241,6 @@ def pickup_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Sl
     return out
 
 
-def _duels(c: Counter[str]) -> Share:
-    return Share(count=c["x"], total=c["n"])
-
-
 def _rate(x: int, n: int) -> Share:
     return Share(count=x, total=n)
 
@@ -297,9 +293,111 @@ def _tiers(
     return sorted(out, key=lambda h: (-h.held.count, h.tier))
 
 
-def _shifts(conn: Connection, weapon: Weapon, team: str, window: str, at: str) -> Share:
-    changed = holders(conn, weapon).get((team, window, at), (Counter(), Counter()))[1]
-    return Share(count=changed[True], total=changed[True] + changed[False])
+# One team, window and map (or all maps) of one weapon: each method builds one part of the answer.
+class Holds:
+    def __init__(
+        self, conn: Connection, key: Slice, weapon: Weapon, found: Iterable[tuple]
+    ) -> None:
+        self.conn, self.key, self.weapon = conn, key, weapon
+        self.team, self.window, self.at = key
+        self.side: dict[str, Counter[str]] = defaultdict(Counter)
+        self.buy: dict[str, Counter[str]] = defaultdict(Counter)
+        self.per_map: dict[str, Counter[str]] = defaultdict(Counter)
+        self.total: Counter[str] = Counter()
+        for m, sd, by, n, held, won, held_won in found:
+            c = Counter(n=n, held=int(held or 0), won=int(won or 0), held_won=int(held_won or 0))
+            for into in (self.side[sd], self.buy[by], self.per_map[m], self.total):
+                into.update(c)
+        self.names = rows.handles(conn)
+        played = maps_played(conn)[self.team, self.window]
+        self.team_maps = played[self.at] if self.at else sum(played.values())
+        self.own, self.others = self._own_and_others(league_sums(conn, weapon))
+        self.agents = holder_agents(conn, weapon).get(key, {})
+        self.blocks = blocks(conn, weapon).get(key, {}) if weapon in BLOCK_WEAPONS else {}
+
+    # the team's counts and those of every other team on the same slice
+    def _own_and_others(self, sums: dict[Slice, Counter[str]]) -> tuple[Counter[str], Counter[str]]:
+        own = sums.get(self.key, Counter())
+        return own, sums.get(("", self.window, self.at), Counter()) - own
+
+    def _block(self, who: Who, maps: int) -> dict[str, Any]:
+        own, total = self.blocks.get(who, Counter()), self.total
+        return {
+            "held": _rate(own["held"], total["held"]),
+            "maps": _rate(maps, self.team_maps),
+            "hold": BySide(**{p: _rate(own[p], self.side[p]["n"]) for p in BySide.model_fields}),
+            "won_with": _rate(own["won"], own["held"]),
+            "won_without": _rate(total["won"] - own["won"], total["n"] - own["held"]),
+            "opening_duels": _rate(own["duels_won"], own["duels"]),
+        }
+
+    def by_agent(self) -> list[AgentHold]:
+        if self.weapon not in BLOCK_WEAPONS:
+            return []
+        found = [
+            AgentHold(agent=a, **self._block(("agent", a), maps))
+            for a, (_, maps) in self.agents.items()
+        ]
+        return sorted(found, key=lambda a: (-a.held.count, a.agent))
+
+    def by_player(self) -> list[PlayerHold]:
+        if self.weapon not in BLOCK_WEAPONS:
+            return []
+        found = [
+            PlayerHold(player=self.names[p], **self._block(("player", p), maps))
+            for p, maps in holder_maps(self.conn, self.weapon).get(self.key, Counter()).items()
+            if p in self.names
+        ]
+        return sorted(found, key=lambda p: (-p.held.count, p.player))
+
+    def last_holders(self) -> list[LastHolder]:
+        if self.weapon not in BLOCK_WEAPONS:
+            return []
+        held = agent_maps(self.conn, self.weapon).get(self.key, {})
+        return _last_holders(held, self.agents, self.team_maps, self.names)
+
+    def main_holder(self) -> str | None:
+        rounds, _ = holders(self.conn, self.weapon).get(self.key, (Counter(), Counter()))
+        names = self.names
+        top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in rounds.items()}, 1)
+        return names.get(top[0][0][2]) if top else None
+
+    def changes_hands(self, at: str) -> Share:
+        key = (self.team, self.window, at)
+        _, changed = holders(self.conn, self.weapon).get(key, (Counter(), Counter()))
+        return _rate(changed[True], changed[True] + changed[False])
+
+    def by_map(self) -> list[MapHold]:
+        found = [
+            MapHold(map=m, hold=_rate(c["held"], c["n"]), changes_hands=self.changes_hands(m))
+            for m, c in self.per_map.items()
+        ]
+        return sorted(found, key=lambda h: (-h.hold.total, h.map))
+
+    def by_map_number(self) -> MapNumberHold:
+        c = map_number_holds(self.conn, self.weapon).get(self.key, Counter())
+        return MapNumberHold(
+            early=_rate(c["held_False"], c["n_False"]), late=_rate(c["held_True"], c["n_True"])
+        )
+
+    def pickups(self) -> Share:
+        c = pickup_rounds(self.conn, self.weapon).get(self.key, Counter())
+        return _rate(c["x"], c["n"])
+
+    def opening_duels(self) -> tuple[Share, Share]:
+        own, others = self._own_and_others(openings(self.conn, self.weapon))
+        return _rate(own["x"], own["n"]), _rate(others["x"], others["n"])
+
+    def tiers(self) -> list[TierHold]:
+        if self.weapon != Weapon.operator:
+            return []
+        mine, league = self._own_and_others(tier_sums(self.conn))
+        return _tiers(mine, self.own, league, self.others)
+
+    def league_ranks(self) -> list[AgentOperatorRank]:
+        if self.weapon != Weapon.operator:
+            return []
+        return _rank_agents(league_agents(self.conn, self.weapon).get(self.window, Counter()))
 
 
 def build(
@@ -313,116 +411,31 @@ def build(
     found = [r for r in held_rounds(conn, weapon).get((team, window), []) if not at or r[0] == at]
     if not found:
         return None
-    side: dict[str, Counter[str]] = defaultdict(Counter)
-    buy: dict[str, Counter[str]] = defaultdict(Counter)
-    per_map: dict[str, Counter[str]] = defaultdict(Counter)
-    total: Counter[str] = Counter()
-    for m, sd, by, n, held, won, held_won in found:
-        c = Counter(n=n, held=int(held or 0), won=int(won or 0), held_won=int(held_won or 0))
-        for into in (side[sd], buy[by], per_map[m], total):
-            into.update(c)
-    held_by, changed = holders(conn, weapon).get((team, window, at), (Counter(), Counter()))
-
-    names = rows.handles(conn)
-    top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in held_by.items()}, 1)
-    leader = top[0][0][2] if top else None
-    played = maps_played(conn)[team, window]
-    hands = changed[True] + changed[False]
-    mine = openings(conn, weapon).get((team, window, at), Counter())
-    own_league = openings(conn, weapon).get((team, window, at), Counter())
-    sums = league_sums(conn, weapon)
-    own_sums = sums.get((team, window, at), Counter())
-    others = sums.get(("", window, at), Counter()) - sums.get((team, window, at), Counter())
-    by_map = [
-        MapHold(
-            map=m,
-            hold=_rate(c["held"], c["n"]),
-            changes_hands=_shifts(conn, weapon, team, window, m),
-        )
-        for m, c in per_map.items()
-    ]
-    held_total = total["held"]
-    by_number = map_number_holds(conn, weapon).get((team, window, at), Counter())
-    picked = pickup_rounds(conn, weapon).get((team, window, at), Counter())
-    mine_blocks = (
-        blocks(conn, weapon).get((team, window, at), {}) if weapon in BLOCK_WEAPONS else {}
-    )
-
-    team_maps = played[at] if at else sum(played.values())
-
-    def block(who: Who, maps: int) -> dict[str, Any]:
-        own = mine_blocks.get(who, Counter())
-        return {
-            "held": _rate(own["held"], held_total),
-            "maps": Share(count=maps, total=team_maps),
-            "hold": BySide(**{p: _rate(own[p], side[p]["n"]) for p in BySide.model_fields}),
-            "won_with": _rate(own["won"], own["held"]),
-            "won_without": _rate(total["won"] - own["won"], total["n"] - own["held"]),
-            "opening_duels": _duels(Counter(x=own["duels_won"], n=own["duels"])),
-        }
-
-    agents = [
-        AgentHold(agent=a, **block(("agent", a), maps))
-        for a, (_, maps) in holder_agents(conn, weapon).get((team, window, at), {}).items()
-        if weapon in BLOCK_WEAPONS
-    ]
-    last = (
-        _last_holders(
-            agent_maps(conn, weapon).get((team, window, at), {}),
-            holder_agents(conn, weapon).get((team, window, at), {}),
-            team_maps,
-            names,
-        )
-        if weapon in BLOCK_WEAPONS
-        else []
-    )
-    on_maps = holder_maps(conn, weapon).get((team, window, at), Counter())
-    listed = [
-        PlayerHold(player=names[p], **block(("player", p), maps))
-        for p, maps in on_maps.items()
-        if weapon in BLOCK_WEAPONS and p in names
-    ]
-    all_tiers = tier_sums(conn)
-    tiers = (
-        _tiers(
-            all_tiers.get((team, window, at), Counter()),
-            own_sums,
-            all_tiers.get(("", window, at), Counter())
-            - all_tiers.get((team, window, at), Counter()),
-            others,
-        )
-        if weapon == Weapon.operator
-        else []
-    )
+    holds = Holds(conn, (team, window, at), weapon, found)
+    side, buy, total, others = holds.side, holds.buy, holds.total, holds.others
+    duels, league_duels = holds.opening_duels()
     return OperatorOut(
-        tiers=tiers,
-        last_holder=last,
-        holder_agents=_rank_agents(league_agents(conn, weapon).get(window, Counter()))
-        if weapon == Weapon.operator
-        else [],
+        tiers=holds.tiers(),
+        last_holder=holds.last_holders(),
+        holder_agents=holds.league_ranks(),
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
-        main_holder=names.get(leader),
-        changes_hands=Share(count=changed[True], total=hands),
-        pickups=_rate(picked["x"], picked["n"]),
+        main_holder=holds.main_holder(),
+        changes_hands=holds.changes_hands(at),
+        pickups=holds.pickups(),
         won_with=_rate(total["held_won"], total["held"]),
         won_without=_rate(total["won"] - total["held_won"], total["n"] - total["held"]),
-        opening_duels=_duels(mine),
-        league_opening_duels=_duels(
-            openings(conn, weapon).get(("", window, at), Counter()) - own_league
-        ),
-        gun_buys=_by_side(own_sums, "gun"),
+        opening_duels=duels,
+        league_opening_duels=league_duels,
+        gun_buys=_by_side(holds.own, "gun"),
         league_hold=_by_side(others, "held"),
         league_gun_buys=_by_side(others, "gun"),
         league_won_with=_rate(others["held_won"], others["held"]),
         league_won_without=_rate(others["won"] - others["held_won"], others["n"] - others["held"]),
-        by_map_number=MapNumberHold(
-            early=_rate(by_number["held_False"], by_number["n_False"]),
-            late=_rate(by_number["held_True"], by_number["n_True"]),
-        ),
-        by_map=sorted(by_map, key=lambda h: (-h.hold.total, h.map)),
-        by_agent=sorted(agents, key=lambda a: (-a.held.count, a.agent)),
-        by_player=sorted(listed, key=lambda p: (-p.held.count, p.player)),
+        by_map_number=holds.by_map_number(),
+        by_map=holds.by_map(),
+        by_agent=holds.by_agent(),
+        by_player=holds.by_player(),
     )
 
 
