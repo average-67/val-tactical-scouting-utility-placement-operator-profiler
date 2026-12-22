@@ -14,7 +14,7 @@ import { AbilityIcon, WeaponImage } from '@/components/shared/icons'
 import { resolveWindow, windowAnswer, windowChoices } from './filter-derive'
 import { type Choice, type Field, FilterPanel } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { useCarry } from '@/lib/nav/carry'
+import { carry, useCarry } from '@/lib/nav/carry'
 
 export type FilterKey =
   | 'against'
@@ -206,8 +206,7 @@ function useFilterFields({
   const { f, g, base, listed, inWindow } = data
   const { defaultWindow, current, used } = resolveWindow(scope, search.window, pageDefault)
   const set = (patch: Record<string, string | undefined>) => {
-    for (const key of ['map', 'vs'] as const)
-      if (key in patch) useCarry.getState().set(key, patch[key])
+    for (const key of ['map', 'vs'] as const) if (key in patch) carry(key, patch[key])
     return navigate({ to: '.', search: { ...search, ...patch } })
   }
   const next = useCarry((s) => s.vs)

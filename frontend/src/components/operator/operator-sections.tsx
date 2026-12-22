@@ -1,4 +1,4 @@
-import { useCarry } from '@/lib/nav/carry'
+import { usePickMap } from '@/hooks/use-pick'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useRouteTeam } from '@/hooks/use-teams'
@@ -152,7 +152,7 @@ const Rates = ({ title, children }: { title: string; children: ReactNode }) => (
 type MapsHeldBlockProps = { o: OperatorOut; gun: string }
 
 export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
-  const navigate = useNavigate()
+  const pickMap = usePickMap()
   const team = useRouteTeam() ?? ''
   const maps = useTop(mapsByHold(o), 10)
   return (
@@ -177,10 +177,7 @@ export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
       )}
       <BarList
         refName="none"
-        onPick={(map) => {
-          useCarry.getState().set('map', map)
-          void navigate({ to: '.', search: (s) => ({ ...s, map }) })
-        }}
+        onPick={pickMap}
         items={maps.rows.map((m) => ({
           key: m.map,
           label: mapTitle(m.map),

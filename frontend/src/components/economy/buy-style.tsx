@@ -4,6 +4,7 @@ import { Block } from '@/components/shared/layout'
 import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BUYS, STYLE_ROWS, styleVerdict } from './economy-data'
+import { LeagueLine } from '@/components/shared/bars'
 
 type BuyStyleBlockProps = { style: BuyStyle[] }
 
@@ -35,12 +36,7 @@ function Row({ label, unit, mine, league, buy }: RowProps) {
               style={{ width: `${percentOf(mine)}%`, opacity: isSmall(mine) ? 0.5 : 1 }}
             />
           )}
-          {solid(league) && (
-            <span
-              className="absolute -inset-y-1 w-0.5 bg-foreground"
-              style={{ left: `${percentOf(league)}%` }}
-            />
-          )}
+          {solid(league) && <LeagueLine at={percentOf(league)} />}
         </div>
         <div className="mt-1 flex justify-between gap-2 text-caption text-faint tabular-nums">
           <span>{live(mine) ? `${mine.count} of ${mine.total}` : ''}</span>

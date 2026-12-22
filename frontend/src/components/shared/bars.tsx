@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { isSmall, live, percentOf } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,10 @@ export const LineName = ({ at, children }: { at: number; children: ReactNode }) 
   >
     {children}
   </span>
+)
+
+export const LeagueLine = ({ at, ...props }: { at: number } & ComponentProps<'span'>) => (
+  <span {...props} className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${at}%` }} />
 )
 
 type BarItem = {
@@ -93,13 +97,9 @@ export function BarList({
                 />
               )}
               {tick !== undefined && (
-                <span
-                  aria-hidden
-                  className="absolute -inset-y-1 w-0.5 bg-foreground"
-                  style={{ left: `${tick}%` }}
-                >
+                <LeagueLine at={tick} aria-hidden>
                   {it.key === named && <LineName at={tick}>{refName}</LineName>}
-                </span>
+                </LeagueLine>
               )}
             </span>
             <Share share={r} unit={counted} percent compact className="text-right" />

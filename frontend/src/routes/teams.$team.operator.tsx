@@ -8,6 +8,7 @@ import type { FilterKey } from '@/components/filters/page-filters'
 import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
+import { mapWithMost } from '@/lib/stats/totals'
 import { timingLine } from '@/components/operator/operator-data'
 import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-extras'
 import { GunMapBlock } from '@/components/operator/gun-map'
@@ -41,7 +42,7 @@ function Operator() {
     player: onePlayer,
   })
   const o = ok(q.data)
-  const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map
+  const drawn = map ?? mapWithMost(o?.by_map, (m) => m.hold.count)
   const gun = capitalise(weapon)
   const spec = ok(
     useMapsOperator(

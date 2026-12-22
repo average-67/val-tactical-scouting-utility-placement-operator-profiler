@@ -4,7 +4,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
 import { Block, Grid2 } from '@/components/shared/layout'
 import { MapCards } from '@/components/map/map-cards'
-import { useCarry } from '@/lib/nav/carry'
+import { usePickMap } from '@/hooks/use-pick'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { useUtilityView } from '@/hooks/utility-view'
@@ -26,6 +26,7 @@ export const Route = createFileRoute('/teams/$team/utility')({
 function Utility() {
   const v = useUtilityView()
   const onSide = useSideSearch()
+  const pickMap = usePickMap()
   const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
   const clear = (k: SearchKey) => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
@@ -57,10 +58,7 @@ function Utility() {
           <MapCards
             maps={[...v.played].filter(([, n]) => n).map(([m]) => m)}
             played={v.played}
-            onPick={(m) => {
-              useCarry.getState().set('map', m)
-              void navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
-            }}
+            onPick={pickMap}
           />
         </Block>
       )}

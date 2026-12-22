@@ -6,6 +6,11 @@ export const strongestMap = (maps: OverviewOut['maps']) =>
     .filter((m) => solid(m.rounds) && percentOf(m.rounds) >= 55)
     .sort((a, b) => percentOf(b.rounds) - percentOf(a.rounds))[0]
 
+export const mapWithMost = <T extends { map: string }>(
+  rows: readonly T[] | undefined,
+  score: (row: T) => number,
+) => [...(rows ?? [])].sort((a, b) => score(b) - score(a))[0]?.map
+
 type Row = { maps: Share; rounds: Share }
 
 export const mapTotals = (rows: Row[]) => ({

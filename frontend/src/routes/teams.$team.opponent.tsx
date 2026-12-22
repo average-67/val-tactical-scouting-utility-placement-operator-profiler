@@ -6,7 +6,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { backPage, chooseSearch } from '@/lib/nav/choose-search'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { rememberMyTeam } from '@/lib/teams/my-team'
+import { rememberMyTeam } from '@/lib/nav/carry'
 
 export const Route = createFileRoute('/teams/$team/opponent')({
   validateSearch: chooseSearch,
