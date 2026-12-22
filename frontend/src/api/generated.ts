@@ -78,10 +78,10 @@ export interface AbilityRow {
   /** The maps behind `rounds`: up to 20, newest first; /history `ability` keeps exactly these. */
   games?: GameRef[];
   /** Median seconds after the buy phase of its live-round casts; null without one. */
-  median_t: number | null;
+  median_s: number | null;
   /** count = rounds with a cast; total = the team's rounds on the map. */
   rounds: Share;
-  /** The sample behind `median_t`: count = casts after the buy phase; total = casts of it. */
+  /** The sample behind `median_s`: count = casts after the buy phase; total = casts of it. */
   timed: Share;
   /** Handle who cast it most (ties by handle). */
   top_player: string | null;
@@ -390,12 +390,10 @@ export interface AnyCell {
  * A map the team picked after a lost map.
  */
 export interface NextMap {
-  /** Times it was the team's next pick after a lost map. */
-  count: number;
   /** Map name. */
   map: string;
-  /** Lost maps followed by a pick of the team's own. */
-  total: number;
+  /** count = times it was the team's next pick after a lost map; total = lost maps followed by a pick of the team's own. */
+  rate: Share;
 }
 
 /**
@@ -548,12 +546,12 @@ export interface CellDiff {
   callout: string;
   /** Cell: row * grid + col on the map's `/maps/utility` grid. */
   cell: number;
+  /** `opponent`, counted the same way. */
+  opponent: Share;
   /** The side both teams played in these rounds. */
   side: Side;
   /** `team`: count = rounds with a cast of any ability in the cell on the side; total = its rounds on that side of the map. */
-  them: Share;
-  /** `opponent`, counted the same way. */
-  us: Share;
+  team: Share;
 }
 
 /**
@@ -1001,12 +999,10 @@ export interface Macro {
  * One thing the team did in a share of its rounds or maps, from another answer.
  */
 export interface SeenMost {
-  /** Rounds or maps with it. */
-  count: number;
   /** What it is, for example `Operator held on defense`. */
   label: string;
-  /** Rounds or maps it is counted over. */
-  total: number;
+  /** count = rounds or maps with it; total = rounds or maps it is counted over. */
+  rate: Share;
 }
 
 /**
@@ -1021,7 +1017,7 @@ export interface HabitsOut {
   habits: Habit[];
   /** Attack rounds only: null with `side` defender or `comp`. */
   macro?: Macro | null;
-  /** Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `count` over `total` is the sample. */
+  /** Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample. */
   seen_most?: SeenMost[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
@@ -1886,14 +1882,12 @@ export const Role = {
  * One plain line of the sheet on a map, counted from the stored answers: a record.
  */
 export interface SheetFinding {
-  /** Times it happened: the numerator. */
-  count: number;
   /** What the team did, in plain words. */
   label: string;
   /** Map name. */
   map: string;
-  /** Chances: the denominator and sample size. */
-  total: number;
+  /** count = times it happened; total = chances. */
+  rate: Share;
 }
 
 /**
@@ -1925,7 +1919,7 @@ export interface Spot {
   /** count = maps with a cast here; total = the team's maps on the agent on that side. */
   maps: Share;
   /** Median seconds after the buy phase of its live-round casts; null without one. */
-  median_t: number | null;
+  median_s: number | null;
   /** Handle of the one player who cast every cast here, set only for a setup habit (4+ maps and 80%+ of them, most casts before 10 s): the player tier, tested on its own (`/accuracy` spots_player, or spots_player_placeable for a placeable on defense); null otherwise. */
   owner?: string | null;
   /** Up to 3 handles who cast it here, most casts first. */
@@ -1934,7 +1928,7 @@ export interface Spot {
   rounds: Share;
   /** The side its casts were found on. */
   side: Side;
-  /** The sample behind `median_t`: count = casts here after the buy phase; total = casts here. */
+  /** The sample behind `median_s`: count = casts here after the buy phase; total = casts here. */
   timed: Share;
 }
 
@@ -1994,10 +1988,10 @@ export interface SheetOut {
  * Rounds with a smoke cast by a point of the round clock: the tested call.
  */
 export interface SmokeByRow {
+  /** Seconds after the buy phase. */
+  by_s: number;
   /** Rounds whose first smoke was cast by then, of the team's rounds on the map (`/accuracy` smoke_by_window). */
   rounds: Share;
-  /** Seconds after the buy phase. */
-  seconds: number;
 }
 
 /**

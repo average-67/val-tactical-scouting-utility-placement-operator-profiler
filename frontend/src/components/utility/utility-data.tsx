@@ -18,7 +18,7 @@ export const utilityLines = (lines: UtilityView['lines']): Line[] =>
     rest: (
       <>
         <Share share={r.rounds} unit="rounds" percent />
-        {r.median_t !== null && <>, usually {Math.round(r.median_t)} s into the live round</>}
+        {r.median_s !== null && <>, usually {Math.round(r.median_s)} s into the live round</>}
         {r.top_player && <>, mostly {r.top_player}</>}.
       </>
     ),

@@ -171,4 +171,4 @@ def seen_most(
         (ln for ln in lines if ln[1].total >= SEEN_MOST_MIN_TOTAL),
         key=lambda ln: (-ln[1].count / ln[1].total, -ln[1].total, ln[0]),
     )
-    return [SeenMost(label=label, count=r.count, total=r.total) for label, r in top[:SEEN_MOST]]
+    return [SeenMost(label=label, rate=r) for label, r in top[:SEEN_MOST]]

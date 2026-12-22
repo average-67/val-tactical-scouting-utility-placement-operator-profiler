@@ -143,11 +143,11 @@ class Spot(Out):
         "its own (`/accuracy` spots_player, or spots_player_placeable for a placeable on "
         "defense); null otherwise.",
     )
-    median_t: float | None = Field(
+    median_s: float | None = Field(
         description="Median seconds after the buy phase of its live-round casts; null without one."
     )
     timed: Share = Field(
-        description="The sample behind `median_t`: count = casts here after the buy phase; total "
+        description="The sample behind `median_s`: count = casts here after the buy phase; total "
         "= casts "
         "here."
     )
@@ -189,11 +189,11 @@ class AbilityRow(Out):
         description="count = rounds with a cast; total = the team's rounds on the map."
     )
     buy_phase: Share = Field(description="count = casts during the buy phase; total = casts of it.")
-    median_t: float | None = Field(
+    median_s: float | None = Field(
         description="Median seconds after the buy phase of its live-round casts; null without one."
     )
     timed: Share = Field(
-        description="The sample behind `median_t`: count = casts after the buy phase; total = "
+        description="The sample behind `median_s`: count = casts after the buy phase; total = "
         "casts of it."
     )
     top_player: str | None = Field(description="Handle who cast it most (ties by handle).")

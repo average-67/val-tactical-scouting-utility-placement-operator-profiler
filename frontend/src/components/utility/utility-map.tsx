@@ -51,10 +51,10 @@ const MIN_STACK = 2
 // usual time = median live-round cast
 export const inBand = (s: Spot, band: TimeBand) =>
   band === TimeBand.any ||
-  (s.median_t !== null &&
-    (band === TimeBand.early ? s.median_t < 20 : band === TimeBand.mid ? s.median_t < 40 : true) &&
-    (band !== TimeBand.mid || s.median_t >= 20) &&
-    (band !== TimeBand.late || s.median_t >= 40))
+  (s.median_s !== null &&
+    (band === TimeBand.early ? s.median_s < 20 : band === TimeBand.mid ? s.median_s < 40 : true) &&
+    (band !== TimeBand.mid || s.median_s >= 20) &&
+    (band !== TimeBand.late || s.median_s >= 40))
 
 export const pickSpots = (
   spots: Spot[],
@@ -187,7 +187,7 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
           icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={36} />,
           player: s.owner ?? s.players[0],
           what: `${abilityTitle(s.ability)}${s.concentration?.warn ? ', mostly one series' : ''}`,
-          note: s.median_t !== null && `usually at ${Math.round(s.median_t)} s`,
+          note: s.median_s !== null && `usually at ${Math.round(s.median_s)} s`,
         }))}
       />
     </div>

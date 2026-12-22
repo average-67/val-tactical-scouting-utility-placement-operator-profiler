@@ -178,5 +178,5 @@ def smoke_by(conn: Connection, team: str, window: str, map_name: str) -> list[Sm
     if found is None:
         return []
     return [
-        SmokeByRow(seconds=w, rounds=Share(count=found.smoke_by[w], total=total)) for w in SMOKE_BY
+        SmokeByRow(by_s=w, rounds=Share(count=found.smoke_by[w], total=total)) for w in SMOKE_BY
     ]

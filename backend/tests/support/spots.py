@@ -15,6 +15,6 @@ def spot(cell: int, x: int, n: int, side: Side = Side.defender, ability: str = "
         maps=Share(count=2, total=2),
         early=Share(count=x, total=x),
         players=[],
-        median_t=None,
+        median_s=None,
         timed=Share(count=0, total=x),
     )

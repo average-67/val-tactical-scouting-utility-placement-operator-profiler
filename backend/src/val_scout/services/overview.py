@@ -224,7 +224,7 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
         pistol=buy_chain(r.chains),
         between_maps=BetweenMaps(
             after_lost_map_pick=[
-                NextMap(map=m, count=c, total=sum(r.after_lost.values()))
+                NextMap(map=m, rate=Share(count=c, total=sum(r.after_lost.values())))
                 for m, c in sorted(r.after_lost.items(), key=lambda p: (-p[1], p[0]))
             ],
             half_lead_held=_rate(r.half_lead),

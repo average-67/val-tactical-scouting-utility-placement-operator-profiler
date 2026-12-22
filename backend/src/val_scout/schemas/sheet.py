@@ -1,5 +1,6 @@
 from pydantic import Field
 
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.habits import Habit
 from val_scout.schemas.matchup import Counter, OperatorSummary
@@ -13,8 +14,7 @@ class SheetFinding(Out):
 
     map: str = Field(description="Map name.")
     label: str = Field(description="What the team did, in plain words.")
-    count: int = Field(description="Times it happened: the numerator.")
-    total: int = Field(description="Chances: the denominator and sample size.")
+    rate: Share = Field(description="count = times it happened; total = chances.")
 
 
 class SheetMap(Out):

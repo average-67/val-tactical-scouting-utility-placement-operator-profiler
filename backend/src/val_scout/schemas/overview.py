@@ -50,8 +50,10 @@ class NextMap(Out):
     """A map the team picked after a lost map."""
 
     map: str = Field(description="Map name.")
-    count: int = Field(description="Times it was the team's next pick after a lost map.")
-    total: int = Field(description="Lost maps followed by a pick of the team's own.")
+    rate: Share = Field(
+        description="count = times it was the team's next pick after a lost map; total = lost maps "
+        "followed by a pick of the team's own."
+    )
 
 
 class BetweenMaps(Out):

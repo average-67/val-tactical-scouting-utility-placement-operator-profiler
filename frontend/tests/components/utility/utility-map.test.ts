@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Spot } from '@/api/generated'
 import { inBand, pickSpots, TimeBand } from '@/components/utility/utility-map'
 
-const spot = (ability: string, count: number, median_t: number | null) =>
-  ({ ability, median_t, side: 'defender', rounds: { count, total: 20 } }) as unknown as Spot
+const spot = (ability: string, count: number, median_s: number | null) =>
+  ({ ability, median_s, side: 'defender', rounds: { count, total: 20 } }) as unknown as Spot
 
 describe('inBand', () => {
   it('cuts by the median cast time and drops spots without one', () => {

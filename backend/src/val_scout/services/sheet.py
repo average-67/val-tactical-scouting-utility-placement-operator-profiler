@@ -2,6 +2,7 @@ from collections import Counter as Tally
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from val_scout.core.evidence import Share
 from val_scout.schemas.enums import Feature, HabitKey, Stance
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.maps import UtilityLayer
@@ -69,7 +70,7 @@ def _history(m: str, stored: Stored, line: Callable[[str, int, int], SheetFindin
     if stored.overview:
         after = stored.overview.between_maps.after_lost_map_pick
         if pick := next((p for p in after if p.map == m), None):
-            out.append(line("Picked after a lost map", pick.count, pick.total))
+            out.append(line("Picked after a lost map", pick.rate.count, pick.rate.total))
     if (layer := stored.layers.get(m)) and layer.stacked:
         r = layer.stacked[0]
         out.append(
@@ -80,7 +81,7 @@ def _history(m: str, stored: Stored, line: Callable[[str, int, int], SheetFindin
 
 def findings(m: str, spots: SpotsOut | None, stored: Stored) -> list[SheetFinding]:
     def line(label: str, count: int, total: int) -> SheetFinding:
-        return SheetFinding(map=m, label=label, count=count, total=total)
+        return SheetFinding(map=m, label=label, rate=Share(count=count, total=total))
 
     out = []
     if spots and (top := _top_kind(spots)):

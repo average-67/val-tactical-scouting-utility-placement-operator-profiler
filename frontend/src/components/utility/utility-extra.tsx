@@ -128,7 +128,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
       )}
       {smokes.length > 0 && (
         <p className="mt-3 text-muted-foreground">
-          First smoke out by {smokes[0].seconds} s:{' '}
+          First smoke out by {smokes[0].by_s} s:{' '}
           <Share share={smokes[0].rounds} unit="rounds" percent />{' '}
           <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
         </p>

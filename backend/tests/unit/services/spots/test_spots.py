@@ -91,7 +91,7 @@ def test_describe_reads_casts_within_the_radius() -> None:
     sides = ["defender", "attacker", "defender", "attacker"]  # the far cast does not count
     (d,) = sp.describe(casts(rows, sides), [AbilityPoint("recon-bolt", 100.0, 200.0)])
     assert d["side"] == "defender"  # both sides' casts: the side most casts here came from
-    assert (d["uses"], d["buy_phase"], d["timed"], d["median_t"]) == (3, 1, 2, 20.0)
+    assert (d["uses"], d["buy_phase"], d["timed"], d["median_s"]) == (3, 1, 2, 20.0)
     assert d["early"] == {"count": 2, "total": 3}
     assert d["players"] == [("one", 3)]
 

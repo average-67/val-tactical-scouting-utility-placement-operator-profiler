@@ -37,7 +37,7 @@
             "title": "Games",
             "type": "array"
           },
-          "median_t": {
+          "median_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -47,7 +47,7 @@
               }
             ],
             "description": "Median seconds after the buy phase of its live-round casts; null without one.",
-            "title": "Median T"
+            "title": "Median S"
           },
           "rounds": {
             "$ref": "#/components/schemas/Share",
@@ -55,7 +55,7 @@
           },
           "timed": {
             "$ref": "#/components/schemas/Share",
-            "description": "The sample behind `median_t`: count = casts after the buy phase; total = casts of it."
+            "description": "The sample behind `median_s`: count = casts after the buy phase; total = casts of it."
           },
           "top_player": {
             "anyOf": [
@@ -81,7 +81,7 @@
           "uses",
           "rounds",
           "buy_phase",
-          "median_t",
+          "median_s",
           "timed",
           "top_player"
         ],
@@ -819,25 +819,25 @@
             "title": "Cell",
             "type": "integer"
           },
+          "opponent": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`opponent`, counted the same way."
+          },
           "side": {
             "$ref": "#/components/schemas/Side",
             "description": "The side both teams played in these rounds."
           },
-          "them": {
+          "team": {
             "$ref": "#/components/schemas/Share",
             "description": "`team`: count = rounds with a cast of any ability in the cell on the side; total = its rounds on that side of the map."
-          },
-          "us": {
-            "$ref": "#/components/schemas/Share",
-            "description": "`opponent`, counted the same way."
           }
         },
         "required": [
           "cell",
           "callout",
           "side",
-          "them",
-          "us"
+          "team",
+          "opponent"
         ],
         "title": "CellDiff",
         "type": "object"
@@ -1871,7 +1871,7 @@
             "description": "Attack rounds only: null with `side` defender or `comp`."
           },
           "seen_most": {
-            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `count` over `total` is the sample.",
+            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample.",
             "items": {
               "$ref": "#/components/schemas/SeenMost"
             },
@@ -2922,26 +2922,19 @@
       "NextMap": {
         "description": "A map the team picked after a lost map.",
         "properties": {
-          "count": {
-            "description": "Times it was the team's next pick after a lost map.",
-            "title": "Count",
-            "type": "integer"
-          },
           "map": {
             "description": "Map name.",
             "title": "Map",
             "type": "string"
           },
-          "total": {
-            "description": "Lost maps followed by a pick of the team's own.",
-            "title": "Total",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = times it was the team's next pick after a lost map; total = lost maps followed by a pick of the team's own."
           }
         },
         "required": [
           "map",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "NextMap",
         "type": "object"
@@ -3930,26 +3923,19 @@
       "SeenMost": {
         "description": "One thing the team did in a share of its rounds or maps, from another answer.",
         "properties": {
-          "count": {
-            "description": "Rounds or maps with it.",
-            "title": "Count",
-            "type": "integer"
-          },
           "label": {
             "description": "What it is, for example `Operator held on defense`.",
             "title": "Label",
             "type": "string"
           },
-          "total": {
-            "description": "Rounds or maps it is counted over.",
-            "title": "Total",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds or maps with it; total = rounds or maps it is counted over."
           }
         },
         "required": [
           "label",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "SeenMost",
         "type": "object"
@@ -3978,11 +3964,6 @@
       "SheetFinding": {
         "description": "One plain line of the sheet on a map, counted from the stored answers: a record.",
         "properties": {
-          "count": {
-            "description": "Times it happened: the numerator.",
-            "title": "Count",
-            "type": "integer"
-          },
           "label": {
             "description": "What the team did, in plain words.",
             "title": "Label",
@@ -3993,17 +3974,15 @@
             "title": "Map",
             "type": "string"
           },
-          "total": {
-            "description": "Chances: the denominator and sample size.",
-            "title": "Total",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = times it happened; total = chances."
           }
         },
         "required": [
           "map",
           "label",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "SheetFinding",
         "type": "object"
@@ -4240,18 +4219,18 @@
       "SmokeByRow": {
         "description": "Rounds with a smoke cast by a point of the round clock: the tested call.",
         "properties": {
+          "by_s": {
+            "description": "Seconds after the buy phase.",
+            "title": "By S",
+            "type": "integer"
+          },
           "rounds": {
             "$ref": "#/components/schemas/Share",
             "description": "Rounds whose first smoke was cast by then, of the team's rounds on the map (`/accuracy` smoke_by_window)."
-          },
-          "seconds": {
-            "description": "Seconds after the buy phase.",
-            "title": "Seconds",
-            "type": "integer"
           }
         },
         "required": [
-          "seconds",
+          "by_s",
           "rounds"
         ],
         "title": "SmokeByRow",
@@ -4569,7 +4548,7 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = maps with a cast here; total = the team's maps on the agent on that side."
           },
-          "median_t": {
+          "median_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -4579,7 +4558,7 @@
               }
             ],
             "description": "Median seconds after the buy phase of its live-round casts; null without one.",
-            "title": "Median T"
+            "title": "Median S"
           },
           "owner": {
             "anyOf": [
@@ -4611,7 +4590,7 @@
           },
           "timed": {
             "$ref": "#/components/schemas/Share",
-            "description": "The sample behind `median_t`: count = casts here after the buy phase; total = casts here."
+            "description": "The sample behind `median_s`: count = casts here after the buy phase; total = casts here."
           }
         },
         "required": [
@@ -4624,7 +4603,7 @@
           "maps",
           "early",
           "players",
-          "median_t",
+          "median_s",
           "timed"
         ],
         "title": "Spot",

@@ -111,7 +111,7 @@ def test_between_maps_counts_the_next_map_after_a_lost_one_and_the_half_lead(
         out = overview.build(conn, TANGO, "all")
     engine.dispose()
     assert out is not None
-    after = [(n.map, n.count, n.total) for n in out.between_maps.after_lost_map_pick]
+    after = [(n.map, n.rate.count, n.rate.total) for n in out.between_maps.after_lost_map_pick]
     assert after == [("lotus", 1, 1)]
     # g1 and g2 are 2 of 4 rounds won (no lead); g3 leads and was won; g4 is 2 of 4 too
     held = out.between_maps.half_lead_held
