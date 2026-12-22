@@ -8,8 +8,8 @@ test('About loads', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('Terms of service loads', async ({ page }) => {
-  const errors = await smoke(page, '/terms', 'Terms of service')
+test('Terms loads', async ({ page }) => {
+  const errors = await smoke(page, '/terms', 'Terms')
   await expect(page.getByText(/Riot Games/).first()).toBeVisible()
   expect(errors).toEqual([])
 })

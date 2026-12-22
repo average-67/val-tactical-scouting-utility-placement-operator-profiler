@@ -10,15 +10,18 @@ test('loads for Cloud9 without an opponent', async ({ page }) => {
   await open(page, `${APP.teamPath}/report`)
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
   expect(await percentsWithoutSample(page, APP.percentAllowlist)).toEqual([])
-  await expect(page.getByRole('button', { name: 'Choose opponent' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Choose the next opponent' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
 test('opponent picker sets the opponent', async ({ page }) => {
   const errors = watch(page)
   await open(page, `${APP.teamPath}/report`)
-  await page.getByRole('button', { name: /Choose opponent/ }).click()
-  await page.getByRole('option', { name: /Sentinels/ }).click()
+  await page.getByRole('link', { name: 'Choose the next opponent' }).click()
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /Sentinels/ })
+    .click()
   await expect(page).toHaveURL(/vs=sentinels/)
   await expect(page.getByRole('heading', { level: 1, name: 'Cloud9 vs Sentinels' })).toBeVisible()
   expect(errors).toEqual([])

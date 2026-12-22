@@ -7,7 +7,7 @@ desktopDark()
 
 test('loads for Cloud9', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/veto`, 'Maps')
-  await expect(page.getByText(/Most often bans/).first()).toBeVisible()
+  await expect(page.getByText(/Cloud9 .* bans .* first/).first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

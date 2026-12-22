@@ -20,13 +20,11 @@ test('season filter updates the URL and the page', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('choosing a map for the comp updates the URL and the page', async ({ page }) => {
+test('map filter updates the URL and shows the comp', async ({ page }) => {
   const errors = watch(page)
   await open(page, `${APP.teamPath}/habits`)
-  const choose = page.getByRole('group', { name: 'Choose a map' })
-  await choose.getByRole('button').filter({ hasText: 'Lotus' }).click()
-  await expect(page).toHaveURL(/map=lotus/)
-  await expect(page.getByRole('button', { name: /^Edit map: / })).toContainText('Lotus')
-  await expect(choose).toHaveCount(0)
+  await APP.filters[1].act(page)
+  await expect(page).toHaveURL(/map=haven/)
+  await expect(page.getByText('Which agents do they field on Haven?').first()).toBeVisible()
   expect(errors).toEqual([])
 })
