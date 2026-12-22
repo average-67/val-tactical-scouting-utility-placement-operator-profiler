@@ -38,3 +38,11 @@ def test_a_steady_habit_is_not_forecast_better_by_the_last_series() -> None:
 
 def test_the_first_series_have_no_history_to_forecast_from() -> None:
     assert holdout([Played("a", "s1", _at(1), 1, 4)], 10, 4).value is None
+
+
+def test_series_that_start_together_do_not_forecast_each_other() -> None:
+    early = [Played("a", "s0", _at(0), 0, 10), Played("b", "s0", _at(0), 5, 10)]
+    twins = [Played("a", "s1", _at(1), 10, 10), Played("a", "s2", _at(1), 10, 10)]
+    both = holdout([*early, *twins], 10, 4)
+    one = holdout([*early, twins[0]], 10, 4)
+    assert both.value == one.value  # each twin gets the forecast it gets alone

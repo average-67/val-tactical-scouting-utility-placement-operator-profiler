@@ -46,7 +46,7 @@ from val_scout.evaluate import (
     traits,
     win_chance,
 )
-from val_scout.evaluate.bootstrap import Found, resampled, share_gain
+from val_scout.evaluate.bootstrap import Found, brier, resampled, share_gain
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Weapon
@@ -136,10 +136,6 @@ def correlation[K: str](
     return resampled(pairs, _spearman)
 
 
-def _brier(p: float, x: int, n: int) -> float:
-    return x * (1 - p) ** 2 + (n - x) * p * p
-
-
 def brier_skill[K: str, C: Hashable](
     cells: Mapping[K, Mapping[C, tuple[Half, Half]]], prior: int
 ) -> Found:
@@ -154,8 +150,8 @@ def brier_skill[K: str, C: Hashable](
             if not nb or not league[cell]["n"]:
                 continue
             rate = league[cell]["x"] / league[cell]["n"]
-            own += _brier((xa + prior * rate) / (na + prior), xb, nb)
-            base += _brier(rate, xb, nb)
+            own += brier((xa + prior * rate) / (na + prior), xb, nb)
+            base += brier(rate, xb, nb)
         if base:
             scores[team] = (own, base)
 
@@ -459,15 +455,14 @@ def _light_recent(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNot
     for team, game, _, _, x, n in per_game[HabitKey.light_buy]:
         counts[team, game][0] += x
         counts[team, game][1] += n
-    by_series: dict[tuple[str, str], list] = {}
+    starts: dict[str, datetime] = {}
+    by_series: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for game, team, series, _, at in evaluation_reads.team_games(conn, u):
-        if (team, game) not in counts:
-            continue
-        cell = by_series.setdefault((team, series), [at, 0, 0])
-        cell[0] = min(cell[0], at)
-        cell[1] += counts[team, game][0]
-        cell[2] += counts[team, game][1]
-    played = [recent.Played(t, s, at, x, n) for (t, s), (at, x, n) in by_series.items()]
+        starts.setdefault(series, at)  # rows come in start order
+        if (team, game) in counts:
+            by_series[team, series][0] += counts[team, game][0]
+            by_series[team, series][1] += counts[team, game][1]
+    played = [recent.Played(t, s, starts[s], x, n) for (t, s), (x, n) in by_series.items()]
     return recent.holdout(played, shrink_of(HabitKey.light_buy), LIGHT_LEAST)
 
 
