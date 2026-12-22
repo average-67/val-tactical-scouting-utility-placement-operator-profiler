@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useDataCut } from '@/hooks/use-data-cut'
 import { Ext, LegalPage } from '@/components/legal/legal-page'
-import { REPO, riotNotice } from '@/lib/text/notices'
+import { GRID_LINE, gridNotice, REPO, riotNotice } from '@/lib/text/notices'
 
 export const Route = createFileRoute('/terms')({ component: Terms })
 
@@ -10,7 +10,7 @@ function Terms() {
   return (
     <LegalPage
       title="Terms"
-      updated="21 December 2026"
+      updated="22 December 2026"
       sections={[
         {
           title: 'What Vantage is',
@@ -39,7 +39,7 @@ function Terms() {
               <li>
                 <strong>Match data</strong> comes from GRID (© GRID eSports GmbH, Riot Games; © 2026
                 Cloud9 Esports) under a licence for this hackathon. We show results and statistics
-                only, never the raw data.
+                only, never the raw data. {GRID_LINE}.
               </li>
               <li>
                 <strong>Agent, map, ability and weapon images</strong> come from Riot's VALORANT
@@ -71,7 +71,10 @@ function Terms() {
           title: 'Not official',
           body: (
             <>
-              <p>Vantage is not made or endorsed by Riot Games, Cloud9, JetBrains or GRID.</p>
+              <p>
+                Vantage is not made or endorsed by Riot Games, Cloud9, JetBrains or GRID.{' '}
+                {gridNotice('Vantage')}
+              </p>
               <p className="text-label text-faint">{riotNotice('Vantage')}</p>
             </>
           ),

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { Paper } from '@/components/report/report'
-import { GRID_LINE } from '@/lib/report/lines'
+import { GRID_LINE } from '@/lib/text/notices'
 
 afterEach(cleanup)
 
