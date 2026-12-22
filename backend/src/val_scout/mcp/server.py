@@ -1,5 +1,6 @@
 import base64
 import json
+import string
 import sys
 import urllib.error
 import urllib.parse
@@ -30,13 +31,15 @@ class ApiClient:
         request = urllib.request.Request(url, headers=self.headers)  # noqa: S310
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
-                return self._body(response.status, response.read()), True
+                body = self._body(response.status, response.read())
+                return body, not (isinstance(body, dict) and body.get("code") == "not_json")
         except urllib.error.HTTPError as error:
             return self._body(error.code, error.read()), False
-        except urllib.error.URLError as error:
+        except (urllib.error.URLError, TimeoutError) as error:
+            reason = error.reason if isinstance(error, urllib.error.URLError) else error
             return {
                 "code": "api_unreachable",
-                "params": {"url": self.base, "reason": str(error.reason)},
+                "params": {"url": self.base, "reason": str(reason)},
             }, False
 
     # an HTML error page or a proxy's text is not JSON: answer its status and the start of it
@@ -54,22 +57,33 @@ class Server:
         self.client = client
 
     def handle(self, message: Message) -> Message | None:
+        if not isinstance(message, dict):
+            return self._error(None, -32600, "invalid request")
+        params = message.get("params")
+        if not isinstance(params, dict | None):
+            return self._error(message.get("id"), -32602, "invalid params")
         method, ident = message.get("method"), message.get("id")
         if ident is None:
             return None
         if method == "initialize":
-            return self._ok(ident, self._initialize(message.get("params") or {}))
-        if method == "ping":
-            return self._ok(ident, {})
-        if method == "tools/list":
-            return self._ok(ident, {"tools": [t.schema() for t in TOOLS]})
-        if method == "tools/call":
-            return self._call(ident, message.get("params") or {})
-        return {"jsonrpc": "2.0", "id": ident, "error": {"code": -32601, "message": "not found"}}
+            result = self._initialize(params or {})
+        elif method == "ping":
+            result = {}
+        elif method == "tools/list":
+            result = {"tools": [t.schema() for t in TOOLS]}
+        elif method == "tools/call":
+            return self._call(ident, params or {})
+        else:
+            return self._error(ident, -32601, "not found")
+        return self._ok(ident, result)
 
     @staticmethod
     def _ok(ident: object, result: Message) -> Message:
         return {"jsonrpc": "2.0", "id": ident, "result": result}
+
+    @staticmethod
+    def _error(ident: object, code: int, message: str) -> Message:
+        return {"jsonrpc": "2.0", "id": ident, "error": {"code": code, "message": message}}
 
     @staticmethod
     def _initialize(params: Message) -> Message:
@@ -82,17 +96,21 @@ class Server:
     def _call(self, ident: object, params: Message) -> Message:
         tool = BY_NAME.get(str(params.get("name")))
         if tool is None:
-            return {
-                "jsonrpc": "2.0",
-                "id": ident,
-                "error": {"code": -32602, "message": "unknown tool"},
-            }
-        args = params.get("arguments") or {}
+            return self._error(ident, -32602, "unknown tool")
+        args = params.get("arguments")
+        if not isinstance(args, dict | None):
+            return self._error(ident, -32602, "invalid params")
+        args = args or {}
         if missing := [k for k in tool.required if k not in args]:
             body, ok = {"code": "invalid_request", "params": {"missing": missing}}, False
         else:
-            path = tool.path.format(team=urllib.parse.quote(str(args.get("team", "")), safe=""))
-            query = {k: v for k, v in args.items() if k != "team" and v is not None}
+            path_args = {
+                field: urllib.parse.quote(str(args[field]), safe="")
+                for _, field, _, _ in string.Formatter().parse(tool.path)
+                if field is not None
+            }
+            path = tool.path.format(**path_args)
+            query = {k: v for k, v in args.items() if k not in path_args and v is not None}
             body, ok = self.client.get(path, query)
         return self._ok(
             ident,
@@ -106,11 +124,7 @@ class Server:
             try:
                 answer = self.handle(json.loads(line))
             except json.JSONDecodeError:
-                answer = {
-                    "jsonrpc": "2.0",
-                    "id": None,
-                    "error": {"code": -32700, "message": "parse"},
-                }
+                answer = self._error(None, -32700, "parse")
             if answer is not None:
                 sink.write(json.dumps(answer) + "\n")
                 sink.flush()

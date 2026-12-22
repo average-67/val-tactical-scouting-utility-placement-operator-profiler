@@ -34,7 +34,7 @@ class FakeApi(ApiClient):
         return self.answer
 
 
-def _call(server: Server, name: str, args: dict[str, Any]) -> dict[str, Any]:
+def _call(server: Server, name: str, args: dict[str, Any] | None) -> dict[str, Any]:
     reply = server.handle(
         {
             "jsonrpc": "2.0",
@@ -67,6 +67,22 @@ def test_a_call_is_one_get_with_the_team_in_the_path() -> None:
     assert api.seen == [("/api/teams/alpha/history", {"opponent": "beta"})]
     assert reply["result"]["isError"] is False
     assert json.loads(reply["result"]["content"][0]["text"])["record"]["n"] == 2
+
+
+def test_a_series_call_quotes_every_path_argument() -> None:
+    for name, endpoint in (("get_replay", "replay"), ("get_review", "review")):
+        api = FakeApi()
+        _call(
+            Server(api),
+            name,
+            {"team": "alpha/beta", "series": "2025-01-02-alpha/beta"},
+        )
+        assert api.seen == [
+            (
+                f"/api/teams/alpha%2Fbeta/{endpoint}/2025-01-02-alpha%2Fbeta",
+                {},
+            )
+        ]
 
 
 def test_an_api_error_is_a_tool_error_with_its_code() -> None:
@@ -121,14 +137,55 @@ def test_the_stdio_loop_answers_one_line_per_request() -> None:
     assert replies[1]["error"]["code"] == -32700
 
 
+def test_the_stdio_loop_reports_invalid_requests_and_keeps_serving() -> None:
+    valid = {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+    invalid_requests = (
+        ([], -32600, "invalid request"),
+        ("x", -32600, "invalid request"),
+        (3, -32600, "invalid request"),
+        (
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": []},
+            -32602,
+            "invalid params",
+        ),
+        (
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "get_history", "arguments": []},
+            },
+            -32602,
+            "invalid params",
+        ),
+    )
+    for invalid, code, message in invalid_requests:
+        out = io.StringIO()
+        lines = f"{json.dumps(invalid)}\n{json.dumps(valid)}\n"
+        Server(FakeApi()).serve(io.StringIO(lines), out)
+        replies = [json.loads(line) for line in out.getvalue().splitlines()]
+        assert replies[0]["error"] == {"code": code, "message": message}
+        assert replies[1]["result"]["tools"]
+
+
+def test_null_params_and_arguments_count_as_none_given() -> None:
+    server = Server(FakeApi())
+    started = server.handle({"id": 1, "method": "initialize", "params": None})
+    assert started is not None
+    assert started["result"]
+    assert _call(server, "list_teams", None)["result"]["isError"] is False
+
+
 # every tool is an endpoint of the contract and every property one of its query parameters
 def test_every_tool_matches_the_contract() -> None:
     paths = json.loads(CONTRACT.read_text())["paths"]
     for tool in TOOLS:
         get = paths[tool.path]["get"]
         declared = {p["name"] for p in get.get("parameters", []) if p["in"] in {"query", "path"}}
+        query = {p["name"] for p in get.get("parameters", []) if p["in"] == "query"}
         required = {p["name"] for p in get.get("parameters", []) if p.get("required")}
         assert set(tool.properties) - {"team"} <= declared, tool.name
+        assert query <= set(tool.properties), tool.name
         assert required <= set(tool.required), tool.name
     assert len(BY_NAME) == len(TOOLS)
 
@@ -149,4 +206,20 @@ def test_a_body_that_is_not_json_answers_the_status_and_a_short_text(
     assert len(body["params"]["text"]) == 200
 
     monkeypatch.setattr("urllib.request.urlopen", lambda *_, **__: Reply(200, b"<html>ok"))
-    assert ApiClient("http://x").get("/p", {})[0]["params"] == {"status": 200, "text": "<html>ok"}
+    body, ok = ApiClient("http://x").get("/p", {})
+    assert ok is False
+    assert body["params"] == {"status": 200, "text": "<html>ok"}
+
+
+def test_a_read_timeout_is_an_unreachable_api_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def time_out(_request: Any, **_: object) -> Reply:
+        error = TimeoutError("read timed out")
+        raise error
+
+    monkeypatch.setattr("urllib.request.urlopen", time_out)
+    body, ok = ApiClient("http://x").get("/p", {})
+    assert ok is False
+    assert body == {
+        "code": "api_unreachable",
+        "params": {"url": "http://x", "reason": "read timed out"},
+    }

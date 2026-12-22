@@ -10,6 +10,7 @@ WINDOW: Prop = {
 }
 OPPONENT: Prop = {"type": "string", "description": "The other team's slug from list_teams."}
 MAP: Prop = {"type": "string", "description": "Map name from list_maps."}
+SPOT: Prop = {"type": "integer", "description": "Spot cell from get_spots."}
 SIDE: Prop = {
     "type": "string",
     "enum": ["attacker", "defender"],
@@ -19,6 +20,16 @@ AGENT: Prop = {"type": "string", "description": "Only this agent."}
 ABILITY: Prop = {"type": "string", "description": "Only this ability slot."}
 PLAYER: Prop = {"type": "string", "description": "Only this player."}
 WEAPON: Prop = {"type": "string", "description": "Only this weapon."}
+KIND: Prop = {
+    "type": "string",
+    "enum": ["placeable", "recon", "smoke", "wall", "stall", "flash", "other"],
+    "description": "Only this utility kind.",
+}
+ROLE: Prop = {
+    "type": "string",
+    "enum": ["duelist", "initiator", "controller", "sentinel"],
+    "description": "Only agents in this role.",
+}
 
 
 @dataclass(frozen=True)
@@ -73,7 +84,7 @@ TOOLS = (
         "List a team's series and maps with date, opponent, result, veto and score; with "
         "opponent, their meetings. History, never a forecast.",
         "history",
-        {"opponent": OPPONENT, "agent": AGENT, "map": MAP},
+        {"opponent": OPPONENT, "agent": AGENT, "map": MAP, "spot": SPOT, "ability": ABILITY},
     ),
     Tool(
         "get_replay",
@@ -98,11 +109,13 @@ TOOLS = (
         ("team", "series"),
     ),
     _team("get_overview", "A team's record and map pool.", "overview"),
-    _pair(
+    _team(
         "get_matchup",
         "Compare a team with its next opponent before the series, with the chance of winning one "
         "map against it.",
         "matchup",
+        {"opponent": OPPONENT, "map": MAP},
+        ("opponent",),
     ),
     _team(
         "get_sheet",
@@ -167,6 +180,8 @@ TOOLS = (
             "side": SIDE,
             "agent": AGENT,
             "ability": ABILITY,
+            "kind": KIND,
+            "role": ROLE,
         },
     ),
     _team(
