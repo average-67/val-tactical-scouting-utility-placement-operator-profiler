@@ -3,12 +3,12 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.evaluate.bootstrap import Found, share_gain
+from val_scout.services.players import LAST_MAPS, rank_on_map
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
     from datetime import datetime
 
-LAST_MAPS = 20  # the pool test's window: a player's last maps, as the players answer
 MIN_MAPS = 3  # earlier maps a player needs before a map of his is forecast
 
 
@@ -35,11 +35,11 @@ def starts(played: Sequence[Played]) -> dict[str, datetime]:
     return out
 
 
-# x, n: player-maps
+# x, n: player-maps on a map the player played before with the team, where the page ranks agents
 def pool_test(played: Sequence[Played]) -> Tested:
-    by_player: dict[str, list[Played]] = defaultdict(list)
+    by_player: dict[tuple[str, str], list[Played]] = defaultdict(list)
     for p in sorted(played, key=lambda q: (q.at, q.game)):
-        by_player[p.player].append(p)
+        by_player[p.team, p.player].append(p)
     first = starts(played)
     out: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     games: set[str] = set()
@@ -48,13 +48,12 @@ def pool_test(played: Sequence[Played]) -> Tested:
         for p in mine:
             cut = first[p.event]
             earlier = mine[: bisect_left(times, cut)]
-            if len(earlier) < MIN_MAPS:
+            on_map = Counter(q.agent for q in earlier if q.map == p.map)
+            if len(earlier) < MIN_MAPS or not on_map:
                 continue
             last = earlier[-LAST_MAPS:]
-            anywhere = Counter(q.agent for q in last)
-            on_map = Counter(q.agent for q in last if q.map == p.map)
-            score = {a: 10 * on_map[a] + n for a, n in anywhere.items()} if on_map else anywhere
-            top = min(score, key=lambda a: (-score[a], a))
+            last_on = Counter(q.agent for q in last if q.map == p.map)
+            top = rank_on_map(on_map, last_on, Counter(q.agent for q in last))[0][0]
             most = Counter(q.agent for q in earlier)
             base = min(most, key=lambda a: (-most[a], a))
             row = out[p.series]
