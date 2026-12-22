@@ -8,6 +8,8 @@ export const isSmall = (s: Share) => s.total < GREY_UNDER
 
 export const percentOf = (s: Share) => Math.round((100 * s.count) / s.total)
 
+export const rankOf = (s: Share) => (isSmall(s) ? -1 : percentOf(s))
+
 export const live = (s: Share | null | undefined): s is Share => !!s && s.total > 0
 
 export const solid = (s: Share | null | undefined): s is Share => live(s) && !isSmall(s)

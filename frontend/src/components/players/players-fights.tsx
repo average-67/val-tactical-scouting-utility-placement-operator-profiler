@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
-import { percentOf, solid } from '@/lib/stats/shapes'
+import { percentOf, solid, rankOf } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
@@ -75,35 +75,35 @@ const COLS: Col[] = [
     key: 'kast',
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
-    sort: (f) => percentOf(f.kast),
+    sort: (f) => rankOf(f.kast),
     cell: (f) => <Pct share={f.kast} />,
   },
   {
     key: 'head',
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
-    sort: (f) => percentOf(f.head),
+    sort: (f) => rankOf(f.head),
     cell: (f) => <Pct share={f.head} />,
   },
   {
     key: 'fk',
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
-    sort: (f) => percentOf(f.first_kills),
+    sort: (f) => rankOf(f.first_kills),
     cell: (f) => <Pct share={f.first_kills} />,
   },
   {
     key: 'fd',
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
-    sort: (f) => percentOf(f.first_deaths),
+    sort: (f) => rankOf(f.first_deaths),
     cell: (f) => <Pct share={f.first_deaths} />,
   },
   {
     key: 'clutch',
     label: 'Clutches',
     tip: 'Rounds won after the player was the last of the team alive, of all such rounds',
-    sort: (f) => (f.clutches.total ? percentOf(f.clutches) : -1),
+    sort: (f) => rankOf(f.clutches),
     cell: (f) => <Pct share={f.clutches} />,
   },
 ]
