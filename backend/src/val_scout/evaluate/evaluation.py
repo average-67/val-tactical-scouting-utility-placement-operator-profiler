@@ -24,7 +24,6 @@ from val_scout.core.rules import (
     SPOTS_STANDARD_ACROSS_TEST,
     STANDARD_SHARE,
     UTILITY_EARLY_5_TEST,
-    habit_evidence,
     shrink_of,
 )
 from val_scout.core.windows import ALL
@@ -57,6 +56,7 @@ from val_scout.schemas.evaluation import (
     RepeatNote,
 )
 from val_scout.services import habits, rows
+from val_scout.services.accuracy import evidence_of
 from val_scout.services.ledger import Ledger
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.protect import first_bans
@@ -375,11 +375,15 @@ def _flags(conn: Connection, u: Subquery) -> list[FeatureNote]:
         for game, team, side, n, held in evaluation_reads.hold_games(conn, u, Weapon.operator)
         if (game, team) in info
     ]
+    # two agents can hold one in the same round: the share is of the team's rounds, as served
+    rounds_held: Counter[tuple[str, str]] = Counter()
+    for g in hold:
+        rounds_held[g.game, g.team] += g.parts["held"]
     agents: dict[tuple[str, str], dict[str, int]] = defaultdict(dict)
     for game, team, agent, n in evaluation_reads.holder_agent_games(conn, u, Weapon.operator):
         agents[game, team][agent] = n
     by_agent = [
-        flags.Game(game, *info[game, team], team, "", sum(found.values()), found)
+        flags.Game(game, *info[game, team], team, "", rounds_held[game, team], found)
         for (game, team), found in agents.items()
         if (game, team) in info
     ]
@@ -557,7 +561,7 @@ def _leftovers(
 
 
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
-    return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
+    return HabitNote(key=key, side=side, evidence=evidence_of(note.low), **note.model_dump())
 
 
 def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
