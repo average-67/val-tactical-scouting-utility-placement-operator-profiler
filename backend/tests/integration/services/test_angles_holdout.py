@@ -244,6 +244,16 @@ def test_repeated_angle_uses_earlier_other_teams_and_resamples_by_series(tmp_pat
     assert note.evidence is Evidence.repeats
 
 
+# the angles are the served 10 by 10 cells: kills into two fine cells of one are one angle
+def test_an_angle_is_counted_on_the_served_grid(tmp_path: Path) -> None:
+    data = _angle_data(repeat=True)
+    for kill in data["kills"]:
+        if kill["killer_team"] == "T" and kill["game_id"].startswith("t-history"):
+            kill["vx"] += 800 * (kill["round"] % 2)
+    trials, _ = _run(tmp_path / "grid.duckdb", data)
+    assert [t.hit for t in trials if t.team == "T"] == [2, 2, 2]
+
+
 def test_changed_angle_is_history(tmp_path: Path) -> None:
     trials, note = _run(tmp_path / "changed.duckdb", _angle_data(repeat=False))
     forecast = [trial for trial in trials if trial.team == "T"]
