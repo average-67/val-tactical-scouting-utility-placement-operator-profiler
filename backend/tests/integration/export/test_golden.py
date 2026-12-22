@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 # The digest changes only with a deliberate change of the export (`EXPORT_VERSION`): a refactor
 # that moves code must leave every table of the synthetic export byte for byte as it was (the
 # manifest too: it names the version, the data cut and the row counts).
-GOLDEN = "d1a5395fedb84a192348fb58d3063f1ece448ead9eb33b9142154ddf09511e7c"
+GOLDEN = "91139cc8e972e142e3b68630ab7e02fcf75ff3f3c17058f3821a4fc28e326866"
 
 
 def digest(app_path: Path) -> str:

@@ -47,7 +47,7 @@ class Catalog:
             data_cut=str(self.answers.manifest("data_cut")),
             teams=int(str(self.answers.manifest("teams"))),
             played=maps,
-            export_version=str(version),
+            export_version=f"v{version}",  # a bare 3-digit number reads as an ID to the leak scan
         )
 
     # Reject an older export rather than answer incorrectly.

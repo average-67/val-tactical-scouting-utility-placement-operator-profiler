@@ -42,6 +42,17 @@ def test_players_count_their_rounds_and_first_kills(league: Connection) -> None:
     assert [(p.name, p.rounds, p.opening.count) for p in ascent.players] == [("Ace", 4, 1)]
 
 
+# the fight figures count the same rounds and first kills as the pool figures
+def test_fights_agree_with_rounds_and_first_kills(league: Connection) -> None:
+    out = players.build(league, TANGO, "all")
+    assert out is not None
+    for p in out.players:
+        assert p.fights is not None
+        assert (p.fights.rounds, p.fights.first_kills.count) == (p.rounds, p.opening.count)
+        assert sum(s.fights.rounds for s in p.sides) == p.rounds
+        assert sum(m.won.total for m in p.maps) == p.played.count
+
+
 # with a map, agents are ranked by the player's last LAST_MAPS maps on it; the counts stay the
 # player's maps on that map
 def test_agents_on_a_map_rank_by_the_last_maps_there(

@@ -1,0 +1,22 @@
+import { useOverview } from '@/api/generated'
+import { PairBars } from '@/components/shared/bars'
+import { Block } from '@/components/shared/layout'
+import { ok } from '@/lib/query/api'
+
+type FlashDuelsProps = { team: string; window?: string }
+
+export function FlashDuelsBlock({ team, window }: FlashDuelsProps) {
+  const d = ok(useOverview(team, { window }).data)?.duels
+  if (!d) return null
+  return (
+    <Block
+      title="First duels with and without a flash"
+      sub="First duels won, by whether a teammate flashed in the 2 s before the kill"
+    >
+      <PairBars
+        names={['With a flash', 'Without a flash']}
+        items={[{ key: 'duels', label: 'First duels won', a: d.with_flash, b: d.without_flash }]}
+      />
+    </Block>
+  )
+}

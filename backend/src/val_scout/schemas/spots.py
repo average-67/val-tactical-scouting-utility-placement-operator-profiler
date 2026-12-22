@@ -67,6 +67,14 @@ class Aim(Out):
         description="Cell of the place 15 m along the mean aim (the one `toward` names), counted "
         "like `Spot.cell`; null when the aim is mostly up or down."
     )
+    bearing: int | None = Field(
+        default=None,
+        description="Direction of the mean aim on the minimap image in degrees, 0 = right, 90 = "
+        "down; null when the aim is mostly up or down.",
+    )
+    pitch: int = Field(
+        default=0, description="Degrees of the mean aim above (+) or below (-) the horizon."
+    )
     wall: Wall | None = Field(
         default=None,
         description="Set for Phoenix's Blaze only (the one straight wall with a measured length); "
@@ -205,6 +213,7 @@ class SpotsOut(Windowed):
 
     grid: int = Field(description="Cells per side of the frame `Spot.cell` points into.")
     frame: Frame = Field(description="The minimap image `Spot.cell` is counted on.")
+    metre: float = Field(description="One metre of the map as a share of the minimap's width.")
     spots: list[Spot] = Field(
         description="Per side, the 8 most-used spots of each utility class; most rounds first "
         "(ties by cell and ability)."

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { useCarry } from '@/lib/nav/carry'
 
 export const NOT_IN_DATA = 'none'
 const MINE = 'my-team'
@@ -12,8 +13,10 @@ const readMine = () => {
   }
 }
 
+// the one way to set the opponent: kept for later visits and carried from page to page
 export function rememberMyTeam(slug: string) {
   kept = slug || undefined
+  useCarry.getState().set('vs', slug && slug !== NOT_IN_DATA ? slug : undefined)
   try {
     if (slug) localStorage.setItem(MINE, slug)
     else localStorage.removeItem(MINE)

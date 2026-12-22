@@ -2,25 +2,20 @@ import { useSideSearch } from '@/components/map/use-side-search'
 import { pageSearch } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
+import { Block, Grid2 } from '@/components/shared/layout'
+import { MapCards } from '@/components/map/map-cards'
+import { useCarry } from '@/lib/nav/carry'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { abilityTitle } from '@/lib/map/layer'
 import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
-import { CombosBlock, StackedBlock, TimeBlock } from '@/components/utility/utility-extra'
-import {
-  NoAbility,
-  utilityFields,
-  UtilityKpis,
-  UtilityListBlock,
-  UtilityMapBlock,
-} from '@/components/utility/utility-sections'
-import { HitsBlock } from '@/components/utility/utility-hits'
-import { MapArrows } from '@/components/map/map-arrows'
+import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
+import { NoAbility, utilityFields, UtilityVerdict } from '@/components/utility/utility-sections'
+import { UtilityMapBlock } from '@/components/utility/utility-map'
+import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
-import { SpotsKpis, SpotsListBlock, SpotsVerdict } from '@/components/spots/spots-sections'
-import { kpiSpots } from '@/components/spots/spots-data'
+import { FlashDuelsBlock } from '@/components/utility/flash-duels'
 import { useSpotsView } from '@/components/spots/spots-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({
@@ -31,9 +26,7 @@ export const Route = createFileRoute('/teams/$team/utility')({
 function Utility() {
   const v = useUtilityView()
   const onSide = useSideSearch()
-  const { map, q, sp, layer, rowsAll, noMap, navigate, base, side } = v
-  const setAbility = (a?: string) =>
-    navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
+  const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
   const clear = (k: SearchKey) => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
@@ -42,41 +35,51 @@ function Utility() {
   return (
     <>
       <PageHead
+        sub="Pick an ability to see where they use it and how often."
         defaultWindow="all"
         scope={scopeOf(q.data)}
         artMap={map}
         map={map}
-        artWait={!map && !noMap}
-        filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
+        filters={['against', 'map', 'agent', 'player']}
         extra={utilityFields(v)}
-        required={['map']}
-        abilities={rowsAll
-          .map((r) => ({
-            value: r.ability,
-            label: abilityTitle(r.ability),
-            note: `${r.rounds.count}/${r.rounds.total} rounds`,
-          }))
-          .sort((a, b) => a.label.localeCompare(b.label))}
       />
       <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />
       {noMap && <EmptyState {...noMap} />}
+      {!map && !noMap && (
+        <Block
+          title="Pick a map"
+          sub="Where utility lands only reads on one map. Most played first"
+          className="mt-(--g)"
+        >
+          <MapCards
+            maps={[...v.played].filter(([, n]) => n).map(([m]) => m)}
+            played={v.played}
+            onPick={(m) => {
+              useCarry.getState().set('map', m)
+              void navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
+            }}
+          />
+        </Block>
+      )}
       {layer && map && base.length === 0 && <NoAbility v={v} map={map} remove={remove} />}
       {layer && map && base.length > 0 && (
         <>
-          <UtilityKpis v={v} />
-          <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
+          <UtilityVerdict v={v} />
+          <div className="mt-(--g)">
             <UtilityMapBlock
               v={v}
               map={map}
+              spots={spots.kept}
               layer={layer}
+              metre={v.spotsOut?.metre ?? 0.008}
+              abilities={rowsAll}
+              grid={v.spotsOut?.grid}
+              hover={spots.hover}
+              onHover={spots.setHover}
+              pin={spots.pin}
+              onPin={spots.setPin}
               onSide={onSide}
-              setAbility={setAbility}
-              extra={<MapArrows marks={spots.arrows} dots={spots.dots} />}
             />
-            <UtilityListBlock v={v} />
-          </div>
-          <div className="mt-(--g)">
-            <HitsBlock map={map} hits={layer.hits ?? []} grid={layer.grid} side={side} />
           </div>
           {spots.pinned && (
             <div className="mt-(--g)">
@@ -86,40 +89,23 @@ function Utility() {
                   (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
                 )}
               />
+              <HistoryList
+                team={v.team}
+                window={v.window}
+                map={map}
+                spot={spots.pinned.cell}
+                ability={spots.pinned.ability}
+                title="Maps with this cast"
+              />
             </div>
           )}
-          <div className="mt-(--g) grid items-start gap-(--g) lg:grid-cols-3">
-            <StackedBlock layer={layer} rows={rowsAll} />
-            <TimeBlock layer={layer} />
-            <CombosBlock layer={layer} rows={rowsAll} />
+          <div className="mt-(--g)">
+            <TimeBlock layer={layer} rows={rowsAll} />
           </div>
-          {spots.kept.length > 0 && (
-            <>
-              <SpotsVerdict kept={spots.kept} />
-              <SpotsKpis spots={kpiSpots(spots.kept)} />
-              <div className="mt-(--g)">
-                <SpotsListBlock
-                  map={map}
-                  total={spots.spots.length}
-                  list={spots.list}
-                  rows={spots.shown.rows}
-                  toggle={spots.shown.toggle}
-                  agent={v.agent}
-                  onAgent={(a) =>
-                    navigate({
-                      to: '.',
-                      search: (x) => ({ ...x, agent: v.agent.includes(a) ? undefined : a }),
-                    })
-                  }
-                  hover={spots.hover}
-                  onHover={spots.setHover}
-                  pin={spots.pin}
-                  onPin={spots.setPin}
-                  remove={spots.remove}
-                />
-              </div>
-            </>
-          )}
+          <Grid2>
+            <CombosBlock layer={layer} rows={rowsAll} />
+            <FlashDuelsBlock team={v.team} window={v.window} />
+          </Grid2>
         </>
       )}
     </>

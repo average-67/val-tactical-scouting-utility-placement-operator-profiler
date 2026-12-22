@@ -1,8 +1,14 @@
 import './report-editor.css'
-import { DndContext, type DragEndEvent, DragOverlay, useDraggable } from '@dnd-kit/core'
+import {
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+  useDraggable,
+  useDroppable,
+} from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS as Css, getEventCoordinates } from '@dnd-kit/utilities'
-import { GripVertical, Pencil, RotateCcw } from 'lucide-react'
+import { GripVertical, Pencil, Plus, RotateCcw, X } from 'lucide-react'
 import {
   Children,
   type ElementType,
@@ -12,20 +18,17 @@ import {
   useContext,
   useId,
   useLayoutEffect,
-  useRef,
   useState,
 } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import {
-  type Draft,
-  type Group,
   type OwnBlock,
   draftKey as makeDraftKey,
-  loadDraft,
   ordered,
   reconcile,
   reorderIn,
-  saveDraft,
+  COLS,
+  insertAfter,
   useEditMode,
 } from '@/lib/report/report-store'
 import type { Share } from '@/api/generated'
@@ -56,7 +59,9 @@ import {
 import { planDrop } from './drop-plan'
 import { OwnView, Editable } from './own-blocks'
 import { Panel } from './panel'
-import { usePageOverflow } from './page-overflow'
+import { useDraft } from './use-draft'
+import { newId, SectionFrame } from './section-frame'
+import { addOwnBlock, newBlockTitle, toggleHidden } from '@/lib/report/draft-ops'
 import { stillMotion } from '@/lib/app/motion'
 
 export function EditToggle() {
@@ -130,42 +135,22 @@ function PickBox({ k }: PickBoxProps) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   if (!ed?.editing) return null
+  const off = !!ed.draft.off[sec]?.includes(k)
   return (
-    <label className="ed-pick no-print">
-      <input
-        type="checkbox"
-        checked={!ed.draft.off[sec]?.includes(k)}
-        onChange={() => ed.toggleItem(sec, k)}
-        aria-label="Keep this item in the report"
-      />
-    </label>
-  )
-}
-
-type KeptProps = {
-  k: string
-  as?: 'li' | 'tr' | 'div'
-  box?: boolean
-  corner?: boolean
-  className?: string
-  children: ReactNode
-}
-
-export function Kept({ k, as: Tag = 'li', box = true, corner, className, children }: KeptProps) {
-  const { editing, off } = useKept()
-  const isOff = off(k)
-  if (isOff && !editing) return null
-  if (!editing) return <Tag className={className}>{children}</Tag>
-  return (
-    <Tag className={cn(className, 'ed-item', corner && 'ed-corner', isOff && 'ed-off')}>
-      {box && <PickBox k={k} />}
-      {children}
-    </Tag>
+    <button
+      type="button"
+      className="ed-pick no-print"
+      aria-pressed={off}
+      aria-label={off ? 'Put this item back' : 'Take this item off'}
+      onClick={() => ed.toggleItem(sec, k)}
+    >
+      {off ? <Plus className="size-3" aria-hidden /> : <X className="size-3" aria-hidden />}
+    </button>
   )
 }
 
 const rateBadge = (r?: Share, unit?: string) =>
-  live(r) ? `${r.count}/${r.total}${unit ? ` ${unit}` : ''}` : undefined
+  live(r) ? `${r.count} of ${r.total}${unit ? ` ${unit}` : ''}` : undefined
 
 type KeptTileProps = {
   k: string
@@ -293,28 +278,47 @@ export function DragChip({ name, kind = 'entity', children }: DragChipProps) {
   )
 }
 
-type SectionsProps = { group: Group }
+const still = () => null
 
-export function Sections({ group }: SectionsProps) {
+// The sheet: a six-column page every section takes a share of.
+export function Sections() {
   const ed = useContext(EditorCtx)
   const { order, defs } = useContext(OrderCtx)
-  if (!ed) return null
-  return order(group).map((id) => {
-    const hidden = ed.draft.hidden.includes(id)
-    if (hidden && !ed.editing) return null
-    const own = ed.draft.own[id]
-    return (
-      <SectionCtx.Provider key={id} value={id}>
-        <div className={cn('ed-sec', ed.editing && 'ed-on', hidden && 'ed-off')}>
-          {own ? (
-            <OwnView id={id} b={own} BoardView={Board} MapDropView={MapDrop} />
-          ) : (
-            defs[id]?.render()
-          )}
-        </div>
-      </SectionCtx.Provider>
-    )
+  const { setNodeRef, isOver } = useDroppable({
+    id: 'sheet',
+    data: { type: 'sheet', label: 'the sheet' } satisfies Spot,
+    disabled: !ed?.editing,
   })
+  if (!ed) return null
+  const { draft, editing } = ed
+  return (
+    <SortableContext items={order.map((id) => `section:${id}`)} strategy={still}>
+      <div ref={setNodeRef} className={cn('rp-sheet', editing && isOver && 'ed-target')}>
+        {order.map((id) => {
+          const own = draft.own[id]
+          const def = defs[id]
+          return (
+            <SectionCtx.Provider key={id} value={id}>
+              <SectionFrame
+                id={id}
+                title={(own?.title ?? def?.title) || 'Block'}
+                size={draft.size[id] ?? def?.size ?? COLS}
+              >
+                {own ? (
+                  <OwnView id={id} b={own} BoardView={Board} MapDropView={MapDrop} />
+                ) : (
+                  def?.render()
+                )}
+              </SectionFrame>
+            </SectionCtx.Provider>
+          )
+        })}
+        {editing && order.length === 0 && (
+          <p className="ed-empty no-print">An empty sheet. Drag a block here, or click one.</p>
+        )}
+      </div>
+    </SortableContext>
+  )
 }
 
 type Props = {
@@ -356,29 +360,46 @@ function Inner({
   children,
 }: Props & { storeKey: string }) {
   const editing = useEditMode((s) => s.editing)
-  const [draft, setDraft] = useState(() => loadDraft(storeKey))
   const [said, say] = useState('')
-  const [saved, keep] = useState(true)
+  const { draft, update, ...history } = useDraft(storeKey, editing, say)
   const [moving, setMoving] = useState<Spot | null>(null)
   const [picked, pick] = useState('')
-  const latest = useRef(draft)
-  const layout = useRef<HTMLDivElement>(null)
-  const pages = usePageOverflow(layout, editing)
   const sensors = useDragSensors(keyboardSlots)
   useLayoutEffect(() => () => useEditMode.getState().set(false), [])
 
-  const update = (fn: (d: Draft) => Draft) => {
-    latest.current = fn(latest.current)
-    setDraft(latest.current)
-    keep(saveDraft(storeKey, latest.current))
-  }
   const defs = Object.fromEntries(sections.map((s) => [s.id, s]))
-  const order = (g: Group) =>
-    reconcile(
-      draft[g],
-      sections.filter((s) => s.group === g).map((s) => s.id),
-      draft.own,
-    )
+  const known = sections.map((s) => s.id)
+  const order = reconcile(draft.sections, known, draft.own).filter(
+    (id) => !draft.hidden.includes(id),
+  )
+  // hidden sections keep their place in the stored order
+  const setOrder = (shown: string[]) =>
+    update((d) => ({ ...d, sections: [...shown, ...d.hidden.filter((id) => known.includes(id))] }))
+  const add = (a: { kind?: OwnBlock['kind']; section?: string }, before?: string) => {
+    const at = before ? order.indexOf(before) : order.length
+    const after = order[at - 1]
+    const put = (list: string[], id: string) =>
+      at === 0 ? [id, ...list] : insertAfter(list, after, id)
+    if (a.section) {
+      const id = a.section
+      update((d) => ({ ...toggleHidden(d, id), sections: put(order, id) }))
+      return
+    }
+    if (!a.kind) return
+    const kind = a.kind
+    const id = newId()
+    update((d) => ({
+      ...addOwnBlock(d, {
+        id,
+        kind,
+        title: newBlockTitle(kind, { poolLabel, boardTitle: board?.title }),
+        after,
+        placed: order,
+        rows: board?.rows,
+      }),
+      sections: put(order, id),
+    }))
+  }
   const icons = [...pool, ...(board?.entity ?? []), ...(board?.map ?? [])]
   const patchOwn = (id: string, p: Partial<OwnBlock>) =>
     update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
@@ -390,7 +411,7 @@ function Inner({
     const start = getEventCoordinates(activatorEvent)
     const point = start && { x: start.x + delta.x, y: start.y + delta.y }
     const result = planDrop(a, spot(over), {
-      state: latest.current,
+      state: { ...draft, sections: order },
       byKeys: activatorEvent instanceof KeyboardEvent,
       leftBoard: (block) => !!point && !isOverBoard(point, block),
       miniAt: () => point ?? centerOf(active.rect.current.translated),
@@ -398,9 +419,11 @@ function Inner({
     })
     if (!result) return
     if (result.say) say(result.say)
-    const { own, order, focus } = result
+    const { own, order: items, focus } = result
     if (own) patchOwn(own.block, own.patch)
-    if (order) update((d) => ({ ...d, order: { ...d.order, [order.section]: order.stored } }))
+    if (items) update((d) => ({ ...d, order: { ...d.order, [items.section]: items.stored } }))
+    if (result.sections) setOrder(result.sections)
+    if (result.add) add(result.add.spot, result.add.before)
     if (focus) focusToken(focus.block, focus.row, focus.name)
   }
 
@@ -409,13 +432,12 @@ function Inner({
     draft,
     update,
     say,
-    saved,
-    keep,
     pool,
     maps,
     board,
     picked,
     pick,
+    ...history,
     setText: (id, value, orig) =>
       update((d) => {
         const text = { ...d.text }
@@ -444,7 +466,7 @@ function Inner({
           onDragEnd={onDragEnd}
           accessibility={{ announcements, screenReaderInstructions }}
         >
-          <div ref={layout} className="ed-layout" data-editing={editing || undefined}>
+          <div className="ed-layout" data-editing={editing || undefined}>
             {editing && (
               <Panel
                 game={game}
@@ -452,7 +474,7 @@ function Inner({
                 poolLabel={poolLabel}
                 hasMaps={!!maps?.length}
                 board={board}
-                pages={pages}
+                onAdd={add}
               />
             )}
             {children}

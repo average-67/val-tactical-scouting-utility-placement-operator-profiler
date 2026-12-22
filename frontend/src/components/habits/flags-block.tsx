@@ -1,16 +1,15 @@
-import { useFlags } from '@/api/generated'
-import { AccuracyKind } from '@/api/generated'
-import { Block } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
+import { AccuracyKind, AccuracyResult, useFlags, useHabits } from '@/api/generated'
+import type { Flag, Share as ShareValue } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import { HoldsUp } from '@/components/shared/holds-up'
-import type { Flag } from '@/api/generated'
+import { SubjectIcon } from '@/components/habits/subject-icon'
+import { BarList } from '@/components/shared/bars'
+import { Block } from '@/components/shared/layout'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useTop } from '@/hooks/use-top'
 import { errorOf, ok } from '@/lib/query/api'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { flagText, flagUnit } from '@/lib/stats/flags'
-import { SubjectIcon } from '@/components/habits/subject-icon'
-import { Skeleton } from '@/components/ui/skeleton'
+import { flagText, flagUnit, standsOut } from '@/lib/stats/flags'
+import { habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
 
@@ -18,27 +17,54 @@ type FlagsBlockProps = { team: string; window?: string }
 
 export function FlagsBlock({ team, window }: FlagsBlockProps) {
   const q = useFlags(team, { window })
+  const habits = ok(useHabits(team, { window }).data)?.habits ?? []
+  const { habit } = useAccuracyRows()
   const d = ok(q.data)
   const err = errorOf(q.data)
   if (q.isPending) return <Pending />
   if (err) return <ErrorNotice code={err.code} params={err.params} />
   if (!d) return null
+  const calls: Call[] = [
+    ...d.flags.filter(standsOut).map((f) => ({
+      id: `${f.kind}${f.subject}${f.side}`,
+      flag: f,
+      text: flagText(f),
+      share: { count: f.count, total: f.total },
+      unit: flagUnit(f),
+      league: f.league,
+    })),
+    ...outstanding(habits.filter((h) => habit(h.key, h.side) === AccuracyResult.holds_up)).map(
+      ({ h, text }) => ({
+        id: `${h.key}${h.side}`,
+        text,
+        help: HELP[h.key],
+        share: h.rate,
+        unit: habitUnit(h.key),
+        league: h.league,
+      }),
+    ),
+  ]
+  if (calls.length === 0) return null
   return (
     <div className="mt-4">
       <Block
         title="Plan against these first"
-        sub="Calls that held up on games the rule never saw. Each one shows how it did in the test."
+        lead="Where they differ from the league, and it kept coming back in later games."
       >
-        {d.flags.length === 0 ? (
-          <p className="text-muted-foreground">
-            No call held up well enough to flag in this window.
-          </p>
-        ) : (
-          <FlagList items={d.flags} />
-        )}
+        <CallList items={calls} />
       </Block>
     </div>
   )
+}
+
+type Call = {
+  id: string
+  flag?: Flag
+  text: string
+  help?: string
+  share: ShareValue
+  unit: string
+  league?: ShareValue | null
 }
 
 const flagSubject = (f: Flag) => {
@@ -48,35 +74,22 @@ const flagSubject = (f: Flag) => {
   return { kind: 'map', name: f.subject } as const
 }
 
-type FlagListProps = { items: Flag[] }
-
-function FlagList({ items }: FlagListProps) {
+function CallList({ items }: { items: Call[] }) {
   const all = useTop(items, 5)
-  const { row } = useAccuracyRows()
   return (
     <>
-      <ol className="divide-y divide-border">
-        {all.rows.map((s) => (
-          <li
-            key={`${s.kind}${s.subject}${s.side}`}
-            className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
-          >
-            <span className="flex min-w-0 items-center gap-2 font-medium">
-              <SubjectIcon subject={flagSubject(s)} />
-              {flagText(s)}
-            </span>
-            <span className="flex flex-wrap items-baseline gap-x-3 text-label text-muted-foreground">
-              <Share share={{ count: s.count, total: s.total }} unit={flagUnit(s)} percent />
-              {s.league && (
-                <span>
-                  league <Share share={s.league} unit={flagUnit(s)} percent />
-                </span>
-              )}
-              <HoldsUp row={row(s.kind)} unit={flagUnit(s)} />
-            </span>
-          </li>
-        ))}
-      </ol>
+      <BarList
+        wide
+        items={all.rows.map((c) => ({
+          key: c.id,
+          icon: c.flag && <SubjectIcon subject={flagSubject(c.flag)} />,
+          label: c.text,
+          hint: c.help && `${c.help}: `,
+          share: c.share,
+          unit: c.unit,
+          ref: c.league ?? undefined,
+        }))}
+      />
       {all.toggle}
     </>
   )

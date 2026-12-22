@@ -10,7 +10,7 @@ from support import build_db
 from support.build_db import ACE, OSCAR, TANGO
 from val_scout.core import minimaps
 from val_scout.schemas.enums import Side, Weapon
-from val_scout.services import angles
+from val_scout.services import angles, fight_cells
 from val_scout.services.operator import timing as operator_timing
 
 if TYPE_CHECKING:
@@ -66,3 +66,36 @@ def test_the_answer_serves_angles_for_the_operator_only(killed: Connection) -> N
 def test_angle_trials_do_not_carry_game_ids() -> None:
     assert angles.Kill._fields == ("at", "event", "series", "angle")
     assert angles.Trial._fields == ("team", "series", "hit", "league_hit", "n")
+
+
+def test_the_kills_layer_counts_the_cells_the_holder_killed_from(killed: Connection) -> None:
+    out = operator_timing.build(killed, TANGO, "all", "lotus")
+    grid = out.kills.grid
+    counts = {row[0]: row[-1] for row in out.kills.rows}
+    # five Operator kills: four from one cell (the victim of one is off the minimap, the killer is
+    # not), one from another; the Vandal kill is not drawn
+    assert counts == {
+        minimaps.cell_of("lotus", 6000.0, 0.0, grid): 4,
+        minimaps.cell_of("lotus", 6000.0, 3000.0, grid): 1,
+    }
+    assert operator_timing.build(killed, TANGO, "all", "lotus", Weapon.odin).kills.rows == []
+
+
+def test_sight_lines_cone_the_spot_the_holder_killed_from(killed: Connection) -> None:
+    fights = fight_cells.build(killed, TANGO, "all", "lotus")
+    assert fights
+    # the lone Vandal kill makes no cone, but its distance counts
+    (line,) = fights.sight_lines
+    assert line.weapon == "operator"
+    assert line.side == Side.defender
+    # four kills from the spot in two series (the one off the minimap is not drawn); the fifth
+    # kill, from (6000, 3000), is a spot of its own with too few kills
+    assert (line.kills.count, line.kills.total, line.series) == (3, 4, 2)
+    assert line.cell == minimaps.cell_of("lotus", 6000.0, 0.0, 20)
+    far = {(r.weapon, r.close.count, r.mid.count, r.long.count) for r in fights.ranges}
+    # three kills over 40 m, one over 50 m; both ends of the fifth are not on the minimap
+    assert far == {("operator", 0, 0, 4), ("vandal", 0, 0, 1)}
+    assert [(b.player, b.count) for b in fights.cells[0].by] == [(ACE[1], 5)]
+    # the league is every other team: Oscar reads Tango's cone there, Tango reads none of its own
+    assert operator_timing.build(killed, OSCAR, "all", "lotus").league_sight_lines == [line]
+    assert operator_timing.build(killed, TANGO, "all", "lotus").league_sight_lines == []

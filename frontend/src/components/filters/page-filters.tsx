@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { FiltersOut } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
 import { Weapon } from '@/api/generated'
@@ -7,8 +7,7 @@ import { useFilterValues, useMaps } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { mapTitle, splitCsv, capitalise, SIDE_CHOICES } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
-import { rememberMyTeam } from '@/lib/teams/my-team'
-import { usePageMap, useOpponentMaps } from '@/hooks/page-scope'
+import { usePageMap } from '@/hooks/page-scope'
 import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { windowLabel } from '@/lib/nav/window'
@@ -20,29 +19,16 @@ import { type Choice, type Field, FilterPanel } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { useCarry } from '@/lib/nav/carry'
 
-export type FilterKey =
-  | 'map'
-  | 'vs'
-  | 'against'
-  | 'side'
-  | 'player'
-  | 'agent'
-  | 'ability'
-  | 'weapon'
-
-export type FilterLabels = Partial<Record<FilterKey, string>>
+export type FilterKey = 'map' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
 type TeamOption = { slug: string; name: string }
 
 type FilterProps = {
   keys: FilterKey[]
   abilities?: Choice[]
-  required?: FilterKey[]
-  labels?: FilterLabels
   scope?: Scope
   extra?: Field[]
   defaultWindow?: string
-  yours?: boolean
   actions?: ReactNode
 }
 
@@ -59,12 +45,10 @@ export function PageFilters(props: FilterProps) {
 
 type Search = ReturnType<typeof usePageSearch>
 type Ctx = {
+  next?: string // the next opponent, from the sidebar
   search: Search
   team: string
-  required: FilterKey[]
-  labels: FilterLabels
   abilities?: Choice[]
-  yours?: boolean
   set: (patch: Record<string, string | undefined>) => void
   name: (slug: string) => string
   teams: TeamOption[]
@@ -74,13 +58,10 @@ type Ctx = {
   used: string
   listed: Map<string, { maps: number }>
   inWindow: Map<string, { maps: number }>
-  yourMaps: Map<string, number | null>
   rounds: ReturnType<typeof useWeaponRounds>
   g?: FiltersOut
   choicesOf: (kind: 'agent' | 'player') => Choice[]
 }
-
-const byOff = (a: Choice, b: Choice) => Number(!!a.off) - Number(!!b.off)
 
 const multiField = (c: Ctx, key: 'player' | 'agent', label: string, any: string): Field => ({
   key,
@@ -96,7 +77,6 @@ const mapField = (c: Ctx, against: boolean): Field => ({
   key: 'map',
   label: 'Map',
   any: 'All maps',
-  required: c.required.includes('map'),
   values: c.map ? [c.map] : [],
   choices: [...c.mapList]
     .sort((a, b) => (c.played.get(b) ?? 0) - (c.played.get(a) ?? 0))
@@ -117,42 +97,22 @@ const mapField = (c: Ctx, against: boolean): Field => ({
   onChange: (v) => c.set({ map: v[0] }),
 })
 
-const vsField = (c: Ctx): Field => ({
-  key: 'vs',
-  pin: true,
-  label: c.labels.vs ?? 'Opponent',
-  any: c.required.includes('vs') ? 'Choose a team' : 'Any team',
-  required: c.required.includes('vs'),
-  values: c.search.vs ? [c.search.vs] : [],
-  choices: c.teams
-    .filter((t) => t.slug !== c.team)
-    .map((t) => ({
-      value: t.slug,
-      label: t.name,
-      note: c.yours && c.yourMaps.get(t.slug) ? `${c.yourMaps.get(t.slug)} maps` : undefined,
-    }))
-    .sort(byOff),
-  onChange: (v) => {
-    if (v[0]) rememberMyTeam(v[0])
-    c.set({ vs: v[0] })
-  },
-})
-
-const againstField = (c: Ctx): Field => ({
-  key: 'against',
-  label: 'Against',
-  any: 'Any team',
-  values: c.search.against ? [c.search.against] : [],
-  choices: c.teams
-    .filter((t) => t.slug !== c.team)
-    .map((t) => ({
-      value: t.slug,
-      label: t.name,
-      note: c.listed.get(t.slug)?.maps ? `${c.listed.get(t.slug)?.maps} maps` : undefined,
-    }))
-    .sort(byOff),
-  onChange: (v) => c.set({ against: v[0] }),
-})
+// narrows the page to past games against the next opponent, the one set in the sidebar
+const againstField = (c: Ctx): Field => {
+  const shown = [...new Set([c.next, c.search.against].filter((t): t is string => !!t))]
+  return {
+    key: 'against',
+    label: 'Games',
+    any: 'All opponents',
+    values: c.search.against ? [c.search.against] : [],
+    choices: shown.map((t) => ({
+      value: t,
+      label: `Only vs ${c.name(t)}`,
+      note: c.listed.get(t)?.maps ? `${c.listed.get(t)?.maps} maps` : undefined,
+    })),
+    onChange: (v) => c.set({ against: v[0] }),
+  }
+}
 
 const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field => ({
   key: 'weapon',
@@ -171,10 +131,10 @@ const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field =
     wait,
     note: wait
       ? LAYERED.includes(w)
-        ? '00/000 rounds'
+        ? '00 of 000 rounds'
         : undefined
       : c.rounds[w] && c.rounds[w].held >= MIN_HELD
-        ? `${c.rounds[w].held}/${c.rounds[w].of} rounds`
+        ? `${c.rounds[w].held} of ${c.rounds[w].of} rounds`
         : undefined,
     off:
       c.rounds[w] && w !== (c.search.weapon ?? Weapon.operator) && c.rounds[w].held < MIN_HELD
@@ -250,14 +210,10 @@ function useFilterData(keys: FilterKey[], search: Search, team: string, pageDefa
 function useFilterFields({
   keys,
   abilities,
-  required = [],
-  labels = {},
   scope,
   extra = [],
   defaultWindow: pageDefault,
-  yours,
 }: FilterProps) {
-  const { maps: yourMaps } = useOpponentMaps()
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
@@ -266,33 +222,27 @@ function useFilterFields({
   const data = useFilterData(keys, search, team, pageDefault)
   const { f, g, base, page, listed, inWindow } = data
   const { defaultWindow, current, used } = resolveWindow(scope, search.window, pageDefault)
-  const pageMap = required.includes('map') ? page.map : undefined
-  useEffect(() => {
-    useCarry.setState({ pageMap })
-  }, [pageMap])
   const set = (patch: Record<string, string | undefined>) => {
     // the map and the opponent go with the coach to the next page
     for (const key of ['map', 'vs'] as const)
       if (key in patch) useCarry.getState().set(key, patch[key])
     return navigate({ to: '.', search: { ...search, ...patch } })
   }
+  const next = useCarry((s) => s.vs)
   const ctx: Ctx = {
+    next,
     search,
     team,
-    required,
-    labels,
     abilities,
-    yours,
     set,
     name,
     teams,
     mapList: ok(maps.data) ?? [],
-    map: search.map ?? (required.includes('map') ? page.map : undefined),
+    map: search.map,
     played: page.played,
     used,
     listed,
     inWindow,
-    yourMaps,
     rounds: data.rounds,
     g: search.map ? g : undefined,
     choicesOf: (kind) => valueChoices(g, kind),
@@ -300,7 +250,6 @@ function useFilterFields({
   const against = !!(search.against && keys.includes('against') && inWindow.get(search.against))
   const out: Record<FilterKey, () => Field> = {
     map: () => mapField(ctx, against),
-    vs: () => vsField(ctx),
     against: () => againstField(ctx),
     weapon: () => weaponField(ctx),
     side: () => sideField(ctx),
@@ -316,11 +265,18 @@ function useFilterFields({
     loading: data.loading,
     onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
     // the map and the opponent are set once, in the sidebar, for every page
-    fields: [...keys.filter((k) => k !== 'map' && k !== 'vs').map((k) => out[k]()), ...extra],
+    fields: [
+      ...keys
+        .filter((k) => k !== 'map')
+        .map((k) => out[k]())
+        // no opponent set: nothing to narrow to
+        .filter((f) => f.key !== 'against' || f.choices.length > 0),
+      ...extra,
+    ],
     onClear: () => {
       extra.forEach((x) => x.onChange([]))
-      for (const key of ['map', 'vs'] as const) if (keys.includes(key)) useCarry.getState().set(key)
-      navigate({ to: '.', search: {} })
+      // the sidebar's map and opponent stay: Clear resets this page's own filters
+      void navigate({ to: '.', search: { map: search.map, vs: search.vs } })
     },
   }
 }

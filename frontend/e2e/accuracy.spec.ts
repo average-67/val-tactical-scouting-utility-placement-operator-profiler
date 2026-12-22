@@ -6,7 +6,7 @@ desktopDark()
 
 test('loads with the record', async ({ page }) => {
   const errors = await smoke(page, '/accuracy', 'Accuracy')
-  await expect(page.getByText(/\d+ of \d+ calls held up/).first()).toBeVisible()
+  await expect(page.getByText(/\d+ of \d+ calls did better than a guess/).first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

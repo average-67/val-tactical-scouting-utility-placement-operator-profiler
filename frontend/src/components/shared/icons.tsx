@@ -1,3 +1,4 @@
+import { AgentIcon } from '@/components/shared/agent-icon'
 import { Tip } from '@/components/shared/hint'
 import { capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
@@ -8,7 +9,9 @@ import {
   ROLE_NAME,
   roleIcon,
   roleOf,
+  WEAPON_H,
   weaponImage,
+  hasWeaponImage,
 } from '@/lib/game/val-assets'
 import { Side, Weapon } from '@/api/generated'
 
@@ -84,6 +87,40 @@ export function AbilityIcon({ ability, size = 22, className }: AbilityIconProps)
   )
 }
 
+type CastIconProps = { agent: string; ability: string; size: number; className?: string }
+
+// Who cast it and what: the agent's portrait with the ability as a badge on its corner.
+export const CastIcon = ({ agent, ability, size, className }: CastIconProps) => (
+  <span className={cn('relative inline-grid shrink-0', className)}>
+    <AgentIcon name={agent} size={size} className="rounded-none" />
+    <span className="absolute -right-1.5 -bottom-1.5 grid place-items-center rounded-xs border border-background bg-foreground p-px">
+      <AbilityIcon
+        ability={ability}
+        size={Math.max(12, Math.round(size / 2.4))}
+        className="!bg-background"
+      />
+    </span>
+  </span>
+)
+
+type GunFaceProps = { agent: string; weapon?: string; size: number }
+
+// Who fired and with what: the agent's portrait with the gun across its foot.
+export const GunFace = ({ agent, weapon, size }: GunFaceProps) => (
+  <span className="relative inline-grid shrink-0">
+    <AgentIcon name={agent} size={size} className="rounded-none" />
+    {weapon && hasWeaponImage(weapon) && (
+      <span className="absolute -bottom-1 left-1/2 grid h-3 w-[calc(100%+6px)] -translate-x-1/2 place-items-center rounded-xs bg-foreground">
+        <WeaponImage
+          weapon={weapon}
+          width={Math.min(size, (9 * 512) / WEAPON_H[weapon])}
+          className="bg-background"
+        />
+      </span>
+    )}
+  </span>
+)
+
 type RoleIconProps = {
   agent: string
   size?: number
@@ -115,8 +152,6 @@ export const RoleGlyph = ({ role, size = 18 }: RoleGlyphProps) => (
   />
 )
 
-const WEAPON_H = { operator: 104, outlaw: 109, marshal: 89, odin: 139, judge: 150 } as const
-
 type WeaponImageProps = {
   weapon?: keyof typeof WEAPON_H
   width?: number
@@ -136,3 +171,12 @@ export const WeaponImage = ({
     className={cn('bg-foreground', className)}
   />
 )
+
+// A weapon as the API names it: its image, or its name when the catalog has none (an ability).
+// A pistol is nearly as tall as wide: its height is capped, so guns of one row look one size.
+export const Gun = ({ weapon, width }: { weapon: string; width: number }) =>
+  hasWeaponImage(weapon) ? (
+    <WeaponImage weapon={weapon} width={Math.min(width, (0.42 * width * 512) / WEAPON_H[weapon])} />
+  ) : (
+    <span className="text-caption text-muted-foreground">{capitalise(weapon)}</span>
+  )

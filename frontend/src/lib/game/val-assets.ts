@@ -1,7 +1,7 @@
 import { agentKey } from '@/lib/text/format'
 
 export const ABILITIES = new Set(
-  "aftershock alarmbot annihilation barrier-mesh barrier-orb blast-pack blaze blindside boom-bot cascade cloudburst contingency cove curveball cyber-cage dark-cover devour dimensional-drift dizzy double-tap fakeout fast-lane fault-line flash-drive flashpoint frag-ment from-the-shadows gatecrash gravity-well gravnet guiding-light haunt headhunter healing-orb high-gear high-tide hot-hands hunter's-fury incendiary kill-contract leer lockdown meddle mosh-pit nanoswarm nebula-dissipate neural-theft nightfall not-dead-yet nova-pulse null-cmd orbital-strike owl-drone paint-shells paranoia pick-me-up poison-cloud prowler reckoning recon-bolt regrowth relay-bolt rendezvous resurrection rolling-thunder ruse seekers seize shock-bolt showstopper shrouded-step sky-smoke slow-orb snake-bite sonic-sensor spycam stim-beacon tailwind thrash toxic-screen trademark trailblazer trapwire turret undercut updraft viper's-pit wingman zero-point guided-salvo special-delivery armageddon stealth-drone shear arc-rose razorvine steel-garden refract saturate lightspeed convergent-paths".split(
+  "aftershock alarmbot annihilation barrier-mesh barrier-orb blast-pack blaze blindside boom-bot cascade cloudburst contingency cove curveball cyber-cage dark-cover devour dimensional-drift dizzy double-tap fakeout fast-lane fault-line flash-drive flashpoint frag-ment from-the-shadows gatecrash gravity-well gravnet guiding-light haunt headhunter healing-orb high-gear high-tide hot-hands hunter's-fury incendiary kill-contract leer lockdown meddle mosh-pit nanoswarm nebula-dissipate neural-theft nightfall not-dead-yet nova-pulse null-cmd orbital-strike owl-drone paint-shells paranoia pick-me-up poison-cloud prowler reckoning recon-bolt regrowth relay-bolt rendezvous resurrection rolling-thunder ruse seekers seize shock-bolt showstopper shrouded-step sky-smoke slow-orb snake-bite sonic-sensor spycam stim-beacon tailwind thrash toxic-screen trademark trailblazer trapwire turret undercut updraft viper's-pit wingman zero-point guided-salvo special-delivery armageddon stealth-drone shear arc-rose razorvine steel-garden refract saturate light-speed convergent-paths stars".split(
     ' ',
   ),
 )
@@ -52,3 +52,30 @@ export const mapImage = (map: string, kind: MapImageKind = MapImageKind.map) =>
 export const weaponImage = (weapon: string) => `/val/weapon/${weapon}.webp`
 
 export const agentImage = (agent: string) => `/val/agent/${agentKey(agent)}.webp`
+
+// each image's height at 512 px wide
+export const WEAPON_H = {
+  operator: 104,
+  outlaw: 109,
+  marshal: 89,
+  odin: 139,
+  judge: 150,
+  vandal: 153,
+  phantom: 118,
+  classic: 360,
+  ghost: 162,
+  sheriff: 254,
+  frenzy: 382,
+  shorty: 152,
+  spectre: 179,
+  stinger: 193,
+  bulldog: 155,
+  guardian: 105,
+  warden: 137,
+  bandit: 306,
+  bucky: 96,
+  ares: 101,
+  melee: 215,
+} as const
+
+export const hasWeaponImage = (w: string): w is keyof typeof WEAPON_H => w in WEAPON_H

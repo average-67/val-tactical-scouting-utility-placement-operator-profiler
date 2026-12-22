@@ -1,57 +1,17 @@
 import { useState } from 'react'
 import type { MatchupOut } from '@/api/generated'
-import { Block, KpiStrip, Seg, Verdict } from '@/components/shared/layout'
+import { Block, Seg } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
-import { Kpi } from '@/components/shared/viz'
 import { mapTitle } from '@/lib/text/format'
 import { Holders } from './holders'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
-import { habitLabel, habitLines, sideMapOf } from './matchup-data'
-import type { MapPair, MatchupHabit } from './matchup-data'
+import { Meetings } from './meetings'
+import { habitLabel, sideMapOf } from './matchup-data'
+import type { MapPair, MatchupCounter, MatchupHabit } from './matchup-data'
 
 type Names = { them: string; us: string }
-
-type MatchupVerdictProps = Names & { habits: MatchupHabit[]; edge?: MapPair }
-
-export function MatchupVerdict({ habits, edge, them, us }: MatchupVerdictProps) {
-  return (
-    <Verdict
-      lines={habitLines(habits, them, us)}
-      empty="No habits to set side by side in this window."
-      image={
-        edge && (
-          <MapImage
-            map={edge.map}
-            width={400}
-            height={88}
-            className="h-full w-full rounded-none bg-transparent"
-          />
-        )
-      }
-    />
-  )
-}
-
-type MatchupKpisProps = Names & { kpis: MatchupHabit[] }
-
-export function MatchupKpis({ kpis, them, us }: MatchupKpisProps) {
-  return (
-    <KpiStrip>
-      {kpis.map((h) => (
-        <Kpi
-          key={`${h.key}${h.side}`}
-          label={`${habitLabel(h)}: ${them}`}
-          share={h.team}
-          unit="rounds"
-          league={h.opponent}
-          baseline={us}
-        />
-      ))}
-    </KpiStrip>
-  )
-}
 
 type HabitsBlockProps = Names & { habits: MatchupHabit[] }
 
@@ -59,7 +19,8 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
   return (
     <Block
       title="How do their habits compare?"
-      sub={`${them} against ${us}, all maps, share of each habit's rounds`}
+      sub="All maps, share of each habit's rounds"
+      lead="Longer bar: they do it in more rounds."
     >
       <PairBars
         names={[them, us]}
@@ -78,7 +39,7 @@ type MapsFavourProps = Names & { m: MatchupOut; pairs: MapPair[] }
 
 export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
   return (
-    <Block title="Which maps favour whom?" sub="Rounds won in the window on each map">
+    <Block title="Which maps favour whom?" lead="Longer bar: they win more of their rounds there.">
       <PairBars
         names={[them, us]}
         items={pairs.map(({ map, t, o }) => ({
@@ -96,45 +57,69 @@ export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
   )
 }
 
-type SideSectionProps = Names & {
+const Layer = { both: 'both', gap: 'gap', meet: 'meet' } as const
+type Layer = (typeof Layer)[keyof typeof Layer]
+
+type UtilityMapsProps = Names & {
   team: string
   opponent: string
   window?: string
+  counters: MatchupCounter[]
   sideMaps: string[]
-  hitMaps: string[]
+  // the map chosen for the whole app, opened first
+  chosen?: string
 }
 
-export function SideSection({
+// One map for the pair: both teams' spots, who casts more where, or where our attack meets theirs.
+export function UtilityMaps({
   team,
   opponent,
   window,
+  counters,
   sideMaps,
-  hitMaps,
+  chosen,
   them,
   us,
-}: SideSectionProps) {
+}: UtilityMapsProps) {
+  const hits = counters.filter((c) => c.clear_with.length > 0)
+  const hitMaps = [...new Set(hits.map((c) => c.map))]
   const [picked, setPicked] = useState<string>()
-  const sideMap = sideMapOf(picked, sideMaps, hitMaps)
-  if (!sideMap) return null
+  const [layer, setLayer] = useState<Layer>(Layer.both)
+  const map = sideMapOf(picked ?? chosen, sideMaps, hitMaps)
+  if (!map) return null
+  const pair = { team, opponent, map, window, names: [them, us] as [string, string] }
   return (
-    <>
-      <SideBySide team={team} opponent={opponent} map={sideMap} window={window} names={[them, us]}>
+    <Block
+      title={`Where does utility go on ${mapTitle(map)}?`}
+      sub={`Side by side: the most repeated spots of each team, on one size scale. Who casts more: the gap between the two teams, any ability. Where they meet: ${them}'s most used defence spots with ${us}'s attack casts within 8 m.`}
+    >
+      <div className="flex flex-wrap gap-2">
         {sideMaps.length > 1 && (
           <Seg
-            label="Map for both teams"
-            value={sideMap}
+            label="Map"
+            value={map}
             options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
             onChange={setPicked}
           />
         )}
-      </SideBySide>
-      <DifferenceMap
-        team={team}
-        opponent={opponent}
-        map={sideMap}
-        window={window}
-        names={[them, us]}
-      />
-    </>
+        <Seg
+          label="Show"
+          value={layer}
+          options={[
+            [Layer.both, 'Side by side'],
+            [Layer.gap, 'Who casts more'],
+            [Layer.meet, 'Where they meet'],
+          ]}
+          onChange={setLayer}
+        />
+      </div>
+      <div className="mt-4">
+        {layer === Layer.both && <SideBySide {...pair} />}
+        {layer === Layer.gap && <DifferenceMap key={map} {...pair} />}
+        {layer === Layer.meet && (
+          <Meetings key={map} map={map} hits={hits.filter((c) => c.map === map)} />
+        )}
+      </div>
+    </Block>
   )
 }

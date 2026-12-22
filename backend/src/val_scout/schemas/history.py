@@ -32,6 +32,33 @@ class HistoryRound(Out):
     )
 
 
+class MapPlayer(Out):
+    """One player of the team on one map: his agent and fights, as a summary row."""
+
+    name: str = Field(description="Player handle.")
+    agent: str | None = Field(description="The agent he played most rounds on.")
+    rounds: int = Field(description="Rounds he played.")
+    kills: int = Field(description="Players of the other team he killed.")
+    deaths: int = Field(description="Times he was killed.")
+    assists: int = Field(
+        description="Players of the other team he hit before a teammate killed them."
+    )
+    damage: int = Field(description="Damage he dealt to the other team.")
+
+
+class MapDuel(Out):
+    """One player of the team against one of the other team on one map: kills each way."""
+
+    player: str = Field(description="The team's player.")
+    against: str = Field(description="The other team's player.")
+    kills: int = Field(description="Times he killed him.")
+    deaths: int = Field(description="Times he was killed by him.")
+    first_kills: int = Field(description="Of `kills`, the round's first kill.")
+    first_deaths: int = Field(description="Of `deaths`, the round's first kill.")
+    operator_kills: int = Field(description="Of `kills`, made with an Operator.")
+    operator_deaths: int = Field(description="Of `deaths`, made with an Operator.")
+
+
 class HistoryMap(Out):
     """One map of a series: how it went and who played what."""
 
@@ -50,6 +77,14 @@ class HistoryMap(Out):
     their_agents: list[str] = Field(description="The opponent's agents on the map, by name.")
     rounds: list[HistoryRound] = Field(
         description="Every round of the map in play order; empty when the data has none."
+    )
+    players: list[MapPlayer] = Field(
+        description="The team's players on the map, most kills first (ties by name); empty "
+        "without round detail.",
+    )
+    duels: list[MapDuel] = Field(
+        description="Each pair of the team's and the other team's players with a kill between "
+        "them, by player then most kills; empty without round detail.",
     )
 
 

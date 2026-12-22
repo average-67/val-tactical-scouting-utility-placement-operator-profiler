@@ -1,0 +1,70 @@
+import { LayoutGrid } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import { mapImage, MapImageKind } from '@/lib/game/val-assets'
+import { mapTitle } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
+
+const plural = (n: number) => `${n} ${n === 1 ? 'map' : 'maps'}`
+const CARD = 'dark-panel lift w-full min-w-0 overflow-hidden p-0 text-left'
+
+type MapCardsProps = {
+  maps: string[]
+  played: Map<string, number | null>
+  selected?: string
+  onPick: (map?: string) => void
+  // the "All maps" card first, with the games of the window
+  all?: number
+  label?: string
+}
+
+// Map list images as picking cards, most played first; an unplayed map is dimmed.
+export function MapCards({ maps, played, selected, onPick, all, label }: MapCardsProps) {
+  const sorted = [...maps].sort((a, b) => (played.get(b) ?? 0) - (played.get(a) ?? 0))
+  return (
+    <ul
+      aria-label={label ?? 'Pick a map'}
+      className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4"
+    >
+      {all !== undefined && (
+        <li>
+          <Card asChild className={cn(CARD, !selected && 'ring-1 ring-brand')}>
+            <button type="button" onClick={() => onPick(undefined)}>
+              <span className="grid aspect-[480/105] place-items-center bg-secondary">
+                <LayoutGrid aria-hidden className="size-8 text-muted-foreground" />
+              </span>
+              <span className="block p-4">
+                <span className="block font-semibold">All maps</span>
+                <span className="block text-caption text-faint">{plural(all)}</span>
+              </span>
+            </button>
+          </Card>
+        </li>
+      )}
+      {sorted.map((m) => {
+        const n = played.get(m) ?? 0
+        return (
+          <li key={m}>
+            <Card
+              asChild
+              className={cn(CARD, selected === m && 'ring-1 ring-brand', n === 0 && 'opacity-45')}
+            >
+              <button type="button" onClick={() => onPick(m)}>
+                <img
+                  src={mapImage(m, MapImageKind.list)}
+                  alt=""
+                  className="aspect-[480/105] w-full object-cover"
+                />
+                <span className="block p-4">
+                  <span className="block font-semibold">{mapTitle(m)}</span>
+                  <span className="block text-caption text-faint">
+                    {n ? `${plural(n)} played` : 'Not played in the window'}
+                  </span>
+                </span>
+              </button>
+            </Card>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

@@ -31,8 +31,7 @@ function Report() {
       <PageHead
         title={opponent ? `${name(team)} vs ${name(opponent)}` : name(team)}
         scope={scopeOf(q.data)}
-        filters={['vs']}
-        labels={{ vs: 'Opponent' }}
+        filters={[]}
         sub={
           s && s.maps.length > 0
             ? `Maps in the report: ${s.maps.map((m) => mapTitle(m.map)).join(', ')}.`
@@ -48,7 +47,6 @@ function Report() {
       {s && draftWindow && s.maps.length > 0 && (
         <Sheet
           maps={s.maps}
-          findings={s.findings}
           meta={meta}
           team={team}
           opponent={opponent}

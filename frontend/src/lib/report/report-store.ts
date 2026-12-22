@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 
-export type Group = 'cover' | 'later'
 export const SlotKind = { entity: 'entity', map: 'map' } as const
 export type SlotKind = (typeof SlotKind)[keyof typeof SlotKind]
 export const ReportBlockKind = {
@@ -31,8 +30,10 @@ export type OwnBlock = {
   pins?: Pin[]
 }
 export type Layout = {
-  cover: string[]
-  later: string[]
+  // every section on the sheet, top to bottom
+  sections: string[]
+  // width of a section in sixths of the page; absent: its own default
+  size: Record<string, number>
   hidden: string[]
   off: Record<string, string[]>
   own: Record<string, OwnBlock>
@@ -47,8 +48,8 @@ export const useEditMode = create<{ editing: boolean; set: (v: boolean) => void 
 }))
 
 export const emptyDraft = (): Draft => ({
-  cover: [],
-  later: [],
+  sections: [],
+  size: {},
   hidden: [],
   off: {},
   own: {},
@@ -70,15 +71,6 @@ const write = (key: string, value: unknown) => {
     return false
   }
 }
-
-export type SheetTheme = 'light' | 'dark'
-export const useSheetTheme = create<{ theme: SheetTheme; set: (t: SheetTheme) => void }>((set) => ({
-  theme: read<SheetTheme>('report-sheet-theme', 'light') === 'dark' ? 'dark' : 'light',
-  set: (theme) => {
-    write('report-sheet-theme', theme)
-    set({ theme })
-  },
-}))
 
 export const draftKey = (game: string, team: string, opponent: string | null, window?: string) =>
   `report-draft:${game}:${team}:${opponent ?? ''}:${window ?? 'default'}`
@@ -138,8 +130,9 @@ const entries = <T>(v: unknown, keep: (x: unknown) => T | undefined) =>
 export function cleanDraft(v: unknown): Draft {
   const d = isObj(v) ? v : {}
   return {
-    cover: strings(d.cover),
-    later: strings(d.later),
+    // drafts saved before 2026-12-22 kept two lists, the cover page and the later ones
+    sections: 'sections' in d ? strings(d.sections) : [...strings(d.cover), ...strings(d.later)],
+    size: entries(d.size, (x) => (typeof x === 'number' && x > 0 ? clampSize(x) : undefined)),
     hidden: strings(d.hidden),
     off: entries(d.off, (x) => (Array.isArray(x) ? strings(x) : undefined)),
     own: entries(d.own, block),
@@ -215,36 +208,6 @@ export function insertAfter(list: string[], after: string | undefined, id: strin
   return next
 }
 
-export function moveAcross(lists: { cover: string[]; later: string[] }, id: string, by: number) {
-  const { cover, later } = lists
-  if (by > 0 && cover.at(-1) === id) return { cover: cover.slice(0, -1), later: [id, ...later] }
-  if (by < 0 && later[0] === id) return { cover: [...cover, id], later: later.slice(1) }
-  const g = cover.includes(id) ? 'cover' : 'later'
-  const next = moveBy(lists[g], id, by)
-  return next === lists[g] ? lists : { ...lists, [g]: next }
-}
-
-export function dropSection(
-  lists: { cover: string[]; later: string[] },
-  id: string,
-  target: string,
-  own: boolean,
-) {
-  const from: Group = lists.cover.includes(id) ? 'cover' : 'later'
-  const to: Group = lists.cover.includes(target) ? 'cover' : 'later'
-  if (from === to) {
-    const next = moveOnto(lists[from], id, target)
-    return next === lists[from] ? lists : { ...lists, [from]: next }
-  }
-  if (!own || !lists[to].includes(target)) return lists
-  const dest = lists[to].filter((x) => x !== id)
-  dest.splice(dest.indexOf(target) + (to === 'later' ? 1 : 0), 0, id)
-  return { ...lists, [from]: lists[from].filter((x) => x !== id), [to]: dest } as {
-    cover: string[]
-    later: string[]
-  }
-}
-
 export const ordered = (keys: string[], stored: string[] = []) => reconcile(stored, keys, {})
 
 export function reorderIn(stored: string[] = [], keys: string[], id: string, target: string) {
@@ -253,6 +216,11 @@ export function reorderIn(stored: string[] = [], keys: string[], id: string, tar
     ...moveOnto(ordered(keys, stored), id, target),
   ]
 }
+
+export const COLS = 6
+const MIN_COLS = 2
+// A dragged width snapped to whole sixths of the page, a third at least.
+export const clampSize = (n: number) => Math.min(COLS, Math.max(MIN_COLS, Math.round(n)))
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
 

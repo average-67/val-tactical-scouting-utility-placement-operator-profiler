@@ -1,147 +1,143 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useOperator, Weapon } from '@/api/generated'
-import type { OperatorOut, Side } from '@/api/generated'
-import { MIN_HELD } from '@/lib/game/weapons'
+import { useMapsOperator, useOperator, Weapon } from '@/api/generated'
+import type { OperatorOut } from '@/api/generated'
+import { MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { capitalise } from '@/lib/text/format'
+import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
-import { NoWeapon } from '@/components/operator/operator-no-weapon'
-import { holderAgentOf, mapsByHold, operatorKpis } from '@/components/operator/operator-data'
-import {
-  AgentSelectBlock,
-  ChangesHandsBlock,
-  GunBuysBlock,
-  TiersBlock,
-  WindowsBlock,
-} from '@/components/operator/operator-extras'
-import { Timing } from '@/components/operator/operator-timing'
-import { Angles } from '@/components/operator/operator-angles'
+import { timingLine } from '@/components/operator/operator-data'
+import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-extras'
+import { GunMapBlock } from '@/components/operator/gun-map'
+import { GunBoard } from '@/components/operator/gun-board'
+import { TheirGuns } from '@/components/operator/their-guns'
+import { Grid2, Verdict } from '@/components/shared/layout'
+import { Button } from '@/components/ui/button'
 import {
   HolderBlock,
-  KpiTiles,
   MapsHeldBlock,
   OperatorVerdict,
-  PayoffBlock,
 } from '@/components/operator/operator-sections'
 
 export const Route = createFileRoute('/teams/$team/operator')({
-  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon', 'agent'),
+  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon', 'agent', 'player'),
   component: Operator,
 })
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against, agent, weapon = Weapon.operator } = Route.useSearch()
-  const q = useOperator(team, { window, map, weapon, opponent: against, agent })
+  const { window, map, side, against, agent, player, weapon = Weapon.operator } = Route.useSearch()
+  const q = useOperator(team, {
+    window,
+    map,
+    weapon,
+    opponent: against,
+    agent,
+    player: splitCsv(player)[0],
+  })
   const o = ok(q.data)
   const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map
+  const gun = capitalise(weapon)
+  // the same query as the map block under it: one request
+  const spec = ok(
+    useMapsOperator(
+      team,
+      { map: map ?? '', window, weapon, opponent: against },
+      { query: { enabled: !!team && !!map } },
+    ).data,
+  )
+  const thin = !!o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD
   return (
     <>
       <PageHead
+        sub="Pick a gun to see who holds it, where they aim and where it kills."
         defaultWindow="all"
         artMap={drawn}
         map={map}
         artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
-        filters={['weapon', 'against', 'map', 'side', 'agent']}
+        // with a map the pictures above it pick the gun and the side
+        filters={
+          map
+            ? ['against', 'map', 'agent', 'player']
+            : ['weapon', 'against', 'map', 'side', 'agent', 'player']
+        }
       />
       <Status pending={q.isPending} res={q.data} />
-      {o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD && (
-        <NoWeapon
+      {o && thin && <Rare o={o} gun={gun} weapon={weapon} map={map} />}
+      {o && !thin && (
+        <OperatorVerdict
           o={o}
-          team={team}
-          window={window}
-          map={map}
-          weapon={weapon}
-          against={against}
-          agent={agent}
+          gun={gun}
+          lead={map && spec ? timingLine(spec, o.main_holder, gun) : undefined}
         />
       )}
-      {o && o.hold.attacker.count + o.hold.defender.count >= MIN_HELD && (
-        <Body
-          o={o}
-          team={team}
-          window={window}
-          map={map}
-          side={side}
-          weapon={weapon}
-          against={against}
-        />
+      <div className="mt-(--g) grid gap-(--g)">
+        {map && o && (
+          <div data-attn="operator-map" className="min-w-0">
+            <GunMapBlock
+              key={`${map}${window}${against}`}
+              team={team}
+              map={map}
+              window={window}
+              against={against}
+              side={side}
+              weapon={weapon}
+              thin={thin}
+            />
+          </div>
+        )}
+        {o && !map && <MapsHeldBlock o={o} gun={gun} />}
+        {o && !thin && <HolderBlock o={o} gun={gun} weapon={weapon} side={side} />}
+      </div>
+      {o && (
+        <Grid2>
+          {!thin && <AgentSelectBlock o={o} gun={gun} />}
+          <TiersBlock o={o} />
+        </Grid2>
       )}
+      <div className="mt-(--g) grid gap-(--g)">
+        <GunBoard team={team} window={window} map={map} />
+        <TheirGuns team={team} window={window} map={map} />
+      </div>
     </>
   )
 }
 
-type BodyProps = {
-  o: OperatorOut
-  team: string
-  window?: string
-  map?: string
-  side?: Side
-  weapon: Weapon
-  against?: string
-}
+type RareProps = { o: OperatorOut; gun: string; weapon: Weapon; map?: string }
 
-function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
-  const gun = capitalise(weapon)
-  const holderAgent = holderAgentOf(o)
-  const shownMap = map ?? mapsByHold(o)[0]?.map
-  const kpis = operatorKpis(o, gun)
+// The gun is too rare to profile: say so in one line and offer the one they do hold.
+function Rare({ o, gun, weapon, map }: RareProps) {
+  const navigate = useNavigate()
+  const best = (o.weapons ?? [])
+    .filter((w) => w.weapon !== weapon && WEAPONS.includes(w.weapon) && w.held.count >= MIN_HELD)
+    .sort((a, b) => b.held.count - a.held.count)[0]
   return (
-    <>
-      <OperatorVerdict o={o} gun={gun} weapon={weapon} holderAgent={holderAgent} />
-      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-12 xl:*:first:col-span-7 xl:*:last:col-span-5">
-        <div data-attn="operator-map" className="min-w-0">
-          <Timing
-            team={team}
-            window={window}
-            map={shownMap}
-            side={side}
-            weapon={weapon}
-            against={against}
-            mode="map"
-            chosen={!!map}
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <HolderBlock o={o} gun={gun} weapon={weapon} side={side} holderAgent={holderAgent} />
-          <div data-attn="operator-timing" className="min-w-0 flex-1 [&>section]:h-full">
-            <Timing
-              team={team}
-              window={window}
-              map={shownMap}
-              side={side}
-              weapon={weapon}
-              against={against}
-              mode="timing"
-            />
-          </div>
-        </div>
-      </div>
-      <div className="mt-(--g)">
-        <Angles
-          team={team}
-          window={window}
-          map={shownMap}
-          side={side}
-          weapon={weapon}
-          against={against}
-        />
-      </div>
-      <KpiTiles kpis={kpis} />
-      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
-        <PayoffBlock o={o} gun={gun} />
-        <MapsHeldBlock o={o} gun={gun} shownMap={shownMap} />
-      </div>
-      <div className="mt-(--g) grid items-start gap-(--g) xl:grid-cols-2">
-        <AgentSelectBlock o={o} gun={gun} />
-        <TiersBlock o={o} />
-        <GunBuysBlock o={o} gun={gun} />
-        <ChangesHandsBlock o={o} gun={gun} />
-      </div>
-      <WindowsBlock team={team} window={window} map={shownMap} weapon={weapon} against={against} />
-    </>
+    <Verdict
+      line={{
+        lead: `The ${gun} is rare here.`,
+        rest: `Held in ${o.hold.attacker.count + o.hold.defender.count} of ${o.hold.attacker.total + o.hold.defender.total} rounds${map ? ` on ${mapTitle(map)}` : ''}, too few to say who holds it and where.`,
+      }}
+      empty=""
+    >
+      {best && (
+        <Button
+          variant="outline"
+          className="px-3 py-1.5 text-foreground"
+          onClick={() =>
+            navigate({
+              to: '.',
+              search: (s) => ({
+                ...s,
+                weapon: best.weapon === Weapon.operator ? undefined : best.weapon,
+              }),
+            })
+          }
+        >
+          Show the {capitalise(best.weapon)}, {best.held.count} rounds
+        </Button>
+      )}
+    </Verdict>
   )
 }

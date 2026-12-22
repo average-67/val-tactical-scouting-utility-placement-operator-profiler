@@ -21,7 +21,15 @@ Cast = tuple[float, str | None, str | None]  # (t, ability, slot)
 TIME_KINDS = ("placeable", "recon", "smoke", "wall", "stall", "flash")
 
 SideTotals = dict[tuple[str, str], int]  # (team, side) to the rounds played
-Stacks = dict[str, Counter[tuple[str, str, str]]]  # team to (side, area, kind) to rounds stacked
+
+
+class Stack:
+    def __init__(self) -> None:
+        self.rounds = 0
+        self.casts: Counter[str] = Counter()  # ability to casts in the stacked rounds
+
+
+Stacks = dict[str, dict[tuple[str, str, str], Stack]]  # team to (side, area, kind)
 
 
 def _read_totals(conn: Connection, map_name: str, windows: list[str]) -> dict[str, SideTotals]:
@@ -36,19 +44,21 @@ def _read_totals(conn: Connection, map_name: str, windows: list[str]) -> dict[st
 # A round is stacked on an area when the team cast STACK_CASTS or more setups of one kind from
 # cells of that area (the area is the nearest callout of the cell); only counts leave this fold.
 def _read_stacks(conn: Connection, map_name: str, windows: list[str]) -> dict[str, Stacks]:
-    out: dict[str, Stacks] = {w: defaultdict(Counter) for w in windows}
+    out: dict[str, Stacks] = {w: defaultdict(lambda: defaultdict(Stack)) for w in windows}
     for (team, window, _game, _round, side), found in groupby(
         position_reads.cast_rounds(conn, rows.kept(conn), map_name, windows),
         key=lambda r: (r.team_id, r.window, r.game_id, r.round, r.side),
     ):
-        per_area: Counter[tuple[str, str]] = Counter()
+        per_area: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
         for r in found:
             kind = utility_class(r.ability, r.slot)
             if kind not in ("other", "ultimate"):
-                per_area[near(map_name, r.cell) or "", kind] += r.n
-        for (area, kind), n in per_area.items():
-            if n >= STACK_CASTS:
-                out[window][team][side, area, kind] += 1
+                per_area[near(map_name, r.cell) or "", kind][r.ability] += r.n
+        for (area, kind), casts in per_area.items():
+            if casts.total() >= STACK_CASTS:
+                stack = out[window][team][side, area, kind]
+                stack.rounds += 1
+                stack.casts += casts
     return out
 
 
@@ -78,15 +88,16 @@ def prepare(conn: Connection, map_name: str, windows: set[str]) -> None:
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> list[StackedRow]:
     totals = side_totals(conn, map_name, window)
-    found = stacks(conn, map_name, window).get(team, Counter())
+    found = stacks(conn, map_name, window).get(team, {})
     return [
         StackedRow(
             side=Side(side),
             area=area,
             kind=kind,
-            rounds=Share(count=n, total=totals.get((team, side), 0)),
+            rounds=Share(count=s.rounds, total=totals.get((team, side), 0)),
+            abilities=sorted(s.casts, key=lambda a: (-s.casts[a], a))[:3],
         )
-        for (side, area, kind), n in sorted(found.items(), key=lambda kv: (-kv[1], kv[0]))
+        for (side, area, kind), s in sorted(found.items(), key=lambda kv: (-kv[1].rounds, kv[0]))
     ]
 
 

@@ -8,7 +8,6 @@ import {
   MapPinned,
   Repeat2,
   Search,
-  ShieldHalf,
   Users,
 } from 'lucide-react'
 import type { PageSearch } from './page-search'
@@ -20,9 +19,8 @@ const PAGES = [
   'spots',
   'players',
   'habits',
-  'overview',
+  'economy',
   'veto',
-  'counters',
   'matchup',
   'report',
 ] as const
@@ -31,11 +29,34 @@ export type PageName = (typeof PAGES)[number]
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
 
-const OPERATOR = {
+// What a tab counts from the sidebar's map and opponent: needs one, uses one when set, or (left
+// out) counts every map and every opponent whatever the sidebar holds.
+export type Use = 'needs' | 'uses'
+export type Uses = { map?: Use; vs?: Use }
+export const USES: Record<PageName | 'start', Uses> = {
+  start: { map: 'uses' },
+  players: { map: 'uses' },
+  habits: { map: 'uses' },
+  spots: { map: 'uses' },
+  operator: { map: 'needs' },
+  utility: { map: 'needs' },
+  economy: {},
+  veto: { vs: 'needs' },
+  matchup: { vs: 'needs' },
+  report: { vs: 'needs' },
+}
+
+// the tab a nav target or a path names, 'start' for the team's own page
+export const tabOf = (to: string): PageName | 'start' | undefined =>
+  /^\/teams\/[^/]+\/?$/.test(to) ? 'start' : pageOf(to)
+
+// "Needs a map", "Uses the opponent", "Counts every map and opponent"
+
+const WEAPONS = {
   to: '/teams/$team/operator',
-  label: 'Operator',
-  sub: 'Operator, Outlaw, Marshal, Odin, Judge',
-  brief: 'Who holds it and where',
+  label: 'Weapons',
+  sub: 'Operator holders, guns picked and kills by weapon',
+  brief: 'Who holds the big guns',
   icon: Crosshair,
 } as const
 const UTILITY = {
@@ -46,10 +67,10 @@ const UTILITY = {
   icon: MapPinned,
 } as const
 const ECONOMY = {
-  to: '/teams/$team/overview',
-  label: 'Maps and economy',
-  sub: 'Which maps and buys win rounds',
-  brief: 'Maps and buys that win',
+  to: '/teams/$team/economy',
+  label: 'Economy',
+  sub: 'Which buys they make and which win rounds',
+  brief: 'How they spend',
   icon: Coins,
 } as const
 const REPORT = {
@@ -61,7 +82,7 @@ const REPORT = {
 } as const
 
 // the key tools, also listed on the about page
-export const FEATURED = [OPERATOR, UTILITY, ECONOMY, REPORT] as const
+export const FEATURED = [WEAPONS, UTILITY, ECONOMY, REPORT] as const
 
 // grouped by the coach's question: the team, its play on the map, the next match
 export const NAV = [
@@ -74,13 +95,13 @@ export const NAV = [
       { to: '/teams/$team/habits', label: 'Habits', brief: 'What they repeat', icon: Repeat2 },
     ],
   },
-  { group: 'On the map', items: [OPERATOR, UTILITY] },
+  { group: 'On the map', items: [WEAPONS, UTILITY] },
   {
     group: 'Next opponent',
     items: [
       {
         to: '/teams/$team/veto',
-        label: 'Map veto',
+        label: 'Maps',
         brief: 'Bans and picks to expect',
         icon: MapIcon,
       },
@@ -89,12 +110,6 @@ export const NAV = [
         label: 'Head to head',
         brief: 'Both teams side by side',
         icon: ArrowLeftRight,
-      },
-      {
-        to: '/teams/$team/counters',
-        label: 'Counters',
-        brief: 'Answers to their habits',
-        icon: ShieldHalf,
       },
       REPORT,
     ],

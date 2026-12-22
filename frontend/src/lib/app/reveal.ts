@@ -1,7 +1,7 @@
 import { stillMotion } from '@/lib/app/motion'
 const CARD =
   ':is(.bg-card.rounded-lg:not(.chip-in), .reveal, :is(h2, h3):not(.bg-card.rounded-lg *)):not(.reveal *):not(.in)'
-const MAX_HOLD_MS = 350
+const MAX_HOLD_MS = 120
 
 type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
 
@@ -37,7 +37,7 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
         card.classList.add('in')
       }
     },
-    { rootMargin: '0px 0px -8% 0px' },
+    { rootMargin: '0px 0px 20% 0px' },
   )
   busy.subscribe(() => {
     if (held.size > 0 && busy.isFetching() === 0)

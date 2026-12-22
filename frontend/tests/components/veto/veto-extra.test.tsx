@@ -1,19 +1,26 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { BoardBlock, ReadinessBlock } from '@/components/veto/veto-extra'
+import { AccuracyKind } from '@/api/generated'
+import { OpponentBansBlock, banFlags } from '@/components/veto/veto-extra'
 
 describe('veto extra blocks', () => {
-  it('prints readiness as x of n lines', () => {
-    render(<ReadinessBlock rows={[{ map: 'ascent', lines_held: { count: 3, total: 9 } }]} />)
-    expect(screen.getByText(/3 of 9 lines/)).toBeTruthy()
-  })
-  it('prints the board as x of n series', () => {
-    render(
-      <BoardBlock
-        rows={[{ map: 'lotus', picked: { count: 4, total: 12 }, left: { count: 2, total: 12 } }]}
-      />,
-    )
-    expect(screen.getByText(/4 of 12 series/)).toBeTruthy()
-    expect(screen.getByText(/2 of 12 series/)).toBeTruthy()
+  it('keeps only the opponent-ban flags and prints x of n series', () => {
+    const f = (kind: AccuracyKind, subject: string) => ({
+      kind,
+      subject,
+      side: null,
+      count: 2,
+      total: 13,
+      league: { count: 21, total: 130 },
+      value: null,
+      league_value: null,
+    })
+    const flags = [
+      f(AccuracyKind.operator_agent, 'jett'),
+      f(AccuracyKind.protect_most_played, 'lotus'),
+    ]
+    expect(banFlags(flags)).toHaveLength(1)
+    render(<OpponentBansBlock flags={flags} />)
+    expect(screen.getByText(/2 of 13/)).toBeTruthy()
   })
 })

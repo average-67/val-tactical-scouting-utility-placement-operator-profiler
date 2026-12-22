@@ -20,16 +20,29 @@ type HistoryListProps = {
   window?: string
   opponent?: string
   title: string
+  map?: string
+  spot?: number
+  ability?: string
+  filters?: boolean
 }
 
-export function HistoryList({ team, window, opponent, title }: HistoryListProps) {
+export function HistoryList({
+  team,
+  window,
+  opponent,
+  title,
+  map,
+  spot,
+  ability,
+  filters = true,
+}: HistoryListProps) {
   const [cut, setCut] = useState<Cut>(NO_CUT)
-  const base = { window, opponent }
+  const base = { window, opponent, map, spot, ability }
   const all = useHistory(team, base)
   const q = useHistory(team, {
     ...base,
     opponent: opponent ?? (cut.opponent || undefined),
-    map: cut.map || undefined,
+    map: cut.map || map || undefined,
     agent: cut.agent || undefined,
   })
   const options = historyOptions(ok(all.data)?.matches ?? [])
@@ -51,11 +64,14 @@ export function HistoryList({ team, window, opponent, title }: HistoryListProps)
       }
       sub="Counted from the recorded results, newest series first. This is history, not a forecast."
     >
-      <HistoryFilters
-        cut={cut}
-        setCut={setCut}
-        options={opponent ? { ...options, opponents: [] } : options}
-      />
+      {filters && (
+        <HistoryFilters
+          cut={cut}
+          setCut={setCut}
+          fixedMap={!!map}
+          options={opponent ? { ...options, opponents: [] } : options}
+        />
+      )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && h.matches.length === 0 && (
@@ -76,9 +92,10 @@ type HistoryFiltersProps = {
   cut: Cut
   setCut: (cut: Cut) => void
   options: Options
+  fixedMap?: boolean
 }
 
-function HistoryFilters({ cut, setCut, options }: HistoryFiltersProps) {
+function HistoryFilters({ cut, setCut, options, fixedMap }: HistoryFiltersProps) {
   const { name } = useTeamList()
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
@@ -92,13 +109,15 @@ function HistoryFilters({ cut, setCut, options }: HistoryFiltersProps) {
           onChange={(v) => setCut({ ...cut, opponent: v })}
         />
       )}
-      <Select
-        label="Map"
-        any="Any map"
-        value={cut.map}
-        options={options.maps.map((m) => ({ value: m, label: mapTitle(m) }))}
-        onChange={(v) => setCut({ ...cut, map: v })}
-      />
+      {!fixedMap && (
+        <Select
+          label="Map"
+          any="Any map"
+          value={cut.map}
+          options={options.maps.map((m) => ({ value: m, label: mapTitle(m) }))}
+          onChange={(v) => setCut({ ...cut, map: v })}
+        />
+      )}
       <Select
         label="Agent"
         any="Any agent"

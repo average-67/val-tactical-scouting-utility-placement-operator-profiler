@@ -1,8 +1,14 @@
 import type { Page } from '@playwright/test'
 
+// the sidebar's map, picked on a page of its own that leads back
+export const sidebarMap = (p: Page) => p.getByRole('link', { name: /^(Choose a|Change the) map/ })
+
 const pickMap = async (p: Page) => {
-  await p.getByRole('button', { name: /^Edit map: / }).click()
-  await p.getByRole('listbox', { name: 'Map' }).getByRole('option').nth(1).click()
+  await sidebarMap(p).click()
+  await p
+    .getByRole('main')
+    .getByRole('button', { name: /^Haven/ })
+    .click()
 }
 
 const pickSeason = async (p: Page) => {
@@ -24,11 +30,10 @@ export const APP = {
     TEAM,
     `${TEAM}/operator`,
     `${TEAM}/utility`,
-    `${TEAM}/overview`,
+    `${TEAM}/economy`,
     `${TEAM}/players`,
     `${TEAM}/habits`,
     `${TEAM}/veto`,
-    `${TEAM}/counters`,
     `${TEAM}/matchup`,
     `${TEAM}/report`,
     '/accuracy',
@@ -41,7 +46,7 @@ export const APP = {
     ['/sheet', `${TEAM}/report`],
     ['/method', '/accuracy'],
   ],
-  tools: ['Operator', 'Utility', 'Economy', 'Match report'],
+  tools: ['Weapons', 'Utility', 'Economy', 'Match report'],
   percentAllowlist: [] as string[],
   unusedEndpoints: {} as Record<string, string>,
   anyPage: `${TEAM}/players`,

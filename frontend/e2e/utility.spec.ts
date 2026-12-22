@@ -1,14 +1,18 @@
 import { test, expect } from './fixtures'
 import { open, watch } from './helpers'
 import { smoke, desktopDark } from './smoke'
-import { APP } from './app'
+import { APP, sidebarMap } from './app'
 
 // Known warning, fixed on another branch; drop this filter when it merges.
 desktopDark()
 
-test('opens on the most played map with round detail', async ({ page }) => {
+test('asks for a map, then shows round detail', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/utility`, 'Utility')
-  await expect(page.getByRole('button', { name: /^Edit map: / })).toContainText('Lotus')
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /^Lotus/ })
+    .click()
+  await expect(page).toHaveURL(/map=lotus/)
   await expect(
     page
       .getByRole('main')
@@ -31,7 +35,7 @@ test('map filter updates the URL and the page', async ({ page }) => {
   const errors = watch(page)
   await open(page, APP.mapPage)
   await APP.filters[1].act(page)
-  await expect(page).toHaveURL(/map=/)
-  await expect(page.getByRole('button', { name: /^Edit map: / })).not.toContainText('Lotus')
+  await expect(page).toHaveURL(/map=haven/)
+  await expect(sidebarMap(page)).toContainText('on Haven')
   expect(errors).toEqual([])
 })

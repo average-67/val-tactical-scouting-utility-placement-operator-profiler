@@ -5,16 +5,18 @@ import {
   type KeyboardCoordinateGetter,
   MouseSensor,
   TouchSensor,
+  closestCenter,
   pointerWithin,
   rectIntersection,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
 import { createContext, type ReactNode } from 'react'
-import type { BoardRow, Draft, Group, Place } from '@/lib/report/report-store'
+import type { BoardRow, Draft, Place, ReportBlockKind } from '@/lib/report/report-store'
 import { moveToken } from '@/lib/report/report-store'
 
-export type SectionDef = { id: string; title: string; group: Group; render: () => ReactNode }
+// size: its width in sixths of the page when the draft sets none
+export type SectionDef = { id: string; title: string; size?: number; render: () => ReactNode }
 export type Entity = { name: string; icon: ReactNode }
 export type MapChoice = { id: string; label: string; node: ReactNode }
 export type BoardDef = {
@@ -39,14 +41,18 @@ export type Api = {
   board?: BoardDef
   picked: string
   pick: (name: string) => void
+  undo: () => void
+  redo: () => void
+  canUndo: boolean
+  canRedo: boolean
 }
 
 export const EditorCtx = createContext<Api | null>(null)
 export const SectionCtx = createContext('cover')
 export const OrderCtx = createContext<{
-  order: (g: Group) => string[]
+  order: string[]
   defs: Record<string, SectionDef>
-}>({ order: () => [], defs: {} })
+}>({ order: [], defs: {} })
 export const ListCtx = createContext<{ id: string; keys: string[] } | null>(null)
 
 export type Kind = BoardRow['kind']
@@ -74,6 +80,10 @@ export type Spot =
   | { type: 'pin'; block: string; index: number; name: string; label: string }
   | { type: 'row'; block: string; row: string; label: string; kind: Kind }
   | { type: 'mini'; block: string; label: string }
+  | { type: 'section'; id: string; label: string }
+  // a palette block: a new own block, or a data section that is off the sheet
+  | { type: 'new'; label: string; kind?: ReportBlockKind; section?: string }
+  | { type: 'sheet'; label: string }
 
 export const DIRS: Record<string, [number, number]> = {
   ArrowRight: [1, 0],
@@ -86,6 +96,8 @@ export const spot = (x: { data: { current?: unknown } } | null | undefined) =>
   x?.data.current as Spot | undefined
 
 function fits(a: Spot, o: Spot) {
+  if (o.type === 'section') return a.type === 'section' || a.type === 'new'
+  if (o.type === 'sheet') return a.type === 'new'
   if (o.type === 'row' || o.type === 'token')
     return a.type === 'token'
       ? a.block === o.block && a.kind === o.kind
@@ -103,9 +115,14 @@ export const collide: CollisionDetection = (args) => {
   const a = spot(args.active)!
   const droppableContainers = args.droppableContainers.filter((c) => fits(a, spot(c)!))
   if (!args.pointerCoordinates) return rectIntersection({ ...args, droppableContainers })
-  return pointerWithin({ ...args, droppableContainers }).sort(
-    (x, y) => Number(String(x.id).startsWith('row:')) - Number(String(y.id).startsWith('row:')),
+  // the smallest target under the pointer wins: a token before its row, a section before the sheet
+  const under = pointerWithin({ ...args, droppableContainers }).sort(
+    (x, y) =>
+      Number(/^(row:|sheet)/.test(String(x.id))) - Number(/^(row:|sheet)/.test(String(y.id))),
   )
+  return under.length === 0 && a.type === 'section'
+    ? closestCenter({ ...args, droppableContainers })
+    : under
 }
 
 export const keyboardSlots: KeyboardCoordinateGetter = (
@@ -193,11 +210,3 @@ export const focusToken = (block: string, row: string, name: string) =>
       .querySelector<HTMLElement>(`[data-token="${CSS.escape(`${block}:${row}:${name}`)}"]`)
       ?.focus(),
   )
-
-export const sectionAnnouncements = (titleOf: (id: string) => string): Announcements => ({
-  onDragStart: ({ active }) => `Picked up ${titleOf(String(active.id))}.`,
-  onDragOver: ({ active, over }) =>
-    over ? `${titleOf(String(active.id))} is over ${titleOf(String(over.id))}.` : undefined,
-  onDragEnd: () => undefined,
-  onDragCancel: ({ active }) => `${titleOf(String(active.id))} put back where it was.`,
-})

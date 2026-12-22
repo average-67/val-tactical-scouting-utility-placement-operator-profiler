@@ -1,186 +1,176 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useCarry } from '@/lib/nav/carry'
+import type { ReactNode } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useRouteTeam } from '@/hooks/use-teams'
 import { Side } from '@/api/generated'
 import type { OperatorOut, Weapon } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
-import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
+import { Block, Note, Verdict } from '@/components/shared/layout'
+import type { Line } from '@/components/shared/layout'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
-import { PickIcon } from '@/components/shared/pick-icon'
-import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
-import { Kpi } from '@/components/shared/viz'
+import { PickIcon } from '@/components/shared/pick-icon'
+import { PlayerFlag } from '@/components/shared/player-flag'
+import { MapImage } from '@/components/shared/map-image'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/use-pick'
 import { useTop } from '@/hooks/use-top'
-import { portrait } from '@/lib/game/val-assets'
-import { mapTitle, capitalise, SIDE_LABEL } from '@/lib/text/format'
-import { buyRows, holderAgentOf, mapsByHold, operatorLines } from './operator-data'
-import type { OperatorKpi } from './operator-data'
-import { AgentMaps, AgentMapsCount } from './operator-visuals'
-
-type HolderAgent = ReturnType<typeof holderAgentOf>
+import { mapTitle, SIDE_LABEL } from '@/lib/text/format'
+import { buyRows, handsChanged, holderLine, mapNumberRows, mapsByHold } from './operator-data'
+import { AgentMaps } from './operator-visuals'
 
 type OperatorVerdictProps = {
   o: OperatorOut
   gun: string
-  weapon: Weapon
-  holderAgent: HolderAgent
+  // the spec sentence, when a map is chosen
+  lead?: Line
 }
 
-export function OperatorVerdict({ o, gun, weapon, holderAgent }: OperatorVerdictProps) {
-  return (
-    <Verdict
-      compact
-      lines={operatorLines(o, gun)}
-      empty={`No clear ${gun} pattern: little holding, or no clear gap in wins or opening duels.`}
-      image={
-        holderAgent ? (
-          <img
-            src={portrait(holderAgent.agent)}
-            alt=""
-            className="h-full max-h-40 object-contain"
-          />
-        ) : (
-          <WeaponImage weapon={weapon} width={320} />
-        )
-      }
-    />
-  )
-}
+export const OperatorVerdict = ({ o, gun, lead }: OperatorVerdictProps) => (
+  <Verdict line={lead ?? holderLine(o, gun)} empty={`Nobody held the ${gun} in this window.`} />
+)
 
-type HolderBlockProps = {
-  o: OperatorOut
-  gun: string
-  weapon: Weapon
-  side?: Side
-  holderAgent: HolderAgent
-}
+type HolderBlockProps = { o: OperatorOut; gun: string; weapon: Weapon; side?: Side }
 
-export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockProps) {
+// Who has the gun, how often on each side, and whether the round goes better with it.
+export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
   const onSide = useSideSearch()
-  const buys = buyRows(o)
+  const navigate = useNavigate()
   const { pick } = usePick('agent')
+  const players = o.by_player ?? []
+  const agents = o.by_agent ?? []
+  const passed = handsChanged(o)
   return (
     <Block
-      title="Who holds it?"
-      sub="Main holder over the window, from the buy phase of each round"
+      title={`Who holds the ${gun}?`}
+      sub="Rounds held at the end of the buy phase. "
+      lead="Tap a player to see only their rounds."
     >
-      <div className="flex items-center gap-4">
-        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-section font-semibold">
-          {(o.main_holder ?? '?').slice(0, 2).toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <div className="text-section font-semibold">{o.main_holder ?? 'Nobody'}</div>
-          {holderAgent && (
-            <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
-              <AgentIcon name={capitalise(holderAgent.agent)} size={20} /> {gun} rounds on{' '}
-              <AgentMapsCount agent={holderAgent.agent}>
-                {capitalise(holderAgent.agent)}
-              </AgentMapsCount>
-              : <Share share={holderAgent.held} unit="rounds" percent />
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
+        <div>
+          <WeaponImage weapon={weapon} width={170} className="mb-4" />
+          <BarList
+            refName="none"
+            onPick={(p) =>
+              navigate({
+                to: '.',
+                search: (s) => ({ ...s, player: s.player === p ? undefined : p }),
+              })
+            }
+            items={players.map((r) => ({
+              key: r.player,
+              label: r.player,
+              icon: <PlayerFlag handle={r.player} className="mr-0" />,
+              share: r.held,
+              hint: `Won with it ${r.won_with.count} of ${r.won_with.total} rounds. First kills ${r.opening_duels.count} of ${r.opening_duels.total}. `,
+            }))}
+          />
+          {passed.total > 0 && (
+            <p className="mt-3 text-muted-foreground">
+              Passed between players on <Share share={passed} unit="maps" />
+            </p>
+          )}
+          {agents.length > 0 && (
+            <div className="mt-3 border-t border-border pt-3">
+              <BarList
+                hl={pick}
+                refName="none"
+                items={agents.map((a) => ({
+                  key: a.agent,
+                  label: <AgentMaps agent={a.agent} />,
+                  icon: <PickIcon kind="agent" name={a.agent} size={22} />,
+                  share: a.held,
+                }))}
+              />
             </div>
           )}
         </div>
-        <span className="ml-auto hidden sm:block">
-          <WeaponImage weapon={weapon} width={150} />
-        </span>
-      </div>
-      <div className="mt-5 border-t border-border pt-4">
-        <BarList
-          hl={side}
-          refName="none"
-          onPick={(k) => onSide(side === k ? MapSide.both : k)}
-          items={[
-            {
-              key: Side.attacker,
-              label: SIDE_LABEL[Side.attacker],
-              icon: <SideDot side={Side.attacker} />,
-              share: o.hold.attacker,
-            },
-            {
-              key: Side.defender,
-              label: SIDE_LABEL[Side.defender],
-              icon: <SideDot side={Side.defender} />,
-              share: o.hold.defender,
-            },
-          ]}
-        />
-        {buys.length > 0 && <BarList refName="none" items={buys} />}
-      </div>
-      {!!o.by_agent?.length && (
-        <div className="mt-5 border-t border-border pt-4">
-          <div className="mb-2 text-label text-muted-foreground">
-            On which agent: share of the rounds they held it
-          </div>
-          <BarList
-            hl={pick}
-            refName="none"
-            items={o.by_agent.map((a) => ({
-              key: a.agent,
-              label: <AgentMaps agent={a.agent} />,
-              icon: <PickIcon kind="agent" name={a.agent} size={22} />,
-              share: a.held,
-            }))}
-          />
+        <div className="space-y-5">
+          <Rates title="How often they have it">
+            <BarList
+              hl={side}
+              onPick={(k) => onSide(side === k ? MapSide.both : k)}
+              items={[Side.attacker, Side.defender].map((s) => ({
+                key: s,
+                label: SIDE_LABEL[s],
+                icon: <SideDot side={s} />,
+                share: o.hold[s],
+                ref: o.league_hold[s],
+              }))}
+            />
+            <BarList refName="none" items={[...buyRows(o), ...mapNumberRows(o)]} />
+          </Rates>
+          <Rates title="Does it win them rounds?">
+            <BarList
+              items={[
+                {
+                  key: 'with',
+                  label: 'Rounds won with',
+                  share: o.won_with,
+                  ref: o.league_won_with,
+                },
+                {
+                  key: 'without',
+                  label: 'Rounds won without',
+                  share: o.won_without,
+                  ref: o.league_won_without,
+                },
+                {
+                  key: 'duel',
+                  label: 'First duels won',
+                  share: o.opening_duels,
+                  ref: o.league_opening_duels,
+                },
+              ]}
+            />
+          </Rates>
         </div>
-      )}
+      </div>
     </Block>
   )
 }
 
-type KpiTilesProps = { kpis: OperatorKpi[] }
+const Rates = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div>
+    <h3 className="mb-2 text-label text-muted-foreground">{title}</h3>
+    {children}
+  </div>
+)
 
-export function KpiTiles({ kpis }: KpiTilesProps) {
-  const tiles = kpis.map((k) => <Kpi key={k.label} {...k} />)
-  return tiles.length > 2 ? (
-    <KpiStrip>{tiles}</KpiStrip>
-  ) : (
-    <div className="mt-4 grid grid-cols-2 gap-4">{tiles}</div>
-  )
-}
+type MapsHeldBlockProps = { o: OperatorOut; gun: string }
 
-type PayoffBlockProps = { o: OperatorOut; gun: string }
-
-export function PayoffBlock({ o, gun }: PayoffBlockProps) {
-  return (
-    <Block
-      title={`Does the ${gun} pay off?`}
-      sub="Share of rounds won; the tick marks the comparison (rounds without it, or the league)"
-    >
-      <BarList
-        items={[
-          { key: 'with', label: 'Won with it', share: o.won_with, ref: o.won_without },
-          { key: 'without', label: 'Won without it', share: o.won_without },
-          {
-            key: 'duel',
-            label: 'Opening duels won',
-            share: o.opening_duels,
-            ref: o.league_opening_duels,
-          },
-        ]}
-        refName="comparison"
-      />
-    </Block>
-  )
-}
-
-type MapsHeldBlockProps = { o: OperatorOut; gun: string; shownMap?: string }
-
-export function MapsHeldBlock({ o, gun, shownMap }: MapsHeldBlockProps) {
+// the page's map picker: where they hold and kill needs one map
+export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
   const navigate = useNavigate()
+  const team = useRouteTeam() ?? ''
   const maps = useTop(mapsByHold(o), 10)
   return (
     <Block
       title="Which maps do they hold it on?"
-      sub={`Rounds with the ${gun} held, most rounds first; click a map to show it above`}
+      sub={`Rounds with the ${gun} held, most rounds first`}
+      lead="Pick a map to see where they hold it and where they kill from."
     >
+      {maps.rows.length === 0 && (
+        <Note>
+          The map list is not split by player.{' '}
+          <Link
+            to="/teams/$team/map"
+            params={{ team }}
+            search={(x) => ({ ...x, from: '/operator' as const })}
+            className="text-accent-text underline"
+          >
+            Choose a map
+          </Link>{' '}
+          to see where they hold and where they kill on it.
+        </Note>
+      )}
       <BarList
-        hl={shownMap}
         refName="none"
-        onPick={(m) =>
-          navigate({ to: '.', search: (s) => ({ ...s, map: s.map === m ? undefined : m }) })
-        }
+        onPick={(map) => {
+          useCarry.getState().set('map', map)
+          void navigate({ to: '.', search: (s) => ({ ...s, map }) })
+        }}
         items={maps.rows.map((m) => ({
           key: m.map,
           label: mapTitle(m.map),

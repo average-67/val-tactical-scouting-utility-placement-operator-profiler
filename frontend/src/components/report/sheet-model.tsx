@@ -14,13 +14,13 @@ import { BIG_MAP } from './sheet-size'
 
 const mapDrag = (map: string) => ({ name: mapTitle(map), kind: SlotKind.map })
 
-export function tendencyItems(picks: SheetPicks): Tendency[] {
+export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tendency[] {
   const { likelyBan, top, operator: held, bestPlant, hit, bestPistol } = picks
   const items: Tendency[] = []
   if (likelyBan)
     items.push({
       icon: <MapImage map={likelyBan.map} {...BIG_MAP} />,
-      label: 'Likeliest ban',
+      label: `${them} ban most`,
       name: mapTitle(likelyBan.map),
       rate: likelyBan.veto.bans,
       unit: 'series',
@@ -39,7 +39,7 @@ export function tendencyItems(picks: SheetPicks): Tendency[] {
       icon: (
         <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-11 w-auto" />
       ),
-      label: 'Operator holder',
+      label: `${them} Operator`,
       name: held.operator.main_holder ?? 'A player',
       sub: mapTitle(held.map),
       rate: held.hold,
@@ -47,7 +47,7 @@ export function tendencyItems(picks: SheetPicks): Tendency[] {
   if (bestPlant)
     items.push({
       icon: <MapImage map={bestPlant.map} {...BIG_MAP} />,
-      label: 'Best post-plant',
+      label: `${them} after the plant`,
       name: mapTitle(bestPlant.map),
       rate: bestPlant.post_plant.rate,
       drag: mapDrag(bestPlant.map),
@@ -55,7 +55,7 @@ export function tendencyItems(picks: SheetPicks): Tendency[] {
   if (hit)
     items.push({
       icon: <AbilityIcon ability={hit.ability} size={44} />,
-      label: 'Our casts reach',
+      label: `${us} can reach`,
       name: abilityTitle(hit.ability),
       sub: mapTitle(hit.map),
       rate: hit.hit,
@@ -63,7 +63,7 @@ export function tendencyItems(picks: SheetPicks): Tendency[] {
   else if (bestPistol)
     items.push({
       icon: <MapImage map={bestPistol.map} {...BIG_MAP} />,
-      label: 'Best pistol rounds',
+      label: `${them} pistols won`,
       name: mapTitle(bestPistol.map),
       rate: bestPistol.pistol.rate,
       drag: mapDrag(bestPistol.map),

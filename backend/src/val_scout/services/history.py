@@ -16,7 +16,7 @@ from val_scout.schemas.history import (
     HistoryVeto,
     StoredHistory,
 )
-from val_scout.services import round_strip, rows
+from val_scout.services import fights, round_strip, rows
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -111,6 +111,8 @@ class _Maps:
         self.slugs = {gid: slug for slug, gid in self.ids.items()}
         self.windows = _windows(conn, self.slugs)
         self.agents = _agents(conn, self.slugs)
+        self.players = fights.map_players(conn)
+        self.duels = fights.map_duels(conn)
         self.steps: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
         for series, by, action, m in veto_reads.steps(conn):
             self.steps[series].append((by, action, m))
@@ -133,6 +135,8 @@ class _Maps:
             agents=sorted(self.agents[team, r.game_id]),
             their_agents=sorted(self.agents[opponent, r.game_id]),
             rounds=strip,
+            players=self.players.get((self.ids[team], r.game_id), []),
+            duels=self.duels.get((self.ids[team], r.game_id), []),
         )
 
 

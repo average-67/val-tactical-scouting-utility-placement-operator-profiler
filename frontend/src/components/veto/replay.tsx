@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useHistory, useReplay } from '@/api/generated'
+import { useHistory, useReplay, VetoWho } from '@/api/generated'
 import type { HistorySeries, ReplayOut, ReplayStep } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
@@ -8,13 +8,12 @@ import { useTop } from '@/hooks/use-top'
 import { ok } from '@/lib/query/api'
 import { stepLabel } from '@/lib/stats/veto'
 import { mapTitle } from '@/lib/text/format'
-import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { FailedNote } from './failed-note'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const SUB =
-  'Pick a past series to see what the plan would have named before it, set against the maps that were played. History, not a forecast.'
+  'What the order above would have said before a series, from the games until then, next to the maps they played.'
 
 const loading = <Skeleton role="status" className="h-24" aria-label="Loading" />
 
@@ -29,7 +28,7 @@ function Picker({ matches, value, onPick }: PickerProps) {
   const top = useTop(matches, 5)
   return (
     <>
-      <ul className="space-y-1">
+      <ul className="flex flex-wrap gap-2">
         {top.rows.map((m) => (
           <li key={m.key}>
             <button
@@ -37,8 +36,8 @@ function Picker({ matches, value, onPick }: PickerProps) {
               aria-pressed={value === m.key}
               onClick={() => onPick(m.key)}
               className={cn(
-                'flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-input px-3 text-left hover:border-brand focus-visible:outline-2 focus-visible:outline-ring',
-                value === m.key && 'border-primary bg-accent-tint',
+                'flex min-h-9 items-center gap-3 press rounded-md bg-raised px-3 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
+                value === m.key && 'bg-accent-tint',
               )}
             >
               <span className="min-w-0 truncate">
@@ -53,13 +52,13 @@ function Picker({ matches, value, onPick }: PickerProps) {
   )
 }
 
-type StepProps = { s: ReplayStep }
+type StepProps = { s: ReplayStep; label: string }
 
-function Step({ s }: StepProps) {
+function Step({ s, label }: StepProps) {
   const missed = s.hit === false
   return (
-    <li className="grid grid-cols-[5rem_1fr_auto] items-start gap-3 py-2">
-      <span className="text-label text-muted-foreground">{stepLabel(s.kind, s.who)}</span>
+    <li className="grid grid-cols-[7rem_1fr_auto] items-start gap-3 py-2">
+      <span className="text-label text-muted-foreground">{label}</span>
       <span className="min-w-0">
         {s.shown.length > 0 ? (
           <span className="flex flex-wrap items-center gap-2">
@@ -74,26 +73,21 @@ function Step({ s }: StepProps) {
           <span className="text-muted-foreground">No map named</span>
         )}
         <span className="mt-0.5 block text-label text-muted-foreground">
-          Played {s.played.map(mapTitle).join(', ')}
+          It was {s.played.map(mapTitle).join(', ')}
         </span>
       </span>
       <span className="text-right">
         <span className={cn('block font-medium', missed && 'text-muted-foreground')}>
-          {s.hit === null ? 'No call' : s.hit ? 'Hit' : 'Miss'}
+          {s.hit === null ? 'No call' : s.hit ? 'Right' : 'Wrong'}
         </span>
-        <Tip tip="Steps hit so far">
-          <span className="xn">
-            {s.running.count} of {s.running.total}
-          </span>
-        </Tip>
       </span>
     </li>
   )
 }
 
-type StepsProps = { r: ReplayOut }
+type StepsProps = { r: ReplayOut; team: string }
 
-function Steps({ r }: StepsProps) {
+function Steps({ r, team }: StepsProps) {
   const { name } = useTeamList()
   return (
     <div className="mt-4">
@@ -104,7 +98,11 @@ function Steps({ r }: StepsProps) {
       </p>
       <ol data-testid="replay-steps" className="mt-2 divide-y divide-border">
         {r.steps.map((s) => (
-          <Step key={s.step} s={s} />
+          <Step
+            key={s.step}
+            s={s}
+            label={stepLabel(s.kind, name(s.who === VetoWho.team ? team : r.opponent))}
+          />
         ))}
       </ol>
     </div>
@@ -122,13 +120,13 @@ export function Replay({ team }: ReplayProps) {
   const one = useReplay(team, series ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
-    <Block title="How would the plan have done in a past series?" sub={SUB}>
+    <Block title="Would this order have been right before?" sub={SUB}>
       {index.isPending && loading}
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}
       {list.length > 0 && <Picker matches={list} value={series} onPick={setPicked} />}
       {series && one.isPending && <div className="mt-4">{loading}</div>}
-      {replay && 'steps' in replay && <Steps r={replay} />}
+      {replay && 'steps' in replay && <Steps r={replay} team={team} />}
     </Block>
   )
 }

@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
-import { useCarry } from '@/lib/nav/carry'
 import { PageHead } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/use-teams'
@@ -26,7 +25,6 @@ function ChooseOpponent() {
     ]),
   )
   const pick = (vs?: string) => {
-    useCarry.getState().set('vs', vs)
     rememberMyTeam(vs ?? '')
     navigate(teamTarget(team, backPage(from), { ...filters, vs }))
   }
@@ -42,14 +40,15 @@ function ChooseOpponent() {
   return (
     <div className="mx-auto max-w-[1300px]">
       <PageHead
+        scrim
         title="Choose the next opponent"
-        sub={`Pick the team ${name(team)} plays next. Map veto, head to head, counters and the match report then set both teams side by side.`}
+        sub={`Pick the team ${name(team)} plays next. Maps, head to head and the match report then set both teams side by side.`}
       >
         {filters.vs && (
           <button
             type="button"
             onClick={() => pick(undefined)}
-            className="inline-flex h-8 items-center rounded-md border border-input px-3 text-label transition-colors hover:border-brand hover:bg-accent-tint"
+            className="inline-flex h-8 items-center press rounded-md bg-raised px-3 text-label hover:bg-secondary"
           >
             No opponent
           </button>

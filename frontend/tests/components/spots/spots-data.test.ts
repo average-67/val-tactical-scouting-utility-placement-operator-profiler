@@ -2,14 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Side } from '@/api/generated'
 import type { Share, Spot } from '@/api/generated'
 import { MapSide } from '@/components/map/use-map-view'
-import {
-  activeRemovals,
-  kpiSpots,
-  numberSpots,
-  spotId,
-  spotKeep,
-  spotList,
-} from '@/components/spots/spots-data'
+import { activeRemovals, numberSpots, spotId, spotKeep } from '@/components/spots/spots-data'
 
 const rate = (count: number, total: number): Share => ({ count, total })
 const spot = (cell: number, side: Spot['side'], x: number) =>
@@ -29,12 +22,6 @@ describe('spots data', () => {
   const b = spot(2, Side.defender, 6)
   it('keeps by side', () => {
     expect([a, b].filter(spotKeep({ ...base, side: Side.defender }))).toEqual([b])
-  })
-  it('lists the biggest share first', () => {
-    expect(spotList([a, b], () => true)).toEqual([b, a])
-  })
-  it('shows the biggest shares as the headline spots', () => {
-    expect(kpiSpots([a, b])).toEqual([b, a])
   })
   it('offers a removal per active filter', () => {
     const clear = vi.fn()

@@ -156,7 +156,13 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
 
 # the answers a listed opponent (and each listed map against it) must have stored: then every
 # choice /filters lists answers 200
-SLICE_FEATURES = (Feature.operator, Feature.operator_timing, Feature.maps_utility, Feature.spots)
+SLICE_FEATURES = (
+    Feature.operator,
+    Feature.operator_timing,
+    Feature.maps_utility,
+    Feature.maps_fights,
+    Feature.spots,
+)
 
 
 # per team and window: each opponent whose slice of the Operator is stored, with its maps and the

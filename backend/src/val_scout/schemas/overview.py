@@ -79,6 +79,44 @@ class FlashDuels(Out):
     )
 
 
+class BuyShare(Out):
+    """How often the team made one buy on one side, beside every other team."""
+
+    side: Side = Field(description="attacker or defender.")
+    buy: BuyKind = Field(description="Buy kind: eco, half or full.")
+    rounds: Share = Field(
+        description="count = the team's rounds with this buy on the side; total = its rounds on "
+        "the side that are not pistol rounds."
+    )
+    league: Share = Field(description="The same over every other team's rounds in the window.")
+
+
+class BuyVs(Out):
+    """Rounds the team won with one buy against one buy of the opponent, beside the league."""
+
+    buy: BuyKind = Field(description="The team's buy: eco, half or full.")
+    against: BuyKind = Field(description="The opponent's buy in the same round.")
+    won: Share = Field(description="count = rounds won; total = rounds with this pair of buys.")
+    league: Share = Field(description="The same over every other team's rounds in the window.")
+
+
+class BuyStyle(Out):
+    """How the team plays one buy, beside the league."""
+
+    buy: BuyKind = Field(description="eco, half or full.")
+    won: Share = Field(description="count = rounds won; total = rounds with the buy.")
+    first_kill: Share = Field(description="count = rounds the team made the first kill.")
+    early_plant: Share = Field(
+        description="count = attack rounds with a plant in the first 40 s; total = attack rounds "
+        "with the buy."
+    )
+    operator: Share = Field(description="count = rounds with an Operator at the end of the buy.")
+    league_won: Share = Field(description="`won` over every other team.")
+    league_first_kill: Share = Field(description="`first_kill` over every other team.")
+    league_early_plant: Share = Field(description="`early_plant` over every other team.")
+    league_operator: Share = Field(description="`operator` over every other team.")
+
+
 class OverviewOut(Windowed):
     """The team's record, maps played and buy-type win rates: counted history, no strength claim."""
 
@@ -103,6 +141,16 @@ class OverviewOut(Windowed):
     duels: FlashDuels = Field(
         description="The first kill of each round, won or lost by the team, with and without a "
         "teammate's flash in the 2 s before it: counted history, no forecast."
+    )
+    buy_mix: list[BuyShare] = Field(
+        description="Per side, then eco, half and full: how often the team made each buy. A "
+        "record: the shares repeat into later games only in part."
+    )
+    buy_vs: list[BuyVs] = Field(
+        description="Eco, half, full against eco, half, full: the rounds won. A record."
+    )
+    buy_style: list[BuyStyle] = Field(
+        description="Eco, half, full: rounds won, first kills, early plants, Operators. A record."
     )
     rounds: int = Field(description="Rounds analysed in the window.")
     maps_played: int = Field(description="Maps analysed in the window.")

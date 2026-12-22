@@ -4,7 +4,8 @@ import { Tooltip } from 'radix-ui'
 import { useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
-import { chooseTarget, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
+import { chooseTarget, NAV, pageOf, tabOf, UNSCOUTED, USES } from '@/lib/nav/nav'
+import { NavMarks } from './nav-marks'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/teams/saved-team'
 import { ApiDownBanner } from '@/components/errors/api-down'
@@ -134,7 +135,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
   const children = (
     <>
       {brief ? (
-        <span className="nav-tile grid size-8 shrink-0 place-items-center rounded-md border border-border bg-raised">
+        <span className="nav-tile grid size-7 shrink-0 place-items-center rounded-md border border-transparent">
           <Icon aria-hidden className="size-4" />
         </span>
       ) : (
@@ -142,19 +143,15 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
       )}
       <span className="rail-fade min-w-0 whitespace-nowrap">
         <span className="block truncate">{label}</span>
-        {brief && (
-          <span className="block truncate font-sans text-caption font-normal text-faint">
-            {brief}
-          </span>
-        )}
       </span>
+      {team && <NavMarks to={to} map={search.map} vs={search.vs} />}
     </>
   )
   const activeOptions = { exact: true, includeSearch: false }
   return (
     <SidebarMenuItem>
-      <RailTip on={rail} tip={label}>
-        <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1.5', brief ? 'pl-1' : 'px-3')}>
+      <RailTip on tip={rail ? label : (brief ?? label)}>
+        <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1', brief ? 'pl-1' : 'px-3')}>
           {to.includes('$team') && team ? (
             <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>
               {children}
@@ -170,11 +167,20 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
   )
 }
 
+// what a group of tabs still needs from the two pickers above it
+const missing = (to: string, search: PageSearch) => {
+  const tab = tabOf(to)
+  const use = tab ? USES[tab] : undefined
+  if (use?.vs === 'needs' && !search.vs) return 'pick opponent'
+  return use?.map === 'needs' && !search.map ? 'pick map' : undefined
+}
+
 // in the rail the group name fades out and a short line marks where the group starts
-function GroupLabel({ children }: { children: string }) {
+function GroupLabel({ children, note }: { children: string; note?: string }) {
   return (
-    <SidebarGroupLabel className="relative overflow-hidden px-3 whitespace-nowrap">
+    <SidebarGroupLabel className="relative flex overflow-hidden px-3 whitespace-nowrap">
       <span className="rail-fade">{children}</span>
+      {note && <span className="rail-fade ml-auto text-accent-text">{note}</span>}
       <span aria-hidden className="rail-line absolute top-1/2 left-3 h-px w-6 bg-border" />
     </SidebarGroupLabel>
   )
@@ -182,8 +188,9 @@ function GroupLabel({ children }: { children: string }) {
 
 function NavLinks({ rail = false }: { rail?: boolean }) {
   const team = useNavTeam()
-  const search = useCarriedSearch(team)
+  const search = useCarriedSearch(team, true)
   const { pathname } = useLocation()
+  const { name } = useTeamList()
   const { list, mark } = useActiveMark(`${pathname} ${team} ${rail}`)
   return (
     <SidebarContent ref={list} aria-label="Main" className="relative isolate">
@@ -195,8 +202,10 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
       />
       {(team ? NAV : UNSCOUTED).map((g) => (
         <SidebarGroup key={g.group}>
-          <GroupLabel>{g.group}</GroupLabel>
-          <SidebarMenu className="space-y-1">
+          <GroupLabel note={team && missing(g.items[0].to, search)}>
+            {team && g.group === 'Team' ? name(team) : g.group}
+          </GroupLabel>
+          <SidebarMenu className="space-y-0.5">
             {g.items.map((t) => (
               <NavItem
                 key={t.to}
@@ -221,29 +230,36 @@ function PhoneNav() {
   const [open, setOpen] = useState(false)
   const closeOnLink = (e: MouseEvent) => (e.target as Element).closest('a') && setOpen(false)
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button aria-label="Open navigation" variant="ghost" size="icon" className="size-11">
-          <Menu className="size-5" />
-        </Button>
-      </SheetTrigger>
-      <SheetContent className="dark-panel" onClick={closeOnLink}>
-        <SheetTitle className="sr-only">Navigation</SheetTitle>
-        <Sidebar className="h-full overflow-y-auto px-4 py-5">
-          <SidebarHeader className="justify-between">
-            <Brand />
-            <SheetClose asChild>
-              <Button aria-label="Close navigation" variant="ghost" size="icon" className="size-11">
-                <X className="size-5" />
-              </Button>
-            </SheetClose>
-          </SidebarHeader>
-          {team && <TeamCard team={team} />}
-          {team && <SidebarContext team={team} />}
-          <NavLinks />
-        </Sidebar>
-      </SheetContent>
-    </Sheet>
+    <Tooltip.Provider delayDuration={200}>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button aria-label="Open navigation" variant="ghost" size="icon" className="size-11">
+            <Menu className="size-5" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent className="dark-panel" onClick={closeOnLink}>
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <Sidebar className="h-full overflow-y-auto px-4 py-5">
+            <SidebarHeader className="justify-between">
+              <Brand />
+              <SheetClose asChild>
+                <Button
+                  aria-label="Close navigation"
+                  variant="ghost"
+                  size="icon"
+                  className="size-11"
+                >
+                  <X className="size-5" />
+                </Button>
+              </SheetClose>
+            </SidebarHeader>
+            {team && <TeamCard team={team} />}
+            {team && <SidebarContext team={team} />}
+            <NavLinks />
+          </Sidebar>
+        </SheetContent>
+      </Sheet>
+    </Tooltip.Provider>
   )
 }
 

@@ -20,6 +20,9 @@ def test_the_pool_is_the_veto_pool_the_team_played() -> None:
     overview = OverviewOut(
         record=None,
         economy=[],
+        buy_mix=[],
+        buy_vs=[],
+        buy_style=[],
         maps=maps,
         rounds=27,
         maps_played=6,

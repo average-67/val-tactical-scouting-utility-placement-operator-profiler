@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
+import { Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Hint } from './hint'
 import { Card } from '@/components/ui/card'
@@ -6,87 +7,55 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export type Line = { lead: string; rest: ReactNode }
 
-type VerdictProps = {
-  lines: Line[]
-  empty: string
-  image?: ReactNode
-  compact?: boolean
-}
+type VerdictProps = { line?: Line; empty: string; children?: ReactNode }
 
-export function Verdict({ lines, empty, image, compact }: VerdictProps) {
-  return (
-    <Card
-      asChild
-      className={cn('relative mt-(--g) overflow-hidden', compact ? 'px-(--g) py-4' : 'p-(--g)')}
+// The page's answer in one sentence, its numbers beside it: the visual under it says the rest.
+export const Verdict = ({ line, empty, children }: VerdictProps) => (
+  <Card asChild className="mt-(--g) px-(--g) py-3">
+    <section
+      data-attn="verdict"
+      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-muted-foreground"
     >
-      <section data-attn="verdict">
-        {image && !compact && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/3 items-center justify-end opacity-35 sm:flex"
-            style={{
-              maskImage: 'linear-gradient(90deg, transparent, black 60%)',
-              WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)',
-            }}
-          >
-            {image}
-          </div>
-        )}
-        {lines.length === 0 ? (
-          <p className="relative max-w-[65ch] text-section text-muted-foreground">{empty}</p>
-        ) : (
-          <ol className={cn('relative space-y-3', !compact && 'max-w-[62%] max-sm:max-w-none')}>
-            {lines.slice(0, 3).map((l, i) => (
-              <li key={l.lead} className="max-w-[65ch]">
-                <div
-                  className={cn(
-                    'font-semibold',
-                    i === 0 &&
-                      (compact
-                        ? 'text-page'
-                        : 'text-[length:calc(22px*var(--fs,1))] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'),
-                  )}
-                >
-                  {l.lead}
-                </div>
-                <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-    </Card>
-  )
-}
-
-type KpiStripProps = { children: ReactNode }
-
-export const KpiStrip = ({ children }: KpiStripProps) => (
-  <div className="mt-(--g) grid grid-cols-2 gap-(--g) lg:grid-cols-4">{children}</div>
+      {line ? (
+        <>
+          <p className="text-lg leading-7 font-semibold text-foreground">{line.lead}</p>
+          <div>{line.rest}</div>
+        </>
+      ) : (
+        <p>{empty}</p>
+      )}
+      {children}
+    </section>
+  </Card>
 )
 
 type Grid2Props = { children: ReactNode }
 
+// a block left alone on its row takes the whole row
 export const Grid2 = ({ children }: Grid2Props) => (
-  <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] items-start gap-(--g) xl:grid-cols-2">
+  <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
     {children}
   </div>
 )
 
 type BlockProps = {
   title: string
+  // the full reading, behind the title
   sub?: ReactNode
+  // one short line in view: what to do here, or how to read it
+  lead?: ReactNode
   children: ReactNode
   className?: string
   aside?: ReactNode
 }
 
-export function Block({ title, sub, children, className, aside }: BlockProps) {
+export function Block({ title, sub, lead, children, className, aside }: BlockProps) {
   const heading = (
-    <h2 className="text-base font-bold">
+    <h2 className="text-lg leading-6 font-bold">
       {sub ? (
         <Hint side="right" tip={sub}>
           {title}
+          <Info aria-hidden className="ml-2 inline size-3.5 text-faint" />
         </Hint>
       ) : (
         title
@@ -110,6 +79,7 @@ export function Block({ title, sub, children, className, aside }: BlockProps) {
         ) : (
           heading
         )}
+        {lead && <p className="mt-1 max-w-[70ch] text-muted-foreground">{lead}</p>}
         <div className="mt-3.5">{children}</div>
       </section>
     </Card>
@@ -123,32 +93,61 @@ export const Note = ({ children }: NoteProps) => <p className="text-muted-foregr
 type SegProps<T extends string> = {
   label: string
   value: T
-  options: readonly (readonly [T, string])[]
+  options: readonly (readonly [T, ReactNode])[]
   onChange: (v: T) => void
 }
 
 export function Seg<T extends string>({ label, value, options, onChange }: SegProps<T>) {
+  const box = useRef<HTMLDivElement>(null)
+  const pill = useRef<HTMLSpanElement>(null)
+  // the raised part slides to the chosen option; at first, and when the text reflows, it is just there
+  useLayoutEffect(() => {
+    const place = (glide: boolean) => {
+      const on = box.current?.querySelector<HTMLElement>('[data-state=on]')
+      const p = pill.current
+      if (!p || !on) return
+      p.style.transition = glide ? '' : 'none'
+      p.style.translate = `${on.offsetLeft}px ${on.offsetTop}px`
+      p.style.width = `${on.offsetWidth}px`
+      p.style.height = `${on.offsetHeight}px`
+    }
+    place(!!pill.current?.style.width)
+    const sizes = new ResizeObserver(() => place(false))
+    if (box.current) sizes.observe(box.current)
+    return () => sizes.disconnect()
+  }, [value, options.length])
   return (
-    <ToggleGroup
-      value={[value]}
-      aria-label={label}
-      className="inline-flex h-8 w-fit items-center rounded-md border border-input p-0.5 transition-colors hover:border-brand"
-    >
-      {options.map(([v, text]) => (
-        <ToggleGroupItem
-          key={v}
-          value={v}
-          onClick={() => onChange(v)}
-          className={cn(
-            'h-full rounded-[4px] px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
-            value === v
-              ? 'bg-secondary font-medium text-foreground'
-              : 'text-muted-foreground hover:bg-accent-tint hover:text-foreground',
-          )}
-        >
-          {text}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <span className="inline-flex max-w-full flex-wrap items-center gap-x-2">
+      <span aria-hidden className="text-label text-muted-foreground">
+        {label}
+      </span>
+      <ToggleGroup
+        ref={box}
+        value={[value]}
+        aria-label={label}
+        className="relative inline-flex min-h-8 w-fit max-w-full flex-wrap items-center rounded-md border border-border p-px"
+      >
+        <span
+          ref={pill}
+          aria-hidden
+          className="seg-pill absolute top-0 left-0 rounded-sm bg-secondary shadow-[0_1px_2px_rgb(var(--shadow-ink)/0.4)]"
+        />
+        {options.map(([v, text]) => (
+          <ToggleGroupItem
+            key={v}
+            value={v}
+            onClick={() => onChange(v)}
+            className={cn(
+              'relative h-7 rounded-sm px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+              value === v
+                ? 'font-medium text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {text}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </span>
   )
 }

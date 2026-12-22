@@ -13,28 +13,25 @@ type Params = {
   update: (f: (d: Draft) => Draft) => void
   say: (s: string) => void
   keep: (ok: boolean) => void
-  order: (g: 'cover' | 'later') => string[]
+  order: string[]
 }
 
 export function useTemplates({ game, draft, update, say, keep, order }: Params) {
   const [templates, setTemplates] = useState(() => loadTemplates(game))
   const [name, setName] = useState('')
-  const [undo, setUndo] = useState<{ name: string; before: Draft; after: Draft }>()
   const keepTemplates = (next: Template[]) => {
     setTemplates(next)
     keep(saveTemplates(game, next))
   }
   const apply = (t: Template) => {
-    let after = draft
-    update((d) => (after = { ...d, ...withoutBadges(t.layout) }))
-    setUndo({ name: t.name, before: draft, after })
+    update((d) => ({ ...d, ...withoutBadges(t.layout) }))
     say(`Template ${t.name} applied. Undo puts your report back.`)
   }
   const save = () => {
     const n = name.trim() || `Template ${templates.length + 1}`
     const layout = withoutBadges({
-      cover: order('cover'),
-      later: order('later'),
+      sections: order,
+      size: draft.size,
       hidden: draft.hidden,
       off: draft.off,
       own: draft.own,
@@ -44,12 +41,6 @@ export function useTemplates({ game, draft, update, say, keep, order }: Params) 
     setName('')
   }
   const remove = (t: Template) => keepTemplates(templates.filter((x) => x.name !== t.name))
-  const undoApply = () => {
-    if (!undo) return
-    update(() => undo.before)
-    say(`Template ${undo.name} undone.`)
-    setUndo(undefined)
-  }
   return {
     templates,
     name,
@@ -57,7 +48,5 @@ export function useTemplates({ game, draft, update, say, keep, order }: Params) 
     save,
     apply,
     remove,
-    undoApply,
-    applied: undo && undo.after === draft ? undo.name : undefined,
   }
 }

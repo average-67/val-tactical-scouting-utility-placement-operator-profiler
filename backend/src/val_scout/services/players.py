@@ -8,7 +8,7 @@ from val_scout.core.order import ranked
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.players import AgentRate, Player, PlayersOut
-from val_scout.services import lurk, rows, traits
+from val_scout.services import fights, lurk, rows, traits
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Table
@@ -99,12 +99,19 @@ def build(
             continue
         # the Operator figures are over every map of the window
         stood = None if map_name else traits.operator_survival(conn, team, window, player)
+        f = fights.build(conn, team, window, player, map_name)
+        on = f.agents if f else {}
         players.append(
             Player(
                 name=names[player],
                 played=Share(count=n, total=p.team_maps),
                 agents=[
-                    AgentRate(agent=a, maps=Share(count=k, total=n))
+                    AgentRate(
+                        agent=a,
+                        maps=Share(count=k, total=n),
+                        won=on[a][0] if a in on else None,
+                        fights=on[a][1] if a in on else None,
+                    )
                     for a, k in _ranked(p, anywhere, player, map_name)
                 ],
                 rounds=p.rounds[player],
@@ -112,6 +119,16 @@ def build(
                 lurks=lurk.build(conn, team, window, player, map_name),
                 operator_survival=stood.rate if stood else None,
                 league_operator_survival=stood.league if stood else None,
+                fights=f.fights if f else None,
+                sides=f.sides if f else [],
+                maps=f.maps if f else [],
+                guns=f.guns if f else [],
+                weapon_kills=f.weapon_kills if f else [],
+                trades=f.trades if f else [],
+                big_rounds=f.big_rounds if f else None,
             )
         )
-    return PlayersOut(players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN])
+    return PlayersOut(
+        players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN],
+        gun_wins=fights.gun_wins(conn, team, window, map_name),
+    )

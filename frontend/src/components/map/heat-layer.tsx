@@ -5,24 +5,6 @@ export type HeatPoint = { u: number; v: number; w: number }
 
 const HEAT_RAMP = ['var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
 
-export function nearestPoint<T extends { u: number; v: number }>(
-  pts: T[],
-  u: number,
-  v: number,
-  within: number,
-): T | undefined {
-  let best: T | undefined
-  let bd = within * within
-  for (const p of pts) {
-    const d = (p.u - u) ** 2 + (p.v - v) ** 2
-    if (d <= bd) {
-      bd = d
-      best = p
-    }
-  }
-  return best
-}
-
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
   // no transition, or the colour read back would be the old one mid-change
   canvas.style.transition = 'none'
@@ -54,24 +36,17 @@ const smooth = (a: number, b: number, x: number) => {
 }
 
 const SCALE = 0.5
-const LEVELS = 3
+const LEVELS = 3 // the contour lines
+const OPACITY = 0.85
 
-function paint(
-  canvas: HTMLCanvasElement,
-  pts: HeatPoint[],
-  max: number,
-  radius: number,
-  ramp: string[],
-  contours: boolean,
-  opacity: number,
-  detail: number,
-) {
+function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius: number) {
   const box = canvas.parentElement!
-  const W = Math.max(1, Math.round(box.clientWidth * SCALE * detail))
-  const H = Math.max(1, Math.round(box.clientHeight * SCALE * detail))
+  const W = Math.max(1, Math.round(box.clientWidth * SCALE))
+  const H = Math.max(1, Math.round(box.clientHeight * SCALE))
   canvas.width = W
   canvas.height = H
-  const ctx = canvas.getContext('2d')!
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
   const acc = new Float32Array(W * H)
   const r = radius * W
   for (const p of pts) {
@@ -85,7 +60,7 @@ function paint(
         if (d < 1) acc[y * W + x] += a * (1 - d) * (1 - d)
       }
   }
-  const colours = lut(canvas, ramp)
+  const colours = lut(canvas, HEAT_RAMP)
   const line = resolve(canvas, 'var(--foreground)')
   const img = ctx.createImageData(W, H)
   const level = (i: number) => Math.floor(Math.min(1, acc[i]) ** 0.6 * LEVELS)
@@ -95,10 +70,9 @@ function paint(
       const t = Math.min(1, acc[i]) ** 0.6
       if (t < 0.02) continue
       const c = Math.round(t * 255) * 3
-      let alpha = smooth(0.04, 0.5, t) * opacity
+      let alpha = smooth(0.04, 0.5, t) * OPACITY
       let [R, G, B] = [colours[c], colours[c + 1], colours[c + 2]]
       if (
-        contours &&
         t > 0.12 &&
         ((x + 1 < W && level(i) !== level(i + 1)) || (y + 1 < H && level(i) !== level(i + W)))
       ) {
@@ -117,51 +91,22 @@ function paint(
   ctx.putImageData(img, 0, 0)
 }
 
-type HeatLayerProps = {
-  points: HeatPoint[]
-  max: number
-  radius?: number
-  ramp?: string[]
-  contours?: boolean
-  opacity?: number
-  detail?: number
-  className?: string
-}
+type HeatLayerProps = { points: HeatPoint[]; max: number; radius: number }
 
-export function HeatLayer({
-  points,
-  max,
-  radius = 0.08,
-  ramp = HEAT_RAMP,
-  contours = true,
-  opacity = 0.85,
-  detail = 1,
-  className,
-}: HeatLayerProps) {
+// The counts as one smooth field of colour with three contour lines.
+export function HeatLayer({ points, max, radius }: HeatLayerProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})
-  const shown = useRef<HeatPoint[] | null>(null)
-  const rampKey = ramp.join('|')
   useEffect(() => {
     draw.current = () =>
-      ref.current &&
-      ref.current.parentElement &&
-      paint(
-        ref.current,
-        points,
-        Math.max(max, 1e-9),
-        radius,
-        ramp,
-        contours,
-        opacity,
-        Math.min(3, detail),
-      )
+      ref.current?.parentElement && paint(ref.current, points, Math.max(max, 1e-9), radius)
     draw.current()
-    const fresh = shown.current !== points
-    shown.current = points
-    if (fresh && !stillMotion())
-      ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
-  }, [points, max, radius, rampKey, contours, opacity, detail])
+    if (!stillMotion())
+      ref.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 240,
+        easing: 'ease-out',
+      })
+  }, [points, max, radius])
   useEffect(() => {
     const el = ref.current?.parentElement
     if (!el) return
@@ -178,37 +123,24 @@ export function HeatLayer({
       mo.disconnect()
     }
   }, [])
-  return (
-    <canvas
-      ref={ref}
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
+}
+
+const STOPS = HEAT_RAMP.map(
+  (c, i) =>
+    `color-mix(in oklab, ${c} ${i === 0 ? 55 : 100}%, transparent) ${(100 * i) / (HEAT_RAMP.length - 1)}%`,
+).join(', ')
+
+export const HeatLegend = ({ top, unit }: { top: number; unit: string }) => (
+  <span className="flex flex-wrap items-center gap-3">
+    <span>fewer</span>
+    <span
       aria-hidden
-      className={`pointer-events-none absolute inset-0 size-full ${className ?? ''}`}
+      className="h-2 w-44 rounded-full bg-track"
+      style={{ backgroundImage: `linear-gradient(90deg, ${STOPS})` }}
     />
-  )
-}
-
-type HeatLegendProps = {
-  max?: string
-  unit: string
-  ramp?: string[]
-}
-
-export function HeatLegend({ max, unit, ramp = HEAT_RAMP }: HeatLegendProps) {
-  const stops = ramp
-    .map(
-      (c, i) =>
-        `color-mix(in oklab, ${c} ${i === 0 ? 55 : 100}%, transparent) ${(100 * i) / (ramp.length - 1)}%`,
-    )
-    .join(', ')
-  return (
-    <div className="flex items-center gap-3 text-label text-muted-foreground">
-      <span>fewer</span>
-      <span
-        aria-hidden
-        className="h-2 w-44 rounded-full bg-track"
-        style={{ backgroundImage: `linear-gradient(90deg, ${stops})` }}
-      />
-      <span>{max ? `more: up to ${max} ${unit}` : 'more'}</span>
-    </div>
-  )
-}
+    <span>
+      more: up to {top} {unit} in one spot
+    </span>
+  </span>
+)

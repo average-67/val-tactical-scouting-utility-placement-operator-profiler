@@ -17,6 +17,9 @@ export function ReviewLines({ team, series }: ReviewLinesProps) {
       <h4 className="text-label font-semibold">
         Sheet lines before this series:{' '}
         <Share share={r.held} unit="lines" className="font-normal" /> held
+        <span className="font-normal text-muted-foreground">
+          , the league <Share share={r.league} unit="lines" />
+        </span>
       </h4>
       <ul className="mt-1 divide-y divide-border text-label">
         {r.lines.map((l) => (

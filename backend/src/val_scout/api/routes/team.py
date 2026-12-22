@@ -19,11 +19,12 @@ from val_scout.api.policy import Filters
 from val_scout.api.responses import ERRORS, problem, scoped
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 from val_scout.schemas.habits import HabitsOut
-from val_scout.schemas.maps import UtilityLayer
+from val_scout.schemas.maps import FightsLayer, UtilityLayer
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.players import PlayersOut
+from val_scout.schemas.spike import SpikeOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.services import cuts
@@ -254,6 +255,9 @@ def router() -> APIRouter:
             detail=Feature.maps_utility,
         )
 
+    _fights(api)
+    _spike(api)
+
     @api.get(
         "/spots",
         response_model=SpotsOut,
@@ -278,3 +282,39 @@ def router() -> APIRouter:
         return scoped(SpotsOut, cuts.spots(found, cut), catalog, f, detail=Feature.spots)
 
     return api
+
+
+# where the team kills from and dies on a map: its own function, the router is long enough
+def _fights(api: APIRouter) -> None:
+    @api.get(
+        "/maps/fights",
+        response_model=FightsLayer,
+        summary="Show where a team's players kill from and die on a map",
+        description="Decision: which places they win and lose fights in.\n\n"
+        "Per side, the cells the team's players killed from and the cells they died in, up to 12 "
+        "each, as count/total of the team's kills (or deaths) on the map and side, each named by "
+        "its nearest callout. Map required. `opponent` as in /operator. A record of what "
+        "happened, not a forecast.",
+        responses=OPPONENT_PLACE_ERRORS,
+    )
+    def maps_fights(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
+        found = FightsLayer.model_validate(answers.read(f.key(Feature.maps_fights)))
+        return scoped(FightsLayer, found, catalog, f, detail=Feature.maps_fights)
+
+
+def _spike(api: APIRouter) -> None:
+    @api.get(
+        "/spike",
+        response_model=SpikeOut,
+        summary="Show where, when and how often the spike goes down in a team's rounds",
+        description="Decision: which site to expect, how long to wait for it, who plants, and "
+        "whether to give a site up or retake it.\n\n"
+        "Per map and side: the rounds with a plant (the team's own on attack, the opponents' on "
+        "defence), the rounds the team won after it, both beside every other team in the same "
+        "window; the same per bomb site, with the cells planted in; the part of the round; and on "
+        "attack the players who planted. Rounds with round detail only. A record, not a "
+        "forecast.",
+        responses=ERRORS,
+    )
+    def spike(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
+        return scoped(SpikeOut, answers.read(f.key(Feature.spike)), catalog, f)

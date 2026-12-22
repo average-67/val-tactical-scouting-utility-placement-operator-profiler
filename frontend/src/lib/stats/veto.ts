@@ -1,6 +1,6 @@
-import { VetoAction, VetoWho } from '@/api/generated'
+import { VetoAction } from '@/api/generated'
 
-export function stepLabel(action: VetoAction, who: VetoWho): string {
+export function stepLabel(action: VetoAction, who: string): string {
   if (action === VetoAction.decider) return 'Decider'
-  return `${who === VetoWho.team ? 'Your' : 'Their'} ${action}`
+  return `${who} ${action}`
 }

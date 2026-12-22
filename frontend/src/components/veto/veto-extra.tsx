@@ -1,73 +1,65 @@
-import { Link } from '@tanstack/react-router'
-import type { MapReadiness, VetoBoard } from '@/api/generated'
-import { Block, Note } from '@/components/shared/layout'
+import { AccuracyKind } from '@/api/generated'
+import type { Flag, NextMap } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
+import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
-import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
 
-type ReadinessProps = { rows: MapReadiness[] }
+type AfterLostProps = { picks: NextMap[] }
 
-export function ReadinessBlock({ rows }: ReadinessProps) {
-  if (rows.length === 0) return null
+// The own pick that followed a lost map, one bar per map.
+export function AfterLostMapBlock({ picks }: AfterLostProps) {
+  // one pick each says nothing
+  if (!picks.some((p) => p.count > 1)) return null
   return (
     <Block
-      title="Which maps do their sheet lines cover?"
-      sub="Their sheet lines on each map that held in the next series. History, not a forecast"
+      title="Which map do they pick after losing one?"
+      sub="Their own pick in the next game of a series after a lost map."
     >
-      <ul className="divide-y divide-border">
-        {rows.map((r) => (
-          <li key={r.map} className="flex items-center justify-between gap-3 py-2">
-            <span className="flex items-center gap-2">
-              <MapImage map={r.map} width={44} height={20} />
-              {mapTitle(r.map)}
-            </span>
-            <Share share={r.lines_held} unit="lines" />
-          </li>
-        ))}
-      </ul>
+      <BarList
+        unit="lost maps"
+        items={picks.map((p) => ({
+          key: p.map,
+          label: mapTitle(p.map),
+          icon: <MapImage map={p.map} width={44} height={20} />,
+          share: { count: p.count, total: p.total },
+        }))}
+      />
     </Block>
   )
 }
 
-type BoardProps = { rows: VetoBoard[] }
+const BAN_KIND = {
+  [AccuracyKind.protect_most_played]: 'most played',
+  [AccuracyKind.protect_best_win_rate]: 'best win rate',
+} as const
 
-export function BoardBlock({ rows }: BoardProps) {
+export const banFlags = (flags: Flag[]) => flags.filter((f) => f.kind in BAN_KIND)
+
+type OppBansProps = { flags: Flag[] }
+
+// Opponents' first ban landing on the team's own maps; league tick = every other team.
+export function OpponentBansBlock({ flags }: OppBansProps) {
+  const rows = banFlags(flags)
   if (rows.length === 0) return null
   return (
     <Block
-      title="How often is each map picked or left over?"
-      sub="Series that ran to a decider. A record, too few games to test"
+      title="Do opponents ban their best maps?"
+      sub="Series where the opponent's first ban took the map. "
+      lead="Past the league line: opponents take the map away on purpose."
     >
-      <ul className="divide-y divide-border">
-        {rows.map((r) => (
-          <li key={r.map} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 py-2">
-            <span className="flex items-center gap-2">
-              <MapImage map={r.map} width={44} height={20} />
-              {mapTitle(r.map)}
-            </span>
-            <span>
-              Picked <Share share={r.picked} unit="series" />
-            </span>
-            <span>
-              Left over <Share share={r.left} unit="series" />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <BarList
+        wide
+        unit="series"
+        refName="league"
+        items={rows.map((f) => ({
+          key: `${f.kind}${f.subject}`,
+          icon: <MapImage map={f.subject ?? ''} width={44} height={20} />,
+          label: `${mapTitle(f.subject ?? '')}, ${BAN_KIND[f.kind as keyof typeof BAN_KIND]}`,
+          share: { count: f.count, total: f.total },
+          ref: f.league ?? undefined,
+        }))}
+      />
     </Block>
-  )
-}
-
-type BetweenLinkProps = { team: string }
-
-export function BetweenMapsLink({ team }: BetweenLinkProps) {
-  return (
-    <Note>
-      What they pick after a lost map, and whether a half-time lead held, is on the{' '}
-      <Link to="/teams/$team/overview" params={{ team }} className="underline">
-        Economy page
-      </Link>
-      .
-    </Note>
   )
 }

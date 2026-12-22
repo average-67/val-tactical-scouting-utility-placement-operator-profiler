@@ -1,7 +1,6 @@
 import {
   type BoardRow,
   type Draft,
-  type Group,
   type OwnBlock,
   ReportBlockKind,
   insertAfter,
@@ -12,11 +11,14 @@ export const resetSection = (d: Draft, id: string): Draft => {
   delete off[id]
   const order = { ...d.order }
   delete order[id]
+  const size = { ...d.size }
+  delete size[id]
   return {
     ...d,
     hidden: d.hidden.filter((x) => x !== id),
     off,
     order,
+    size,
     text: Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.startsWith(`${id}/`))),
   }
 }
@@ -32,8 +34,7 @@ export const removeOwnBlock = (d: Draft, id: string): Draft => {
   return {
     ...d,
     own,
-    cover: d.cover.filter((x) => x !== id),
-    later: d.later.filter((x) => x !== id),
+    sections: d.sections.filter((x) => x !== id),
   }
 }
 
@@ -55,7 +56,6 @@ export type NewBlock = {
   id: string
   kind: ReportBlockKind
   title: string
-  group: Group
   after: string | undefined
   placed: string[]
   rows?: BoardRow[]
@@ -73,7 +73,26 @@ export const addOwnBlock = (d: Draft, b: NewBlock): Draft => {
   }
   return {
     ...d,
-    [b.group]: insertAfter(b.placed, b.after, b.id),
+    sections: insertAfter(b.placed, b.after, b.id),
     own: { ...d.own, [b.id]: block },
   }
 }
+
+export const copyOwnBlock = (d: Draft, id: string, copy: string, placed: string[]): Draft => {
+  const b = d.own[id]
+  return {
+    ...d,
+    sections: insertAfter(placed, id, copy),
+    size: { ...d.size, ...(d.size[id] && { [copy]: d.size[id] }) },
+    own: { ...d.own, [copy]: { ...b, ...(b.rows && { rows: copyRows(b.rows) }) } },
+  }
+}
+
+// An empty sheet: every data section off, no own block; the edited texts wait for their section.
+export const blankDraft = (d: Draft, known: string[]): Draft => ({
+  ...d,
+  sections: [],
+  size: {},
+  own: {},
+  hidden: known,
+})

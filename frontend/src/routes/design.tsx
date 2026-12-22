@@ -137,7 +137,7 @@ function Design() {
             </div>
           ))}
           <div className="grid size-28 place-items-center rounded-xs border border-border bg-raised text-caption">
-            corner 2
+            corner 4
           </div>
         </div>
       </Section>
@@ -181,7 +181,7 @@ function Design() {
           <div className="text-caption font-label text-muted-foreground">Pistol rounds won</div>
           <div className="mt-1 text-kpi font-heading">51%</div>
           <div className="xn">21 of 41 rounds</div>
-          <div className="mt-3 h-2 bg-track">
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-track">
             <div className="h-full w-[51%] bg-brand" />
           </div>
         </Card>

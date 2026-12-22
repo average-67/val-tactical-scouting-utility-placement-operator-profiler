@@ -23,9 +23,11 @@ STORED = {
     f"{T}/players": Feature.players,
     f"{T}/habits": Feature.habits,
     f"{T}/overview": Feature.overview,
+    f"{T}/spike": Feature.spike,
     f"{T}/operator": Feature.operator,
     f"{T}/maps/operator": Feature.operator_timing,
     f"{T}/maps/utility": Feature.maps_utility,
+    f"{T}/maps/fights": Feature.maps_fights,
     f"{T}/spots": Feature.spots,
 }
 

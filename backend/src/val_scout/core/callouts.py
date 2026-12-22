@@ -1,5 +1,6 @@
 # Game place names (data/callouts.json: Riot's published callout positions, kept as name, area and
-# u, v on the minimap frame of core/minimaps.py, 0..1 from the top-left of the image).
+# u, v on the minimap frame of core/minimaps.py, 0..1 from the top-left of the image). A site stands
+# at the middle of the recorded plants; a wide one has a second point with the same name.
 
 import json
 import math
@@ -46,7 +47,7 @@ def nearest(map_name: str, cell: int) -> str | None:
 
 
 def sites(map_name: str) -> list[str]:
-    return [n for n, *_ in callouts(map_name) if n.endswith(" Site")]
+    return list(dict.fromkeys(n for n, *_ in callouts(map_name) if n.endswith(" Site")))
 
 
 # the site a position is nearest to, at any distance; None: a map without sites

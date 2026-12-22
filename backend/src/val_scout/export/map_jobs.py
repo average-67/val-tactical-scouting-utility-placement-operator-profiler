@@ -18,7 +18,7 @@ from val_scout.export.passes import dump, dump_spots
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.matchup import CountersOut
-from val_scout.services import combos, maps, matchup, rows, utility_stack
+from val_scout.services import combos, fight_cells, maps, matchup, rows, sights, utility_stack
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
 from val_scout.services.spots import picks
@@ -56,6 +56,7 @@ def _map_models(
             for w in Weapon
         ),
         (Feature.maps_utility, maps.build(conn, tid, window, m)),
+        (Feature.maps_fights, fight_cells.build(conn, tid, window, m)),
     ]
 
 
@@ -97,6 +98,8 @@ def _prepare(conn: Connection, m: str, found_here: list[tuple[str, str]]) -> Non
     spots.place.prepare(conn, m, mine | {split_opponent(w)[0] for w, _ in found_here})
     maps.cast_cells.prepare(conn, m, mine)
     maps.any_cells.prepare(conn, m, mine)
+    fight_cells.cells.prepare(conn, m, mine)
+    sights.fire.prepare(conn, m, mine)
     operator_timing.defense_rounds.prepare(conn, m, mine)
     utility_stack.prepare(conn, m, mine)
     combos.prepare(conn, m, mine)

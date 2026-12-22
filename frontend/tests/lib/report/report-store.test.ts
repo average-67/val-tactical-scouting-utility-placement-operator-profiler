@@ -9,9 +9,8 @@ import {
   saveDraft,
   withoutBadges,
   emptyDraft,
-  dropSection,
+  clampSize,
   insertAfter,
-  moveAcross,
   moveBy,
   moveOnto,
   moveToken,
@@ -82,23 +81,6 @@ test('addToken appends unless the row is full or already has it; removeToken dro
   expect(removeToken(r, 'bans', 0)[0].items).toEqual(['Azir'])
 })
 
-test('moveAcross: own blocks cross between the cover and later pages; the ends stop', () => {
-  expect(moveAcross({ cover: ['a', 'o'], later: ['b'] }, 'o', 1)).toEqual({
-    cover: ['a'],
-    later: ['o', 'b'],
-  })
-  expect(moveAcross({ cover: ['a'], later: ['o', 'b'] }, 'o', -1)).toEqual({
-    cover: ['a', 'o'],
-    later: ['b'],
-  })
-  expect(moveAcross({ cover: ['a', 'o'], later: ['b'] }, 'a', 1)).toEqual({
-    cover: ['o', 'a'],
-    later: ['b'],
-  })
-  const ends = { cover: ['o'], later: ['b'] }
-  expect(moveAcross(ends, 'o', -1)).toBe(ends)
-})
-
 test('addToken copies a tile at a place with its x/n badge; the badge moves with the name and goes when it is removed', () => {
   const r = addToken(rows(), 'picks', 'Orianna', 0, '7/12')
   expect(r[1].items).toEqual(['Orianna', 'Rell'])
@@ -121,17 +103,6 @@ test('ordered and reorderIn: stored order first, absent means data order, other 
   expect(ordered(['x', 'y'], both)).toEqual(['y', 'x'])
 })
 
-test('dropSection: data sections stay in their group; own blocks cross and land where the outline previews them', () => {
-  const lists = { cover: ['a', 'o'], later: ['b', 'c'] }
-  expect(dropSection(lists, 'c', 'b', false)).toEqual({ cover: ['a', 'o'], later: ['c', 'b'] })
-  expect(dropSection(lists, 'a', 'b', false)).toBe(lists)
-  expect(dropSection(lists, 'o', 'b', true)).toEqual({ cover: ['a'], later: ['b', 'o', 'c'] })
-  expect(dropSection({ cover: ['a'], later: ['o', 'b'] }, 'o', 'a', true)).toEqual({
-    cover: ['o', 'a'],
-    later: ['b'],
-  })
-})
-
 test('placePin keeps pins inside the image and moves one by index', () => {
   const pins = placePin(undefined, 'Sova', 1.4, -0.2)
   expect(pins).toEqual([{ name: 'Sova', x: 1, y: 0 }])
@@ -151,8 +122,7 @@ test('a corrupt stored draft or template list loads as an empty, usable one', ()
     }),
   )
   const d = loadDraft('d')
-  expect(d.cover).toEqual([])
-  expect(d.later).toEqual(['b'])
+  expect(d.sections).toEqual(['b'])
   expect(d.off).toEqual({})
   expect(Object.keys(d.own)).toEqual(['a'])
   expect(d.own.a).toMatchObject({ kind: 'note', title: '', text: '', items: [], map: '' })
@@ -189,11 +159,11 @@ test('a corrupt stored draft or template list loads as an empty, usable one', ()
     JSON.stringify([{ name: 'A', layout: { cover: ['x'] } }, { name: 3 }, null]),
   )
   expect(loadTemplates('t')).toEqual([
-    { name: 'A', layout: { cover: ['x'], later: [], hidden: [], off: {}, own: {} } },
+    { name: 'A', layout: { sections: ['x'], size: {}, hidden: [], off: {}, own: {} } },
   ])
 })
 
-test('a draft saved under the current key format loads, and the key is built the same way', () => {
+test('a draft of the two-page format loads as one list, and the key is built the same way', () => {
   localStorage.clear()
   const saved = {
     cover: ['a'],
@@ -212,14 +182,21 @@ test('a draft saved under the current key format loads, and the key is built the
     'report-draft:val:cloud9:sentinels:all',
   )
   expect(draftKey('val', 'cloud9', 'sentinels')).toBe('report-draft:val:cloud9:sentinels:default')
-  expect(loadDraft(draftKey('val', 'cloud9', 'sentinels', 'all'))).toEqual(saved)
+  expect(loadDraft(draftKey('val', 'cloud9', 'sentinels', 'all'))).toEqual({
+    sections: ['a', 'b'],
+    size: {},
+    hidden: ['c'],
+    off: {},
+    own: {},
+    text: { a: 'Hold B on Ascent' },
+  })
   expect(loadDraft(draftKey('val', 'cloud9', 'sentinels')).text).toEqual({ a: 'default window' })
 })
 
 test('a template drops the x/n badges of board rows, a full storage reports that the draft was not saved', () => {
   const layout = {
-    cover: [],
-    later: [],
+    sections: [],
+    size: {},
     hidden: [],
     off: {},
     own: {
@@ -271,8 +248,8 @@ test('loadTemplates returns a stored template without the x/n badges of the repo
     badges: { Jett: '4/9 rounds' },
   }
   const layout = {
-    cover: [],
-    later: [],
+    sections: [],
+    size: {},
     hidden: [],
     off: {},
     own: { b: { kind: 'board', title: 'Plan', text: '', items: [], map: '', rows: [row] } },
@@ -285,4 +262,9 @@ test('loadTemplates returns a stored template without the x/n badges of the repo
 test('keeps the draft of a report for one team apart from one without your team', () => {
   expect(draftKey('val', 'cloud9', null, 'all')).toBe('report-draft:val:cloud9::all')
   expect(draftKey('val', 'cloud9', null)).not.toBe(draftKey('val', 'cloud9', 'none'))
+})
+
+test('a width snaps to whole columns between a third and the full page', () => {
+  expect([0.2, 2.4, 3.6, 9].map(clampSize)).toEqual([2, 2, 4, 6])
+  expect(cleanDraft({ sections: ['a'], size: { a: 3, b: 'x', c: 40 } }).size).toEqual({ a: 3, c: 6 })
 })

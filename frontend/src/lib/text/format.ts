@@ -26,8 +26,8 @@ export const STANCE_LABEL: Record<Stance, string> = {
 
 export const BUY: Record<string, string> = {
   pistol: 'Pistol rounds',
-  eco: 'Eco',
-  half: 'Half buy',
+  eco: 'Save',
+  half: 'Force buy',
   full: 'Full buy',
 }
 

@@ -3,7 +3,7 @@ from pydantic import Field
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import Side, Stance
-from val_scout.schemas.maps import MapLayer
+from val_scout.schemas.maps import MapLayer, SightLine
 from val_scout.schemas.window import Windowed
 
 
@@ -71,6 +71,16 @@ class OperatorTimingOut(Windowed):
     layer: MapLayer = Field(
         description='Holder positions (one a second per holder, first 100 s): columns "cell", '
         '"side" (index into names.side), "count"; every cell with a count is listed.'
+    )
+    kills: MapLayer = Field(
+        description='Where the holders stood when they killed with the weapon: columns "cell", '
+        '"side" (index into names.side), "count" (kills); every cell with a kill is listed. Empty '
+        "for a weapon without a holder layer."
+    )
+    league_sight_lines: list[SightLine] = Field(
+        description="`sight_lines` of `/maps/fights` over every other team in the same window "
+        "and map: the angles holders of the weapon usually take there, for a map where the team "
+        "has few of its own. Empty for a weapon without a holder layer."
     )
     angles: list[KillAngle] = Field(
         description="Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ "

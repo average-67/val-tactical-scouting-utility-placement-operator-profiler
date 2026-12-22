@@ -6,12 +6,17 @@ from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
 from val_scout.core.rules import ANGLE_WEAPON, FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
 from val_scout.core.windows import ALL
+from val_scout.dao.build_reads import angles as angle_reads
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import ByWindow, per_run
 from val_scout.schemas.enums import Stance, Weapon
-from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow, WindowCell
-from val_scout.services import angles, maps, rows
+from val_scout.schemas.operator_timing import (
+    OperatorTimingOut,
+    TimingWindow,
+    WindowCell,
+)
+from val_scout.services import angles, maps, rows, sights
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -41,6 +46,22 @@ def _read_holders(
 
 
 holder_cells = per_run(ByWindow(_read_holders))
+
+
+# the cells a weapon's killers stood in on a map, by window
+def _read_kills(
+    conn: Connection, scope: tuple[Weapon, str], windows: list[str]
+) -> dict[str, dict[Key, list[maps.CellCount]]]:
+    weapon, map_name = scope
+    out: dict[str, dict[Key, list[maps.CellCount]]] = {w: {} for w in windows}
+    for team, window, m, cell, side, count in angle_reads.kill_cells(
+        conn, rows.kept(conn), weapon, map_name, windows
+    ):
+        out[window].setdefault((team, window, m), []).append(maps.CellCount(cell, side, count))
+    return out
+
+
+kill_cells = per_run(ByWindow(_read_kills))
 
 
 # a map's defense rounds by team and window: the total every share of the page counts against
@@ -215,10 +236,12 @@ def build(
         i: (x - found.get(i, (0, 0))[0], n - found.get(i, (0, 0))[1]) for i, (x, n) in total.items()
     }
     cells = holder_cells(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
+    killed = kill_cells(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
     rounds = defense_rounds(conn, map_name, window).get(key, 0)
     by_window = (
         window_cells(conn, (weapon, map_name), window).get(key, {}) if weapon in LAYERED else {}
     )
+    shots = sights.fire(conn, map_name, window) if weapon in LAYERED else {}
     return OperatorTimingOut(
         windows=[
             _window(
@@ -231,5 +254,12 @@ def build(
         ],
         league=[_window(i, *others.get(i, (0, 0))) for i in range(len(WINDOWS))],
         layer=maps.layer(map_name, cells),
+        kills=maps.layer(map_name, killed),
+        league_sight_lines=sights.lines(
+            conn,
+            map_name,
+            weapon,
+            [f for k, guns in shots.items() if k != key for f in guns.get(weapon, [])],
+        ),
         angles=angles.build(conn, team, window, map_name) if weapon == ANGLE_WEAPON else [],
     )

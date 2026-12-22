@@ -1,7 +1,10 @@
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 
-function ToggleGroup(props: Omit<ToggleGroupPrimitive.ToggleGroupMultipleProps, 'type'>) {
+function ToggleGroup(
+  props: Omit<ToggleGroupPrimitive.ToggleGroupMultipleProps, 'type'> &
+    Pick<ComponentProps<typeof ToggleGroupPrimitive.Root>, 'ref'>,
+) {
   return (
     <ToggleGroupPrimitive.Root
       {...props}

@@ -1,42 +1,45 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useVeto, useVetoPlan } from '@/api/generated'
-import type { VetoOut, VetoPlanOut } from '@/api/generated'
+import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
+import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
+import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
-import { BetweenMapsLink, BoardBlock, ReadinessBlock } from '@/components/veto/veto-extra'
+import { AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
 import { top } from '@/components/veto/veto-top'
-import {
-  AfterCard,
-  MapsBlock,
-  OrderBlock,
-  VetoKpis,
-  VetoVerdict,
-} from '@/components/veto/veto-sections'
+import { AfterCard, MapsBlock, OrderBlock, VetoVerdict } from '@/components/veto/veto-sections'
 
 export const Route = createFileRoute('/teams/$team/veto')({
-  validateSearch: pageSearch('window', 'vs'),
+  validateSearch: pageSearch('window', 'vs', 'gone'),
   component: Veto,
 })
 
 function Veto() {
   const { team } = Route.useParams()
-  const { vs: opponent, window: asked } = Route.useSearch()
+  const { vs: opponent, window: asked, gone } = Route.useSearch()
+  const goneMaps = splitCsv(gone)
   const veto = useVeto(team, { window: asked })
   const plan = useVetoPlan(
     team,
-    { opponent: opponent ?? '', window: asked },
+    { opponent: opponent ?? '', window: asked, gone: goneMaps },
     { query: { enabled: !!team && !!opponent } },
   )
+  const flags = ok(useCounters(team, { window: asked }).data)?.flags ?? []
+  const overview = ok(useOverview(team, { window: asked }).data)
   const v = ok(veto.data)
   const p = ok(plan.data)
   return (
     <>
-      <PageHead scope={scopeOf(veto.data)} filters={['vs']} yours={!!asked} />
+      <PageHead
+        sub="Which maps to expect, and in what order."
+        scope={scopeOf(veto.data)}
+        filters={[]}
+      />
       <Status pending={veto.isPending} res={veto.data} />
       {v && (
         <Body
@@ -46,6 +49,9 @@ function Veto() {
           planFailed={!!opponent && !!plan.data && plan.data.status !== 200}
           opponent={opponent}
           team={team}
+          gone={goneMaps}
+          flags={flags}
+          lost={overview?.between_maps.after_lost_map_pick ?? []}
         />
       )}
     </>
@@ -59,34 +65,48 @@ type BodyProps = {
   planFailed: boolean
   opponent?: string
   team: string
+  gone: string[]
+  lost: NextMap[]
+  flags: Flag[]
 }
 
-function Body({ v, p, planPending, planFailed, opponent, team }: BodyProps) {
+function Body({ v, p, planPending, planFailed, opponent, team, gone, lost, flags }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
-  const anyBan = top(v.maps, (m) => m.bans)
-  const pick = top(v.maps, (m) => m.picks)
-  const decider = top(v.maps, (m) => m.decider)
+  const who = useTeamList().name(team)
   return (
     <>
-      <VetoVerdict ban={ban} pick={pick} anyBan={anyBan} after={v.after} />
-      <VetoKpis ban={ban} anyBan={anyBan} pick={pick} decider={decider} />
-      <Grid2>
-        <MapsBlock maps={v.maps} />
+      <VetoVerdict
+        who={who}
+        order={p?.order}
+        ban={ban}
+        // the headline names two maps, never one as both
+        pick={top(
+          v.maps.filter((m) => m.map !== ban?.map),
+          (m) => m.picks,
+        )}
+      />
+      <div className="mt-(--g) grid gap-(--g)">
         <OrderBlock
           p={p}
           planPending={planPending}
           planFailed={planFailed}
           opponent={opponent}
           team={team}
+          maps={v.maps.map((m) => m.map)}
+          gone={gone}
         />
-      </Grid2>
-      <ReadinessBlock rows={p?.readiness ?? []} />
-      <BoardBlock rows={v.board ?? []} />
+        <MapsBlock maps={v.maps} />
+      </div>
       <Grid2>
-        <Replay team={team} />
+        <OpponentBansBlock flags={flags} />
+        <AfterLostMapBlock picks={lost} />
       </Grid2>
-      <BetweenMapsLink team={team} />
-      <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+      <div className="mt-(--g)">
+        <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+      </div>
+      <div className="mt-(--g)">
+        <Replay team={team} />
+      </div>
     </>
   )
 }

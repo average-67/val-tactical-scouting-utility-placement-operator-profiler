@@ -17,7 +17,7 @@ class HealthOut(Out):
                     "data_cut": "Game Changers NA - Split 2 2026",
                     "played": 1881,
                     "teams": 146,
-                    "export_version": "7",
+                    "export_version": "v7",
                 }
             ]
         }

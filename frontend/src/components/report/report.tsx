@@ -1,15 +1,13 @@
-import { CSV_SLOT } from './csv-button'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
-import { type SlotKind, useSheetTheme } from '@/lib/report/report-store'
+import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
 import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
-import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
+import { Ed, EditToggle, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
 import { Button } from '@/components/ui/button'
-import { Seg } from '@/components/shared/layout'
 
 type WindowList = { window?: { key: string } }
 
@@ -38,56 +36,27 @@ type ReportActionsProps = { ready?: boolean }
 export function ReportActions({ ready = true }: ReportActionsProps) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <Button
-        disabled={!ready}
-        onClick={() => globalThis.print()}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-primary px-3 text-label font-medium"
-      >
-        Print / Save as PDF
+      <Button disabled={!ready} onClick={() => globalThis.print()} className="h-8 px-3 text-label">
+        Print
       </Button>
-      <SheetThemePicker />
       <EditToggle />
-      <span id={CSV_SLOT} className="contents" />
     </div>
   )
 }
 
-function SheetThemePicker() {
-  const theme = useSheetTheme((s) => s.theme)
-  const set = useSheetTheme((s) => s.set)
-  return (
-    <Seg
-      label="Sheet colours"
-      value={theme}
-      options={[
-        ['light', 'Light sheet'],
-        ['dark', 'Dark sheet'],
-      ]}
-      onChange={set}
-    />
-  )
-}
-
-const DARK_PAGE: Record<string, string> = { lol: '#0a1428', val: '#0f1923' }
-
-const boxStyle = (box: string, dark: boolean) =>
-  `color: ${dark ? '#a7b0bc' : '#586372'}; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid ${dark ? '#3c4a60' : '#d8dee5'};` +
+const boxStyle = (box: string) =>
+  `color: #586372; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid #d8dee5;` +
   (box.startsWith('top')
     ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;'
     : '')
 
-const pageBoxes = (
-  meta: Meta,
-  credit: string,
-  app: string,
-  dark: boolean,
-) => `@media print { @page {
-${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};` : '  background-color: #fff;'}
+const pageBoxes = (meta: Meta, credit: string, app: string) => `@media print { @page {
+  background-color: #fff;
   @top-left { content: ${JSON.stringify(meta.opponent ? `${meta.team} vs ${meta.opponent}` : meta.team)}; }
   @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
   @bottom-left { content: ${JSON.stringify(`${riotNotice(app)} ${credit} ${LICENCE}`)}; }
-${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box, dark)} }`).join('\n')}
-}${dark ? ' html, body { background: transparent !important; }' : ''} }`
+${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box)} }`).join('\n')}
+} }`
 
 type PaperProps = {
   meta: Meta
@@ -98,23 +67,22 @@ type PaperProps = {
 }
 
 export function Paper({ meta, credit, app, line, children }: PaperProps) {
-  const theme = useSheetTheme((s) => s.theme)
   return (
-    <article className="paper" data-sheet={theme} aria-label="Match report">
-      <style>{pageBoxes(meta, line ? `${credit} ${line}.` : credit, app, theme === 'dark')}</style>
+    <article className="paper" aria-label="Match report">
+      <style>{pageBoxes(meta, line ? `${credit} ${line}.` : credit, app)}</style>
       {children}
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>
         <p>
           {credit} {LICENCE} {line && `${line}. `}
-          {TEAM_MARKS} Every figure is a share with x/n: the count and the sample behind it.
+          {TEAM_MARKS} Figures are x of n.
         </p>
       </div>
     </article>
   )
 }
 
-type Fact = { label: string; value: ReactNode }
+type Fact = { label: string; value: string }
 
 type CoverProps = {
   kicker?: string
@@ -167,8 +135,8 @@ export function Cover({
         <dl className="rp-facts">
           {facts.map((f) => (
             <div key={f.label}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
+              <Ed k={`fact:${f.label}`} text={f.label} as="dt" />
+              <Ed k={`value:${f.label}`} text={f.value} as="dd" />
             </div>
           ))}
         </dl>
@@ -192,10 +160,14 @@ type TileProps = {
 export function Tile({ k, icon, label, name, sub, rate, unit = 'rounds', drag }: TileProps) {
   return (
     <KeptTile k={k} label={name} drag={drag} rate={rate} unit={unit} className="rp-tile">
-      {label && <span className="rp-lab">{label}</span>}
+      {label && <Ed k={`${k}:label`} text={label} className="rp-lab" />}
       <span className="rp-ico">{icon}</span>
-      <strong className="rp-name">{name}</strong>
-      {sub && <span className="rp-note">{sub}</span>}
+      <Ed k={`${k}:name`} text={name} as="strong" className="rp-name" />
+      {typeof sub === 'string' ? (
+        <Ed k={`${k}:sub`} text={sub} className="rp-note" />
+      ) : (
+        sub && <span className="rp-note">{sub}</span>
+      )}
       {rate && (
         <span className="rp-val">
           <Share share={rate} unit={unit} percent />
@@ -205,11 +177,11 @@ export function Tile({ k, icon, label, name, sub, rate, unit = 'rounds', drag }:
   )
 }
 
-type TilesProps = { cols?: number; children: ReactNode }
+type TilesProps = { children: ReactNode }
 
-export function Tiles({ cols = 5, children }: TilesProps) {
+export function Tiles({ children }: TilesProps) {
   return (
-    <ul className="rp-grid" style={{ '--cols': cols } as CSSProperties}>
+    <ul className="rp-grid">
       <TileList>{children}</TileList>
     </ul>
   )
@@ -233,12 +205,7 @@ export function Tendencies({ items }: TendenciesProps) {
     <div className="rp-block">
       <Ed k="title" text="Main calls" as="h2" className="rp-h2" />
       {items.length === 0 ? (
-        <Ed
-          k="none"
-          text="No habit stands out in this window."
-          as="p"
-          className="mt-3 text-muted-foreground"
-        />
+        <Ed k="none" text="No habit stands out." as="p" className="mt-3 text-muted-foreground" />
       ) : (
         <Tiles>
           {shown.map((t) => (
@@ -257,37 +224,5 @@ export function Tendencies({ items }: TendenciesProps) {
         </Tiles>
       )}
     </div>
-  )
-}
-
-type PlanRow = { title: string; children: ReactNode }
-
-type PlanProps = { rows: PlanRow[] }
-
-export function Plan({ rows }: PlanProps) {
-  return (
-    <div className="rp-rows">
-      {rows.map((r) => (
-        <Kept as="div" corner key={r.title} k={`row:${r.title}`}>
-          <Ed k={`${r.title}:title`} text={r.title} as="h3" />
-          {r.children}
-        </Kept>
-      ))}
-    </div>
-  )
-}
-
-type TopicProps = {
-  title: string
-  page?: boolean
-  children: ReactNode
-}
-
-export function Topic({ title, page, children }: TopicProps) {
-  return (
-    <section className={page ? 'rp-topic rp-page' : 'rp-topic'}>
-      <Ed k="title" text={title} as="h2" className="rp-h2" />
-      <div className="rp-body">{children}</div>
-    </section>
   )
 }

@@ -26,10 +26,10 @@ test('region filter narrows the list', async ({ page }) => {
   await open(page, '/teams')
   await page.getByRole('button', { name: /^Edit region: / }).click()
   await page
-    .getByRole('group', { name: 'Region' })
-    .getByRole('button', { name: 'Americas' })
+    .getByRole('listbox', { name: 'Region' })
+    .getByRole('option', { name: 'Americas' })
     .click()
-  await expect(page.getByText('Region: Americas')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Edit region: / })).toContainText('Americas')
   expect(errors).toEqual([])
 })
 
@@ -42,7 +42,7 @@ test('a team opens its Start page', async ({ page }) => {
     .last()
     .getByRole('button', { name: /^Cloud9/ })
     .click()
-  await expect(page).toHaveURL(/\/teams\/cloud9$/)
+  await expect(page).toHaveURL(/\/teams\/cloud9(\?|$)/)
   await expect(page.getByRole('heading', { level: 1, name: 'Scouting Cloud9' })).toBeVisible()
   expect(errors).toEqual([])
 })

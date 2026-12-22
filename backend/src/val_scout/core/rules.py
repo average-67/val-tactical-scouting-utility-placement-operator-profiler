@@ -126,7 +126,19 @@ from val_scout.schemas.enums import (
 # counts its detail maps; filters windows carry `detail`, overview maps carry `detail`
 # 94: unserved patch ranges in /filters carry `detail`; accuracy rows carry `maps` and `teams`
 # 95: every from-to stretch of a team's own patches is a served window (`patches-<a>-<b>`)
-EXPORT_VERSION = 95
+# 96: `kills` on /maps/operator: the cells the weapon's holders killed from
+# 97: `sight_lines` on /maps/operator: the cone a holder kills in from each top spot
+# 98: `/players` fights: kills, deaths, damage assists, damage, head hits, first kills and
+#     deaths, KAST, survival, clutches per player, side, agent and map; guns, defence site and
+#     last maps
+# 99: `/players` `weapon_kills` and `trades`; `/overview` `buy_mix` per side beside the league
+# 101: `/players` `big_rounds`; `/overview` `buy_vs` and `buy_style`; `/history` `maps[].duels`;
+# `/maps/fights` where a team kills from and dies
+# 102: `/players` `gun_wins` per gun beside the league; `/maps/fights` cells per weapon
+# 103: `league_sight_lines` on /maps/operator: the same cones over every other team; `/maps/fights`
+# serves `sight_lines` and `ranges` for every gun and the players behind a place; place names moved
+# to the middle of their zone; `/spike`; `bearing` and `pitch` of an aim and `metre` on /spots
+EXPORT_VERSION = 103
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -146,6 +158,7 @@ EARLY = 20.0  # s after the buy phase: a first kill before this is an early firs
 SEEN_MOST_MIN_TOTAL = 8  # rounds or maps: a seen-most row needs this many
 PLANT_EARLY = 40.0  # s after the buy phase: a plant before this is an early plant
 TRADE_WINDOW = 5.0  # s: a death is traded when a teammate kills the killer within this time
+STAND_SECONDS = 20  # s: a defender's place in the round is where he stood this far into it
 SIDES = ["attacker", "defender"]
 SPAWN_T = -40  # s: buy-phase casts after this, before the round, mark a side's spawn
 OFF_IMAGE_SHARE = 0.01  # at most 1 in 100 positions of a map may fall off its image

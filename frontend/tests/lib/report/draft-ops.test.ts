@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import {
   addOwnBlock,
+  blankDraft,
+  copyOwnBlock,
   newBlockTitle,
   removeOwnBlock,
   resetSection,
@@ -10,8 +12,7 @@ import { ReportBlockKind, SlotKind, emptyDraft } from '@/lib/report/report-store
 
 const base = () => ({
   ...emptyDraft(),
-  cover: ['a', 'own-1'],
-  later: ['b'],
+  sections: ['a', 'own-1', 'b'],
   hidden: ['a'],
   off: { a: ['k'], b: ['j'] },
   order: { a: ['x'], b: ['y'] },
@@ -32,10 +33,10 @@ test('toggleHidden flips', () => {
   expect(toggleHidden(base(), 'b').hidden).toEqual(['a', 'b'])
 })
 
-test('removeOwnBlock drops it from own and both pages', () => {
+test('removeOwnBlock drops it from own and the sheet', () => {
   const next = removeOwnBlock(base(), 'own-1')
   expect(next.own).toEqual({})
-  expect(next.cover).toEqual(['a'])
+  expect(next.sections).toEqual(['a', 'b'])
 })
 
 test('newBlockTitle by kind', () => {
@@ -51,23 +52,36 @@ test('addOwnBlock inserts after the anchor and copies board rows', () => {
     id: 'own-2',
     kind: ReportBlockKind.board,
     title: 'Plan',
-    group: 'cover',
     after: 'a',
     placed: ['a', 'own-1'],
     rows,
   })
-  expect(next.cover).toEqual(['a', 'own-2', 'own-1'])
+  expect(next.sections).toEqual(['a', 'own-2', 'own-1'])
   expect(next.own['own-2'].rows).toEqual(rows)
   expect(next.own['own-2'].rows?.[0].items).not.toBe(rows[0].items)
   const note = addOwnBlock(base(), {
     id: 'own-3',
     kind: ReportBlockKind.note,
     title: 'Notes',
-    group: 'later',
     after: undefined,
     placed: ['b'],
     rows,
   })
-  expect(note.later).toEqual(['b', 'own-3'])
+  expect(note.sections).toEqual(['b', 'own-3'])
   expect(note.own['own-3'].rows).toBeUndefined()
+})
+
+test('copyOwnBlock puts a copy after the block with its width', () => {
+  const d = { ...base(), size: { 'own-1': 3 } }
+  const next = copyOwnBlock(d, 'own-1', 'own-9', d.sections)
+  expect(next.sections).toEqual(['a', 'own-1', 'own-9', 'b'])
+  expect(next.own['own-9'].title).toBe('N')
+  expect(next.size['own-9']).toBe(3)
+})
+
+test('blankDraft takes every section off and keeps the edited texts', () => {
+  const next = blankDraft(base(), ['a', 'b'])
+  expect(next.hidden).toEqual(['a', 'b'])
+  expect(next.own).toEqual({})
+  expect(next.text).toEqual(base().text)
 })

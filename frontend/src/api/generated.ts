@@ -278,13 +278,45 @@ export interface AgentOperatorRank {
 }
 
 /**
+ * A player's fights over some rounds. A record, not a forecast.
+ */
+export interface Fights {
+  /** Players of the other team he hit in the round before a teammate killed them (damage only: the data has no flash or ability assists). */
+  assists: number;
+  /** count = rounds won after he was the last of his team alive against one or more players; total = such rounds. */
+  clutches: Share;
+  /** Damage he dealt to the other team. */
+  damage: number;
+  /** Times he was killed. */
+  deaths: number;
+  /** count = rounds he was the round's first death; total = `rounds`. */
+  first_deaths: Share;
+  /** count = rounds he made the round's first kill (after the buy phase); total = `rounds`. */
+  first_kills: Share;
+  /** count = his hits on the head; total = his hits on head, body or legs. */
+  head: Share;
+  /** count = rounds he killed, assisted, survived or was traded in (a teammate killed his killer within 5 s); total = `rounds`. */
+  kast: Share;
+  /** Players of the other team he killed. */
+  kills: number;
+  /** Rounds played. */
+  rounds: number;
+  /** count = rounds he was not killed in; total = `rounds`. */
+  survived: Share;
+}
+
+/**
  * One agent of a player's pool in the window.
  */
 export interface AgentRate {
   /** Agent name. */
   agent: string;
+  /** His fights on it; null without round detail. */
+  fights: Fights | null;
   /** count = the player's maps on it; total = the player's maps. */
   maps: Share;
+  /** count = those maps won; total = the player's maps on it with round detail. Null without such a map. */
+  won: Share | null;
 }
 
 export type Evidence = typeof Evidence[keyof typeof Evidence];
@@ -315,8 +347,12 @@ export interface Wall {
  * Where the team's casts from the spot are aimed, set against other teams' casts there.
  */
 export interface Aim {
+  /** Direction of the mean aim on the minimap image in degrees, 0 = right, 90 = down; null when the aim is mostly up or down. */
+  bearing?: number | null;
   /** count = other teams' casts from the same spot aimed within 25 degrees of the same aim; total = their casts with an aim there; null under 10 casts or 3 teams. */
   league: Share | null;
+  /** Degrees of the mean aim above (+) or below (-) the horizon. */
+  pitch?: number;
   /** Length of the mean unit aim vector of the casts, 0.9 to 1: 1 is every cast aimed alike. */
   steady: number;
   /** Cell of the place 15 m along the mean aim (the one `toward` names), counted like `Spot.cell`; null when the aim is mostly up or down. */
@@ -363,6 +399,40 @@ export interface BetweenMaps {
   half_lead_held: Share;
 }
 
+/**
+ * Clutches against a number of enemies.
+ */
+export interface ClutchKind {
+  /** Enemies alive when he became his team's last player: 1 to 5. */
+  against: number;
+  /** count = those rounds won; total = those rounds. */
+  won: Share;
+}
+
+/**
+ * Rounds in which the player made this many kills.
+ */
+export interface Multikill {
+  /** Kills in the round: 2 to 5. */
+  kills: number;
+  /** count = rounds with exactly that many kills; total = his rounds. */
+  rounds: Share;
+}
+
+/**
+ * Multikills, clutches by kind, plants and defuses.
+ */
+export interface BigRounds {
+  /** 1v1 to 1v5, only those he played. */
+  clutches: ClutchKind[];
+  /** count = spikes he defused; total = his defense rounds. */
+  defuses: Share;
+  /** 2 to 5 kills, only those he made. */
+  multikills: Multikill[];
+  /** count = spikes he planted; total = his attack rounds. */
+  plants: Share;
+}
+
 export type BuyKind = typeof BuyKind[keyof typeof BuyKind];
 
 
@@ -406,6 +476,58 @@ export interface BuyRecord {
   /** Buy kind. */
   buy: BuyKind;
   /** count = rounds won; total = rounds played with this buy. */
+  won: Share;
+}
+
+/**
+ * How often the team made one buy on one side, beside every other team.
+ */
+export interface BuyShare {
+  /** Buy kind: eco, half or full. */
+  buy: BuyKind;
+  /** The same over every other team's rounds in the window. */
+  league: Share;
+  /** count = the team's rounds with this buy on the side; total = its rounds on the side that are not pistol rounds. */
+  rounds: Share;
+  /** attacker or defender. */
+  side: Side;
+}
+
+/**
+ * How the team plays one buy, beside the league.
+ */
+export interface BuyStyle {
+  /** eco, half or full. */
+  buy: BuyKind;
+  /** count = attack rounds with a plant in the first 40 s; total = attack rounds with the buy. */
+  early_plant: Share;
+  /** count = rounds the team made the first kill. */
+  first_kill: Share;
+  /** `early_plant` over every other team. */
+  league_early_plant: Share;
+  /** `first_kill` over every other team. */
+  league_first_kill: Share;
+  /** `operator` over every other team. */
+  league_operator: Share;
+  /** `won` over every other team. */
+  league_won: Share;
+  /** count = rounds with an Operator at the end of the buy. */
+  operator: Share;
+  /** count = rounds won; total = rounds with the buy. */
+  won: Share;
+}
+
+/**
+ * Rounds the team won with one buy against one buy of the opponent, beside the league.
+ */
+export interface BuyVs {
+  /** The opponent's buy in the same round. */
+  against: BuyKind;
+  /** The team's buy: eco, half or full. */
+  buy: BuyKind;
+  /** The same over every other team's rounds in the window. */
+  league: Share;
+  /** count = rounds won; total = rounds with this pair of buys. */
   won: Share;
 }
 
@@ -542,25 +664,91 @@ export interface ErrorOut {
 }
 
 /**
- * One value a filter takes, with the team's maps it keeps.
+ * A player behind a place's kills or deaths.
  */
-export interface ValueMaps {
-  /** The team's maps with it (in `window`, on `map` when given). */
-  maps: number;
-  /** Send it back as `window`, `map`, `agent` or `player`. */
-  value: string;
+export interface FightBy {
+  /** The agent they had it on most often; empty if unknown. */
+  agent: string;
+  /** Their kills (or deaths) in the place. */
+  count: number;
+  /** The player's handle. */
+  player: string;
+}
+
+export type FightKind = typeof FightKind[keyof typeof FightKind];
+
+
+export const FightKind = {
+  kill: 'kill',
+  death: 'death',
+} as const;
+
+/**
+ * One place on the map where the team's players killed or died, on one side.
+ */
+export interface FightCell {
+  /** The players with most of the place's kills (or deaths), most first, at most 3. */
+  by: FightBy[];
+  /** The nearest callout, if one is near. */
+  callout: string | null;
+  /** The place's busiest cell: row * grid + col, as in `/maps/utility`. */
+  cell: number;
+  /** count = kills (or deaths) in the place; total = all the team's kills (or deaths) on the map and side. */
+  count: Share;
+  /** kill: where the killer stood; death: where they died. */
+  kind: FightKind;
+  /** The team's side. */
+  side: Side;
+  /** Cell centre across the image, 0..1 from the left. */
+  u: number;
+  /** Cell centre down the image, 0..1 from the top. */
+  v: number;
+  /** The gun of the kill (`ability` for abilities); null for every weapon summed. */
+  weapon: string | null;
 }
 
 /**
- * An opponent with a stored slice in the window, and the maps the team played against it.
+ * How far away a gun's victims stood on one map and side.
  */
-export interface OpponentMaps {
-  /** The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`. */
-  by_map: ValueMaps[];
-  /** The team's maps against it (on `map`, when given). */
-  maps: number;
-  /** The opponent's slug: send it back as `opponent`. */
-  value: string;
+export interface GunRange {
+  /** count = kills from under 15 m; total = the team's kills with the gun on the map and side (both ends on the minimap). */
+  close: Share;
+  /** The same from 30 m or more. */
+  long: Share;
+  /** The same from 15 m to under 30 m. */
+  mid: Share;
+  /** The side the team was on. */
+  side: Side;
+  /** The gun. */
+  weapon: string;
+}
+
+/**
+ * Where a gun's holder looks from one spot: the cone the kills from there were made in.
+ */
+export interface SightLine {
+  /** The agent most of the spot's kills were made on; empty if none. */
+  agent: string;
+  /** Mean direction of fire on the minimap image, degrees: 0 = right, 90 = down. */
+  bearing: number;
+  /** The nearest named place of the map to `cell`, or its area when none is near. */
+  callout: string;
+  /** Minimap cell the holder stood in: row * grid + col on the `layer` grid (the cell of the middle of the spot's kills). */
+  cell: number;
+  /** count = the team's kills with the weapon from the spot (a cell of a tenth of the map); total = all its kills with the weapon on the map and side. */
+  kills: Share;
+  /** The player with most of the spot's kills, by handle; empty if unknown. */
+  player: string;
+  /** Median killer-to-victim distance, a share of the minimap's width (0.5 at most). */
+  reach: number;
+  /** Series the kills from the spot come from. */
+  series: number;
+  /** The side the team was on. */
+  side: Side;
+  /** Degrees each side of `bearing` that hold 80% of the spot's kills (8 to 60). */
+  spread: number;
+  /** The gun. */
+  weapon: string;
 }
 
 export type WindowKind = typeof WindowKind[keyof typeof WindowKind];
@@ -590,6 +778,48 @@ export interface Window {
   patches?: string[];
   /** The season (year) it is cut to, e.g. "2026"; null when none. */
   season?: string | null;
+}
+
+/**
+ * Where the team kills from and dies on one map: the busiest places per side. A record.
+ */
+export interface FightsLayer {
+  /** Per side and kind, up to 12 places over every weapon (weapon null), then per weapon (most kills first) up to 8 places; each most first (ties by cell). */
+  cells: FightCell[];
+  /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
+  games: number;
+  /** The map. */
+  map: string;
+  /** One metre as a share of the minimap's width. */
+  metre: number;
+  /** Per gun and side, how far away the victims stood; most used gun first. */
+  ranges: GunRange[];
+  /** Per gun and side, the team's 6 spots with most kills (3+ kills from 2+ series), most kills first: where the holder looks from each, as a cone. */
+  sight_lines: SightLine[];
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  window: Window;
+}
+
+/**
+ * One value a filter takes, with the team's maps it keeps.
+ */
+export interface ValueMaps {
+  /** The team's maps with it (in `window`, on `map` when given). */
+  maps: number;
+  /** Send it back as `window`, `map`, `agent` or `player`. */
+  value: string;
+}
+
+/**
+ * An opponent with a stored slice in the window, and the maps the team played against it.
+ */
+export interface OpponentMaps {
+  /** The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`. */
+  by_map: ValueMaps[];
+  /** The team's maps against it (on `map`, when given). */
+  maps: number;
+  /** The opponent's slug: send it back as `opponent`. */
+  value: string;
 }
 
 /**
@@ -687,6 +917,36 @@ export interface Frame {
 }
 
 /**
+ * How often a player buys one gun of a kind.
+ */
+export interface GunPick {
+  /** `rifle`: Vandal or Phantom, over rounds he held either; `pistol`: the best pistol he held in pistol rounds; `sniper`: a sniper rifle, over all his rounds. */
+  kind: string;
+  /** count = rounds he held it; total = his rounds with a gun of that kind. */
+  rounds: Share;
+  /** Weapon name. */
+  weapon: string;
+}
+
+/**
+ * One gun the team's players held at the end of the buy, and how those rounds went.
+ */
+export interface GunWin {
+  /** full or pistol. */
+  buy: BuyKind;
+  /** count = player-rounds holding it; total = the team's player-rounds with this buy. */
+  held: Share;
+  /** `held` over every other team. */
+  league_held: Share;
+  /** `won` over every other team. */
+  league_won: Share;
+  /** The primary gun (full buys) or the sidearm (pistol rounds). */
+  weapon: string;
+  /** count = of `held`, the rounds the team won; total = `held`. */
+  won: Share;
+}
+
+/**
  * One habit of the team with the league figure beside it.
  */
 export interface Habit {
@@ -780,6 +1040,28 @@ export interface HealthOut {
   teams: number;
 }
 
+/**
+ * One player of the team against one of the other team on one map: kills each way.
+ */
+export interface MapDuel {
+  /** The other team's player. */
+  against: string;
+  /** Times he was killed by him. */
+  deaths: number;
+  /** Of `deaths`, the round's first kill. */
+  first_deaths: number;
+  /** Of `kills`, the round's first kill. */
+  first_kills: number;
+  /** Times he killed him. */
+  kills: number;
+  /** Of `deaths`, made with an Operator. */
+  operator_deaths: number;
+  /** Of `kills`, made with an Operator. */
+  operator_kills: number;
+  /** The team's player. */
+  player: string;
+}
+
 export type VetoWho = typeof VetoWho[keyof typeof VetoWho];
 
 
@@ -788,6 +1070,26 @@ export const VetoWho = {
   opponent: 'opponent',
   both: 'both',
 } as const;
+
+/**
+ * One player of the team on one map: his agent and fights, as a summary row.
+ */
+export interface MapPlayer {
+  /** The agent he played most rounds on. */
+  agent: string | null;
+  /** Players of the other team he hit before a teammate killed them. */
+  assists: number;
+  /** Damage he dealt to the other team. */
+  damage: number;
+  /** Times he was killed. */
+  deaths: number;
+  /** Players of the other team he killed. */
+  kills: number;
+  /** Player handle. */
+  name: string;
+  /** Rounds he played. */
+  rounds: number;
+}
 
 export type RoundWinner = typeof RoundWinner[keyof typeof RoundWinner];
 
@@ -819,12 +1121,16 @@ export interface HistoryMap {
   agents: string[];
   /** Date of the map, YYYY-MM-DD; empty when unknown. */
   date: string;
+  /** Each pair of the team's and the other team's players with a kill between them, by player then most kills; empty without round detail. */
+  duels: MapDuel[];
   /** Map name. */
   map: string;
   /** Place in the series, 1-5; 0 when the data has none. */
   number: number;
   /** Who picked the map in the veto (both: the decider); null when no veto is recorded. */
   picked_by: VetoWho | null;
+  /** The team's players on the map, most kills first (ties by name); empty without round detail. */
+  players: MapPlayer[];
   /** Every round of the map in play order; empty when the data has none. */
   rounds: HistoryRound[];
   /** count = rounds the team won; total = rounds played on the map. */
@@ -967,6 +1273,26 @@ export interface Lurk {
   map: string | null;
   /** count = attack rounds he stood 30 m or more from the mean of the other attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = his attack rounds with such a sample. A record, not a forecast. */
   rounds: Share;
+}
+
+/**
+ * A player's record on one map.
+ */
+export interface MapFights {
+  /** His most played agent on it (ties by name). */
+  agent: string | null;
+  /** His maps on it on `agent`. */
+  agent_maps: number;
+  /** His fights on it. */
+  fights: Fights;
+  /** Map name. */
+  map: string;
+  /** The site he stood nearest 20 s into his defence rounds most often; null without a position sample. */
+  site: string | null;
+  /** count = defence rounds he stood nearest `site`; total = his defence rounds with a position sample. */
+  site_rounds: Share | null;
+  /** count = his maps on it won; total = his maps on it. */
+  won: Share;
 }
 
 /**
@@ -1278,10 +1604,14 @@ export interface OperatorTimingOut {
   angles: KillAngle[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
+  /** Where the holders stood when they killed with the weapon: columns "cell", "side" (index into names.side), "count" (kills); every cell with a kill is listed. Empty for a weapon without a holder layer. */
+  kills: MapLayer;
   /** Holder positions (one a second per holder, first 100 s): columns "cell", "side" (index into names.side), "count"; every cell with a count is listed. */
   layer: MapLayer;
   /** The same four windows over every other team in the same window and map: the league curve to read the team's stance against: a count. */
   league: TimingWindow[];
+  /** `sight_lines` of `/maps/fights` over every other team in the same window and map: the angles holders of the weapon usually take there, for a map where the team has few of its own. Empty for a weapon without a holder layer. */
+  league_sight_lines: SightLine[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
   /** 0-20, 20-40, 40-60 and 60-100 s, in order. */
@@ -1304,6 +1634,12 @@ export interface SideRecord {
 export interface OverviewOut {
   /** What the team does after a lost map and how it holds a half lead. */
   between_maps: BetweenMaps;
+  /** Per side, then eco, half and full: how often the team made each buy. A record: the shares repeat into later games only in part. */
+  buy_mix: BuyShare[];
+  /** Eco, half, full: rounds won, first kills, early plants, Operators. A record. */
+  buy_style: BuyStyle[];
+  /** Eco, half, full against eco, half, full: the rounds won. A record. */
+  buy_vs: BuyVs[];
   /** The first kill of each round, won or lost by the team, with and without a teammate's flash in the 2 s before it: counted history, no forecast. */
   duels: FlashDuels;
   /** Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`. */
@@ -1327,15 +1663,53 @@ export interface OverviewOut {
 }
 
 /**
+ * A player's fights on one side.
+ */
+export interface SideFights {
+  /** His fights on that side. */
+  fights: Fights;
+  /** The side. */
+  side: Side;
+}
+
+/**
+ * How often one teammate traded a player's deaths.
+ */
+export interface Trade {
+  /** The teammate's handle. */
+  teammate: string;
+  /** count = his deaths this teammate traded (killed his killer within 5 s); total = his deaths. */
+  traded: Share;
+}
+
+/**
+ * The kills a player made with one weapon.
+ */
+export interface WeaponKills {
+  /** count = his kills with it; total = all his kills. */
+  kills: Share;
+  /** Weapon name; `ability` for kills by an ability. */
+  weapon: string;
+}
+
+/**
  * One player of the team with their agent pool in the window.
  */
 export interface Player {
   /** Without `map`: most maps first (ties by name). With `map`: ranked by the player's last 20 maps (of any map, in the window) played on it, then most maps on it (ties by name); count and total are the maps on that map in the window, not the last 20. */
   agents: AgentRate[];
+  /** Null without round detail. */
+  big_rounds: BigRounds | null;
+  /** His fights in the slice; null without round detail. */
+  fights: Fights | null;
+  /** Rifle, pistol, then sniper picks, most rounds first. */
+  guns: GunPick[];
   /** The same over every other team's players in the window; null without any round. */
   league_operator_survival: Share | null;
   /** Null when no attack round of his has a position sample. */
-  lurks?: Lurk | null;
+  lurks: Lurk | null;
+  /** Per map, most maps first (ties by name); with `map` that map alone. */
+  maps: MapFights[];
   /** Player handle, the `player` filter value. */
   name: string;
   /** count = rounds he made the round's first kill (after the buy phase); total = `rounds`. */
@@ -1346,6 +1720,12 @@ export interface Player {
   played: Share;
   /** Rounds the player played for the team in the slice. */
   rounds: number;
+  /** His fights per side, attack first. */
+  sides: SideFights[];
+  /** The teammates who traded his deaths, most first (ties by name). */
+  trades: Trade[];
+  /** His kills by weapon, most first (ties by name). */
+  weapon_kills: WeaponKills[];
 }
 
 /**
@@ -1381,6 +1761,8 @@ export interface PlayerPlacesOut {
 export interface PlayersOut {
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
+  /** Full-buy guns then pistol-round sidearms, most held first (ties by name). A record. */
+  gun_wins: GunWin[];
   /** Up to 7, most maps first (ties by name). */
   players: Player[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
@@ -1603,6 +1985,92 @@ export interface SmokeByRow {
 }
 
 /**
+ * A cell the spike was planted in.
+ */
+export interface SpikeSpot {
+  /** Cell of the 20 by 20 frame, row * 20 + col, row 0 at the top. */
+  cell: number;
+  /** count = spikes planted there; total = on the site. */
+  planted: Share;
+  /** Middle of the cell on the minimap image, 0 left to 1 right. */
+  u: number;
+  /** The same, 0 top to 1 bottom. */
+  v: number;
+}
+
+/**
+ * One bomb site: how often the spike went down there and how the round ended.
+ */
+export interface SpikeSite {
+  /** `planted` over every other team, same map and window. */
+  league: Share;
+  /** count = spikes planted on it; total = on every site. */
+  planted: Share;
+  /** Place name of the site, for example `A Site`. */
+  site: string;
+  /** Every cell with a plant, most used first. */
+  spots: SpikeSpot[];
+  /** count = rounds this team won after a plant here; total = plants here. */
+  won: Share;
+}
+
+/**
+ * The spikes planted in one part of the round.
+ */
+export interface SpikeTime {
+  /** First second of the part, after the buy phase. */
+  from_s: number;
+  /** count = spikes planted in it; total = spikes planted. */
+  planted: Share;
+  /** Its end; null for the last part, until time runs out. */
+  to_s: number | null;
+}
+
+/**
+ * The spike in the team's rounds on one side of one map.
+ */
+export interface SpikeSide {
+  /** `planted` over every other team, same map and window. */
+  league: Share;
+  /** `won` over every other team. */
+  league_won: Share;
+  /** count = rounds with a plant; total = rounds on the side. */
+  planted: Share;
+  /** Attack only: up to 5 of the team's players by spikes planted, with the agent they planted most on. */
+  planters: FightBy[];
+  /** attacker: the team's own plants; defender: the plants against it. */
+  side: Side;
+  /** Every site of the map, most plants first. */
+  sites: SpikeSite[];
+  /** Before 30 s, 30 to 60 s, 60 s and later. */
+  times: SpikeTime[];
+  /** count = rounds this team won after the plant (on defence: retakes); total = rounds with a plant. */
+  won: Share;
+}
+
+/**
+ * One map of the window.
+ */
+export interface SpikeMap {
+  /** Map name. */
+  map: string;
+  /** Attack, then defence; a side needs a round. */
+  sides: SpikeSide[];
+}
+
+/**
+ * Where, when and how often the spike goes down in a team's rounds, per map: a record.
+ */
+export interface SpikeOut {
+  /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
+  games: number;
+  /** Maps with round detail, by name. */
+  maps: SpikeMap[];
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  window: Window;
+}
+
+/**
  * The team's most used utility spots and its ability table on one map in the window.
  */
 export interface SpotsOut {
@@ -1614,6 +2082,8 @@ export interface SpotsOut {
   games: number;
   /** Cells per side of the frame `Spot.cell` points into. */
   grid: number;
+  /** One metre of the map as a share of the minimap's width. */
+  metre: number;
   /** Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability). */
   spots: Spot[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
@@ -1624,6 +2094,8 @@ export interface SpotsOut {
  * Rounds in which the team cast 3+ setups of one kind from one area, on one side.
  */
 export interface StackedRow {
+  /** The abilities cast in those rounds, most casts first, at most 3. */
+  abilities: string[];
   /** The nearest callout of the casting cells, or the map area. */
   area: string;
   /** Utility kind: placeable, recon, smoke, wall, stall or flash. */
@@ -1873,6 +2345,15 @@ export type HistoryParams = {
   ability?: string | null;
 };
 
+export type MapsFightsParams = {
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  window?: string | null;
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  opponent?: string | null;
+  /** Map name from /api/maps; unset for all maps. Unknown: 404. */
+  map?: string | null;
+};
+
 export type MapsOperatorParams = {
   /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds. */
   weapon?: Weapon;
@@ -1949,6 +2430,11 @@ export type SheetParams = {
   window?: string | null;
   /** The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window: 422. */
   opponent?: string | null;
+};
+
+export type SpikeParams = {
+  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  window?: string | null;
 };
 
 export type SpotsParams = {
@@ -3705,6 +4191,186 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
 
 
 
+export type mapsFightsResponse200 = {
+  data: FightsLayer
+  status: 200
+}
+
+export type mapsFightsResponse401 = {
+  data: ErrorOut
+  status: 401
+}
+
+export type mapsFightsResponse404 = {
+  data: ErrorOut
+  status: 404
+}
+
+export type mapsFightsResponse422 = {
+  data: ErrorOut
+  status: 422
+}
+
+export type mapsFightsResponse429 = {
+  data: ErrorOut
+  status: 429
+}
+
+export type mapsFightsResponseSuccess = (mapsFightsResponse200) & {
+  headers: Headers;
+};
+export type mapsFightsResponseError = (mapsFightsResponse401 | mapsFightsResponse404 | mapsFightsResponse422 | mapsFightsResponse429) & {
+  headers: Headers;
+};
+
+export type mapsFightsResponse = (mapsFightsResponseSuccess | mapsFightsResponseError)
+
+export const getMapsFightsUrl = (team: string,
+    params?: MapsFightsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/teams/${team}/maps/fights?${stringifiedParams}` : `/api/teams/${team}/maps/fights`
+}
+
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export const mapsFights = async (team: string,
+    params?: MapsFightsParams, options?: RequestInit): Promise<mapsFightsResponse> => {
+
+  const res = await fetch(getMapsFightsUrl(team,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: mapsFightsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as mapsFightsResponse
+}
+
+
+
+
+
+export const getMapsFightsQueryKey = (team: string,
+    params?: MapsFightsParams,) => {
+    return [
+    `/api/teams/${team}/maps/fights`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getMapsFightsQueryOptions = <TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(team: string,
+    params?: MapsFightsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMapsFightsQueryKey(team,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof mapsFights>>> = ({ signal }) => mapsFights(team,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MapsFightsQueryResult = NonNullable<Awaited<ReturnType<typeof mapsFights>>>
+export type MapsFightsQueryError = ErrorOut
+
+
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export function useMapsFights<TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(
+ team: string,
+    params: undefined |  MapsFightsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof mapsFights>>,
+          TError,
+          Awaited<ReturnType<typeof mapsFights>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export function useMapsFights<TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsFightsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof mapsFights>>,
+          TError,
+          Awaited<ReturnType<typeof mapsFights>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export function useMapsFights<TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsFightsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which places they win and lose fights in.
+ *
+ * Per side, the cells the team's players killed from and the cells they died in, up to 12 each, as count/total of the team's kills (or deaths) on the map and side, each named by its nearest callout. Map required. `opponent` as in /operator. A record of what happened, not a forecast.
+ * @summary Show where a team's players kill from and die on a map
+ */
+export function useMapsFights<TData = Awaited<ReturnType<typeof mapsFights>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsFightsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsFights>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMapsFightsQueryOptions(team,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type mapsOperatorResponse200 = {
   data: OperatorTimingOut
   status: 200
@@ -5299,6 +5965,186 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSheetQueryOptions(team,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type spikeResponse200 = {
+  data: SpikeOut
+  status: 200
+}
+
+export type spikeResponse401 = {
+  data: ErrorOut
+  status: 401
+}
+
+export type spikeResponse404 = {
+  data: ErrorOut
+  status: 404
+}
+
+export type spikeResponse422 = {
+  data: ErrorOut
+  status: 422
+}
+
+export type spikeResponse429 = {
+  data: ErrorOut
+  status: 429
+}
+
+export type spikeResponseSuccess = (spikeResponse200) & {
+  headers: Headers;
+};
+export type spikeResponseError = (spikeResponse401 | spikeResponse404 | spikeResponse422 | spikeResponse429) & {
+  headers: Headers;
+};
+
+export type spikeResponse = (spikeResponseSuccess | spikeResponseError)
+
+export const getSpikeUrl = (team: string,
+    params?: SpikeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/teams/${team}/spike?${stringifiedParams}` : `/api/teams/${team}/spike`
+}
+
+/**
+ * Decision: which site to expect, how long to wait for it, who plants, and whether to give a site up or retake it.
+ *
+ * Per map and side: the rounds with a plant (the team's own on attack, the opponents' on defence), the rounds the team won after it, both beside every other team in the same window; the same per bomb site, with the cells planted in; the part of the round; and on attack the players who planted. Rounds with round detail only. A record, not a forecast.
+ * @summary Show where, when and how often the spike goes down in a team's rounds
+ */
+export const spike = async (team: string,
+    params?: SpikeParams, options?: RequestInit): Promise<spikeResponse> => {
+
+  const res = await fetch(getSpikeUrl(team,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: spikeResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as spikeResponse
+}
+
+
+
+
+
+export const getSpikeQueryKey = (team: string,
+    params?: SpikeParams,) => {
+    return [
+    `/api/teams/${team}/spike`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSpikeQueryOptions = <TData = Awaited<ReturnType<typeof spike>>, TError = ErrorOut>(team: string,
+    params?: SpikeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof spike>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSpikeQueryKey(team,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof spike>>> = ({ signal }) => spike(team,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof spike>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SpikeQueryResult = NonNullable<Awaited<ReturnType<typeof spike>>>
+export type SpikeQueryError = ErrorOut
+
+
+/**
+ * Decision: which site to expect, how long to wait for it, who plants, and whether to give a site up or retake it.
+ *
+ * Per map and side: the rounds with a plant (the team's own on attack, the opponents' on defence), the rounds the team won after it, both beside every other team in the same window; the same per bomb site, with the cells planted in; the part of the round; and on attack the players who planted. Rounds with round detail only. A record, not a forecast.
+ * @summary Show where, when and how often the spike goes down in a team's rounds
+ */
+export function useSpike<TData = Awaited<ReturnType<typeof spike>>, TError = ErrorOut>(
+ team: string,
+    params: undefined |  SpikeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof spike>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof spike>>,
+          TError,
+          Awaited<ReturnType<typeof spike>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which site to expect, how long to wait for it, who plants, and whether to give a site up or retake it.
+ *
+ * Per map and side: the rounds with a plant (the team's own on attack, the opponents' on defence), the rounds the team won after it, both beside every other team in the same window; the same per bomb site, with the cells planted in; the part of the round; and on attack the players who planted. Rounds with round detail only. A record, not a forecast.
+ * @summary Show where, when and how often the spike goes down in a team's rounds
+ */
+export function useSpike<TData = Awaited<ReturnType<typeof spike>>, TError = ErrorOut>(
+ team: string,
+    params?: SpikeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof spike>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof spike>>,
+          TError,
+          Awaited<ReturnType<typeof spike>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which site to expect, how long to wait for it, who plants, and whether to give a site up or retake it.
+ *
+ * Per map and side: the rounds with a plant (the team's own on attack, the opponents' on defence), the rounds the team won after it, both beside every other team in the same window; the same per bomb site, with the cells planted in; the part of the round; and on attack the players who planted. Rounds with round detail only. A record, not a forecast.
+ * @summary Show where, when and how often the spike goes down in a team's rounds
+ */
+export function useSpike<TData = Awaited<ReturnType<typeof spike>>, TError = ErrorOut>(
+ team: string,
+    params?: SpikeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof spike>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: which site to expect, how long to wait for it, who plants, and whether to give a site up or retake it.
+ *
+ * Per map and side: the rounds with a plant (the team's own on attack, the opponents' on defence), the rounds the team won after it, both beside every other team in the same window; the same per bomb site, with the cells planted in; the part of the round; and on attack the players who planted. Rounds with round detail only. A record, not a forecast.
+ * @summary Show where, when and how often the spike goes down in a team's rounds
+ */
+export function useSpike<TData = Awaited<ReturnType<typeof spike>>, TError = ErrorOut>(
+ team: string,
+    params?: SpikeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof spike>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSpikeQueryOptions(team,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

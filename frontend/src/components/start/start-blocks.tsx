@@ -8,15 +8,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { usePageSearch } from '@/hooks/use-teams'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { WindowKind } from '@/lib/nav/window'
-
-export function useStartSearch() {
-  const search = usePageSearch()
-  return { ...search, window: search.window ?? WindowKind.all }
-}
 
 type Gap = { title: string; reason: string; fix?: { label: string; run: () => void } }
 const Gaps = createContext<(key: string, gap?: Gap) => void>(() => {})
@@ -78,8 +71,8 @@ export function GapList({ children }: GapListProps) {
                   {g.fix && (
                     <Button
                       onClick={g.fix.run}
-                      variant="ghost"
-                      className="border border-border px-3 py-1.5 text-label font-medium"
+                      variant="outline"
+                      className="px-3 py-1.5 text-label font-medium"
                     >
                       {g.fix.label}
                     </Button>

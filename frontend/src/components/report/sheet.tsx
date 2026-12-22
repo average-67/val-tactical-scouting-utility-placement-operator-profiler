@@ -1,21 +1,21 @@
-import type { SheetFinding, SheetMap } from '@/api/generated'
+import type { SheetMap } from '@/api/generated'
 import { portrait } from '@/lib/game/val-assets'
-import { dataLine, knownBlocks } from '@/lib/report/csv'
+import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
 import { roundsFact } from '@/lib/stats/totals'
 import { useTeamOption } from '@/hooks/use-teams'
 import { type Meta, Cover, Paper, Tendencies } from './report'
-import { CsvButton } from './csv-button'
 import { ReportEditor, Sections } from './report-editor'
 import type { SectionDef } from './dnd'
 import { agentPool, mapChoices, sheetBoard, tendencyItems } from './sheet-model'
-import { FindingsSection, MapsSection, VetoSection } from './sheet-sections'
+import { MapSection, VetoSection } from './sheet-sections'
+import { COLS } from '@/lib/report/report-store'
+import { mapTitle } from '@/lib/text/format'
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 
 type SheetProps = {
   maps: SheetMap[]
-  findings: SheetFinding[]
   meta: Meta
   team: string
   opponent?: string
@@ -26,7 +26,6 @@ type SheetProps = {
 
 export function Sheet({
   maps,
-  findings,
   meta,
   team,
   opponent,
@@ -38,32 +37,20 @@ export function Sheet({
   const forTag = useTeamOption(opponent)?.tag
   const picks = sheetPicks(maps)
   const { rounds, top } = picks
-  const items = tendencyItems(picks)
-  const known = knownBlocks(
-    maps,
-    findings,
-    items.map((t) => ({ key: t.label + t.name, label: t.label, name: t.name, rate: t.rate })),
-  )
+  const items = tendencyItems(picks, tag, forTag)
   const sections: SectionDef[] = [
     {
       id: 'tendencies',
       title: 'Main calls',
-      group: 'cover',
       render: () => <Tendencies items={items} />,
     },
-    { id: 'veto', title: 'Veto', group: 'cover', render: () => <VetoSection maps={maps} /> },
-    {
-      id: 'maps',
-      title: 'Maps',
-      group: 'later',
-      render: () => <MapsSection maps={maps} team={team} window={window} />,
-    },
-    {
-      id: 'findings',
-      title: 'Findings per map',
-      group: 'later',
-      render: () => <FindingsSection findings={findings} />,
-    },
+    { id: 'veto', title: 'Map bans', render: () => <VetoSection maps={maps} /> },
+    ...maps.map((m) => ({
+      id: `map:${m.map}`,
+      title: mapTitle(m.map),
+      size: COLS / 2,
+      render: () => <MapSection m={m} team={team} window={window} />,
+    })),
   ]
   return (
     <ReportEditor
@@ -78,7 +65,6 @@ export function Sheet({
       maps={mapChoices(maps)}
     >
       <div>
-        <CsvButton known={known} team={team} opponent={opponent} />
         <Paper meta={meta} credit={CREDIT} app="Vantage" line={dataLine()}>
           <Cover
             team={meta.team}
@@ -97,9 +83,8 @@ export function Sheet({
               },
             ]}
           >
-            <Sections group="cover" />
+            <Sections />
           </Cover>
-          <Sections group="later" />
         </Paper>
       </div>
     </ReportEditor>

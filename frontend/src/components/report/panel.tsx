@@ -1,30 +1,15 @@
-import { closestCenter, DndContext, useDraggable, type DragEndEvent } from '@dnd-kit/core'
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
+import { useDraggable } from '@dnd-kit/core'
 import { useContext, useState } from 'react'
 import { capitalise } from '@/lib/text/format'
+import type { OwnBlock } from '@/lib/report/report-store'
 import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
-import { AddBlock, ResetAll, SectionGroup, Templates } from './panel-parts'
-import { planSectionDrop } from './section-moves'
-import {
-  EditorCtx,
-  OrderCtx,
-  type BoardDef,
-  type Entity,
-  type SectionDef,
-  type Spot,
-  screenReaderInstructions,
-  sectionAnnouncements,
-  useDragSensors,
-} from './dnd'
+import { History, Palette, Templates } from './panel-parts'
+import { EditorCtx, type BoardDef, type Entity, type SectionDef, type Spot } from './dnd'
 
-type TrayProps = { label: string; hasMaps: boolean }
+type TrayProps = { label: string }
 
-function Tray({ label, hasMaps }: TrayProps) {
+function Tray({ label }: TrayProps) {
   const ed = useContext(EditorCtx)!
   const [q, setQ] = useState('')
   const t = q.trim().toLowerCase()
@@ -41,11 +26,7 @@ function Tray({ label, hasMaps }: TrayProps) {
   return (
     <section aria-label={`${Label} to drag`}>
       <h3 className="ed-h">{Label} to drag</h3>
-      <p className="ed-help">
-        Their pool first; search for any other. Drag one onto a board row
-        {hasMaps ? ' or a map, or tap it and then tap a map' : ''}. Keyboard: Space picks it up, the
-        arrows move it, Space drops it.
-      </p>
+      <p className="ed-help">Onto a board row or a map.</p>
       <input
         type="search"
         spellCheck={false}
@@ -107,66 +88,29 @@ type PanelProps = {
   poolLabel: string
   hasMaps: boolean
   board?: BoardDef
-  pages: { name: string; mm: number }[]
+  onAdd: (a: { kind?: OwnBlock['kind']; section?: string }) => void
 }
 
-export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: PanelProps) {
+export function Panel({ game, sections, poolLabel, hasMaps, board, onAdd }: PanelProps) {
   const ed = useContext(EditorCtx)!
-  const { order } = useContext(OrderCtx)
-  const { draft, update, say } = ed
-  const sensors = useDragSensors(sortableKeyboardCoordinates)
-  const titleOf = (id: string) =>
-    sections.find((s) => s.id === id)?.title ?? draft.own[id]?.title ?? id
-  const all = [...order('cover'), ...order('later')]
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    const id = String(active.id)
-    const lists = { cover: order('cover'), later: order('later') }
-    const plan = planSectionDrop(lists, {
-      id,
-      overId: over ? String(over.id) : undefined,
-      own: id in draft.own,
-      title: titleOf(id),
-    })
-    say(plan.say)
-    const next = plan.lists
-    if (next) update((d) => ({ ...d, ...next }))
-  }
-
   return (
     <aside className="ed-panel no-print" aria-label="Report editor">
-      <h2 className="ed-title-lg">Edit report</h2>
-      <p className="ed-help">
-        Click a sentence on the page to change it; its x/n stays. Drag a section by its grip or use
-        the arrows to reorder. Your draft is saved in this browser for this team, opponent and
-        window.
-      </p>
+      <History known={sections.map((s) => s.id)} />
       {!ed.saved && (
         <p className="ed-overflow" role="alert">
-          Your draft is not saved: this browser's storage is full or blocked. What you change stays
-          on this page until you close it. Print or save the report before you leave.
+          Your changes are not saved: this browser's storage is full or blocked. Print the report
+          before you leave.
         </p>
       )}
-      {pages.map((p) => (
-        <p key={p.name} className="ed-overflow" role="status">
-          {p.name} runs about {p.mm} mm past one printed page, so the rest prints on another page.
-          Hide an item or move a block to fix it.
-        </p>
-      ))}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={onDragEnd}
-        accessibility={{ announcements: sectionAnnouncements(titleOf), screenReaderInstructions }}
-      >
-        <SortableContext items={all} strategy={verticalListSortingStrategy}>
-          <SectionGroup group="cover" heading="Cover page" titleOf={titleOf} />
-          <SectionGroup group="later" heading="Later pages" titleOf={titleOf} />
-        </SortableContext>
-      </DndContext>
-      <Tray label={poolLabel} hasMaps={hasMaps} />
-      <AddBlock all={all} titleOf={titleOf} poolLabel={poolLabel} hasMaps={hasMaps} board={board} />
+      <Palette
+        sections={sections}
+        poolLabel={poolLabel}
+        hasMaps={hasMaps}
+        board={board}
+        onAdd={onAdd}
+      />
+      <Tray label={poolLabel} />
       <Templates game={game} />
-      <ResetAll />
     </aside>
   )
 }

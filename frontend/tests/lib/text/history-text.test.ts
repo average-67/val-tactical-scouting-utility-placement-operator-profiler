@@ -20,6 +20,8 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
       won: true,
       score: { count: 13, total: 20 },
       picked_by: null,
+      players: [],
+    duels: [],
       rounds: [],
       agents,
       their_agents: ['sova'],

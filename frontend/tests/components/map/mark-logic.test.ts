@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markLabel, markTabIndex, nextIndex, showBadge } from '@/components/map/mark-logic'
+import { markLabel, nextIndex } from '@/components/map/mark-logic'
 import type { MapPoint } from '@/components/map/use-map-view'
 
 const point = (extra: Partial<MapPoint> = {}): MapPoint => ({
@@ -36,31 +36,13 @@ describe('nextIndex', () => {
 
 describe('markLabel', () => {
   it('is the label alone for a bare point', () => {
-    expect(markLabel(point(), 'dots', 20, 'rounds')).toBe('A site')
+    expect(markLabel(point(), 'rounds')).toBe('A site')
   })
   it('adds the side and the rate', () => {
     const p = point({
       side: 'attacker',
       rate: { count: 3, total: 8 },
     })
-    expect(markLabel(p, 'dots', 20, 'rounds')).toBe('A site, attack, 3 of 8 rounds')
-  })
-  it('leads with the badge only when it is drawn', () => {
-    expect(markLabel(point({ badge: 2 }), 'dots', 18, 'rounds')).toBe('2. A site')
-    expect(markLabel(point({ badge: 2 }), 'dots', 17, 'rounds')).toBe('A site')
-    expect(markLabel(point({ badge: 2 }), 'icons', 30, 'rounds')).toBe('A site')
-  })
-})
-
-describe('showBadge and markTabIndex', () => {
-  it('shows the badge on big enough dots', () => {
-    expect(showBadge(point({ badge: 0 }), 'dots', 18)).toBe(true)
-    expect(showBadge(point(), 'dots', 30)).toBe(false)
-  })
-  it('gives every mark a tab stop up to 60, then only the roving one', () => {
-    expect(markTabIndex('dots', 60, false)).toBe(0)
-    expect(markTabIndex('dots', 61, false)).toBe(-1)
-    expect(markTabIndex('dots', 61, true)).toBe(0)
-    expect(markTabIndex('heat', 3, false)).toBe(-1)
+    expect(markLabel(p, 'rounds')).toBe('A site, attack, 3 of 8 rounds')
   })
 })
