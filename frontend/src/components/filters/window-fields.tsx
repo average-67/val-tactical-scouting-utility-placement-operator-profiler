@@ -1,4 +1,5 @@
-import { Control, FilterChip, type PanelProps } from './filter-panel'
+import { FilterChip } from './filter-chip'
+import { Control, type PanelProps } from './filter-panel'
 import { Options } from './select'
 import { windowChipSpecs, windowParts } from './window-parts'
 

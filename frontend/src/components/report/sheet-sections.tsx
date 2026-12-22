@@ -13,7 +13,7 @@ import { operatorSpot } from '@/lib/report/sheet-picks'
 import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { Tile, Tiles } from './report'
-import { DragChip, Ed, KeptTile, TileList } from './report-editor'
+import { DragChip, Ed, KeptTile, TileList } from './kept'
 import { BIG_MAP } from './sheet-size'
 
 type VetoSectionProps = { maps: SheetMap[] }
