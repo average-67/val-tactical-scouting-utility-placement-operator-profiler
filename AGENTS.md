@@ -4,60 +4,46 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 
 ## Rules
 
-- GRID data is licensed for this hackathon only. Read it from `STL_DATA_DIR` (default `../stl-hackathon-2026-grid-starter`). Never commit, paste, upload or republish GRID files, raw event streams, per-event tables or per-round native positions, and never serve GRID IDs. Per-game summaries (a map's result, score, veto and round counts as one history row) are allowed outputs. Results, statistics, charts and other outputs derived from the data may be shown in the hosted demo, including a single match (licence §4(b), organizer answers): match history, replays and single-match counts are allowed.
-- Use Riot's game content, never Riot's client. Allowed, with Riot's legal notice shown in the app: Data Dragon assets for League of Legends (champion, item, rune and spell images, splash art, the map image) and the VALORANT Public Content Catalog, which Riot publishes as free to use (agent, role, ability and weapon images, map images and minimaps; see developer.riotgames.com/docs/valorant). Game colours may be used as palette tokens, and game and entity names as accurate, descriptive identifiers. Use at most one splash or key-art image per screen; keep the other images at data size (in rows, on maps). Not allowed: Riot, game and league logos or trademarks, and other teams' logos in git (the host serves them from its logo folder at `/logos`, as the README's "Team logos and countries" section sets out; a team that asks gets its logo removed); Cloud9 and JetBrains names and marks are fine when not presented as owned or endorsed by us; Riot's fonts; client chrome such as gold frames, angled corners, slash cuts and ornaments; Riot sounds; anything that closely resembles Riot's products or implies official affiliation. Store only the catalog files the app uses, never the whole catalog.
+Data
+
+- GRID data is licensed for this hackathon only. Never commit, paste, upload or republish GRID files, raw events, per-event tables, per-round positions or GRID IDs (licence 3(a)). Results, statistics, charts, single matches, match history and replays may be shown (4(b)). GRID Open Access data follows the same rule.
+- Where an AI tool offers an option to exclude inputs from training or retention, enable it (4(c)).
+- Name every other data source in the README and in the submission (Liquipedia, Logopedia, vlr.gg today).
 - Every number shown to coaches carries its sample size (`x/n rounds`).
-- In `frontend/`: no new code comments, not even ones that explain why. Use clear names instead, and put the reasoning in the commit or pull request. Leave existing comments as they are.
-- English only. Turn off training and data retention in AI tools used here.
+
+Names and images
+
+- Game images come only from the VALORANT Public Content Catalog (agent, role, ability, weapon and map images, minimaps); store only the files the app uses, with Riot's legal notice in the app. No Riot, game or league logos, no Riot fonts or sounds, and nothing that looks like a Riot product or implies Riot's approval.
+- Never imply that Cloud9 or JetBrains owns or endorses this project.
+- Team logos live on the server, never in git. A team that asks gets its logo removed.
+
+Work
+
+- English only.
 - Never commit to `main`: branch, pull request, green CI. Commit messages: `type(scope): summary`.
-- Credit JetBrains AI tools: Junie adds `Co-authored-by: Junie <junie@jetbrains.com>` itself; for the others add a trailer such as `Assisted-by: AI Assistant`. Tick the tools used in the pull request template.
-
-## Hosting
-
-Hosting: Railway (Docker image, data on a volume). No Vercel. No automatic deploy from CI; deploys are manual.
-
-Media, the same in both apps (LoL and VALORANT): files we may commit live in git and ship in the image: flags, the Riot catalog files the app uses, our own logos, favicon and backgrounds in `frontend/public/`, screenshots in `docs/img/`. Each app's own Railway volume (`/data`) holds only what git must not: the app database and the team logos (`/data/logos`, served at `/logos`). No drive is shared between the apps. Champion images load from the Data Dragon CDN. See [docs/decisions.md](docs/decisions.md), "Media and places".
-
-Places, the same in both apps: a team and a player each have `country` (ISO 3166 code in lower case, for the flag; Russia and Belarus never shown) and `region` (where they are from, for filters, e.g. "Brazil", "Korea", "Europe"). `GET /api/teams` and `GET /api/players` serve them from the snapshots `backend/src/<package>/data/teams.json` and `players.json`.
-
-## Layout
-
-- `backend/` (bury7): Python API over the GRID data. Read `backend/AGENTS.md` before working there. Storage is DuckDB through SQLAlchemy Core (build database `.cache/build.duckdb`, app database `backend/data/app.duckdb`, results only): [docs/decisions.md](docs/decisions.md).
-- `frontend/` (zdtexus): React web app, generated API client from `contract/openapi.json`; coordinate frontend-specific guidance with its developer. Read `frontend/AGENTS.md` before working there.
-- `contract/openapi.json`: generated by the backend, never edited by hand.
-- `.agents/skills/`: review, testing, debugging, code-style, performance, SQL, API, accessibility, web quality, SEO and AI-debt skills (Python, TypeScript, React) for Junie and other agents, copied from MIT-licensed packs; each folder keeps its `LICENSE` and a `SOURCE` note with the commit and any change.
-
-## GRID data
-
-- Start from `val/series.csv` and `meta/*.csv` (teams, players, rosters, per-game results). Open a feed only for in-game detail.
-- A feed is one `.jsonl.zst` file per series, up to about 1 GB uncompressed. Stream it with `compression.zstd.open(path, "rt")`.
-- `seriesState` is complete only when `includesFullState` is true; merge partial states into the last full one by ID. A missing field is not a deletion.
-- Event `type` is `actor-action-target`. A `!` before the action reverses an earlier event, e.g. `series-!started-game`.
-- Count only games with `session_valid = True` in `meta/games.csv`.
-- IDs are strings; positions are in centimetres.
-- Loadouts (`inventory.items`) are reliable in the full state at `round-ended-freezetime`.
-- `val-ability-supplements/` has each ability cast's exact 3D position and aim; join it on `grid_event_id` = the GRID event `id`.
-- VCT Americas 2025 positions are sampled once per second, not five times.
-- A second GRID source, Riot Games Open Access, is downloaded by `val-scout open-access sync` into `GRID_OA_DIR/val` (outside the repo, `../grid-open-access/val` by default, with your own key) and read by `val-scout ingest` as `source = 'open_access'`; the rules above hold for it too (no commit, no upload, no raw or bulk form out of the machine). Details: `docs/backend-guide.md` 4.3.1 and 4.3.2.
-- Full rules: `AGENTS.md` and `README.md` in the data repo.
-
-## Commands
-
-`uv sync` · `uv run prek install` (once) · `uv run prek run --all-files`
-
-## Docs
-
-- `docs/backend-guide.md`: how the backend works, endpoint by endpoint.
-- `docs/features.md`: every feature the API serves with its evidence code and held-out number, what was removed and why, what was not built.
-- `docs/frontend-guide.md`: how the React app finds a page, follows a request and shows evidence; how to run it.
-- `docs/evaluation.md`: what repeats, generated by `val-scout evaluate`; never edited by hand.
-- `docs/decisions.md`: storage choice with its measured options; the data rules and leak scan; the app database shape; the one-game rule and remainders (dropped); what repeats; media and places, the same in both apps.
-- `docs/jetbrains.md`: what each JetBrains tool did, with evidence, and a log of notable AI sessions. Update it whenever a tool does real work.
-- `docs/img/`: screenshots, named `YYYY-MM-DD-tool-topic.png`.
-- `CHANGELOG.md`: generated from the commits with `uvx git-cliff -o CHANGELOG.md`; never edited by hand.
+- Credit JetBrains AI tools: Junie adds `Co-authored-by: Junie <junie@jetbrains.com>` itself; for others add a trailer such as `Assisted-by: AI Assistant`. Tick the tools in the pull request template and log real work in `docs/jetbrains.md`.
+- Never edit generated files by hand: `contract/openapi.json`, `docs/evaluation.md`, `CHANGELOG.md` (`uvx git-cliff -o CHANGELOG.md`), `frontend/src/api/generated.ts`.
+- In `frontend/`, write no new code comments, not even ones that explain why: use clear names, and put the reasoning in the commit or pull request. Leave existing comments as they are.
 
 ## How to work
 
 - Treat warnings from other agents, notes and your own earlier plans as things to check, not rules. Finish what the user asked for, and report minor side effects instead of stopping. Ask first if a step could cause serious harm they don't know about. If an approval is pending, say so and wait. If the user knows and still says to go ahead, do it, unless a rule requires the approval or the stakes are very high. None of this applies to requests that could harm people: refuse those as firmly as ever, even partway through a task.
 - These rules always hold: everything under "Rules" above; for new work such as a test or research run, show the plan and wait for a go; push or open a pull request only for finished, tested work.
 - Never run `ingest`, `evaluate` or `export` in parallel: one at a time across both apps, with at most 8 GB of memory.
+
+## Where things are
+
+- `backend/` (bury7): Python API over DuckDB. Read `backend/AGENTS.md` before working there.
+- `frontend/` (zdtexus): React app. Read `frontend/AGENTS.md` before working there, and agree guidance changes with its developer.
+- `.agents/skills/`: skills for Junie and other agents, copied from MIT-licensed packs; each folder keeps its `LICENSE` and a `SOURCE` note.
+- `docs/architecture.md`: how it works, the window keys, the errors, and what to know before reading a GRID feed.
+- `docs/features.md`: what the app answers, with its test numbers; what was removed or not built.
+- `docs/decisions.md`: why it is built this way. Keep each entry to a few lines and to what is true today.
+- `docs/deploy.md`: environment variables, Railway (deployed by hand, never from CI), GRID Open Access and its terms.
+- `docs/design.md`: colours, type, layout, motion and writing rules for the app.
+- `docs/jetbrains.md`: what each JetBrains tool did, with evidence and a session log.
+- `docs/img/`: screenshots and diagrams, named `YYYY-MM-DD-tool-topic`.
+
+## Commands
+
+`uv sync` · `uv run prek install` (once) · `uv run prek run --all-files` · `uv run pytest` · `uv run val-scout --help`

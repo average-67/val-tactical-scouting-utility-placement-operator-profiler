@@ -27,7 +27,7 @@ def test_the_fixture_export_passes_the_leak_scan(app_db: Path, known: Known) -> 
         windows = db.execute(
             text('SELECT DISTINCT "window" FROM catalog_windows ORDER BY 1')
         ).scalars()
-        # each stretch of patches the teams played is a window (decisions.md, section 11)
+        # each stretch of patches the teams played is a window (decisions.md, "Exact windows")
         assert list(windows) == ["2025", "all", "cup", "patches-11.0-11.0"]
     assert AnswerDao(app).manifest("rules") == {"cell_cm": 500}
 

@@ -1,5 +1,5 @@
 # Any leak finding fails the export. Findings name the table and place, never the value,
-# because the CLI logs them (docs/decisions.md, section 2).
+# because the CLI logs them (docs/decisions.md, "Data rules").
 
 import re
 from dataclasses import dataclass

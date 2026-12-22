@@ -1,6 +1,6 @@
 # Patch-range windows of one team, from plain rows (no database): which ranges are served, which are
 # only listed with their maps. Every from-to stretch of the team's own patches is also served.
-# docs/decisions.md, section 11.
+# docs/decisions.md, "Exact windows".
 #
 # The team's patches are cut into blocks in which every unit (map x event x season) and every
 # player in a unit has 0 or `MIN_RANGE_MAPS`+ maps. A range starts at the first patch of a block
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 # longest served range in blocks (a season or event base counts its own blocks); None: no cap
 MAX_SPAN: int | None = None
 # a range with fewer maps in units of 2+ maps is not served: this keeps the served set, and with it
-# the export's size, as it was (docs/decisions.md, section 7)
+# the export's size, as it was
 MIN_RANGE_MAPS = 2
 
 
