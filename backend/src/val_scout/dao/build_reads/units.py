@@ -17,7 +17,7 @@ from sqlalchemy import (
 
 from val_scout.core.windows import ALL, FACING, OPP, OPPONENT, OPPONENT_BASES
 from val_scout.dao.build_reads.sources import game_team, games, loadouts, rosters
-from val_scout.dao.run_cache import stored
+from val_scout.dao.stored import stored
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

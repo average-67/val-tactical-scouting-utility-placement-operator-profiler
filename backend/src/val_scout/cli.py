@@ -9,7 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from val_scout.api.app import contract, create_app, warm
-from val_scout.core.settings import CONTRACT, REPO, TITLE, Settings
+from val_scout.core.game import EVALUATES, GAME, NAME, PORT, TITLE
+from val_scout.core.settings import CONTRACT, EVALUATION_MD, Settings
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
 
@@ -18,8 +19,51 @@ log = logging.getLogger("val_scout")
 type Command = Callable[[argparse.Namespace], int]
 
 
+# jobs load only when one runs: `serve` and `openapi` import no ingest or export code
+def _job(name: str) -> Command:
+    def run(args: argparse.Namespace) -> int:
+        command: Command = getattr(importlib.import_module("val_scout.jobs"), name)
+        return command(args)
+
+    return run
+
+
+def run_openapi(args: argparse.Namespace) -> int:
+    text = json.dumps(contract(), indent=2, sort_keys=True) + "\n"
+    if not args.check:
+        args.out.write_text(text, encoding="utf-8")
+        return 0
+    if not args.out.exists() or args.out.read_text(encoding="utf-8") != text:
+        log.error("%s is out of date: run `uv run %s openapi`", args.out, NAME)
+        return 1
+    return 0
+
+
+def run_serve(args: argparse.Namespace) -> int:
+    settings = Settings.from_env()
+    if args.data:
+        settings = dataclasses.replace(settings, app_db=args.data)
+    if not settings.app_db.is_file():
+        sys.stderr.write(f"{settings.app_db} not found: run `{NAME} export` first\n")
+        return 1
+    engine = connect(settings.app_db, read_only=True)
+    try:
+        Catalog(engine).teams()  # an export of older code raises here, naming `export`
+    except RuntimeError as e:
+        sys.stderr.write(f"{e}\n")
+        return 1
+    finally:
+        engine.dispose()
+    import uvicorn  # only `serve` needs it: the other commands start without it
+
+    app = create_app(settings)
+    warm(app)
+    uvicorn.run(app, host=args.host, port=args.port)
+    return 0
+
+
 def run_mcp(args: argparse.Namespace) -> int:
-    from val_scout.mcp.server import run
+    from val_scout.mcp.server import run  # only `mcp` needs it
 
     settings = Settings.from_env()
     return run(args.api or settings.mcp_api, settings.password)
@@ -45,72 +89,31 @@ def run_open_access(args: argparse.Namespace) -> int:
     return 0
 
 
-# Keep ingest and export imports out of serve and openapi.
-def _job(name: str) -> Command:
-    def run(args: argparse.Namespace) -> int:
-        command: Command = getattr(importlib.import_module("val_scout.jobs"), name)
-        return command(args)
-
-    return run
-
-
-def run_openapi(args: argparse.Namespace) -> int:
-    text = json.dumps(contract(), indent=2, sort_keys=True) + "\n"
-    if not args.check:
-        args.out.write_text(text, encoding="utf-8")
-        return 0
-    if not args.out.exists() or args.out.read_text(encoding="utf-8") != text:
-        log.error("%s is out of date: run `uv run val-scout openapi`", args.out)
-        return 1
-    return 0
-
-
-def run_serve(args: argparse.Namespace) -> int:
-    settings = Settings.from_env()
-    if args.data:
-        settings = dataclasses.replace(settings, app_db=args.data)
-    if not settings.app_db.is_file():
-        sys.stderr.write(f"{settings.app_db} not found: run `val-scout export` first\n")
-        return 1
-    engine = connect(settings.app_db, read_only=True)
-    try:
-        Catalog(engine).teams()  # an export of older code raises here, naming `export`
-    except RuntimeError as e:
-        sys.stderr.write(f"{e}\n")
-        return 1
-    finally:
-        engine.dispose()
-    import uvicorn  # only `serve` needs it: the other commands start without it
-
-    app = create_app(settings)
-    warm(app)
-    uvicorn.run(app, host=args.host, port=args.port)
-    return 0
-
-
-# default worker processes, from peak memory under a 6 GB cap; the same as the League app
-WORKERS = {"ingest": 6, "export": 6, "evaluate": 6}
-
-
-def workers_help(command: str) -> str:
-    return f"worker processes (default {WORKERS[command]}; 1 runs in one process)"
+# default worker processes, from peak memory under a 6 GB cap
+WORKERS = 6
+WORKERS_HELP = f"worker processes (default {WORKERS}; 1 runs in one process)"
 
 
 def parser() -> argparse.ArgumentParser:
     settings = Settings.from_env()
-    root = argparse.ArgumentParser(prog="val-scout")
+    root = argparse.ArgumentParser(prog=NAME)
     sub = root.add_subparsers(dest="command", required=True)
-    i = sub.add_parser("ingest", help="read the GRID data into the build database")
-    i.add_argument("--data", type=Path, default=settings.data_dir)
-    i.add_argument("--out", type=Path, default=settings.build_db)
-    i.add_argument("--workers", type=int, default=WORKERS["ingest"], help=workers_help("ingest"))
-    i.add_argument(
+    p = sub.add_parser("ingest", help="read the GRID data into the build database")
+    p.add_argument("--data", type=Path, default=settings.data_dir)
+    p.add_argument("--out", type=Path, default=settings.build_db)
+    p.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
+    p.add_argument(
         "--open-access",
         type=Path,
         default=settings.open_access_dir,
         help="the Open Access series states, a second source (skipped when the folder is missing)",
     )
-    i.set_defaults(run=_job("run_ingest"))
+    p.set_defaults(run=_job("run_ingest"))
+    f = sub.add_parser("evaluate", help=EVALUATES)
+    f.add_argument("--build", type=Path, default=settings.build_db)
+    f.add_argument("--markdown", type=Path, default=EVALUATION_MD)
+    f.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
+    f.set_defaults(run=_job("run_evaluate"))
     o = sub.add_parser("openapi", help="write contract/openapi.json from the API")
     o.add_argument("--out", type=Path, default=CONTRACT)
     o.add_argument("--check", action="store_true", help="fail when the contract is out of date")
@@ -118,15 +121,8 @@ def parser() -> argparse.ArgumentParser:
     x = sub.add_parser("export", help="write the aggregate-only app database, then leak-scan it")
     x.add_argument("--build", type=Path, default=settings.build_db)
     x.add_argument("--out", type=Path, default=settings.app_db)
-    x.add_argument("--workers", type=int, default=WORKERS["export"], help=workers_help("export"))
+    x.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
     x.set_defaults(run=_job("run_export"))
-    e = sub.add_parser("evaluate", help="run the habit repeat tests for the accuracy page and docs")
-    e.add_argument("--build", type=Path, default=settings.build_db)
-    e.add_argument("--markdown", type=Path, default=REPO / "docs/evaluation.md")
-    e.add_argument(
-        "--workers", type=int, default=WORKERS["evaluate"], help=workers_help("evaluate")
-    )
-    e.set_defaults(run=_job("run_evaluate"))
     v = sub.add_parser("serve", help="serve the API over the app database")
     v.add_argument(
         "--data",
@@ -135,25 +131,26 @@ def parser() -> argparse.ArgumentParser:
         help="the app database (default: VAL_SCOUT_APP_DB, else backend/data/app.duckdb)",
     )
     v.add_argument("--host", default="127.0.0.1")
-    v.add_argument("--port", type=int, default=8200)
+    v.add_argument("--port", type=int, default=PORT)
     v.set_defaults(run=run_serve)
     m = sub.add_parser(
         "mcp", help="serve the read endpoints as MCP tools over stdio, for a running `serve`"
     )
     m.add_argument(
-        "--api", default=None, help="the API address (default: VAL_SCOUT_API, else :8200)"
+        "--api", default=None, help=f"the API address (default: VAL_SCOUT_API, else :{PORT})"
     )
     m.set_defaults(run=run_mcp)
     a = sub.add_parser(
         "open-access",
-        help="download VALORANT GRID Open Access data outside the repo (sync), or show it",
+        help=f"download {GAME} GRID Open Access data outside the repo (sync), or show it",
     )
     a.add_argument("action", choices=("sync", "status"))
     a.add_argument(
         "--dir",
         type=Path,
         default=None,
-        help="where the data goes (default: GRID_OA_DIR/val, else ../grid-open-access/val)",
+        help=f"where the data goes (default: GRID_OA_DIR/{TITLE}, "
+        f"else ../grid-open-access/{TITLE})",
     )
     a.add_argument(
         "--since",

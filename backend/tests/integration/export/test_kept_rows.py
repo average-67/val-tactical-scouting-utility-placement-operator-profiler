@@ -238,7 +238,7 @@ def test_the_pages_are_the_page_event_teams_and_everyone_who_played_cloud9(
             | {"team_id": team, "team_name": name, "opp_id": opponent, "source": "grid"}
         )
     engine = build_db.write(tmp_path / "build.duckdb", rows)
-    monkeypatch.setattr(rows_service, "PAGE_EVENTS", ("VCT EMEA",))
+    monkeypatch.setattr(rows_service, "PAGES", ("VCT EMEA",))
     with engine.connect() as db:
         assert rows_service.page_team_ids(db) == {"x", "y", "w", "z"}
     run_cache.clear()

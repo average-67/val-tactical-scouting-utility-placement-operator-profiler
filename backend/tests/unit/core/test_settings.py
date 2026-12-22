@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from val_scout.core import settings
+from val_scout.core import game, settings
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -51,12 +51,12 @@ def test_the_scope_has_defaults_and_the_quick_preset(monkeypatch: pytest.MonkeyP
         monkeypatch.delenv(name, raising=False)
     found = settings.Settings.from_env()
     assert found.since == settings.SINCE
-    assert "VCT EMEA" in found.page_events
+    assert "VCT EMEA" in found.pages
     monkeypatch.setenv("VAL_SCOUT_SINCE", "")
     monkeypatch.setenv("VAL_SCOUT_PAGE_EVENTS", "")
     found = settings.Settings.from_env()
-    assert (found.since, found.page_events) == (None, ())
+    assert (found.since, found.pages) == (None, ())
     monkeypatch.setenv("VAL_SCOUT_QUICK", "1")
     found = settings.Settings.from_env()
     assert found.since is not None
-    assert found.page_events == settings.C9_EVENTS
+    assert found.pages == game.C9_PAGES

@@ -12,7 +12,8 @@ from val_scout.core.angles import league_cell as league_top
 from val_scout.core.evidence import Share
 from val_scout.core.rules import ANGLE_WEAPON
 from val_scout.dao.build_reads import angles as angle_reads
-from val_scout.dao.run_cache import ByWindow, per_run
+from val_scout.dao.by_window import ByWindow
+from val_scout.dao.run_cache import per_run
 from val_scout.schemas.operator_timing import KillAngle
 from val_scout.services import rows
 from val_scout.services.ledger import game_info

@@ -1,8 +1,5 @@
-from dataclasses import dataclass, field
-
+from val_scout.mcp.tool import Prop, Tool
 from val_scout.schemas.enums import HistoryHow
-
-type Prop = dict[str, object]
 
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
 WINDOW: Prop = {
@@ -32,28 +29,6 @@ ROLE: Prop = {
     "enum": ["duelist", "initiator", "controller", "sentinel"],
     "description": "Only agents in this role.",
 }
-
-
-@dataclass(frozen=True)
-class Tool:
-    name: str
-    description: str
-    path: str
-    properties: dict[str, Prop] = field(default_factory=dict)
-    required: tuple[str, ...] = ()
-
-    def schema(self) -> dict[str, object]:
-        return {
-            "name": self.name,
-            "description": f"{self.description} Every count comes as count of total; "
-            "grey a total under 8.",
-            "inputSchema": {
-                "type": "object",
-                "properties": self.properties,
-                "required": list(self.required),
-                "additionalProperties": False,
-            },
-        }
 
 
 def _team(

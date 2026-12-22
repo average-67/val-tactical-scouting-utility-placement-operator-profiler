@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, cast
 
-from val_scout.dao.run_cache import ByWindow
+from val_scout.dao.by_window import ByWindow
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection

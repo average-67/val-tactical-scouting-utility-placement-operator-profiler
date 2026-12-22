@@ -7,7 +7,8 @@ from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
 from val_scout.core.rules import SMOKE_BY, SMOKES_TOGETHER, STACK_CASTS, UTILITY_BUCKETS
 from val_scout.dao.build_reads import positions as position_reads
-from val_scout.dao.run_cache import ByWindow, per_run
+from val_scout.dao.by_window import ByWindow
+from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import SmokeByRow, StackedRow, TimeRow
 from val_scout.services import rows

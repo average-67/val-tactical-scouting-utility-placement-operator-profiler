@@ -7,10 +7,10 @@ import urllib.parse
 import urllib.request
 from typing import IO, Any
 
+from val_scout.core.game import NAME
 from val_scout.mcp.tools import BY_NAME, TOOLS
 
 PROTOCOL = "2025-06-18"
-NAME = "val-scout"
 TIMEOUT = 30
 
 type Message = dict[str, Any]

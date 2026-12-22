@@ -8,8 +8,11 @@ from val_scout.schemas.base import Out
 
 THIN = 8  # fewer chances than this is a thin sample: the client greys it, the API never marks it
 
+# the sentences every answer's descriptions share, so they are never retyped
+HISTORY_NOTE = "History, never a forecast."
 
-# what a held-out test found, inside `val-scout evaluate` and the export; never on the API
+
+# what a held-out test found, inside `evaluate` and the export; never on the API
 class Evidence(StrEnum):
     repeats = "repeats"
     history = "history"

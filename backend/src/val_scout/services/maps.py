@@ -10,7 +10,8 @@ from val_scout.core.minimaps import frame_image
 from val_scout.core.points import Point
 from val_scout.core.rules import OFF_IMAGE_SHARE, SIDES
 from val_scout.dao.build_reads import positions as position_reads
-from val_scout.dao.run_cache import ByWindow, per_run
+from val_scout.dao.by_window import ByWindow
+from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import AnyCell, Frame, MapLayer, UtilityLayer
 from val_scout.services import combos, hits, rows, utility_stack
