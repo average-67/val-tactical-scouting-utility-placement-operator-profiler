@@ -18,7 +18,7 @@ A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP
 - `info.spec.ts`: About, Terms of service and Privacy.
 - `not-found.spec.ts`: the 404 page.
 
-Known, allowed in the specs: the Operator and Utility pages log a React duplicate-key warning (the specs filter exactly that text; drop the filter when the fix merges); the report asks for Operator data of maps the team never played and gets 404 (allowed in `report.spec.ts` only). The season filter picks 2025 (`APP.filters`): 2026 has no player or round detail in the data, so Players and Utility answer 404 there.
+Known, allowed in the specs: the report asks for Operator data of maps the team never played and gets 404 (allowed in `report.spec.ts` only). The season filter picks 2025 (`APP.filters`): 2026 has no player or round detail in the data, so Players and Utility answer 404 there.
 
 ## Shared files
 
@@ -26,7 +26,6 @@ Known, allowed in the specs: the Operator and Utility pages log a React duplicat
 - `helpers.ts`: `watch` (collects console errors, page exceptions and `/api/` answers of 400 or more), `open`, `setTheme` and `percentsWithoutSample`.
 - `fixtures.ts`: `test` and `expect`; `test` caches GET answers of `/api/` across tests and waits out a 429.
 - `app.ts`: `APP`, what differs between the two apps (name, team, opponent, routes, filters), so a spec can be shared with LoL.
-- `global-setup.ts`: clears the logged API calls before a run.
 
 ## Run
 
