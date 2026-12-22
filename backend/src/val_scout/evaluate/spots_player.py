@@ -96,13 +96,12 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
                 }
                 placeable = own.cls.get(s.ability) == "placeable" and s.side == Side.defender
                 test = SPOT_PLACEABLE_TEST if placeable else SPOT_PLAYER_TEST
+                x, n = _league_games(before, fast, s, pt, team)
                 for g in observed:
                     row = out[test][series[g]]
                     row[0] += g in again
                     row[1] += 1
+                    row[2] += x
+                    row[3] += n
                 seen[test].update(observed)
-                x, n = _league_games(before, fast, s, pt, team)
-                first = out[test][series[observed[0]]]
-                first[2] += x
-                first[3] += n
     return {t: dict(v) for t, v in out.items()}, dict(seen)

@@ -23,7 +23,7 @@ from val_scout.dao.run_cache import per_run
 from val_scout.services import rows
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Collection, Iterator
     from datetime import datetime
 
     from sqlalchemy import Connection, Subquery
@@ -67,14 +67,12 @@ class Ledger:
         found: dict[tuple[str, str, str], dict[Spot, int]] = defaultdict(dict)
         for game, team, side, ability, cx, cy, n in ledger_reads.spot_rounds(conn, u):
             found[game, team, side][ability, cx, cy] = n
-        rounds = {(g, t, s): n for g, t, s, n in ledger_reads.side_rounds(conn, u)}
         self.by: dict[Key, list[Played]] = defaultdict(list)
         self.maps: dict[tuple[str, str], str] = {}
-        for (game, team, side), spots in found.items():
+        for game, team, side, n in ledger_reads.side_rounds(conn, u):
             series, m, event, at = meta[game, team]
-            self.by[team, m, side].append(
-                Played(game, series, event, at, rounds[game, team, side], spots)
-            )
+            spots = found.get((game, team, side), {})
+            self.by[team, m, side].append(Played(game, series, event, at, n, spots))
             self.maps[game, team] = m
         self.starts: dict[Key, list[datetime]] = {}
         for key, played in self.by.items():
@@ -197,6 +195,17 @@ class GameInfo(NamedTuple):
     event_start: dict[str, datetime]
     map: dict[str, str]
     buy: dict[tuple[str, int, str], str]  # (game, round, team) -> buy kind
+    at: dict[str, datetime]
+
+
+# the games of the newest event, and those before its start: events overlap, so a game of an older
+# event played after that start is in neither
+def by_newest_event(games: Collection[str], info: GameInfo) -> tuple[set[str], set[str]]:
+    if not games:
+        return set(), set()
+    newest = max(info.event_start[info.event[g]] for g in games)
+    older = {g for g in games if info.at[g] < newest}
+    return older, {g for g in games if info.event_start[info.event[g]] == newest}
 
 
 @per_run
@@ -206,9 +215,11 @@ def game_info(conn: Connection) -> GameInfo:
     event: dict[str, str] = {}
     start: dict[str, datetime] = {}
     maps: dict[str, str] = {}
+    started: dict[str, datetime] = {}
     for game, _, s, m, e, at in ledger_reads.games(conn, rows.units(conn)):
         series[game], event[game], maps[game] = s, e, m
         start[e] = min(at, start.get(e, at))
+        started[game] = min(at, started.get(game, at))
     u = rows.units(conn)
     buys = {(g, r, t): b for g, r, t, b in ledger_reads.round_buys(conn, u)}
-    return GameInfo(series, event, start, maps, buys)
+    return GameInfo(series, event, start, maps, buys, started)

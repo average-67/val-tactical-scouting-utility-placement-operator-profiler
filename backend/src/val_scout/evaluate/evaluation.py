@@ -24,7 +24,6 @@ from val_scout.core.rules import (
     SPOTS_STANDARD_ACROSS_TEST,
     STANDARD_SHARE,
     UTILITY_EARLY_5_TEST,
-    habit_evidence,
     shrink_of,
 )
 from val_scout.core.windows import ALL
@@ -46,7 +45,7 @@ from val_scout.evaluate import (
     traits,
     win_chance,
 )
-from val_scout.evaluate.bootstrap import Found, resampled, share_gain
+from val_scout.evaluate.bootstrap import Found, brier, resampled, share_gain
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Weapon
@@ -57,8 +56,10 @@ from val_scout.schemas.evaluation import (
     RepeatNote,
 )
 from val_scout.services import habits, rows
-from val_scout.services.ledger import Ledger
+from val_scout.services.accuracy import evidence_of
+from val_scout.services.ledger import Ledger, by_newest_event, game_info
 from val_scout.services.operator import timing as operator_timing
+from val_scout.services.protect import first_bans
 from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
 from val_scout.services.spots.shares import shares
@@ -69,7 +70,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 23
+EVALUATION_VERSION = 24
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -97,6 +98,7 @@ LEAST = 60  # units of the habit in each half: a team with fewer is left out of 
 
 type Half = tuple[int, int]
 type Shares = tuple[int, int, int, int]
+type Split = tuple[set[tuple[str, str]], set[tuple[str, str]]]  # earlier and later (team, game)
 SIDES = (Side.attacker, Side.defender)
 
 
@@ -135,10 +137,6 @@ def correlation[K: str](
     return resampled(pairs, _spearman)
 
 
-def _brier(p: float, x: int, n: int) -> float:
-    return x * (1 - p) ** 2 + (n - x) * p * p
-
-
 def brier_skill[K: str, C: Hashable](
     cells: Mapping[K, Mapping[C, tuple[Half, Half]]], prior: int
 ) -> Found:
@@ -153,8 +151,8 @@ def brier_skill[K: str, C: Hashable](
             if not nb or not league[cell]["n"]:
                 continue
             rate = league[cell]["x"] / league[cell]["n"]
-            own += _brier((xa + prior * rate) / (na + prior), xb, nb)
-            base += _brier(rate, xb, nb)
+            own += brier((xa + prior * rate) / (na + prior), xb, nb)
+            base += brier(rate, xb, nb)
         if base:
             scores[team] = (own, base)
 
@@ -204,9 +202,7 @@ def _comps(conn: Connection, later: set[tuple[str, str]]) -> dict[str, Shares]:
 
 def _first_bans(conn: Connection) -> tuple[dict[str, Shares], dict[str, set[str]]]:
     u = rows.units(conn)
-    first: dict[tuple[str, str], str] = {}
-    for sid, team, m in veto_reads.ban_steps(conn):
-        first.setdefault((sid, team), m)
+    first = {(sid, team): m for sid, bans in first_bans(conn).items() for team, m in bans}
     by_event: dict[tuple[str, str], list[str]] = defaultdict(list)
     for team, event, _, sid in veto_reads.event_series(conn, u):
         if (sid, team) in first:
@@ -248,13 +244,13 @@ def _spots(by_map: Iterable[tuple[dict, dict]]) -> tuple[dict, dict]:
 def _spots_of_map(
     conn: Connection,
     m: str,
-    context: tuple[set[tuple[str, str]], set[tuple[str, str]], list[player_holdout.Played]],
+    context: tuple[Split, Split, list[player_holdout.Played]],
 ) -> tuple[tuple[dict, dict], tuple[dict, dict], tuple[spots_player.Counts, spots_player.Maps]]:
-    later, latest, played = context
+    halves, events, played = context
     p = spots.place(conn, ALL, m)
     return (
-        _team_spots_of_map(p, later),
-        _team_spots_of_map(p, latest),
+        _team_spots_of_map(p, halves),
+        _team_spots_of_map(p, events),
         spots_player.of_map(conn, m, played),
     )
 
@@ -266,27 +262,28 @@ def _by_team(found: Iterable) -> dict[str, list]:
     return out
 
 
-def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dict, dict]:
+def _team_spots_of_map(p: spots.Place, split: Split) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     radius = UTILITY_RADIUS
+    earlier, later = split
     for side in SIDES:
         on_side = [c for c in p.casts if c.side == side and c.t is not None and c.t < SETUP_T]
         base = [b for b in p.base if b.side == side]
         casts_of, base_of = _by_team(on_side), _by_team(base)
         for team in sorted(casts_of):
             mine = casts_of[team]
-            before = [c for c in mine if (team, c.game_id) not in later]
+            before = [c for c in mine if (team, c.game_id) in earlier]
             after = [c for c in mine if (team, c.game_id) in later]
-            found = candidates(before) if after else []
+            found = candidates(before)
             if not found:
                 continue
             at = [AbilityPoint(c["ability"], c["x"], c["y"]) for c in found]
             agents = [c["agent"] for c in found]
-            earlier_base = [b for b in base_of[team] if (team, b.game_id) not in later]
-            earlier = shares(agents, spot_hits(before, at, radius), earlier_base)
+            earlier_base = [b for b in base_of[team] if (team, b.game_id) in earlier]
+            seen = shares(agents, spot_hits(before, at, radius), earlier_base)
             chosen = []
-            for i, s in enumerate(earlier):
+            for i, s in enumerate(seen):
                 x, n = s["games"]["count"], s["games"]["total"]
                 if n and x >= HABIT_GAMES and x / n >= HABIT_SHARE:
                     chosen.append((i, own))
@@ -303,6 +300,8 @@ def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dic
                 [b for b in base if b.team_id != team],
             )
             for (_, into), mine, theirs in zip(chosen, then, others, strict=True):
+                if not mine["games"]["total"]:
+                    continue
                 s = into[team]
                 s[0] += mine["games"]["count"]
                 s[1] += mine["games"]["total"]
@@ -380,11 +379,15 @@ def _flags(conn: Connection, u: Subquery) -> list[FeatureNote]:
         for game, team, side, n, held in evaluation_reads.hold_games(conn, u, Weapon.operator)
         if (game, team) in info
     ]
+    # two agents can hold one in the same round: the share is of the team's rounds, as served
+    rounds_held: Counter[tuple[str, str]] = Counter()
+    for g in hold:
+        rounds_held[g.game, g.team] += g.parts["held"]
     agents: dict[tuple[str, str], dict[str, int]] = defaultdict(dict)
     for game, team, agent, n in evaluation_reads.holder_agent_games(conn, u, Weapon.operator):
         agents[game, team][agent] = n
     by_agent = [
-        flags.Game(game, *info[game, team], team, "", sum(found.values()), found)
+        flags.Game(game, *info[game, team], team, "", rounds_held[game, team], found)
         for (game, team), found in agents.items()
         if (game, team) in info
     ]
@@ -460,15 +463,14 @@ def _light_recent(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNot
     for team, game, _, _, x, n in per_game[HabitKey.light_buy]:
         counts[team, game][0] += x
         counts[team, game][1] += n
-    by_series: dict[tuple[str, str], list] = {}
+    starts: dict[str, datetime] = {}
+    by_series: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for game, team, series, _, at in evaluation_reads.team_games(conn, u):
-        if (team, game) not in counts:
-            continue
-        cell = by_series.setdefault((team, series), [at, 0, 0])
-        cell[0] = min(cell[0], at)
-        cell[1] += counts[team, game][0]
-        cell[2] += counts[team, game][1]
-    played = [recent.Played(t, s, at, x, n) for (t, s), (at, x, n) in by_series.items()]
+        starts.setdefault(series, at)  # rows come in start order
+        if (team, game) in counts:
+            by_series[team, series][0] += counts[team, game][0]
+            by_series[team, series][1] += counts[team, game][1]
+    played = [recent.Played(t, s, starts[s], x, n) for (t, s), (x, n) in by_series.items()]
     return recent.holdout(played, shrink_of(HabitKey.light_buy), LIGHT_LEAST)
 
 
@@ -494,15 +496,18 @@ def _utility_timing(conn: Connection, u: Subquery) -> RepeatNote:
     return event_holdout.holdout(found, ECONOMY_PRIOR, EARLY_LEAST)
 
 
-def _latest_event(conn: Connection, u: Subquery) -> set[tuple[str, str]]:
-    latest: dict[str, tuple[datetime, str]] = {}
-    for _, team, _, event, at in evaluation_reads.team_games(conn, u):
-        latest[team] = max(latest.get(team, (at, event)), (at, event))
-    return {
-        (team, game)
-        for game, team, _, event, _ in evaluation_reads.team_games(conn, u)
-        if latest[team][1] == event
-    }
+def _newest_event(conn: Connection, u: Subquery) -> Split:
+    info = game_info(conn)
+    by_team: dict[str, set[str]] = defaultdict(set)
+    for team, game, _, _ in evaluation_reads.unit_games(conn, u):
+        by_team[team].add(game)
+    earlier: set[tuple[str, str]] = set()
+    later: set[tuple[str, str]] = set()
+    for team, games in by_team.items():
+        older, newer = by_newest_event(games, info)
+        earlier |= {(team, g) for g in older}
+        later |= {(team, g) for g in newer}
+    return earlier, later
 
 
 def _holder_agent(conn: Connection, u: Subquery) -> list[tuple[RepeatNote, str]]:
@@ -563,7 +568,7 @@ def _leftovers(
 
 
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
-    return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
+    return HabitNote(key=key, side=side, evidence=evidence_of(note.low), **note.model_dump())
 
 
 def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
@@ -613,7 +618,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         conn,
         Counter(m for *_, m in units),
         _spots_of_map,
-        (later, _latest_event(conn, u), played),
+        (({(t, g) for t, g, _, _ in units} - later, later), _newest_event(conn, u), played),
         workers,
     ).values()
     own, standard = _spots(found[0] for found in done)

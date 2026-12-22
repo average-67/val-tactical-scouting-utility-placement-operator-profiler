@@ -5,7 +5,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Share
-from val_scout.evaluate.bootstrap import resampled
+from val_scout.evaluate.bootstrap import brier, resampled
 from val_scout.schemas.enums import HabitTest
 from val_scout.schemas.evaluation import RepeatNote
 
@@ -23,10 +23,6 @@ class Row(NamedTuple):
     cell: str  # the league rate it is shrunk towards: "" for one, or an ability
     x: int
     n: int
-
-
-def _brier(p: float, x: int, n: int) -> float:
-    return x * (1 - p) ** 2 + (n - x) * p * p
 
 
 def holdout(rows: Iterable[Row], prior: int, least: int) -> RepeatNote:
@@ -59,7 +55,7 @@ def holdout(rows: Iterable[Row], prior: int, least: int) -> RepeatNote:
             base = x_cell / n_cell
             p = (mine[r.unit][0] + prior * base) / (n_unit + prior)
             own, ref = scores[r.series]
-            scores[r.series] = (own + _brier(p, r.x, r.n), ref + _brier(base, r.x, r.n))
+            scores[r.series] = (own + brier(p, r.x, r.n), ref + brier(base, r.x, r.n))
             units.add(r.unit)
             games.add(r.game)
             hit[0] += r.x

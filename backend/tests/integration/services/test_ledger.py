@@ -73,3 +73,15 @@ def test_a_card_holds_in_the_newer_event_and_is_missed_in_the_one_after(
 ) -> None:
     found = list(Ledger(ledger_conn, rows.units(ledger_conn)).cards())
     assert found == [("T", True, False)]
+
+
+def test_a_map_without_a_cast_is_a_miss(tmp_path: Path) -> None:
+    data = ledger_league.tables()
+    data["casts"] = [c for c in data["casts"] if c["game_id"] != "t8"]
+    engine = build_db.write(tmp_path / "build.duckdb", data)
+    try:
+        with engine.connect() as conn:
+            (line,) = _lines(conn)["st8"]
+    finally:
+        engine.dispose()
+    assert (line.rounds, line.held) == (26, False)

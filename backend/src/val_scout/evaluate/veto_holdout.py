@@ -128,14 +128,13 @@ class Holdout:
             earlier = [] if meta is None else [h for h in earlier if h.sid in meta]
         return veto.summarise(team, [h.steps for h in earlier])
 
-    def _plan(self, index: int, window: VetoWindow) -> dict[Slot, VetoStep]:
+    def _plan(self, index: int, mine: VetoWindow, theirs: VetoWindow) -> dict[Slot, VetoStep]:
         a, b = self.held[index].teams
-        key = PATCHES if window == VetoWindow.meta else window.value
         plan = veto_plan.compose(
-            self._veto(a, index, window),
-            self._veto(b, index, window),
-            team_window=veto_plan.PlanWindow(key, window == VetoWindow.meta),
-            opponent_window=veto_plan.PlanWindow(key, window == VetoWindow.meta),
+            self._veto(a, index, mine),
+            self._veto(b, index, theirs),
+            team_window=_plan_window(mine),
+            opponent_window=_plan_window(theirs),
         )
         return {(s.who, s.action): s for s in plan.order}
 
@@ -163,10 +162,16 @@ class Holdout:
         out: list[Trial] = []
         for i, target in enumerate(self.held):
             actual, league = _actual(target), self._league(i)
-            plans = {w: self._plan(i, w) for w in VetoWindow}
-            a = target.teams[0]
-            in_meta = self._meta(a, target) is not None
-            app = plans[VetoWindow.meta if in_meta else VetoWindow.season]
+            plans = {w: self._plan(i, w, w) for w in VetoWindow}
+            mine, theirs = (
+                VetoWindow.season if self._meta(t, target) is None else VetoWindow.meta
+                for t in target.teams
+            )
+            app = self._plan(i, mine, theirs)
+            habit = {
+                (VetoWho.team, VetoAction.ban): mine == VetoWindow.meta,
+                (VetoWho.opponent, VetoAction.ban): theirs == VetoWindow.meta,
+            }
             for slot in SLOTS:
                 if slot not in actual or league[slot] is None:
                     continue
@@ -175,7 +180,7 @@ class Holdout:
                     Trial(
                         target.sid,
                         *slot,
-                        verdict=_verdict(found, meta=slot[1] == VetoAction.ban and in_meta),
+                        verdict=_verdict(found, meta=habit.get(slot, False)),
                         app=_hit(found, actual[slot]),
                         seq=SLOTS.index(slot) + 1,
                         shown=found.map if found else None,
@@ -185,6 +190,11 @@ class Holdout:
                     )
                 )
         return out
+
+
+def _plan_window(window: VetoWindow) -> veto_plan.PlanWindow:
+    meta = window == VetoWindow.meta
+    return veto_plan.PlanWindow(PATCHES if meta else window.value, meta)
 
 
 def _verdict(step: VetoStep | None, *, meta: bool) -> VetoVerdict:

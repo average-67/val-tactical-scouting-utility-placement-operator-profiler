@@ -22,6 +22,11 @@ class Found(NamedTuple):
         return self._replace(counts=counts)
 
 
+# squared error of a forecast `p` over `n` chances of which `x` came true
+def brier(p: float, x: int, n: int) -> float:
+    return x * (1 - p) ** 2 + (n - x) * p * p
+
+
 def _round(value: float | None) -> float | None:
     return None if value is None else round(value, 3)
 

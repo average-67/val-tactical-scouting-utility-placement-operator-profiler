@@ -1,4 +1,3 @@
-from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import (
     HabitKey,
     Side,
@@ -7,12 +6,12 @@ from val_scout.schemas.enums import (
 )
 
 # raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 104
+EXPORT_VERSION = 105
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
 FIRST_BAN_LEAST = 1
-PICK_LEAST = 2  # series: a pick or decider is history only (about 0 over a random map of the pool)
+PICK_LEAST = 2  # series: a pick or decider is history only
 DECIDER_LEAST = 2
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
@@ -45,9 +44,6 @@ LURK_ALIVE = 4  # attackers alive in a window before it counts for lurking
 LURK_WINDOWS = (20, 40, 60)  # s into the round: the stored attacker position windows read
 DUEL_FLASH_SECONDS = 2.0  # s before a first kill in which a teammate's flash makes it a flash duel
 FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a forward setup
-
-# habits the repeat tests showed as history only: earlier games do not forecast later ones
-HISTORY_ONLY = frozenset({HabitKey.pistol, HabitKey.utility_5})
 
 EARLY_CAST_SECONDS = 5  # s after the buy phase
 
@@ -113,10 +109,6 @@ PROTECT_PLAYED_TEST = "protect_most_played"
 PROTECT_BEST_LEAST = 3
 PROTECT_PLAYED_LEAST = 5
 VETO_TEST = "veto_first_ban"
-
-
-def habit_evidence(key: HabitKey) -> Evidence:
-    return Evidence.history if key in HISTORY_ONLY else Evidence.repeats
 
 
 # a setup habit whose casts are all one player's is a player habit;

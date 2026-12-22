@@ -42,7 +42,7 @@ Operator, Outlaw, Marshal, Odin and Judge. We compared 18 weapons on 67,780 team
 
 ## Veto plan
 
-The first ban is a flag: 65 of 143 named correctly on later series, against 19 of 143 for the league's most common ban. Picks and the decider are history. The starter data has vetoes for only 90 of 817 series, all from 2025.
+The first ban is a flag: on later series it is named correctly more often than the league's most common ban. Picks and the decider are history. The numbers, and how many series carry vetoes, are in [evaluation.md](evaluation.md), "Veto plan held out in time".
 
 ## Counters
 

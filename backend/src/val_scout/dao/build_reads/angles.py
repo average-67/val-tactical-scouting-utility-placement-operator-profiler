@@ -27,7 +27,12 @@ def _placed(f: FromClause) -> list:
     ]
 
 
-# (team, game, side, killer cell, victim cell), in game order
+def _coarse(c: ColumnElement[int]) -> ColumnElement[int]:
+    k = GRID // ANGLE_GRID
+    return cast(func.floor(c / (GRID * k)) * ANGLE_GRID + func.floor((c % GRID) / k), Integer)
+
+
+# (team, game, side, killer cell, victim cell), cells on ANGLE_GRID, in game order
 def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
     kl, tr, f = kills.c, detail_team_round.c, frame_table()
     query = (
@@ -35,8 +40,8 @@ def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
             u.c.team_id,
             u.c.game_id,
             tr.side,
-            cell(kl.kx, kl.ky, f).label("from_cell"),
-            cell(kl.vx, kl.vy, f).label("to_cell"),
+            _coarse(cell(kl.kx, kl.ky, f)).label("from_cell"),
+            _coarse(cell(kl.vx, kl.vy, f)).label("to_cell"),
         )
         .join_from(kills, u, and_(kl.game_id == u.c.game_id, kl.killer_team == u.c.team_id))
         .join(
@@ -48,11 +53,6 @@ def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
         .order_by(u.c.game_id, u.c.team_id, kl.round, kl.t)
     )
     return conn.execute(query)
-
-
-def _coarse(c: ColumnElement[int]) -> ColumnElement[int]:
-    k = GRID // ANGLE_GRID
-    return cast(func.floor(c / (GRID * k)) * ANGLE_GRID + func.floor((c % GRID) / k), Integer)
 
 
 # (team, window, map, gun, side, series, killer u, v, victim u, v, metres, killer agent, killer)

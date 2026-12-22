@@ -74,14 +74,20 @@ def _add_openings(conn: Connection, k: Table, out: dict[Slice, Pools]) -> None:
             out[team, window, at].first[player] += first
 
 
-# With a map: by the player's last maps on it (every one of the last maps when none was there),
-# then by all the player's maps on it; x and n stay the maps on that map.
+# On a map: by the player's last maps on it (every one of the last maps when none was there),
+# then by all the player's maps on it; `val-scout evaluate` scores the first of them.
+def rank_on_map(
+    on_map: Counter[str], last_on: Counter[str], last: Counter[str]
+) -> list[tuple[str, int]]:
+    recent = last_on or last
+    return sorted(on_map.items(), key=lambda kv: (-recent[kv[0]], -kv[1], kv[0]))
+
+
 def _ranked(p: Pools, anywhere: Pools, player: str, map_name: str | None) -> list[tuple[str, int]]:
     counts = p.agents[player]
     if not map_name:
         return ranked(counts)
-    recent = p.last_on[player] or anywhere.last[player]
-    return sorted(counts.items(), key=lambda kv: (-recent[kv[0]], -kv[1], kv[0]))
+    return rank_on_map(counts, p.last_on[player], anywhere.last[player])
 
 
 def build(
