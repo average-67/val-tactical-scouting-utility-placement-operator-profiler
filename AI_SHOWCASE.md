@@ -48,6 +48,13 @@ A script looked up team logos by name. Junie saw that a name which begins like a
 
 This is why a finding is checked before it is fixed, and a fix is read before it is merged.
 
+## Limits we hit, and what we did
+
+- **Tokens.** Real work uses a lot of them: three reviews of one frontend plan took 5.2 million. They found real bugs, so it was worth it, but on our heaviest day we used up our credits. Junie Lite, the lighter model, kept us going and proved good enough for focused reviews and small fixes. For full-time production work we would want a larger allowance.
+- **Open project only.** In our setup the IDE's tools for agents saw just the project open in the IDE. We run each task in its own copy of the repository, so we opened the right copy first or left those checks for the end.
+
+None of this stopped us. It changed how we work: small tasks, a clear question, and the big model only where it pays off.
+
 ## Check it yourself
 
 Every session is a row in the [log](docs/jetbrains.md#log): the task, what the tool did, and what we kept. No GRID files, raw events or IDs appear here.
