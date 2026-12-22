@@ -57,3 +57,5 @@ def test_the_strip_marks_the_round_called_least_likely_for_its_winner() -> None:
     assert [r.winner for r in strip] == [RoundWinner.team, RoundWinner.team, RoundWinner.opponent]
     assert [r.chance_before for r in strip] == [69.7, 63.9, 63.9]
     assert [r.turning for r in strip] == [False, False, True]
+    # round 3 went to b: its own chance, not the 63.9 of the losing team
+    assert [r.winner_chance_before for r in strip] == [None, None, 36.1]

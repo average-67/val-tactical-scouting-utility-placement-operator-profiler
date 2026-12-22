@@ -10,6 +10,7 @@ type Tables = dict[str, list[dict[str, Any]]]
 
 ID_COLUMNS = (
     "team_id",
+    "opp_id",
     "team1_id",
     "team2_id",
     "winner_team_id",
@@ -18,7 +19,7 @@ ID_COLUMNS = (
     "attacker_team",
     "latest_team_id",
 )
-NAME_COLUMNS = ("team_name", "team1_name", "team2_name", "latest_team_name")
+NAME_COLUMNS = ("team_name", "opp_name", "team1_name", "team2_name", "latest_team_name")
 
 
 def liquipedia_names() -> dict[str, str]:

@@ -122,14 +122,14 @@ export function AgentSelectBlock({ o, gun, weapon }: AgentSelectProps) {
               <AgentIcon name={capitalise(h.agent)} size={18} />
               <ArrowRight aria-hidden className="size-3.5 text-faint" />
               <span>
-                {h.player ?? 'no handle'} held it on {capitalise(h.agent)} in{' '}
+                {h.player ?? 'no handle'} had it last. {capitalise(h.agent)} held it in{' '}
                 <HistoryPopover
                   title={`Maps with the ${gun} on ${capitalise(h.agent)}`}
                   extra={{ agent: h.agent, how: 'held', weapon }}
                 >
                   <Share share={h.maps} unit="maps" />
                 </HistoryPopover>
-                {h.last_map_holder ? ', on the latest map too' : ''}
+                {h.last_map_holder ? `, their latest map with the ${gun} too` : ''}
               </span>
             </li>
           ))}

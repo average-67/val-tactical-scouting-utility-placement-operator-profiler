@@ -57,7 +57,7 @@ type Ctx = {
   set: (patch: Record<string, string | undefined>) => void
   name: (slug: string) => string
   teams: TeamOption[]
-  listed: Map<string, { games: number }>
+  listed: Map<string, { detail: number }>
   inWindow: Map<string, { games: number }>
   rounds: ReturnType<typeof useWeaponRounds>
   g?: FiltersOut
@@ -93,7 +93,7 @@ const againstField = (c: Ctx): Field => {
     choices: shown.map((t) => ({
       value: t,
       label: `Only vs ${c.name(t)}`,
-      note: c.listed.get(t)?.games ? `${c.listed.get(t)?.games} maps` : undefined,
+      note: c.listed.get(t)?.detail ? `${c.listed.get(t)?.detail} maps` : undefined,
     })),
     onChange: (v) => c.set({ against: v[0] }),
   }

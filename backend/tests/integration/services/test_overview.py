@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from support import build_db
-from support.build_db import OSCAR, TANGO
+from support.build_db import ACE, BEE, DOT, OSCAR, TANGO
 from val_scout.schemas.enums import BuyKind
 from val_scout.services import overview, rows
 
@@ -118,8 +118,8 @@ def test_between_maps_counts_the_next_map_after_a_lost_one_and_the_half_lead(
     assert (held.count, held.total) == (1, 1)
 
 
-def _cast(game: str, team: str, t: float, ability: str, rnd: int = 1) -> dict:
-    return {"game_id": game, "round": rnd, "t": t, "team_id": team, "player_id": "x"} | {
+def _cast(game: str, team: str, t: float, ability: str, rnd: int = 1, *, player: str = "x") -> dict:
+    return {"game_id": game, "round": rnd, "t": t, "team_id": team, "player_id": player} | {
         "ability": ability,
         "slot": "ABILITY_1",
     }
@@ -145,6 +145,25 @@ def test_first_duels_are_counted_with_and_without_a_teammates_flash(tmp_path: Pa
     assert tango.duels.without_flash.model_dump() == {"count": 4, "total": 11}
     assert oscar.duels.with_flash.model_dump() == {"count": 1, "total": 1}
     assert oscar.duels.without_flash.model_dump() == {"count": 7, "total": 11}
+
+
+def test_a_duelists_own_flash_is_not_a_teammates(tmp_path: Path) -> None:
+    found = build_db.tables()
+    found["casts"] = [
+        _cast("g1", TANGO, 9.0, "flashpoint", player=ACE[0]),  # round 1: Dot kills Ace
+        _cast("g1", OSCAR, 9.0, "flashpoint", player=DOT[0]),
+        _cast("g2", TANGO, 9.0, "flashpoint", player=BEE[0]),  # Ace's teammate
+    ]
+    engine = build_db.write(tmp_path / "own_flash.duckdb", found)
+    with engine.connect() as conn:
+        tango = overview.build(conn, TANGO, "all")
+        oscar = overview.build(conn, OSCAR, "all")
+    engine.dispose()
+    assert tango is not None
+    assert oscar is not None
+    assert tango.duels.with_flash.model_dump() == {"count": 0, "total": 1}
+    assert tango.duels.without_flash.model_dump() == {"count": 4, "total": 11}
+    assert oscar.duels.with_flash.model_dump() == {"count": 0, "total": 0}
 
 
 def test_team_ids_are_read_once_per_run(league: Connection) -> None:

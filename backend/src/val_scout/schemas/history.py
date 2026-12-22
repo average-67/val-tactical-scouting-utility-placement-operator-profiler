@@ -26,6 +26,11 @@ class HistoryRound(Out):
         "when they had too few earlier rounds like it or a buy is unknown. A record: "
         "`round_chance` in /accuracy is record_only."
     )
+    winner_chance_before: float | None = Field(
+        description="On a `turning` round: the chance the round's winner had before it, in "
+        "percent, counted like `chance_before`. Each team's chance is counted on its own, so the "
+        "two need not add up to 100. Null on every other round."
+    )
     turning: bool = Field(
         description="True for the 3 rounds of the map the chance called least likely for the "
         "team that won them (under 50%)."
@@ -101,10 +106,12 @@ class HistorySeries(Out):
     opponent: str = Field(description="The opponent's team slug.")
     score: Share = Field(
         description="count = maps the team won; total = its maps of this series in the window "
-        "(whatever "
-        "`map` or `agent` cut from `games`)."
+        "with a known winner (whatever `map` or `agent` cut from `games`)."
     )
-    won: bool = Field(description="True when the team won more maps than it lost.")
+    won: bool | None = Field(
+        description="True when the team won more maps than it lost, false when it lost more; null "
+        "when level."
+    )
     replay: bool = Field(
         description="True when /replay/{series} has this series: the veto plan was scored on it."
     )
@@ -125,12 +132,12 @@ class HistoryOut(Windowed):
     """A team's series and maps in the window, newest series first."""
 
     record: Share = Field(
-        description="count = listed maps the team won; total = listed maps. After "
-        "`opponent`, `map`, `agent` and `how` it counts the maps they leave."
+        description="count = listed maps the team won; total = listed maps with a known winner. "
+        "After `opponent`, `map`, `agent` and `how` it counts the maps they leave."
     )
     series_record: Share = Field(
         description="count = listed series the team won; total = listed series (those with a map "
-        "left)."
+        "left) with a winner."
     )
     matches: list[HistorySeries] = Field(
         description="Newest series first (ties by key); empty when the cuts leave none."

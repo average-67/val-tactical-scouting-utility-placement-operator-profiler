@@ -69,12 +69,10 @@ export const kindAbility = (rows: AbilityRow[], kind: string) =>
 export const chainAbilities = (combo: string, rows: AbilityRow[]) =>
   (CHAIN[combo] ?? []).flatMap((k) => kindAbility(rows, k) ?? [])
 
-export function headlineSpot(rows: AbilityRow[], spots: Spot[], side?: string) {
+export function headlineSpot(rows: AbilityRow[], spots: Spot[]) {
   const placed = new Set(rows.filter((r) => r.cls === 'placeable').map((r) => r.ability))
   const shown = new Set(rows.map((r) => r.ability))
-  const named = spots.filter(
-    (s) => shown.has(s.ability) && s.callout && solid(s.rounds) && (!side || s.side === side),
-  )
+  const named = spots.filter((s) => shown.has(s.ability) && s.callout && solid(s.rounds))
   const pool = named.filter((s) => placed.has(s.ability))
   return (pool.length ? pool : named).sort(
     (a, b) => percentOf(b.rounds) - percentOf(a.rounds) || b.rounds.count - a.rounds.count,

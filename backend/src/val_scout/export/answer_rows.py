@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.windows import ALL, patch_version, split_opponent
+from val_scout.core.windows import ALL, patch_version
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.export import kept_rows
 from val_scout.schemas.enums import Feature
@@ -154,7 +154,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
     return out
 
 
-# a listed opponent must have these stored, so every choice /filters lists answers 200
+# an opponent's map must have these stored to count as `detail`, so each one answers 200
 SLICE_FEATURES = (
     Feature.operator,
     Feature.operator_timing,
@@ -164,29 +164,39 @@ SLICE_FEATURES = (
 )
 
 
-# per team and window: each opponent whose slice of the Operator is stored, with its maps and the
-# maps against it on which every sliced answer is stored
+# per team and window: each opponent met, with every map against it; `detail` counts the maps with
+# round detail where the slices are stored
 def opponent_rows(conn: Connection, found: Iterable[dict]) -> list[dict]:
     stored = {
         (r["feature"], r["team"], r["window"], r.get("map", ""), r["opponent"])
         for r in found
         if r.get("opponent") and r["payload"] not in ([], {}, None)
     }
+    sides: dict[str, set[str]] = defaultdict(set)
+    for g in kept_rows.team_games(conn):
+        sides[g.game].add(g.team)
     games: dict[tuple[str, str, str], dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for k in kept_rows.opponent_windows(conn):
-        base, opponent = split_opponent(k.window)
-        games[k.team, base, opponent][k.map].add(k.game)
+    for k in kept_rows.windows(conn):
+        for opponent in sides[k.game] - {k.team}:
+            games[k.team, k.window, opponent][k.map].add(k.game)
+    detail = {g for (g,) in kept_reads.detail_game_ids(conn)}
     by_window: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for (team, window, opponent), maps in sorted(games.items()):
-        if (Feature.operator, team, window, "", opponent) not in stored:
-            continue
-        on = [
-            {"map": m, "played": len(g)}
-            for m, g in sorted(maps.items())
-            if all((f, team, window, m, opponent) in stored for f in SLICE_FEATURES)
-        ]
-        total = sum(len(g) for g in maps.values())
-        by_window[team, window].append({"team": opponent, "played": total, "by_map": on})
+        whole = (Feature.operator, team, window, "", opponent) in stored
+        cut = {
+            m for m in maps if all((f, team, window, m, opponent) in stored for f in SLICE_FEATURES)
+        }
+        by_window[team, window].append(
+            {
+                "team": opponent,
+                "played": sum(len(g) for g in maps.values()),
+                "detail": sum(len(g & detail) for g in maps.values()) if whole else 0,
+                "by_map": [
+                    {"map": m, "played": len(g), "detail": len(g & detail) if m in cut else 0}
+                    for m, g in sorted(maps.items())
+                ],
+            }
+        )
 
     return [
         row(Feature.filters, {"opponents": entries}, team=team, window=window)

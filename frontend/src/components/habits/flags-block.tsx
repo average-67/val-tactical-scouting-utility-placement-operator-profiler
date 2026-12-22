@@ -13,9 +13,9 @@ import { habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
 
-type FlagsBlockProps = { team: string; window?: string }
+type FlagsBlockProps = { team: string; window?: string; bothSides?: boolean }
 
-export function FlagsBlock({ team, window }: FlagsBlockProps) {
+export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   const q = useFlags(team, { window })
   const habits = ok(useHabits(team, { window }).data)?.habits ?? []
   const { habit } = useAccuracyRows()
@@ -49,7 +49,7 @@ export function FlagsBlock({ team, window }: FlagsBlockProps) {
     <div className="mt-4">
       <Block
         title="Plan against these first"
-        lead="Where they differ from the league, and it kept coming back in later games."
+        lead={`Where they differ from the league, and it kept coming back in later games.${bothSides ? ' Both sides.' : ''}`}
       >
         <CallList items={calls} />
       </Block>

@@ -108,7 +108,11 @@ function Body({ h, team, window, map }: BodyProps) {
             </ul>
             <p className="text-muted-foreground">
               Played in{' '}
-              <HistoryPopover comp={comp.comp} title="Maps behind this comp">
+              <HistoryPopover
+                comp={comp.comp}
+                extra={{ window: h.window.key }}
+                title="Maps behind this comp"
+              >
                 <Share share={comp.rate} unit="maps" percent />
               </HistoryPopover>
             </p>

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { type HistorySeries, useHistory } from '@/api/generated'
+import { type GameRef, type HistorySeries, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/filter-panel'
 import { Block } from '@/components/shared/layout'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
-import { byEvent, historyOptions } from '@/lib/text/history-text'
+import { byEvent, historyOptions, onlyGames, seriesRecord } from '@/lib/text/history-text'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { SeriesRow } from './series-row'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -21,23 +21,27 @@ type HistoryListProps = {
   opponent?: string
   title: string
   map?: string
-  spot?: number
-  ability?: string
+  games?: GameRef[]
+  bothSides?: boolean
   filters?: boolean
 }
 
-export function HistoryList({
+export function HistoryList(props: HistoryListProps) {
+  return <FilteredHistory key={JSON.stringify(props)} {...props} />
+}
+
+function FilteredHistory({
   team,
   window,
   opponent,
   title,
   map,
-  spot,
-  ability,
+  games,
+  bothSides,
   filters = true,
 }: HistoryListProps) {
   const [cut, setCut] = useState<Cut>(NO_CUT)
-  const base = { window, opponent, map, spot, ability }
+  const base = { window, opponent, map }
   const all = useHistory(team, base)
   const q = useHistory(team, {
     ...base,
@@ -45,8 +49,11 @@ export function HistoryList({
     map: cut.map || map || undefined,
     agent: cut.agent || undefined,
   })
-  const options = historyOptions(ok(all.data)?.matches ?? [])
+  const listed = (found: HistorySeries[]) => (games ? onlyGames(found, games) : found)
+  const options = historyOptions(listed(ok(all.data)?.matches ?? []))
   const h = ok(q.data)
+  const matches = listed(h?.matches ?? [])
+  const won = seriesRecord(matches)
   const err = errorOf(q.data)
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
@@ -54,10 +61,9 @@ export function HistoryList({
       className="mt-(--g)"
       title={title}
       aside={
-        h &&
-        h.matches.length > 0 && (
+        won.total > 0 && (
           <span className="font-label text-caption text-faint">
-            Won {h.series_record.count} of {h.series_record.total} series
+            Won {won.count} of {won.total} series{bothSides && ', both sides'}
           </span>
         )
       }
@@ -73,14 +79,14 @@ export function HistoryList({
       )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
-      {h && h.matches.length === 0 && (
+      {h && matches.length === 0 && (
         <p className="mt-3 text-muted-foreground">
           {cuts || opponent
             ? 'No series match this filter in this window.'
             : 'No series in this window.'}
         </p>
       )}
-      {h && h.matches.length > 0 && <SeriesGroups matches={h.matches} team={team} />}
+      {matches.length > 0 && <SeriesGroups matches={matches} team={team} />}
     </Block>
   )
 }

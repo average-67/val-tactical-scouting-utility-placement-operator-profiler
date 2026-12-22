@@ -99,9 +99,9 @@ function Utility() {
               <HistoryList
                 team={v.team}
                 window={v.window}
+                opponent={v.against}
                 map={map}
-                spot={spots.pinned.cell}
-                ability={spots.pinned.ability}
+                games={spots.pinned.games ?? []}
                 title="Maps with this cast"
               />
             </div>

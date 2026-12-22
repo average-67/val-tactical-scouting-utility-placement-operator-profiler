@@ -140,12 +140,13 @@ def test_the_contract_marks_the_window_and_games_required_on_every_team_answer(
         assert {"window", "games"} <= set(schemas[name]["required"]), name
 
 
-# every opponent and map /filters lists answers 200; one it does not list does not
+# every opponent with `detail` and every map /filters lists answers 200; the others do not
 @pytest.mark.parametrize("window", ["all", "2025", "cup", None])
 def test_every_listed_opponent_and_map_answers(client: TestClient, window: str | None) -> None:
     asked = {"window": window} if window else {}
     body = client.get(f"{T}/filters", params=asked).json()
-    for o in body["opponents"]:
+    cut = [o for o in body["opponents"] if o["detail"]]
+    for o in cut:
         sliced = asked | {"opponent": o["value"]}
         assert client.get(f"{T}/operator", params=sliced).status_code == 200
         for m in o["by_map"]:
@@ -153,7 +154,7 @@ def test_every_listed_opponent_and_map_answers(client: TestClient, window: str |
                 got = client.get(f"{T}/{path}", params=sliced | {"map": m["value"]})
                 assert got.status_code == 200, (path, o["value"], m["value"])
                 assert got.json()["games"] == (m["games"] or 0)
-    unlisted = {"beta", "gamma"} - {o["value"] for o in body["opponents"]}
+    unlisted = {"beta", "gamma"} - {o["value"] for o in cut}
     for team in unlisted & {t["slug"] for t in client.get("/api/teams").json()}:
         got = client.get(f"{T}/operator", params=asked | {"opponent": team})
         assert got.status_code in {404, 422}
@@ -163,7 +164,7 @@ def test_filters_on_a_map_list_the_maps_against_each_opponent_there(client: Test
     whole = client.get(f"{T}/filters", params={"window": "all"}).json()["opponents"]
     on_map = client.get(f"{T}/filters", params={"window": "all"} | MAPPED).json()
     expected = [
-        {"value": o["value"], "games": m["games"], "by_map": o["by_map"]}
+        {"value": o["value"], "games": m["games"], "detail": m["games"], "by_map": o["by_map"]}
         for o in whole
         for m in o["by_map"]
         if m["value"] == MAPPED["map"]

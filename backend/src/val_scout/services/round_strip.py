@@ -103,15 +103,17 @@ def strip(
         if p is not None and p < 0.5:  # noqa: PLR2004 - under even: the round was called against its winner
             winner_chance[r.round] = p
     turning = {n for _, n in sorted((p, n) for n, p in winner_chance.items())[:TURNING_ROUNDS]}
-    out = []
-    for r in mine:
-        p = chance.get((game, r.round, team))
-        out.append(
-            HistoryRound(
-                number=r.round,
-                winner=RoundWinner.team if r.won else RoundWinner.opponent,
-                chance_before=None if p is None else round(100 * p, 1),
-                turning=r.round in turning,
-            )
+    return [
+        HistoryRound(
+            number=r.round,
+            winner=RoundWinner.team if r.won else RoundWinner.opponent,
+            chance_before=_percent(chance.get((game, r.round, team))),
+            winner_chance_before=_percent(winner_chance[r.round]) if r.round in turning else None,
+            turning=r.round in turning,
         )
-    return out
+        for r in mine
+    ]
+
+
+def _percent(p: float | None) -> float | None:
+    return None if p is None else round(100 * p, 1)

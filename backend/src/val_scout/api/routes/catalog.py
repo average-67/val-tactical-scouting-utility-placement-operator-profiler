@@ -13,6 +13,7 @@ from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.team import (
     FiltersOut,
     HealthOut,
+    OpponentEntry,
     OpponentGames,
     PlayerPlacesOut,
     TeamEntry,
@@ -106,6 +107,17 @@ def router() -> APIRouter:
     return api
 
 
+# the request check refuses an opponent without the window: no detail to cut to
+def _met(catalog: Catalog, team: str, window: str, o: OpponentEntry) -> OpponentGames:
+    shared = catalog.shares_window(team, o.team, window)
+    return OpponentGames(
+        value=o.team,
+        games=o.played,
+        detail=o.detail if shared else 0,
+        by_map=[ValueGames(value=m.map, games=m.played) for m in o.by_map if shared and m.detail],
+    )
+
+
 def scoped() -> APIRouter:
     api = APIRouter(prefix="/api/teams/{team}", tags=["data"], dependencies=[Applicable])
 
@@ -150,8 +162,6 @@ def scoped() -> APIRouter:
                 raise
             chosen = ""
         listed = catalog.opponent_maps(team, chosen, map_name or None) if chosen else []
-        # only the opponents the request check accepts in this window
-        listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
         keys = {k for w in found.windows for k in (w.value, *w.also)}
         out = FiltersOut(
             window=catalog.window(team, chosen),
@@ -163,14 +173,7 @@ def scoped() -> APIRouter:
             maps=_maps(catalog, Scope(team, chosen, None, map_name or None)) if chosen else [],
             agents=[ValueGames(value=v.value, games=v.played) for v in found.agents],
             players=[ValueGames(value=v.value, games=v.played) for v in found.players],
-            opponents=[
-                OpponentGames(
-                    value=o.team,
-                    games=o.played,
-                    by_map=[ValueGames(value=m.map, games=m.played) for m in o.by_map],
-                )
-                for o in listed
-            ],
+            opponents=[_met(catalog, team, chosen, o) for o in listed],
         )
         return reply(out)
 

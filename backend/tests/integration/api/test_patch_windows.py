@@ -116,15 +116,19 @@ def test_an_alias_key_is_served_as_its_window(tmp_path: Path) -> None:
         policy.filters("beta", "patches-1.0-1.1", None)
 
 
-def test_filters_list_the_opponents_with_a_slice_in_the_window(app_db: Path) -> None:
+def test_filters_list_the_opponents_met_in_the_window(app_db: Path) -> None:
     client = client_of(app_db)
     got = client.get("/api/teams/alpha/filters", params={"window": "all"}).json()
     assert [o["value"] for o in got["opponents"]] == ["beta"]
     on_map = client.get("/api/teams/alpha/filters", params={"window": "all", "map": "lotus"})
     assert [o["value"] for o in on_map.json()["opponents"]] == ["beta"]
-    assert (
-        client.get("/api/teams/alpha/filters", params={"window": "cup"}).json()["opponents"] == []
-    )
+    # an event is not cut by opponent, but they met there
+    cup = client.get("/api/teams/alpha/filters", params={"window": "cup"}).json()["opponents"]
+    whole = got["opponents"][0]
+    assert cup == [{"value": "beta", "games": whole["games"], "detail": 0, "by_map": []}]
+    assert whole["detail"] == whole["games"]
+    history = client.get("/api/teams/alpha/history", params={"opponent": "beta"}).json()
+    assert whole["games"] == sum(len(s["games"]) for s in history["matches"])
     default = client.get("/api/teams/alpha/filters").json()
     assert [o["value"] for o in default["opponents"]] == ["beta"]
     refused = client.get("/api/teams/alpha/filters", params={"window": "nope"})

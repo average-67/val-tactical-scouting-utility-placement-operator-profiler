@@ -600,20 +600,21 @@ def pickup_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# (team, window, won, flashed, duels); flashed: a teammate cast a flash in the
+# (team, window, won, flashed, duels); flashed: a teammate of the duelist cast a flash in the
 # DUEL_FLASH_SECONDS before the kill
 def first_duels(conn: Connection, k: Table) -> CursorResult:
     first = first_kills()
     f, c = first.c, casts.c
+    won = f.killer_team == k.c.team_id
     flashed = exists().where(
         c.game_id == f.game_id,
         c.round == f.round,
         c.team_id == k.c.team_id,
+        c.player_id.is_distinct_from(case((won, f.killer_id), else_=f.victim_id)),
         c.ability.in_(names_of("flash")),
         c.slot.not_in(["PASSIVE", "ULTIMATE"]),
         c.t.between(f.t - DUEL_FLASH_SECONDS, f.t),
     )
-    won = f.killer_team == k.c.team_id
     keys = (k.c.team_id, k.c.window, won, flashed)
     query = (
         select(*keys, func.count())

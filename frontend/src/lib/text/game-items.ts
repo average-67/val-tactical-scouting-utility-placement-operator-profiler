@@ -15,7 +15,7 @@ export const gameItemsFromHistory = (
       return {
         id: `${s.key}-${m.game_number}-${m.map}`,
         date,
-        label: `${shortDate(date)}, vs ${tagOf(s.opponent)}, ${mapTitle(m.map)} ${score}, ${m.won ? 'won' : 'lost'}`,
+        label: `${shortDate(date)}, vs ${tagOf(s.opponent)}, ${mapTitle(m.map)} ${score}, ${m.won === null ? 'result unknown' : m.won ? 'won' : 'lost'}`,
       }
     }),
   )

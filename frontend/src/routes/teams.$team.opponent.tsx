@@ -30,7 +30,7 @@ function ChooseOpponent() {
       ...t,
       sub: met.get(t.slug)
         ? `${met.get(t.slug)} ${met.get(t.slug) === 1 ? 'map' : 'maps'} against ${name(team)}`
-        : `${answer ? `No detail against ${name(team)} · ` : ''}${t.sub}`,
+        : `${answer ? `Not met in this window · ` : ''}${t.sub}`,
     }))
     .sort((a, b) => (met.get(b.slug) ?? 0) - (met.get(a.slug) ?? 0))
   return (

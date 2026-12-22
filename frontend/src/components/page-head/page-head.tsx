@@ -89,12 +89,12 @@ export function PageHead({
             <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
-            {kpis && scouted && team && (
+            {kpis && team && scope && (
               <TeamKpis
                 team={team.slug}
                 series={team.series}
                 still={sameTeam}
-                window={scope?.window}
+                window={scope.window}
                 map={map}
               />
             )}

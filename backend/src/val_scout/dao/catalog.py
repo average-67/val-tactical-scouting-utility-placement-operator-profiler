@@ -216,7 +216,7 @@ class Catalog:
         if not map_name:
             return entries
         return [
-            e.model_copy(update={"played": m.played})
+            e.model_copy(update={"played": m.played, "detail": m.detail})
             for e in entries
             for m in e.by_map
             if m.map == map_name

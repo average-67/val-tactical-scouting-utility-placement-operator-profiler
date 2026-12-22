@@ -23,7 +23,7 @@ export function useNoMap(
       return {
         what,
         why: met
-          ? 'Maps with this opponent: 0/0 in this window. Remove the opponent or try a wider window.'
+          ? 'Their maps with this opponent have no round detail in this window. Remove the opponent or try a wider window.'
           : 'No map is shared with this opponent in this window. Remove the opponent or try a wider window.',
       }
     }
