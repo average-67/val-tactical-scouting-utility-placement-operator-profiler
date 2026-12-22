@@ -84,7 +84,6 @@ function ContextRow({
             className={cn(
               'block truncate font-semibold group-hover:text-brand-2',
               (empty || off) && 'font-medium text-muted-foreground',
-              off && 'opacity-60',
             )}
           >
             {title}

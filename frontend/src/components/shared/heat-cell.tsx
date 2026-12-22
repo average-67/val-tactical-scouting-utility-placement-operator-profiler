@@ -12,7 +12,7 @@ type HeatCellProps = {
 
 export function HeatCell({ share, top, tip, empty }: HeatCellProps) {
   if (!share || !live(share))
-    return <td className="h-12 rounded-sm bg-track text-faint">{empty ? '' : '—'}</td>
+    return <td className="h-12 rounded-sm bg-track text-muted-foreground">{empty ? '' : '—'}</td>
   const small = isSmall(share)
   const pct = percentOf(share)
   return (
@@ -27,12 +27,12 @@ export function HeatCell({ share, top, tip, empty }: HeatCellProps) {
           small
             ? undefined
             : {
-                background: `color-mix(in oklab, var(--chart-1) ${Math.round((70 * pct) / Math.max(top, 1))}%, var(--track))`,
+                background: `color-mix(in oklab, var(--chart-1) ${Math.round((50 * pct) / Math.max(top, 1))}%, var(--track))`,
               }
         }
       >
         {!small && <span className="block font-medium">{pct}%</span>}
-        <span className="block text-caption text-muted-foreground">
+        <span className="block text-caption">
           {share.count} of {share.total}
         </span>
       </td>

@@ -10,7 +10,8 @@ type BuyVsBlockProps = { vs: BuyVs[] }
 const lower = (s: string) => s.toLowerCase()
 
 function Cell({ c }: { c?: BuyVs }) {
-  if (!c || !live(c.won)) return <td className="h-16 rounded-sm bg-track text-faint">—</td>
+  if (!c || !live(c.won))
+    return <td className="h-16 rounded-sm bg-track text-muted-foreground">—</td>
   const tint = vsTint(c)
   const few = isSmall(c.won)
   const tip = `${BUY[c.buy]} against a ${lower(BUY[c.against])}: won ${c.won.count} of ${c.won.total}${few ? '' : ` (${percentOf(c.won)}%)`}${
@@ -22,7 +23,7 @@ function Cell({ c }: { c?: BuyVs }) {
     <Tip tip={tip}>
       <td
         tabIndex={0}
-        className={`h-16 min-w-24 rounded-sm px-1 tabular-nums focus-visible:outline-2 focus-visible:outline-ring ${few ? 'text-muted-foreground opacity-60' : ''}`}
+        className={`h-16 min-w-24 rounded-sm px-1 tabular-nums focus-visible:outline-2 focus-visible:outline-ring ${few ? 'text-muted-foreground' : ''}`}
         style={{
           background: `color-mix(in oklab, var(--${tint?.tone ?? 'positive'}) ${few ? 0 : (tint?.mix ?? 0)}%, var(--track))`,
         }}

@@ -17,7 +17,7 @@ function Cell({ c, edge }: { c: BigCell | null; edge?: boolean }) {
         tabIndex={0}
         className={`h-10 min-w-12 rounded-sm px-1 font-medium tabular-nums focus-visible:outline-2 focus-visible:outline-ring ${edgeCls}`}
         style={{
-          background: `color-mix(in oklab, var(--chart-1) ${Math.round(6 + 64 * c.strength)}%, var(--track))`,
+          background: `color-mix(in oklab, var(--chart-1) ${Math.round(6 + 44 * c.strength)}%, var(--track))`,
         }}
       >
         {c.text}
