@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 24
+EVALUATION_VERSION = 25
 LEFTOVER_LABELS = {
     LIGHT_RECENT_TEST: "light buy after a lost pistol: the team's last 3 series blended (10 rounds "
     "of its shrunk rate) against its shrunk rate, series by series, Brier skill over rounds",
