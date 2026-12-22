@@ -95,7 +95,7 @@ class TimeRow(Out):
 class SmokeByRow(Out):
     """Rounds with a smoke cast by a point of the round clock: the tested call."""
 
-    seconds: int = Field(description="Seconds after the buy phase.")
+    by_s: int = Field(description="Seconds after the buy phase.")
     rounds: Share = Field(
         description="Rounds whose first smoke was cast by then, of the team's rounds on the map "
         "(`/accuracy` smoke_by_window)."

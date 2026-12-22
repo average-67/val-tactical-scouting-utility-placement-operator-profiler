@@ -39,6 +39,6 @@ class GameRef(Out):
 
     date: str = Field(description="Date of the map, YYYY-MM-DD; empty when unknown.")
     opponent: str = Field(description="The opponent's team slug.")
-    map_no: int = Field(
+    game_number: int = Field(
         description="Place of the map in its series, 1-5; 0 when the data has none."
     )

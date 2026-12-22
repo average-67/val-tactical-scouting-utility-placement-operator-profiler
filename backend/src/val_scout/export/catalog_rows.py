@@ -1,8 +1,9 @@
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.export import kept_rows
+from val_scout.schemas.enums import WindowKind
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -43,11 +44,16 @@ def teams(conn: Connection) -> list[tuple]:
     series = defaultdict(list)
     for team, *rest in _latest_first(kept_rows.team_series(conn), at=1, key=2):
         series[team].append(rest)
+    by_season: dict[str, Counter[int]] = defaultdict(Counter)
+    for k in kept_rows.windows(conn):
+        if k.kind == WindowKind.season:
+            by_season[k.team][int(k.window)] += 1
     out = []
     for team, found in sorted(played.items()):
         mine = series[team]
         n, won = len(mine), sum(1 for _, _, w, _ in mine if w)
         shown = NUMBERED.sub("", found[0].name)
         where = home_league([e for *_, e in mine])
-        out.append((team, shown, tag(shown), where, len(found), n, won))
+        season, maps = max(by_season[team].items(), default=(None, 0))
+        out.append((team, shown, tag(shown), where, len(found), n, won, season, maps))
     return out

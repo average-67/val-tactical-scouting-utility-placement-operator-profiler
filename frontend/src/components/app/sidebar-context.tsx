@@ -112,9 +112,9 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const f = ok(useFilterValues(team, { window: search.window }).data)
   const back = { ...links, ...(page ? { from: `/${page}` } : {}) }
   const opp = options.find((t) => t.slug === carried.vs)
-  const met = f?.opponents.find((o) => o.value === carried.vs)?.maps ?? 0
+  const met = f?.opponents.find((o) => o.value === carried.vs)?.games ?? 0
   const place = opp && teamPlace(opp)
-  const played = carried.map ? (f?.maps.find((m) => m.value === carried.map)?.maps ?? 0) : f?.games
+  const played = carried.map ? (f?.maps.find((m) => m.value === carried.map)?.games ?? 0) : f?.games
   const caption = 'block truncate text-caption text-faint'
   const need = 'block truncate text-caption font-medium text-accent-text'
   const state = (key: 'map' | 'vs', set: boolean) =>

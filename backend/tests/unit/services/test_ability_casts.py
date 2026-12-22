@@ -23,7 +23,7 @@ def row(ability: str, agent: str, uses: int, *, hidden: bool = False) -> Ability
         uses=casts,
         rounds=rounds,
         buy_phase=casts,
-        median_t=None,
+        median_s=None,
         timed=casts,
         top_player=None,
     )

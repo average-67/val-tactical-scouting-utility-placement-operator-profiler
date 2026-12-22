@@ -33,7 +33,7 @@ def test_a_spot_lists_the_maps_it_was_cast_on_newest_first(met: Connection) -> N
     nano = next(s for s in out.spots if s.ability == "nanoswarm")
     assert len(nano.games) == nano.maps.count == 5
     assert [g.date for g in nano.games] == sorted((g.date for g in nano.games), reverse=True)
-    assert {(g.opponent, g.map_no) for g in nano.games} == {("oscar", 1)}
+    assert {(g.opponent, g.game_number) for g in nano.games} == {("oscar", 1)}
 
 
 def test_an_ability_row_lists_the_maps_of_its_rounds(met: Connection) -> None:
@@ -51,10 +51,10 @@ def test_an_ability_row_lists_the_maps_of_its_rounds(met: Connection) -> None:
 
 def test_the_refs_are_cut_at_twenty_and_a_ref_carries_no_id(met: Connection) -> None:
     found = {
-        f"g{i}": GameRef(date=f"2025-01-{i:02d}", opponent="x", map_no=1) for i in range(1, 29)
+        f"g{i}": GameRef(date=f"2025-01-{i:02d}", opponent="x", game_number=1) for i in range(1, 29)
     }
     newest = game_refs.newest(found, found)
     assert len(newest) == game_refs.SHOWN == 20
     assert newest[0].date == "2025-01-28"
-    assert set(GameRef.model_fields) == {"date", "opponent", "map_no"}
+    assert set(GameRef.model_fields) == {"date", "opponent", "game_number"}
     assert game_refs.refs(met)  # built from the kept maps with an opponent that has a slug

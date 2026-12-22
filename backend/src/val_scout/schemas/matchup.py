@@ -88,11 +88,11 @@ class CellDiff(Out):
     cell: int = Field(description="Cell: row * grid + col on the map's `/maps/utility` grid.")
     callout: str = Field(description="The nearest named place of the cell.")
     side: Side = Field(description="The side both teams played in these rounds.")
-    them: Share = Field(
+    team: Share = Field(
         description="`team`: count = rounds with a cast of any ability in the cell on the side; "
         "total = its rounds on that side of the map."
     )
-    us: Share = Field(description="`opponent`, counted the same way.")
+    opponent: Share = Field(description="`opponent`, counted the same way.")
 
 
 class MatchupOut(Windowed):

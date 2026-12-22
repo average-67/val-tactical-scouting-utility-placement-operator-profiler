@@ -2,8 +2,6 @@ import type { HistorySeries, HistoryVeto } from '@/api/generated'
 import { VetoAction, VetoWho } from '@/api/generated'
 import { mapTitle } from '@/lib/text/format'
 
-export const chancePercent = (chance: number) => `${Math.round(chance * 100)}%`
-
 export const pickedWord = (by: VetoWho | null | undefined, team: string, opponent: string) =>
   by === VetoWho.team
     ? `picked by ${team}`
@@ -15,9 +13,9 @@ export const pickedWord = (by: VetoWho | null | undefined, team: string, opponen
 
 export const vetoSentence = (step: HistoryVeto, team: string, opponent: string) => {
   const map = mapTitle(step.map)
-  if (step.action === VetoAction.decider) return `${map} left over`
+  if (step.kind === VetoAction.decider) return `${map} left over`
   const who = step.who === VetoWho.team ? team : opponent
-  return `${who} ${step.action === VetoAction.ban ? 'banned' : 'picked'} ${map}`
+  return `${who} ${step.kind === VetoAction.ban ? 'banned' : 'picked'} ${map}`
 }
 
 type HistoryOptions = { opponents: string[]; maps: string[]; agents: string[] }
@@ -30,7 +28,7 @@ export const historyOptions = (matches: HistorySeries[]): HistoryOptions => {
   const agents = new Set<string>()
   for (const s of matches) {
     opponents.add(s.opponent)
-    for (const m of s.maps) {
+    for (const m of s.games) {
       maps.add(m.map)
       m.agents.forEach((a) => agents.add(a))
       m.their_agents.forEach((a) => agents.add(a))
@@ -39,7 +37,12 @@ export const historyOptions = (matches: HistorySeries[]): HistoryOptions => {
   return { opponents: sorted(opponents), maps: sorted(maps), agents: sorted(agents) }
 }
 
-export const shortDate = (iso: string) => iso.split('-').reverse().join('/')
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+export const shortDate = (iso: string) => {
+  const [year, month, day] = iso.split('-').map(Number)
+  return `${day} ${MONTHS[month - 1]} ${year}`
+}
 
 export const byEvent = (rows: HistorySeries[]) => {
   const groups = new Map<string, HistorySeries[]>()

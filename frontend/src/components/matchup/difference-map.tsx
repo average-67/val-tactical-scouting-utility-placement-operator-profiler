@@ -26,8 +26,8 @@ const SHOWN = 8
 
 const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
   const [t, o] = [
-    r.them.total ? r.them.count / r.them.total : 0,
-    r.us.total ? r.us.count / r.us.total : 0,
+    r.team.total ? r.team.count / r.team.total : 0,
+    r.opponent.total ? r.opponent.count / r.opponent.total : 0,
   ]
   return {
     id: String(r.cell),
@@ -37,8 +37,8 @@ const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
     label: r.callout,
     value: (
       <>
-        {names[0]} <Share share={r.them} unit="rounds" />; {names[1]}{' '}
-        <Share share={r.us} unit="rounds" />
+        {names[0]} <Share share={r.team} unit="rounds" />; {names[1]}{' '}
+        <Share share={r.opponent} unit="rounds" />
       </>
     ),
   }
@@ -78,8 +78,8 @@ export function DifferenceMap({ team, opponent, map, window, names }: Difference
             items={rows.map(({ r, p }) => ({
               key: p.id,
               label: r.callout,
-              a: r.them,
-              b: r.us,
+              a: r.team,
+              b: r.opponent,
             }))}
           />
         </div>

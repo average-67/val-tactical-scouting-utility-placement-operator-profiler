@@ -62,9 +62,9 @@ def test_spots_hold_one_ability_and_its_agent(spot_league: Connection) -> None:
 def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
     found = by_ability(spot_league)
     nano, turret = found["nanoswarm"][0], found["turret"][0]
-    assert nano.median_t == 3.0
+    assert nano.median_s == 3.0
     assert (xn(nano.maps), xn(nano.early)) == ((5, 5), (45, 45))  # in every map; all at 3 s
-    assert turret.median_t == 60.0  # cast at 60 s: no setup
+    assert turret.median_s == 60.0  # cast at 60 s: no setup
     assert (xn(turret.maps), xn(turret.early)) == ((5, 5), (0, 50))
 
 

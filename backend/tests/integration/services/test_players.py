@@ -22,7 +22,7 @@ def test_players_count_every_map(league: Connection) -> None:
         ("Cid", 1, 4),
     ]
     bee = out.players[1]
-    assert [(a.agent, a.maps.count, a.maps.total) for a in bee.agents] == [
+    assert [(a.agent, a.games.count, a.games.total) for a in bee.agents] == [
         ("omen", 2, 3),
         ("sova", 1, 3),
     ]
@@ -70,7 +70,7 @@ def test_agents_on_a_map_rank_by_the_last_maps_there(
     assert everywhere is not None
     bee = next(p for p in lotus.players if p.name == "Bee")
     # Bee's last map was on sova; omen was played twice
-    assert [(a.agent, a.maps.count, a.maps.total) for a in bee.agents] == [
+    assert [(a.agent, a.games.count, a.games.total) for a in bee.agents] == [
         ("sova", 1, 3),
         ("omen", 2, 3),
     ]

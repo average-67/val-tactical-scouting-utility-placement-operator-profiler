@@ -1,8 +1,8 @@
 import { WindowKind, windowLabel } from '@/lib/nav/window'
 import type { Field, PanelProps } from './filter-panel'
 
-const SPAN = /^patches-(.+)-(.+)$/
-const byVersion = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true })
+export const SPAN = /^patches-(.+)-(.+)$/
+export const byVersion = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true })
 
 function patchField(p: PanelProps): Field {
   const singles = p.windows.filter(

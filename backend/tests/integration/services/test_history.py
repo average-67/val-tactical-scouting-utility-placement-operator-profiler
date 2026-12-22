@@ -37,7 +37,7 @@ def test_each_team_has_its_series_newest_first_with_the_veto_from_its_side(
     assert [m.date for m in tango.matches] == ["2025-01-20", "2025-01-10", "2025-01-01"]
     first = tango.matches[-1]
     assert (first.opponent, first.event) == ("oscar", "Cup 2025")
-    assert [(v.step, v.who, v.action, v.map) for v in first.veto] == [
+    assert [(v.step, v.who, v.kind, v.map) for v in first.veto] == [
         (1, VetoWho.team, VetoAction.ban, "bind"),
         (2, VetoWho.opponent, VetoAction.ban, "haven"),
         (3, VetoWho.team, VetoAction.pick, "lotus"),
@@ -54,8 +54,8 @@ def test_each_team_has_its_series_newest_first_with_the_veto_from_its_side(
 
 def test_a_map_has_its_rounds_the_picker_and_the_agents_of_both_teams(league: Connection) -> None:
     series = _stored(league)["tango"].matches[-1]
-    assert [m.map for m in series.maps] == ["lotus", "lotus"]
-    first = series.maps[0]
+    assert [m.map for m in series.games] == ["lotus", "lotus"]
+    first = series.games[0]
     assert (first.won, first.picked_by) == (True, VetoWho.team)
     assert first.score.count <= first.score.total
     assert first.agents == ["jett", "omen"]
@@ -92,12 +92,12 @@ def test_the_window_sets_the_score_and_the_other_cuts_only_choose_the_maps(
     assert (everything.series_record.count, everything.series_record.total) == (2, 3)
     assert history.cut(stored, "2024").matches == []
     on_ascent = history.cut(stored, "all", map_name="ascent")
-    assert [(s.key, [m.map for m in s.maps]) for s in on_ascent.matches] == [
+    assert [(s.key, [m.map for m in s.games]) for s in on_ascent.matches] == [
         ("2025-01-20-oscar-tango", ["ascent"])
     ]
     assert on_ascent.matches[0].score.total == 1
     both = history.cut(stored, "all", opponent="oscar", who=history.Who("yoru"))
-    assert [m.map for s in both.matches for m in s.maps] == ["lotus"]
+    assert [m.map for s in both.matches for m in s.games] == ["lotus"]
     assert history.cut(stored, "all", opponent="nobody").matches == []
     either = history.cut(stored, "all", who=history.Who("kayo"))
     assert either.record.total == 4  # either side's agents count
@@ -107,7 +107,7 @@ def test_how_lists_the_maps_the_team_itself_played_or_held_with_the_agent(
     league: Connection,
 ) -> None:
     stored = _stored(league)["tango"]
-    everything = [m for s in stored.matches for m in s.maps]
+    everything = [m for s in stored.matches for m in s.games]
     for agent in ("jett", "omen", "yoru", "kayo"):
         played = history.cut(stored, "all", who=history.Who(agent, HistoryHow.played))
         assert played.record.total == sum(agent in m.agents for m in everything)
@@ -134,9 +134,9 @@ def test_the_teams_are_the_slugs_of_the_build(league: Connection) -> None:
 
 def test_the_game_refs_keep_the_maps_of_a_row(league: Connection) -> None:
     stored = _stored(league)["tango"]
-    ref = GameRef(date="2025-01-10", opponent="oscar", map_no=0)
+    ref = GameRef(date="2025-01-10", opponent="oscar", game_number=0)
     only = history.cut(stored, "all", games=frozenset({ref}))
-    assert [(s.key, [m.date for m in s.maps]) for s in only.matches] == [
+    assert [(s.key, [m.date for m in s.games]) for s in only.matches] == [
         ("2025-01-10-oscar-tango", ["2025-01-10"])
     ]
     assert history.cut(stored, "all", games=frozenset()).matches == []
@@ -150,7 +150,7 @@ def test_the_game_refs_keep_the_maps_of_a_row(league: Connection) -> None:
 def test_each_map_lists_its_rounds_with_the_winner_and_no_chance_on_a_small_league(
     league: Connection,
 ) -> None:
-    played = _stored(league)["tango"].matches[-1].maps[0]
+    played = _stored(league)["tango"].matches[-1].games[0]
     assert [r.number for r in played.rounds] == list(range(1, len(played.rounds) + 1))
     assert played.rounds
     assert {r.winner for r in played.rounds} <= {"team", "opponent"}

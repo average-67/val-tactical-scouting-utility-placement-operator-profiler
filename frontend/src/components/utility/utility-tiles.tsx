@@ -13,8 +13,8 @@ const about = (r: AbilityRow) =>
   [
     `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}: ${r.rounds.count} of ${r.rounds.total} rounds (${percentOf(r.rounds)}%)`,
     r.top_player && `mostly ${r.top_player}`,
-    r.median_t !== null &&
-      `usually ${Math.round(r.median_t)} s in (${r.timed.count} of ${r.timed.total} casts timed)`,
+    r.median_s !== null &&
+      `usually ${Math.round(r.median_s)} s in (${r.timed.count} of ${r.timed.total} casts timed)`,
     r.buy_phase.total > 0 && `${r.buy_phase.count} of ${r.buy_phase.total} casts in the buy phase`,
   ]
     .filter(Boolean)

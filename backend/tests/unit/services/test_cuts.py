@@ -257,7 +257,7 @@ def test_the_times_narrow_by_kind_and_the_smoke_marks_and_combos_need_the_whole_
             TimeRow(start=0, end=5, kind="flash", rounds_with=zero),
             TimeRow(start=0, end=5, kind="smoke", rounds_with=zero),
         ],
-        smoke_by=[SmokeByRow(seconds=10, rounds=zero)],
+        smoke_by=[SmokeByRow(by_s=10, rounds=zero)],
         combos=[ComboRow(combo=ComboKind.flash_wall, rounds=zero)],
     )
     assert len(cuts.layer(found, RowCut(), None).by_time) == 2

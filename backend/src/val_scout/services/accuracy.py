@@ -14,6 +14,7 @@ from val_scout.schemas.enums import (
     AccuracyResult,
     HabitKey,
     HistoryKind,
+    SampleUnit,
     VetoAction,
     VetoWindow,
 )
@@ -52,7 +53,7 @@ def _row(
     evidence: Evidence,
     ours: Share | None,
     guess: Share | None,
-    sample: tuple[int, int] = (0, 0),
+    sample: tuple[int | None, SampleUnit | None] = (None, None),
 ) -> AccuracyRow:
     same = ours is not None and guess is not None and ours.total == guess.total
     result = RESULT[evidence]
@@ -60,8 +61,8 @@ def _row(
         kind=kind,
         ours=_share(ours) if same else None,
         guess=_share(guess) if same else None,
-        maps=sample[0] or None,
-        teams=sample[1] or None,
+        sample=None if same else sample[0],
+        sample_unit=None if same else sample[1],
         better=result == AccuracyResult.holds_up,
         result=result,
     )
@@ -70,9 +71,9 @@ def _row(
 def _note_row(
     kind: AccuracyKind, note: RepeatNote, evidence: Evidence | None = None
 ) -> AccuracyRow:
-    return _row(
-        kind, evidence or evidence_of(note.low), note.hit, note.league, (note.maps, note.teams)
-    )
+    counts = ((note.maps, SampleUnit.games), (note.teams, SampleUnit.teams))
+    sample = next((c for c in counts if c[0]), (None, None))
+    return _row(kind, evidence or evidence_of(note.low), note.hit, note.league, sample)
 
 
 # the round chance is tested in squared error, not hits: no hit counts, so a record row
@@ -80,6 +81,8 @@ ROUND_CHANCE_ROW = AccuracyRow(
     kind=AccuracyKind.round_chance,
     ours=None,
     guess=None,
+    sample=None,
+    sample_unit=None,
     better=False,
     result=AccuracyResult.record_only,
 )
@@ -92,7 +95,8 @@ def snapshot() -> list[AccuracyRow]:
             kind=r["kind"],
             ours=r["ours"],
             guess=r["guess"],
-            series=r.get("series"),
+            sample=None if r["ours"] else r.get("series"),
+            sample_unit=SampleUnit.series if r.get("series") and not r["ours"] else None,
             better=r["result"] == AccuracyResult.holds_up,
             result=r["result"],
         )

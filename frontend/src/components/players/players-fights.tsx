@@ -273,7 +273,7 @@ export function RecentBlock({ players, team, window, map }: RecentProps) {
   const h = ok(useHistory(team, { window, map }).data)
   const tag = useTeamList().options
   const rows = (h?.matches ?? [])
-    .flatMap((s) => [...s.maps].reverse().map((m) => ({ s, m })))
+    .flatMap((s) => [...s.games].reverse().map((m) => ({ s, m })))
     .filter(({ m }) => m.players.length > 0)
     .slice(0, 8)
   if (!rows.length) return null
@@ -301,7 +301,7 @@ export function RecentBlock({ players, team, window, map }: RecentProps) {
           </TableHeader>
           <TableBody>
             {rows.map(({ s, m }) => (
-              <TableRow key={`${s.key}-${m.number}-${m.map}`}>
+              <TableRow key={`${s.key}-${m.game_number}-${m.map}`}>
                 <TableCell className="py-2">
                   <span className="flex items-center gap-2.5">
                     <span className="w-[4.75rem] shrink-0 text-caption text-muted-foreground">

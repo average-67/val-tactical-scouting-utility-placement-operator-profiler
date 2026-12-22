@@ -49,7 +49,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const [mode, setMode] = useState<DuelMode>(DuelMode.all)
   const { name } = useTeamList()
   const h = ok(useHistory(team, { window, opponent }).data)
-  const maps = h?.matches.flatMap((s) => s.maps) ?? []
+  const maps = h?.matches.flatMap((s) => s.games) ?? []
   const g = duelGrid(maps, mode)
   if (!h || maps.every((m) => m.duels.length === 0)) return null
   return (

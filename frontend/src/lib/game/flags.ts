@@ -1,13 +1,14 @@
-import data from '@/lib/game/player-countries.json'
+import type { PlayerPlacesOutPlayers } from '@/api/generated'
 
 export const HIDDEN_COUNTRIES: string[] = ['ru', 'by']
 
-const countries: Record<string, string> = data.countries
-
 const names = new Intl.DisplayNames('en', { type: 'region' })
 
-export function playerCountry(handle?: string | null): string | undefined {
-  const code = handle ? countries[handle.trim().toLowerCase()] : undefined
+export function playerCountry(
+  places: PlayerPlacesOutPlayers | undefined,
+  handle?: string | null,
+): string | undefined {
+  const code = handle ? places?.[handle.trim().toLowerCase()]?.country?.toLowerCase() : undefined
   return code && !HIDDEN_COUNTRIES.includes(code) ? code : undefined
 }
 

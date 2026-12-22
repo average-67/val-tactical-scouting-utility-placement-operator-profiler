@@ -41,7 +41,7 @@ describe('spot ids', () => {
 describe('game refs', () => {
   it('reads a ref as date, opponent and map', async () => {
     const { gameItems } = await import('@/components/spots/spot-detail')
-    const [g] = gameItems([{ date: '2026-03-04', opponent: 'x', map_no: 2 }], () => 'Team X')
-    expect(g.label).toBe('04/03/2026 vs Team X, map 2')
+    const [g] = gameItems([{ date: '2026-03-04', opponent: 'x', game_number: 2 }], () => 'Team X')
+    expect(g.label).toBe('4 Mar 2026 vs Team X, map 2')
   })
 })

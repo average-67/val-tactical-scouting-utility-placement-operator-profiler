@@ -8,7 +8,7 @@ import { mapTitle } from '@/lib/text/format'
 type AfterLostProps = { picks: NextMap[] }
 
 export function AfterLostMapBlock({ picks }: AfterLostProps) {
-  if (!picks.some((p) => p.count > 1)) return null
+  if (!picks.some((p) => p.rate.count > 1)) return null
   return (
     <Block
       title="Which map do they pick after losing one?"
@@ -20,7 +20,7 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
           key: p.map,
           label: mapTitle(p.map),
           icon: <MapImage map={p.map} width={44} height={20} />,
-          share: { count: p.count, total: p.total },
+          share: p.rate,
         }))}
       />
     </Block>

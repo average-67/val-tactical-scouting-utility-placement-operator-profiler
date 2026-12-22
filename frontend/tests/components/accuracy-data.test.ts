@@ -43,11 +43,11 @@ describe('accuracy data', () => {
     expect(isRateTest(row('holds_up'))).toBe(true)
     expect(isRateTest(row('holds_up', { count: 3, total: 9 }))).toBe(false)
   })
-  it('names the sample of a rate test in maps, else teams', () => {
+  it('names the sample of a rate test in maps, teams or series', () => {
     const base = row('holds_up')
-    expect(rateSample({ ...base, maps: 1743, teams: 44 })).toBe('1,743 maps')
-    expect(rateSample({ ...base, maps: null, teams: 27 })).toBe('27 teams')
-    expect(rateSample({ ...base, series: 152 })).toBe('152 series')
+    expect(rateSample({ ...base, sample: 1743, sample_unit: 'games' })).toBe('1,743 maps')
+    expect(rateSample({ ...base, sample: 27, sample_unit: 'teams' })).toBe('27 teams')
+    expect(rateSample({ ...base, sample: 152, sample_unit: 'series' })).toBe('152 series')
     expect(rateSample(base)).toBeUndefined()
   })
 })

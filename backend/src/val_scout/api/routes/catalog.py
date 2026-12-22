@@ -6,31 +6,32 @@ from val_scout.api.policy import Filters as Scope
 from val_scout.api.responses import problem, reply
 from val_scout.core.errors import NotFound
 from val_scout.core.order import ranked
+from val_scout.core.windows import is_patch_window
 from val_scout.dao.catalog import Catalog
 from val_scout.schemas.accuracy import AccuracyOut
-from val_scout.schemas.enums import ErrorCode, Feature, WindowKind
+from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.team import (
     FiltersOut,
     HealthOut,
-    OpponentMaps,
+    OpponentGames,
     PlayerPlacesOut,
     TeamEntry,
-    ValueMaps,
+    ValueGames,
     WindowEntry,
 )
 
 NO_DATA = problem(404, "the export stored no accuracy answer", ErrorCode.not_found)
 
 
-def _maps(catalog: Catalog, f: Scope) -> list[ValueMaps]:
+def _maps(catalog: Catalog, f: Scope) -> list[ValueGames]:
     found = {
         m: catalog.maps_in(f.team, f.window, m) for m in ([f.map] if f.map else catalog.maps())
     }
-    return [ValueMaps(value=m, maps=n) for m, n in ranked(found) if n]
+    return [ValueGames(value=m, games=n) for m, n in ranked(found) if n]
 
 
-def _values(found: list[WindowEntry]) -> list[ValueMaps]:
-    return [ValueMaps(value=w.value, maps=w.played) for w in found]
+def _values(found: list[WindowEntry]) -> list[ValueGames]:
+    return [ValueGames(value=w.value, games=w.played) for w in found]
 
 
 def router() -> APIRouter:
@@ -55,8 +56,8 @@ def router() -> APIRouter:
         "record, series record (count/total series) and league, most maps first; send `slug` "
         "back as "
         "{team} in every team route.\n\n"
-        "Maps and series count every valid map; the league is the one of the team's latest "
-        "event.",
+        "`games` counts the latest `season`, `all_games` and `series` every valid map; the league "
+        "is the one of the team's latest event.",
     )
     def teams(catalog: CatalogDep) -> Response:
         return reply(catalog.teams())
@@ -112,8 +113,9 @@ def scoped() -> APIRouter:
         "/filters",
         response_model=FiltersOut,
         summary="List the filter values a team has",
-        description="Build the filter menus: the `seasons`, `events` and `patches` (all `window` "
-        "values), the `maps`, the `agents` and `players` and the `opponents` the team has, each "
+        description="Build the filter menus: the `seasons` and `events` (`window` values), the "
+        "`patches` and the patch-range `window` keys they make (`ranges`), the `maps`, "
+        "the `agents` and `players` and the `opponents` the team has, each "
         "with the number of maps behind it; with `map`, the values on that map alone; a map "
         "without data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
@@ -150,21 +152,22 @@ def scoped() -> APIRouter:
         listed = catalog.opponent_maps(team, chosen, map_name or None) if chosen else []
         # only the opponents the request check accepts in this window
         listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
-        patches = [w for w in found.windows if w.kind in {WindowKind.meta, WindowKind.range}]
+        keys = {k for w in found.windows for k in (w.value, *w.also)}
         out = FiltersOut(
             window=catalog.window(team, chosen),
             games=catalog.maps_in(team, chosen, map_name or None),
             seasons=_values(found.seasons),
             events=_values(found.events),
-            patches=_values(patches),
+            patches=[ValueGames(value=p.patch, games=p.played) for p in found.patches],
+            ranges=sorted(k for k in keys if is_patch_window(k)),
             maps=_maps(catalog, Scope(team, chosen, None, map_name or None)) if chosen else [],
-            agents=[ValueMaps(value=v.value, maps=v.played) for v in found.agents],
-            players=[ValueMaps(value=v.value, maps=v.played) for v in found.players],
+            agents=[ValueGames(value=v.value, games=v.played) for v in found.agents],
+            players=[ValueGames(value=v.value, games=v.played) for v in found.players],
             opponents=[
-                OpponentMaps(
+                OpponentGames(
                     value=o.team,
-                    maps=o.played,
-                    by_map=[ValueMaps(value=m.map, maps=m.played) for m in o.by_map],
+                    games=o.played,
+                    by_map=[ValueGames(value=m.map, games=m.played) for m in o.by_map],
                 )
                 for o in listed
             ],

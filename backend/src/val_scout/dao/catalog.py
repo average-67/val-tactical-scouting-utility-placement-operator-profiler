@@ -33,7 +33,7 @@ class Catalog:
         self.profiles = profiles or Profiles()
         self.engine = engine
         self._meta: dict[str, str | None] = {}
-        self._events: dict[str, frozenset[str]] = {}
+        self._events: dict[str, dict[str, str]] = {}
 
     def health(self) -> HealthOut:
         version = self.answers.manifest("version")
@@ -71,7 +71,9 @@ class Catalog:
                     name=r["name"],
                     tag=profile.pop("tag") or r["tag"],
                     competition=r["league"],
-                    played=r["maps"],
+                    games=r["season_maps"],
+                    season=r["season"],
+                    all_games=r["maps"],
                     series=Share(count=r["series_won"], total=r["series"]),
                     **profile,
                 )
@@ -144,12 +146,19 @@ class Catalog:
         found = got.get("windows", []) if isinstance(got, dict) else []
         return any(w["value"] == window and w.get("detail", 1) > 0 for w in found)
 
-    def is_event(self, team: str, window: str) -> bool:
+    # the team's events: window key -> the name to show
+    def _event_names(self, team: str) -> dict[str, str]:
         if team not in self._events:
             got = self.answers.get(Feature.filters, team=team)
             found: dict = got if isinstance(got, dict) else {}
-            self._events[team] = frozenset(e["value"] for e in found.get("events", []))
-        return window in self._events[team]
+            names = found.get("event_names", {})
+            self._events[team] = {
+                e["value"]: names.get(e["value"], e["value"]) for e in found.get("events", [])
+            }
+        return self._events[team]
+
+    def is_event(self, team: str, window: str) -> bool:
+        return window in self._event_names(team)
 
     def window(self, team: str, key: str) -> Window:
         scope, sep, span = key.partition(SEP)
@@ -177,7 +186,7 @@ class Catalog:
             key=key,
             kind=kind,
             season=season,
-            event=None if season or plain else scope,
+            event=None if season or plain else self._event_names(team).get(scope, scope),
             patches=patches,
         )
 

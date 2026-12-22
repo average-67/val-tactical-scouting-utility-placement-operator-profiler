@@ -98,12 +98,12 @@ def test_findings_say_what_the_team_did() -> None:
     )
     overview = OverviewOut.model_construct(
         between_maps=BetweenMaps(
-            after_lost_map_pick=[NextMap(map="bind", count=2, total=3)],
+            after_lost_map_pick=[NextMap(map="bind", rate=r(2, 3))],
             half_lead_held=r(0, 0),
         )
     )
     got = sheet.findings("bind", spots, sheet.Stored(overview, review=review))
-    assert [(f.label, f.count, f.total) for f in got] == [
+    assert [(f.label, f.rate.count, f.rate.total) for f in got] == [
         ("Most used utility area: cell 2", 8, 9),
         ("Sheet lines that held in later series", 1, 1),
         ("Picked after a lost map", 2, 3),

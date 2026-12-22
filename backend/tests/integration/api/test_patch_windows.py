@@ -63,18 +63,31 @@ def test_filters_list_seasons_events_patches_maps_and_opponents(app_db: Path) ->
     gone = {"windows", "meta", "unavailable", "sides", "slices", "weapons", "teams_with_maps"}
     assert not gone & set(body)
     for name in ("seasons", "events", "patches", "maps", "agents", "players"):
-        assert all(set(v) == {"value", "maps"} for v in body[name]), name
+        assert all(set(v) == {"value", "games"} for v in body[name]), name
     on_map = client_of(app_db).get("/api/teams/alpha/filters", params={"map": "lotus"}).json()
     assert [m["value"] for m in on_map["maps"]] == ["lotus"]
+
+
+def test_patches_are_single_patches_and_ranges_the_window_keys(app_db: Path) -> None:
+    body = client_of(app_db).get("/api/teams/alpha/filters").json()
+    patches = [p["value"] for p in body["patches"]]
+    assert patches
+    assert not any("-" in p for p in patches)
+    assert {f"patches-{p}-{p}" for p in patches} <= set(body["ranges"])
+    assert body["ranges"] == sorted(set(body["ranges"]))
+
+
+def test_a_window_has_the_events_name_and_keeps_the_slug_in_its_key(app_db: Path) -> None:
+    got = client_of(app_db).get("/api/teams/alpha/overview", params={"window": "cup"}).json()
+    assert (got["window"]["key"], got["window"]["event"]) == ("cup", "Cup")
 
 
 def test_every_listed_window_is_served_by_a_route(app_db: Path) -> None:
     client = client_of(app_db)
     body = client.get("/api/teams/alpha/filters").json()
-    for w in [*body["seasons"], *body["events"], *body["patches"]]:
-        assert client.get(
-            "/api/teams/alpha/overview", params={"window": w["value"]}
-        ).status_code in {
+    keys = [w["value"] for w in (*body["seasons"], *body["events"])]
+    for window in [*keys, *body["ranges"]]:
+        assert client.get("/api/teams/alpha/overview", params={"window": window}).status_code in {
             200,
             404,
         }
@@ -143,7 +156,7 @@ def test_filters_list_the_maps_and_values(app_db: Path) -> None:
     client = client_of(app_db)
     got = client.get("/api/teams/alpha/filters", params={"window": "all"}).json()
     assert "values" not in got
-    assert {m["value"]: m["maps"] for m in got["maps"]} == {"lotus": 2, "ascent": 1}
+    assert {m["value"]: m["games"] for m in got["maps"]} == {"lotus": 2, "ascent": 1}
     on_map = client.get("/api/teams/alpha/filters", params={"window": "all", "map": "lotus"})
     assert [m["value"] for m in on_map.json()["maps"]] == ["lotus"]
 
@@ -166,8 +179,8 @@ def test_the_stored_values_are_split_into_agents_and_players(app_db: Path, tmp_p
     con.close()
     got = client_of(copy).get("/api/teams/alpha/filters", params={"window": "all"}).json()
     assert (got["agents"], got["players"]) == (
-        [{"value": "jett", "maps": 3}],
-        [{"value": "ace", "maps": 2}],
+        [{"value": "jett", "games": 3}],
+        [{"value": "ace", "games": 2}],
     )
 
 

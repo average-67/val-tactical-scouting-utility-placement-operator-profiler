@@ -1,4 +1,4 @@
-import type { AccuracyHabit } from '@/api/generated'
+import { SampleUnit, type AccuracyHabit } from '@/api/generated'
 import type { AccuracyRow } from '@/lib/stats/shapes'
 
 export const kindWeapon = (kind: string): 'operator' | 'outlaw' | undefined =>
@@ -7,13 +7,11 @@ export const kindWeapon = (kind: string): 'operator' | 'outlaw' | undefined =>
 export const isRateTest = (r: AccuracyRow) => !r.ours || !r.guess
 
 export const rateSample = (r: AccuracyRow) =>
-  r.maps
-    ? `${r.maps.toLocaleString('en-US')} maps`
-    : r.teams
-      ? `${r.teams} teams`
-      : r.series
-        ? `${r.series} series`
-        : undefined
+  r.sample
+    ? r.sample_unit === SampleUnit.games
+      ? `${r.sample.toLocaleString('en-US')} maps`
+      : `${r.sample} ${r.sample_unit}`
+    : undefined
 
 const HIDDEN = ['self_scout_utility', 'operator_kill_angle']
 export const shown = (r: AccuracyRow) => r.result !== 'too_few_games' && !HIDDEN.includes(r.kind)

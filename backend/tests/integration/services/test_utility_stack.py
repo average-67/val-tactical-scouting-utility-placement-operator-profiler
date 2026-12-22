@@ -91,7 +91,7 @@ def test_utility_by_time_smoke_marks_and_combos(tmp_path: Path) -> None:
     assert timed[20, "smoke"].rounds_with.count == 1
     assert (40, "smoke") in timed
     assert timed[0, "flash"].rounds_two_plus is None
-    assert [(s.seconds, s.rounds.count, s.rounds.total) for s in layer.smoke_by] == [
+    assert [(s.by_s, s.rounds.count, s.rounds.total) for s in layer.smoke_by] == [
         (10, 0, 50),
         (20, 1, 50),
         (30, 2, 50),

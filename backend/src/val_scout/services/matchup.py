@@ -78,17 +78,17 @@ def habit_diffs(team: HabitsOut, opponent: HabitsOut) -> list[HabitDiff]:
 # The layer has no total for such a side: `played` is each team's rounds per side on the map
 def difference(
     map_name: str,
-    them: UtilityLayer | None,
-    us: UtilityLayer | None,
+    team: UtilityLayer | None,
+    opponent: UtilityLayer | None,
     played: tuple[BySide | None, BySide | None] = (None, None),
 ) -> list[CellDiff]:
-    if them is None or us is None:
+    if team is None or opponent is None:
         return []
-    theirs = {(a.cell, a.side): a.rounds for a in them.cells_any}
-    ours = {(a.cell, a.side): a.rounds for a in us.cells_any}
+    mine = {(a.cell, a.side): a.rounds for a in team.cells_any}
+    theirs = {(a.cell, a.side): a.rounds for a in opponent.cells_any}
     totals = {
         (who, a.side): a.rounds.total
-        for who, layer in ((0, them), (1, us))
+        for who, layer in ((0, team), (1, opponent))
         for a in layer.cells_any
     }
     for who, sides in enumerate(played):
@@ -99,12 +99,12 @@ def difference(
             cell=cell,
             callout=near(map_name, cell) or "",
             side=side,
-            them=theirs.get((cell, side)) or Share(count=0, total=totals.get((0, side), 0)),
-            us=ours.get((cell, side)) or Share(count=0, total=totals.get((1, side), 0)),
+            team=mine.get((cell, side)) or Share(count=0, total=totals.get((0, side), 0)),
+            opponent=theirs.get((cell, side)) or Share(count=0, total=totals.get((1, side), 0)),
         )
-        for cell, side in theirs.keys() | ours.keys()
+        for cell, side in mine.keys() | theirs.keys()
     ]
-    return sorted(out, key=lambda d: (-(d.them.count + d.us.count), d.cell, d.side))
+    return sorted(out, key=lambda d: (-(d.team.count + d.opponent.count), d.cell, d.side))
 
 
 def with_near(base: CountersOut | None, pair: CountersOut | None) -> list[Counter]:

@@ -88,7 +88,7 @@ def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
                 "owner": next(iter(handles)) if len(handles) == 1 and None not in handles else None,
                 "fast": sum(c.t is not None and c.t < PLAYER_SETUP_T for c in here),
                 "buy_phase": sum(c.t is not None and c.t < 0 for c in here),
-                "median_t": statistics.median(times) if times else None,
+                "median_s": statistics.median(times) if times else None,
                 "timed": len(live),
                 "players": ranked(Counter(c.player for c in here if c.player is not None), 3),
                 "side": next(
@@ -251,7 +251,7 @@ def side_spots(
             early=Share(**early),
             players=[name for name, _ in seen[i]["players"]],
             owner=owner,
-            median_t=seen[i]["median_t"],
+            median_s=seen[i]["median_s"],
             timed=Share(count=seen[i]["timed"], total=seen[i]["uses"]),
             concentration=concentration,
             check=check,
@@ -302,7 +302,7 @@ def _abilities(
                 buy_phase=Share(
                     count=sum(c.t is not None and c.t < 0 for c in found), total=len(found)
                 ),
-                median_t=statistics.median(times) if times else None,
+                median_s=statistics.median(times) if times else None,
                 timed=Share(count=len(live), total=len(found)),
                 top_player=min(players, key=lambda p: (-players[p], p), default=None),
                 games=game_refs.newest(refs or {}, {c.game_id for c in found if c.decided}),

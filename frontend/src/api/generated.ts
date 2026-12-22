@@ -56,7 +56,7 @@ export interface GameRef {
   /** Date of the map, YYYY-MM-DD; empty when unknown. */
   date: string;
   /** Place of the map in its series, 1-5; 0 when the data has none. */
-  map_no: number;
+  game_number: number;
   /** The opponent's team slug. */
   opponent: string;
 }
@@ -78,10 +78,10 @@ export interface AbilityRow {
   /** The maps behind `rounds`: up to 20, newest first; /history `ability` keeps exactly these. */
   games?: GameRef[];
   /** Median seconds after the buy phase of its live-round casts; null without one. */
-  median_t: number | null;
+  median_s: number | null;
   /** count = rounds with a cast; total = the team's rounds on the map. */
   rounds: Share;
-  /** The sample behind `median_t`: count = casts after the buy phase; total = casts of it. */
+  /** The sample behind `median_s`: count = casts after the buy phase; total = casts of it. */
   timed: Share;
   /** Handle who cast it most (ties by handle). */
   top_player: string | null;
@@ -201,6 +201,17 @@ export const HistoryKind = {
   overview_duels: 'overview_duels',
 } as const;
 
+export type SampleUnit = typeof SampleUnit[keyof typeof SampleUnit];
+
+
+export const SampleUnit = {
+  games: 'games',
+  teams: 'teams',
+  series: 'series',
+  tries: 'tries',
+  pairs: 'pairs',
+} as const;
+
 /**
  * How often one call the app makes came true on games its rule never saw.
  */
@@ -211,16 +222,14 @@ export interface AccuracyRow {
   guess: Share | null;
   /** The call. A flag with the same `kind` in /api/teams/{team}/flags is this call. */
   kind: AccuracyKind;
-  /** The maps in the test, when it counts maps (a rate test has no hit count); null when it counts tries or the sample was not recorded. */
-  maps?: number | null;
   /** count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count). */
   ours: Share | null;
   /** holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
-  /** The held-out series the test scored, for a research test whose maps and teams were not recorded; null when `maps` or `teams` is given or nothing was recorded. */
-  series?: number | null;
-  /** The teams in the test, when it counts teams; null when it counts maps or tries, or the sample was not recorded. */
-  teams?: number | null;
+  /** How many the test scored when `ours` carries no count, in `sample_unit`; null when `ours` has the count or the sample was not recorded. */
+  sample: number | null;
+  /** What `sample` counts: games (maps), else teams, else the held-out series; null with it. */
+  sample_unit: SampleUnit | null;
 }
 
 /**
@@ -314,7 +323,7 @@ export interface AgentRate {
   /** His fights on it; null without round detail. */
   fights: Fights | null;
   /** count = the player's maps on it; total = the player's maps. */
-  maps: Share;
+  games: Share;
   /** count = those maps won; total = the player's maps on it with round detail. Null without such a map. */
   won: Share | null;
 }
@@ -381,12 +390,10 @@ export interface AnyCell {
  * A map the team picked after a lost map.
  */
 export interface NextMap {
-  /** Times it was the team's next pick after a lost map. */
-  count: number;
   /** Map name. */
   map: string;
-  /** Lost maps followed by a pick of the team's own. */
-  total: number;
+  /** count = times it was the team's next pick after a lost map; total = lost maps followed by a pick of the team's own. */
+  rate: Share;
 }
 
 /**
@@ -539,12 +546,12 @@ export interface CellDiff {
   callout: string;
   /** Cell: row * grid + col on the map's `/maps/utility` grid. */
   cell: number;
+  /** `opponent`, counted the same way. */
+  opponent: Share;
   /** The side both teams played in these rounds. */
   side: Side;
   /** `team`: count = rounds with a cast of any ability in the cell on the side; total = its rounds on that side of the map. */
-  them: Share;
-  /** `opponent`, counted the same way. */
-  us: Share;
+  team: Share;
 }
 
 /**
@@ -768,7 +775,7 @@ export const WindowKind = {
  * The window an answer counted, by name; no game ids, no dates.
  */
 export interface Window {
-  /** The event it is cut to, as its slug; null when none. */
+  /** The event name it is cut to; null when none. */
   event?: string | null;
   /** What `window` takes to ask for this window again. */
   key: string;
@@ -803,9 +810,9 @@ export interface FightsLayer {
 /**
  * One value a filter takes, with the team's maps it keeps.
  */
-export interface ValueMaps {
+export interface ValueGames {
   /** The team's maps with it (in `window`, on `map` when given). */
-  maps: number;
+  games: number;
   /** Send it back as `window`, `map`, `agent` or `player`. */
   value: string;
 }
@@ -813,11 +820,11 @@ export interface ValueMaps {
 /**
  * An opponent with a stored slice in the window, and the maps the team played against it.
  */
-export interface OpponentMaps {
+export interface OpponentGames {
   /** The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`. */
-  by_map: ValueMaps[];
+  by_map: ValueGames[];
   /** The team's maps against it (on `map`, when given). */
-  maps: number;
+  games: number;
   /** The opponent's slug: send it back as `opponent`. */
   value: string;
 }
@@ -827,21 +834,23 @@ export interface OpponentMaps {
  */
 export interface FiltersOut {
   /** The agents the team played (`agent`: a row filter), most maps first. */
-  agents: ValueMaps[];
+  agents: ValueGames[];
   /** Events (`window`, the event slug), most maps first. */
-  events: ValueMaps[];
+  events: ValueGames[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
   /** The maps the team played in `window` (`map`), most maps first; only the one asked with `map`. */
-  maps: ValueMaps[];
+  maps: ValueGames[];
   /** Teams `opponent` answers 200 for in `window`, with the team's maps against each; one not listed gives 404 or 422. */
-  opponents: OpponentMaps[];
-  /** Patch windows (`window`, `patches-<first>-<last>`), most maps first. */
-  patches: ValueMaps[];
+  opponents: OpponentGames[];
+  /** Patches the team played, oldest first, e.g. "11.04": the ends of a patch range `window` such as "patches-11.04-11.09". */
+  patches: ValueGames[];
   /** The players (`player`: a row filter), most maps first. */
-  players: ValueMaps[];
+  players: ValueGames[];
+  /** Every patch-range `window` the routes answer for this team, bare ("patches-11.04-11.09") or inside a season or event ("2025~patches-11.04-11.09"), with the other keys of the same maps; with `map`, those with a map on it. A range not listed without `map` is 404 `window_not_found`. */
+  ranges: string[];
   /** Seasons (`window`), most maps first. */
-  seasons: ValueMaps[];
+  seasons: ValueGames[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
 }
@@ -990,12 +999,10 @@ export interface Macro {
  * One thing the team did in a share of its rounds or maps, from another answer.
  */
 export interface SeenMost {
-  /** Rounds or maps with it. */
-  count: number;
   /** What it is, for example `Operator held on defense`. */
   label: string;
-  /** Rounds or maps it is counted over. */
-  total: number;
+  /** count = rounds or maps with it; total = rounds or maps it is counted over. */
+  rate: Share;
 }
 
 /**
@@ -1010,7 +1017,7 @@ export interface HabitsOut {
   habits: Habit[];
   /** Attack rounds only: null with `side` defender or `comp`. */
   macro?: Macro | null;
-  /** Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `count` over `total` is the sample. */
+  /** Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample. */
   seen_most?: SeenMost[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
@@ -1131,10 +1138,10 @@ export interface HistoryMap {
   date: string;
   /** Each pair of the team's and the other team's players with a kill between them, by player then most kills; empty without round detail. */
   duels: MapDuel[];
+  /** Place in the series, 1-5; 0 when the data has none. */
+  game_number: number;
   /** Map name. */
   map: string;
-  /** Place in the series, 1-5; 0 when the data has none. */
-  number: number;
   /** Who picked the map in the veto (both: the decider); null when no veto is recorded. */
   picked_by: VetoWho | null;
   /** The team's players on the map, most kills first (ties by name); empty without round detail. */
@@ -1163,7 +1170,7 @@ export const VetoAction = {
  */
 export interface HistoryVeto {
   /** ban, pick or the map left as the decider. */
-  action: VetoAction;
+  kind: VetoAction;
   /** The map. */
   map: string;
   /** Place in the veto, from 1. */
@@ -1180,17 +1187,17 @@ export interface HistorySeries {
   date: string;
   /** The event the series belongs to. */
   event: string;
+  /** The maps in play order; with a cut (`map`, `agent`, `how`) only those that match. */
+  games: HistoryMap[];
   /** The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `{series}` of /replay and /review. */
   key: string;
-  /** The maps in play order; with a cut (`map`, `agent`, `how`) only those that match. */
-  maps: HistoryMap[];
   /** The opponent's team slug. */
   opponent: string;
   /** True when /replay/{series} has this series: the veto plan was scored on it. */
   replay: boolean;
   /** True when /review/{series} has this series: the sheet had lines before it. */
   review: boolean;
-  /** count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `maps`). */
+  /** count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `games`). */
   score: Share;
   /** The recorded veto steps in order; empty when the series has none (the data records vetoes for some events only). */
   veto: HistoryVeto[];
@@ -1402,16 +1409,13 @@ export type WinEstimateRecords = {[key: string]: Share};
 /**
  * The first team's chance of winning one map against the second, from both teams' map results.
  *
- * The test is `accuracy`, the row of /api/accuracy. There is no side term: a map has no home
- * side.
+ * The test is the row of `kind` in /api/accuracy. There is no side term: a map has no home side.
  */
 export interface WinEstimate {
-  /** How often such a chance came true on maps it never saw: the `win_estimate` row of /api/accuracy (`win_estimate_under_ready` when `ready` is false); null without an accuracy answer. */
-  accuracy?: AccuracyRow | null;
-  /** `team`'s chance of winning the map, 0..1, 3 decimals. */
+  /** `team`'s chance of winning the map, percent. */
   chance: number;
-  /** True when both teams have 10+ maps; under that `chance` is a lead, not an estimate. */
-  ready: boolean;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. `win_estimate` when both teams have 10+ maps, else `win_estimate_under_ready`: `chance` is then a lead, not an estimate. */
+  kind: AccuracyKind;
   /** Team slug -> the maps its rating was built from, all windows up to its latest map: count = maps won; total = maps played. */
   records: WinEstimateRecords;
 }
@@ -1878,14 +1882,12 @@ export const Role = {
  * One plain line of the sheet on a map, counted from the stored answers: a record.
  */
 export interface SheetFinding {
-  /** Times it happened: the numerator. */
-  count: number;
   /** What the team did, in plain words. */
   label: string;
   /** Map name. */
   map: string;
-  /** Chances: the denominator and sample size. */
-  total: number;
+  /** count = times it happened; total = chances. */
+  rate: Share;
 }
 
 /**
@@ -1917,7 +1919,7 @@ export interface Spot {
   /** count = maps with a cast here; total = the team's maps on the agent on that side. */
   maps: Share;
   /** Median seconds after the buy phase of its live-round casts; null without one. */
-  median_t: number | null;
+  median_s: number | null;
   /** Handle of the one player who cast every cast here, set only for a setup habit (4+ maps and 80%+ of them, most casts before 10 s): the player tier, tested on its own (`/accuracy` spots_player, or spots_player_placeable for a placeable on defense); null otherwise. */
   owner?: string | null;
   /** Up to 3 handles who cast it here, most casts first. */
@@ -1926,7 +1928,7 @@ export interface Spot {
   rounds: Share;
   /** The side its casts were found on. */
   side: Side;
-  /** The sample behind `median_t`: count = casts here after the buy phase; total = casts here. */
+  /** The sample behind `median_s`: count = casts here after the buy phase; total = casts here. */
   timed: Share;
 }
 
@@ -1986,10 +1988,10 @@ export interface SheetOut {
  * Rounds with a smoke cast by a point of the round clock: the tested call.
  */
 export interface SmokeByRow {
+  /** Seconds after the buy phase. */
+  by_s: number;
   /** Rounds whose first smoke was cast by then, of the team's rounds on the map (`/accuracy` smoke_by_window). */
   rounds: Share;
-  /** Seconds after the buy phase. */
-  seconds: number;
 }
 
 /**
@@ -2128,12 +2130,16 @@ export const SuggestionAction = {
  * One team: the slug every other route takes, and its record.
  */
 export interface TeamEntry {
+  /** the team's maps over all seasons */
+  all_games: number;
   /** badge colour, #rrggbb */
   colour?: string | null;
   /** home league of its latest events, e.g. "VCT Americas" */
   competition: string;
   /** ISO 3166 code in lower case, e.g. us */
   country?: string | null;
+  /** the team's maps in its latest season */
+  games: number;
   /** text colour on the badge, #rrggbb */
   ink?: string | null;
   /** path of the team's logo on this host; null: show the badge */
@@ -2142,11 +2148,11 @@ export interface TeamEntry {
   logo_dark?: string | null;
   /** team display name */
   name: string;
-  /** maps played */
-  played: number;
   /** where the team is from, for filters, e.g. "Brazil", "Europe" */
   region?: string | null;
-  /** count = series won; total = series played */
+  /** that latest season (year) with maps, null if none */
+  season: number | null;
+  /** count = series won; total = series played, over all seasons */
   series: Share;
   /** team slug, e.g. cloud9: send it back as {team} */
   slug: string;
@@ -3173,7 +3179,7 @@ export const getTeamsUrl = () => {
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export const teams = async ( options?: RequestInit): Promise<teamsResponse> => {
@@ -3230,7 +3236,7 @@ export type TeamsQueryError = ErrorOut
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -3246,7 +3252,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -3262,7 +3268,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -3272,7 +3278,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -3524,7 +3530,7 @@ export const getFilterValuesUrl = (team: string,
 }
 
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3586,7 +3592,7 @@ export type FilterValuesQueryError = ErrorOut
 
 
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3605,7 +3611,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3624,7 +3630,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3637,7 +3643,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -4796,7 +4802,7 @@ export const getMatchupUrl = (team: string,
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export const matchup = async (team: string,
@@ -4856,7 +4862,7 @@ export type MatchupQueryError = ErrorOut
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -4873,7 +4879,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -4890,7 +4896,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -4901,7 +4907,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(

@@ -1,8 +1,10 @@
+import math
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
 from val_scout.core.rating import Fit, Ratings, rated
 from val_scout.dao.build_reads import results as result_reads
+from val_scout.schemas.enums import AccuracyKind
 from val_scout.schemas.rating import RatingFitOut, RatingOut, WinEstimate
 from val_scout.services import rows
 
@@ -54,8 +56,8 @@ def chance(
     p = round(ratings.p_first(*slugs), 3)
     ready = ratings.ready(*slugs)
     return WinEstimate(
-        chance=p,
-        ready=ready,
+        chance=math.floor(p * 100 + 0.5),  # half up, as the app always showed it
+        kind=AccuracyKind.win_estimate if ready else AccuracyKind.win_estimate_under_ready,
         records={
             slug: Share(count=found.won, total=found.played)
             for slug, found in zip(slugs, (first, second), strict=True)

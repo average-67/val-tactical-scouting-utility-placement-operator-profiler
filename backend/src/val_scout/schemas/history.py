@@ -11,7 +11,7 @@ class HistoryVeto(Out):
 
     step: int = Field(description="Place in the veto, from 1.")
     who: VetoWho = Field(description="The team that acted; both for the decider.")
-    action: VetoAction = Field(description="ban, pick or the map left as the decider.")
+    kind: VetoAction = Field(description="ban, pick or the map left as the decider.")
     map: str = Field(description="The map.")
 
 
@@ -62,7 +62,7 @@ class MapDuel(Out):
 class HistoryMap(Out):
     """One map of a series: how it went and who played what."""
 
-    number: int = Field(description="Place in the series, 1-5; 0 when the data has none.")
+    game_number: int = Field(description="Place in the series, 1-5; 0 when the data has none.")
     date: str = Field(description="Date of the map, YYYY-MM-DD; empty when unknown.")
     map: str = Field(description="Map name.")
     won: bool | None = Field(description="True when the team won the map; null when unknown.")
@@ -102,7 +102,7 @@ class HistorySeries(Out):
     score: Share = Field(
         description="count = maps the team won; total = its maps of this series in the window "
         "(whatever "
-        "`map` or `agent` cut from `maps`)."
+        "`map` or `agent` cut from `games`)."
     )
     won: bool = Field(description="True when the team won more maps than it lost.")
     replay: bool = Field(
@@ -115,7 +115,7 @@ class HistorySeries(Out):
         description="The recorded veto steps in order; empty when the series has none (the data "
         "records vetoes for some events only)."
     )
-    maps: list[HistoryMap] = Field(
+    games: list[HistoryMap] = Field(
         description="The maps in play order; with a cut (`map`, `agent`, `how`) only those that "
         "match."
     )
@@ -142,7 +142,7 @@ class StoredHistory(Out):
 
     matches: list[HistorySeries] = Field(description="Newest series first.")
     windows: dict[str, list[str]] = Field(
-        description="`<series key>/<index in its maps>` -> the window keys the map is in."
+        description="`<series key>/<index in its games>` -> the window keys the map is in."
     )
     holders: dict[str, list[str]] = Field(
         description="By the same key, `<weapon>:<agent>` of the team's players who held one."

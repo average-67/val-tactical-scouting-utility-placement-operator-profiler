@@ -23,7 +23,7 @@ def refs(conn: Connection) -> dict[tuple[str, str], GameRef]:
         (r.game_id, r.team_id): GameRef(
             date=r.started_at.date().isoformat() if r.started_at else "",
             opponent=slugs[r.opp_id],
-            map_no=r.game_number or 0,
+            game_number=r.game_number or 0,
         )
         for r in history_reads.maps(conn, rows.units(conn))
         if r.opp_id in slugs
@@ -32,7 +32,7 @@ def refs(conn: Connection) -> dict[tuple[str, str], GameRef]:
 
 def newest(found: dict[str, GameRef], games: Iterable[str]) -> list[GameRef]:
     picked = {found[g] for g in games if g in found}
-    return sorted(picked, key=lambda r: (r.date, r.opponent, r.map_no), reverse=True)[:SHOWN]
+    return sorted(picked, key=lambda r: (r.date, r.opponent, r.game_number), reverse=True)[:SHOWN]
 
 
 def of_team(conn: Connection, team: str) -> dict[str, GameRef]:

@@ -2,7 +2,14 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import AccuracyKind, AccuracyResult, HabitKey, HistoryKind, Side
+from val_scout.schemas.enums import (
+    AccuracyKind,
+    AccuracyResult,
+    HabitKey,
+    HistoryKind,
+    SampleUnit,
+    Side,
+)
 
 
 class AccuracyRow(Out):
@@ -19,20 +26,13 @@ class AccuracyRow(Out):
         description="The same tries answered by a plain guess (the league's favourites, a coin, "
         "the team's last games): equal total to `ours`; null when `ours` is null."
     )
-    maps: int | None = Field(
-        default=None,
-        description="The maps in the test, when it counts maps (a rate test has no hit count); "
-        "null when it counts tries or the sample was not recorded.",
+    sample: int | None = Field(
+        description="How many the test scored when `ours` carries no count, in `sample_unit`; null "
+        "when `ours` has the count or the sample was not recorded."
     )
-    teams: int | None = Field(
-        default=None,
-        description="The teams in the test, when it counts teams; null when it counts maps or "
-        "tries, or the sample was not recorded.",
-    )
-    series: int | None = Field(
-        default=None,
-        description="The held-out series the test scored, for a research test whose maps and "
-        "teams were not recorded; null when `maps` or `teams` is given or nothing was recorded.",
+    sample_unit: SampleUnit | None = Field(
+        description="What `sample` counts: games (maps), else teams, else the held-out series; "
+        "null with it."
     )
     better: bool = Field(
         description="True when the held-out test passed (`result` holds_up): ours beat the guess."

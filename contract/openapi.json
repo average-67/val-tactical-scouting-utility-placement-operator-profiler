@@ -37,7 +37,7 @@
             "title": "Games",
             "type": "array"
           },
-          "median_t": {
+          "median_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -47,7 +47,7 @@
               }
             ],
             "description": "Median seconds after the buy phase of its live-round casts; null without one.",
-            "title": "Median T"
+            "title": "Median S"
           },
           "rounds": {
             "$ref": "#/components/schemas/Share",
@@ -55,7 +55,7 @@
           },
           "timed": {
             "$ref": "#/components/schemas/Share",
-            "description": "The sample behind `median_t`: count = casts after the buy phase; total = casts of it."
+            "description": "The sample behind `median_s`: count = casts after the buy phase; total = casts of it."
           },
           "top_player": {
             "anyOf": [
@@ -81,7 +81,7 @@
           "uses",
           "rounds",
           "buy_phase",
-          "median_t",
+          "median_s",
           "timed",
           "top_player"
         ],
@@ -240,18 +240,6 @@
             "$ref": "#/components/schemas/AccuracyKind",
             "description": "The call. A flag with the same `kind` in /api/teams/{team}/flags is this call."
           },
-          "maps": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The maps in the test, when it counts maps (a rate test has no hit count); null when it counts tries or the sample was not recorded.",
-            "title": "Maps"
-          },
           "ours": {
             "anyOf": [
               {
@@ -267,7 +255,7 @@
             "$ref": "#/components/schemas/AccuracyResult",
             "description": "holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
           },
-          "series": {
+          "sample": {
             "anyOf": [
               {
                 "type": "integer"
@@ -276,26 +264,27 @@
                 "type": "null"
               }
             ],
-            "description": "The held-out series the test scored, for a research test whose maps and teams were not recorded; null when `maps` or `teams` is given or nothing was recorded.",
-            "title": "Series"
+            "description": "How many the test scored when `ours` carries no count, in `sample_unit`; null when `ours` has the count or the sample was not recorded.",
+            "title": "Sample"
           },
-          "teams": {
+          "sample_unit": {
             "anyOf": [
               {
-                "type": "integer"
+                "$ref": "#/components/schemas/SampleUnit"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The teams in the test, when it counts teams; null when it counts maps or tries, or the sample was not recorded.",
-            "title": "Teams"
+            "description": "What `sample` counts: games (maps), else teams, else the held-out series; null with it."
           }
         },
         "required": [
           "kind",
           "ours",
           "guess",
+          "sample",
+          "sample_unit",
           "better",
           "result"
         ],
@@ -393,7 +382,7 @@
             ],
             "description": "His fights on it; null without round detail."
           },
-          "maps": {
+          "games": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's maps on it; total = the player's maps."
           },
@@ -411,7 +400,7 @@
         },
         "required": [
           "agent",
-          "maps",
+          "games",
           "won",
           "fights"
         ],
@@ -830,25 +819,25 @@
             "title": "Cell",
             "type": "integer"
           },
+          "opponent": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`opponent`, counted the same way."
+          },
           "side": {
             "$ref": "#/components/schemas/Side",
             "description": "The side both teams played in these rounds."
           },
-          "them": {
+          "team": {
             "$ref": "#/components/schemas/Share",
             "description": "`team`: count = rounds with a cast of any ability in the cell on the side; total = its rounds on that side of the map."
-          },
-          "us": {
-            "$ref": "#/components/schemas/Share",
-            "description": "`opponent`, counted the same way."
           }
         },
         "required": [
           "cell",
           "callout",
           "side",
-          "them",
-          "us"
+          "team",
+          "opponent"
         ],
         "title": "CellDiff",
         "type": "object"
@@ -1316,7 +1305,7 @@
           "agents": {
             "description": "The agents the team played (`agent`: a row filter), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Agents",
             "type": "array"
@@ -1324,7 +1313,7 @@
           "events": {
             "description": "Events (`window`, the event slug), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Events",
             "type": "array"
@@ -1337,7 +1326,7 @@
           "maps": {
             "description": "The maps the team played in `window` (`map`), most maps first; only the one asked with `map`.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Maps",
             "type": "array"
@@ -1345,15 +1334,15 @@
           "opponents": {
             "description": "Teams `opponent` answers 200 for in `window`, with the team's maps against each; one not listed gives 404 or 422.",
             "items": {
-              "$ref": "#/components/schemas/OpponentMaps"
+              "$ref": "#/components/schemas/OpponentGames"
             },
             "title": "Opponents",
             "type": "array"
           },
           "patches": {
-            "description": "Patch windows (`window`, `patches-<first>-<last>`), most maps first.",
+            "description": "Patches the team played, oldest first, e.g. \"11.04\": the ends of a patch range `window` such as \"patches-11.04-11.09\".",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Patches",
             "type": "array"
@@ -1361,15 +1350,23 @@
           "players": {
             "description": "The players (`player`: a row filter), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Players",
+            "type": "array"
+          },
+          "ranges": {
+            "description": "Every patch-range `window` the routes answer for this team, bare (\"patches-11.04-11.09\") or inside a season or event (\"2025~patches-11.04-11.09\"), with the other keys of the same maps; with `map`, those with a map on it. A range not listed without `map` is 404 `window_not_found`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ranges",
             "type": "array"
           },
           "seasons": {
             "description": "Seasons (`window`), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Seasons",
             "type": "array"
@@ -1383,6 +1380,7 @@
           "seasons",
           "events",
           "patches",
+          "ranges",
           "maps",
           "agents",
           "players",
@@ -1604,9 +1602,9 @@
             "title": "Date",
             "type": "string"
           },
-          "map_no": {
+          "game_number": {
             "description": "Place of the map in its series, 1-5; 0 when the data has none.",
-            "title": "Map No",
+            "title": "Game Number",
             "type": "integer"
           },
           "opponent": {
@@ -1618,7 +1616,7 @@
         "required": [
           "date",
           "opponent",
-          "map_no"
+          "game_number"
         ],
         "title": "GameRef",
         "type": "object"
@@ -1873,7 +1871,7 @@
             "description": "Attack rounds only: null with `side` defender or `comp`."
           },
           "seen_most": {
-            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `count` over `total` is the sample.",
+            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample.",
             "items": {
               "$ref": "#/components/schemas/SeenMost"
             },
@@ -1995,15 +1993,15 @@
             "title": "Duels",
             "type": "array"
           },
+          "game_number": {
+            "description": "Place in the series, 1-5; 0 when the data has none.",
+            "title": "Game Number",
+            "type": "integer"
+          },
           "map": {
             "description": "Map name.",
             "title": "Map",
             "type": "string"
-          },
-          "number": {
-            "description": "Place in the series, 1-5; 0 when the data has none.",
-            "title": "Number",
-            "type": "integer"
           },
           "picked_by": {
             "anyOf": [
@@ -2058,7 +2056,7 @@
           }
         },
         "required": [
-          "number",
+          "game_number",
           "date",
           "map",
           "won",
@@ -2164,18 +2162,18 @@
             "title": "Event",
             "type": "string"
           },
-          "key": {
-            "description": "The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `{series}` of /replay and /review.",
-            "title": "Key",
-            "type": "string"
-          },
-          "maps": {
+          "games": {
             "description": "The maps in play order; with a cut (`map`, `agent`, `how`) only those that match.",
             "items": {
               "$ref": "#/components/schemas/HistoryMap"
             },
-            "title": "Maps",
+            "title": "Games",
             "type": "array"
+          },
+          "key": {
+            "description": "The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `{series}` of /replay and /review.",
+            "title": "Key",
+            "type": "string"
           },
           "opponent": {
             "description": "The opponent's team slug.",
@@ -2194,7 +2192,7 @@
           },
           "score": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `maps`)."
+            "description": "count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `games`)."
           },
           "veto": {
             "description": "The recorded veto steps in order; empty when the series has none (the data records vetoes for some events only).",
@@ -2220,7 +2218,7 @@
           "replay",
           "review",
           "veto",
-          "maps"
+          "games"
         ],
         "title": "HistorySeries",
         "type": "object"
@@ -2228,7 +2226,7 @@
       "HistoryVeto": {
         "description": "One recorded veto step of the series.",
         "properties": {
-          "action": {
+          "kind": {
             "$ref": "#/components/schemas/VetoAction",
             "description": "ban, pick or the map left as the decider."
           },
@@ -2250,7 +2248,7 @@
         "required": [
           "step",
           "who",
-          "action",
+          "kind",
           "map"
         ],
         "title": "HistoryVeto",
@@ -2924,26 +2922,19 @@
       "NextMap": {
         "description": "A map the team picked after a lost map.",
         "properties": {
-          "count": {
-            "description": "Times it was the team's next pick after a lost map.",
-            "title": "Count",
-            "type": "integer"
-          },
           "map": {
             "description": "Map name.",
             "title": "Map",
             "type": "string"
           },
-          "total": {
-            "description": "Lost maps followed by a pick of the team's own.",
-            "title": "Total",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = times it was the team's next pick after a lost map; total = lost maps followed by a pick of the team's own."
           }
         },
         "required": [
           "map",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "NextMap",
         "type": "object"
@@ -3254,20 +3245,20 @@
         "title": "OperatorTimingOut",
         "type": "object"
       },
-      "OpponentMaps": {
+      "OpponentGames": {
         "description": "An opponent with a stored slice in the window, and the maps the team played against it.",
         "properties": {
           "by_map": {
             "description": "The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "By Map",
             "type": "array"
           },
-          "maps": {
+          "games": {
             "description": "The team's maps against it (on `map`, when given).",
-            "title": "Maps",
+            "title": "Games",
             "type": "integer"
           },
           "value": {
@@ -3278,10 +3269,10 @@
         },
         "required": [
           "value",
-          "maps",
+          "games",
           "by_map"
         ],
-        "title": "OpponentMaps",
+        "title": "OpponentGames",
         "type": "object"
       },
       "OverviewOut": {
@@ -3918,29 +3909,33 @@
         "title": "RoundWinner",
         "type": "string"
       },
+      "SampleUnit": {
+        "enum": [
+          "games",
+          "teams",
+          "series",
+          "tries",
+          "pairs"
+        ],
+        "title": "SampleUnit",
+        "type": "string"
+      },
       "SeenMost": {
         "description": "One thing the team did in a share of its rounds or maps, from another answer.",
         "properties": {
-          "count": {
-            "description": "Rounds or maps with it.",
-            "title": "Count",
-            "type": "integer"
-          },
           "label": {
             "description": "What it is, for example `Operator held on defense`.",
             "title": "Label",
             "type": "string"
           },
-          "total": {
-            "description": "Rounds or maps it is counted over.",
-            "title": "Total",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds or maps with it; total = rounds or maps it is counted over."
           }
         },
         "required": [
           "label",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "SeenMost",
         "type": "object"
@@ -3969,11 +3964,6 @@
       "SheetFinding": {
         "description": "One plain line of the sheet on a map, counted from the stored answers: a record.",
         "properties": {
-          "count": {
-            "description": "Times it happened: the numerator.",
-            "title": "Count",
-            "type": "integer"
-          },
           "label": {
             "description": "What the team did, in plain words.",
             "title": "Label",
@@ -3984,17 +3974,15 @@
             "title": "Map",
             "type": "string"
           },
-          "total": {
-            "description": "Chances: the denominator and sample size.",
-            "title": "Total",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = times it happened; total = chances."
           }
         },
         "required": [
           "map",
           "label",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "SheetFinding",
         "type": "object"
@@ -4231,18 +4219,18 @@
       "SmokeByRow": {
         "description": "Rounds with a smoke cast by a point of the round clock: the tested call.",
         "properties": {
+          "by_s": {
+            "description": "Seconds after the buy phase.",
+            "title": "By S",
+            "type": "integer"
+          },
           "rounds": {
             "$ref": "#/components/schemas/Share",
             "description": "Rounds whose first smoke was cast by then, of the team's rounds on the map (`/accuracy` smoke_by_window)."
-          },
-          "seconds": {
-            "description": "Seconds after the buy phase.",
-            "title": "Seconds",
-            "type": "integer"
           }
         },
         "required": [
-          "seconds",
+          "by_s",
           "rounds"
         ],
         "title": "SmokeByRow",
@@ -4560,7 +4548,7 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = maps with a cast here; total = the team's maps on the agent on that side."
           },
-          "median_t": {
+          "median_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -4570,7 +4558,7 @@
               }
             ],
             "description": "Median seconds after the buy phase of its live-round casts; null without one.",
-            "title": "Median T"
+            "title": "Median S"
           },
           "owner": {
             "anyOf": [
@@ -4602,7 +4590,7 @@
           },
           "timed": {
             "$ref": "#/components/schemas/Share",
-            "description": "The sample behind `median_t`: count = casts here after the buy phase; total = casts here."
+            "description": "The sample behind `median_s`: count = casts here after the buy phase; total = casts here."
           }
         },
         "required": [
@@ -4615,7 +4603,7 @@
           "maps",
           "early",
           "players",
-          "median_t",
+          "median_s",
           "timed"
         ],
         "title": "Spot",
@@ -4739,9 +4727,11 @@
         "description": "One team: the slug every other route takes, and its record.",
         "examples": [
           {
+            "all_games": 30,
             "competition": "VCT Americas",
+            "games": 21,
             "name": "Cloud9",
-            "played": 30,
+            "season": 2026,
             "series": {
               "count": 7,
               "total": 9
@@ -4751,6 +4741,11 @@
           }
         ],
         "properties": {
+          "all_games": {
+            "description": "the team's maps over all seasons",
+            "title": "All Games",
+            "type": "integer"
+          },
           "colour": {
             "anyOf": [
               {
@@ -4779,6 +4774,11 @@
             ],
             "description": "ISO 3166 code in lower case, e.g. us",
             "title": "Country"
+          },
+          "games": {
+            "description": "the team's maps in its latest season",
+            "title": "Games",
+            "type": "integer"
           },
           "ink": {
             "anyOf": [
@@ -4821,11 +4821,6 @@
             "title": "Name",
             "type": "string"
           },
-          "played": {
-            "description": "maps played",
-            "title": "Played",
-            "type": "integer"
-          },
           "region": {
             "anyOf": [
               {
@@ -4838,9 +4833,21 @@
             "description": "where the team is from, for filters, e.g. \"Brazil\", \"Europe\"",
             "title": "Region"
           },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "that latest season (year) with maps, null if none",
+            "title": "Season"
+          },
           "series": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = series won; total = series played"
+            "description": "count = series won; total = series played, over all seasons"
           },
           "slug": {
             "description": "team slug, e.g. cloud9: send it back as {team}",
@@ -4858,7 +4865,9 @@
           "name",
           "tag",
           "competition",
-          "played",
+          "games",
+          "season",
+          "all_games",
           "series"
         ],
         "title": "TeamEntry",
@@ -5142,12 +5151,12 @@
         "title": "UtilityLayer",
         "type": "object"
       },
-      "ValueMaps": {
+      "ValueGames": {
         "description": "One value a filter takes, with the team's maps it keeps.",
         "properties": {
-          "maps": {
+          "games": {
             "description": "The team's maps with it (in `window`, on `map` when given).",
-            "title": "Maps",
+            "title": "Games",
             "type": "integer"
           },
           "value": {
@@ -5158,9 +5167,9 @@
         },
         "required": [
           "value",
-          "maps"
+          "games"
         ],
-        "title": "ValueMaps",
+        "title": "ValueGames",
         "type": "object"
       },
       "VetoAction": {
@@ -5612,28 +5621,16 @@
         "type": "string"
       },
       "WinEstimate": {
-        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\nThe test is `accuracy`, the row of /api/accuracy. There is no side term: a map has no home\nside.",
+        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\nThe test is the row of `kind` in /api/accuracy. There is no side term: a map has no home side.",
         "properties": {
-          "accuracy": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AccuracyRow"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "How often such a chance came true on maps it never saw: the `win_estimate` row of /api/accuracy (`win_estimate_under_ready` when `ready` is false); null without an accuracy answer."
-          },
           "chance": {
-            "description": "`team`'s chance of winning the map, 0..1, 3 decimals.",
+            "description": "`team`'s chance of winning the map, percent.",
             "title": "Chance",
-            "type": "number"
+            "type": "integer"
           },
-          "ready": {
-            "description": "True when both teams have 10+ maps; under that `chance` is a lead, not an estimate.",
-            "title": "Ready",
-            "type": "boolean"
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up. `win_estimate` when both teams have 10+ maps, else `win_estimate_under_ready`: `chance` is then a lead, not an estimate."
           },
           "records": {
             "additionalProperties": {
@@ -5646,7 +5643,7 @@
         },
         "required": [
           "chance",
-          "ready",
+          "kind",
           "records"
         ],
         "title": "WinEstimate",
@@ -5664,7 +5661,7 @@
                 "type": "null"
               }
             ],
-            "description": "The event it is cut to, as its slug; null when none.",
+            "description": "The event name it is cut to; null when none.",
             "title": "Event"
           },
           "key": {
@@ -6079,7 +6076,7 @@
     },
     "/api/teams": {
       "get": {
-        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps and series count every valid map; the league is the one of the team's latest event.",
+        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.\n\n`games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.",
         "operationId": "teams",
         "responses": {
           "200": {
@@ -6367,7 +6364,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.",
+        "description": "Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.",
         "operationId": "filter_values",
         "parameters": [
           {
@@ -8062,7 +8059,7 @@
     },
     "/api/teams/{team}/matchup": {
       "get": {
-        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.",
+        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.",
         "operationId": "matchup",
         "parameters": [
           {

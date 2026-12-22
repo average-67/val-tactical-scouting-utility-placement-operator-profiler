@@ -213,7 +213,8 @@ def test_accuracy_has_rows_habits_and_the_history_list(local: TestClient) -> Non
     habits = [(h["habit"], h["side"]) for h in out["habits"]]
     assert habits[:2] == [("pace", "attacker"), ("pace", "defender")]
     for r in out["rows"]:
-        assert set(r) == {"kind", "ours", "guess", "maps", "teams", "series", "better", "result"}
+        assert set(r) == {"kind", "ours", "guess", "sample", "sample_unit", "better", "result"}
+        assert (r["sample"] is None) == (r["sample_unit"] is None)
         assert r["better"] == (r["result"] == "holds_up")
         if r["ours"] and r["guess"]:
             assert r["ours"]["total"] == r["guess"]["total"]
@@ -392,15 +393,17 @@ def test_counters_own_the_spot_counters_the_matchup_carries(local: TestClient) -
     assert local.get(f"{T}/counters", params={"opponent": "alpha"}).status_code == 422
 
 
-def test_the_win_chance_is_in_the_matchup_with_its_accuracy_row(local: TestClient) -> None:
+def test_the_win_chance_is_in_the_matchup_and_names_its_accuracy_row(local: TestClient) -> None:
     got = local.get(f"{T}/matchup", params={"opponent": "beta"})
     assert got.status_code == 200
     body = got.json()["win"]
-    assert ([r["total"] for r in body["records"].values()], body["ready"]) == ([3, 3], False)
-    assert 0 < body["chance"] < 1
-    assert "band" not in body
+    assert set(body) == {"chance", "kind", "records"}
+    assert [r["total"] for r in body["records"].values()] == [3, 3]
+    assert body["kind"] == "win_estimate_under_ready"
+    assert body["kind"] in {r["kind"] for r in local.get("/api/accuracy").json()["rows"]}
+    assert 0 < body["chance"] < 100
     swapped = local.get("/api/teams/beta/matchup", params={"opponent": "alpha"}).json()["win"]
-    assert swapped["chance"] == pytest.approx(1 - body["chance"], abs=0.002)
+    assert swapped["chance"] == pytest.approx(100 - body["chance"], abs=1)
     assert local.get(f"{T}/win-chance", params={"opponent": "beta"}).status_code in {404, 405}
 
 
@@ -442,7 +445,7 @@ def test_matchup_difference_needs_a_map_and_joins_both_layers(local: TestClient)
         if all(r.status_code == 200 for r in layers):
             cells = {(a["cell"], a["side"]) for x in layers for a in x.json()["cells_any"]}
             assert {(d["cell"], d["side"]) for d in out} == cells
-            assert all({"count", "total"} == set(d["them"]) == set(d["us"]) for d in out)
+            assert all({"count", "total"} == set(d["team"]) == set(d["opponent"]) for d in out)
         else:
             assert out == []
 

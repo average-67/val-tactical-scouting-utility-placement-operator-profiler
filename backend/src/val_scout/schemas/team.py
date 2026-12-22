@@ -48,7 +48,9 @@ class TeamEntry(Out):
                     "name": "Cloud9",
                     "tag": "CLO",
                     "competition": "VCT Americas",
-                    "played": 30,
+                    "games": 21,
+                    "season": 2026,
+                    "all_games": 30,
                     "series": {"count": 7, "total": 9},
                 }
             ]
@@ -59,8 +61,10 @@ class TeamEntry(Out):
     name: str = Field(description="team display name")
     tag: str = Field(description="team tag for the badge, e.g. EG.GC")
     competition: str = Field(description='home league of its latest events, e.g. "VCT Americas"')
-    played: int = Field(description="maps played")
-    series: Share = Field(description="count = series won; total = series played")
+    games: int = Field(description="the team's maps in its latest season")
+    season: int | None = Field(description="that latest season (year) with maps, null if none")
+    all_games: int = Field(description="the team's maps over all seasons")
+    series: Share = Field(description="count = series won; total = series played, over all seasons")
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us")
     region: str | None = Field(
         default=None, description='where the team is from, for filters, e.g. "Brazil", "Europe"'
@@ -199,19 +203,19 @@ class Filters(Windowed):
     )
 
 
-class ValueMaps(Out):
+class ValueGames(Out):
     """One value a filter takes, with the team's maps it keeps."""
 
     value: str = Field(description="Send it back as `window`, `map`, `agent` or `player`.")
-    maps: int = Field(description="The team's maps with it (in `window`, on `map` when given).")
+    games: int = Field(description="The team's maps with it (in `window`, on `map` when given).")
 
 
-class OpponentMaps(Out):
+class OpponentGames(Out):
     """An opponent with a stored slice in the window, and the maps the team played against it."""
 
     value: str = Field(description="The opponent's slug: send it back as `opponent`.")
-    maps: int = Field(description="The team's maps against it (on `map`, when given).")
-    by_map: list[ValueMaps] = Field(
+    games: int = Field(description="The team's maps against it (on `map`, when given).")
+    by_map: list[ValueGames] = Field(
         description="The maps against it: /operator, /maps/operator, /maps/utility and /spots "
         "answer 200 on each with this `opponent`."
     )
@@ -220,24 +224,31 @@ class OpponentMaps(Out):
 class FiltersOut(Windowed):
     """The values the filters of one team take."""
 
-    seasons: list[ValueMaps] = Field(description="Seasons (`window`), most maps first.")
-    events: list[ValueMaps] = Field(
+    seasons: list[ValueGames] = Field(description="Seasons (`window`), most maps first.")
+    events: list[ValueGames] = Field(
         description="Events (`window`, the event slug), most maps first."
     )
-    patches: list[ValueMaps] = Field(
-        description="Patch windows (`window`, `patches-<first>-<last>`), most maps first."
+    patches: list[ValueGames] = Field(
+        description='Patches the team played, oldest first, e.g. "11.04": the ends of a patch '
+        'range `window` such as "patches-11.04-11.09".'
     )
-    maps: list[ValueMaps] = Field(
+    ranges: list[str] = Field(
+        description="Every patch-range `window` the routes answer for this team, bare "
+        '("patches-11.04-11.09") or inside a season or event ("2025~patches-11.04-11.09"), with '
+        "the other keys of the same maps; with `map`, those with a map on it. A range not listed "
+        "without `map` is 404 `window_not_found`."
+    )
+    maps: list[ValueGames] = Field(
         description="The maps the team played in `window` (`map`), most maps first; only the "
         "one asked with `map`."
     )
-    agents: list[ValueMaps] = Field(
+    agents: list[ValueGames] = Field(
         description="The agents the team played (`agent`: a row filter), most maps first."
     )
-    players: list[ValueMaps] = Field(
+    players: list[ValueGames] = Field(
         description="The players (`player`: a row filter), most maps first."
     )
-    opponents: list[OpponentMaps] = Field(
+    opponents: list[OpponentGames] = Field(
         description="Teams `opponent` answers 200 for in `window`, with the team's maps against "
         "each; one not listed gives 404 or 422."
     )

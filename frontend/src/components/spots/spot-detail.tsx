@@ -14,8 +14,8 @@ const BUY_ORDER = ['pistol', 'eco', 'half', 'full'] as const
 
 export const gameItems = (refs: GameRef[], nameOf: (slug: string) => string): GameItem[] =>
   refs.map((g, i) => ({
-    id: `${g.date}|${g.opponent}|${g.map_no}|${i}`,
-    label: `${g.date ? shortDate(g.date) : 'date unknown'} vs ${nameOf(g.opponent)}${g.map_no ? `, map ${g.map_no}` : ''}`,
+    id: `${g.date}|${g.opponent}|${g.game_number}|${i}`,
+    label: `${g.date ? shortDate(g.date) : 'date unknown'} vs ${nameOf(g.opponent)}${g.game_number ? `, map ${g.game_number}` : ''}`,
   }))
 
 function BuySplit({ by }: { by: NonNullable<Spot['by_buy']> }) {

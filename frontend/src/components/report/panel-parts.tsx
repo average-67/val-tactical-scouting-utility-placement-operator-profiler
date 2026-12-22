@@ -62,7 +62,10 @@ type PaletteProps = AddProps & {
 
 export function Palette({ sections, poolLabel, hasMaps, board, onAdd }: PaletteProps) {
   const { draft } = useContext(EditorCtx)!
-  const off = sections.filter((s) => draft.hidden.includes(s.id))
+  const off = [
+    ...sections,
+    ...Object.entries(draft.own).map(([id, b]) => ({ id, title: b.title || 'Block' })),
+  ].filter((s) => draft.hidden.includes(s.id))
   const own = [
     {
       kind: ReportBlockKind.note,

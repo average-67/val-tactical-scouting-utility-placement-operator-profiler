@@ -32,7 +32,7 @@ def test_the_history_lists_series_newest_first_and_the_window(
     assert body["window"]["key"] == "all"
     dates = [m["date"] for m in body["matches"]]
     assert dates == sorted(dates, reverse=True)
-    assert body["record"]["total"] == sum(len(m["maps"]) for m in body["matches"])
+    assert body["record"]["total"] == sum(len(m["games"]) for m in body["matches"])
     assert body["series_record"]["total"] == len(body["matches"])
 
 
@@ -49,7 +49,7 @@ def test_the_opponent_map_and_window_cuts(local: TestClient) -> None:
     assert {m["opponent"] for m in only["matches"]} == {"beta"}
     assert only["record"]["total"] <= everything["record"]["total"]
     on_map = local.get(f"{T}/history", params={"map": "lotus"}).json()
-    assert {x["map"] for m in on_map["matches"] for x in m["maps"]} <= {"lotus"}
+    assert {x["map"] for m in on_map["matches"] for x in m["games"]} <= {"lotus"}
     season = local.get(f"{T}/history", params={"window": "2025"}).json()
     assert season["window"]["key"] == "2025"
     assert season["record"]["total"] <= everything["record"]["total"]
@@ -89,7 +89,7 @@ def _replay_app(tmp_path: Path) -> TestClient:
         "window": "all",
     }
     body = pack(json.dumps(StoredReplay(series=[found]).model_dump(mode="json")))
-    teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0) for t, n in GAMES.items()]
+    teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0, None, 0) for t, n in GAMES.items()]
     windows = [(t, w, n) for t, by_window in GAMES.items() for w, n in by_window.items()]
     path = tmp_path / "app.duckdb"
     write(
@@ -124,14 +124,16 @@ def test_a_spot_or_ability_cut_needs_a_map_and_keeps_the_games_of_the_row(
     row = next((a for a in spots["abilities"] if a["games"]), None)
     assert row is not None
     got = local.get(f"{T}/history", params={"map": "lotus", "ability": row["ability"]}).json()
-    refs = {(g["date"], g["opponent"], g["map_no"]) for g in row["games"]}
-    shown = {(x["date"], m["opponent"], x["number"]) for m in got["matches"] for x in m["maps"]}
+    refs = {(g["date"], g["opponent"], g["game_number"]) for g in row["games"]}
+    shown = {
+        (x["date"], m["opponent"], x["game_number"]) for m in got["matches"] for x in m["games"]
+    }
     assert shown == refs
     assert local.get(f"{T}/history", params={"map": "lotus", "spot": -1}).status_code == 422
 
 
 def test_how_keeps_the_maps_the_team_played_or_held_on_the_agent(local: TestClient) -> None:
-    every = [x for m in local.get(f"{T}/history").json()["matches"] for x in m["maps"]]
+    every = [x for m in local.get(f"{T}/history").json()["matches"] for x in m["games"]]
     theirs = next(a for x in every for a in x["their_agents"])
     either = local.get(f"{T}/history", params={"agent": theirs}).json()
     played = local.get(f"{T}/history", params={"agent": theirs, "how": "played"}).json()
