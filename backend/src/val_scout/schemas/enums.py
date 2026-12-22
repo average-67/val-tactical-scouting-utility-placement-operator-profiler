@@ -265,6 +265,15 @@ class AccuracyResult(StrEnum):
     too_few_games = "too_few_games"
 
 
+# what the sample of an accuracy row counts; the same units as the League app
+class SampleUnit(StrEnum):
+    games = "games"
+    teams = "teams"
+    series = "series"
+    tries = "tries"
+    pairs = "pairs"
+
+
 # served numbers shown as a record, with no test and no claim
 class FightKind(StrEnum):
     kill = "kill"

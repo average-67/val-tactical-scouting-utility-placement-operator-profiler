@@ -50,6 +50,8 @@ describe('HoldsUp', () => {
     kind: 'comp' as const,
     ours: { count: 68, total: 100 },
     guess: { count: 53, total: 100 },
+    sample: null,
+    sample_unit: null,
     better: true,
     result: 'holds_up' as const,
   }

@@ -8,6 +8,7 @@ from val_scout.schemas.enums import (
     AccuracyResult,
     HabitKey,
     HabitTest,
+    SampleUnit,
     VetoAction,
     VetoWindow,
 )
@@ -113,7 +114,11 @@ def test_a_test_without_counts_keeps_a_row_without_counts() -> None:
     rows = {r.kind: r for r in accuracy.build(found.model_copy(update={"spots_own": bare})).rows}
     own = rows[AccuracyKind.spots_own]
     assert (own.ours, own.guess) == (None, None)
-    assert (own.maps, own.teams) == (40, 10)
+    assert (own.sample, own.sample_unit) == (40, SampleUnit.games)
+    few = bare.model_copy(update={"maps": 0})
+    rows = {r.kind: r for r in accuracy.build(found.model_copy(update={"spots_own": few})).rows}
+    own = rows[AccuracyKind.spots_own]
+    assert (own.sample, own.sample_unit) == (10, SampleUnit.teams)
 
 
 # no interval is too few games; the guess over other tries is not compared
@@ -156,8 +161,10 @@ def test_every_snapshot_row_has_a_result_and_equal_totals() -> None:
 
 def test_a_snapshot_rate_test_serves_its_series() -> None:
     rows = {r.kind: r for r in accuracy.snapshot()}
-    assert rows[AccuracyKind.wall_flash_combo].series == 152
-    assert rows[AccuracyKind.operator_holder_at_agent_select].series is None
+    combo = rows[AccuracyKind.wall_flash_combo]
+    assert (combo.sample, combo.sample_unit) == (152, SampleUnit.series)
+    holder = rows[AccuracyKind.operator_holder_at_agent_select]
+    assert (holder.sample, holder.sample_unit) == (None, None)
 
 
 def test_the_snapshot_passes_the_leak_scan() -> None:

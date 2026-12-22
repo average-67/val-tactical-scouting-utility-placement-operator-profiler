@@ -1,9 +1,9 @@
-import type { WinEstimate } from '@/api/generated'
+import { AccuracyKind, type WinEstimate } from '@/api/generated'
 import { Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useTeamList } from '@/hooks/use-teams'
 import { percentOf } from '@/lib/stats/shapes'
-import { chancePercent } from '@/lib/text/history-text'
 import { HoldsUp } from '@/components/shared/holds-up'
 
 type WinChanceProps = { w: WinEstimate; team: string; opponent: string }
@@ -17,6 +17,8 @@ const better = ([a, b]: { who: string; won: number }[]) =>
 
 export function WinChance({ w, team, opponent }: WinChanceProps) {
   const { name } = useTeamList()
+  const { pending, row } = useAccuracyRows()
+  const ready = w.kind === AccuracyKind.win_estimate
   const records = [team, opponent].flatMap((slug) => {
     const r = w.records[slug]
     return r ? [{ slug, r }] : []
@@ -24,7 +26,7 @@ export function WinChance({ w, team, opponent }: WinChanceProps) {
   return (
     <Verdict
       line={{
-        lead: w.ready
+        lead: ready
           ? better(records.map(({ slug, r }) => ({ who: name(slug), won: percentOf(r) })))
           : `Not enough maps to say how ${name(team)} would do against ${name(opponent)}.`,
         rest: (
@@ -32,13 +34,13 @@ export function WinChance({ w, team, opponent }: WinChanceProps) {
             {records.map(({ slug, r }, i) => (
               <span key={slug}>
                 {i > 0 && ', '}
-                {name(slug)} won <Share share={r} unit="maps" percent={w.ready} />
+                {name(slug)} won <Share share={r} unit="maps" percent={ready} />
               </span>
             ))}
-            {w.ready
-              ? `. Counting who they played, ${name(team)} wins a map between them about ${chancePercent(w.chance)} of the time. `
+            {ready
+              ? `. Counting who they played, ${name(team)} wins a map between them about ${w.chance}% of the time. `
               : '. Each team needs 10. '}
-            <HoldsUp row={w.accuracy ?? undefined} unit="maps" />
+            {!pending && <HoldsUp row={row(w.kind)} unit="maps" />}
           </>
         ),
       }}

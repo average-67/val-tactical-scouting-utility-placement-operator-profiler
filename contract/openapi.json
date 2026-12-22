@@ -240,18 +240,6 @@
             "$ref": "#/components/schemas/AccuracyKind",
             "description": "The call. A flag with the same `kind` in /api/teams/{team}/flags is this call."
           },
-          "maps": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The maps in the test, when it counts maps (a rate test has no hit count); null when it counts tries or the sample was not recorded.",
-            "title": "Maps"
-          },
           "ours": {
             "anyOf": [
               {
@@ -267,7 +255,7 @@
             "$ref": "#/components/schemas/AccuracyResult",
             "description": "holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
           },
-          "series": {
+          "sample": {
             "anyOf": [
               {
                 "type": "integer"
@@ -276,26 +264,27 @@
                 "type": "null"
               }
             ],
-            "description": "The held-out series the test scored, for a research test whose maps and teams were not recorded; null when `maps` or `teams` is given or nothing was recorded.",
-            "title": "Series"
+            "description": "How many the test scored, in `sample_unit`; null when the test only counts tries (the total of `ours`) or the sample was not recorded.",
+            "title": "Sample"
           },
-          "teams": {
+          "sample_unit": {
             "anyOf": [
               {
-                "type": "integer"
+                "$ref": "#/components/schemas/SampleUnit"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The teams in the test, when it counts teams; null when it counts maps or tries, or the sample was not recorded.",
-            "title": "Teams"
+            "description": "What `sample` counts: games (maps), else teams, else the held-out series; null with it."
           }
         },
         "required": [
           "kind",
           "ours",
           "guess",
+          "sample",
+          "sample_unit",
           "better",
           "result"
         ],
@@ -3927,6 +3916,17 @@
         "title": "RoundWinner",
         "type": "string"
       },
+      "SampleUnit": {
+        "enum": [
+          "games",
+          "teams",
+          "series",
+          "tries",
+          "pairs"
+        ],
+        "title": "SampleUnit",
+        "type": "string"
+      },
       "SeenMost": {
         "description": "One thing the team did in a share of its rounds or maps, from another answer.",
         "properties": {
@@ -5642,28 +5642,16 @@
         "type": "string"
       },
       "WinEstimate": {
-        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\nThe test is `accuracy`, the row of /api/accuracy. There is no side term: a map has no home\nside.",
+        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\nThe test is the row of `kind` in /api/accuracy. There is no side term: a map has no home side.",
         "properties": {
-          "accuracy": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AccuracyRow"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "How often such a chance came true on maps it never saw: the `win_estimate` row of /api/accuracy (`win_estimate_under_ready` when `ready` is false); null without an accuracy answer."
-          },
           "chance": {
-            "description": "`team`'s chance of winning the map, 0..1, 3 decimals.",
+            "description": "`team`'s chance of winning the map, percent.",
             "title": "Chance",
-            "type": "number"
+            "type": "integer"
           },
-          "ready": {
-            "description": "True when both teams have 10+ maps; under that `chance` is a lead, not an estimate.",
-            "title": "Ready",
-            "type": "boolean"
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up. `win_estimate` when both teams have 10+ maps, else `win_estimate_under_ready`: `chance` is then a lead, not an estimate."
           },
           "records": {
             "additionalProperties": {
@@ -5676,7 +5664,7 @@
         },
         "required": [
           "chance",
-          "ready",
+          "kind",
           "records"
         ],
         "title": "WinEstimate",
@@ -8092,7 +8080,7 @@
     },
     "/api/teams/{team}/matchup": {
       "get": {
-        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.",
+        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.",
         "operationId": "matchup",
         "parameters": [
           {

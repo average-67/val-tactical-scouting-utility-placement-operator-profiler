@@ -201,6 +201,17 @@ export const HistoryKind = {
   overview_duels: 'overview_duels',
 } as const;
 
+export type SampleUnit = typeof SampleUnit[keyof typeof SampleUnit];
+
+
+export const SampleUnit = {
+  games: 'games',
+  teams: 'teams',
+  series: 'series',
+  tries: 'tries',
+  pairs: 'pairs',
+} as const;
+
 /**
  * How often one call the app makes came true on games its rule never saw.
  */
@@ -211,16 +222,14 @@ export interface AccuracyRow {
   guess: Share | null;
   /** The call. A flag with the same `kind` in /api/teams/{team}/flags is this call. */
   kind: AccuracyKind;
-  /** The maps in the test, when it counts maps (a rate test has no hit count); null when it counts tries or the sample was not recorded. */
-  maps?: number | null;
   /** count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count). */
   ours: Share | null;
   /** holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
-  /** The held-out series the test scored, for a research test whose maps and teams were not recorded; null when `maps` or `teams` is given or nothing was recorded. */
-  series?: number | null;
-  /** The teams in the test, when it counts teams; null when it counts maps or tries, or the sample was not recorded. */
-  teams?: number | null;
+  /** How many the test scored, in `sample_unit`; null when the test only counts tries (the total of `ours`) or the sample was not recorded. */
+  sample: number | null;
+  /** What `sample` counts: games (maps), else teams, else the held-out series; null with it. */
+  sample_unit: SampleUnit | null;
 }
 
 /**
@@ -1404,16 +1413,13 @@ export type WinEstimateRecords = {[key: string]: Share};
 /**
  * The first team's chance of winning one map against the second, from both teams' map results.
  *
- * The test is `accuracy`, the row of /api/accuracy. There is no side term: a map has no home
- * side.
+ * The test is the row of `kind` in /api/accuracy. There is no side term: a map has no home side.
  */
 export interface WinEstimate {
-  /** How often such a chance came true on maps it never saw: the `win_estimate` row of /api/accuracy (`win_estimate_under_ready` when `ready` is false); null without an accuracy answer. */
-  accuracy?: AccuracyRow | null;
-  /** `team`'s chance of winning the map, 0..1, 3 decimals. */
+  /** `team`'s chance of winning the map, percent. */
   chance: number;
-  /** True when both teams have 10+ maps; under that `chance` is a lead, not an estimate. */
-  ready: boolean;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. `win_estimate` when both teams have 10+ maps, else `win_estimate_under_ready`: `chance` is then a lead, not an estimate. */
+  kind: AccuracyKind;
   /** Team slug -> the maps its rating was built from, all windows up to its latest map: count = maps won; total = maps played. */
   records: WinEstimateRecords;
 }
@@ -4802,7 +4808,7 @@ export const getMatchupUrl = (team: string,
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export const matchup = async (team: string,
@@ -4862,7 +4868,7 @@ export type MatchupQueryError = ErrorOut
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -4879,7 +4885,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -4896,7 +4902,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -4907,7 +4913,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: where the two teams differ and which of their defense spots our attack already plays into.
  *
- * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
+ * Both teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, `kind` naming its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.
  * @summary Compare a team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
