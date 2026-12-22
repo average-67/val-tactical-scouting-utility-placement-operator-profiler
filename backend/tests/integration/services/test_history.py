@@ -2,9 +2,10 @@ from typing import TYPE_CHECKING
 
 from support.build_db import OSCAR, TANGO
 from val_scout.schemas.common import GameRef
-from val_scout.schemas.enums import VetoAction, VetoWho
+from val_scout.schemas.enums import HistoryHow, VetoAction, VetoWho, Weapon
 from val_scout.schemas.spots import Spot, SpotsOut
 from val_scout.services import history, rows
+from val_scout.services.operator import holds
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -95,10 +96,35 @@ def test_the_window_sets_the_score_and_the_other_cuts_only_choose_the_maps(
         ("2025-01-20-oscar-tango", ["ascent"])
     ]
     assert on_ascent.matches[0].score.total == 1
-    both = history.cut(stored, "all", opponent="oscar", agent="yoru")
+    both = history.cut(stored, "all", opponent="oscar", who=history.Who("yoru"))
     assert [m.map for s in both.matches for m in s.maps] == ["lotus"]
     assert history.cut(stored, "all", opponent="nobody").matches == []
-    assert history.cut(stored, "all", agent="kayo").record.total == 4  # either side's agents count
+    either = history.cut(stored, "all", who=history.Who("kayo"))
+    assert either.record.total == 4  # either side's agents count
+
+
+def test_how_lists_the_maps_the_team_itself_played_or_held_with_the_agent(
+    league: Connection,
+) -> None:
+    stored = _stored(league)["tango"]
+    everything = [m for s in stored.matches for m in s.maps]
+    for agent in ("jett", "omen", "yoru", "kayo"):
+        played = history.cut(stored, "all", who=history.Who(agent, HistoryHow.played))
+        assert played.record.total == sum(agent in m.agents for m in everything)
+    for map_name in (None, "lotus"):
+        op = holds.build(league, TANGO, "all", map_name)
+        assert op is not None
+        assert op.last_holder
+        for h in op.last_holder:
+            who = history.Who(h.agent, HistoryHow.held)
+            assert history.cut(stored, "all", map_name=map_name, who=who).record.total == (
+                h.maps.count
+            )
+    for who in (
+        history.Who("yoru", HistoryHow.held),
+        history.Who("jett", HistoryHow.held, Weapon.odin),
+    ):
+        assert history.cut(stored, "all", who=who).matches == []
 
 
 def test_the_teams_are_the_slugs_of_the_build(league: Connection) -> None:

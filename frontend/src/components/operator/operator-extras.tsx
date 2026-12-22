@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
-import type { OperatorOut } from '@/api/generated'
+import type { OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block } from '@/components/shared/layout'
@@ -71,7 +71,9 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
 
 const TIER_COLS = ['Bought', 'On attack', 'On defence', 'Rounds won']
 
-export function AgentSelectBlock({ o, gun }: { o: OperatorOut; gun: string }) {
+type AgentSelectProps = { o: OperatorOut; gun: string; weapon: Weapon }
+
+export function AgentSelectBlock({ o, gun, weapon }: AgentSelectProps) {
   const { row } = useAccuracyRows()
   const [ticked, setTicked] = useState<string[]>([])
   const ranks = o.holder_agents ?? []
@@ -122,8 +124,8 @@ export function AgentSelectBlock({ o, gun }: { o: OperatorOut; gun: string }) {
               <span>
                 {h.player ?? 'no handle'} held it on {capitalise(h.agent)} in{' '}
                 <HistoryPopover
-                  title={`Maps played on ${capitalise(h.agent)}`}
-                  extra={{ agent: h.agent }}
+                  title={`Maps with the ${gun} on ${capitalise(h.agent)}`}
+                  extra={{ agent: h.agent, how: 'held', weapon }}
                 >
                   <Share share={h.maps} unit="maps" />
                 </HistoryPopover>

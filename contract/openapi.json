@@ -1948,6 +1948,14 @@
         "title": "HealthStatus",
         "type": "string"
       },
+      "HistoryHow": {
+        "enum": [
+          "played",
+          "held"
+        ],
+        "title": "HistoryHow",
+        "type": "string"
+      },
       "HistoryKind": {
         "enum": [
           "overview_record",
@@ -2083,7 +2091,7 @@
           },
           "record": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = listed maps the team won; total = listed maps. After `opponent`, `map` and `agent` it counts the maps they leave."
+            "description": "count = listed maps the team won; total = listed maps. After `opponent`, `map`, `agent` and `how` it counts the maps they leave."
           },
           "series_record": {
             "$ref": "#/components/schemas/Share",
@@ -2162,7 +2170,7 @@
             "type": "string"
           },
           "maps": {
-            "description": "The maps in play order; with `map` or `agent` only those that match.",
+            "description": "The maps in play order; with a cut (`map`, `agent`, `how`) only those that match.",
             "items": {
               "$ref": "#/components/schemas/HistoryMap"
             },
@@ -6904,7 +6912,7 @@
     },
     "/api/teams/{team}/history": {
       "get": {
-        "description": "Decision: what this team played, series by series; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.",
+        "description": "Decision: what this team played, series by series; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `how` says what the team did with `agent`, so the list holds exactly the maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.",
         "operationId": "history",
         "parameters": [
           {
@@ -7005,6 +7013,42 @@
               ],
               "description": "Keep the rows of this agent (lower case). Unset: all.",
               "title": "Agent"
+            }
+          },
+          {
+            "description": "With `agent`: only maps where the team did this with it. `played`: one of its players was on the agent; `held`: he held `weapon` at the end of a buy phase, the maps `last_holder` of /operator counts.",
+            "in": "query",
+            "name": "how",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/HistoryHow"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "With `agent`: only maps where the team did this with it. `played`: one of its players was on the agent; `held`: he held `weapon` at the end of a buy phase, the maps `last_holder` of /operator counts.",
+              "title": "How"
+            }
+          },
+          {
+            "description": "With `how=held`: the weapon held. Unset: the Operator.",
+            "in": "query",
+            "name": "weapon",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Weapon"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "With `how=held`: the weapon held. Unset: the Operator.",
+              "title": "Weapon"
             }
           },
           {

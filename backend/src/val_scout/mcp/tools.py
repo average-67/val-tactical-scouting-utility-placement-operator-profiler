@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from val_scout.schemas.enums import HistoryHow
+
 type Prop = dict[str, object]
 
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
@@ -84,7 +86,19 @@ TOOLS = (
         "List a team's series and maps with date, opponent, result, veto and score; with "
         "opponent, their meetings. History, never a forecast.",
         "history",
-        {"opponent": OPPONENT, "agent": AGENT, "map": MAP, "spot": SPOT, "ability": ABILITY},
+        {
+            "opponent": OPPONENT,
+            "agent": AGENT,
+            "how": {
+                "type": "string",
+                "enum": [how.value for how in HistoryHow],
+                "description": "With agent: maps the team played it, or held `weapon` on it.",
+            },
+            "weapon": WEAPON,
+            "map": MAP,
+            "spot": SPOT,
+            "ability": ABILITY,
+        },
     ),
     Tool(
         "get_replay",

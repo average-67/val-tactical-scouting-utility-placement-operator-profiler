@@ -5,7 +5,9 @@ from fastapi import Depends, Request
 from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotations at runtime
     AbilityQuery,
     AgentQuery,
+    HistoryHowCut,
     HistoryOpponent,
+    HistoryWeapon,
     KindQuery,
     MapQuery,
     Opponent,
@@ -24,8 +26,9 @@ from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.windows import ALL
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
-from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.enums import ErrorCode, HistoryHow, Weapon
 from val_scout.services.cuts import RowCut
+from val_scout.services.history import Who
 
 if TYPE_CHECKING:
     from fastapi.dependencies.models import Dependant
@@ -51,6 +54,7 @@ FILTER_NAMES = frozenset(
         "player",
         "spot",
         "weapon",
+        "how",
         "gone",
     }
 )
@@ -122,7 +126,17 @@ def history_filters(team: Team, policy: Policy, window: WindowKey = None) -> Sco
 class HistoryCut(NamedTuple):
     opponent: str | None
     map: str | None
-    agent: str | None
+    who: Who
+
+
+def history_who(
+    agent: AgentQuery = None, how: HistoryHowCut = None, weapon: HistoryWeapon = None
+) -> Who:
+    if how and not agent:
+        raise InvalidInput(ErrorCode.invalid_request, field="how", reason="agent_required")
+    if weapon and how != HistoryHow.held:
+        raise InvalidInput(ErrorCode.invalid_request, field="weapon", reason="held_required")
+    return Who(agent, how, weapon or Weapon.operator)
 
 
 # the cuts of the history: an opponent that exists and is not the team, a known map, an agent; a
@@ -130,14 +144,14 @@ class HistoryCut(NamedTuple):
 def history_cut(
     request: Request,
     scope: Annotated[Scope, Depends(history_filters)],
+    who: Annotated[Who, Depends(history_who)],
     opponent: HistoryOpponent = None,
     map_name: MapQuery = None,
-    agent: AgentQuery = None,
 ) -> HistoryCut:
     check_map(request, map_name)
     if opponent:
         get_policy(request).pair(scope.team, opponent)
-    return HistoryCut(opponent, map_name or None, agent)
+    return HistoryCut(opponent, map_name or None, who)
 
 
 class HistoryRow(NamedTuple):

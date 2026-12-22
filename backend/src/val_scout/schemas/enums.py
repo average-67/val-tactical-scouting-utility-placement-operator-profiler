@@ -112,6 +112,12 @@ class Weapon(StrEnum):
     judge = "judge"
 
 
+# what the team did with an agent on a listed map; the same `how` filter as the League app
+class HistoryHow(StrEnum):
+    played = "played"
+    held = "held"
+
+
 def weapon_feature(base: Feature, weapon: Weapon) -> Feature:
     return base if weapon == Weapon.operator else Feature(f"{base}_{weapon}")
 

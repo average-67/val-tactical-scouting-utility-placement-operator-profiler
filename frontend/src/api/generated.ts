@@ -1040,6 +1040,14 @@ export interface HealthOut {
   teams: number;
 }
 
+export type HistoryHow = typeof HistoryHow[keyof typeof HistoryHow];
+
+
+export const HistoryHow = {
+  played: 'played',
+  held: 'held',
+} as const;
+
 /**
  * One player of the team against one of the other team on one map: kills each way.
  */
@@ -1174,7 +1182,7 @@ export interface HistorySeries {
   event: string;
   /** The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `{series}` of /replay and /review. */
   key: string;
-  /** The maps in play order; with `map` or `agent` only those that match. */
+  /** The maps in play order; with a cut (`map`, `agent`, `how`) only those that match. */
   maps: HistoryMap[];
   /** The opponent's team slug. */
   opponent: string;
@@ -1198,7 +1206,7 @@ export interface HistoryOut {
   games: number;
   /** Newest series first (ties by key); empty when the cuts leave none. */
   matches: HistorySeries[];
-  /** count = listed maps the team won; total = listed maps. After `opponent`, `map` and `agent` it counts the maps they leave. */
+  /** count = listed maps the team won; total = listed maps. After `opponent`, `map`, `agent` and `how` it counts the maps they leave. */
   record: Share;
   /** count = listed series the team won; total = listed series (those with a map left). */
   series_record: Share;
@@ -2339,6 +2347,10 @@ export type HistoryParams = {
   map?: string | null;
   /** Keep the rows of this agent (lower case). Unset: all. */
   agent?: string | null;
+  /** With `agent`: only maps where the team did this with it. `played`: one of its players was on the agent; `held`: he held `weapon` at the end of a buy phase, the maps `last_holder` of /operator counts. */
+  how?: HistoryHow | null;
+  /** With `how=held`: the weapon held. Unset: the Operator. */
+  weapon?: Weapon | null;
   /** Keep the maps with a cast at this spot (its `cell` in /spots, with `ability` when given): the spot's `games`, up to 20 newest. Needs `map`. Unset: all. */
   spot?: number | null;
   /** Keep the rows of this ability (as in /spots). Unset: all. */
@@ -4064,7 +4076,7 @@ export const getHistoryUrl = (team: string,
 /**
  * Decision: what this team played, series by series; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `how` says what the team did with `agent`, so the list holds exactly the maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and maps with their vetoes and scores
  */
 export const history = async (team: string,
@@ -4124,7 +4136,7 @@ export type HistoryQueryError = ErrorOut
 /**
  * Decision: what this team played, series by series; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `how` says what the team did with `agent`, so the list holds exactly the maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and maps with their vetoes and scores
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
@@ -4141,7 +4153,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
 /**
  * Decision: what this team played, series by series; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `how` says what the team did with `agent`, so the list holds exactly the maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and maps with their vetoes and scores
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
@@ -4158,7 +4170,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
 /**
  * Decision: what this team played, series by series; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `how` says what the team did with `agent`, so the list holds exactly the maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and maps with their vetoes and scores
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
@@ -4169,7 +4181,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
 /**
  * Decision: what this team played, series by series; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `how` says what the team did with `agent`, so the list holds exactly the maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and maps with their vetoes and scores
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(

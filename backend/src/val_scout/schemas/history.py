@@ -116,7 +116,8 @@ class HistorySeries(Out):
         "records vetoes for some events only)."
     )
     maps: list[HistoryMap] = Field(
-        description="The maps in play order; with `map` or `agent` only those that match."
+        description="The maps in play order; with a cut (`map`, `agent`, `how`) only those that "
+        "match."
     )
 
 
@@ -125,7 +126,7 @@ class HistoryOut(Windowed):
 
     record: Share = Field(
         description="count = listed maps the team won; total = listed maps. After "
-        "`opponent`, `map` and `agent` it counts the maps they leave."
+        "`opponent`, `map`, `agent` and `how` it counts the maps they leave."
     )
     series_record: Share = Field(
         description="count = listed series the team won; total = listed series (those with a map "
@@ -142,4 +143,7 @@ class StoredHistory(Out):
     matches: list[HistorySeries] = Field(description="Newest series first.")
     windows: dict[str, list[str]] = Field(
         description="`<series key>/<index in its maps>` -> the window keys the map is in."
+    )
+    holders: dict[str, list[str]] = Field(
+        description="By the same key, `<weapon>:<agent>` of the team's players who held one."
     )

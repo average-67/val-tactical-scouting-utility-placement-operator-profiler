@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Path as PathParam
 from fastapi import Query
 
-from val_scout.schemas.enums import Kind, Role, Side, Weapon
+from val_scout.schemas.enums import HistoryHow, Kind, Role, Side, Weapon
 
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
 Team = Annotated[
@@ -124,6 +124,17 @@ SpotQuery = Annotated[
         description="Keep the maps with a cast at this spot (its `cell` in /spots, with "
         "`ability` when given): the spot's `games`, up to 20 newest. Needs `map`. Unset: all.",
     ),
+]
+HistoryHowCut = Annotated[
+    HistoryHow | None,
+    Query(
+        description="With `agent`: only maps where the team did this with it. `played`: one of its "
+        "players was on the agent; `held`: he held `weapon` at the end of a buy phase, the maps "
+        "`last_holder` of /operator counts."
+    ),
+]
+HistoryWeapon = Annotated[
+    Weapon | None, Query(description="With `how=held`: the weapon held. Unset: the Operator.")
 ]
 HistoryOpponent = Annotated[
     str | None,

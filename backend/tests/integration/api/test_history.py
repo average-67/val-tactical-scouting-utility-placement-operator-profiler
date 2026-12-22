@@ -128,3 +128,28 @@ def test_a_spot_or_ability_cut_needs_a_map_and_keeps_the_games_of_the_row(
     shown = {(x["date"], m["opponent"], x["number"]) for m in got["matches"] for x in m["maps"]}
     assert shown == refs
     assert local.get(f"{T}/history", params={"map": "lotus", "spot": -1}).status_code == 422
+
+
+def test_how_keeps_the_maps_the_team_played_or_held_on_the_agent(local: TestClient) -> None:
+    every = [x for m in local.get(f"{T}/history").json()["matches"] for x in m["maps"]]
+    theirs = next(a for x in every for a in x["their_agents"])
+    either = local.get(f"{T}/history", params={"agent": theirs}).json()
+    played = local.get(f"{T}/history", params={"agent": theirs, "how": "played"}).json()
+    assert played["record"]["total"] == sum(theirs in x["agents"] for x in every)
+    assert either["record"]["total"] >= played["record"]["total"]
+    for h in local.get(f"{T}/operator").json()["last_holder"]:
+        held = local.get(f"{T}/history", params={"agent": h["agent"], "how": "held"}).json()
+        assert held["record"]["total"] == h["maps"]["count"]
+
+
+def test_how_needs_an_agent_and_a_weapon_needs_held(local: TestClient) -> None:
+    for cut, field, reason in (
+        ({"how": "played"}, "how", "agent_required"),
+        ({"agent": "jett", "how": "played", "weapon": "odin"}, "weapon", "held_required"),
+    ):
+        got = local.get(f"{T}/history", params=cut)
+        assert (got.status_code, got.json()) == (
+            422,
+            {"code": "invalid_request", "params": {"field": field, "reason": reason}},
+        )
+    assert local.get(f"{T}/history", params={"agent": "jett", "how": "x"}).status_code == 422
