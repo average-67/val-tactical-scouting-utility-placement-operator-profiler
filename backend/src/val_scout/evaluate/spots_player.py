@@ -18,7 +18,13 @@ from val_scout.services.spots.cluster import (
     league_hits_by_spot,
     side_index,
 )
-from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
+from val_scout.services.spots.shares import (
+    AgentRounds,
+    LeagueRounds,
+    games_of,
+    played_index,
+    shares_of,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -40,7 +46,9 @@ def _league_games(before: spots.Place, fast: list, spot: Spot, at: Point, team: 
     hits = league_hits_by_spot(
         side_index(fast, spot.side), team, [AbilityPoint(spot.ability, at.x, at.y)], UTILITY_RADIUS
     )
-    found = shares_of([spot.agent], hits, [TeamRounds(played, team, own=False)])[0]["games"]
+    found = shares_of([spot.agent], hits, [LeagueRounds(played, games_of(before.base, team))])[0][
+        "games"
+    ]
     return [found["count"], found["total"]]
 
 

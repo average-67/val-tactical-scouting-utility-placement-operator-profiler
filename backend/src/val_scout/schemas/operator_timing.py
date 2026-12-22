@@ -65,7 +65,8 @@ class OperatorTimingOut(Windowed):
 
     windows: list[TimingWindow] = Field(description="0-20, 20-40, 40-60 and 60-100 s, in order.")
     league: list[TimingWindow] = Field(
-        description="The same four windows over every other team in the same window and map: the "
+        description="The same four windows over the window's games on the map the team did not "
+        "play: the "
         "league curve to read the team's stance against: a count."
     )
     layer: MapLayer = Field(
@@ -78,7 +79,7 @@ class OperatorTimingOut(Windowed):
         "for a weapon without a holder layer."
     )
     league_sight_lines: list[SightLine] = Field(
-        description="`sight_lines` of `/maps/fights` over every other team in the same window "
+        description="`sight_lines` of `/maps/fights` over the window's games the team did not play "
         "and map: the angles holders of the weapon usually take there, for a map where the team "
         "has few of its own. Empty for a weapon without a holder layer."
     )

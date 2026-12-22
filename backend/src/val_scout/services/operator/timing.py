@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
 from val_scout.core.rules import ANGLE_WEAPON, FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
-from val_scout.core.windows import ALL
+from val_scout.core.windows import ALL, facing, is_opponent_window
 from val_scout.dao.build_reads import angles as angle_reads
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.build_reads import rounds as round_reads
@@ -142,16 +142,22 @@ def _forward_rounds(conn: Connection, map_name: str, weapon: Weapon) -> dict[tup
     return rounds
 
 
-# one map at a time: a map's job needs only its own positions
+# one map at a time: a map's job needs only its own positions; a team's `facing` windows (team "")
+# hold its opponents' rounds, for the league
 @per_run
 @cache
 def stances(
     conn: Connection, map_name: str, weapon: Weapon = Weapon.operator
 ) -> dict[Key, dict[int, tuple[int, int]]]:
     out: dict[Key, dict[int, tuple[int, int]]] = defaultdict(dict)
-    for (team, window, m, i, _, _), ahead in _forward_rounds(conn, map_name, weapon).items():
-        x, n = out[team, window, m].get(i, (0, 0))
-        out[team, window, m][i] = (x + ahead, n + 1)
+    opponents = rows.opponents(conn)
+    for (team, window, m, i, game, _), ahead in _forward_rounds(conn, map_name, weapon).items():
+        keys = [(team, window, m)]
+        if not is_opponent_window(window):
+            keys.append(("", facing(window, opponents[game, team]), m))
+        for key in keys:
+            x, n = out[key].get(i, (0, 0))
+            out[key][i] = (x + ahead, n + 1)
     return out
 
 
@@ -226,11 +232,14 @@ def build(
 ) -> OperatorTimingOut:
     key = (team, window, map_name)
     found = stances(conn, map_name, weapon).get(key, {})
-    total = league_totals(conn, map_name, weapon).get(window, {})
-    # every other team's rounds: the window's total minus this team's
-    others = {
-        i: (x - found.get(i, (0, 0))[0], n - found.get(i, (0, 0))[1]) for i, (x, n) in total.items()
-    }
+    totals = league_totals(conn, map_name, weapon)
+    every, met = totals.get(window, {}), totals.get(facing(window, team), {})
+
+    # the league: the window's rounds less those of the team's own games, both sides
+    def league(i: int) -> TimingWindow:
+        (x, n), (mine_x, mine_n), (met_x, met_n) = (d.get(i, (0, 0)) for d in (every, found, met))
+        return _window(i, x - mine_x - met_x, n - mine_n - met_n)
+
     cells = holder_cells(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
     killed = kill_cells(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
     rounds = defense_rounds(conn, map_name, window).get(key, 0)
@@ -248,14 +257,20 @@ def build(
             )
             for i in range(len(WINDOWS))
         ],
-        league=[_window(i, *others.get(i, (0, 0))) for i in range(len(WINDOWS))],
+        league=[league(i) for i in range(len(WINDOWS))],
         layer=maps.layer(map_name, cells),
         kills=maps.layer(map_name, killed),
         league_sight_lines=sights.lines(
             conn,
             map_name,
             weapon,
-            [f for k, guns in shots.items() if k != key for f in guns.get(weapon, [])],
+            [
+                f
+                for k, guns in shots.items()
+                if k != key
+                for f in guns.get(weapon, [])
+                if f.victim_team != team
+            ],
         ),
         angles=angles.build(conn, team, window, map_name) if weapon == ANGLE_WEAPON else [],
     )

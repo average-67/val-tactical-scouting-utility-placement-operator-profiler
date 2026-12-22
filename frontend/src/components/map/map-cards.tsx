@@ -46,10 +46,7 @@ export function MapCards({ maps, played, selected, onPick, all, label }: MapCard
         const n = played.get(m) ?? 0
         return (
           <li key={m}>
-            <Card
-              asChild
-              className={cn(CARD, selected === m && 'ring-1 ring-brand', n === 0 && 'opacity-45')}
-            >
+            <Card asChild className={cn(CARD, selected === m && 'ring-1 ring-brand')}>
               <button
                 type="button"
                 aria-current={selected === m || undefined}
@@ -58,7 +55,7 @@ export function MapCards({ maps, played, selected, onPick, all, label }: MapCard
                 <img
                   src={mapImage(m, MapImageKind.list)}
                   alt=""
-                  className="aspect-[480/105] w-full object-cover"
+                  className={cn('aspect-[480/105] w-full object-cover', n === 0 && 'opacity-45')}
                 />
                 <span className="block p-4">
                   <span className="block font-semibold">{mapTitle(m)}</span>

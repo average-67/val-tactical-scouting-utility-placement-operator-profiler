@@ -24,7 +24,7 @@ def _played(rounds: dict[str, int]) -> TeamRounds:
     for game, n in rounds.items():
         for r in range(n):
             found.add((game, r, TEAM))
-    return TeamRounds(found, TEAM, own=True)
+    return TeamRounds(found, TEAM)
 
 
 def _hits(rounds: dict[str, int]) -> list[tuple[str, int, str]]:

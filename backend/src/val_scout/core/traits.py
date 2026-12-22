@@ -33,16 +33,22 @@ class Survival:
         x, n = self.players[team][player][agent]
         self.players[team][player][agent] = (x + survived, n + rounds)
 
-    def standing(self, team: str, player: str) -> Standing:
+    def over(self, agent: str, but: str | None = None) -> Cell:
+        return pooled(
+            cells.get(agent, (0, 0))
+            for t, found in self.players.items()
+            if t != but
+            for cells in found.values()
+        )
+
+    # `met`: the team's opponents in the games against it, left out of the league like the team
+    def standing(self, team: str, player: str, met: Survival | None = None) -> Standing:
         by_agent = self.players[team][player]
         agent = main_agent(by_agent)
         mine = pooled(by_agent.values())
-        others = pooled(
-            cells.get(agent, (0, 0))
-            for t, found in self.players.items()
-            if t != team
-            for cells in found.values()
-        )
+        every = self.over(agent, but=team)
+        left = met.over(agent) if met else (0, 0)
+        others = (every[0] - left[0], every[1] - left[1])
         return Standing(
             Share(count=mine[0], total=mine[1]),
             Share(count=others[0], total=others[1]) if others[1] else None,

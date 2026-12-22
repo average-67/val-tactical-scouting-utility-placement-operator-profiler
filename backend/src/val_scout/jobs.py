@@ -74,8 +74,8 @@ def run_evaluate(args: argparse.Namespace) -> int:
             evaluation = evaluate(conn, args.workers)
     finally:
         build.dispose()
-    evaluation_path(args.build).write_text(evaluation.model_dump_json())
-    args.markdown.write_text(to_markdown(evaluation))
+    evaluation_path(args.build).write_text(evaluation.model_dump_json(), encoding="utf-8")
+    args.markdown.write_text(to_markdown(evaluation), encoding="utf-8")
     for note in evaluation.habit_notes:
         log.info("%s %s: %s (%s teams)", note.key, note.side or "", note.value, note.teams)
     log.info("%.0f s -> %s", time.perf_counter() - start, args.markdown)
@@ -95,11 +95,11 @@ def cached_evaluation(build_db: Path, build: Engine, workers: int = 1) -> Evalua
     path = evaluation_path(build_db)
     if path.exists() and path.stat().st_mtime >= build_db.stat().st_mtime:
         with contextlib.suppress(ValidationError):  # a cache of an older shape is redone
-            return Evaluation.model_validate_json(path.read_text())
+            return Evaluation.model_validate_json(path.read_text(encoding="utf-8"))
     with build.connect() as conn:
         evaluation = evaluate(conn, workers)
     try:
-        path.write_text(evaluation.model_dump_json())
+        path.write_text(evaluation.model_dump_json(), encoding="utf-8")
     except OSError as error:
         log.warning("evaluation cache not written to %s: %s", path, error)
     return evaluation

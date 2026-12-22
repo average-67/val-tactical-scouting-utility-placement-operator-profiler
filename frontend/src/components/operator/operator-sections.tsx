@@ -85,7 +85,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
                   label: (
                     <HistoryPopover
                       title={`Maps played on ${capitalise(a.agent)}`}
-                      extra={{ agent: a.agent }}
+                      extra={{ agent: a.agent, how: 'played' }}
                     >
                       {capitalise(a.agent)}
                     </HistoryPopover>

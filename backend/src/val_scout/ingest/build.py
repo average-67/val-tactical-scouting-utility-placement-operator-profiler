@@ -138,9 +138,11 @@ def team_round(t: Tables) -> list[Row]:
         total = sum(values) if values else None
         if (r["game_id"], r["team_id"], r["round"]) in pistol:
             buy = "pistol"
-        elif total is not None and total < ECO_LOADOUT:
+        elif total is None:
+            buy = None  # unknown, never a full buy
+        elif total < ECO_LOADOUT:
             buy = "eco"
-        elif total is not None and total < HALF_LOADOUT:
+        elif total < HALF_LOADOUT:
             buy = "half"
         else:
             buy = "full"

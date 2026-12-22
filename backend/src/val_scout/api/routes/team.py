@@ -90,7 +90,8 @@ def router() -> APIRouter:
         "that map "
         "alone. "
         "`operator_survival`: the rounds he was not killed in while holding the Operator, "
-        "beside every other team's players (null with a map or without Operator rounds).",
+        "beside the players of the games the team did not play (null with a map or without "
+        "Operator rounds).",
         responses=MAP_ERRORS,
     )
     def players(
@@ -124,8 +125,9 @@ def router() -> APIRouter:
         description="Decision: which tendencies to plan around and which are one-offs.\n\n"
         "Per side: pace and trades; on attack: rounds won after planting and spacing at the "
         "plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); "
-        "with a map, the top comp. Each with the team's count/total and every other team's "
-        "count/total in the same window and map; whether it came back in later games: "
+        "with a map, the top comp. Each with the team's count/total and that of "
+        "the games the team did not play in the same window and map; whether it came back in "
+        "later games: "
         "/api/accuracy. `side` "
         "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         responses=MAP_ERRORS,
@@ -168,9 +170,11 @@ def router() -> APIRouter:
         "loadout). Per side and per buy (count/total rounds), per map, rounds won with and "
         "without it, "
         "the main holder, maps where it changed hands, and the first duels its holders take "
-        "against every other team's in the window; `gun_buys` the rounds held in a half or full "
+        "against those of the games the team did not play; `gun_buys` the rounds held in a half "
+        "or full "
         "buy. "
-        "Every `league_*` figure is the same count over every other team in the window and map "
+        "Every `league_*` figure is the same count over the window's games (on the map) the team "
+        "did not play "
         "(and `weapons[].league` per weapon). With a map: all of it on that map alone. "
         "`weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same "
         "way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their "
@@ -264,11 +268,13 @@ def router() -> APIRouter:
         description="Decision: what to clear and when.\n\n"
         "A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one "
         "side; its share is rounds with that cast of the team's rounds on the agent, beside "
-        "every other team's share in the same window, map and side. Per side the 8 most used "
+        "that of the games the team did not play in the same window, map and side. Per side the 8 "
+        "most used "
         "of each utility class, used in 2+ maps; with the team's ability table (`uses`, and "
         "`drawn`: the casts /maps/utility draws). Map required. "
-        "`opponent` as in /operator: the team's casts against it, its share set against every "
-        "other team in the window. `side`, `agent`, `ability` and `player` keep the stored rows "
+        "`opponent` as in /operator: the team's casts against it, its share set against the "
+        "window's games the team did not play. `side`, `agent`, `ability` and `player` keep the "
+        "stored rows "
         "that match (`player`: a handle of a spot, its owner, or the top player of an ability); "
         "the ability table is not counted per side, so `side` empties it. The cut is echoed in "
         "`scope`.",
@@ -308,8 +314,9 @@ def _spike(api: APIRouter) -> None:
         description="Decision: which site to expect, how long to wait for it, who plants, and "
         "whether to give a site up or retake it.\n\n"
         "Per map and side: the rounds with a plant (the team's own on attack, the opponents' on "
-        "defence), the rounds the team won after it, both beside every other team in the same "
-        "window; the same per bomb site, with the cells planted in; the part of the round; and on "
+        "defence), the rounds the team won after it, both beside the window's games the team did "
+        "not "
+        "play; the same per bomb site, with the cells planted in; the part of the round; and on "
         "attack the players who planted. Rounds with round detail only. A record, not a "
         "forecast.",
         responses=ERRORS,

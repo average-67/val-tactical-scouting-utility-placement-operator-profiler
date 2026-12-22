@@ -1,13 +1,13 @@
 from collections import defaultdict
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Share
-from val_scout.core.windows import OPPONENT
+from val_scout.core.windows import ALL, OPPONENT
 from val_scout.dao.build_reads import history as history_reads
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.schemas.common import GameRef
-from val_scout.schemas.enums import VetoAction, VetoWho
+from val_scout.schemas.enums import HistoryHow, VetoAction, VetoWho, Weapon
 from val_scout.schemas.history import (
     HistoryMap,
     HistoryOut,
@@ -17,6 +17,7 @@ from val_scout.schemas.history import (
     StoredHistory,
 )
 from val_scout.services import fights, round_strip, rows
+from val_scout.services.operator.holds import agent_maps
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -93,6 +94,19 @@ def _agents(conn: Connection, slugs: dict[str, str]) -> dict[tuple[str, str], se
     return out
 
 
+# the maps `last_holder` of /operator counts: (team, game) -> `<weapon>:<agent>`
+def _holders(conn: Connection, slugs: dict[str, str]) -> dict[tuple[str, str], set[str]]:
+    out: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for weapon in Weapon:
+        for (team, window, map_name), agents in agent_maps(conn, weapon).items():
+            if window != ALL or map_name or team not in slugs:
+                continue
+            for agent, maps in agents.items():
+                for _, game in maps:
+                    out[slugs[team], game].add(f"{weapon}:{agent}")
+    return out
+
+
 # game -> team -> the other team of that game
 def _opponents(found: Iterable) -> dict[str, dict[str, str]]:
     sides: dict[str, dict[str, str]] = defaultdict(dict)
@@ -105,12 +119,22 @@ def _opponents(found: Iterable) -> dict[str, dict[str, str]]:
     return sides
 
 
+class Who(NamedTuple):
+    agent: str | None = None
+    how: HistoryHow | None = None
+    weapon: Weapon = Weapon.operator
+
+
+EVERY_AGENT = Who()
+
+
 class _Maps:
     def __init__(self, conn: Connection) -> None:
         self.ids = rows.team_ids(conn)
         self.slugs = {gid: slug for slug, gid in self.ids.items()}
         self.windows = _windows(conn, self.slugs)
         self.agents = _agents(conn, self.slugs)
+        self.holders = _holders(conn, self.slugs)
         self.players = fights.map_players(conn)
         self.duels = fights.map_duels(conn)
         self.steps: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
@@ -157,6 +181,7 @@ def build(
             played[reads.slugs[r.team_id], r.series_id].append(r)
     out: dict[str, list[HistorySeries]] = defaultdict(list)
     stored: dict[str, dict[str, list[str]]] = defaultdict(dict)
+    holders: dict[str, dict[str, list[str]]] = defaultdict(dict)
     for (team, series), maps_of in played.items():
         key, first = keys[series], maps_of[0]
         opponent = reads.slugs[sides[first.game_id][first.team_id]]
@@ -166,6 +191,7 @@ def build(
         )
         for i, r in enumerate(ordered):
             stored[team][f"{key}/{i}"] = sorted(reads.windows[team, r.game_id])
+            holders[team][f"{key}/{i}"] = sorted(reads.holders[team, r.game_id])
         shown = [
             reads.map(
                 team,
@@ -190,6 +216,7 @@ def build(
         team: StoredHistory(
             matches=sorted(matches, key=lambda m: (m.date, m.key), reverse=True),
             windows=stored[team],
+            holders=holders[team],
         )
         for team, matches in out.items()
     }
@@ -226,8 +253,13 @@ def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
     )
 
 
-def _has_agent(m: HistoryMap, agent: str) -> bool:
-    return agent in (*m.agents, *m.their_agents)
+# without `how` either team's agent counts; `held`: the team's player on it held the weapon
+def _has_agent(m: HistoryMap, held: list[str], who: Who) -> bool:
+    if who.agent is None:
+        return True
+    if who.how == HistoryHow.held:
+        return f"{who.weapon}:{who.agent}" in held
+    return who.agent in (m.agents if who.how else (*m.agents, *m.their_agents))
 
 
 # a spot's maps by cell (narrowed by `ability`); with no cell, an ability's
@@ -239,27 +271,31 @@ def spot_games(found: SpotsOut, spot: int | None, ability: str | None) -> frozen
     )
 
 
-# the stored history cut to a window, an opponent, a map and an agent on either side: the window
+# the stored history cut to a window, an opponent, a map and an agent: the window
 # first, which also sets each series' score and result; the others only choose the maps listed
 def cut(  # noqa: PLR0913, PLR0917 - one argument per cut, a bundle would be a type of its own
     stored: StoredHistory,
     window: str,
     opponent: str | None = None,
     map_name: str | None = None,
-    agent: str | None = None,
+    who: Who = EVERY_AGENT,
     games: frozenset[GameRef] | None = None,
 ) -> HistoryOut:
     matches = []
     for s in stored.matches:
-        inside = [m for i, m in enumerate(s.maps) if window in stored.windows[f"{s.key}/{i}"]]
+        inside = [
+            (m, stored.holders[f"{s.key}/{i}"])
+            for i, m in enumerate(s.maps)
+            if window in stored.windows[f"{s.key}/{i}"]
+        ]
         if not inside or (opponent and s.opponent != opponent):
             continue
-        won = sum(bool(m.won) for m in inside)
+        won = sum(bool(m.won) for m, _ in inside)
         listed = [
             m
-            for m in inside
+            for m, held in inside
             if (not map_name or m.map == map_name)
-            and (not agent or _has_agent(m, agent))
+            and _has_agent(m, held, who)
             and (
                 games is None or GameRef(date=m.date, opponent=s.opponent, map_no=m.number) in games
             )
@@ -271,7 +307,7 @@ def cut(  # noqa: PLR0913, PLR0917 - one argument per cut, a bundle would be a t
                         "maps": listed,
                         "score": Share(count=won, total=len(inside)),
                         "won": 2 * won > len(inside),
-                        "date": min((m.date for m in inside if m.date), default=""),
+                        "date": min((m.date for m, _ in inside if m.date), default=""),
                     }
                 )
             )

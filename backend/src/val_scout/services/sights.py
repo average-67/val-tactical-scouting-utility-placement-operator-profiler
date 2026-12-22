@@ -29,6 +29,7 @@ class Shot(NamedTuple):
     metres: float
     agent: str
     player: str  # id, never served
+    victim_team: str = ""  # id, never served
 
 
 # a map's kills by window, then team and gun
@@ -36,11 +37,11 @@ def _read(
     conn: Connection, map_name: str, windows: list[str]
 ) -> dict[str, dict[Key, dict[str, list[Shot]]]]:
     out: dict[str, dict[Key, dict[str, list[Shot]]]] = {w: {} for w in windows}
-    for team, window, m, gun, *shot, agent, player in angle_reads.sight_kills(
+    for team, window, m, gun, *shot, agent, player, victim_team in angle_reads.sight_kills(
         conn, rows.kept(conn), map_name, windows
     ):
         guns = out[window].setdefault((team, window, m), {})
-        guns.setdefault(gun, []).append(Shot(*shot, agent or "", player))
+        guns.setdefault(gun, []).append(Shot(*shot, agent or "", player, victim_team))
     return out
 
 

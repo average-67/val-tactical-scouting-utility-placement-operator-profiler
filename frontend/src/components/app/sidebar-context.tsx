@@ -84,7 +84,6 @@ function ContextRow({
             className={cn(
               'block truncate font-semibold group-hover:text-brand-2',
               (empty || off) && 'font-medium text-muted-foreground',
-              off && 'opacity-60',
             )}
           >
             {title}
@@ -149,7 +148,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
               <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                 {place?.flag && <Flag src={place.flag} />}
                 <span className="truncate">
-                  {met ? `${met} ${met === 1 ? 'map' : 'maps'} met` : f && 'No head-to-head detail'}
+                  {met ? `${met} ${met === 1 ? 'map' : 'maps'} met` : f && 'Not met in this window'}
                 </span>
               </span>
             ) : (

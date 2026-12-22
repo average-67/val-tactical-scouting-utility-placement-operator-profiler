@@ -17,7 +17,8 @@ class Habit(Out):
     side: Side | None = Field(description="The side it is counted on; null for both.")
     rate: Share = Field(description="The team's count: rounds, or maps for comp.")
     league: Share | None = Field(
-        description="The same count over every other team in the same window and map; null for "
+        description="The same count over the window's games on the map the team did not play; "
+        "null for "
         "light_buy, a record with no league figure."
     )
     comp: list[str] | None = Field(
@@ -38,9 +39,9 @@ class Bonus(Out):
         description="count = those rounds won; total = rounds after a won pistol. A record."
     )
     league_buys: dict[BuyKind, Share] = Field(
-        description="`buys` over every other team in the same window and map."
+        description="`buys` over the window's games on the map the team did not play."
     )
-    league_won: Share = Field(description="`won` over every other team.")
+    league_won: Share = Field(description="`won` over the games the team did not play.")
 
 
 class Macro(Out):

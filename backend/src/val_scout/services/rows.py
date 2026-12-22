@@ -3,13 +3,14 @@
 
 import re
 import unicodedata
+from collections import Counter
 from datetime import UTC, datetime
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
 from val_scout.core.settings import Settings
-from val_scout.core.windows import ALL
+from val_scout.core.windows import ALL, FACING, facing
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.dao.build_reads import units as units_read
 from val_scout.dao.run_cache import per_run
@@ -18,7 +19,7 @@ HOME = "Cloud9"
 PAGE_EVENTS = Settings.from_env().page_events
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Mapping
 
     from sqlalchemy import Connection, Subquery, Table
 
@@ -131,6 +132,35 @@ def windows(conn: Connection) -> Table:
 
 def kept(conn: Connection) -> Table:
     return windows(conn)
+
+
+# the windows for a league figure: `kept`, and what each team's opponents did in its games
+@per_run
+@cache
+def counted(conn: Connection) -> Table:
+    return units_read.counted(conn, kept(conn))
+
+
+# who a `counted` row is added to: its team and every team (""), or only what its opponent faced
+def owners(team: str, window: str) -> tuple[str, ...]:
+    return ("",) if FACING in window else (team, "")
+
+
+# The league beside a team's figure: the games of the window the team did not play. `sums` is over
+# `counted` by `owners`: every team, less the team's own rows and its opponents' in the same games.
+def league[K](sums: Mapping[tuple, Counter[K]], team: str, window: str, *rest: str) -> Counter[K]:
+    out = sums.get(("", window, *rest), Counter())
+    return (
+        out
+        - sums.get((team, window, *rest), Counter())
+        - sums.get(("", facing(window, team), *rest), Counter())
+    )
+
+
+@per_run
+@cache
+def opponents(conn: Connection) -> dict[tuple[str, str], str]:
+    return units_read.opponents(conn)
 
 
 @per_run

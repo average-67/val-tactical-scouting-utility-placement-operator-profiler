@@ -96,6 +96,8 @@ def test_sight_lines_cone_the_spot_the_holder_killed_from(killed: Connection) ->
     # three kills over 40 m, one over 50 m; both ends of the fifth are not on the minimap
     assert far == {("operator", 0, 0, 4), ("vandal", 0, 0, 1)}
     assert [(b.player, b.count) for b in fights.cells[0].by] == [(ACE[1], 5)]
-    # the league is every other team: Oscar reads Tango's cone there, Tango reads none of its own
-    assert operator_timing.build(killed, OSCAR, "all", "lotus").league_sight_lines == [line]
+    # the league is the games a team did not play: another team reads Tango's cone there, Tango
+    # none of its own, and Oscar none, who was the victim
+    assert operator_timing.build(killed, "300", "all", "lotus").league_sight_lines == [line]
+    assert operator_timing.build(killed, OSCAR, "all", "lotus").league_sight_lines == []
     assert operator_timing.build(killed, TANGO, "all", "lotus").league_sight_lines == []

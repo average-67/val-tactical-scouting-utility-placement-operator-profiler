@@ -171,8 +171,8 @@ class Player(Out):
         description="Null when no attack round of his has a position sample."
     )
     league_operator_survival: Share | None = Field(
-        description="The same over every other team's players in the window; null without any "
-        "round."
+        description="The same over the players of the window's games the team did not play; null "
+        "without any round."
     )
     fights: Fights | None = Field(description="His fights in the slice; null without round detail.")
     sides: list[SideFights] = Field(description="His fights per side, attack first.")
@@ -199,8 +199,8 @@ class GunWin(Out):
         "this buy."
     )
     won: Share = Field(description="count = of `held`, the rounds the team won; total = `held`.")
-    league_held: Share = Field(description="`held` over every other team.")
-    league_won: Share = Field(description="`won` over every other team.")
+    league_held: Share = Field(description="`held` over the games the team did not play.")
+    league_won: Share = Field(description="`won` over the games the team did not play.")
 
 
 class PlayersOut(Windowed):

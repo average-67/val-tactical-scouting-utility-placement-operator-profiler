@@ -90,7 +90,7 @@ class WeaponHeld(Out):
         "team's "
         "rounds."
     )
-    league: Share = Field(description="The same over every other team in the window.")
+    league: Share = Field(description="The same over the window's games the team did not play.")
 
 
 class TierHold(Out):
@@ -108,7 +108,9 @@ class TierHold(Out):
         description="count = rounds where at least one player had this tier; total = the team's "
         "rounds on that side."
     )
-    league_held: Share = Field(description="`held` over every other team in the window and map.")
+    league_held: Share = Field(
+        description="`held` over the window's games on the map the team did not play."
+    )
 
 
 class LastHolder(Out):
@@ -172,17 +174,23 @@ class OperatorOut(Windowed):
         "first kill "
         "a holder made or took (any weapon)."
     )
-    league_opening_duels: Share = Field(description="The same over every other team in the window.")
+    league_opening_duels: Share = Field(
+        description="The same over the window's games the team did not play."
+    )
     gun_buys: BySide | None = Field(
         description="count = rounds where a player held the weapon in a half or full buy; total "
         "= the team's rounds on that side. Null with `agent` or `player`."
     )
-    league_hold: BySide = Field(description="`hold` over every other team in the window and map.")
-    league_gun_buys: BySide = Field(
-        description="`gun_buys` over every other team in the window and map."
+    league_hold: BySide = Field(
+        description="`hold` over the window's games on the map the team did not play."
     )
-    league_won_with: Share = Field(description="`won_with` over every other team.")
-    league_won_without: Share = Field(description="`won_without` over every other team.")
+    league_gun_buys: BySide = Field(
+        description="`gun_buys` over the window's games on the map the team did not play."
+    )
+    league_won_with: Share = Field(description="`won_with` over the games the team did not play.")
+    league_won_without: Share = Field(
+        description="`won_without` over the games the team did not play."
+    )
     by_map_number: MapNumberHold | None = Field(
         default=None,
         description="Full-buy Operator holds on maps 1-2 against map 3 and later. A record, not "

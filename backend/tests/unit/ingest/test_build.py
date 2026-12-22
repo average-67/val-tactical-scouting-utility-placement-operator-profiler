@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from val_scout.ingest.build import pistols
+from val_scout.ingest.build import pistols, team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -21,3 +21,18 @@ def test_pistols_are_round_one_and_the_first_round_after_the_side_change() -> No
 
 def test_a_game_without_a_side_change_has_one_pistol() -> None:
     assert pistols(rounds("g1", ["attacker"] * 5)) == {("g1", "A", 1)}
+
+
+def test_a_round_with_an_unknown_loadout_has_no_buy() -> None:
+    game = {"game_id": "g1", "team_id": "A"}
+    known = {2: 1_000, 3: 12_000, 4: 24_000, 5: None}
+    tables = {
+        "rounds": [r | {"decided": True} for r in rounds("g1", ["attacker"] * 6)],
+        "game_team": [game | {"map": "lotus", "patch": None, "opp_id": "B"}],
+        "loadouts": [
+            game | {"round": r, "player_id": "p", "loadout": n, "sniper": None}
+            for r, n in known.items()
+        ],
+    }
+    buys = {r["round"]: r["buy"] for r in team_round(tables)}
+    assert buys == {1: "pistol", 2: "eco", 3: "half", 4: "full", 5: None, 6: None}

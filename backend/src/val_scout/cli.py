@@ -57,9 +57,9 @@ def _job(name: str) -> Command:
 def run_openapi(args: argparse.Namespace) -> int:
     text = json.dumps(contract(), indent=2, sort_keys=True) + "\n"
     if not args.check:
-        args.out.write_text(text)
+        args.out.write_text(text, encoding="utf-8")
         return 0
-    if not args.out.exists() or args.out.read_text() != text:
+    if not args.out.exists() or args.out.read_text(encoding="utf-8") != text:
         log.error("%s is out of date: run `uv run val-scout openapi`", args.out)
         return 1
     return 0

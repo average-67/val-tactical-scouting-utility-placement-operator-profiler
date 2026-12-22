@@ -15,7 +15,7 @@ from sqlalchemy import (
     values,
 )
 
-from val_scout.core.windows import ALL, OPP, OPPONENT, OPPONENT_BASES
+from val_scout.core.windows import ALL, FACING, OPP, OPPONENT, OPPONENT_BASES
 from val_scout.dao.build_reads.sources import game_team, games, loadouts, rosters
 from val_scout.dao.run_cache import stored
 
@@ -176,6 +176,27 @@ def _opponent_level(plain: Subquery, team_ids: dict[str, str]) -> list[Select]:
     )
     where = and_(p.kind.in_(sorted(OPPONENT_BASES)), p.team_id.in_(sorted(slugs)))
     return [query.select_from(joined).where(where)]
+
+
+# the windows, and each row again under its opponent's `facing` window; the window of one opponent
+# needs none: the opponent's own rows are not in it
+def counted(conn: Connection, k: Table) -> Table:
+    gt = game_team.c
+    met = (
+        select(*(c for c in k.c if c.name != "window"))
+        .add_columns(func.concat(k.c.window, FACING, gt.opp_id).label("window"))
+        .join_from(k, game_team, and_(k.c.game_id == gt.game_id, k.c.team_id == gt.team_id))
+        .where(k.c.kind != OPPONENT)
+    )
+    plain = select(*(c for c in k.c if c.name != "window"), k.c.window)
+    return stored(conn, "run_counted", union_all(plain, met))
+
+
+# (game, team) -> its opponent
+def opponents(conn: Connection) -> dict[tuple[str, str], str]:
+    gt = game_team.c
+    found = conn.execute(select(gt.game_id, gt.team_id, gt.opp_id))
+    return {(game, team): opponent for game, team, opponent in found}
 
 
 def units(k: Table) -> Subquery:
