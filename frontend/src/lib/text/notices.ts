@@ -9,7 +9,3 @@ export const LICENCE =
   'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, results and statistics only.'
 export const REPO =
   'https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler'
-export const LOOKOUT_REPO =
-  'https://github.com/average-67/lol-macro-scouting-draft-management-system'
-export const LOOKOUT =
-  'Lookout is our draft scouting tool for League of Legends coaches: picks, bans, objectives and the draft habits of a team, each with the games behind it.'

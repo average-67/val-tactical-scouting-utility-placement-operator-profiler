@@ -1,6 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
-import { LOOKOUT, LOOKOUT_REPO } from '@/lib/text/notices'
+import { APP } from '@/lib/game/app'
 import { ScopeMark } from '@/components/app/scope-mark'
 import { TeamMark } from '@/components/app/team-mark'
 import { SECTION } from './product'
@@ -120,8 +120,8 @@ export function AboutTeam() {
           </a>
         </div>
         <p className="mt-5 max-w-[68ch] text-muted-foreground">
-          We made Vantage and its sibling Lookout for the Cloud9 × JetBrains “Sky’s the Limit”
-          Hackathon 2026, with JetBrains IDEs, Junie and Air.
+          We made {APP.name} and its sibling {APP.sibling.name} for the Cloud9 × JetBrains “Sky’s
+          the Limit” Hackathon 2026, with JetBrains IDEs, Junie and Air.
         </p>
       </Card>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -130,18 +130,18 @@ export function AboutTeam() {
         ))}
       </div>
       <Card className="mt-(--g) flex flex-wrap items-center gap-4 shadow-1 p-6">
-        <ScopeMark letter="l" size={56} live="hover" />
+        <ScopeMark letter={APP.sibling.letter} size={56} live="hover" />
         <div className="min-w-0 flex-1">
-          <h3 className="text-section font-semibold">Also by us: Lookout</h3>
-          <p className="mt-1 max-w-[68ch] text-muted-foreground">{LOOKOUT}</p>
+          <h3 className="text-section font-semibold">Also by us: {APP.sibling.name}</h3>
+          <p className="mt-1 max-w-[68ch] text-muted-foreground">{APP.sibling.about}</p>
         </div>
         <a
-          href={LOOKOUT_REPO}
+          href={APP.sibling.repo}
           target="_blank"
           rel="noreferrer"
           className="group flex items-center gap-1.5 rounded-md bg-raised px-3 py-1.5 text-label hover:text-foreground"
         >
-          Lookout on GitHub
+          {APP.sibling.name} on GitHub
           <ArrowUpRight aria-hidden className="size-3.5 text-faint group-hover:text-accent-text" />
         </a>
       </Card>

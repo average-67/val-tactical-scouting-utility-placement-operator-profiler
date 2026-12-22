@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { getTeamsQueryOptions } from '@/api/generated'
+import { getTeamsQueryOptions, teams } from '@/api/generated'
 
 export class TeamListFailed extends Error {
   status: number
@@ -10,7 +10,7 @@ export class TeamListFailed extends Error {
 }
 
 export async function loadTeams(queryClient: QueryClient) {
-  const options = getTeamsQueryOptions()
+  const options = { ...getTeamsQueryOptions(), queryFn: () => teams() }
   const cached = queryClient.getQueryData(options.queryKey)
   const answer = await (
     !cached || cached.status === 200

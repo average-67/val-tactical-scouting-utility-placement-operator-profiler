@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDataCut } from '@/hooks/use-data-cut'
-import { LOOKOUT, LOOKOUT_REPO, REPO } from '@/lib/text/notices'
+import { APP } from '@/lib/game/app'
+import { REPO } from '@/lib/text/notices'
 
 const link = (to: '/accuracy' | '/privacy' | '/terms', text: string) => (
   <Link to={to} className="text-accent-text hover:underline">
@@ -35,7 +36,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       a: 'Yes. An AI assistant in your editor can read the same pages and give the same numbers, with the same games behind them.',
     },
     {
-      q: 'Is Vantage made by Riot Games or Cloud9?',
+      q: `Is ${APP.name} made by Riot Games or Cloud9?`,
       a: (
         <>
           No. We built it for a hackathon; it is not endorsed by Riot Games, Cloud9, JetBrains or
@@ -74,9 +75,9 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       q: 'Is there one for League of Legends?',
       a: (
         <>
-          Yes. {LOOKOUT} Its code is on{' '}
+          Yes. {APP.sibling.about} Its code is on{' '}
           <a
-            href={LOOKOUT_REPO}
+            href={APP.sibling.repo}
             target="_blank"
             rel="noreferrer"
             className="text-accent-text hover:underline"
