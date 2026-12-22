@@ -13,7 +13,6 @@ export type GamesPopoverProps = {
   max?: number
 }
 
-// A count that opens the maps behind it on hover or focus; click pins it, Escape closes.
 export function GamesPopover({
   children,
   items,

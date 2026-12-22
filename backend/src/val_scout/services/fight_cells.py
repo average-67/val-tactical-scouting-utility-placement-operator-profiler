@@ -1,6 +1,3 @@
-# Where a team's players killed from and where they died on one map, as the busiest named places
-# per side, with who was there. A record of what happened, not a forecast.
-
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
@@ -17,9 +14,9 @@ from val_scout.services import rows, sights
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
-TOP_CELLS = 12  # places kept per side and kind, over every weapon
-TOP_GUN_CELLS = 8  # places kept per side, kind and weapon
-TOP_PLAYERS = 3  # players named per place
+TOP_CELLS = 12
+TOP_GUN_CELLS = 8
+TOP_PLAYERS = 3
 
 type Who = Counter[tuple[str, str]]  # (player id, agent) -> kills or deaths
 # (team, side, kind, weapon) -> cell -> who; weapon "" sums every weapon

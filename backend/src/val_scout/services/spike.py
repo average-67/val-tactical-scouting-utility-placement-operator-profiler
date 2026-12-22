@@ -1,6 +1,3 @@
-# Where the spike goes down in a team's rounds, how often, when, and who wins after it. A record
-# of what happened, not a forecast.
-
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import cache

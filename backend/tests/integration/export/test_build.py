@@ -65,7 +65,6 @@ def test_a_veto_over_one_series_is_published(tmp_path: Path) -> None:
     }
 
 
-# the per-map features in worker processes give the same app database as in one process
 def test_workers_give_the_same_answers_as_one_process(
     synthetic_build_db: Engine, tmp_path: Path
 ) -> None:

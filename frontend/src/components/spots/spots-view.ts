@@ -5,7 +5,6 @@ import { activeRemovals, numberSpots, spotId, spotKeep } from '@/components/spot
 import type { UtilityView } from '@/components/utility/utility-data'
 import { usePin } from '@/hooks/use-pin'
 
-// The habit spots of the utility page: the same filters as the page, their own pin and hover.
 export function useSpotsView(
   v: UtilityView,
   clear: (k: 'side' | 'agent' | 'player' | 'ability') => void,

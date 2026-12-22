@@ -33,7 +33,6 @@
 .rp-facts dt { font-size: 9pt; line-height: 1.3; color: var(--faint); }
 .rp-facts dd { margin: 0; font-size: 10pt; line-height: 1.3; font-weight: 600; }
 
-/* every section takes a share of six columns and lays itself out by its own width */
 .rp-sheet { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; gap: 6mm 5mm; margin-top: 6mm; }
 .ed-sec { grid-column: span var(--w, 6); min-width: 0; container-type: inline-size; }
 .rp-h2 { padding-bottom: 1.5mm; border-bottom: 1px solid var(--line-strong); font-size: 10pt; line-height: 1.4; font-weight: 600; color: var(--foreground); }
@@ -139,7 +138,6 @@
   .ed-item.ed-off { opacity: .4; }
   .ed-pick { position: absolute; top: -8px; right: -8px; z-index: 2; display: grid; width: 20px; height: 20px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--background); color: var(--foreground); cursor: pointer; }
   .ed-pick:focus-visible { outline: 2px solid var(--ring); }
-  /* the item tools wait for the pointer or the keyboard, so they never cover a number at rest */
   @media (hover: hover) { .ed-item:not(:hover, :focus-within, .ed-off) > :is(.ed-pick, .ed-grab) { opacity: 0; } }
   .ed-text { cursor: text; border-radius: 2px; }
   .ed-text:hover { background: var(--accent); }
@@ -195,7 +193,6 @@ button.ed-pin { cursor: grab; touch-action: none; }
 @media print {
   .paper { width: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
   .rp-foot { display: none; }
-  /* two rows of maps on a page */
   .rp-floor { width: 100%; max-width: 62mm; justify-self: center; }
   .ed-sec, .rp-tile, .ed-brow { break-inside: avoid; }
   .ed-board { break-inside: avoid; }
@@ -205,5 +202,5 @@ button.ed-pin { cursor: grab; touch-action: none; }
   .ed-icon { display: none; }
 }
 
-/* colour-blind colours reach the report sheet too: its own side and chart colours give way */
+/* colour-blind colours reach the report sheet too */
 html[data-palette="safe"] .paper { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --primary: #1a5fb4; --bar: #1a5fb4; }

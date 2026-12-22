@@ -1,9 +1,5 @@
-# The player tier of the spots, held out by event: every event is forecast from the games that
-# started before its first game, with the served rule itself (`side_spots`, so the habit test, the
-# one named owner and the setup time are the served ones). A spot with an owner is a hit in a later
-# map of the event where its owner plays the spot's agent when he casts the ability there again
-# before PLAYER_SETUP_T; the baseline is the share of other teams' maps with the agent that have
-# such a cast there. Hits are counted per series, and the bootstrap resamples whole series.
+# Uses the served rule (`side_spots`). Hit: in a later map of the event the owner, on the spot's
+# agent, casts there again before PLAYER_SETUP_T. Baseline: other teams' maps with that agent.
 
 from collections import defaultdict
 from typing import TYPE_CHECKING
@@ -32,7 +28,7 @@ if TYPE_CHECKING:
     from val_scout.schemas.spots import Spot
 
 type Counts = dict[str, dict[str, list[int]]]  # test -> series -> x, n, league x, league n
-type Maps = dict[str, set[str]]  # test -> the maps behind it
+type Maps = dict[str, set[str]]
 
 SIDES = (Side.attacker, Side.defender)
 
@@ -46,7 +42,6 @@ def _league_games(before: spots.Place, fast: list, spot: Spot, at: Point, team: 
     return [found["count"], found["total"]]
 
 
-# one map's counts, to be added over the maps
 def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, Maps]:
     handles = rows.handles(conn)
     at = {p.game: p.at for p in played}

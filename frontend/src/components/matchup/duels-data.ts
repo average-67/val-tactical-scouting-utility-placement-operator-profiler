@@ -13,8 +13,7 @@ const of = (d: MapDuel, mode: DuelMode): [number, number] =>
       ? [d.operator_kills, d.operator_deaths]
       : [d.kills, d.deaths]
 
-// Duels summed over the maps. Players on each side are the SIZE with the most kills + deaths (all kinds, so the
-// grid keeps its shape when the mode changes). A pair with no kill in the mode is null.
+// Players per side: the SIZE with the most kills + deaths of all kinds, so the grid keeps its shape across modes.
 export function duelGrid(maps: HistoryMap[], mode: DuelMode, size = 5): DuelGrid {
   const duels = maps.flatMap((m) => m.duels)
   const busiest = (key: 'player' | 'against') => {

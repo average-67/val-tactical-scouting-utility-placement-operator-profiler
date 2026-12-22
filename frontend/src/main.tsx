@@ -39,7 +39,7 @@ const queryClient = new ScoutClient({
   },
 })
 
-// a new build removes the old chunks: a tab left open gets the new page once, never in a loop
+// a new build removes the old chunks: reload once, never in a loop
 window.addEventListener('vite:preloadError', () => {
   const last = Number(sessionStorage.getItem('chunk-reload'))
   if (Date.now() - last < 10_000) return
@@ -59,7 +59,6 @@ let renderedPath = window.location.pathname
 const router = createRouter({
   routeTree,
   context: { queryClient },
-  // hovering a link loads the page's code and data before the click
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
   scrollRestoration: ({ location }) => {

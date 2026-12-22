@@ -172,9 +172,7 @@ def spot_hits(
 class SideIndex(defaultdict[tuple[str, int, int], list[TeamCast]]):
     def __init__(self) -> None:
         super().__init__(list)
-        self.around: dict[
-            tuple[str, int, int], list[TeamCast]
-        ] = {}  # `league_hits`' merged squares
+        self.around: dict[tuple[str, int, int], list[TeamCast]] = {}
 
 
 MAX_INDEXES = 64
@@ -279,7 +277,6 @@ def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
         near = neighbours(pts)  # each cast's casts within the radius, itself included
         for best in select_peaks(near, [(r.game_id, r.round) for r in run], min_rounds):
             counts = Counter(run[j].agent for j in near[best])
-            # ties go to the first name in name order
             agent = min(counts, key=lambda a: (-counts[a], a))
             out.append({"ability": ability, "agent": agent, "x": pts[best].x, "y": pts[best].y})
     return out

@@ -51,7 +51,6 @@ export function UtilityVerdict({ v }: ViewProps) {
   )
 }
 
-// the role sits in the filter row as a chip like the others; 'all' is its Any
 const pinned = <T extends string>(
   key: string,
   label: string,

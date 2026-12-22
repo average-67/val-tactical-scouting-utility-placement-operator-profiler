@@ -13,7 +13,6 @@ import { cn } from '@/lib/utils'
 
 export const mapAnchor = (map: string) => `veto-map-${map}`
 
-// Scroll to the map's rates row and move focus there, if the page has one.
 export function goToMap(map: string) {
   const el = document.getElementById(mapAnchor(map))
   if (!el) return
@@ -108,7 +107,6 @@ function MapName({ map }: { map: string }) {
   )
 }
 
-// A map a row, a choice a column; the darker the cell, the more often it happened.
 export function MapRates({ maps }: { maps: VetoMap[] }) {
   const top = Math.max(1, ...maps.flatMap((m) => RATES.map(([, f]) => pct(f(m)))))
   return (

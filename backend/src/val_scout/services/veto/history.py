@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 FOLLOW_PRIOR = 4  # series: weight of the team's overall pick share when ranking the rules
-FOLLOWS = 5  # 'once X is out, they pick Y' rules listed
+FOLLOWS = 5
 # (team ID or None, action, map) per step, in veto order
 type Steps = list[tuple[str | None, str, str]]
 
@@ -135,7 +135,6 @@ def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
     return out
 
 
-# None without a vetoed series
 def summarise(team: str, vetoed: list[Steps]) -> VetoOut | None:
     if not vetoed:
         return None

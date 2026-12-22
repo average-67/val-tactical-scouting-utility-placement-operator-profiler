@@ -20,7 +20,6 @@ MATCH_POINT = 12  # rounds won: from it, in regulation, the score state is match
 type Key = tuple[str, int, str]  # game, round, team
 
 
-# the score state of a team before a round, as the tested model reads it
 def _state(won: int, lost: int, rnd: int) -> str:
     if max(won, lost) >= MATCH_POINT and rnd <= REGULATION_ROUNDS:
         return "mp"
@@ -59,11 +58,8 @@ def _units(found: Sequence[Any]) -> list[tuple]:
     return sorted(units, key=lambda u: u[:5])
 
 
-# The tested round model (the `round_chance` row of /accuracy): the league's share of won
-# team-rounds in the cell, taken over the rounds of earlier days only, shrunk to the league's win
-# share of the side with ROUND_SHRINK pseudo-rounds. No chance (absent from the result) while the
-# cell has under ROUND_CELL_MIN or the side under ROUND_SIDE_MIN earlier rounds, or when a buy is
-# unknown. Key: (game, round, team).
+# share of won team-rounds in the cell over earlier days only, shrunk to the side's by ROUND_SHRINK;
+# absent under ROUND_CELL_MIN or ROUND_SIDE_MIN earlier rounds, or with an unknown buy
 def chances(found: Sequence[Any]) -> dict[Key, float]:
     league: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
     sides: dict[str, list[int]] = defaultdict(lambda: [0, 0])
@@ -97,9 +93,7 @@ def by_team(found: Iterable[Any]) -> dict[tuple[str, str], list[Any]]:
     return out
 
 
-# one map from the team's side: every round with its winner and the team's chance before it, in
-# percent (null when the model gave none); `turning` marks the TURNING_ROUNDS rounds the model
-# called least likely for the winner, when that was under 50%
+# `turning`: the TURNING_ROUNDS rounds least likely for their winner, when under 50%
 def strip(
     mine: Sequence[Any], game: str, team: str, opponent: str, chance: dict[Key, float]
 ) -> list[HistoryRound]:

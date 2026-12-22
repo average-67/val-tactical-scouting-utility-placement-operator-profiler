@@ -4,7 +4,6 @@ import { MAPS, weaponImage } from '@/lib/game/val-assets'
 
 type SubjectIconProps = { subject?: { kind: 'weapon' | 'agent' | 'map'; name: string } }
 
-// Data-size image for what a line names; nothing when the name is not in the catalog.
 export function SubjectIcon({ subject }: SubjectIconProps) {
   if (!subject) return null
   switch (subject.kind) {

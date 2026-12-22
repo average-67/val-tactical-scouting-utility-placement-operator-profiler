@@ -1,5 +1,3 @@
-# The weapon switch's held rounds: both sides summed.
-
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.operator import BySide
@@ -24,7 +22,6 @@ def test_every_stored_weapon_is_listed_in_weapon_order() -> None:
     assert all((w.held.count, w.held.total) == (3, 10) for w in got)
 
 
-# a minimal stored Operator answer around a hold
 def _full(body: dict | None) -> dict | None:
     if body is None:
         return None

@@ -32,7 +32,6 @@ const GROUPS = [
   { label: 'Spike (rounds)', span: 2 },
 ]
 
-// Who makes the rounds that swing a map: multikills, clutches, plants and defuses.
 export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
   const rows = bigRoundsGrid(players)
   if (rows.every((r) => r.cells.every((c) => !c))) return null

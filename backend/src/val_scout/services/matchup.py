@@ -28,7 +28,6 @@ if TYPE_CHECKING:
     from val_scout.schemas.spots import Spot
 
 type Get = Callable[[Feature, str, str | None], object]
-# a team's stored utility layer on the requested map
 type Layer = Callable[[str], object]
 
 

@@ -75,7 +75,6 @@ function Body({ p, team, window, map }: BodyProps) {
   )
 }
 
-// the date the players' countries and regions were taken
 function PlacesDate() {
   const fetched = ok(usePlayerPlaces({ query: { staleTime: Infinity } }).data)?.fetched
   return fetched ? (

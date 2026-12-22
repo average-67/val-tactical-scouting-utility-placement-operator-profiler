@@ -1,5 +1,3 @@
-# Veto steps and the series they belong to; `k` is the kept table, `u` its all-window units.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
@@ -14,7 +12,6 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult, Row, Subquery, Table
 
 
-# one row per kept team-window series, the newest first
 def window_series(conn: Connection, k: Table) -> Sequence[Row]:
     st = series_team.c
     on = and_(st.series_id == k.c.series_id, st.team_id == k.c.team_id)
@@ -28,7 +25,7 @@ def window_series(conn: Connection, k: Table) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# every recorded step as (series, team, action, map), in veto order
+# (series, team, action, map), in veto order
 def steps(conn: Connection) -> CursorResult:
     v = vetoes.c
     return conn.execute(

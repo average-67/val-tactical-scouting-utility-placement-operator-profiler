@@ -1,6 +1,4 @@
-# `side`, `agent`, `ability` and `player` keep stored rows, on the routes that have them.
-# The subsetting itself is tested on rows in tests/unit/services/test_cuts.py; the fixture league
-# has no spots or cells, so the spots and the utility layer are checked for what they accept.
+# The fixture league has no spots or cells, so those are only checked for what they accept.
 
 from typing import TYPE_CHECKING
 
@@ -31,7 +29,6 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
     return client_of(root / "app.duckdb")
 
 
-# the cuts each route declares: only the ones it has rows for
 DECLARED = {
     "spots": {"side", "agent", "ability", "player"},
     "maps/utility": {"side", "agent", "ability", "kind", "role"},

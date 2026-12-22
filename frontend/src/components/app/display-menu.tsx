@@ -71,7 +71,6 @@ type SwitchProps = {
   children?: ReactNode
 }
 
-// a pill switch: the knob slides with a small overshoot and shows a tick when on
 function Switch({ icon: Icon, label, on, onToggle, children }: SwitchProps) {
   return (
     <button
@@ -100,7 +99,6 @@ function Switch({ icon: Icon, label, on, onToggle, children }: SwitchProps) {
   )
 }
 
-// theme and colour changes cross-fade instead of snapping, unless motion is reduced
 const fade = (change: () => void) =>
   'startViewTransition' in document && !stillMotion()
     ? document.startViewTransition(change)

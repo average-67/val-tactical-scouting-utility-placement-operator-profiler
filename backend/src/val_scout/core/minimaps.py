@@ -1,7 +1,5 @@
-# Riot's VALORANT Public Content Catalog (release 13.11) gives each map's place on its minimap:
-# u = y * x_mult + x_add and v = x * y_mult + y_add, both 0..1 from the image's top-left. The game's
-# x runs up the image and y to the right; checked against the GRID positions of every map
-# (spawns in the spawn rooms, plants on the sites). Only these numbers are kept, never the images.
+# Riot content catalog: u = y * x_mult + x_add and v = x * y_mult + y_add, 0..1 from the top-left.
+# The game's x runs up the image and y to the right. Only the numbers are kept, never the images.
 from typing import NamedTuple
 
 from val_scout.core.floor import GRID

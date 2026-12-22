@@ -1,6 +1,3 @@
-# Round-level reads of the kept maps: habits, records, players, Operator and weapon holds. `k` is
-# the kept table; each read returns the rows of its query for the service to fold.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, and_, case, cast, distinct, exists, func, literal, or_, select
@@ -68,7 +65,6 @@ class _Rounds:
         return select(*self.keys, *values).select_from(joined).where(*where).group_by(*self.keys)
 
 
-# the first kill of each round, seconds after the buy phase
 def _pace(r: _Rounds) -> Select:
     tr, k = detail_team_round.c, kills.c
     first = (
@@ -103,7 +99,6 @@ def _operator(r: _Rounds) -> Select:
     return r.grouped(r.base, _count(tr.operators > 0), func.count(), where=(tr.buy.in_(GUN_BUYS),))
 
 
-# Spacing is attackers spread out of attackers alive at the plant.
 def _post_plant(r: _Rounds) -> Select:
     tr, p = detail_team_round.c, plants.c
     plant = (
@@ -140,8 +135,7 @@ def _light_buy(r: _Rounds) -> Select:
     )
 
 
-# the round after a won pistol (the team's pistol round, one round earlier): its buy and result.
-# Each pair is (count, rounds); the rounds are the same in all four.
+# each pair is (count, rounds); the rounds are the same in all four
 PLANT_EARLY_KEY = "plant_early"
 BONUS = ("bonus_eco", "bonus_half", "bonus_full", "bonus_won")
 
@@ -164,7 +158,6 @@ def _bonus(r: _Rounds) -> Select:
     return r.grouped(r.base.join(earlier, on), *values)
 
 
-# attack rounds with a plant before PLANT_EARLY seconds, of the team's attack rounds
 def _plant_early(r: _Rounds) -> Select:
     tr, p = detail_team_round.c, plants.c
     plant = (
@@ -177,7 +170,6 @@ def _plant_early(r: _Rounds) -> Select:
     )
 
 
-# casts after the buy phase in the first seconds
 def _utility(r: _Rounds) -> Select:
     c, k = casts.c, r.k.c
     keys = (k.team_id, k.window, k.map, c.side, k.game_id)
@@ -204,13 +196,13 @@ def _queries(r: _Rounds) -> list[tuple[Select, tuple[str, ...]]]:
     ]
 
 
-# the light-buy rows alone, every kept window: (team, window, map, side, game, x, n)
+# each row: team, window, map, side, game, x, n
 def light_buy_rows(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(_light_buy(_Rounds(k)))
 
 
-# each habit's rows (team, window, map, side, game, then x and n per habit), one query at a time:
-# read one to its end before taking the next
+# (team, window, map, side, game, then x and n per habit); read one query to its end before
+# taking the next
 def habit_rows(
     conn: Connection, k: Table, *, all_window: bool = False
 ) -> Iterator[tuple[tuple[str, ...], CursorResult]]:
@@ -227,7 +219,6 @@ def comp_counts(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# kept maps with round detail only: the maps the detail features count
 def map_counts(conn: Connection, k: Table) -> CursorResult:
     query = (
         select(k.c.team_id, k.c.window, k.c.map, func.count())
@@ -279,7 +270,6 @@ def buy_records(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# rounds per team, window, side and buy, pistol rounds and rounds without a buy left out
 def side_buys(conn: Connection, k: Table) -> CursorResult:
     tr = detail_team_round.c
     on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
@@ -324,8 +314,7 @@ def pistol_chains(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# per kept map where the team led after the first half (more rounds won than lost in rounds
-# 1 to HALF_ROUNDS): (team, window, map won)
+# (team, window, map won) where the team led after HALF_ROUNDS
 def half_leads(conn: Connection, k: Table) -> CursorResult:
     tr = team_round.c
     on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
@@ -339,7 +328,6 @@ def half_leads(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# the team's own picks played after a lost kept map of the same series:
 # (team, window, lost game, pick's game number, map); the service keeps the first per lost map
 def picks_after_lost(conn: Connection, k: Table) -> CursorResult:
     played = game_team.alias("played")
@@ -392,8 +380,7 @@ def player_maps(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# Player-rounds of the kept maps by player and agent, and those the player was killed in; with a
-# weapon, only the rounds he held it at the end of the buy phase.
+# with a weapon, only rounds he held it at the end of the buy phase
 def player_survival(conn: Connection, k: Table, weapon: Weapon | None = None) -> CursorResult:
     lo, kl = loadouts.c, kills.c
     died = exists().where(
@@ -409,8 +396,7 @@ def player_survival(conn: Connection, k: Table, weapon: Weapon | None = None) ->
     return conn.execute(query)
 
 
-# Per team, window, map and player: the rounds he played and those in which he made the round's
-# first kill (the earliest kill after the buy phase, ties as in `openings`).
+# first kill: earliest after the buy phase, ties as in `openings`
 def player_openings(conn: Connection, k: Table) -> CursorResult:
     lo, kl = loadouts.c, kills.c
     order = func.row_number().over(
@@ -482,7 +468,6 @@ def holder_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# The weapon tier a player bought: their primary weapon's, else the sidearm's.
 def _tier_of_items() -> ColumnElement[str]:
     listed = func.string_split(loadouts.c["items"], ",")
 
@@ -495,8 +480,7 @@ def _tier_of_items() -> ColumnElement[str]:
     )
 
 
-# Rounds a team had at least one player on each weapon tier at the end of the buy phase, with the
-# rounds won: (team, window, map, side, tier, rounds, won).
+# each row: team, window, map, side, tier, rounds, won
 def tier_rounds(conn: Connection, k: Table) -> CursorResult:
     lo, tr = loadouts.c, detail_team_round.c
     tier = _tier_of_items().label("tier")
@@ -521,8 +505,7 @@ def tier_rounds(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# Maps with a holder of the weapon, by the agents in the team's lineup: (team, window, agent,
-# maps). The lineup's agents count whether or not they held it.
+# (team, window, agent, maps): lineup agents count whether or not they held the weapon
 def lineup_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     lo, tr = loadouts.c, detail_team_round.c
     held = (
@@ -545,8 +528,7 @@ def lineup_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# The latest map each agent's player held the weapon on, by the maps' start: (team, window, map,
-# game, started at, agent, player, rounds held).
+# (team, window, map, game, started at, agent, player, rounds held)
 def holder_lasts(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     lo = loadouts.c
     keys = (k.c.team_id, k.c.window, k.c.map, lo.game_id, k.c.started_at, lo.agent, lo.player_id)
@@ -559,7 +541,6 @@ def holder_lasts(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# Rounds a player (on an agent) held the weapon, by the round's side and buy, and those won.
 def holder_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     lo, tr = loadouts.c, detail_team_round.c
     keys = (k.c.team_id, k.c.window, k.c.map, lo.player_id, lo.agent, tr.side, tr.buy)
@@ -576,7 +557,6 @@ def holder_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# A duel is the round's first kill with a holder as killer or victim.
 def openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     lo, kl = loadouts.c, kills.c
     order = func.row_number().over(
@@ -601,7 +581,6 @@ def openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# The same duels by the holder: a player on an agent, the first kills he made or took.
 def holder_openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     lo, kl = loadouts.c, kills.c
     order = func.row_number().over(
@@ -642,9 +621,8 @@ def pickup_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# the first kill of each kept round (earliest, ties by killer and victim) as a duel of the team on
-# either side of it, counted by whether the team won it and whether a teammate cast a flash in the
-# DUEL_FLASH_SECONDS before it: (team, window, won, flashed, duels)
+# (team, window, won, flashed, duels); flashed: a teammate cast a flash in the
+# DUEL_FLASH_SECONDS before the kill
 def first_duels(conn: Connection, k: Table) -> CursorResult:
     kl = kills.c
     order = func.row_number().over(
@@ -677,8 +655,7 @@ def first_duels(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# full-buy rounds of a team by the map's place in the series (`late`: the third map or later):
-# (team, window, map, late, rounds, rounds with the weapon held at the end of the buy phase)
+# (team, window, map, late, rounds, rounds held); late: third map of the series or later
 def full_buy_holds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     tr, lo, gt = detail_team_round.c, loadouts.c, game_team.c
     held = exists().where(
@@ -701,8 +678,7 @@ def full_buy_holds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 
 
 # (team, window, side, buy, opponent's buy, won, Operator held, first kill theirs, planted by
-# PLANT_EARLY, rounds) of the kept maps' bought rounds: the buy against buy grid and how each buy
-# is played
+# PLANT_EARLY, rounds)
 def buy_rounds(conn: Connection, k: Table) -> CursorResult:
     them = detail_team_round.alias("opp")
     tr, opp = detail_team_round.c, them.c

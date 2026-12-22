@@ -1,4 +1,3 @@
-// The big wordmark behind the footer: letters filled with pixel dots, fading out towards the links.
 export function FooterWord() {
   return (
     <svg

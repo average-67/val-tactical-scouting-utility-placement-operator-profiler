@@ -37,7 +37,6 @@ SeriesKey = Annotated[
 ]
 
 
-# the one series of the stored list with this key
 def _series[T: ReplayOut | ReviewOut](stored: list[T], key: str) -> T:
     found = next((r for r in stored if r.key == key), None)
     if found is None:

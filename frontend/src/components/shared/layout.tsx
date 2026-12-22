@@ -9,7 +9,6 @@ export type Line = { lead: string; rest: ReactNode }
 
 type VerdictProps = { line?: Line; empty: string; children?: ReactNode }
 
-// The page's answer in one sentence, its numbers beside it: the visual under it says the rest.
 export const Verdict = ({ line, empty, children }: VerdictProps) => (
   <Card asChild className="mt-(--g) px-(--g) py-3">
     <section
@@ -31,7 +30,6 @@ export const Verdict = ({ line, empty, children }: VerdictProps) => (
 
 type Grid2Props = { children: ReactNode }
 
-// a block left alone on its row takes the whole row
 export const Grid2 = ({ children }: Grid2Props) => (
   <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
     {children}
@@ -40,9 +38,7 @@ export const Grid2 = ({ children }: Grid2Props) => (
 
 type BlockProps = {
   title: string
-  // the full reading, behind the title
   sub?: ReactNode
-  // one short line in view: what to do here, or how to read it
   lead?: ReactNode
   children: ReactNode
   className?: string
@@ -100,7 +96,6 @@ type SegProps<T extends string> = {
 export function Seg<T extends string>({ label, value, options, onChange }: SegProps<T>) {
   const box = useRef<HTMLDivElement>(null)
   const pill = useRef<HTMLSpanElement>(null)
-  // the raised part slides to the chosen option; at first, and when the text reflows, it is just there
   useLayoutEffect(() => {
     const place = (glide: boolean) => {
       const on = box.current?.querySelector<HTMLElement>('[data-state=on]')

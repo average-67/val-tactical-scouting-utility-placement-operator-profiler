@@ -1,4 +1,3 @@
-# GRID's Riot Games Open Access API: GraphQL over HTTPS with a personal key (`x-api-key`).
 # The key never leaves this module: no log line, error or file carries it (terms 3.3).
 
 import json
@@ -80,9 +79,9 @@ def _denied(errors: list[Json] | None) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class Part:
-    head: str  # a field name or `... on Type`
-    inner: str | None  # the type under it; None for a scalar
-    depth: int  # levels left under it
+    head: str
+    inner: str | None
+    depth: int
 
     def render(self, sub: str) -> str:
         return self.head if self.inner is None else f"{self.head} {{ {sub} }}"
@@ -111,7 +110,6 @@ class Schema:
             or "Default" in implementation
         )
 
-    # the type a field of `owner` returns (the query root by default)
     def child(self, field_name: str, owner: str | None = None) -> str:
         for f in self.types[owner or self.root]["fields"] or []:
             if f["name"] == field_name:
@@ -204,9 +202,7 @@ class Client:
                 return False
             raise
 
-    # The selection of `name` without the fields this key may not read, or that the data model
-    # version does not have: GRID refuses a whole query for one such field. Tries the whole
-    # first, then field by field.
+    # GRID refuses a whole query for one closed or missing field: try all, then field by field.
     def allowed(
         self, url: str, wrap: Callable[[str], str], schema: Schema, name: str, depth: int = DEPTH
     ) -> str:
@@ -238,7 +234,6 @@ class Client:
                 )
         return " ".join(kept)
 
-    # GRID's id of a title, found by its short name (`lol`, `val`)
     def title_id(self, short: str) -> str:
         titles = self.ask(CENTRAL, "query { titles { id nameShortened } }")["data"]["titles"]
         for t in titles:

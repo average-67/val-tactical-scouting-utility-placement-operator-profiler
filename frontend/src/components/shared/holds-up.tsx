@@ -7,7 +7,6 @@ type HoldsUpProps = {
   unit?: string
 }
 
-// One word, "Tested" or not; how the test went is behind it.
 export function HoldsUp({ row, unit }: HoldsUpProps) {
   const status = statusOf(row)
   const words = row ? accuracyWords(row, unit) : ''

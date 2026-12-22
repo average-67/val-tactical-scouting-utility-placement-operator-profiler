@@ -1,5 +1,3 @@
-# The app in process over an app database, with settings from the environment and `changes`.
-
 from dataclasses import replace
 from typing import TYPE_CHECKING
 

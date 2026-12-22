@@ -4,7 +4,6 @@
 CLASSES = ("placeable", "recon", "smoke", "wall", "stall", "flash", "ultimate", "other")
 
 _BY_CLASS = {
-    # sentinel setups and other things left on the map
     "placeable": (
         "trapwire spycam alarmbot nanoswarm turret razorvine trademark rendezvous "
         "barrier-mesh sonic-sensor barrier-orb zero-point"
@@ -14,7 +13,6 @@ _BY_CLASS = {
         "dark-cover sky-smoke cloudburst toxic-screen poison-cloud cyber-cage ruse "
         "nebula-dissipate stars cove cascade contingency"
     ),
-    # walls and barriers that block a line
     "wall": "shear fast-lane blaze high-tide",
     "stall": (
         "snake-bite incendiary hot-hands paint-shells shock-bolt fault-line aftershock slow-orb "
@@ -34,19 +32,16 @@ def utility_class(ability: str | None, slot: str | None) -> str:
     return "ultimate" if slot == "ULTIMATE" else CLASS_OF.get(ability or "", "other")
 
 
-# the kind of a cast ability when only its name is stored (the cells of /maps/utility)
 def kind_of(ability: str) -> str:
     return CLASS_OF.get(ability, "other")
 
 
-# the ability names of a kind, for SQL that cannot call `utility_class`
 def names_of(kind: str) -> list[str]:
     return sorted(a for a, c in CLASS_OF.items() if c == kind)
 
 
-# The kinds the tested rules of /maps/utility (MV-210, MV-234, MV-280) were run with: the research
-# archive read barrier-orb, shear, blaze and high-tide as walls and fast-lane as `other`, and blaze
-# and high-tide as smokes when the first smoke was timed. Served as tested, so not `utility_class`.
+# The kinds the tested rules of /maps/utility were run with.
+# Served as tested, so not `utility_class`.
 RULE_WALLS = frozenset(["barrier-orb", "shear", "blaze", "high-tide"])
 RULE_SMOKE_WALLS = frozenset(["blaze", "high-tide"])
 

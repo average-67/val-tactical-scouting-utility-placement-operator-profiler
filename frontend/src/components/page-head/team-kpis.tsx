@@ -9,7 +9,6 @@ import { mapTotals } from '@/lib/stats/totals'
 
 type HeadKpi = { label: string; share: Share; unit: string; small?: boolean }
 
-// `stale`: a figure still shows the previous window while the new one loads
 function useHeadKpis(
   team: string,
   series: Share,
@@ -42,8 +41,6 @@ const value = (share: Share, unit: string) =>
     <ShareText share={share} unit={unit} className="font-medium" />
   )
 
-// The figures count the page's window (all games until the page's answer names it). With a map,
-// maps, rounds and Operator rounds count on that map; series stay the team's.
 type TeamKpisProps = { team: string; series: Share; still?: boolean; window?: string; map?: string }
 
 export function TeamKpis({ team, series, still, window = WindowKind.all, map }: TeamKpisProps) {

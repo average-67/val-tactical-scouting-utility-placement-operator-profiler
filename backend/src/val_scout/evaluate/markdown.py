@@ -1,5 +1,3 @@
-# docs/evaluation.md: the evaluation written as Markdown.
-
 from typing import TYPE_CHECKING
 
 from val_scout.core.rules import SHRINK

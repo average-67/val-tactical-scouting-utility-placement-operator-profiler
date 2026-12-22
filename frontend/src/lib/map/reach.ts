@@ -5,20 +5,17 @@ import { type Floor, sightLength, standPoint } from './walls'
 
 export type Point = { x: number; y: number }
 
-// What one mark reaches, in hundredths of the map: guns and utility draw the same parts. `area` is
-// everything it can reach, `core` the part it does, `end` where it ends up.
+// In hundredths of the map: `area` is all it can reach, `core` the part it does, `end` where it ends up.
 export type Reach = {
   id: string
   side: Side
-  // where the mark itself stands, 0..1
+  // 0..1
   u: number
   v: number
   area?: string
   core?: string
   end?: Point
-  // the size of what lands, round `end`
   radius?: number
-  // an estimate: drawn dashed
   guess?: boolean
 }
 
@@ -29,9 +26,9 @@ export type ReachView = {
   grid?: number
 }
 
-const RAY = 2 // degrees between two rays of a cone
-const THROW = 4 // degrees each side of a throw's line
-const FAR = 40 // metres: a throw with no wall in its way is drawn this far
+const RAY = 2 // degrees
+const THROW = 4 // degrees each side
+const FAR = 40 // metres: a throw with no wall in its way
 const EYES = 1.6 // metres above the floor
 
 const at = (u: number, v: number, deg: number, r: number): Point => {
@@ -42,7 +39,6 @@ const at = (u: number, v: number, deg: number, r: number): Point => {
 const path = (points: Point[]) =>
   `${points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join('')}Z`
 
-// a fan of rays from a point, each cut at the first wall, and the same no longer than `usual`
 function fan(
   { u, v, deg, spread }: { u: number; v: number; deg: number; spread: number },
   far: number,
@@ -61,14 +57,12 @@ function fan(
   }
 }
 
-// Where a gun's holder looks from one place: all they see before a wall (or the gun's range), and
-// the part up to their usual kill.
 export function sightReach(id: string, s: SightLine, view: ReachView, gunMetres: number): Reach {
   const { floor, metre, grid = 20 } = view
   const cell = cellToUv(s.cell, grid)
   const { u, v } = floor ? standPoint(floor, cell, 1 / grid, s.bearing, s.reach) : cell
   const far = Math.max(s.reach, gunMetres * metre)
-  // the usual kill sits on the open line nearest to the aim: the aim is a mean, and may cross a wall
+  // the aim is a mean and may cross a wall: use the open line nearest to it
   const kill = Array.from({ length: s.spread + 1 }, (_, i) => [s.bearing + i, s.bearing - i])
     .flat()
     .map((deg) => ({ deg, r: floor ? sightLength(floor, u, v, deg, s.reach) : s.reach }))
@@ -83,7 +77,6 @@ export function sightReach(id: string, s: SightLine, view: ReachView, gunMetres:
   }
 }
 
-// a strip `width` wide from a point along `deg`, or across it when `across`
 const strip = (u: number, v: number, deg: number, [length, width]: [number, number]) => {
   const side = (r: number, k: number) => {
     const p = at(u, v, deg, r)
@@ -93,8 +86,7 @@ const strip = (u: number, v: number, deg: number, [length, width]: [number, numb
   return path([side(0, 1), side(length, 1), side(length, -1), side(0, -1)])
 }
 
-// Where one repeated cast goes. The data has the caster's place and aim, never the landing: a wall
-// or a placed trap follows from them, a throw's distance is a guess (the first wall on its line).
+// The data has the caster's place and aim, never the landing: a throw's distance is a guess (first wall on its line).
 export function castReach(id: string, s: Spot, view: ReachView): Reach {
   const { floor, metre, grid = 20 } = view
   const cell = cellToUv(s.cell, grid)
@@ -116,7 +108,6 @@ export function castReach(id: string, s: Spot, view: ReachView): Reach {
     }
   }
   if (size.how === 'placed') {
-    // looking down, the floor comes before the wall
     const pitch = s.aim!.pitch ?? 0
     const down = pitch < 0 ? EYES / Math.tan((-pitch * Math.PI) / 180) : Infinity
     const r = free(Math.min(size.max!, down))

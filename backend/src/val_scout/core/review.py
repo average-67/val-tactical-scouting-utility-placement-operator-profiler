@@ -5,14 +5,14 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 CELL = 600  # cm: the side of a cell a spot is counted in for the review and its tests
-LINE_ROUNDS = 6  # rounds a spot needs in the games before a series to be a line
-LINE_SERIES = 3  # ... from this many series
-LINE_SHARE = 0.25  # ... and this share of the team's rounds on the side
-GAMES_BEHIND_LINE = 3  # earlier games of the team on the map and side
+LINE_ROUNDS = 6  # a line: all three, from games before the series
+LINE_SERIES = 3
+LINE_SHARE = 0.25
+GAMES_BEHIND_LINE = 3
 LEAGUE_GAMES = 20  # other teams' earlier games on the map and side behind the league guess
 GATE_TOP = 0.5  # one series with more than this share of a spot's rounds is a concentration
-GATE_REST_ROUNDS = 4  # rounds left after dropping the largest series
-GATE_REST_SERIES = 2  # series left after dropping the largest
+GATE_REST_ROUNDS = 4  # left after dropping the spot's largest series: rounds, then series
+GATE_REST_SERIES = 2
 CARD_SHARE = 0.15  # a card is a spot in this share of the side's older rounds
 CARD_HOLD = 0.5  # holds when the newer rate is at least this share of the older rate
 CARD_OLD_ROUNDS = 30

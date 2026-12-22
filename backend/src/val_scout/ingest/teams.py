@@ -50,7 +50,6 @@ def joined_aliases(
     return {gid: to for gid, to in pooled.items() if gid not in ids}
 
 
-# Teams take their Liquipedia names (data/teams.json), and a team GRID splits over IDs is joined.
 def rename(tables: Tables, names: dict[str, str], alias: dict[str, str] | None = None) -> None:
     alias = same_teams(tables["games"], names) if alias is None else alias
     for rows in tables.values():

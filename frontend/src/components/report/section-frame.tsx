@@ -20,8 +20,6 @@ export const newId = () => `own-${crypto.randomUUID().slice(0, 8)}`
 
 type FrameProps = { id: string; title: string; size: number; children: ReactNode }
 
-// One section on the sheet. In editing it has a bar (drag, copy, reset, take off) and an edge to
-// pull for its width; in print and reading it is only a grid cell.
 export function SectionFrame({ id, title, size, children }: FrameProps) {
   const ed = useContext(EditorCtx)!
   const { order } = useContext(OrderCtx)

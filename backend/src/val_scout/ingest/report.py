@@ -73,7 +73,6 @@ class IngestReport:
             self.counts["games:kept"] - self.counts["games:with_rounds"]
         )
 
-    # the Open Access rows beside the starter counts, and the check of the series in both
     def add_open_access(self, extra: dict[str, list[Row]], overlap: Counter) -> None:
         for name, rows in extra.items():
             self.counts[f"open_access:rows:{name}"] = len(rows)

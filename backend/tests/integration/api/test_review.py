@@ -68,7 +68,7 @@ def test_one_series_is_read_by_its_key(tmp_path: Path) -> None:
     missing = client.get(f"{T}/review/2025-01-03-alpha-beta")
     assert (missing.status_code, missing.json()["code"]) == (404, "not_found")
     assert client.get(f"/api/teams/nobody/review/{KEY}").status_code == 404
-    assert client.get(f"{T}/review").status_code == 404  # the index is `review` on /history
+    assert client.get(f"{T}/review").status_code == 404
 
 
 def test_a_team_without_reviews_is_not_recorded(app_db: Path) -> None:

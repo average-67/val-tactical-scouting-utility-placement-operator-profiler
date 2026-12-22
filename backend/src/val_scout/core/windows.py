@@ -1,5 +1,4 @@
-# Time windows: all games, a season, or one event (a split or tournament). Never day counts.
-# The rule itself is SQL: services/rows.py `kept`.
+# Never day counts. The rule itself is SQL: services/rows.py `kept`.
 
 ALL = "all"
 
@@ -23,12 +22,11 @@ def patch_key(first: str, last: str, base: str = "") -> str:
     return f"{base}{SEP}{found}" if base else found
 
 
-# The answers against one opponent (operator, its timing and the utility map) are counted in an
-# inner window "<all, a season or the meta window>><opponent slug>"; it is stored as the base window
-# with the opponent in its key and is never a window of its own.
+# answers against one opponent are counted in an inner window "<base window>><opponent slug>",
+# stored as the base window with the opponent in its key; it is never a window of its own
 OPP = ">"
-OPPONENT = "opponent"  # the kind of such a window
-OPPONENT_BASES = frozenset({"all", "season", "meta"})  # the kinds of window an opponent slices
+OPPONENT = "opponent"
+OPPONENT_BASES = frozenset({"all", "season", "meta"})
 
 
 def opponent_key(base: str, opponent: str) -> str:
@@ -45,6 +43,5 @@ def split_opponent(key: str) -> tuple[str, str]:
     return base, opponent
 
 
-# a bare range or a season or event with one
 def is_patch_window(key: str) -> bool:
     return key.rpartition(SEP)[2].startswith(PATCHES)

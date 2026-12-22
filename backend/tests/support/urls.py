@@ -1,14 +1,11 @@
-# The routes the e2e and API tests call, and what the app refuses.
-
 T = "/api/teams/alpha"
-# the catalog routes
 URLS = [
     "/api/teams",
     "/api/maps",
     "/api/accuracy",
     f"{T}/filters",
 ]
-# the team features (the fixture has no veto: 404)
+# the fixture has no veto: 404
 FEATURE_URLS = [
     f"{T}/players",
     f"{T}/players?window=cup",
@@ -43,7 +40,6 @@ SERVED = [
     *FEATURE_URLS,
     f"{T}/filters?map=lotus",
 ]
-# what the app refuses, with the status it answers
 REFUSED = {
     "/api/games/g1": 404,
     "/api/series/s1/preview": 404,
@@ -54,8 +50,6 @@ REFUSED = {
     f"{T}/review/2025-01-02-alpha-beta": 404,
     f"{T}/overview?window=nope": 404,
 }
-# the request rules: an unknown window is 404, a map view needs a known map, a matchup a known
-# opponent other than the team
 WINDOW_OFF = {
     f"{T}/overview?window=nope": 404,
     f"{T}/veto?window=nope": 404,

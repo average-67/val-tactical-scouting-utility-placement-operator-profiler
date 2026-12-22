@@ -9,7 +9,6 @@ import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
 
-// The rest of an ability's numbers, one hover away: who, when and how much before the round starts.
 const about = (r: AbilityRow) =>
   [
     `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}: ${r.rounds.count} of ${r.rounds.total} rounds (${percentOf(r.rounds)}%)`,
@@ -21,7 +20,6 @@ const about = (r: AbilityRow) =>
     .filter(Boolean)
     .join(', ')
 
-// The abilities as pictures: pick a kind, then one ability to see only its spots.
 export function AbilityPicker({ v }: { v: UtilityView }) {
   const { toggle, setPick } = usePick('ability')
   const onKind = (k: UtilityClass) => {

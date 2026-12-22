@@ -1,6 +1,3 @@
-# The build database's games as plain rows, every window of every team (services/rows.py `kept`).
-# Teams are slugs and players handles, as in every answer.
-
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -20,7 +17,7 @@ class Kept(NamedTuple):
     game: str
     map: str
     window: str
-    label: str  # the window's name: "All games", the season, or the event
+    label: str
     kind: str
 
 
@@ -28,7 +25,7 @@ class KeptGame(NamedTuple):
     team: str
     game: str
     series: str
-    name: str  # the team's name in that game
+    name: str
     started_at: datetime | None
     won: bool | None
 
@@ -69,22 +66,18 @@ def _kept(conn: Connection) -> list[Kept]:
     )
 
 
-# each kept team-game once per window it falls in; the windows of one opponent are
-# `opponent_windows`
 @per_run
 @cache
 def windows(conn: Connection) -> list[Kept]:
     return [k for k in _kept(conn) if k.kind != OPPONENT]
 
 
-# each kept team-game once per opponent window ("<window>><opponent>")
 @per_run
 @cache
 def opponent_windows(conn: Connection) -> list[Kept]:
     return [k for k in _kept(conn) if k.kind == OPPONENT]
 
 
-# each kept team-game once
 @per_run
 @cache
 def team_games(conn: Connection) -> list[KeptGame]:
@@ -93,7 +86,7 @@ def team_games(conn: Connection) -> list[KeptGame]:
     return _paged(found, conn)
 
 
-# the series rows of the series a team has a kept game in: (team, started_at, series, won, event)
+# each row: team, started_at, series, won, event
 def team_series(conn: Connection) -> list[tuple[str, datetime | None, str, bool | None, str]]:
     u, slugs = rows.units(conn), _slugs(conn)
     return _paged([(slugs[t], *rest) for t, *rest in kept_reads.team_series(conn, u)], conn)
@@ -112,6 +105,6 @@ def team_rosters(conn: Connection) -> list[KeptRoster]:
     )
 
 
-# the latest event (a window label, never a date): every answer counts games up to it
+# a window label, never a date; every answer counts games up to it
 def data_cut(conn: Connection) -> str:
     return kept_reads.latest_event(conn) or ""

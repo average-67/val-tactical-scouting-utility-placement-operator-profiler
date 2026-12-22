@@ -10,7 +10,6 @@ const operator = (map?: string) => ({
   won_with: map ? { count: 7, total: 12 } : { count: 20, total: 30 },
 })
 
-// the overview answer is the previous window's while a new one loads
 let loading = false
 
 vi.mock('@/api/generated', () => ({

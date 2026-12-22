@@ -1,5 +1,4 @@
-# Any leak finding fails the export. Findings name the table and place, never the value,
-# because the CLI logs them (docs/decisions.md, "Data rules").
+# Findings name the table and place, never the value, because the CLI logs them.
 
 import re
 from dataclasses import dataclass
@@ -35,11 +34,10 @@ class Finding:
 
 @dataclass(frozen=True)
 class Known:
-    ids: set[str]  # every GRID ID in the build tables
+    ids: set[str]
     handles: frozenset[str]  # public player handles; some are all digits ("113")
 
-    # `conn`: the export's open build connection, whose kept reads are already cached in this
-    # process; `run_cache.clear` at the end of the run empties them, as the claim check reuses them
+    # `conn` has the kept reads cached; the claim check reuses them until `run_cache.clear`
     @classmethod
     def of(cls, build: Engine, conn: Connection | None = None) -> Known:
         if conn is None:

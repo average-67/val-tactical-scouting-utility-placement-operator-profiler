@@ -1,6 +1,5 @@
-# Game place names (data/callouts.json: Riot's published callout positions, kept as name, area and
-# u, v on the minimap frame of core/minimaps.py, 0..1 from the top-left of the image). A site stands
-# at the middle of the recorded plants; a wide one has a second point with the same name.
+# data/callouts.json: Riot's published positions. A site is the middle of the recorded plants;
+# a wide one has a second point with the same name.
 
 import json
 import math
@@ -26,7 +25,7 @@ def callouts(map_name: str) -> list[Callout]:
     return _all().get(map_name, [])
 
 
-# (distance in cells, name, area) of the callout nearest to the cell centre; ties by name
+# (distance in cells, name, area); ties by name
 def _nearest(cell: int, found: list[Callout]) -> tuple[float, str, str] | None:
     row, col = divmod(cell, GRID)
     u, v = (col + 0.5) / GRID, (row + 0.5) / GRID
@@ -40,7 +39,6 @@ def near(map_name: str, cell: int) -> str | None:
     return None if best is None else best[1] if best[0] <= NEAR else best[2]
 
 
-# the nearest callout at any distance; None: a map without callouts
 def nearest(map_name: str, cell: int) -> str | None:
     best = _nearest(cell, callouts(map_name))
     return best[1] if best else None
@@ -50,7 +48,6 @@ def sites(map_name: str) -> list[str]:
     return list(dict.fromkeys(n for n, *_ in callouts(map_name) if n.endswith(" Site")))
 
 
-# the site a position is nearest to, at any distance; None: a map without sites
 def nearest_site(map_name: str, cell: int) -> str | None:
     found = [c for c in callouts(map_name) if c[0].endswith(" Site")]
     best = _nearest(cell, found)

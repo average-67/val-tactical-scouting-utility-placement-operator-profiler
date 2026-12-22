@@ -97,17 +97,14 @@ def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
     return out
 
 
-# Read once per window and map during export.
 class Place(NamedTuple):
     casts: list[Cast]
     base: list[Base]  # the rounds each agent was played
     rounds: dict[str, int]  # each team's rounds
 
 
-# One map's casts, agent rounds and team rounds for the windows asked for, three reads per map
-# instead of three per window and map; a cast that belongs to many windows is built once. The export
-# asks for the windows of one job in one call (`prepare`), so a job holds only its own windows; any
-# other window is read when first needed. One map is held at a time.
+# one map's casts and rounds for the windows asked for (`prepare`), one map held at a time;
+# other windows are read when first needed. A cast in many windows is built once.
 class PlaceCache:
     def __init__(self) -> None:
         self.found: dict[tuple[Connection, str], dict[str, Place]] = {}
@@ -127,7 +124,7 @@ class PlaceCache:
         self.found.clear()
 
 
-# the same text from the database is a new string each row: a game's ID was held once per cast
+# each database row brings a new string: share one, or a game's ID is held once per cast
 def _one(value: object) -> object:
     return sys.intern(value) if type(value) is str else value
 
@@ -163,7 +160,6 @@ def _read_places(conn: Connection, map_name: str, windows: list[str]) -> dict[st
 place = per_run(PlaceCache())
 
 
-# A team's casts and the class of each of its abilities.
 class Own(NamedTuple):
     casts: list[Cast]
     cls: dict[str, str]
@@ -301,7 +297,6 @@ def _abilities(
                 ),
                 median_t=statistics.median(times) if times else None,
                 timed=Share(count=len(live), total=len(found)),
-                # the most used handle; ties go to the first name
                 top_player=min(players, key=lambda p: (-players[p], p), default=None),
                 games=game_refs.newest(refs or {}, {c.game_id for c in found if c.decided}),
             )
@@ -312,9 +307,8 @@ def _abilities(
 type Located = tuple[list[AbilityRow], list[tuple[Spot, Point]]] | None
 
 
-# Kept until export clears it, so spots and counters cluster only once; the export's workers
-# send theirs back to be added (`seed`). Those are kept as zstd frames of their pickle, as live
-# objects they were about half of this process's memory in an export with one worker.
+# workers send theirs back (`seed`) as zstd frames of their pickle: as live objects they were
+# about half of the export process's memory
 class LocatedCache:
     def __init__(self, compute: Callable[[Connection, str, str, str], Located]) -> None:
         self.compute = compute

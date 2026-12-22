@@ -4,7 +4,7 @@
 import bisect
 
 FAR = 1500.0  # cm: an attacker this far from the spike at the plant counts as spread out
-# the Operator profiler tracks snipers, the Odin (as the brief asks) and the Judge
+# snipers, the Odin (the brief asks for it) and the Judge
 SNIPERS = frozenset({"operator", "outlaw", "marshal", "odin", "judge"})
 OPERATOR_PRICE = 4500  # credits: a player who spent at least this in the buy phase bought it
 

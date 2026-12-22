@@ -108,8 +108,6 @@ export function shapeUtility({
       onSide(r.ability),
   )
   const base = pickable.filter((r) => !ability || r.ability === ability)
-  // placed utility is the default view; a map with none shows every class instead
-  // and an ability chosen by a link opens its own kind
   const own = pickable.find((r) => r.ability === ability)?.cls as UtilityClass | undefined
   const shown =
     own && cls !== UtilityClass.all
@@ -117,7 +115,6 @@ export function shapeUtility({
       : cls === UtilityClass.placeable && !pickable.some((r) => r.cls === cls)
         ? UtilityClass.all
         : cls
-  // every ability of the kind stays pickable while one of them is chosen
   const visible = pickable
     .filter((r) => shown === UtilityClass.all || r.cls === shown)
     .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.count - a.rounds.count)
@@ -161,7 +158,6 @@ export function useUtilityView() {
   } = useSearch({ from: '/teams/$team/utility' })
   const [agent, player] = [splitCsv(agentParam), splitCsv(playerParam)]
   const navigate = useNavigate()
-  // the page needs a map the coach chose: no default
   const { window, played } = usePageMap(against)
   const enabled = { query: { enabled: !!team && !!map } }
   const q = useMapsUtility(team, { map: map ?? '', window, opponent: against }, enabled)

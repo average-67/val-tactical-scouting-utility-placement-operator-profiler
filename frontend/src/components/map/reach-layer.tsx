@@ -8,9 +8,6 @@ type Props = {
   onPick?: (id: string) => void
 }
 
-// What each mark reaches, under the marks: the same drawing for a gun's angle and a cast. Light is
-// all it can reach, solid is the part it does, the dot is where it ends; dashed is an estimate.
-// The marks above are the buttons, so these are drawings only.
 export function ReachLayer({ reaches, active, onHover, onPick }: Props) {
   return (
     <svg

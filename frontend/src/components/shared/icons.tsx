@@ -89,7 +89,6 @@ export function AbilityIcon({ ability, size = 22, className }: AbilityIconProps)
 
 type CastIconProps = { agent: string; ability: string; size: number; className?: string }
 
-// Who cast it and what: the agent's portrait with the ability as a badge on its corner.
 export const CastIcon = ({ agent, ability, size, className }: CastIconProps) => (
   <span className={cn('relative inline-grid shrink-0', className)}>
     <AgentIcon name={agent} size={size} className="rounded-none" />
@@ -105,7 +104,6 @@ export const CastIcon = ({ agent, ability, size, className }: CastIconProps) => 
 
 type GunFaceProps = { agent: string; weapon?: string; size: number }
 
-// Who fired and with what: the agent's portrait with the gun across its foot.
 export const GunFace = ({ agent, weapon, size }: GunFaceProps) => (
   <span className="relative inline-grid shrink-0">
     <AgentIcon name={agent} size={size} className="rounded-none" />
@@ -172,8 +170,6 @@ export const WeaponImage = ({
   />
 )
 
-// A weapon as the API names it: its image, or its name when the catalog has none (an ability).
-// A pistol is nearly as tall as wide: its height is capped, so guns of one row look one size.
 export const Gun = ({ weapon, width }: { weapon: string; width: number }) =>
   hasWeaponImage(weapon) ? (
     <WeaponImage weapon={weapon} width={Math.min(width, (0.42 * width * 512) / WEAPON_H[weapon])} />

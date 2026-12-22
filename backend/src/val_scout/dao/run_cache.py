@@ -1,5 +1,4 @@
-# Reads of the build database kept for one export run, keyed by its connection. Each one is
-# registered with `per_run`, so `clear` empties all of them and no list is kept by hand.
+# `per_run` registers each cache, so `clear` empties all of them.
 
 from collections.abc import Callable, Collection, Hashable
 from typing import TYPE_CHECKING, Protocol
@@ -27,10 +26,8 @@ def clear() -> None:
         read.cache_clear()
 
 
-# A read that is keyed by window, for one scope (a map, a weapon and map): `read(conn, scope,
-# windows)` gives each window's rows. `prepare` reads the windows a job covers in one go and the
-# job then holds only those; any other window is read when first asked, so an answer never
-# depends on what was prepared.
+# `read(conn, scope, windows)`: `prepare` reads a job's windows in one go; any other window is read
+# when first asked, so an answer never depends on what was prepared.
 class ByWindow[S: Hashable, R]:
     def __init__(self, read: Callable[[Connection, S, list[str]], dict[str, R]]) -> None:
         self.read = read

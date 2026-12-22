@@ -1,5 +1,3 @@
-# The repeat tests' reads of the kept units `u` (the all-window units subquery).
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, and_, cast, exists, func, select
@@ -33,7 +31,6 @@ def game_series(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(select(u.c.game_id, u.c.series_id)).all()
 
 
-# one row per player and kept map: who played which agent, with the map's series, event and start
 def player_maps(conn: Connection, u: Subquery) -> Sequence[Row]:
     lo = loadouts.c
     query = (
@@ -55,7 +52,6 @@ def player_maps(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# every kept team-game with its series, event and start: what the by-event tests cut on
 def team_games(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(
         select(u.c.game_id, u.c.team_id, u.c.series_id, u.c.event, u.c.started_at).order_by(
@@ -76,7 +72,7 @@ def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
     return func.sum(cast(cond, Integer))
 
 
-# per player, event, agent and game: its start, player-rounds, those he died in, those the team won
+# per player, event, agent, game: (start, player-rounds, died, team won)
 def player_events(conn: Connection, u: Subquery) -> Sequence[Row]:
     lo, kl, tr = loadouts.c, kills.c, detail_team_round.c
     died = exists().where(
@@ -97,7 +93,6 @@ def player_events(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# per kept team-game and side: the team's rounds and those it held the weapon in
 def hold_games(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]:
     tr, lo = detail_team_round.c, loadouts.c
     held = exists().where(
@@ -116,7 +111,6 @@ def hold_games(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# per kept team-game and agent: the rounds a player on the agent held the weapon
 def holder_agent_games(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]:
     lo, tr = loadouts.c, detail_team_round.c
     keys = (lo.game_id, lo.team_id, lo.agent)
@@ -134,7 +128,6 @@ def holder_agent_games(conn: Connection, u: Subquery, weapon: Weapon) -> Sequenc
     return conn.execute(query).all()
 
 
-# per kept team-game and buy kind: the rounds the team won and played
 def buy_games(conn: Connection, u: Subquery) -> Sequence[Row]:
     tr = detail_team_round.c
     keys = (tr.game_id, tr.team_id, tr.buy)
@@ -148,7 +141,6 @@ def buy_games(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# per kept team-game and side: casts after the buy phase, and those in its first `within` seconds
 def early_casts(conn: Connection, u: Subquery, within: float) -> Sequence[Row]:
     c = casts.c
     keys = (c.game_id, c.team_id, c.side)
@@ -162,7 +154,6 @@ def early_casts(conn: Connection, u: Subquery, within: float) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# per kept team-game, player and agent: rounds he played and those he held the weapon
 def agent_rounds(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]:
     lo = loadouts.c
     keys = (lo.game_id, lo.team_id, lo.player_id, lo.agent)

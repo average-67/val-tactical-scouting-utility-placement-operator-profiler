@@ -114,9 +114,8 @@ def _base() -> FastAPI:
     return app
 
 
-# what the first request would read, read before the server takes requests; those tables live
-# as long as the process, so the collector stops walking them: a full collection over them paused
-# a request by 43-48 ms (measured 2026-12-13)
+# read what the first request would, then freeze those long-lived tables: a full garbage
+# collection over them paused a request by 43-48 ms
 def warm(app: FastAPI) -> None:
     app.state.catalog.warm()
     gc.freeze()
@@ -148,8 +147,7 @@ def _password_gate(app: FastAPI, password: str) -> None:
         )
 
 
-# the proxy's header when the settings name one (the host overwrites it); generic forwarding
-# headers are user-controlled
+# only the proxy's header named in settings: generic forwarding headers are user-controlled
 def _client(request: Request, header: str | None) -> str:
     named = request.headers.get(header, "").strip() if header else ""
     return named or (request.client.host if request.client else "")

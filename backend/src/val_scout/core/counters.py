@@ -18,14 +18,13 @@ if TYPE_CHECKING:
 
 type Claim = tuple[Evidence, str | None]
 
-# One flag threshold for the Operator rules: a share of 30%+ over 8+ rounds. Both are held out by
-# event in `val-scout evaluate` (flag_operator_hold, flag_operator_agent); the evidence of each
-# flag is what that test shows.
+# Both Operator rules flag a share of 30%+ over 8+ rounds;
+# `val-scout evaluate` holds both out by event.
 FLAG_SHARE = 0.3
 OPERATOR_HOLD_SHARE = FLAG_SHARE
 OPERATOR_AGENT_SHARE = FLAG_SHARE
 FIRST_BAN_SHARE = 0.5
-MIN_ROUNDS = 8  # rounds: a share over fewer is a lead, not a pattern
+MIN_ROUNDS = 8
 MIN_SERIES = 4
 
 

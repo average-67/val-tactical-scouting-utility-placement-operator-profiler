@@ -10,7 +10,6 @@ import { BUY_FILL, sideMix } from './economy-data'
 
 type BarProps = { rows: BuyShare[]; league?: boolean; thin?: boolean }
 
-// One stacked bar over eco, half and full; the segment tooltip gives the full numbers.
 function Stack({ rows, league, thin }: BarProps) {
   return (
     <div className={cn('flex gap-0.5 overflow-hidden bg-track', thin ? 'h-2' : 'h-7')}>

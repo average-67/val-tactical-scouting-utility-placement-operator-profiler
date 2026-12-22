@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils'
 const chanceText = (r: HistoryRound) =>
   r.chance_before === null ? 'no chance known' : `${Math.round(r.chance_before)}% chance before`
 
-// Score after the round, counted from the strip itself: team rounds first.
 const scoreAfter = (rounds: HistoryRound[], n: number) => {
   const upto = rounds.filter((r) => r.number <= n)
   const won = upto.filter((r) => r.winner === RoundWinner.team).length
@@ -15,8 +14,6 @@ const scoreAfter = (rounds: HistoryRound[], n: number) => {
 
 type RoundStripProps = { rounds: HistoryRound[]; team: string }
 
-// One cell per round: filled when the team won it; ringed for the 3 turning rounds.
-// Win chance is the only percent; it is a record of what the odds were, not a forecast.
 export function RoundStrip({ rounds, team }: RoundStripProps) {
   const [open, setOpen] = useState<number>()
   if (rounds.length === 0) return null

@@ -1,5 +1,3 @@
-# The routes composed at request time from stored answers; `team.py` holds the ones that read one.
-
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Response
@@ -103,7 +101,6 @@ def _veto_plan(
     )
 
 
-# the spot counters: the matchup's rows with an opponent, the team's own spots without
 def _spots(answers: Answers, f: Filters | Matchup) -> list[Counter]:
     if isinstance(f, Matchup):
         return _matchup(answers, f).counters

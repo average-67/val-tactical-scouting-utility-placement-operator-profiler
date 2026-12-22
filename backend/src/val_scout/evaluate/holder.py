@@ -1,8 +1,5 @@
-# Who holds a weapon, named from the agents a team played last. Every event is forecast from the
-# games before its first game. Rule: of the players in the team's latest earlier map, the one
-# whose agent the league held the weapon on in the largest share of its earlier rounds. Baseline:
-# of the same players, the one who held it in most earlier rounds. A map counts when the team held
-# the weapon in it; it is a hit when the player named is the one who held it in most rounds.
+# Forecast from games before each event. Rule: of the latest map's players, the one whose agent the
+# league held the weapon on most often. Baseline: of them, who held it in most earlier rounds.
 
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
@@ -41,7 +38,7 @@ def holdout(games: Iterable[Game]) -> RepeatNote:
     for g in played:
         by_event[g.event].append(g)
     league: dict[str, list[int]] = defaultdict(lambda: [0, 0])
-    mine: dict[tuple[str, str], int] = defaultdict(int)  # team and player -> rounds held
+    mine: dict[tuple[str, str], int] = defaultdict(int)
     roster: dict[str, dict[str, tuple[str, int]]] = {}
     by_series: dict[str, tuple[int, int, int]] = defaultdict(lambda: (0, 0, 0))
     teams: set[str] = set()

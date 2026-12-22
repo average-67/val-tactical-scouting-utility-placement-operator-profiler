@@ -10,20 +10,16 @@ import { sideWord } from '@/lib/text/format'
 const gapOf = (h: Habit) =>
   solid(h.rate) && h.league && live(h.league) ? percentOf(h.rate) - percentOf(h.league) : 0
 
-// The habits furthest from the league first; the ones without a sample last.
 export const byGap = (rows: Habit[]) =>
   [...rows].sort(
     (a, b) =>
       Number(live(b.rate)) - Number(live(a.rate)) || Math.abs(gapOf(b)) - Math.abs(gapOf(a)),
   )
 
-// A figure of another answer that reads like a habit: no league to compare with.
 export type Extra = { label: string; help: string; share: ShareValue; unit: string }
 
-// the two habits counted on both sides say which one; the rest have it in their name
 const sided = (x: Habit) => (x.key === 'pace' || x.key === 'trade') && x.side
 
-// Every habit once, as the bars of every other page: the team, and the league as the line.
 export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
   const { habit } = useAccuracyRows()
   return (

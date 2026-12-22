@@ -74,9 +74,8 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
     return centres, [final.count(j) for j in range(len(centres))]
 
 
-# A few positions are off the image (a fall from the map's edge, a bad sample) and are dropped; a
-# map with more than OFF_IMAGE_SHARE of them has the wrong transform and raises.
-# `found` is (map, positions, off the image) per map.
+# A few positions are off the image (a fall, a bad sample) and are dropped; more than
+# OFF_IMAGE_SHARE means a wrong transform and raises. `found` is (map, positions, off the image).
 def require_inside(found: Iterable[tuple[str, int, int]]) -> None:
     for name, total, n in found:
         if n > total * OFF_IMAGE_SHARE:
@@ -164,7 +163,6 @@ def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) 
     if with_ability:
         names["ability"] = sorted({r.ability for r in found})
     if with_ability:
-        # the nearest callout of each cell, or its area when none is near
         names["callout"] = sorted({near(map_name, r.cell) or "" for r in found})
     shown = sorted(
         [
@@ -219,7 +217,6 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> UtilityLay
     )
 
 
-# Per ability, the casts the layer's cells draw: `AbilityRow.drawn` of /spots under the same key.
 def drawn_casts(found: MapLayer) -> Counter[str]:
     drawn: Counter[str] = Counter()
     at = found.columns.index("ability")

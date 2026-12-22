@@ -7,7 +7,6 @@ export type PickTile = {
   image: ReactNode
   note?: ReactNode
   tip?: string
-  // 0 to 100: a bar along the tile's foot
   fill?: number
 }
 
@@ -19,7 +18,6 @@ type PickTilesProps = {
   onHover?: (key?: string) => void
 }
 
-// The picture row above a map: one tile a gun or an ability, a click shows only its marks.
 export function PickTiles({ label, tiles, value, onPick, onHover }: PickTilesProps) {
   return (
     <ul

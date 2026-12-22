@@ -18,7 +18,6 @@ export const gameItems = (refs: GameRef[], nameOf: (slug: string) => string): Ga
     label: `${g.date ? shortDate(g.date) : 'date unknown'} vs ${nameOf(g.opponent)}${g.map_no ? `, map ${g.map_no}` : ''}`,
   }))
 
-// One row per round type: the spot's rounds of that type over the team's rounds of that type.
 function BuySplit({ by }: { by: NonNullable<Spot['by_buy']> }) {
   const rows = BUY_ORDER.flatMap((k) => (by[k] ? [[k, by[k] as ShareValue] as const] : []))
   if (rows.length === 0) return null

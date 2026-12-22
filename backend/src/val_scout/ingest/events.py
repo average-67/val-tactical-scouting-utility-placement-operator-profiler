@@ -1,5 +1,3 @@
-# Rows of the objective events: ultimate orbs, defuse steps and the spike's pickups and drops.
-
 from typing import Any
 
 DEFUSE_STEPS = {

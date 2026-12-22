@@ -1,8 +1,3 @@
-# A held-out test on players, rolling by event: every event is forecast from the games that started
-# before its first game. A player's next agent (the last 20 maps ranked on the map, against the
-# most played agent over all earlier maps). Hits are counted per series, and the bootstrap
-# resamples whole series.
-
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
@@ -40,8 +35,7 @@ def starts(played: Sequence[Played]) -> dict[str, datetime]:
     return out
 
 
-# Each player-map with 3+ earlier maps: the agent ranked first by his last 20 maps, those on this
-# map before the rest, against the agent he played most over every earlier map. x, n: player-maps.
+# x, n: player-maps
 def pool_test(played: Sequence[Played]) -> Tested:
     by_player: dict[str, list[Played]] = defaultdict(list)
     for p in sorted(played, key=lambda q: (q.at, q.game)):

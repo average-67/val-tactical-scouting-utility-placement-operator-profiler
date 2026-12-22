@@ -22,7 +22,6 @@ export const buyRows = (o: OperatorOut) =>
     return share ? [{ key: b, label: BUY[b], share }] : []
   })
 
-// full buys early and late in a series: the gun shows up more or less as it goes on
 export const mapNumberRows = ({ by_map_number: n }: OperatorOut) =>
   n
     ? [
@@ -31,7 +30,6 @@ export const mapNumberRows = ({ by_map_number: n }: OperatorOut) =>
       ]
     : []
 
-// maps where more than one player had the gun, of the maps where anyone did
 export const handsChanged = (o: OperatorOut): ShareValue =>
   o.by_map.reduce(
     (s, m) => ({ count: s.count + m.changes_hands.count, total: s.total + m.changes_hands.total }),
@@ -51,7 +49,6 @@ export const holderLine = (o: OperatorOut, gun: string): Line | undefined =>
       }
     : undefined
 
-// The tested rule: of the ticked agents, the one highest in the league's list holds it most.
 export function topTicked(ranks: AgentOperatorRank[], ticked: string[]) {
   return ranks.find((r) => ticked.includes(r.agent))
 }
@@ -68,7 +65,7 @@ export const TIER_LABEL: Record<WeaponTier, string> = {
   heavy: 'Heavy',
 }
 
-// The cells of each 20 s window as map marks; the share's total is the team's defence rounds.
+// the share's total is the team's defence rounds
 export const windowLayers = (t: OperatorTimingOut) =>
   t.windows.map((w) => ({
     label: `${w.start_s}–${w.end_s} s`,
@@ -82,7 +79,6 @@ export const windowLayers = (t: OperatorTimingOut) =>
     })),
   }))
 
-// One catalog weapon stands for each tier in the buy rows.
 export const TIER_WEAPON: Record<WeaponTier, string> = {
   sidearm: 'classic',
   smg: 'spectre',
@@ -92,12 +88,9 @@ export const TIER_WEAPON: Record<WeaponTier, string> = {
   heavy: 'odin',
 }
 
-// The ticked agents in the league's holder order.
 export const holderOrder = (ranks: AgentOperatorRank[], ticked: string[]) =>
   ranks.filter((r) => ticked.includes(r.agent)).map((r) => r.agent)
 
-// The spec sentence for a chosen map: how often the holder stands forward (or back) in the first
-// 20 s, of the defence rounds with the gun, then the 20 s after and their usual place.
 export function timingLine(
   t: OperatorTimingOut,
   holder: string | null | undefined,

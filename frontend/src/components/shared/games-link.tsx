@@ -8,7 +8,6 @@ type GamesLinkProps = {
   load?: () => Promise<GameItem[]>
 }
 
-// A number that opens the list of its maps or games below it. Give the list, or a loader run on first open.
 export function GamesLink({ children, items, load }: GamesLinkProps) {
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState<GameItem[] | null>(null)

@@ -24,7 +24,6 @@ const SIDES = [
 
 const SHOWN = 8
 
-// The gap of the two teams' shares of rounds with a cast there, in the colour of the team ahead.
 export const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
   const [t, o] = [
     r.them.total ? r.them.count / r.them.total : 0,

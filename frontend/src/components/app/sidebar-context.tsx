@@ -15,8 +15,6 @@ import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
 import { RailTip } from './sidebar-rail'
 
-// Links carry the address's value, else the carried one, to the next page. The sidebar shows what
-// the page uses: on a page that takes the key, the address.
 export function useCarriedSearch(team?: string, shown = false) {
   const search = usePageSearch()
   const { map, vs } = useCarry()
@@ -41,13 +39,10 @@ type RowProps = {
   title: string
   lines: ReactNode
   empty: boolean
-  // the tab counts every map or opponent: the choice waits for the tabs that use it
   off?: boolean
-  // the tab needs this choice and it is not made
   need?: boolean
 }
 
-// one row of the match card: a picture, a name, a line, and a way to change it
 function ContextRow({
   to,
   team,
@@ -107,7 +102,6 @@ function ContextRow({
 
 type ContextProps = { team: string; rail?: boolean }
 
-/** One match card under the scouted team: the next opponent and the map, each row opens its own chooser. */
 export function SidebarContext({ team, rail = false }: ContextProps) {
   const search = usePageSearch()
   const carried = useCarriedSearch(team, true)
@@ -124,7 +118,6 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const played = carried.map ? (f?.maps.find((m) => m.value === carried.map)?.maps ?? 0) : f?.games
   const caption = 'block truncate text-caption text-faint'
   const need = 'block truncate text-caption font-medium text-accent-text'
-  // what the current tab does with each choice: a dimmed row it ignores, a marked row it needs
   const state = (key: 'map' | 'vs', set: boolean) =>
     !use ? undefined : !use[key] && set ? 'off' : use[key] === 'needs' && !set ? 'need' : undefined
   const vsState = state('vs', !!opp)

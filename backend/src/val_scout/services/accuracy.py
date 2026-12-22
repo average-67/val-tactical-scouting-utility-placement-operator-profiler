@@ -87,9 +87,7 @@ ROUND_CHANCE_ROW = AccuracyRow(
 )
 
 
-# `series` is the held-out series each research test scored (research archive phase-a2-2026-12-19:
-# engine-val/results RERUN5 and engine-val/spec/out; FINAL_VAL ids MV-5, MV-210, MV-234, MV-280,
-# MV-281, SP-V2a, SP-V2d, SP-V9, SP-V2e, SP-XL4)
+# `series` is the held-out series each research test scored
 def snapshot() -> list[AccuracyRow]:
     return [
         AccuracyRow(
@@ -104,8 +102,6 @@ def snapshot() -> list[AccuracyRow]:
     ]
 
 
-# every test `val-scout evaluate` runs, one row each: the veto plan as shown (meta window), then the
-# share gains, the player tests and the feature tests
 def _evaluated(evaluation: Evaluation) -> list[AccuracyRow]:
     out = [
         _row(

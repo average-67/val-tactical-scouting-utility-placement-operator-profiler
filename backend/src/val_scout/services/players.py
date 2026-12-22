@@ -14,10 +14,9 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Table
 
 _OLDEST = datetime.min.replace(tzinfo=UTC)  # a map without a time counts as the oldest
-SHOWN = 7  # players listed, most maps first
-# held out (docs/evaluation.md): agents ranked by a player's last 20 maps on the prepared map put
-# the next pick first in 3180/9586 player-maps (33%) against 25% for all earlier maps (+0.086
-# [+0.077, +0.095]); with none of the last 20 on the map the ranking falls back to all the last 20
+SHOWN = 7
+# held out: agents ranked by a player's last 20 maps on the prepared map beat all earlier maps
+# at the next pick; with none of the last 20 on the map, all of the last 20 are ranked
 LAST_MAPS = 20
 
 

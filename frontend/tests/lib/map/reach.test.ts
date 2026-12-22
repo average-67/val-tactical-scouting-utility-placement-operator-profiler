@@ -3,14 +3,12 @@ import type { SightLine, Spot } from '@/api/generated'
 import { castReach, sightReach } from '@/lib/map/reach'
 
 const metre = 0.01
-// every point is open: nothing stops an eye or a throw but the edge of the map
 const open = { size: 100, open: new Uint8Array(100 * 100).fill(1) }
-// a wall from top to bottom at u = 0.7
 const walled = { size: 100, open: open.open.map((_, i) => (i % 100 === 70 ? 0 : 1)) }
 
 const spot = (ability: string, bearing: number | null, pitch = 0) =>
   ({
-    cell: 210, // the middle of the map: u, v = 0.525
+    cell: 210, // u, v = 0.525
     side: 'attacker',
     ability,
     aim: { bearing, pitch },
@@ -38,7 +36,6 @@ describe('castReach', () => {
   it('sets a trap down where the aim meets the floor, never past its range', () => {
     const near = castReach('a', spot('alarmbot', 0, -45), { metre, floor: open })
     const far = castReach('a', spot('alarmbot', 0), { metre, floor: open })
-    // eyes 1.6 m up, looking 45 degrees down
     expect(near.end!.x - near.u * 100).toBeCloseTo(1.6)
     expect(far.end!.x - far.u * 100).toBeCloseTo(10)
   })

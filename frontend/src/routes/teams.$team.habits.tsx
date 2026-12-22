@@ -81,7 +81,6 @@ function Body({ h, team, window, map }: BodyProps) {
                 },
               ]
             : []),
-          // the lead at half time is counted over every map, so it goes when one is chosen
           ...(lead && lead.total > 0 && !map
             ? [
                 {

@@ -1,5 +1,3 @@
-# The export's reads of the kept build tables over the fixture league of two Lotus maps in Cup.
-
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -187,14 +185,13 @@ def test_no_meta_window_under_five_maps(tmp_path: Path) -> None:
     assert _meta_windows(tmp_path, [("10.04", 2), ("10.11", 2)]) == {}
 
 
-# an event without a year that spans two seasons: its units are split by season too (Junie review)
+# an event without a year that spans two seasons: its units are split by season too
 def test_meta_window_never_leaves_one_map_of_a_season_in_an_event(tmp_path: Path) -> None:
     years = [2025, 2025, 2025, 2026, 2026, 2026, 2026]
     found = _meta_windows(tmp_path, [("10.01", 2), ("10.11", 5)], event="Cup", years=years)
     assert found == {"patches-10.01-10.11": 7}
 
 
-# a player's maps in a unit: kept player rows count them per window too
 def test_meta_window_never_leaves_one_map_of_a_player(tmp_path: Path) -> None:
     sub = {"10.04-0", "10.11-0", "10.11-1"}
     found = _meta_windows(tmp_path, [("10.04", 2), ("10.11", 5)], sub=sub)

@@ -44,7 +44,7 @@ export type Field = {
   multi?: boolean
   segmented?: boolean
   required?: boolean
-  pin?: boolean // always shown as its own chip, like the map
+  pin?: boolean
 }
 export type PanelProps = {
   windows: WindowChoice[]
@@ -57,7 +57,7 @@ export type PanelProps = {
   unit: string
   onClear: () => void
   loading?: boolean
-  actions?: ReactNode // page buttons at the right end of the filter row
+  actions?: ReactNode
 }
 
 export function Select(p: SelectProps) {
@@ -94,11 +94,9 @@ type FilterChipProps = {
   wide?: boolean
   leaves?: boolean
   idle?: boolean
-  rank?: string // the filter's key: sets its place in the bar
+  rank?: string
 }
 
-// the bar reads broad to narrow: what (map, weapon), against whom, when (season, event, patch), then
-// cuts inside a round; the Filters button comes first, Clear and the page's buttons last
 const CHIP_ORDER = [
   'map',
   'weapon',
@@ -188,7 +186,6 @@ export function FilterChip({
   )
 }
 
-// the map is the page's main choice: its chip carries the map's picture
 function MapLead({ map }: { map?: string }) {
   return map ? (
     <MapImage map={map} width={40} height={22} />
@@ -332,7 +329,6 @@ export function FilterPanel(p: PanelProps) {
   const { list, drop } = useChipFocus(count)
   const timed = !!p.window
   const shownCount = narrow ? compactCount(count, timed ? windowChanges(p) : 0, pinned) : count
-  // the Filters button lists every filter; wider screens also show each as a chip
   const hasBody = optional.length > 0 || timed || pinned.length > 0
   const shut = () =>
     dialog &&

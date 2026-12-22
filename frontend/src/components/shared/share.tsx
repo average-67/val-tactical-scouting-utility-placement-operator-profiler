@@ -9,7 +9,6 @@ type ShareProps = {
   className?: string
 }
 
-// "75 of 100 rounds (75%)"; under GREY_UNDER the same text in muted grey, never a verdict.
 export function Share({ share, unit, percent, compact, className }: ShareProps) {
   if (share.total === 0)
     return (
@@ -35,7 +34,6 @@ type MeasureProps = {
   className?: string
 }
 
-// "415 gold at 15:00, 22 games"; unit text comes from the caller.
 export function Measure({ value, unit, games, gamesUnit = 'games', className }: MeasureProps) {
   const small = games < GREY_UNDER
   return (

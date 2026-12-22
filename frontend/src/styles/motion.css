@@ -69,7 +69,6 @@
 
 @media print { .intro { display: none; } }
 
-/* average-67 logo: the red stripe paints in pixel steps and the star blinks while its link is hovered */
 @media screen and (prefers-reduced-motion: no-preference) {
   .group:is(:hover, :focus-visible) .t67-red { animation: t67-paint 720ms steps(12) both; }
   .group:is(:hover, :focus-visible) .t67-star { animation: t67-blink 1.4s steps(4) infinite; transform-origin: 75% 10%; }

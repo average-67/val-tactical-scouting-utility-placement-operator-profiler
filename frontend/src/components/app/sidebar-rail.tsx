@@ -5,7 +5,6 @@ import { create } from 'zustand'
 
 export const RAIL = 64
 const WIDE = { min: 208, max: 360, start: 252 }
-// below this width a drag folds the sidebar to the rail
 const FOLD_AT = 150
 
 const saved = (key: string) => globalThis.localStorage?.getItem(key)
@@ -42,7 +41,6 @@ export const useRail = create<RailState>((set, get) => ({
   },
 }))
 
-// the sidebar's right edge: drag it, or focus it and use the arrow keys, to set the width
 export function ResizeEdge() {
   const { rail, width, resize, toggle } = useRail()
   const shown = rail ? RAIL : width
@@ -61,7 +59,6 @@ export function ResizeEdge() {
       () => {
         edge.removeEventListener('pointermove', move)
         side?.removeAttribute('data-dragging')
-        // folded by the drag: unfolding brings back the width it had before
         if (useRail.getState().rail) {
           keep('sidebar-width', String(before))
           useRail.setState({ width: before })
@@ -97,7 +94,6 @@ export function ResizeEdge() {
   )
 }
 
-// in the rail the labels are hidden, so each icon names itself on hover and focus
 export function RailTip({
   on,
   tip,

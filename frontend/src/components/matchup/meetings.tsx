@@ -9,7 +9,6 @@ import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { counterId, counterPoints } from './matchup-data'
 import type { MatchupCounter } from './matchup-data'
 
-// Their most used defence spots on the map, each with the attack casts that land near it.
 export function Meetings({ map, hits }: { map: string; hits: MatchupCounter[] }) {
   const [hover, setHover] = useState<string>()
   return (

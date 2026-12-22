@@ -7,7 +7,7 @@ import { tradeGrid } from './fights-data'
 
 type TradeGridBlockProps = { players: Player[] }
 
-// Each cell: how many of the row player's deaths the column player avenged within 5 s.
+// row player's deaths that the column player avenged within 5 s
 export function TradeGridBlock({ players }: TradeGridBlockProps) {
   const { cols, rows } = tradeGrid(players)
   const top = Math.max(

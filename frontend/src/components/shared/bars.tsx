@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 import { Tip } from './hint'
 import { Share } from './share'
 
-// the name of a bar's comparison line, over the line itself
 export const LineName = ({ at, children }: { at: number; children: ReactNode }) => (
   <span
     className="absolute bottom-full pb-0.5 text-caption leading-none whitespace-nowrap text-muted-foreground"
@@ -34,7 +33,6 @@ type BarListProps = {
   onPick?: (k: string) => void
   refName?: string
   unit?: string
-  // long labels: a wider label column
   wide?: boolean
 }
 
@@ -53,7 +51,6 @@ export function BarList({
       : it.ref && live(it.ref)
         ? (100 * it.ref.count) / it.ref.total
         : undefined
-  // the line is named once, on the first bar that has it
   const named = items.find((it) => lineOf(it) !== undefined)?.key
   return (
     <ul className={cn('space-y-1', named && 'pt-3')}>
@@ -69,7 +66,6 @@ export function BarList({
         const row = cn(
           'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
           wide && 'grid-cols-[minmax(0,17rem)_1fr_8.5rem]',
-          // on a phone the line's name sits between the label and the bar
           it.key === named && 'max-sm:gap-y-3.5',
           hl === it.key && 'bg-accent-tint',
         )

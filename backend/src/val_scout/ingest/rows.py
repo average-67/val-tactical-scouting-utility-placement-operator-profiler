@@ -1,6 +1,3 @@
-# What one series yields: the row types and the step from the reader's collected state to rows.
-
-
 import math
 from collections import Counter
 from dataclasses import dataclass, field
@@ -33,7 +30,7 @@ class Round:
     won_at: float | None = None
     ended_at: float | None = None
     sides: dict[str, str] = field(default_factory=dict)
-    sampled: int = 0  # the attacker positions taken, one per window end
+    sampled: int = 0
 
 
 @dataclass(slots=True)

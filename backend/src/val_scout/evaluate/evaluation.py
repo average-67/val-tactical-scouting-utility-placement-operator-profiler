@@ -1,6 +1,3 @@
-# The repeat tests behind the habit notes (docs/evaluation.md): each team's kept maps in date order,
-# the first half earlier and the rest later; 95% intervals from a bootstrap over teams.
-
 import statistics
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
@@ -72,7 +69,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 23  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 23
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -98,8 +95,8 @@ EARLY_LEAST = 50  # earlier casts a team-side needs before its own share forecas
 WINDOW_LEAST = 8  # earlier rounds a team needs on a map and window before its own rate forecasts
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 
-type Half = tuple[int, int]  # x, n
-type Shares = tuple[int, int, int, int]  # team x, n; baseline x, n
+type Half = tuple[int, int]
+type Shares = tuple[int, int, int, int]
 SIDES = (Side.attacker, Side.defender)
 
 
@@ -123,8 +120,7 @@ def _spearman(pairs: list[tuple[float, float]]) -> float | None:
         return None
 
 
-# The team's earlier rate, shrunk towards the league's earlier rate with `prior` pseudo-units (the
-# habit's k as served), against its later rate.
+# `prior` is the habit's k as served
 def correlation[K: str](
     halves: Mapping[K, tuple[Half, Half]], least: int = LEAST, prior: int = 0
 ) -> Found:
@@ -143,8 +139,6 @@ def _brier(p: float, x: int, n: int) -> float:
     return x * (1 - p) ** 2 + (n - x) * p * p
 
 
-# Skill of the team's earlier rate, shrunk towards the league's earlier rate for the same cell,
-# against the league rate alone, over every later round.
 def brier_skill[K: str, C: Hashable](
     cells: Mapping[K, Mapping[C, tuple[Half, Half]]], prior: int
 ) -> Found:
@@ -208,7 +202,6 @@ def _comps(conn: Connection, later: set[tuple[str, str]]) -> dict[str, Shares]:
     return {t: (s[0], s[1], s[2], s[3]) for t, s in out.items()}
 
 
-# Within one event, the team's most frequent earlier first ban against the league's in the event.
 def _first_bans(conn: Connection) -> tuple[dict[str, Shares], dict[str, set[str]]]:
     u = rows.units(conn)
     first: dict[tuple[str, str], str] = {}
@@ -252,7 +245,6 @@ def _spots(by_map: Iterable[tuple[dict, dict]]) -> tuple[dict, dict]:
     return own, standard
 
 
-# both spot tests of one map in one job: the map's casts are read and placed once
 def _spots_of_map(
     conn: Connection,
     m: str,
@@ -274,7 +266,6 @@ def _by_team(found: Iterable) -> dict[str, list]:
     return out
 
 
-# one map's counts, to be added over the maps
 def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
@@ -337,10 +328,9 @@ def _note(found: Found, test: HabitTest, games: dict[str, set[str]]) -> RepeatNo
 
 def _tested(tested: player_holdout.Tested) -> RepeatNote:
     note = _note(tested.found, HabitTest.share_gain, {})
-    return note.model_copy(update={"maps": tested.games, "teams": 0})  # series are the clusters
+    return note.model_copy(update={"maps": tested.games, "teams": 0})
 
 
-# the served player tier, held out by event: one note per test key
 def _player_spots(
     found_by_map: Iterable[tuple[spots_player.Counts, spots_player.Maps]],
 ) -> dict[str, RepeatNote]:
@@ -359,7 +349,6 @@ def _player_spots(
     }
 
 
-# the served light-buy rule held out by event (evaluate/event_holdout.py), the unit a team
 def _light_buy(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNote:
     counts: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for team, game, _, _, x, n in per_game[HabitKey.light_buy]:
@@ -411,7 +400,6 @@ def _feature(note: RepeatNote, key: str, label: str) -> FeatureNote:
     return FeatureNote(**note.model_dump(), key=key, label=label, evidence=Evidence.untested)
 
 
-# habits the served answers count, forecast event by event from the games before the event
 def _across_events(conn: Connection, u: Subquery, per_game: Mapping) -> list[FeatureNote]:
     info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
     pace: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
@@ -484,8 +472,6 @@ def _light_recent(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNot
     return recent.holdout(played, shrink_of(HabitKey.light_buy), LIGHT_LEAST)
 
 
-# the served Operator windows (services/operator/timing.py): a team's forward share per map and
-# 20 s window, shrunk towards the league's on the same map and window, held out by event
 def _operator_windows(conn: Connection, u: Subquery) -> RepeatNote:
     info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
     found = []

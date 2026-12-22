@@ -1,8 +1,5 @@
-# Habit rates held out by event: every event is forecast from the games that started before its
-# first game. A unit (a team, or a player with an ability) with `least` earlier chances forecasts
-# its chances in the event with its rate shrunk towards the league's earlier rate for the same
-# cell (the served rule, `services/habits.py`), against the league's rate alone; the Brier skill
-# adds up over chances and the bootstrap resamples whole series.
+# A unit with `least` earlier chances forecasts an event with its rate shrunk towards the league's
+# earlier rate (served rule, `services/habits.py`); only games before the event's first game count.
 
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple

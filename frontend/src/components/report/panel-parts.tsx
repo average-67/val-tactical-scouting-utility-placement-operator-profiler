@@ -31,7 +31,6 @@ type PaletteItemProps = AddProps & {
   section?: string
 }
 
-// A block to drag onto the sheet; a click puts it at the end.
 function PaletteItem({ label, icon, kind, section, onAdd }: PaletteItemProps) {
   const d = useDraggable({
     id: `new:${section ?? kind}`,

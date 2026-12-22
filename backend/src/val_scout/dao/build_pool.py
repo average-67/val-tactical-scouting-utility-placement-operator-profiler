@@ -1,6 +1,3 @@
-# Work that needs nothing from other jobs (a map, a map's windows) runs in worker processes, one
-# build connection each.
-
 import logging
 import time
 from collections.abc import Callable, Hashable, Mapping
@@ -16,7 +13,6 @@ from val_scout.dao.engine import BUILD_LIMIT, connect
 
 log = logging.getLogger("val_scout")
 
-# worker process state: the read-only build connection, the function and its context
 _STATE: dict[str, Any] = {}
 
 type JobWork[K, T] = Callable[[Connection, K, Any], T]
@@ -36,10 +32,8 @@ def _run(job: Hashable) -> tuple[object, float]:
     return found, time.perf_counter() - start
 
 
-# `work(conn, job, context)` for each job of `cost` (its relative cost), keyed in that order. The
-# costliest jobs start first so none is left running alone at the end. One worker, or a database
-# without a file, runs in this process when `results` is called; the workers read the build
-# database read-only and run while the caller does other work.
+# `cost` is each job's relative cost: the costliest start first so none runs alone at the end.
+# One worker, or a database without a file, runs in this process when `results` is called.
 class Jobs[K: Hashable, T]:
     def __init__(
         self,
@@ -54,7 +48,7 @@ class Jobs[K: Hashable, T]:
         self.pool: ProcessPoolExecutor | None = None
         self.futures: dict[K, Future] = {}
         self.started = time.perf_counter()
-        self.done: list[float] = []  # when each job finished, for the phase log
+        self.done: list[float] = []
         path = conn.engine.url.database
         if workers >= 2 and path and cost:  # noqa: PLR2004
             order = sorted(cost, key=lambda job: (-cost[job], str(job)))
@@ -93,7 +87,7 @@ class Jobs[K: Hashable, T]:
             len(found),
             max(self.done) - self.started,
         )
-        self.pool.shutdown()  # every result is in: the workers' memory goes back
+        self.pool.shutdown()
         return found
 
 

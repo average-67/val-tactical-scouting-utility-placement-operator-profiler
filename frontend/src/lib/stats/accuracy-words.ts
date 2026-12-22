@@ -6,7 +6,6 @@ export const STATUS_WORDS: Record<HoldsStatus, string> = {
   too_few_games: 'Too few games',
 }
 
-// Plain-words kind per call; unknown kinds fall back to the kind with spaces.
 export const KIND_WORDS: Record<string, string> = {
   veto_first_ban: 'Veto order: first ban',
   veto_pick: 'Veto order: pick',
@@ -60,13 +59,11 @@ export const kindWords = (kind: string) => KIND_WORDS[kind] ?? kind.replaceAll('
 export const statusOf = (row: AccuracyRow | undefined): HoldsStatus =>
   row?.result ?? 'too_few_games'
 
-// "Tested on later games: right in 9391 of 13881 maps (68%), a plain guess in 53%."
 export const accuracyWords = (row: AccuracyRow, unit = 'maps') =>
   row.ours && row.guess
     ? `Tested on later games: right in ${row.ours.count} of ${row.ours.total} ${unit} (${percentOf(row.ours)}%), a plain guess in ${percentOf(row.guess)}%.`
     : ''
 
-// Plain-words names of the served numbers that are a record, never a forecast.
 export const HISTORY_WORDS: Record<string, string> = {
   overview_record: 'Record, maps and sides',
   overview_economy: 'Rounds by buy',

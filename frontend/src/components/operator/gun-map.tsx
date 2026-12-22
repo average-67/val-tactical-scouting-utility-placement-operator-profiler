@@ -49,7 +49,7 @@ const READ: Record<View, string> = {
   [View.death]: 'Where they stood when they were killed.',
 }
 const layeredGun = (gun: string) => LAYERED.find((w) => w === gun)
-const FEW = 10 // kills a gun needs for a tile; the page's own guns always have one
+const FEW = 10
 const shown = (k: GunUse) => k.kills >= FEW || layeredGun(k.gun) !== undefined
 const PAIR = 'mt-4 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
 
@@ -60,11 +60,9 @@ type GunMapProps = {
   against?: string
   side?: Side
   weapon: Weapon
-  // the chosen gun is held too rarely here to open on
   thin: boolean
 }
 
-// One map for every gun: pick a gun, then where they hold it, what they aim at, kill from and die.
 export function GunMapBlock({ team, map, window, against, side, weapon, thin }: GunMapProps) {
   const navigate = useNavigate()
   const onSide = useSideSearch()
@@ -74,7 +72,6 @@ export function GunMapBlock({ team, map, window, against, side, weapon, thin }: 
   const fights = ok(useMapsFights(team, { map, window, opponent: against }).data)
   const cells = fights?.cells ?? []
   const kills = gunKills(cells)
-  // a gun they hardly hold here: open on the one they kill with most
   const gun = other ?? (thin ? (kills[0]?.gun ?? ALL) : weapon)
   const layered = layeredGun(gun)
   const timing = ok(
@@ -88,7 +85,6 @@ export function GunMapBlock({ team, map, window, against, side, weapon, thin }: 
     setOther(g)
     setView(undefined)
     const held = Object.values(Weapon).find((w) => w === g)
-    // the holder blocks under the map follow a gun they can count
     if (held)
       void navigate({
         to: '.',
@@ -157,7 +153,7 @@ export function GunMapBlock({ team, map, window, against, side, weapon, thin }: 
   )
 }
 
-// an empty view keeps its map: the page does not jump, and the note says why it has no marks
+// an empty view keeps its map, so the page does not jump
 const Empty = ({ map, children }: { map: string; children: ReactNode }) => (
   <div className={PAIR}>
     <MapView map={map} points={[]} unit="rounds" quiet />
@@ -180,7 +176,6 @@ function Fights({ map, cells, pick }: FightsProps) {
     <div className={PAIR}>
       <MapView
         map={map}
-        // with one gun chosen its picture says nothing on every mark
         points={marks.map((c) =>
           pick.weapon ? { ...fightPoint(cells, c), weapon: undefined } : fightPoint(cells, c),
         )}
@@ -232,7 +227,6 @@ function Fights({ map, cells, pick }: FightsProps) {
 
 type LayerProps = { map: string; t: OperatorTimingOut; gun: string; side?: Side }
 
-// Every second somebody stood with the gun, both sides or one, as squares.
 function Heat({ map, t, gun, side }: LayerProps) {
   const [hover, setHover] = useState<string>()
   const cells = heatCells(layerCells(t.layer).filter((c) => !side || c.side === side))
@@ -252,7 +246,6 @@ function Heat({ map, t, gun, side }: LayerProps) {
   )
 }
 
-// Defence: the holder's places in each part of the round. The parts are the picker.
 function Holds({ map, t, gun, side }: LayerProps) {
   const [hover, setHover] = useState<string>()
   const parts = windowLayers(t)
@@ -308,7 +301,7 @@ function Holds({ map, t, gun, side }: LayerProps) {
   )
 }
 
-const ANGLES = 8 // drawn at once
+const ANGLES = 8
 
 const sightId = (l: SightLine) => `${l.side}|${l.cell}`
 
@@ -319,7 +312,6 @@ type AnglesProps = {
   gun: string
 }
 
-// A cone from each spot they killed from: what they see there, and their usual kill.
 function Angles({ map, metre, own, gun }: AnglesProps) {
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = useState<string>()

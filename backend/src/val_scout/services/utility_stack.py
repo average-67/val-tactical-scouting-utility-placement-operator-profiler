@@ -62,7 +62,7 @@ def _read_stacks(conn: Connection, map_name: str, windows: list[str]) -> dict[st
     return out
 
 
-# the tested rule (MV-5): defense rounds with 3+ placeables, anywhere on the map
+# the tested rule: defense rounds with 3+ placeables, anywhere on the map
 def _read_placeable(
     conn: Connection, map_name: str, windows: list[str]
 ) -> dict[str, dict[str, int]]:

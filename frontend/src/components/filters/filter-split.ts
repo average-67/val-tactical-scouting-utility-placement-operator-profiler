@@ -17,7 +17,6 @@ const isPinned = (f: Field) => f.pin || (!f.segmented && (f.required || f.key ==
 
 const isRow = (f: Field) => !!f.required && !!f.segmented
 
-// everyChip: each filter is its own chip in the bar (wide screens); else the Filters button holds the rest
 export function splitFields(p: PanelProps, everyChip = false) {
   const pin = everyChip ? (f: Field) => !isRow(f) : isPinned
   const pinned = p.fields.filter(pin)

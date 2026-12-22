@@ -6,7 +6,6 @@ import { mapTitle } from '@/lib/text/format'
 
 type NavMarksProps = { to: string; map?: string; vs?: string }
 
-// beside a tab: the sidebar's map and opponent when the tab counts them
 export function NavMarks({ to, map, vs }: NavMarksProps) {
   const tab = tabOf(to)
   const opp = useTeamList().options.find((t) => t.slug === vs)

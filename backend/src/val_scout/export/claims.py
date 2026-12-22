@@ -59,10 +59,9 @@ class Recount:
     counters: dict[str, list[Counter]]
 
 
-type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, map) -> answer
+type Settled = dict[tuple[str, str, str, str], dict]
 
 
-# The answers as the export publishes them, as `export/passes.py` dumps them.
 def settled(
     conn: Connection,
     ids: dict[str, str],
@@ -108,7 +107,6 @@ def _dump(model: BaseModel) -> dict:
     return model.model_dump(mode="json", exclude=REQUEST_FIELDS)
 
 
-# as stored: without the fields a request adds
 def _shown[T: BaseModel](model: T | None) -> T | None:
     return None if model is None else type(model).model_validate(_dump(model))
 
@@ -146,7 +144,7 @@ def _claims(counters: list[Counter]) -> list[tuple]:
     return [(c.map, c.spot_cell, c.ability, c.hit.model_dump()) for c in counters]
 
 
-# Only counters depend on the opponent, so one sheet comparison suffices per team and window.
+# only counters depend on the opponent, so one sheet comparison per team and window suffices
 def _sheet(
     answers: AnswerSnapshot, window: str, team: str, opponent: str, fresh: Recount
 ) -> list[Finding]:
@@ -186,11 +184,9 @@ def _counters(shown: list[Counter], fresh: Recount) -> bool:
     return _claims(on_sheet) == _claims([c for cs in fresh.counters.values() for c in cs])
 
 
-# The share of each team over n shares (team id -> share): every sheet and counter claim is about
-# one team and reads only that team's recount, so the shares check what one check finds, team by
-# team.
-# how many shares the checks run in: a share costs memory in proportion to its teams, so there are
-# more shares than workers and they run a few at a time
+# team id -> share: every claim is about one team, so the shares together check what one check
+# does
+# a share costs memory per team, so there are more shares than workers
 def shares(workers: int) -> int:
     return max(workers, 8)
 
@@ -204,8 +200,7 @@ def share_teams(ids: dict[str, str], share: tuple[int, int]) -> set[str]:
     return {team for i, team in enumerate(sorted(ids)) if i % n == k}
 
 
-# `conn`: the export's open build connection, so the recount reuses the counts the export already
-# cached (the spot search above all) instead of repeating them; the comparison is unchanged
+# `conn`: the export's build connection, so the recount reuses its cached counts
 def check(
     app: Engine,
     build: Engine,

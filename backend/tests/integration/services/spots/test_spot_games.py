@@ -1,5 +1,3 @@
-# The game refs on spot and ability rows: the maps behind a count, newest first, never IDs.
-
 from typing import TYPE_CHECKING
 
 import pytest

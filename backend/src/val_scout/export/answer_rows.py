@@ -7,7 +7,7 @@ from val_scout.export import kept_rows
 from val_scout.schemas.enums import Feature
 from val_scout.services import rows
 
-KINDS = ("agent", "player")  # the filter kinds a request can use
+KINDS = ("agent", "player")
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping
@@ -70,7 +70,6 @@ def _body(entries: list[dict]) -> dict[str, object]:
     }
 
 
-# the team's maps on each patch, by version
 def _patches(found: Iterable[kept_rows.Kept], patch_of: dict[str, str]) -> list[dict[str, object]]:
     kept = list(found)
     games_by_patch: dict[str, set[str]] = defaultdict(set)
@@ -88,7 +87,6 @@ def _patches(found: Iterable[kept_rows.Kept], patch_of: dict[str, str]) -> list[
     ]
 
 
-# `groups` lists (window, maps) per team with kept games.
 def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) -> list[dict]:
     by_team: dict[str, list[kept_rows.Kept]] = defaultdict(list)
     for k in kept_rows.windows(conn):
@@ -109,7 +107,6 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
     for team, by_window in groups.items():
         tr = plan.get(ids[team])
         dropped = tr.aliases if tr else {}
-        # the all-maps values are the sum of the per-map ones
         total: Counter[tuple[str, str]] = Counter()
         for m in sorted({m for _, maps in by_window for m in maps}):
             shown = [
@@ -154,8 +151,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
     return out
 
 
-# the answers a listed opponent (and each listed map against it) must have stored: then every
-# choice /filters lists answers 200
+# a listed opponent must have these stored, so every choice /filters lists answers 200
 SLICE_FEATURES = (
     Feature.operator,
     Feature.operator_timing,

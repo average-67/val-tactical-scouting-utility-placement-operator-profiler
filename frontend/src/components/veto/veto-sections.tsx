@@ -29,7 +29,6 @@ const expected = (order: VetoStep[] = []) => {
 
 type VetoVerdictProps = { who: string; ban?: VetoMap; pick?: VetoMap; order?: VetoStep[] }
 
-// With an opponent the page's answer is the maps to expect; without one, the team's own habit.
 export const VetoVerdict = ({ who, ban, pick, order }: VetoVerdictProps) => (
   <Verdict
     line={

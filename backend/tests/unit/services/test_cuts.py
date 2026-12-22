@@ -1,5 +1,3 @@
-# A row-subset query keeps stored rows; it never counts anything anew.
-
 import pytest
 
 from support.holders import block

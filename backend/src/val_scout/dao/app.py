@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 type Row = Mapping[str, Any]
 
 
-# every table the app database holds, whether the schema knows it or not: what the leak scan reads
+# includes tables the schema does not know: the leak scan reads them all
 class AppDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -30,8 +30,8 @@ class AppDao:
                 out[name][col] = kind
         return dict(out)
 
-    # The teams of share k of n: teams by stored bytes, biggest first, each to the lightest share
-    # (ties to the lowest), so the shares take about equal time; every share computes the same.
+    # Biggest teams first, each to the lightest share (ties to the lowest): shares take about equal
+    # time, and every share computes the same split.
     def teams_of(self, share: tuple[int, int]) -> list[str]:
         k, n = share
         query = text(
@@ -48,8 +48,7 @@ class AppDao:
                 mine.append(team)
         return mine
 
-    # share (k, n): the answers of the teams `teams_of` gives, and the other tables only with
-    # k = 0, so the n shares read every row once
+    # the other tables only with k = 0, so the n shares read every row once
     def rows(
         self, share: tuple[int, int] = (0, 1)
     ) -> Iterator[tuple[str, dict[str, str], list[Row]]]:
@@ -67,7 +66,6 @@ class AppDao:
                 if name == "answers" and n > 1:
                     query = query.where(column("team").in_(self.teams_of(share)))
                 found: list[Row] = list(db.execute(query).mappings())
-                # a packed answer is read as its JSON text
                 if packed := [c for c, t in types.items() if t == "BLOB"]:
                     found = [{**r, **{c: unpack(r[c]) for c in packed}} for r in found]
                 yield name, types, found

@@ -1,7 +1,3 @@
-# Players' fights on the kept maps: kills, deaths, damage assists, damage, head hits, first kills
-# and deaths, KAST, survival and clutches, folded per team, window and map. A record, not a
-# forecast: every figure is counted from the rounds, none is tested against later maps.
-
 from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
@@ -33,7 +29,7 @@ if TYPE_CHECKING:
 
 RIFLES = ("vandal", "phantom")
 SNIPERS = ("operator", "outlaw", "marshal")
-MULTI_MIN = 2  # kills in a round that make a multikill
+MULTI_MIN = 2
 PISTOLS = (
     "sheriff",
     "ghost",
@@ -45,8 +41,6 @@ PISTOLS = (
 
 
 class Tally:
-    """Sums of one player's fights over some rounds."""
-
     def __init__(self) -> None:
         self.c: Counter[str] = Counter()
 
@@ -71,8 +65,6 @@ class Tally:
 
 
 class PlayerGame:
-    """One player's map: his agent, fights in total and per side, and gun picks."""
-
     def __init__(self) -> None:
         self.agents: Counter[str] = Counter()
         self.total = Tally()
@@ -98,8 +90,6 @@ class PlayerGame:
 
 
 class Round:
-    """One round: who played it, its kills in time order and the damage between players."""
-
     def __init__(self, players: list, found: list, damage: dict) -> None:
         self.players = players  # (team, player, side, agent, items, won, buy)
         self.kills = found  # (t, killer, killer_team, victim, victim_team, weapon)
@@ -120,7 +110,6 @@ class Round:
         if player in self.out:
             self.out[player][key] += n
 
-    # the round's first kill after the buy phase
     def _first(self) -> None:
         timed = [k for k in self.kills if k[0] is None or k[0] >= 0]
         if timed:
@@ -170,7 +159,7 @@ class Round:
             self._add(player, f"clutch:{against}")
             self._add(player, f"clutch_won:{against}", win)
 
-    # damage, head hits and damage assists: a hit on a player a teammate then killed
+    # a damage assist is a hit on a player a teammate then killed
     def _damage(self) -> None:
         team_of = {p[1]: p[0] for p in self.players}
         killers = {v: (k, kt) for _, k, kt, v, vt, _ in self.kills if kt != vt}
@@ -182,7 +171,6 @@ class Round:
             if killer and attacker != killer and team_of.get(attacker) == killer_team:
                 self._add(attacker, "assists")
 
-    # who traded the victim's death: the teammate who killed his killer within the trade window
     def _trader(self, i: int, t: float | None, killer: str, team: str) -> str | None:
         if t is None:
             return None
@@ -253,8 +241,6 @@ def _games(conn: Connection) -> tuple[dict[tuple[str, str, str], PlayerGame], di
 
 
 class Line:
-    """One player's fights in one slice: in total, per side, agent and map, guns and maps."""
-
     def __init__(self) -> None:
         self.total = Tally()
         self.sides: dict[str, Tally] = defaultdict(Tally)
@@ -339,8 +325,6 @@ def _big_rounds(line: Line) -> BigRounds:
 
 
 class PlayerFights:
-    """The fight fields of one player in one slice, for `/players`."""
-
     def __init__(self, fights: Fights, sides: list[SideFights], maps: list[MapFights]) -> None:
         self.fights, self.sides, self.maps = fights, sides, maps
         self.guns: list[GunPick] = []
@@ -355,7 +339,6 @@ def _by_prefix(c: Counter[str], prefix: str) -> list[tuple[str, int]]:
     return sorted(found, key=lambda kv: (-kv[1], kv[0]))
 
 
-# his kills by weapon, and the teammates who traded his deaths
 def _kills_out(conn: Connection, c: Counter[str]) -> tuple[list[WeaponKills], list[Trade]]:
     names = rows.handles(conn)
     weapons = [

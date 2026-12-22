@@ -2,7 +2,7 @@ import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef, useState } from 'react'
 import { useAccess } from '@/lib/app/theme'
 
-// 32x32 pixel scope, drawn at 64x64 by scale2x: 'o' thin ring with four gaps (accent), '#' outer stripe (ink), 'r' inner stripe (accent)
+// 'o' thin ring, '#' outer stripe (ink), 'r' inner stripe (accent)
 const GRID = [
   '................................',
   '...........oo......oo...........',
@@ -38,7 +38,6 @@ const GRID = [
   '................................',
 ]
 
-// Lookout's L on the same ring: outer stripe (ink) and inner stripe (accent)
 const L_STRIPES: [string, number, number, number, number][] = [
   ['#', 8, 7, 9, 23],
   ['#', 8, 22, 24, 23],
@@ -67,7 +66,6 @@ function runs(grid: string[], ch: string) {
   return d
 }
 
-// Scale2x: doubles the drawing and rounds its diagonals, so the mark stays sharp at UI sizes
 function scale2x(grid: string[]) {
   const at = (x: number, y: number) => grid[y]?.[x] ?? '.'
   return grid.flatMap((row, y) => {
@@ -92,9 +90,7 @@ function mark(small: string[], accent: string, at: { x: number; y: number }) {
     accent,
     ink: runs(grid, '#'),
     lit: runs(grid, 'o') + runs(grid, 'r'),
-    // what the radar finds: one contact, flaring when the beam passes
     blips: [{ ...blip, s: 4, rest: 1, a: Math.atan2(blip.y + 2 - N / 2, blip.x + 2 - N / 2) }],
-    // empty cells inside the ring, where the sweep shows
     field: grid.flatMap((row, y) =>
       [...row].flatMap((ch, x) =>
         ch === '.' && Math.hypot(x - mid, y - mid) < 24.8
@@ -117,7 +113,6 @@ const behind = (a: number, beam: number) => {
   return d < 0 ? d + Math.PI * 2 : d
 }
 
-// live: true sweeps all the time, 'hover' sweeps while the pointer is on the link or button around the mark
 type ScopeMarkProps = {
   size?: number
   live?: boolean | 'hover'
@@ -165,7 +160,6 @@ export function ScopeMark({ size = 40, live = false, letter = 'v', className }: 
         ctx.globalAlpha = 0.4 * (1 - trail)
         ctx.fillRect(c.x * px, c.y * px, px, px)
       }
-      // a contact flares when the beam passes and fades over the rest of the turn
       g?.childNodes.forEach((n, i) => {
         const fade = 1 - behind(m.blips[i].a, beam) / (Math.PI * 2)
         ;(n as SVGRectElement).setAttribute('opacity', String(0.15 + 0.85 * fade ** 2))

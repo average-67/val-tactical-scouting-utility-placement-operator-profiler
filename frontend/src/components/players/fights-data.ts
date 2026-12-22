@@ -7,14 +7,13 @@ export type Fought = Player & { fights: Fights }
 export const fought = (players: Player[]): Fought[] =>
   players.filter((p): p is Fought => !!p.fights && p.fights.rounds > 0)
 
-// kills for each death, two decimals; deaths 0 counts as 1
+// deaths 0 counts as 1
 export const kd = (f: Fights) => f.kills / Math.max(f.deaths, 1)
 export const kdText = (f: Fights) => kd(f).toFixed(2)
 export const perRound = (f: Fights) => Math.round(f.damage / Math.max(f.rounds, 1))
 
-const MAP_MIN = 3 // maps on a map before it can be a player's best or hardest
+const MAP_MIN = 3
 
-// the maps with the best and the worst kills per death, from MAP_MIN maps on it
 export function bestWorst(maps: MapFights[]): { best?: MapFights; worst?: MapFights } {
   const ranked = maps
     .filter((m) => m.won.total >= MAP_MIN)
@@ -22,7 +21,6 @@ export function bestWorst(maps: MapFights[]): { best?: MapFights; worst?: MapFig
   return ranked.length < 2 ? {} : { best: ranked[0], worst: ranked.at(-1) }
 }
 
-// the side with more kills per death, when both sides have rounds
 export function strongSide(p: Player): Side | undefined {
   const [atk, def] = [Side.attacker, Side.defender].map((s) => p.sides.find((x) => x.side === s))
   if (!atk || !def) return undefined
@@ -33,11 +31,10 @@ export const gunsOf = (p: Player, kind: GunPick['kind']) => p.guns.filter((g) =>
 
 export type Style = { key: string; label: string; why: string }
 
-const SNIPER_SHARE = 10 // % of his rounds with a sniper rifle to call him the team's sniper
-const ALONE_SHARE = 25 // % of attack rounds far from the others to say he plays alone
-const CLUTCH_MIN = 10 // last-alive rounds before a clutch rate counts
+const SNIPER_SHARE = 10 // % of his rounds with a sniper rifle
+const ALONE_SHARE = 25 // % of attack rounds
+const CLUTCH_MIN = 10
 
-// plain labels for how each player plays, each from one number and only for the team's leader
 export function styles(players: Fought[]): Map<string, Style[]> {
   const out = new Map<string, Style[]>(players.map((p) => [p.name, []]))
   const top = (score: (p: Fought) => number | undefined) =>
@@ -89,7 +86,6 @@ export function styles(players: Fought[]): Map<string, Style[]> {
   return out
 }
 
-// every map any player played, most player-maps first
 export function mapRows(players: Fought[]): string[] {
   const n = new Map<string, number>()
   players.forEach((p) => p.maps.forEach((m) => n.set(m.map, (n.get(m.map) ?? 0) + m.won.total)))
@@ -98,7 +94,7 @@ export function mapRows(players: Fought[]): string[] {
 
 export type TradeRow = { name: string; cells: (Share | undefined)[] }
 
-// Rows: the player who died. Columns: the teammate who traded him. The diagonal and any pair without a record are empty.
+// rows: the player who died, columns: the teammate who traded him
 export function tradeGrid(players: Player[]): { cols: string[]; rows: TradeRow[] } {
   const cols = [
     ...new Set([

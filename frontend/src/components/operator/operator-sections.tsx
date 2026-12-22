@@ -23,7 +23,6 @@ import { AgentMaps } from './operator-visuals'
 type OperatorVerdictProps = {
   o: OperatorOut
   gun: string
-  // the spec sentence, when a map is chosen
   lead?: Line
 }
 
@@ -33,7 +32,6 @@ export const OperatorVerdict = ({ o, gun, lead }: OperatorVerdictProps) => (
 
 type HolderBlockProps = { o: OperatorOut; gun: string; weapon: Weapon; side?: Side }
 
-// Who has the gun, how often on each side, and whether the round goes better with it.
 export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
   const onSide = useSideSearch()
   const navigate = useNavigate()
@@ -140,7 +138,6 @@ const Rates = ({ title, children }: { title: string; children: ReactNode }) => (
 
 type MapsHeldBlockProps = { o: OperatorOut; gun: string }
 
-// the page's map picker: where they hold and kill needs one map
 export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
   const navigate = useNavigate()
   const team = useRouteTeam() ?? ''

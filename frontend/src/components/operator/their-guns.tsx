@@ -16,7 +16,6 @@ const killsWith = (p: Player, w: string) => p.weapon_kills.find((k) => k.weapon 
 
 type TheirGunsProps = { team: string; window?: string; map?: string }
 
-// One row a player: the pistol they take, the rifle they prefer and what they kill with.
 export function TheirGuns({ team, window, map }: TheirGunsProps) {
   const p = ok(usePlayers(team, { window, map }).data)
   const players = p?.players.filter((x) => x.guns.length > 0 || x.weapon_kills.length > 0) ?? []
@@ -122,7 +121,6 @@ function Row({ p, cols, top }: { p: Player; cols: string[]; top: number }) {
   )
 }
 
-// Vandal from the left, Phantom from the right, of the rounds they held either.
 function Rifles({ p }: { p: Player }) {
   const s = rifleSplit(p)
   if (!s) return <span className="text-faint">—</span>

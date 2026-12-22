@@ -1,5 +1,4 @@
-// Each gun as the game sets it: Riot's VALORANT Public Content Catalog, release 13.11 (price: the
-// in-game shop). `bands` are [from metres, head damage, body damage]; a shotgun's are per pellet.
+// Riot's VALORANT Public Content Catalog, release 13.11. `bands`: [from metres, head damage, body damage]; shotgun damage is per pellet.
 export type GunClass = 'sniper' | 'heavy' | 'rifle' | 'smg' | 'shotgun' | 'pistol'
 
 export type GunFacts = {
@@ -231,7 +230,7 @@ export const GUNS: Record<string, GunFacts> = {
   },
 }
 
-// How far a gun is still worth firing, in metres; none: as far as the eye goes.
+// metres; none: unlimited
 const REACH: Partial<Record<GunClass, number>> = { shotgun: 15, smg: 30, pistol: 30 }
 
 export const gunReach = (gun: string) => REACH[GUNS[gun]?.cls] ?? Infinity

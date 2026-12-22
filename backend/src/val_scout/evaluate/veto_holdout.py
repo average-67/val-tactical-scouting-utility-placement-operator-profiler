@@ -1,9 +1,5 @@
-# The veto plan held out in time (docs/evaluation.md): every series with recorded veto steps is
-# forecast by `services/veto/plan.py` from the two teams' earlier series only, then scored against
-# what was played; 95% intervals from a bootstrap over whole series.
-# shortcut: the meta window is the latest patches until META_MAPS maps as of the series, without
-# the export's widening rule (no effect on a forecast); one orientation per
-# series, the team with the lower ID is "the team" of the plan.
+# shortcut: the meta window is the latest patches until META_MAPS maps as of the series, without the
+# export's widening rule (no effect on a forecast); one orientation per series.
 
 from bisect import bisect_left
 from collections import Counter, defaultdict
@@ -63,7 +59,7 @@ class Trial(NamedTuple):
     sid: str
     who: VetoWho
     step: VetoAction
-    verdict: VetoVerdict  # the plan as the app shows it: the meta window when the team has one
+    verdict: VetoVerdict
     app: bool | None  # None: no map named
     seq: int  # place among the plan's steps, from 1
     shown: str | None  # the map the plan named
@@ -85,7 +81,7 @@ def _actual(held: Held) -> dict[Slot, frozenset[str]]:
             out[VetoWho.both, VetoAction.decider].add(m)
         elif team in held.teams:
             who = VetoWho.team if team == a else VetoWho.opponent
-            if action == VetoAction.pick or (team, action) not in seen:  # the first ban only
+            if action == VetoAction.pick or (team, action) not in seen:
                 out[who, VetoAction(action)].add(m)
             seen.add((team, action))
     return {k: frozenset(v) for k, v in out.items()}
@@ -112,7 +108,6 @@ class Holdout:
         mine = self.mine.get(team, [])
         return [self.held[i] for i in reversed(mine[: bisect_left(mine, self.seen[index])])]
 
-    # the team's latest patches until META_MAPS earlier maps, as the meta window is cut
     def _meta(self, team: str, target: Held) -> set[str] | None:
         games = [p for p in self.plays.get(team, ()) if p.patch and p.at < target.at]
         newest = sorted({p.patch for p in games if p.patch}, key=patch_version, reverse=True)
@@ -273,8 +268,7 @@ def summarise(trials: Sequence[Trial], vetoed: int) -> VetoHoldoutNote:
     )
 
 
-# the trials of each series as the replay shows them, oriented as scored: the team with the lower ID
-# is `team`; `labels` is series ID -> (key, team slug, opponent slug), a series without one is left
+# `team` is the lower ID, as scored; `labels` is series ID -> (key, team slug, opponent slug)
 def replay_records(
     trials: Iterable[Trial], labels: Mapping[str, tuple[str, str, str]]
 ) -> list[ReplayRecord]:

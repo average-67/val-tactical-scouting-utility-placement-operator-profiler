@@ -12,12 +12,10 @@ type MapCardsProps = {
   played: Map<string, number | null>
   selected?: string
   onPick: (map?: string) => void
-  // the "All maps" card first, with the games of the window
   all?: number
   label?: string
 }
 
-// Map list images as picking cards, most played first; an unplayed map is dimmed.
 export function MapCards({ maps, played, selected, onPick, all, label }: MapCardsProps) {
   const sorted = [...maps].sort((a, b) => (played.get(b) ?? 0) - (played.get(a) ?? 0))
   return (

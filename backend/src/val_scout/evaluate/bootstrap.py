@@ -1,6 +1,3 @@
-# The bootstrap behind every held-out test: 95% intervals from a seeded resample over keys
-# (teams, or whole series).
-
 import random
 import statistics
 from typing import TYPE_CHECKING, NamedTuple
@@ -18,7 +15,7 @@ class Found(NamedTuple):
     high: float | None
     teams: frozenset
     baseline: float | None = None
-    counts: tuple[int, int, int, int] | None = None  # share_gain: team x, n; baseline x, n
+    counts: tuple[int, int, int, int] | None = None  # team x, n; baseline x, n
     p: float | None = None
 
     def with_counts(self, counts: tuple[int, int, int, int]) -> Found:

@@ -20,6 +20,5 @@ def run_export(build: Engine, out: Path, workers: int = 1) -> Manifest:
     return run(build, out, evaluation, workers)
 
 
-# an answer row's body: the export holds each as its stored zstd frame
 def body_of(row: dict) -> Any:
     return json.loads(unpack(row["payload"]))

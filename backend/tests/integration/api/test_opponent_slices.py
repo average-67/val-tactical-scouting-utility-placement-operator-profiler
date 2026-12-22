@@ -1,5 +1,3 @@
-# `opponent` on the Operator, its timing and the utility map: the maps against that team.
-
 from typing import TYPE_CHECKING
 
 import pytest

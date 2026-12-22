@@ -1,7 +1,3 @@
-# The Operator against one opponent: stored under the window with the opponent in the key, only for
-# the windows an opponent slices (all, a season, the meta window), and read by the leak scan in
-# its own window.
-
 import json
 from typing import TYPE_CHECKING
 

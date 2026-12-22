@@ -62,7 +62,7 @@ def shared_db2(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
-        tier = item.path.relative_to(TESTS).parts[0]  # the top folder, at any depth below it
+        tier = item.path.relative_to(TESTS).parts[0]
         if tier in TIERS:
             item.add_marker(getattr(pytest.mark, tier))
 
@@ -72,7 +72,6 @@ def shared_db3(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return build_db(tmp_path_factory.mktemp("shared3"), (G, "g2", "g3"))
 
 
-# the app database exported from a fixture build database, next to it
 def export(build_path: Path) -> Path:
     out = build_path.parent / "data" / "app.duckdb"
     build = connect(build_path, read_only=True)

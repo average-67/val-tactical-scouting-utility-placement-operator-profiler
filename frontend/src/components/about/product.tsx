@@ -18,8 +18,6 @@ const STEPS = [
 
 export const SECTION = 'mb-1.5 font-sans tracking-normal text-label text-faint'
 
-// one 12-column grid: four page tiles take 3 columns each, and the steps row puts its label in
-// the first 3 columns so each step lines up under a tile
 export function AboutProduct() {
   return (
     <section className="mt-6">

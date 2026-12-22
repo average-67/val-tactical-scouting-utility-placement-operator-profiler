@@ -1,5 +1,4 @@
-# `val-scout ingest`, `export` and `evaluate`: the CLI loads this module only when one of them runs,
-# so `serve` and `openapi` import neither the ingest nor the export code.
+# The CLI imports this only for a job, so `serve` and `openapi` load no ingest or export code.
 
 import contextlib
 import json

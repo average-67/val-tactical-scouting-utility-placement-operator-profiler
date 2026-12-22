@@ -31,7 +31,7 @@ log = logging.getLogger("val_scout")
 
 TABLES = [name for name in SeriesRows.__dataclass_fields__ if name != "stats"]
 
-# Most queries filter by team, then game, then round (val/benchmarks/ in the research archive).
+# Most queries filter by team, then game, then round.
 SORT = {
     "games": ["started_at", "game_id"],
     "rosters": ["game_id", "team_id", "player_id"],
@@ -70,7 +70,7 @@ CAST: dict[str, Callable[[Any], Any]] = {
     "BigInteger": int,
     "Double": float,
     "Boolean": bool,
-    "DateTime": lambda v: v,  # parsed when the catalog is read
+    "DateTime": lambda v: v,
 }
 
 
@@ -208,7 +208,6 @@ def casts(t: Tables) -> list[Row]:
     return ordered(out, ["team_id", "game_id", "round", "t", "player_id", "ability"])
 
 
-# Storing derived tables avoids re-aggregating 400k loadouts (37% less time in the benchmark).
 # Order matters: later tables read earlier ones.
 DERIVED: dict[str, Callable[[Tables], list[Row]]] = {
     "game_team": game_team,
@@ -261,11 +260,10 @@ class SeriesJob(NamedTuple):
     series_id: str
     feed: Path
     supplement: Path | None
-    valid: frozenset[str]  # the series' games counted (`session_valid`)
-    cache: Path  # where its rows are kept between runs
-    code: str  # `reader_digest()`
+    valid: frozenset[str]
+    cache: Path
+    code: str
 
-    # what the rows depend on: the reading code, both files as last written, the games counted
     def key(self) -> tuple:
         files = [
             (p.stat().st_size, p.stat().st_mtime_ns)

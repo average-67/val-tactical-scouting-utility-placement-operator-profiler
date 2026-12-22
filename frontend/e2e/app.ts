@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
 
-// the sidebar's map, picked on a page of its own that leads back
 export const sidebarMap = (p: Page) => p.getByRole('link', { name: /^(Choose a|Change the) map/ })
 
 const pickMap = async (p: Page) => {

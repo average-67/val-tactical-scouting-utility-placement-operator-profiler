@@ -1,6 +1,3 @@
-# Round-level reads for players' fights on the kept maps: who played each round, the kills in
-# time order and the damage between players. `k` is the kept table; the service folds the rows.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, and_, cast, func, literal, select, union_all
@@ -29,7 +26,6 @@ def _games(k: Table) -> Select:
     return select(k.c.game_id).distinct()
 
 
-# every player-round of the kept games (both teams), with his team's result and buy
 def player_rounds(conn: Connection, k: Table) -> CursorResult:
     lo, tr = loadouts.c, team_round.c
     query = (
@@ -54,7 +50,6 @@ def player_rounds(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# the kills of the kept games, in time order within a round
 def round_kills(conn: Connection, k: Table) -> CursorResult:
     kl = kills.c
     query = (
@@ -74,7 +69,7 @@ def round_kills(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# damage one player dealt another of the other team in a round: amount, head hits, all hits
+# (amount, head hits, all hits), other team only
 def round_damage(conn: Connection, k: Table) -> CursorResult:
     d = damage_events.c
     hit = d.body_part.in_(("head", "body", "leg"))
@@ -92,8 +87,7 @@ def round_damage(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# where each defender stood `STAND_SECONDS` into the round, as rows of team, window, map,
-# player, cell and rounds
+# (team, window, map, player, cell, rounds), `STAND_SECONDS` into the round
 def defence_cells(conn: Connection, k: Table) -> CursorResult:
     dp, f = defender_positions.c, frame_table()
     at = cell(dp.x, dp.y, f)
@@ -110,12 +104,12 @@ def defence_cells(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-# the kept maps of each team, once per window: (game, team, window, map, won)
+# each row: game, team, window, map, won
 def kept_maps(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(select(k.c.game_id, k.c.team_id, k.c.window, k.c.map, k.c.won).distinct())
 
 
-# (game, round, player, kind) of the kept games' plants and finished defuses
+# each row: game, round, player, kind
 def round_objectives(conn: Connection, k: Table) -> CursorResult:
     pl, df = plants.c, defuses.c
     planted = select(pl.game_id, pl.round, pl.player_id, literal("plants")).where(
@@ -171,8 +165,7 @@ def _fight_cells(k: Table, map_name: str, windows: Collection[str], kind: str) -
     )
 
 
-# (team, window, side, "kill" or "death", cell, weapon, player, agent, count): where the team's
-# players killed from and where they died, as frame-grid cells of one map
+# each row: team, window, side, "kill" or "death", cell, weapon, player, agent, count
 def fight_cells(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:

@@ -1,5 +1,4 @@
-# Agent to role, from the Riot content catalog (agents; role displayName), lower-case agent names
-# as the data stores them.
+# Roles from the Riot content catalog; agent names are lower case, as the data stores them.
 
 ROLES = ("duelist", "initiator", "controller", "sentinel")
 

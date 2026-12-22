@@ -1,5 +1,3 @@
-// The average-67 logo in three layers, so on hover of the surrounding .group link the red
-// stripe paints in and the star blinks. Dark and light themes have their own files.
 const LAYERS = ['base', 'red', 'star'] as const
 
 export function TeamMark({ className }: { className?: string }) {

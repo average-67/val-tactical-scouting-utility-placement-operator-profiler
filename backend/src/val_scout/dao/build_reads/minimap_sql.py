@@ -1,5 +1,3 @@
-# SQL expression builders that place a position on the catalog minimap; no query runs here.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Double, Integer, String, and_, cast, column, func, values
@@ -11,7 +9,6 @@ if TYPE_CHECKING:
     from sqlalchemy import ColumnElement, FromClause
 
 
-# Every position is placed on the catalog minimap of its map.
 def frame_table() -> FromClause:
     names = ("xm", "ym", "xs", "ys")
     cols = [column("map", String), *(column(c, Double) for c in names)]
