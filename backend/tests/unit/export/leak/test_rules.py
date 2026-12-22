@@ -2,6 +2,7 @@ import pytest
 
 from val_scout.core.floor import GRID
 from val_scout.export.leak.payload import Known, payload, text_verdict
+from val_scout.schemas.spots import Wall
 
 KNOWN = Known(ids={"79"}, handles=frozenset({"113"}))
 
@@ -51,6 +52,41 @@ def test_a_forbidden_key_counts_only_with_a_value() -> None:
 # `evidence` is the list of rounds behind a spot; no answer serves one
 def test_an_evidence_key_with_a_value_is_a_leak() -> None:
     assert rules({"evidence": "game-7"}) == ["forbidden_column"]
+
+
+def test_a_spot_with_a_wall_passes() -> None:
+    wall = Wall(from_cell=1, end_cell=2, length_m=3.0).model_dump(mode="json")
+    assert rules({"spots": [{"aim": {"wall": wall}}]}) == []
+
+
+@pytest.mark.parametrize("value", [["estimated"], "round 4", {"a": 1}])
+def test_evidence_beyond_the_fixed_mark_is_a_leak(value: object) -> None:
+    assert "forbidden_column" in rules({"evidence": value})
+
+
+def test_a_raw_position_is_refused() -> None:
+    assert rules({"x": 123, "y": 456}) == ["forbidden_column"] * 2
+    assert rules({"columns": ["x", "y"], "rows": [[123, 456]]}) == ["forbidden_column"]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"cell": 400},
+        {"to_cell": -1},
+        {"spot_cell": 12.5},
+        {"u": 0.4321},
+        {"v": [0.025, 1250]},
+        {"columns": ["cell", "count"], "rows": [[4250, 1]]},
+    ],
+)
+def test_a_place_off_the_grid_is_found(value: object) -> None:
+    assert rules(value) == ["fine_grid"]
+
+
+def test_grid_places_and_a_player_named_like_an_axis_pass() -> None:
+    assert rules({"cell": 399, "to_cell": None, "u": 0.975, "v": [0.025, 0.525]}) == []
+    assert rules({"players": {"vy": {"played": 3}, "v": {"played": 1}}}) == []
 
 
 def test_a_finding_never_carries_the_value() -> None:

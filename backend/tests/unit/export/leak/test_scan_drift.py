@@ -13,6 +13,7 @@ from val_scout.export.leak.payload import FORBIDDEN_KEYS, payload
 from val_scout.export.passes import REQUEST_FIELDS
 from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.matchup import CountersOut
+from val_scout.schemas.spots import Aim, Spot, Wall
 from val_scout.schemas.veto import VetoOut
 
 
@@ -43,8 +44,11 @@ READ: dict[type[BaseModel], list[str]] = {
         "maps.decider",
         "usual.rate",
     ],
-    CountersOut: ["counters.hit", "counters.clear_with.count"],
-    MapLayer: ["rows", "grid", "columns"],
+    CountersOut: ["counters.hit", "counters.clear_with.count", "counters.spot_cell"],
+    MapLayer: ["rows", "grid", "columns", "u", "v"],
+    Spot: ["cell"],
+    Aim: ["to_cell"],
+    Wall: ["from_cell", "end_cell", "evidence"],
 }
 
 

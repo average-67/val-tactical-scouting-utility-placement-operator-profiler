@@ -323,9 +323,15 @@ def _fetch(
     state = client.schema(STATE)
     store.save_schema("state", state)
     fields = StateFields(client, store, state, Schema.of(state, store.title), started)
-    selection = fields.of(started[-1])
+    # the newest series' fields serve every series that accepts them
+    try:
+        newest = fields.of(started[-1])
+    except OpenAccessError as e:
+        log.warning("series %s: %s; each series asks for its own fields", started[-1], e)
+        newest = None
     for i, sid in enumerate(todo, 1):
         try:
+            selection = newest or fields.of(sid)
             try:
                 out = client.ask(STATE, _state_query(sid, selection))
             except OpenAccessError as e:
