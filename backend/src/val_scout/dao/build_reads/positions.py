@@ -270,6 +270,7 @@ def map_agent_rounds(
         select(k.c.window, lo.agent, lo.game_id, lo.round, lo.team_id, lo.side)
         .distinct()
         .join_from(loadouts, k, in_game(lo, k))
+        .join(detail_team_round, in_round(lo))
         .where(k.c.map == map_name, k.c.window.in_(windows), lo.agent.is_not(None))
     )
     return conn.execute(query)

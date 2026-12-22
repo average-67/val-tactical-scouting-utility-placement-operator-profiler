@@ -803,7 +803,7 @@ export interface FightsLayer {
   ranges: GunRange[];
   /** Per gun and side, the team's 6 spots with most kills (3+ kills from 2+ series), most kills first: where the holder looks from each, as a cone. */
   sight_lines: SightLine[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -851,7 +851,7 @@ export interface FiltersOut {
   ranges: string[];
   /** Seasons (`window`), most maps first. */
   seasons: ValueGames[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -863,7 +863,7 @@ export interface Flag {
   count: number;
   /** The call; the `kind` of its row in /api/accuracy. */
   kind: AccuracyKind;
-  /** The same count over the window's games the team did not play; null where no league figure is stored for it. */
+  /** The same count over the window's games the team did not play; null where no league figure is stored for it. protect_*: count = first bans of the map, total = every first ban, both teams', in those series. */
   league: Share | null;
   /** The league's mean of the same measure; null for a count. */
   league_value: number | null;
@@ -887,7 +887,7 @@ export interface FlagCountersOut {
   flags: Flag[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -899,7 +899,7 @@ export interface FlagsOut {
   flags: Flag[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -1019,7 +1019,7 @@ export interface HabitsOut {
   macro?: Macro | null;
   /** Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample. */
   seen_most?: SeenMost[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -1118,7 +1118,7 @@ export const RoundWinner = {
  * One round of a map: who won it and the live chance the league's rounds gave the team.
  */
 export interface HistoryRound {
-  /** The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over the league's earlier days. Null when the league had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only. */
+  /** The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over every team's earlier days, its own too. Null when they had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only. */
   chance_before: number | null;
   /** Round number on the map, from 1. */
   number: number;
@@ -1217,7 +1217,7 @@ export interface HistoryOut {
   record: Share;
   /** count = listed series the team won; total = listed series (those with a map left). */
   series_record: Share;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -1438,7 +1438,7 @@ export interface MatchupOut {
   team: MatchupSide;
   /** `team`'s chance of winning one map against `opponent` from both teams' map results; null when either has no stored rating. */
   win?: WinEstimate | null;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -1559,7 +1559,7 @@ export interface OperatorOut {
   tiers?: TierHold[];
   /** Every weapon's held rounds under the same window, map and opponent, in `Weapon` order: grey a weapon switch from one answer. */
   weapons?: WeaponHeld[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
   /** count = rounds won; total = rounds with an Operator held. */
   won_with: Share;
@@ -1624,7 +1624,7 @@ export interface OperatorTimingOut {
   league: TimingWindow[];
   /** `sight_lines` of `/maps/fights` over the window's games the team did not play and map: the angles holders of the weapon usually take there, for a map where the team has few of its own. Empty for a weapon without a holder layer. */
   league_sight_lines: SightLine[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
   /** 0-20, 20-40, 40-60 and 60-100 s, in order. */
   windows: TimingWindow[];
@@ -1670,7 +1670,7 @@ export interface OverviewOut {
   rounds: number;
   /** Round win rate per side (attacker, defender), in that order; the n of the two add up to `rounds`. */
   sides: SideRecord[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -1777,7 +1777,7 @@ export interface PlayersOut {
   gun_wins: GunWin[];
   /** Up to 7, most maps first (ties by name). */
   players: Player[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -1980,7 +1980,7 @@ export interface SheetOut {
   games: number;
   /** The team's maps in the window that are in the active pool (`pool` of /veto), most played first; every map it played when no veto is stored. */
   maps: SheetMap[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -2076,7 +2076,7 @@ export interface SpikeOut {
   games: number;
   /** Maps with round detail, by name. */
   maps: SpikeMap[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -2096,7 +2096,7 @@ export interface SpotsOut {
   metre: number;
   /** Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability). */
   spots: Spot[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -2215,7 +2215,7 @@ export interface UtilityLayer {
   u?: number[];
   /** Per row of `rows`, the cell centre down the image, 0..1 from the top: (row + 0.5) / grid. */
   v?: number[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 
@@ -2280,7 +2280,7 @@ export interface VetoOut {
   pool?: string[];
   /** From the shares above only: the first ban it made most often, then the pick it made most often other than that map; most series first, ties by map name: a record. */
   usual: VetoUsual[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
 

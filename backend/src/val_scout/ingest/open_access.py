@@ -179,7 +179,8 @@ class SeriesReader:
         agents = []
         for p in team.get("players") or []:
             agent = (p.get("character") or {}).get("name")
-            agents.append(agent or "")
+            if agent:
+                agents.append(agent)
             out["rosters"].append(
                 {
                     "series_id": sid,
@@ -196,7 +197,7 @@ class SeriesReader:
                     "source": SOURCE,
                 }
             )
-        if len(agents) == TEAM_SIZE and all(agents):
+        if len(agents) == TEAM_SIZE:
             out["comps"].append(
                 {
                     "game_id": gid,

@@ -198,8 +198,7 @@ class Filters(Windowed):
     meta: WindowEntry | None = Field(
         default=None,
         description='the meta window, e.g. "patches-12.07-12.09": the team\'s latest patches '
-        "until 5 maps, every team's maps on those patches; the default window of every team "
-        "route; none under 5 maps",
+        "until 5 maps; the default window of every team route; none under 5 maps",
     )
 
 

@@ -156,6 +156,7 @@ def agent_rounds(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]
     query = (
         select(*keys, func.count(), _count(lo.sniper == weapon))
         .join_from(loadouts, u, in_game(lo, u))
+        .join(detail_team_round, in_round(lo))
         .where(lo.agent.is_not(None))
         .group_by(*keys)
         .order_by(*keys)

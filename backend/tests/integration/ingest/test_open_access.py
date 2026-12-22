@@ -91,6 +91,28 @@ def test_open_access_is_a_second_source(grid_dir: Folder, tmp_path: Folder) -> N
     assert report.counts["rows:games"] == 1
 
 
+def test_a_team_with_a_listed_sixth_player_keeps_its_comp(
+    grid_dir: Folder, tmp_path: Folder
+) -> None:
+    folder, state = tmp_path / "oa", open_access_state("new", "n1")
+    five = ("astra", "jett", "omen", "sova", "viper")
+    state["games"][0]["teams"][0]["players"] = [
+        *({"id": f"x{i}", "name": f"X{i}", "character": {"name": a}} for i, a in enumerate(five)),
+        {"id": "x9", "name": "X9", "character": None, "participationStatus": "inactive"},
+    ]
+    write_states(folder, {"new": state})
+    db = tmp_path / "build.duckdb"
+    ingest(grid_dir, db, workers=1, open_access=folder)
+    engine = connect(db, read_only=True)
+    comps = metadata.tables["comps"].c
+    try:
+        with engine.connect() as con:
+            found = con.execute(select(comps.team_id, comps.comp).where(comps.game_id == "n1"))
+            assert found.all() == [("A", " ".join(five))]
+    finally:
+        engine.dispose()
+
+
 def test_a_missing_folder_is_skipped_with_a_log_line(
     grid_dir: Folder, tmp_path: Folder, caplog: pytest.LogCaptureFixture
 ) -> None:

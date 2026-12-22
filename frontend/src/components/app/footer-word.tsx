@@ -1,3 +1,5 @@
+import { APP } from '@/lib/game/app'
+
 export function FooterWord() {
   return (
     <svg
@@ -31,7 +33,7 @@ export function FooterWord() {
         opacity="0.16"
         style={{ font: '700 176px var(--font-mono)' }}
       >
-        VANTAGE
+        {APP.name.toUpperCase()}
       </text>
     </svg>
   )
