@@ -12,7 +12,6 @@ const option = (side: 'attacker' | 'defender') =>
     </span>,
   ] as const
 
-// The side picker over a map: its dots are the key to the colours drawn on it.
 export const SIDE_OPTIONS: readonly (readonly [MapSide, ReactNode])[] = [
   [MapSide.both, 'Both sides'],
   option('attacker'),

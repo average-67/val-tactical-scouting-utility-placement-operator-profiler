@@ -88,7 +88,6 @@ export const copyOwnBlock = (d: Draft, id: string, copy: string, placed: string[
   }
 }
 
-// An empty sheet: every data section off, no own block; the edited texts wait for their section.
 export const blankDraft = (d: Draft, known: string[]): Draft => ({
   ...d,
   sections: [],

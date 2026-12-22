@@ -1,6 +1,3 @@
-# What the match history reads: every kept map with its series, opponent and score, the series
-# that exist, and the veto steps. `u` is the all-window units subquery.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
@@ -13,8 +10,8 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Row, Subquery
 
 
-# per kept team-map: game, series, team, opponent, number in the series, map, start, result, event
-# and the rounds the team and its opponent won
+# (game, series, team, opponent, number in series, map, start, result, event, rounds won,
+# opponent rounds won)
 def maps(conn: Connection, u: Subquery) -> Sequence[Row]:
     gt = game_team.c
     query = (
@@ -37,7 +34,7 @@ def maps(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# every series of every team: series, team, opponent, start, event, maps won and lost
+# (series, team, opponent, start, event, maps won, maps lost)
 def series(conn: Connection) -> Sequence[Row]:
     st = series_team.c
     query = select(
@@ -46,7 +43,7 @@ def series(conn: Connection) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# the agents each team played on each kept map: (game, team, agent)
+# each row: game, team, agent
 def agents(conn: Connection, u: Subquery) -> Sequence[Row]:
     lo = loadouts.c
     query = (
@@ -59,8 +56,7 @@ def agents(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# every team-round of the configured sources: game, round, team, side, result, buy and the start of
-# the game's series (the round chance reads rounds of earlier days only)
+# the series start is selected because the round chance reads rounds of earlier days only
 def team_rounds(conn: Connection) -> Sequence[Row]:
     tr = team_round.c
     query = (

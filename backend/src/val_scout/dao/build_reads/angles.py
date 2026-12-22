@@ -1,6 +1,3 @@
-# Kill angles: the minimap cell a weapon's killer stood in and the cell his victim stood in, as
-# cells only. `k` is the kept table, `u` its all-window units.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, and_, cast, distinct, func, select
@@ -30,7 +27,6 @@ def _placed(f: FromClause) -> list:
     ]
 
 
-# one row per kill the killer's team made with the weapon, both ends on the image:
 # (team, game, side, killer cell, victim cell), in game order
 def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
     kl, tr, f = kills.c, detail_team_round.c, frame_table()
@@ -54,14 +50,12 @@ def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# a cell of the frame's grid as a cell of the coarser angle grid, same row-major counting
 def _coarse(c: ColumnElement[int]) -> ColumnElement[int]:
     k = GRID // ANGLE_GRID
     return cast(func.floor(c / (GRID * k)) * ANGLE_GRID + func.floor((c % GRID) / k), Integer)
 
 
-# (team, window, map, gun, side, series, killer u, v, victim u, v, metres, killer agent, killer):
-# one row per kill a team made with a gun, both ends on the minimap image
+# (team, window, map, gun, side, series, killer u, v, victim u, v, metres, killer agent, killer)
 def sight_kills(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
@@ -103,7 +97,7 @@ def sight_kills(
     return conn.execute(query)
 
 
-# (team, window, map, cell, side, kills): the frame-grid cells a weapon's killers stood in
+# each row: team, window, map, cell, side, kills
 def kill_cells(
     conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
 ) -> CursorResult:
@@ -131,8 +125,7 @@ def kill_cells(
     return conn.execute(query)
 
 
-# (team, window, map, side, killer cell, victim cell, kills, series) of the weapon's kills, cells
-# on the ANGLE_GRID grid
+# (team, window, map, side, killer cell, victim cell, kills, series), cells on ANGLE_GRID
 def angle_cells(
     conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
 ) -> CursorResult:

@@ -11,14 +11,10 @@ export type PlaceRow = {
   id: string
   name: string
   share: ShareValue
-  // none: both sides together
   side?: string
-  // who and what: an agent with the gun or the ability
   icon?: ReactNode
   player?: string | null
-  // the league's share, drawn as a line on the bar
   league?: ShareValue
-  // the small line under the bar: left and right
   what?: ReactNode
   note?: ReactNode
 }
@@ -33,8 +29,6 @@ type PlaceListProps = {
   onPick?: (id: string) => void
 }
 
-// The places drawn on the map beside it, in the same order, for guns and utility alike: hover one
-// to find it there.
 export function PlaceList({
   rows,
   unit,
@@ -44,9 +38,7 @@ export function PlaceList({
   onHover,
   onPick,
 }: PlaceListProps) {
-  // with a league line the bar is a true percent; without, it is measured against the first row
   const top = Math.max(1, ...rows.map((r) => r.share.count))
-  // the league's line is named once, on the first bar that has it
   const named = rows.find((r) => r.league && solid(r.league))?.id
   return (
     <ol className={cn('soft-in min-w-0', named && 'pt-1')}>
@@ -71,7 +63,6 @@ export function PlaceList({
               <span
                 className={cn(
                   'relative mt-1.5 block h-1.5 rounded-full bg-track',
-                  // room for the line's name under the numbers
                   r.id === named && 'max-sm:mt-4',
                 )}
               >
@@ -107,7 +98,6 @@ export function PlaceList({
                 >
                   <span className="min-w-0 truncate">
                     {r.player && (
-                      // the name line has no room for it on a phone
                       <span className="sm:hidden">
                         {r.player}
                         {r.what ? ', ' : ''}

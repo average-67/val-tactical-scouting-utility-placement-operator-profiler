@@ -12,7 +12,6 @@ export type PickIconProps = {
   className?: string
 }
 
-// The icon is the control: click filters the page by it, click again clears. Writes the filter row's `agent` or `ability` key (`champion` is LoL only).
 export function PickIcon({ kind, name, size = 24, count, className }: PickIconProps) {
   const { pick, toggle } = usePick(kind === 'ability' ? 'ability' : 'agent')
   const on = pick === name

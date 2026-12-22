@@ -29,7 +29,7 @@ class Settings:
     build_db: Path
     app_db: Path
     logos_dir: Path
-    web_dir: Path | None  # the built frontend served at /, when built
+    web_dir: Path | None
     password: str | None  # the hosted app's shared password (HTTP Basic, any user name)
     cors_origins: tuple[str, ...]  # empty: local pages only
     rate_limit: int
@@ -37,9 +37,8 @@ class Settings:
     # socket peer. Only a proxy that overwrites it may be trusted, or a client picks its own key.
     client_ip_header: str | None
     mcp_api: str = "http://127.0.0.1:8200"
-    open_access_root: Path = OPEN_ACCESS_ROOT  # where `open-access sync` downloads
+    open_access_root: Path = OPEN_ACCESS_ROOT
     open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
-    # the sources `evaluate` and `export` read from the build database
     sources: tuple[str, ...] = (GRID,)
     since: date | None = None
     page_events: tuple[str, ...] = ()
@@ -51,7 +50,7 @@ class Settings:
             object.__setattr__(self, "page_events", C9_EVENTS)
 
     @property
-    def open_access_dir(self) -> Path:  # this game's folder under the root
+    def open_access_dir(self) -> Path:
         return self.open_access_root / TITLE
 
     @classmethod

@@ -26,11 +26,9 @@ export const HELP: Record<HabitKey, string> = {
   comp: 'The five agents they field most on this map',
 }
 
-// what a habit's share counts, where it is not rounds
 export const habitUnit = (k: HabitKey) =>
   k === 'trade' ? 'deaths' : k === 'spacing' ? 'attackers' : k === 'utility_5' ? 'casts' : 'rounds'
 
-// a habit in words: more than the league, then less
 export const SAID: Partial<Record<HabitKey, readonly [string, string]>> = {
   pace: ['More early first kills', 'Fewer early first kills'],
   operator_gun_buys: ['More buys with an Operator', 'Fewer buys with an Operator'],
@@ -50,9 +48,8 @@ export const SHORT: Record<HabitKey, string> = {
   comp: 'Top comp',
 }
 
-const GAP = 3 // points from the league before a habit is worth a line of its own
+const GAP = 3
 
-// The habits that differ from the league, as sentences, the furthest first.
 export const outstanding = (rows: Habit[]) =>
   rows
     .flatMap((h) => {

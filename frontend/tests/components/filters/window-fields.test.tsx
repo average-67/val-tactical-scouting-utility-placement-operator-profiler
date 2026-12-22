@@ -63,7 +63,6 @@ it('ticks patches as one stretch from the oldest to the newest', () => {
   const q = props('patches-12.08-13.00')
   const wide = windowParts(q).patch
   expect(wide.values).toHaveLength(3)
-  // unticking a middle patch ends the stretch before it
   wide.onChange(wide.values.filter((v) => v !== 'patches-12.09-12.09'))
   expect(q.onWindow).toHaveBeenLastCalledWith('patches-12.08-12.08')
 })

@@ -45,7 +45,7 @@ export function PageFilters(props: FilterProps) {
 
 type Search = ReturnType<typeof usePageSearch>
 type Ctx = {
-  next?: string // the next opponent, from the sidebar
+  next?: string
   search: Search
   team: string
   abilities?: Choice[]
@@ -97,7 +97,6 @@ const mapField = (c: Ctx, against: boolean): Field => ({
   onChange: (v) => c.set({ map: v[0] }),
 })
 
-// narrows the page to past games against the next opponent, the one set in the sidebar
 const againstField = (c: Ctx): Field => {
   const shown = [...new Set([c.next, c.search.against].filter((t): t is string => !!t))]
   return {
@@ -223,7 +222,6 @@ function useFilterFields({
   const { f, g, base, page, listed, inWindow } = data
   const { defaultWindow, current, used } = resolveWindow(scope, search.window, pageDefault)
   const set = (patch: Record<string, string | undefined>) => {
-    // the map and the opponent go with the coach to the next page
     for (const key of ['map', 'vs'] as const)
       if (key in patch) useCarry.getState().set(key, patch[key])
     return navigate({ to: '.', search: { ...search, ...patch } })
@@ -264,18 +262,15 @@ function useFilterFields({
     defaultWindow,
     loading: data.loading,
     onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
-    // the map and the opponent are set once, in the sidebar, for every page
     fields: [
       ...keys
         .filter((k) => k !== 'map')
         .map((k) => out[k]())
-        // no opponent set: nothing to narrow to
         .filter((f) => f.key !== 'against' || f.choices.length > 0),
       ...extra,
     ],
     onClear: () => {
       extra.forEach((x) => x.onChange([]))
-      // the sidebar's map and opponent stay: Clear resets this page's own filters
       void navigate({ to: '.', search: { map: search.map, vs: search.vs } })
     },
   }

@@ -1,6 +1,3 @@
-# Spots over a made-up league (support/synthetic.py) in a build database: team and league counted
-# the same way.
-
 from typing import TYPE_CHECKING
 
 from support import build_db, synthetic
@@ -71,8 +68,7 @@ def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
     assert (xn(turret.maps), xn(turret.early)) == ((5, 5), (0, 50))
 
 
-# a setup habit all of whose casts are one named player's is a player habit: the owner is named,
-# (`val-scout evaluate` holds it out as the player test)
+# a setup habit all of whose casts are one named player's is a player habit: the owner is named
 def test_a_setup_cast_by_one_player_names_its_owner(spot_league: Connection) -> None:
     found = by_ability(spot_league)
     nano, turret, toxic = found["nanoswarm"][0], found["turret"][0], found["toxic-screen"][0]

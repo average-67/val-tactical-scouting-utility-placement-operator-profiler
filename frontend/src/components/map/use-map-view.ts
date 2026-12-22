@@ -4,24 +4,21 @@ import { type Share, Side } from '@/api/generated'
 export const MapSide = { both: 'both', ...Side } as const
 export type MapSide = (typeof MapSide)[keyof typeof MapSide]
 
-// One mark on a minimap: a place (u, v in 0..1) with a value to rank and size it by.
+// u, v: 0..1 on the minimap
 export type MapPoint = {
   id: string
   u: number
   v: number
   weight: number
   side?: Side
-  // a css colour for the mark when the side does not tell the groups apart
   colour?: string
   agent?: string
   ability?: string
   abilities?: string[]
   weapon?: string
-  // printed under the mark: who it is
   tag?: string
   label: string
   rate?: Share
-  // the numbers line of the tip when a rate does not say it
   value?: ReactNode
   of?: number
   tip?: ReactNode
@@ -33,7 +30,6 @@ export const MAP_LIMIT = 10
 export const isLit = (p: MapPoint, lit?: string) =>
   !!lit && (p.abilities ?? [p.ability]).includes(lit)
 
-// The marks to draw: the biggest `limit`, in reading order so the arrow keys walk top to bottom.
 export const topMarks = (points: MapPoint[], limit = MAP_LIMIT) =>
   points
     .filter((p) => p.weight > 0)

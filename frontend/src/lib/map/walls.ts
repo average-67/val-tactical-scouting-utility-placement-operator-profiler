@@ -1,6 +1,6 @@
 import { mapImage } from '@/lib/game/val-assets'
 
-// Where a minimap can be seen across: 1 = open floor, 0 = a wall line or off the map.
+// 1 = open floor, 0 = a wall line or off the map
 export type Floor = { size: number; open: Uint8Array }
 
 const WALL = 215 // a wall is drawn near white, the floor and its boxes in mid grey
@@ -33,7 +33,7 @@ const isOpen = (f: Floor, u: number, v: number) => {
   return x >= 0 && y >= 0 && x < f.size && y < f.size && f.open[y * f.size + x] === 1
 }
 
-// How far one can see from a point along `deg` (0 = right, 90 = down) before a wall, up to `max`.
+// degrees: 0 = right, 90 = down
 export function sightLength(f: Floor, u: number, v: number, deg: number, max: number) {
   const a = (deg * Math.PI) / 180
   const [dx, dy, step] = [Math.cos(a), Math.sin(a), 1 / f.size]
@@ -44,8 +44,7 @@ export function sightLength(f: Floor, u: number, v: number, deg: number, max: nu
 
 const TRIES = 9
 
-// The API places a holder by the cell of a grid, not the exact point: take the open point of the
-// cell that sees furthest along the line they killed on (up to `reach`), nearest the middle first.
+// The API gives a grid cell, not the exact point: take the open point of the cell that sees furthest along the kill line.
 export function standPoint(
   f: Floor,
   at: { u: number; v: number },

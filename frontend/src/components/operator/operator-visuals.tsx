@@ -10,7 +10,6 @@ import { TIER_WEAPON } from './operator-data'
 
 type TierImageProps = { tier: WeaponTier; width?: number; height?: number }
 
-// One catalog weapon stands for its tier; decorative, the row's label names the tier.
 export function TierImage({ tier, width = 44, height = 20 }: TierImageProps) {
   const m = `url("${weaponImage(TIER_WEAPON[tier])}")`
   return (
@@ -33,7 +32,6 @@ export function TierImage({ tier, width = 44, height = 20 }: TierImageProps) {
   )
 }
 
-// The maps this agent played, as a popover on the agent's name.
 export function AgentMaps({ agent }: { agent: string }) {
   const load = useHistoryGames({ agent })
   return (
@@ -43,7 +41,6 @@ export function AgentMaps({ agent }: { agent: string }) {
   )
 }
 
-// The maps played on this map name, as a popover on the map's name.
 export function MapMaps({ map }: { map: string }) {
   const load = useHistoryGames({ map })
   return (
@@ -53,7 +50,6 @@ export function MapMaps({ map }: { map: string }) {
   )
 }
 
-// Maps behind a count, opened from the count itself.
 export function AgentMapsCount({ agent, children }: { agent: string; children: ReactNode }) {
   const load = useHistoryGames({ agent })
   return (
@@ -63,7 +59,6 @@ export function AgentMapsCount({ agent, children }: { agent: string; children: R
   )
 }
 
-// Agents in the order the league's holder list ranks them, joined by arrows; the first holds it most.
 export function HolderChain({ agents }: { agents: string[] }) {
   return (
     <ol aria-label="Holder order" className="mt-3 flex flex-wrap items-center gap-1.5">

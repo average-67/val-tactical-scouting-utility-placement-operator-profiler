@@ -37,7 +37,6 @@ function Cell({ c }: { c?: BuyVs }) {
   )
 }
 
-// Buy against buy as a 3x3, tinted by the gap to the league.
 export function BuyVsBlock({ vs }: BuyVsBlockProps) {
   const grid = buyGrid(vs)
   if (grid.every((r) => r.every((c) => !c))) return null

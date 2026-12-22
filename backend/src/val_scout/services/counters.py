@@ -31,7 +31,6 @@ def _share(rate: Share) -> Share:
     return Share(count=rate.count, total=rate.total)
 
 
-# a flag is a call that held up: one whose accuracy row says `holds_up`
 def _held(claim: tuple[Evidence, str | None]) -> bool:
     return claim[0] == Evidence.repeats
 
@@ -94,7 +93,6 @@ def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) 
     ]
 
 
-# the maps the opponents' first ban takes, beside the league's rate
 def protect_rules(out: ProtectOut, claims: Claims = UNTESTED) -> list[Flag]:
     return [
         Flag(
@@ -119,7 +117,6 @@ EVIDENCE = {
 }
 
 
-# the evidence of each rule's test, read from the stored accuracy rows
 def claims_of(accuracy: object) -> Claims:
     if accuracy is None:
         return UNTESTED
@@ -138,9 +135,8 @@ def compose(found: list[Flag]) -> list[Flag]:
 READS = (Feature.overview, Feature.operator, Feature.veto, Feature.protect)
 
 
-# Composed at request time from the stored answers of the window: nothing is counted anew. None
-# when the window has no stored overview. `event`: the window is one event, the only window a first
-# ban was tested to repeat in.
+# composed from stored answers; None without a stored overview. `event`: the window is one event,
+# the only window a first ban was tested to repeat in
 def from_answers(read: Read, claims: Claims = UNTESTED, *, event: bool = False) -> FlagsOut | None:
     if read(Feature.overview, None) is None:
         return None

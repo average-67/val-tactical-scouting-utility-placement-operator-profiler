@@ -18,7 +18,6 @@ class ErrorCode(StrEnum):
     unauthorized = "unauthorized"
 
 
-# why a 422 `invalid_opponent` names a `reason` param
 class OpponentReason(StrEnum):
     no_games_in_window = "no_games_in_window"
 
@@ -74,7 +73,6 @@ class HealthStatus(StrEnum):
     no_data = "no_data"
 
 
-# one stored answer kind per team endpoint (app.duckdb `answers.feature`)
 class Feature(StrEnum):
     players = "players"
     habits = "habits"
@@ -147,7 +145,6 @@ class VetoAction(StrEnum):
     decider = "decider"
 
 
-# the team's veto history the held-out test reads: its meta window, its season, or everything before
 class VetoWindow(StrEnum):
     meta = "meta"
     season = "season"
@@ -173,16 +170,15 @@ class VetoVerdict(StrEnum):
 
 
 class CounterRule(StrEnum):
-    operator_hold = "operator_hold"  # holds the Operator in a large share of a side's rounds
+    operator_hold = "operator_hold"
     operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
     best_win_rate = "best_win_rate"  # the opponent's first ban took the team's best map
     most_played = "most_played"  # the opponent's first ban took the team's most played map
 
 
-# what a suggestion row says to do about its subject
 class SuggestionAction(StrEnum):
-    ban = "ban"  # the map the team bans first
-    pick = "pick"  # the map the team picks
+    ban = "ban"
+    pick = "pick"
     hold = "hold"  # the Operator: who holds it and when
     cast = "cast"  # an ability the team casts from one place
 
@@ -206,13 +202,12 @@ class SpotHabit(StrEnum):
     standard = "standard"
 
 
-# what one accuracy row tests and what a flag is about: the tested calls, named once
 class AccuracyKind(StrEnum):
-    veto_first_ban = "veto_first_ban"  # the veto plan's first ban
+    veto_first_ban = "veto_first_ban"
     veto_pick = "veto_pick"
     veto_decider = "veto_decider"
-    first_ban_in_event = "first_ban_in_event"  # the map banned first within one event
-    comp = "comp"  # the composition played on a map
+    first_ban_in_event = "first_ban_in_event"
+    comp = "comp"
     spots_own = "spots_own"  # a utility spot in 4+ maps and 80%+ of them
     spots_standard = "spots_standard"
     spots_player = "spots_player"  # the named owner of a spot
@@ -240,7 +235,7 @@ class AccuracyKind(StrEnum):
     habit_light_buy_recent = "habit_light_buy_recent"
     habit_pace_attacker_across_events = "habit_pace_attacker_across_events"
     overview_economy_across_events = "overview_economy_across_events"
-    # tested in the research archive only (backend/src/val_scout/data/accuracy_snapshot.json)
+    # tested in the research archive only (data/accuracy_snapshot.json)
     operator_holder_at_agent_select = "operator_holder_at_agent_select"
     operator_hold_by_buy = "operator_hold_by_buy"
     operator_setup_cell = "operator_setup_cell"
@@ -258,11 +253,10 @@ class AccuracyKind(StrEnum):
     flash_chain = "flash_chain"
 
 
-# what a test found, in the words a coach reads
 class AccuracyResult(StrEnum):
     holds_up = "holds_up"  # the held-out test passed: the call is a flag
     record_only = "record_only"  # tested, does not predict the next games: shown as what happened
-    too_few_games = "too_few_games"  # too few games to test
+    too_few_games = "too_few_games"
 
 
 # served numbers shown as a record, with no test and no claim

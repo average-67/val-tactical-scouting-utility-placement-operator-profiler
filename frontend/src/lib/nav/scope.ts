@@ -1,4 +1,3 @@
-// What an answer counts: its window and the team's maps behind it (the top-level `window` and `games`).
 export type Scope = { window: string; games: number }
 
 export const scopeOf = (res?: { status: number; data: unknown }): Scope | undefined => {

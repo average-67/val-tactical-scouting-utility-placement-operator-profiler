@@ -52,7 +52,6 @@ type MapSectionProps = { m: SheetMap; team: string; window?: string }
 
 const setupKey = (d: SheetMap['defaults'][number]) => `${d.cell}${d.agent}${d.ability}${d.side}`
 
-// One map on one card: who they field, where their setups stand, how often, and the rounds that swing it.
 export function MapSection({ m, team, window }: MapSectionProps) {
   // only a map with Operator rounds has a timing layer: other maps answer 404
   const timing = useMapsOperator(

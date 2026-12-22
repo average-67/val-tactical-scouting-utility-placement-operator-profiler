@@ -30,9 +30,8 @@ export type OwnBlock = {
   pins?: Pin[]
 }
 export type Layout = {
-  // every section on the sheet, top to bottom
   sections: string[]
-  // width of a section in sixths of the page; absent: its own default
+  // in sixths of the page; absent: the section's default
   size: Record<string, number>
   hidden: string[]
   off: Record<string, string[]>
@@ -219,7 +218,6 @@ export function reorderIn(stored: string[] = [], keys: string[], id: string, tar
 
 export const COLS = 6
 const MIN_COLS = 2
-// A dragged width snapped to whole sixths of the page, a third at least.
 export const clampSize = (n: number) => Math.min(COLS, Math.max(MIN_COLS, Math.round(n)))
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))

@@ -1,6 +1,5 @@
-# The GRID Open Access series states as a second source, `open_access` in the build tables.
-# A state holds per-map and per-round totals only: no positions, casts, kills with places or
-# economy, so those tables get no rows from it.
+# Open Access states hold per-map and per-round totals only: no positions, casts, kill places or
+# economy.
 
 import bisect
 import re
@@ -302,7 +301,6 @@ class OpenAccessSource:
             if state and state.get("valid") and state.get("finished"):
                 yield state
 
-    # Rows of every series not in `skip`; the rows of the others go to `seen` for the overlap check.
     def read(self, skip: set[str], seen: Callable[[str, Tables], None]) -> Tables:
         reader = SeriesReader(self.catalog)
         out: Tables = {name: [] for name in TABLES}

@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useTheme } from '@/lib/app/theme'
 
-// Hidden page (no nav link): every design token of docs/design.md in the current theme.
 export const Route = createFileRoute('/design')({ component: Design })
 
 const COLOURS = [
@@ -71,7 +70,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-// the loading screen plays once a session; forget that and reload to see it again
 function replayIntro() {
   sessionStorage.removeItem('intro-seen')
   location.reload()

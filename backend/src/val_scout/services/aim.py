@@ -41,9 +41,8 @@ class Trial(NamedTuple):
     league: float
 
 
-# For every spot of a player's aimed casts and every event after three series of history that aim
-# alike: the casts of the event aimed within the angle of the history's direction, and the share
-# of other teams' earlier casts in the same cell that are.
+# per spot and event after three series of history that aim alike: the event's casts aimed within
+# the angle of the history, and the share of other teams' earlier casts in the cell that are
 def trials(conn: Connection, u: Subquery) -> Iterator[Trial]:
     info = game_info(conn)
     started: dict[str, datetime] = {}

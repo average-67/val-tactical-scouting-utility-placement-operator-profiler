@@ -1,5 +1,3 @@
-# Patch-range window keys on the request path: served keys pass, unserved ones are unknown.
-
 import json
 import shutil
 from dataclasses import replace

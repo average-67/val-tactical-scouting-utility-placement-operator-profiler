@@ -29,8 +29,7 @@ export type PageName = (typeof PAGES)[number]
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
 
-// What a tab counts from the sidebar's map and opponent: needs one, uses one when set, or (left
-// out) counts every map and every opponent whatever the sidebar holds.
+// a key left out: the tab counts every map or opponent, whatever the sidebar holds
 export type Use = 'needs' | 'uses'
 export type Uses = { map?: Use; vs?: Use }
 export const USES: Record<PageName | 'start', Uses> = {
@@ -46,11 +45,8 @@ export const USES: Record<PageName | 'start', Uses> = {
   report: { vs: 'needs' },
 }
 
-// the tab a nav target or a path names, 'start' for the team's own page
 export const tabOf = (to: string): PageName | 'start' | undefined =>
   /^\/teams\/[^/]+\/?$/.test(to) ? 'start' : pageOf(to)
-
-// "Needs a map", "Uses the opponent", "Counts every map and opponent"
 
 const WEAPONS = {
   to: '/teams/$team/operator',
@@ -81,10 +77,8 @@ const REPORT = {
   icon: FileText,
 } as const
 
-// the key tools, also listed on the about page
 export const FEATURED = [WEAPONS, UTILITY, ECONOMY, REPORT] as const
 
-// grouped by the coach's question: the team, its play on the map, the next match
 export const NAV = [
   {
     group: 'Team',

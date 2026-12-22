@@ -1,7 +1,3 @@
-# The real server (uvicorn, as `val-scout serve`) over the exported fixture app database, called
-# over HTTP.
-
-
 import json
 from typing import TYPE_CHECKING
 

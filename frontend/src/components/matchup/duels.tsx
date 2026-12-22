@@ -45,7 +45,6 @@ function Cell({ c, top, tip }: CellProps) {
   )
 }
 
-// Every pair of players across the two teams: kills against deaths, summed over the maps they played.
 export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const [mode, setMode] = useState<DuelMode>(DuelMode.all)
   const { name } = useTeamList()

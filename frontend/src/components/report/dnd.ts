@@ -15,7 +15,7 @@ import { createContext, type ReactNode } from 'react'
 import type { BoardRow, Draft, Place, ReportBlockKind } from '@/lib/report/report-store'
 import { moveToken } from '@/lib/report/report-store'
 
-// size: its width in sixths of the page when the draft sets none
+// size: width in sixths of the page
 export type SectionDef = { id: string; title: string; size?: number; render: () => ReactNode }
 export type Entity = { name: string; icon: ReactNode }
 export type MapChoice = { id: string; label: string; node: ReactNode }
@@ -81,7 +81,6 @@ export type Spot =
   | { type: 'row'; block: string; row: string; label: string; kind: Kind }
   | { type: 'mini'; block: string; label: string }
   | { type: 'section'; id: string; label: string }
-  // a palette block: a new own block, or a data section that is off the sheet
   | { type: 'new'; label: string; kind?: ReportBlockKind; section?: string }
   | { type: 'sheet'; label: string }
 

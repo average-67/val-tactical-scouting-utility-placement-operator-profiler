@@ -15,8 +15,7 @@ export const BIG_COLUMNS = [
 
 const rate = (s: Share) => (live(s) ? s.count / s.total : 0)
 
-// Players' big rounds as rows of cells: counts shown, strength 0..1 by rate (multikills and spike
-// work against the column's top rate, clutches by their win share). Empty cells are null.
+// strength 0..1: rate against the column's top rate (clutches: their win share); empty cells are null
 export function bigRoundsGrid(players: Player[]): BigRow[] {
   const have = players.filter((p) => p.big_rounds)
   const multi = (p: Player, k: number) =>

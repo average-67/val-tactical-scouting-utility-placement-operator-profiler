@@ -1,6 +1,3 @@
-# Positions of the kept maps placed on the catalog minimap in SQL, and the reads over them. `k` is
-# the kept table, `u` its all-window units.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -51,8 +48,6 @@ if TYPE_CHECKING:
     from val_scout.schemas.enums import Weapon
 
 
-# The share of off-image positions: see `services/maps.py` `require_inside`.
-# `query` is the position table joined to the frames.
 def off_image(
     conn: Connection, query: Select, x: ColumnElement[float], y: ColumnElement[float], f: FromClause
 ) -> CursorResult:
@@ -63,7 +58,6 @@ def off_image(
     return conn.execute(found)
 
 
-# the buy-phase casts' median position per side
 def spawns(conn: Connection, u: Subquery, map_name: str) -> CursorResult:
     a = abilities.c
     spawn = (
@@ -121,7 +115,6 @@ def cast_cells(conn: Connection, k: Table, map_name: str, windows: Collection[st
     return conn.execute(query)
 
 
-# per cell and side, the rounds with a cast of any ability (the same casts as `cast_cells`)
 def cast_cells_any(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
@@ -144,8 +137,7 @@ def cast_cells_any(
     return conn.execute(query)
 
 
-# per round, side, cell and ability, the casts of a team (setups only: no passive, not before the
-# round clock): the rounds with several casts of a kind in one area are counted from these
+# no passive, nothing before the round clock
 def cast_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
@@ -173,8 +165,7 @@ def cast_rounds(
     return conn.execute(query)
 
 
-# defense rounds with `least` or more placeable setup casts (no passive or ultimate slot, not before
-# the round clock), per team and window; casts count wherever they are cast
+# no passive or ultimate slot, not before the round clock; casts count wherever they are cast
 def placeable_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str], least: int
 ) -> CursorResult:
@@ -206,8 +197,7 @@ def placeable_rounds(
     return conn.execute(query)
 
 
-# every setup cast of a team on the map in clock order (no passive, not before the round clock):
-# (team, window, game, round, t, ability, slot), the kinds by time and the combos fold these
+# (team, window, game, round, t, ability, slot); no passive, not before the round clock
 def cast_times(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
     c, tr = casts.c, detail_team_round.c
     keys = (k.c.team_id, k.c.window, c.game_id, c.round, c.t, c.ability, c.slot)
@@ -224,7 +214,6 @@ def cast_times(conn: Connection, k: Table, map_name: str, windows: Collection[st
     return conn.execute(query)
 
 
-# the rounds a team played on a map, per window and side
 def side_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
@@ -239,7 +228,6 @@ def side_rounds(
     return conn.execute(query)
 
 
-# one map's casts of every window, then its agent rounds, then its team rounds
 def map_casts(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
     c, tr = casts.c, detail_team_round.c
     cols = (
@@ -319,7 +307,7 @@ def holder_off_image(conn: Connection, k: Table, weapon: Weapon) -> CursorResult
     return off_image(conn, joined, sp.x, sp.y, f)
 
 
-# a weapon holder's cells (team, window, map, cell, side, count)
+# each row: team, window, map, cell, side, count
 def holder_cells(
     conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
 ) -> CursorResult:
@@ -341,7 +329,7 @@ def holder_cells(
     return conn.execute(query)
 
 
-# the defense rounds of a team on a map, as the kept windows hold them (team, window, map, rounds)
+# each row: team, window, map, rounds
 def defense_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
@@ -356,7 +344,6 @@ def defense_rounds(
     return conn.execute(query)
 
 
-# the rounds a defense holder stood in a cell in a time window of `TIME_WINDOWS`
 # (team, window, map, time window, cell, rounds)
 def holder_window_cells(
     conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
@@ -389,7 +376,6 @@ def holder_window_cells(
     return conn.execute(query)
 
 
-# defender positions of a weapon holder on one map, read whole
 def defender_positions(conn: Connection, k: Table, weapon: Weapon, map_name: str) -> Sequence[Row]:
     sp = sniper_positions.c
     query = _positions(k, weapon, sp.game_id, sp.round, sp.t, sp.x, sp.y).where(
@@ -398,10 +384,8 @@ def defender_positions(conn: Connection, k: Table, weapon: Weapon, map_name: str
     return conn.execute(query).all()
 
 
-# Attacker rounds by whether the player stood LURK_CM or more from the mean of the other attackers
-# alive in one of the LURK_WINDOWS (a window counts with LURK_ALIVE alive). Each round of a player
-# is one row, placed in the cell of the first window he lurked in (null when he did not or the
-# position is off the image): (team, window, map, player, lurked, cell, rounds)
+# A player lurks when LURK_CM or more from the mean of the other living attackers in one of the
+# LURK_WINDOWS. (team, window, map, player, lurked, cell of the first such window or null, rounds)
 def lurk_rounds(conn: Connection, k: Table) -> CursorResult:
     ap, f = attacker_positions.c, frame_table()
     part = (k.c.team_id, k.c.window, ap.game_id, ap.round, ap.window_end)

@@ -1,6 +1,3 @@
-# Where a team's damaging abilities hit players: the cell the victim stood in, counted in rounds.
-# `k` is the kept table, `u` its all-window units.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import String, and_, cast, distinct, func, select
@@ -16,13 +13,12 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult, Subquery, Table
 
 
-# the abilities that can hurt: damage sources that are classed utility (weapons and ultimates are
-# not)
+# damage sources classed utility (weapons and ultimates are not)
 def _damaging() -> list[str]:
     return sorted(CLASS_OF)
 
 
-# (team, game, round, side, ability, victim cell), one row per round and cell with a hit
+# (team, game, round, side, ability, victim cell)
 def hit_rounds(conn: Connection, u: Subquery) -> CursorResult:
     d, tr, f = damage_events.c, detail_team_round.c, frame_table()
     query = (
@@ -52,7 +48,7 @@ def hit_rounds(conn: Connection, u: Subquery) -> CursorResult:
     return conn.execute(query)
 
 
-# (team, game, round, side, ability) of every round the team cast the ability in
+# each row: team, game, round, side, ability
 def used_rounds(conn: Connection, u: Subquery) -> CursorResult:
     c, tr = casts.c, detail_team_round.c
     query = (
@@ -69,7 +65,7 @@ def used_rounds(conn: Connection, u: Subquery) -> CursorResult:
     return conn.execute(query)
 
 
-# (team, window, map, side, ability, victim cell, rounds with a hit) of the kept windows
+# (team, window, map, side, ability, victim cell, rounds with a hit)
 def hit_cells(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
     d, tr, f = damage_events.c, detail_team_round.c, frame_table()
     at = cell(d.vx, d.vy, f).label("cell")
@@ -96,7 +92,7 @@ def hit_cells(conn: Connection, k: Table, map_name: str, windows: Collection[str
     return conn.execute(query)
 
 
-# (team, window, map, side, ability, rounds with a cast) of the kept windows
+# (team, window, map, side, ability, rounds with a cast)
 def used_counts(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:

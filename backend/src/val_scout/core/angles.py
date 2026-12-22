@@ -1,21 +1,18 @@
-# Operator kill angles: a killer cell to a victim cell, on one map and side.
-
 import math
 import statistics
 from collections import Counter
 from typing import NamedTuple
 
 ANGLE_GRID = 10  # cells per side of the grid served angles are counted on (the other maps use 20)
-ANGLE_KILLS = 3  # kills a team's top angle needs
-ANGLE_SERIES = 2  # ... from this many series
-ANGLE_TOP = 8  # angles served per map and side
+ANGLE_KILLS = 3
+ANGLE_SERIES = 2
+ANGLE_TOP = 8
 ANGLE_LEAGUE_KILLS = 10  # other teams' kills from the killer cell behind the league's angle
 ANGLE_LEAGUE_TEAMS = 3
 
 type Angle = tuple[int, int]  # killer cell, victim cell
 
 
-# the most frequent angle (ties by lower cells), None unless it passes the kills and series gate
 def top_angle(kills: list[tuple[Angle, str]]) -> Angle | None:
     """`kills` are (angle, series)."""
     if not kills:
@@ -26,7 +23,6 @@ def top_angle(kills: list[tuple[Angle, str]]) -> Angle | None:
     return best if counts[best] >= ANGLE_KILLS and len(series) >= ANGLE_SERIES else None
 
 
-# the victim cell the league's kills from one killer cell most often ended in (ties by lower cell)
 def league_cell(victims: list[tuple[str, int]]) -> int | None:
     """`victims` are (team, victim cell)."""
     if len(victims) < ANGLE_LEAGUE_KILLS or len({t for t, _ in victims}) < ANGLE_LEAGUE_TEAMS:
@@ -35,8 +31,7 @@ def league_cell(victims: list[tuple[str, int]]) -> int | None:
     return min(counts, key=lambda v: (-counts[v], v))
 
 
-# Sight lines: where a holder looks from one spot, read from the line of fire of its kills.
-SIGHT_TOP = 6  # spots served per map and side
+SIGHT_TOP = 6
 SIGHT_MIN_SPREAD = 8  # degrees: half the narrowest cone drawn
 SIGHT_MAX_SPREAD = 60  # degrees: half the widest
 SIGHT_KEEP = 0.8  # the cone covers this share of the spot's kills, the farthest-off ones left out
@@ -49,8 +44,7 @@ class Sight(NamedTuple):
     reach: float  # median killer-to-victim distance, a share of the minimap's width
 
 
-# One spot's kills as (killer u, v, victim u, v): the mean direction of fire, the half-width that
-# covers SIGHT_KEEP of the kills, and the median distance.
+# `lines` are (killer u, v, victim u, v)
 def sight(lines: list[tuple[float, float, float, float]]) -> Sight:
     angles = [math.atan2(vv - kv, vu - ku) for ku, kv, vu, vv in lines]
     mean = math.atan2(sum(map(math.sin, angles)), sum(map(math.cos, angles)))

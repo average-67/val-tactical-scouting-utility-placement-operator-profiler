@@ -129,7 +129,6 @@ def windows(conn: Connection) -> Table:
     return units_read.windows(conn, event_keys(conn), range_plan(conn), opponents)
 
 
-# every game of every window: no unit of maps is left out
 def kept(conn: Connection) -> Table:
     return windows(conn)
 

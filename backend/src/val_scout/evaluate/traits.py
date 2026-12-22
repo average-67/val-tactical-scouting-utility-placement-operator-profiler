@@ -26,7 +26,7 @@ class PlayerEvent(NamedTuple):
     event: str | None
     agent: str
     game: str
-    at: datetime  # the game's own start
+    at: datetime
     rounds: int
     died: int
     won: int

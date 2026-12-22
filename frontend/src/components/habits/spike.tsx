@@ -25,8 +25,6 @@ const letter = (site: string) => site[0]
 
 type SpikeBlockProps = { team: string; window?: string; map?: string }
 
-// Where the spike goes down, how often and who wins after it: every map in one row each, or one map
-// drawn.
 export function SpikeBlock({ team, window, map }: SpikeBlockProps) {
   const [side, setSide] = useState<Side>(Side.attacker)
   const s = ok(useSpike(team, { window }).data)
@@ -127,7 +125,6 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   )
 }
 
-// One row a map: how the plants split between its sites, and how those rounds end.
 function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
   const navigate = useNavigate()
   const rows = maps

@@ -9,9 +9,8 @@ from val_scout.dao.engine import connect
 if TYPE_CHECKING:
     from pathlib import Path
 
-# The digest changes only with a deliberate change of the export (`EXPORT_VERSION`): a refactor
-# that moves code must leave every table of the synthetic export byte for byte as it was (the
-# manifest too: it names the version, the data cut and the row counts).
+# The digest changes only with a deliberate export change (`EXPORT_VERSION`): a refactor must keep
+# the synthetic export byte for byte.
 GOLDEN = "91139cc8e972e142e3b68630ab7e02fcf75ff3f3c17058f3821a4fc28e326866"
 
 

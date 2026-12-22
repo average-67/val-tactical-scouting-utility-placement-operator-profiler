@@ -7,9 +7,7 @@ import { mapTitle } from '@/lib/text/format'
 
 type AfterLostProps = { picks: NextMap[] }
 
-// The own pick that followed a lost map, one bar per map.
 export function AfterLostMapBlock({ picks }: AfterLostProps) {
-  // one pick each says nothing
   if (!picks.some((p) => p.count > 1)) return null
   return (
     <Block
@@ -38,7 +36,6 @@ export const banFlags = (flags: Flag[]) => flags.filter((f) => f.kind in BAN_KIN
 
 type OppBansProps = { flags: Flag[] }
 
-// Opponents' first ban landing on the team's own maps; league tick = every other team.
 export function OpponentBansBlock({ flags }: OppBansProps) {
   const rows = banFlags(flags)
   if (rows.length === 0) return null

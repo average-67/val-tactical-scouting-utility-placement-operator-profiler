@@ -48,7 +48,7 @@ const READ: Record<Show, string> = {
 }
 const MIN_STACK = 2
 
-// A spot's usual time is its median live-round cast; a spot with none has no time to filter by.
+// usual time = median live-round cast
 export const inBand = (s: Spot, band: TimeBand) =>
   band === TimeBand.any ||
   (s.median_t !== null &&
@@ -56,7 +56,6 @@ export const inBand = (s: Spot, band: TimeBand) =>
     (band !== TimeBand.mid || s.median_t >= 20) &&
     (band !== TimeBand.late || s.median_t >= 40))
 
-// The spots to show: the chosen ability classes and time, most rounds first.
 export const pickSpots = (
   spots: Spot[],
   allowed: Set<string>,
@@ -70,7 +69,6 @@ export const pickSpots = (
 
 export const stackId = (s: StackedRow) => `${s.side}|${s.area}|${s.kind}`
 
-// The areas where 3 or more casts of a kind came in one round, seen in 2 or more rounds.
 export const pickStacks = (rows: StackedRow[], side: MapSide) =>
   rows
     .filter((s) => (side === MapSide.both || s.side === side) && s.rounds.count >= MIN_STACK)
@@ -206,7 +204,6 @@ function Spots({
   )
 }
 
-// Every cast (or every round an enemy was hit) as squares, with the busiest places beside it.
 function Heat({ v, map, layer, grid, hits }: Props & { hits: boolean }) {
   const [hover, setHover] = useState<string>()
   const side = v.side ?? MapSide.both
@@ -243,7 +240,6 @@ function Heat({ v, map, layer, grid, hits }: Props & { hits: boolean }) {
   )
 }
 
-// who casts an ability, as the list of the team's abilities has it
 const agentOf = (abilities: AbilityRow[], a: string) =>
   capitalise(abilities.find((r) => r.ability === a)?.agent ?? '')
 

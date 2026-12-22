@@ -45,9 +45,8 @@ class Trial(NamedTuple):
     n: int
 
 
-# For every team, map and side, and every event after history that has a top angle: the event's
-# kills from that angle's killer cell, those that ended in the angle's victim cell, and those that
-# ended in the cell the league's earlier kills from the killer cell most often ended in.
+# per team, map, side, later event: the event's kills from the top angle's killer cell, those into
+# its victim cell, and those into the cell the league's earlier kills from there most ended in
 def trials(conn: Connection, u: Subquery, weapon: Weapon = ANGLE_WEAPON) -> Iterator[Trial]:
     info = game_info(conn)
     started: dict[str, datetime] = {}

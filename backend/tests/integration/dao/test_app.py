@@ -1,5 +1,3 @@
-# The app database's DAOs over a small seeded database.
-
 from typing import TYPE_CHECKING
 
 import pytest

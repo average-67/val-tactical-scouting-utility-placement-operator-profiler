@@ -1,12 +1,10 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { type Draft, loadDraft, saveDraft } from '@/lib/report/report-store'
 
-// How many changes the undo keeps.
 const STEPS = 100
 
 type Steps = { past: Draft[]; now: Draft; future: Draft[] }
 
-// The report's draft: saved in this browser on every change, with undo and redo while it is open.
 export function useDraft(key: string, editing: boolean, say: (s: string) => void) {
   const [steps, setSteps] = useState<Steps>(() => ({ past: [], now: loadDraft(key), future: [] }))
   const [saved, keep] = useState(true)

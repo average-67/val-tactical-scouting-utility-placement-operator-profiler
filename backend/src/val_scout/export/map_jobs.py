@@ -1,6 +1,3 @@
-# The work of one map: runs in worker processes, one build connection each, and in this process
-# without workers.
-
 import collections
 import pickle
 from collections import defaultdict
@@ -35,11 +32,11 @@ if TYPE_CHECKING:
 @dataclass(slots=True)
 class MapRows:
     out: list[dict[str, object]] = field(default_factory=list)
-    base: list[tuple[str, str, list[Counter]]] = field(default_factory=list)  # team, window
+    base: list[tuple[str, str, list[Counter]]] = field(default_factory=list)
     pairs: list[tuple[tuple[str, str, str], list[Counter]]] = field(default_factory=list)
     located: dict[tuple[str, str, str], spots.Located] = field(default_factory=dict)
-    framed: dict[tuple[str, str, str], bytes] = field(default_factory=dict)  # one process's located
-    packed: dict[int, list[bytes]] = field(default_factory=lambda: defaultdict(list))  # by share
+    framed: dict[tuple[str, str, str], bytes] = field(default_factory=dict)
+    packed: dict[int, list[bytes]] = field(default_factory=lambda: defaultdict(list))
 
 
 # One map, window by window, so spots read the map's casts once; pairs with no nearby casts
@@ -91,8 +88,7 @@ def _slice_rows(
         ]
 
 
-# the reads of a job's windows (and the base windows of their opponent slices), made once for all
-# of them, so the job holds those windows and no others
+# one read for all of a job's windows (and their opponent slices' base windows)
 def _prepare(conn: Connection, m: str, found_here: list[tuple[str, str]]) -> None:
     mine = {w for w, _ in found_here}
     spots.place.prepare(conn, m, mine | {split_opponent(w)[0] for w, _ in found_here})
@@ -162,12 +158,10 @@ def map_rows(
     return result
 
 
-type Job = tuple[str, int]  # a map and the number of its run of windows
+type Job = tuple[str, int]
 
 
-# What a unit (team, window, map) costs: its games, since its casts and spot search grow with them.
-# A window of many games (all, a season) weighs far more than a one-event window, which the count
-# of teams alone missed.
+# cost of a unit is its games (casts and spot search grow with them), not just the team count
 type Games = dict[tuple[str, str, str], int]
 
 
@@ -181,10 +175,8 @@ def _units(groups: dict, games: Games) -> dict[tuple[str, str], int]:
     return out
 
 
-# A run is a set of whole windows of one map: a window's teams are matched against each other, so
-# a window is never cut, and a map needs nothing from another map or another run of it. The map's
-# windows (sorted by name) are cut into runs of about equal weight so the biggest maps do not set
-# the time.
+# A window's teams are matched against each other, so a run is whole windows only; runs of about
+# equal weight so the biggest maps do not set the time.
 def _plan(groups: dict, workers: int, games: Games) -> dict[Job, list[str]]:
     teams = _units(groups, games)
     cap = max(1, sum(teams.values()) // (2 * workers)) if workers > 1 else sum(teams.values())
@@ -207,9 +199,8 @@ def _cost(groups: dict, plan: dict[Job, list[str]], games: Games) -> dict[Job, i
     return {job: sum(teams[job[0], window] for window in plan[job]) for job in plan}
 
 
-# In a worker the located spots leave as pickles by claim share (pickling here, in parallel, not in
-# the export process); `packed` is the number of shares, 0 in one process, where each is kept as
-# its own frame. Both happen window by window, so the live objects of a job are never all held.
+# Workers return spots pickled by claim share (`packed` = number of shares, 0 in one process),
+# window by window so a job's live objects are never all held.
 def _run_of(conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]], int]) -> MapRows:
     groups, plan, packed = context
     share_of = claims.share_index(rows.team_ids(conn), packed) if packed else {}
@@ -241,7 +232,6 @@ def jobs(conn: Connection, groups: dict, workers: int) -> Jobs[Job, MapRows]:
     return Jobs(conn, _cost(groups, plan, games), _run_of, (groups, plan, packed), workers)
 
 
-# the single-process entry, used by tests
 def places(conn: Connection, groups: dict, workers: int = 1) -> list[dict[str, object]]:
     with jobs(conn, groups, workers) as running:
         return assemble(conn, running.results())

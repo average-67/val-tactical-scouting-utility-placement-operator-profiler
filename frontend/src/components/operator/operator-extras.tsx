@@ -12,7 +12,6 @@ import { cn } from '@/lib/utils'
 import { TIER_LABEL, holderOrder, topTicked } from './operator-data'
 import { AgentMapsCount, HolderChain, TierImage } from './operator-visuals'
 
-// Every class of gun once: how often it is bought, on which side, and how those rounds end.
 export function TiersBlock({ o }: { o: OperatorOut }) {
   const tiers = o.tiers ?? []
   if (tiers.length === 0) return null
@@ -75,7 +74,6 @@ export function AgentSelectBlock({ o, gun }: { o: OperatorOut; gun: string }) {
   const { row } = useAccuracyRows()
   const [ticked, setTicked] = useState<string[]>([])
   const ranks = o.holder_agents ?? []
-  // one map with it is no habit
   const last = (o.last_holder ?? []).filter((h) => h.maps.count > 1)
   if (ranks.length === 0 && last.length === 0) return null
   const pick = topTicked(ranks, ticked)

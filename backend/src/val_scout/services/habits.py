@@ -1,4 +1,3 @@
-# Repeating habits come from split-half and next-event tests: docs/decisions.md, "What repeats".
 # Additive counts let the league be computed as the total minus the team.
 
 from collections import Counter, defaultdict
@@ -149,8 +148,6 @@ SEEN_MOST = 6
 SIDE_WORD = {Side.attacker: "attack", Side.defender: "defense"}
 
 
-# What the team did in the largest share of its rounds or maps, from answers already stored: its
-# spots, its Operator holds and its habits. A record: nothing here is counted anew.
 def seen_most(
     found: HabitsOut, spots: SpotsOut | None, operator: OperatorOut | None
 ) -> list[SeenMost]:

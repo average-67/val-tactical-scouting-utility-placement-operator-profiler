@@ -74,7 +74,6 @@ NOT_FOUND = problem(
 ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
 
 
-# a stored answer (or one composed from them) with the window it counted and the team's maps in it
 def scoped(
     model: type[Windowed],
     body: object,

@@ -24,7 +24,7 @@ it('builds counts, scales rates to the column top and leaves empty cells null', 
   expect(a.cells[5]).toMatchObject({ text: '4/11' })
   expect(a.cells[5]?.tip).toContain('4 of 11')
   expect(b.cells[5]).toBeNull()
-  expect(a.cells[9]).toBeNull() // no plants
+  expect(a.cells[9]).toBeNull()
   expect(a.cells[10]?.text).toBe('5')
 })
 

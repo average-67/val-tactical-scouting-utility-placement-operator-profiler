@@ -1,5 +1,3 @@
-# The block of fields every Operator holder (agent or player) row carries, around a held count.
-
 from typing import Any
 
 from val_scout.core.evidence import Share

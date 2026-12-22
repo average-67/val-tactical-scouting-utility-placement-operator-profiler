@@ -153,7 +153,6 @@ def _comp(team: str, game: str) -> str:
     return COMPS[TANGO][min(int(game[1:]), 3) - 1]
 
 
-# every table of build_schema, the given rows in it, the rest of each row null
 def write(path: Path, rows: dict[str, list[dict[str, Any]]] | None = None) -> Engine:
     engine = connect(path, read_only=False)
     metadata.create_all(engine)

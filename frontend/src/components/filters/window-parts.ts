@@ -4,8 +4,6 @@ import type { Field, PanelProps } from './filter-panel'
 const SPAN = /^patches-(.+)-(.+)$/
 const byVersion = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true })
 
-// The Patch filter ticks single patches; the window is the stretch from the oldest ticked patch
-// to the newest, so the patches between are ticked with them.
 function patchField(p: PanelProps): Field {
   const singles = p.windows.filter(
     (w) => w.kind === WindowKind.patch && SPAN.exec(w.value)?.[1] === SPAN.exec(w.value)?.[2],

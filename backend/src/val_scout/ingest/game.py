@@ -49,7 +49,7 @@ REVERSALS = (
     *(kind.replace("player-", "player-!", 1) for kind in OBJECTIVE_EVENTS),
     *VETO_REVERSALS,
 )
-# events read only for the positions of every player in their state
+# read only for the player positions in their state
 TRACKED = ("player-damaged-player", "game-set-gameClock")
 NAMED = (*WANTED, *OBJECTIVE_EVENTS, *REVERSALS)
 ROW_EVENTS = frozenset((*NAMED, *TRACKED))
@@ -73,7 +73,7 @@ class FeedReader:
         self.plants: list[dict] = []
         self.grid_casts: list[dict] = []
         self.team_of: dict[tuple[str, str], str] = {}  # (game, player) -> team
-        self.snipers: dict[str, str] = {}  # player -> sniper, this round, while alive
+        self.snipers: dict[str, str] = {}
         self.killed_snipers: dict[str, tuple[str, str]] = {}
         self.sniper_positions: dict[tuple[str, int, str, int], dict] = {}
         self.attacker_positions: dict[
@@ -97,7 +97,7 @@ class FeedReader:
         self.veto_events: dict[str, dict] = {}
         self.reverted: set[str] = set()  # event IDs undone by a later `!` event
         self.state = StateTracker()
-        self.game_starts: dict[str, str] = {}  # `series-started-game` event ID -> game ID
+        self.game_starts: dict[str, str] = {}
         self.voids: list[tuple[str, float, float]] = []  # (game, from, to): time of undone play
         self.stats: Counter = Counter()
 
@@ -302,7 +302,7 @@ class FeedReader:
         self.current = Round(self.game, number, at, start_event=e.get("id"))
         self.snipers = {}
         self.rounds[self.game, number] = self.current
-        game = self.state.game(self.game)  # who already holds what
+        game = self.state.game(self.game)
         for team in (game or {}).get("teams") or []:
             for p in team.get("players") or []:
                 items = {i["id"] for i in (p.get("inventory") or {}).get("items", [])}

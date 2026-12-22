@@ -4,7 +4,6 @@ import { ok } from '@/lib/query/api'
 import { gameItemsFromHistory, type GameItem } from '@/lib/text/game-items'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
-// Loader for GamesPopover: this team's maps under the page's window, vs, map, agent and ability, plus `extra`.
 export function useHistoryGames(extra: HistoryParams = {}): () => Promise<GameItem[]> {
   const team = useRouteTeam()
   const s = usePageSearch()

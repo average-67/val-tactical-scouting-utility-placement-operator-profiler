@@ -31,9 +31,8 @@ class Trial(NamedTuple):
     n: int
 
 
-# For every team, map, side and ability, and every event after history with a top set of hit
-# cells: the event's rounds with the ability cast, those with a hit in the team's top cells, and
-# those with a hit in the league's top cells (other teams' earlier rounds).
+# per team, map, side, ability and later event with a top set: the event's rounds with a cast,
+# those hitting the team's top cells, and the league's (other teams' earlier rounds)
 def trials(conn: Connection, u: Subquery) -> Iterator[Trial]:
     info = game_info(conn)
     started: dict[str, datetime] = {}
@@ -65,7 +64,6 @@ def trials(conn: Connection, u: Subquery) -> Iterator[Trial]:
             yield from _event(team, found, e, cut, [(c, t) for _, t, c in earlier if t != team])
 
 
-# the trials of one event: the team's top cells from its rounds before `cut`, against the league's
 def _event(
     team: str,
     found: list[Round],

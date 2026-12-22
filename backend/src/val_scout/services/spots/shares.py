@@ -18,7 +18,6 @@ def played_index(base: list[Base], side: str) -> dict[str, AgentRounds]:
     return memo(base, f"played:{side}", lambda: played_by_agent(base, side))
 
 
-# What `shares` reads of one agent's played rounds.
 class Rounds:
     def __init__(self, counts: Counter[RoundKey]) -> None:
         self.counts = counts

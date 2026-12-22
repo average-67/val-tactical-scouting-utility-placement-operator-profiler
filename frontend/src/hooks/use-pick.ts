@@ -3,7 +3,6 @@ import { usePageSearch } from '@/hooks/use-teams'
 
 type PickKey = 'agent' | 'ability'
 
-// One picked agent or ability, written to the search key the filter row already owns.
 export function usePick(key: PickKey = 'agent') {
   const navigate = useNavigate()
   const search = usePageSearch()

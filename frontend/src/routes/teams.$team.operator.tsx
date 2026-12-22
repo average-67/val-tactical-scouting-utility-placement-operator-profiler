@@ -39,7 +39,6 @@ function Operator() {
   const o = ok(q.data)
   const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map
   const gun = capitalise(weapon)
-  // the same query as the map block under it: one request
   const spec = ok(
     useMapsOperator(
       team,
@@ -57,7 +56,6 @@ function Operator() {
         map={map}
         artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
-        // with a map the pictures above it pick the gun and the side
         filters={
           map
             ? ['against', 'map', 'agent', 'player']
@@ -107,7 +105,6 @@ function Operator() {
 
 type RareProps = { o: OperatorOut; gun: string; weapon: Weapon; map?: string }
 
-// The gun is too rare to profile: say so in one line and offer the one they do hold.
 function Rare({ o, gun, weapon, map }: RareProps) {
   const navigate = useNavigate()
   const best = (o.weapons ?? [])

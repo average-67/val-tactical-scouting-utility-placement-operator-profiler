@@ -6,19 +6,16 @@ import { MapView } from './map-view'
 
 const GRID = 20
 const SIZE = 100 / GRID
-const NAMED = 6 // places with their number on the map
+const NAMED = 6
 
 type HeatMapProps = {
   map: string
   cells: HeatSpot[]
-  // what one count is, e.g. "casts"
   unit: string
-  // the named place to light up, and the one under the pointer
   active?: string
   onHover: (name?: string) => void
 }
 
-// Where most of it happens, as a field of colour; the busiest places carry their number.
 export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
   const top = Math.max(1, ...cells.map((c) => c.count))
   const counts = new Map(heatPlaces(map, cells, NAMED).map((p) => [p.name, p.share.count]))

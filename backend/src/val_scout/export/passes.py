@@ -1,5 +1,3 @@
-# Passes over rows in memory: no database, no files.
-
 import json
 from collections import defaultdict
 from typing import TYPE_CHECKING
@@ -27,14 +25,11 @@ def json_text(value: object) -> str:
     return json.dumps(value, separators=(",", ":"), sort_keys=True)
 
 
-# what a request adds to a stored answer (`window`, `games`, the Operator's `weapons`) is never kept
-
-# what a request adds to a stored answer (`window`, `games`, the Operator's `weapons`) is not kept
+# what a request adds to a stored answer is not kept
 REQUEST_FIELDS = {"window", "games", "weapons"}
 
 
-# a feature's answer as its stored zstd frame at once: tens of thousands of matchups would not fit
-# in memory as Python objects or as JSON text
+# stored as zstd at once: tens of thousands of matchups do not fit in memory as objects or JSON
 def dump(model: BaseModel | None) -> bytes | None:
     if model is None:
         return None
@@ -56,7 +51,6 @@ def dump_spots(model: BaseModel | None, layer: MapLayer | None) -> bytes | None:
 def group(kept: list[Kept], teams: Groups | None = None) -> Groups:
     out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     for team, window, m in sorted({(k.team, k.window, k.map) for k in kept}):
-        # opponent slices only for teams in the catalog
         if teams is None or split_opponent(window)[1] in teams:
             out[team][window].append(m)
     return {t: sorted(ws.items()) for t, ws in sorted(out.items())}
@@ -69,7 +63,6 @@ def window_counts(kept: list[Kept]) -> list[tuple]:
     return [(team, window, len(found)) for (team, window), found in sorted(played.items())]
 
 
-# stored under the window, the opponent in the key
 def split_slices(out: list[Row]) -> None:
     for r in out:
         base, opponent = split_opponent(str(r["window"]))

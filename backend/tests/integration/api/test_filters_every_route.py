@@ -1,7 +1,3 @@
-# Every route that declares a filter (window, map, opponent) must act on it: a wrong value is
-# refused with its own code, a right one picks that value's stored answer. The API has no game
-# number or side parameter (sides are inside the answers), so there is nothing to test for them.
-
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -81,7 +77,6 @@ def test_a_filter_picks_the_stored_answer_of_its_value(client: TestClient, app_d
             got = request(client, path, names, window=window)
             key = {"team": "alpha", "window": window} | ({"map": "lotus"} if "map" in names else {})
             assert got.status_code == 200, (path, window)
-            # what every 200 adds to the stored answer: window, games, weapons, seen_most
             added = {
                 k: got.json()[k]
                 for k in ("window", "games", "weapons", "seen_most")

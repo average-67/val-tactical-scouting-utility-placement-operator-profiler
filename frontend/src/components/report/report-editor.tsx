@@ -280,7 +280,6 @@ export function DragChip({ name, kind = 'entity', children }: DragChipProps) {
 
 const still = () => null
 
-// The sheet: a six-column page every section takes a share of.
 export function Sections() {
   const ed = useContext(EditorCtx)
   const { order, defs } = useContext(OrderCtx)
@@ -372,7 +371,6 @@ function Inner({
   const order = reconcile(draft.sections, known, draft.own).filter(
     (id) => !draft.hidden.includes(id),
   )
-  // hidden sections keep their place in the stored order
   const setOrder = (shown: string[]) =>
     update((d) => ({ ...d, sections: [...shown, ...d.hidden.filter((id) => known.includes(id))] }))
   const add = (a: { kind?: OwnBlock['kind']; section?: string }, before?: string) => {

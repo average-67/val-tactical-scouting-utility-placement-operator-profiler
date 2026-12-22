@@ -88,8 +88,7 @@ def run_serve(args: argparse.Namespace) -> int:
     return 0
 
 
-# worker processes by default, from measured peaks under a 6 GB cap (docs/decisions.md); the same
-# counts as the League app
+# default worker processes, from peak memory under a 6 GB cap; the same as the League app
 WORKERS = {"ingest": 6, "export": 6, "evaluate": 6}
 
 

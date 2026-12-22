@@ -31,7 +31,6 @@ const Bar = ({ share, cls }: { share: Share; cls: string }) => (
   </span>
 )
 
-// a sentence that only repeats the title is left out
 const sameWords = (a: string, b: string) =>
   a.toLowerCase().replace(/[^a-z]/g, '') === b.toLowerCase().replace(/[^a-z]/g, '')
 

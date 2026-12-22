@@ -19,7 +19,6 @@ export const parseSide = (v: unknown) =>
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
-  // no window in the address means all games: every page starts on Any
   window: (v) =>
     (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : 'all',
   vs: text,

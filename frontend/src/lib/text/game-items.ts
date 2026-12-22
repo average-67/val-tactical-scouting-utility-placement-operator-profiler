@@ -4,7 +4,6 @@ import { shortDate } from '@/lib/text/history-text'
 
 export type GameItem = { id: string; label: string; date?: string; divider?: boolean }
 
-// One row per map: "13/03/2025, vs C9, Ascent 13-7, won". Rounds are the map score, never per-round rows.
 export const gameItemsFromHistory = (
   series: HistorySeries[],
   tagOf: (opponent: string) => string = (o) => o,

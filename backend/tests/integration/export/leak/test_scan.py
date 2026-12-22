@@ -1,5 +1,3 @@
-# The leak scan over a seeded app database: each rule catches its leak.
-
 from collections import Counter
 from typing import TYPE_CHECKING
 

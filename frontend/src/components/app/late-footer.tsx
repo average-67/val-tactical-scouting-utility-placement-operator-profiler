@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 const SiteFooter = lazy(() => import('./site-footer').then((m) => ({ default: m.SiteFooter })))
 
-// The footer loads once the reader scrolls near the end of the page, not with the first paint.
 export function LateFooter() {
   const spot = useRef<HTMLDivElement>(null)
   const [show, setShow] = useState(false)

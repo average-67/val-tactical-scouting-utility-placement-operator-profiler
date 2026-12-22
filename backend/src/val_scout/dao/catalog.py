@@ -50,7 +50,6 @@ class Catalog:
             export_version=f"v{version}",  # a bare 3-digit number reads as an ID to the leak scan
         )
 
-    # Reject an older export rather than answer incorrectly.
     @cached_property
     def _teams(self) -> list[TeamEntry]:
         if (got := self.answers.manifest("version")) != EXPORT_VERSION:
@@ -89,8 +88,7 @@ class Catalog:
                 out[team].append(WindowRow(window, games))
         return out
 
-    # team -> alias key -> the window it names: the `also` keys of each filters entry that are not
-    # windows of their own
+    # team -> alias key -> window: the `also` keys that are not windows of their own
     @cached_property
     def _aliases(self) -> dict[str, dict[str, str]]:
         out: dict[str, dict[str, str]] = {}
@@ -104,11 +102,10 @@ class Catalog:
                         out.setdefault(team, {})[alias] = entry["value"]
         return out
 
-    # the window a key names for the team: itself, or the window of the same maps
     def canonical(self, team: str, key: str) -> str:
         return self._aliases.get(team, {}).get(key, key)
 
-    # every table read here, read now: the first request then reads none
+    # so the first request reads none
     def warm(self) -> None:
         _ = self._teams, self._windows, self._aliases, self.slugs, self._maps
 
@@ -126,8 +123,7 @@ class Catalog:
     def windows(self, team: str) -> list[WindowRow]:
         return self._windows.get(team, [])
 
-    # the team's meta window as its filters answer names it; an answer without the field (older
-    # fixtures) falls back to its first patch range
+    # an answer without the field (older fixtures) falls back to its first patch range
     def meta_window(self, team: str) -> str | None:
         if team not in self._meta:
             got = self.answers.get(Feature.filters, team=team)
@@ -142,14 +138,12 @@ class Catalog:
         meta = got.get("meta") if isinstance(got, dict) else None
         return (meta or {}).get("detail", 1) > 0
 
-    # round-detail maps of the team in one window, as its filters answer lists them; an answer
-    # without the field (older fixtures) counts as having detail, like `meta_has_detail`
+    # an answer without the field (older fixtures) counts as having detail, like `meta_has_detail`
     def window_has_detail(self, team: str, window: str) -> bool:
         got = self.answers.get(Feature.filters, team=team)
         found = got.get("windows", []) if isinstance(got, dict) else []
         return any(w["value"] == window and w.get("detail", 1) > 0 for w in found)
 
-    # an event window (one split or tournament), as the team's filters answer lists them
     def is_event(self, team: str, window: str) -> bool:
         if team not in self._events:
             got = self.answers.get(Feature.filters, team=team)
@@ -203,7 +197,6 @@ class Catalog:
     def maps(self) -> list[str]:
         return self._maps
 
-    # the opponents with a stored slice in the window, with their maps (on the map, when given)
     def opponent_maps(
         self, team: str, window: str, map_name: str | None = None
     ) -> list[OpponentEntry]:
@@ -219,7 +212,6 @@ class Catalog:
             if m.map == map_name
         ]
 
-    # the team's maps behind an answer: in the window, on the map and against the opponent when set
     def maps_in(
         self,
         team: str,
@@ -246,7 +238,6 @@ class Catalog:
             if isinstance(found, dict)
             else {"windows": [], "seasons": [], "events": [], "patches": []}
         )
-        # the stored list of {kind, value, played} is two lists in the answer
         values = stored.pop("values", [])
         for kind in ("agent", "player"):
             stored[f"{kind}s"] = [

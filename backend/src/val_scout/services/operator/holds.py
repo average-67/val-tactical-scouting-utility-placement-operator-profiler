@@ -1,5 +1,4 @@
-# Loadouts record the sniper (or Odin) each player held at the end of the buy phase; every reader
-# takes the weapon, the Operator by default in the routes.
+# Loadouts record what each player held at the end of the buy phase.
 
 from collections import Counter, defaultdict
 from functools import cache
@@ -160,7 +159,6 @@ BLOCK_WEAPONS = frozenset({Weapon.operator, Weapon.outlaw, Weapon.judge})
 type Who = tuple[str, str]  # ("player", id) or ("agent", name)
 
 
-# One holder's rounds: held, won, per side and buy, and his first duels, by slice.
 @per_run
 @cache
 def blocks(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, dict[Who, Counter]]:
@@ -206,7 +204,6 @@ def league_sums(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slic
     return out
 
 
-# Maps each player held the weapon on, by slice.
 @per_run
 @cache
 def holder_maps(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
@@ -252,7 +249,6 @@ def _rate(x: int, n: int) -> Share:
     return Share(count=x, total=n)
 
 
-# per side: the counted rounds (held, or held in a half or full buy) over the side's rounds
 def _by_side(c: Counter[str], what: str) -> BySide:
     return BySide(**{sd: _rate(c[f"{what}_{sd}"], c[f"n_{sd}"]) for sd in BySide.model_fields})
 
@@ -282,7 +278,6 @@ def _last_holders(
     return sorted(out, key=lambda h: (-h.maps.count, h.agent))
 
 
-# the tiers the team bought, most rounds first (ties by tier), each with the league's rounds
 def _tiers(
     mine: Counter[str], own: Counter[str], league: Counter[str], others: Counter[str]
 ) -> list[TierHold]:
@@ -431,13 +426,11 @@ def build(
     )
 
 
-# both sides of a hold
 def held_both(hold: BySide) -> Share:
     a, d = hold.attacker, hold.defender
     return Share(count=a.count + d.count, total=a.total + d.total)
 
 
-# every weapon's held rounds from its stored answer under the same key, composed at request time
 def weapons_held(read: Callable[[Feature], object]) -> list[WeaponHeld]:
     out = []
     for w in Weapon:

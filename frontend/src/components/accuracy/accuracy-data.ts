@@ -1,10 +1,8 @@
 import type { AccuracyRow } from '@/lib/stats/shapes'
 
-// The one weapon a call is about, when its kind names it; else no icon.
 export const kindWeapon = (kind: string): 'operator' | 'outlaw' | undefined =>
   kind.startsWith('operator') ? 'operator' : kind.startsWith('outlaw') ? 'outlaw' : undefined
 
-// A rate test carries no hit count: ours and the guess are both null.
 export const isRateTest = (r: AccuracyRow) => !r.ours || !r.guess
 
 export const rateSample = (r: AccuracyRow) =>
@@ -16,11 +14,9 @@ export const rateSample = (r: AccuracyRow) =>
         ? `${r.series} series`
         : undefined
 
-// Calls the page never shows, whatever their result.
 const HIDDEN = ['self_scout_utility', 'operator_kill_angle']
 export const shown = (r: AccuracyRow) => r.result !== 'too_few_games' && !HIDDEN.includes(r.kind)
 
-// The tab a call appears on; the data does not say, so it is set here.
 export const TABS = [
   { key: 'maps', label: 'Maps', to: '/teams/$team/veto' },
   { key: 'weapons', label: 'Weapons', to: '/teams/$team/operator' },
@@ -55,13 +51,8 @@ const TAB_OF: Record<string, TabKey> = {
 }
 
 export const tabOfKind = (kind: string): TabKey =>
-  TAB_OF[kind] ??
-  (kind.startsWith('operator') || kind.startsWith('outlaw')
-    ? 'weapons'
-    : // spots_*, aim, smokes, flashes, next spot, stacked utility
-      'utility')
+  TAB_OF[kind] ?? (kind.startsWith('operator') || kind.startsWith('outlaw') ? 'weapons' : 'utility')
 
-// What the call says, in one plain sentence.
 export const SAYS: Record<string, string> = {
   veto_first_ban: 'Which map a team bans first.',
   veto_pick: 'Which map a team picks.',
@@ -110,7 +101,6 @@ export const SAYS: Record<string, string> = {
   operator_possession_shift: 'The Operator changing hands.',
 }
 
-// The verdict in plain words; a call that did not beat a guess is told apart from one below it.
 export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
   if (r.better) return { text: 'Better than a guess', good: true }
   const gap = r.ours && r.guess ? r.ours.count / r.ours.total - r.guess.count / r.guess.total : 0

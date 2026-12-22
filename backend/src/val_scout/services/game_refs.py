@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection
 
-SHOWN = 20  # refs on a row, newest first
+SHOWN = 20
 
 
 # (game, team) -> its ref, over the kept maps whose opponent has a public slug
@@ -30,7 +30,6 @@ def refs(conn: Connection) -> dict[tuple[str, str], GameRef]:
     }
 
 
-# the team's refs of some games, up to `SHOWN`, newest first (ties by opponent and map number)
 def newest(found: dict[str, GameRef], games: Iterable[str]) -> list[GameRef]:
     picked = {found[g] for g in games if g in found}
     return sorted(picked, key=lambda r: (r.date, r.opponent, r.map_no), reverse=True)[:SHOWN]

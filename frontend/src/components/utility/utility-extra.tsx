@@ -14,7 +14,6 @@ type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
 
 const row = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2'
 
-// Icons joined by short lines, the share beneath: the order of casts in the combo.
 function Chain({ icons }: { icons: string[] }) {
   return (
     <span className="flex items-center" aria-hidden>
@@ -41,7 +40,6 @@ type Cast = NonNullable<UtilityLayer['by_time']>[number]
 
 const span = (t: Cast) => (t.end >= 100 ? `${t.start} s on` : `${t.start}-${t.end} s`)
 
-// One row per kind and one more for two smokes together, the busiest kind first.
 export function timeRows(times: Cast[]) {
   const kinds = [...new Set(times.map((t) => t.kind))]
   const row = (kind: string, of: (t: Cast) => Cast['rounds_two_plus'], label: string) => ({
@@ -136,7 +134,6 @@ export function TimeBlock({ layer, rows }: LayerProps) {
   )
 }
 
-// The union of two pairs that have a row of their own says nothing new, and a pair never cast goes.
 export const distinctCombos = (combos: Combo[]) =>
   combos.filter((c) => c.rounds.count > 0 && c.combo !== 'flash_combo')
 

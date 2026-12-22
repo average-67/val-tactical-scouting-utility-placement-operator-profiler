@@ -1,11 +1,9 @@
 import type { Share } from '@/api/generated'
 import { placeAt } from '@/lib/game/callouts'
 
-// `place`: its name when known; otherwise the nearest named place
 export type HeatSpot = { u: number; v: number; count: number; place?: string }
 export type HeatPlace = { name: string; share: Share }
 
-// one square per place on the grid, rows of the same square added up, busiest first
 export function heatCells(rows: HeatSpot[]): HeatSpot[] {
   const by = new Map<string, HeatSpot>()
   for (const r of rows) {
@@ -15,7 +13,6 @@ export function heatCells(rows: HeatSpot[]): HeatSpot[] {
   return [...by.values()].filter((r) => r.count > 0).sort((a, b) => b.count - a.count)
 }
 
-// The squares summed by the named place they are nearest to, busiest first.
 export function heatPlaces(map: string, cells: HeatSpot[], limit = 8): HeatPlace[] {
   const total = cells.reduce((n, c) => n + c.count, 0)
   const by = new Map<string, number>()

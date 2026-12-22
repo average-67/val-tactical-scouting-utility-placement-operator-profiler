@@ -26,13 +26,9 @@ export type MapViewProps = {
   selected?: string
   onSelect?: (id?: string) => void
   limit?: number
-  // drawn under the marks, filling the frame: what each mark reaches, or a heatmap
   layer?: ReactNode
-  // the numbers are shown beside the map already: no tip over it
   quiet?: boolean
-  // after the one caption line
   hint?: ReactNode
-  // how much happened at each named place, printed with its name
   counts?: Map<string, number>
   // instead of the caption line; false: none
   caption?: ReactNode

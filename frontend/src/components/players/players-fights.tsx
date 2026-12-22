@@ -27,7 +27,6 @@ import type { Fought } from './fights-data'
 
 const num = 'text-right tabular-nums'
 
-// "76%" over "732 of 961", grey under the sample floor
 function Pct({ share }: { share: ShareValue }) {
   if (share.total === 0) return <span className="text-faint">—</span>
   return (
@@ -274,7 +273,6 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
 
 type RecentProps = { players: Fought[]; team: string; window?: string; map?: string }
 
-// the team's latest maps, newest first, each player's agent and K / D / A on it
 export function RecentBlock({ players, team, window, map }: RecentProps) {
   const h = ok(useHistory(team, { window, map }).data)
   const tag = useTeamList().options

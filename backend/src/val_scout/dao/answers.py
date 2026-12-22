@@ -12,13 +12,13 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Engine
 
-KEY = ANSWER_KEY[1:]  # what a feature's answer is looked up by
+KEY = ANSWER_KEY[1:]
 
-type Read = Callable[[Feature, str | None], object]  # one answer of a page, by feature and map
+type Read = Callable[[Feature, str | None], object]
 
 
-# What one stored answer is looked up by, in the order of `ANSWER_KEY`; "" is a part that does not
-# apply (no map, no opponent). Build it with `of` or `of_row`: positional parts are easy to swap.
+# Looked up in the order of `ANSWER_KEY`; "" is a part that does not apply. Build with
+# `of` or `of_row`: positional parts are easy to swap.
 class AnswerKey(NamedTuple):
     feature: str
     team: str = ""
@@ -45,7 +45,6 @@ class AnswerKey(NamedTuple):
         return {k: v for k in ("map", "opponent") if (v := getattr(self, k))}
 
 
-# the answers of one page, read at once; one may be missing (no veto without a vetoed series)
 class Page:
     def __init__(
         self,
@@ -64,9 +63,8 @@ class Page:
         return self.snapshot.get(feature, team=self.team, window=self.window, map=map)
 
 
-# Stored answers of some features read once, for a caller that looks up thousands of keys: the
-# same lookup as `AnswerDao.get`, without a connection per key.
-# With `decode`, the answers are kept packed and each is decoded when it is read.
+# Read once for a caller that looks up thousands of keys, without a connection per key.
+# With `decode`, the answers stay packed and each is decoded when read.
 class AnswerSnapshot:
     def __init__(
         self,
@@ -86,7 +84,7 @@ class AnswerSnapshot:
 UNRECORDED_FEATURES = frozenset({Feature.veto, Feature.replay, Feature.review})
 
 
-# the features built from round detail (casts, loadouts, positions), which result-only games lack
+# round detail: casts, loadouts, positions; result-only games lack it
 DETAIL_FEATURES = frozenset(
     {Feature.maps_utility, Feature.maps_fights, Feature.spots}
     | {weapon_feature(f, w) for f in (Feature.operator, Feature.operator_timing) for w in Weapon}
@@ -105,8 +103,7 @@ class AnswerDao:
         with self.engine.connect() as db:
             return db.execute(select(answers.c.payload).where(*where)).scalar_one_or_none()
 
-    # the stored answer, or a 404 that tells "not recorded" from "none"; it names the
-    # cut that emptied it (and the weapon, unless it is the Operator)
+    # tells "not recorded" from "none" and names the cut that emptied the answer
     def read(self, key: AnswerKey, *, weapon: Weapon | None = None) -> object:
         found = self.fetch(key)
         if found is None:
@@ -132,8 +129,8 @@ class AnswerDao:
             raise NotFound(ErrorCode.no_games_in_window, team=key.team, window=key.window, **named)
         return found
 
-    # the team has games here (its overview is stored) but none with round detail: its Operator
-    # rounds, which every detail game gives, are missing for the whole window
+    # games here but none with round detail: Operator rounds, which every detail game gives, are
+    # missing for the whole window
     def _no_detail(self, key: AnswerKey) -> bool:
         if key.feature not in DETAIL_FEATURES:
             return False
@@ -141,8 +138,7 @@ class AnswerDao:
         games = self.fetch(AnswerKey.of(Feature.overview, **part))
         return games is not None and self.fetch(AnswerKey.of(Feature.operator, **part)) is None
 
-    # the team has games here (its overview is stored) but the data never recorded this feature;
-    # only features whose data GRID records for few series qualify, other answers are absent
+    # only features whose data GRID records for few series qualify; other answers are absent
     # legitimately (a weapon never held)
     def _recorded_nothing(self, key: AnswerKey) -> bool:
         if key.map or key.feature not in UNRECORDED_FEATURES:
@@ -156,8 +152,7 @@ class AnswerDao:
         wanted = frozenset(features)
         return self.of_team(wanted, team, window).page(team, window, wanted)
 
-    # `packed`: each answer stays compressed until it is read (the claim check reads some of
-    # millions)
+    # packed answers stay compressed until read (the claim check reads some of millions)
     def snapshot(self, features: Iterable[str], *, packed: bool = False) -> AnswerSnapshot:
         c = answers.c
         payload = type_coerce(c.payload, LargeBinary) if packed else c.payload
@@ -166,11 +161,8 @@ class AnswerDao:
             found: dict[tuple[str, ...], object] = {(f, *k): p for f, *k, p in db.execute(query)}
         return AnswerSnapshot(found, (lambda p: json.loads(unpack(p))) if packed else None)
 
-    # the answers of some features for one team and window, without an opponent, in one query: a
-    # page composed from many answers reads them at once
     def of_team(self, features: Iterable[str], team: str, window: str) -> AnswerSnapshot:
         c = answers.c
-        # packed: a page reads only some of them (the sheet, the spots of its pool's maps)
         packed = type_coerce(c.payload, LargeBinary)
         query = select(c.feature, *(c[k] for k in KEY), packed).where(
             c.feature.in_(features), c.team == team, c.window == window, c.opponent == ""

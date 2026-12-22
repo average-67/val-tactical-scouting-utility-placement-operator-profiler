@@ -1,5 +1,3 @@
-# A plan is history from the two stored veto answers: no forecast, no count made here.
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -31,7 +29,6 @@ def _pool(team: VetoOut | None, opponent: VetoOut | None) -> set[str] | None:
     return (pools[0] & pools[-1] or pools[0]) if pools else None
 
 
-# the most frequent map of this action in the pool and not used in an earlier step
 def _next(
     veto: VetoOut | None, action: VetoAction, used: set[str], pool: set[str] | None
 ) -> tuple[str, Share] | None:

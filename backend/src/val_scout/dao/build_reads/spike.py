@@ -1,6 +1,3 @@
-# Round-level reads for the spike on the kept maps: how many rounds each side played and where,
-# when and by whom the spike went down. `k` is the kept table; the service folds the rows.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, func, select
@@ -13,7 +10,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult, Table
 
 
-# (team, window, map, side, rounds) of the rounds with detail
+# each row: team, window, map, side, rounds
 def side_rounds(conn: Connection, k: Table) -> CursorResult:
     tr = detail_team_round.c
     keys = (k.c.team_id, k.c.window, k.c.map, tr.side)
@@ -25,8 +22,8 @@ def side_rounds(conn: Connection, k: Table) -> CursorResult:
     )
 
 
-# (team, window, map, side, cell, second, planter, planter's agent, won, plants): each spike planted
-# in a team's rounds, by it on attack and against it on defence; `won` is the team's
+# (team, window, map, side, cell, second, planter, planter's agent, won, plants): plants by the
+# team on attack and against it on defence; `won` is the team's
 def spikes(conn: Connection, k: Table) -> CursorResult:
     p, tr, f = plants.c, detail_team_round.c, frame_table()
     at = cell(p.x, p.y, f)

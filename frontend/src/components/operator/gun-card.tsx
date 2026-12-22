@@ -6,7 +6,7 @@ import { GUNS } from '@/lib/game/guns'
 import { live, percentOf } from '@/lib/stats/shapes'
 import { capitalise, sideWord } from '@/lib/text/format'
 
-const END = 50 // metres on the ruler
+const END = 50 // metres
 const SPANS = [
   ['close', 0, 15],
   ['mid', 15, 30],
@@ -16,7 +16,6 @@ const SPANS = [
 const left = (m: number) => `${(100 * m) / END}%`
 const span = (a: number, b: number) => ({ left: left(a), width: `calc(${left(b - a)} - 2px)` })
 
-// no side: both, their ranges summed
 type GunCardProps = { gun: string; side?: Side; ranges: GunRange[]; by?: GunUse['by'] }
 
 const SPAN_KEYS = ['close', 'mid', 'long'] as const
@@ -32,7 +31,6 @@ const sumRanges = (ranges: GunRange[]) =>
     ]),
   ) as Record<(typeof SPAN_KEYS)[number], Share>
 
-// The gun in hand: what it does at each distance, and over it how far away this team kills with it.
 export function GunCard({ gun, side, ranges, by }: GunCardProps) {
   const facts = GUNS[gun]
   if (!facts) return null

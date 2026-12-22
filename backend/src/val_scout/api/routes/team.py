@@ -63,7 +63,6 @@ OPPONENT_PLACE_ERRORS = MAP_NOT_FOUND | problem(
 )
 
 
-# the weapon's answer with every weapon's held rounds under the same key
 def _operator(answers: Answers, f: Filters, weapon: Weapon) -> OperatorOut:
     found = answers.read(f.key(weapon_feature(Feature.operator, weapon)), weapon=weapon)
     held = operator_service.weapons_held(lambda other: answers.fetch(f.key(other)))
@@ -284,7 +283,6 @@ def router() -> APIRouter:
     return api
 
 
-# where the team kills from and dies on a map: its own function, the router is long enough
 def _fights(api: APIRouter) -> None:
     @api.get(
         "/maps/fights",

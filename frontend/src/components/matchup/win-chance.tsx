@@ -8,14 +8,13 @@ import { HoldsUp } from '@/components/shared/holds-up'
 
 type WinChanceProps = { w: WinEstimate; team: string; opponent: string }
 
-const CLOSE = 5 // points of maps won between two records that read as even
+const CLOSE = 5 // percentage points of maps won
 
 const better = ([a, b]: { who: string; won: number }[]) =>
   Math.abs(a.won - b.won) < CLOSE
     ? `${a.who} and ${b.who} win about as many of their maps.`
     : `${a.won > b.won ? a.who : b.who} wins more of its maps.`
 
-// Estimated from each team's own maps in every window, not from their meetings.
 export function WinChance({ w, team, opponent }: WinChanceProps) {
   const { name } = useTeamList()
   const records = [team, opponent].flatMap((slug) => {

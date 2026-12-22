@@ -6,7 +6,7 @@ if TYPE_CHECKING:
 
 type Vec = tuple[float, float, float]
 
-AIM_CLASSES = ("flash", "smoke", "wall", "recon", "stall")  # the classes the aim test covers
+AIM_CLASSES = ("flash", "smoke", "wall", "recon", "stall")
 # shown on a spot too: a trap goes where its owner looks; not part of the test
 AIM_SHOWN = (*AIM_CLASSES, "placeable")
 AIM_CELL = 500  # cm: the side of a cell a thrower's casts are grouped in for the aim test
@@ -18,10 +18,8 @@ AIM_EVENT_CASTS = 3  # casts of the next event the test needs
 AIM_LEAGUE_CASTS = 10  # other teams' casts behind the league share
 AIM_LEAGUE_TEAMS = 3
 REACH = 1500.0  # cm: how far along the aim the place it points at is taken
-# cm: how far a straight wall runs along the aim from the caster. Only Blaze has a value: the 90th
-# percentile of how far along the aim its damaged victims stood (526 victims of 2310 casts, 368
-# within 3 m of the line; see docs/features.md). No public value for the others could be checked
-# here, so they draw no wall: add one only with its source.
+# cm along the aim. Only Blaze has a measured value (90th percentile of its damaged victims);
+# the other walls have no public value and are not drawn: add one only with its source.
 WALL_CM = {"blaze": 2000.0}
 FLAT = 0.2  # a horizontal part shorter than this points at no place
 COS = math.cos(math.radians(AIM_DEGREES))

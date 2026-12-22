@@ -45,7 +45,6 @@ def build(
     t = tallies(conn).get((team, window, map_name or ""))
     if t is None or not t.rounds[player]:
         return None
-    # the most rounds first, ties by map then place
     top = min(t.places[player].items(), key=lambda kv: (-kv[1], kv[0]), default=None)
     return Lurk(
         rounds=Share(count=t.lurked[player], total=t.rounds[player]),

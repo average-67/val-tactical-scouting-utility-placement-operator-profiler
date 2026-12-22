@@ -39,7 +39,6 @@ function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined
 }
 
-// the desktop sidebar folds to a rail of icons; the choice is kept in the browser
 function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
@@ -167,7 +166,6 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
   )
 }
 
-// what a group of tabs still needs from the two pickers above it
 const missing = (to: string, search: PageSearch) => {
   const tab = tabOf(to)
   const use = tab ? USES[tab] : undefined
@@ -175,7 +173,6 @@ const missing = (to: string, search: PageSearch) => {
   return use?.map === 'needs' && !search.map ? 'pick map' : undefined
 }
 
-// in the rail the group name fades out and a short line marks where the group starts
 function GroupLabel({ children, note }: { children: string; note?: string }) {
   return (
     <SidebarGroupLabel className="relative flex overflow-hidden px-3 whitespace-nowrap">

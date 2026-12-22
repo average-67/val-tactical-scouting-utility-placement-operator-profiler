@@ -5,13 +5,11 @@ import { cn } from '@/lib/utils'
 
 type HeatCellProps = {
   share?: Share
-  // the biggest percent in the grid: the darkest cell
   top: number
   tip: string
   empty?: boolean
 }
 
-// A table cell: the percent over x of n, tinted by its share of the grid's top; the tooltip has the words.
 export function HeatCell({ share, top, tip, empty }: HeatCellProps) {
   if (!share || !live(share))
     return <td className="h-12 rounded-sm bg-track text-faint">{empty ? '' : '—'}</td>

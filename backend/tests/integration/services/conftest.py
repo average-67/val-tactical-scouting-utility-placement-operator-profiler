@@ -10,7 +10,6 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 
-# the made-up league of support/build_db.py, one connection per module
 @pytest.fixture(scope="module")
 def league(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
     engine = build_db.write(tmp_path_factory.mktemp("league") / "build.duckdb")
@@ -19,7 +18,6 @@ def league(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
     engine.dispose()
 
 
-# the made-up spot league of support/synthetic.py in a build database
 @pytest.fixture(scope="session")
 def spot_league(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
     rows = synthetic.tables()

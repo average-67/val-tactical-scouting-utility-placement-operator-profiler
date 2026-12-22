@@ -12,7 +12,6 @@ type ActiveTipProps = {
   pinned: boolean
 }
 
-// The numbers of one mark, shown on hover, focus or pin.
 export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) {
   return (
     <MapTip fx={p.u} fy={p.v}>

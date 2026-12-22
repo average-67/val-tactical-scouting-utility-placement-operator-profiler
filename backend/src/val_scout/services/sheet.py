@@ -36,7 +36,6 @@ def _operator(op: OperatorOut | None, map_name: str) -> OperatorSummary:
     return OperatorSummary(hold=held, main_holder=op.main_holder if op else None)
 
 
-# the stored answers the findings add to the recounted ones, by map
 @dataclass
 class Stored:
     overview: OverviewOut | None = None

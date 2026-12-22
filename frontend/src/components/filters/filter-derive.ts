@@ -7,7 +7,6 @@ export type WindowSearch = { window?: string; map?: string; vs?: string; against
 
 export type ResolvedWindow = { defaultWindow: string | undefined; current: string; used: string }
 
-// Every page starts on all games (Any) unless it names its own default.
 export function resolveWindow(
   scope: Scope | undefined,
   window: string | undefined,

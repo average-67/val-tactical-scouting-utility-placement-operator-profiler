@@ -44,7 +44,6 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const shown = (c: (typeof cuts)[number]) =>
     `${c.param === 'opponent' && versus ? 'Opponent' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
-  // the round-detail message is about the window, not about the cut
   const cutNamed = cuts.length > 0 && fix === ErrorFix.wider && code !== 'no_round_detail'
   const why =
     code === 'invalid_opponent' && reason

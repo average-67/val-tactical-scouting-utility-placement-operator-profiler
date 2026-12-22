@@ -143,7 +143,6 @@ class HistoryRow(NamedTuple):
     ability: str | None
 
 
-# a spot or an ability is a row of one map's /spots
 def history_row(
     map_name: MapQuery = None, spot: SpotQuery = None, ability: AbilityQuery = None
 ) -> HistoryRow:
@@ -164,7 +163,6 @@ def matchup_filters(
     return policy.matchup(team, opponent, window, map_name or None, meta=True)
 
 
-# the sheet: a pair with an opponent, the team alone without one
 def sheet_filters(
     team: Team, policy: Policy, window: WindowKey = None, opponent: SheetOpponent = None
 ) -> Scope | Matchup:

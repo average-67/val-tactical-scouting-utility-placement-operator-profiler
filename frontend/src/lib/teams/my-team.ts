@@ -13,7 +13,6 @@ const readMine = () => {
   }
 }
 
-// the one way to set the opponent: kept for later visits and carried from page to page
 export function rememberMyTeam(slug: string) {
   kept = slug || undefined
   useCarry.getState().set('vs', slug && slug !== NOT_IN_DATA ? slug : undefined)

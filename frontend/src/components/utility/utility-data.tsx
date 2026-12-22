@@ -63,16 +63,12 @@ const CHAIN: Record<string, string[]> = {
   flash_chain: ['flash', 'flash'],
 }
 
-// The ability the team used most of a kind, to stand for the kind as an icon; undefined without a cast.
 export const kindAbility = (rows: AbilityRow[], kind: string) =>
   rows.filter((r) => r.cls === kind).sort((a, b) => b.rounds.count - a.rounds.count)[0]?.ability
 
-// One icon key per link of a combo; links with no ability of that kind on the map are left out.
 export const chainAbilities = (combo: string, rows: AbilityRow[]) =>
   (CHAIN[combo] ?? []).flatMap((k) => kindAbility(rows, k) ?? [])
 
-// The spot to name in the headline: the placed ability with the biggest share of rounds from one
-// place (any class when nothing placed has one), on the chosen side or either.
 export function headlineSpot(rows: AbilityRow[], spots: Spot[], side?: string) {
   const placed = new Set(rows.filter((r) => r.cls === 'placeable').map((r) => r.ability))
   const named = spots.filter((s) => s.callout && solid(s.rounds) && (!side || s.side === side))

@@ -3,7 +3,6 @@ import { AccuracyKind } from '@/api/generated'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { percentOf } from '@/lib/stats/shapes'
 
-// The unit of a flag's count and total, by its kind.
 export const flagUnit = (f: Pick<Flag, 'kind'>) =>
   f.kind === AccuracyKind.operator_hold || f.kind === AccuracyKind.operator_agent
     ? 'rounds'
@@ -27,7 +26,5 @@ export function flagText(f: Flag): string {
   }
 }
 
-// A call is worth a plan only where the team does it more than the league; one the league has no
-// figure for stands on its own count.
 export const standsOut = (f: Pick<Flag, 'count' | 'total' | 'league'>) =>
   !f.league || percentOf({ count: f.count, total: f.total }) > percentOf(f.league)

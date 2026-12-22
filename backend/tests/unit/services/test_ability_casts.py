@@ -1,5 +1,3 @@
-# The casts per ability the utility map draws, from its cells; /spots carries them as `drawn`.
-
 from val_scout.core.evidence import Share
 from val_scout.schemas.maps import Frame, MapLayer
 from val_scout.schemas.spots import AbilityRow

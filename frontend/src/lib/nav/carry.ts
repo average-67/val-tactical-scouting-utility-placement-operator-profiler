@@ -22,7 +22,6 @@ const safeSession = {
   removeItem: (k: string) => attempt(() => sessionStorage.removeItem(k), undefined),
 }
 
-// The map and the opponent go with the coach from page to page; they last for the visit.
 export const useCarry = create<Carry>()(
   persist((set) => ({ set: (key, value) => set({ [key]: value }) }), {
     name: 'carry',

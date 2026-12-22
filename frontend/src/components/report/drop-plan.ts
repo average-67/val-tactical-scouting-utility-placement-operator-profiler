@@ -16,7 +16,6 @@ export const CANNOT_MOVE =
 type Point = { x: number; y: number }
 type Box = { left: number; top: number; width: number; height: number }
 
-// sections: the ids on the sheet, in order
 export type DropState = Pick<Layout, 'own' | 'order' | 'sections'>
 
 export type DropInput = {

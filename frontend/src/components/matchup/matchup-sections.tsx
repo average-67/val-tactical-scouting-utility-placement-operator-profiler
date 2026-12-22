@@ -66,11 +66,9 @@ type UtilityMapsProps = Names & {
   window?: string
   counters: MatchupCounter[]
   sideMaps: string[]
-  // the map chosen for the whole app, opened first
   chosen?: string
 }
 
-// One map for the pair: both teams' spots, who casts more where, or where our attack meets theirs.
 export function UtilityMaps({
   team,
   opponent,

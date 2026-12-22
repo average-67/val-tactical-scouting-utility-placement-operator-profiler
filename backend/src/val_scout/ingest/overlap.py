@@ -1,5 +1,3 @@
-# Series in both sources: what the Open Access state says against what the starter feed says.
-
 from collections import Counter
 from typing import Any
 

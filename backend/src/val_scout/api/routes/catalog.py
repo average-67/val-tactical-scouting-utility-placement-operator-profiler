@@ -22,7 +22,6 @@ from val_scout.schemas.team import (
 NO_DATA = problem(404, "the export stored no accuracy answer", ErrorCode.not_found)
 
 
-# the maps the window (and the map) answers for, from the stored answers
 def _maps(catalog: Catalog, f: Scope) -> list[ValueMaps]:
     found = {
         m: catalog.maps_in(f.team, f.window, m) for m in ([f.map] if f.map else catalog.maps())
@@ -142,7 +141,6 @@ def scoped() -> APIRouter:
         check_map(request, map_name)
         catalog = policy.catalog
         found = catalog.filter_values(team, map_name or None)
-        # the window the opponents are listed for: the one asked, else the default one
         try:
             chosen = policy.filters(team, window, None, meta=True).window
         except NotFound:

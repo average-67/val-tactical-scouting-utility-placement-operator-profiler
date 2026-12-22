@@ -1,6 +1,3 @@
-# Patch-range windows over a made-up team: the SQL windows equal the planned sets, and the kept
-# rule drops nothing the plan did not.
-
 from collections import defaultdict
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING

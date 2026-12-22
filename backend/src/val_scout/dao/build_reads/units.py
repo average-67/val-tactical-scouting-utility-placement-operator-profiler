@@ -1,6 +1,3 @@
-# The windows in SQL: every game of a team once per window, and the raw rows the public keys and
-# the patch plans are made from.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -158,7 +155,6 @@ def windows(
     return stored(conn, "run_windows", union_all(select(plain), *_opponent_level(plain, slugs)))
 
 
-# each game of all, a season and the meta window again, in the window of its opponent
 def _opponent_level(plain: Subquery, team_ids: dict[str, str]) -> list[Select]:
     slugs = {gid: key for key, gid in team_ids.items()}
     if not slugs:

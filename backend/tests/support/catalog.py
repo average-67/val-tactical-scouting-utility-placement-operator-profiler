@@ -1,5 +1,3 @@
-# A small app database holding only what the request checks read: the teams and their windows.
-
 import json
 from typing import TYPE_CHECKING
 

@@ -35,7 +35,6 @@ function Step({ label, share, first }: StepProps) {
 
 type BonusBlockProps = { h: HabitsOut; pistol?: BuyChain | null; lightBuy?: Habit }
 
-// The rounds a pistol decides: how far a won one carries, and what they buy after it.
 export function BonusBlock({ h, pistol, lightBuy }: BonusBlockProps) {
   const b = h.bonus
   if (!b) return null

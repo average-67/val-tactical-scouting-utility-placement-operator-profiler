@@ -1,11 +1,5 @@
-# Patch-range windows of one team, from plain rows (no database): which ranges are served, which are
-# only listed with their maps. Every from-to stretch of the team's own patches is also served.
-# docs/decisions.md, "Exact windows".
-#
-# The team's patches are cut into blocks in which every unit (map x event x season) and every
-# player in a unit has 0 or `MIN_RANGE_MAPS`+ maps. A range starts at the first patch of a block
-# and ends at the last patch of a block. The blocks only bound how many ranges are served (the
-# export's size); no answer is hidden by them.
+# Ranges start and end on blocks in which every unit (map x event x season), and every player in it,
+# has 0 or `MIN_RANGE_MAPS`+ maps. Blocks only bound the export's size; no answer is hidden by them.
 
 from collections import Counter
 from dataclasses import dataclass, field
@@ -16,10 +10,9 @@ from val_scout.core.windows import META_MAPS, patch_key, patch_version
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping
 
-# longest served range in blocks (a season or event base counts its own blocks); None: no cap
+# in blocks (a season or event base counts its own); None: no cap
 MAX_SPAN: int | None = None
-# a range with fewer maps in units of 2+ maps is not served: this keeps the served set, and with it
-# the export's size, as it was
+# bounds the served set, and with it the export's size
 MIN_RANGE_MAPS = 2
 
 
@@ -36,12 +29,12 @@ class RangeGame(NamedTuple):
 class Served:
     kind: str  # meta | range | season_range | event_range
     base: str  # "", a season or an event key
-    first: str  # first and last patch the team played inside the window
+    first: str
     last: str
     lo: int  # patch indexes (version order) of the blocks the range covers
     hi: int
     games: frozenset[str]
-    maps: int  # kept maps
+    maps: int
 
 
 @dataclass(slots=True)
@@ -147,8 +140,7 @@ def plan(
     return out
 
 
-# every from-to stretch of the patches the team played is served, so a coach can tick any patches
-# and get the stretch from the first to the last one
+# every from-to stretch of the played patches is served, so a coach can tick any patches
 def _patch_spans(
     out: TeamRanges,
     games: Collection[RangeGame],
@@ -181,7 +173,7 @@ def _newest(found: Iterable[str]) -> str:
     return max(found, key=patch_version)
 
 
-# the latest blocks until META_MAPS kept maps: block indexes (first, last), or None
+# (first, last) block indexes
 def _meta(games: Collection[RangeGame], blocks: list[list[str]]) -> tuple[int, int] | None:
     units = Counter(g.unit for g in games)
     for i in range(len(blocks) - 1, -1, -1):
@@ -192,7 +184,6 @@ def _meta(games: Collection[RangeGame], blocks: list[list[str]]) -> tuple[int, i
     return None
 
 
-# every range between two patches the base played, not served, with 2+ kept maps
 def _unavailable(
     out: TeamRanges,
     bases: list[tuple[str, str, list[RangeGame]]],

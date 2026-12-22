@@ -1,4 +1,4 @@
-# The export's reads of the kept tables; `k` is the kept table, `u` its all-window units.
+# `k` is the kept table, `u` its all-window units.
 
 from typing import TYPE_CHECKING
 

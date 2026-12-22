@@ -1,10 +1,3 @@
-# The last series of a team blended into its habit rate, held out series by series: every series is
-# forecast from the series that started before it. The served rate is the team's whole earlier
-# record shrunk towards the league's (`services/habits.py`); the blend adds the team's last
-# `LIGHT_RECENT_SERIES` series with `LIGHT_RECENT_WEIGHT` pseudo-rounds of that rate. The Brier
-# skill of the blend over the served rate adds up over rounds and the bootstrap resamples whole
-# series.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 

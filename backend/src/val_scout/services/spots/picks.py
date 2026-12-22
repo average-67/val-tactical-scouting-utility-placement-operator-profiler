@@ -10,8 +10,8 @@ if TYPE_CHECKING:
     from val_scout.core.points import Point
     from val_scout.schemas.spots import Spot
 
-COUNTERS = 3  # defence spots per map in /matchup
-DEFAULTS = 3  # setups per map in /sheet
+COUNTERS = 3
+DEFAULTS = 3
 
 
 # a setup: most of the spot's casts come before 20 s (the habit test covered setups only)
@@ -19,7 +19,6 @@ def is_setup(early_x: int, early_n: int) -> bool:
     return 2 * early_x > early_n
 
 
-# /matchup: the 3 most used defence spots with 8+ rounds, one per cell and ability
 def counter_spots(located: list[tuple[Spot, Point]]) -> list[tuple[Spot, Point]]:
     found = [(s, at) for s, at in located if s.side == Side.defender and s.rounds.total >= THIN]
     found.sort(key=lambda p: (-p[0].rounds.count, p[0].cell, p[0].ability))
@@ -32,7 +31,6 @@ def counter_spots(located: list[tuple[Spot, Point]]) -> list[tuple[Spot, Point]]
     return out[:COUNTERS]
 
 
-# /sheet: the 3 busiest setups
 def defaults(spots: list[Spot]) -> list[Spot]:
     found = [s for s in spots if is_setup(s.early.count, s.early.total)]
     return sorted(found, key=lambda s: (-s.rounds.count, s.side, s.cell, s.ability))[:DEFAULTS]

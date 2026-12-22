@@ -8,7 +8,6 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  /* elevation: hardware-like tiles; a rim of light on top, a bevel at the bottom edge, a soft drop under */
   --shadow-1: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 1px 2px rgb(var(--shadow-ink) / 0.25), 0 10px 24px -12px rgb(var(--shadow-ink) / 0.45);
   --shadow-2: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 2px 4px rgb(var(--shadow-ink) / 0.25), 0 18px 36px -14px rgb(var(--shadow-ink) / 0.55);
   --shadow-3: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 4px 8px rgb(var(--shadow-ink) / 0.25), 0 28px 56px -18px rgb(var(--shadow-ink) / 0.65);
@@ -72,7 +71,6 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
 
-  /* every text size scales with --fs, set by the text size choice in Display */
   --text-xs: calc(12px * var(--fs, 1));
   --text-sm: calc(14px * var(--fs, 1));
   --text-base: calc(16px * var(--fs, 1));
@@ -178,7 +176,7 @@
   --chart-3: #0397ab;
 }
 
-/* VALORANT, Ink palette (docs/design.md): near-black base, red = accent and attack, ice-blue = defence */
+/* Ink palette (docs/design.md): red = accent and attack, ice-blue = defence */
 [data-game="val"] {
   --ink-1: #000000;
   --ink-2: #0b0b0d;
@@ -215,7 +213,6 @@
   --track: var(--ink-5);
 }
 html[data-game="val"][data-theme="light"] {
-  /* mirror of the dark theme: near-white page, white cards, near-black text */
   --shadow-ink: 15 17 20;
   --ink-1: #f1f2f3;
   --ink-2: #ffffff;
@@ -303,7 +300,7 @@ html[data-game="val"][data-theme="light"] {
 html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }
 .pin { position: sticky; top: calc(var(--pin-top, 0px) + 12px); z-index: 30; }
 .pin::before { content: ""; position: absolute; inset: -12px 0; z-index: -1; pointer-events: none; opacity: 0; translate: 0 -10px; scale: 0.98; transform-origin: top; transition: opacity 200ms ease-out, translate 200ms ease-out, scale 200ms ease-out; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); box-shadow: var(--shadow-float); }
-@media (min-width: 1024px) { .pin::before { inset-inline: -12px; } }  /* the row lines up with the cards; the stuck panel reaches past it */
+@media (min-width: 1024px) { .pin::before { inset-inline: -12px; } }
 @media (max-width: 1023px) { .pin { --pin-top: 57px; } .pin::before { inset-inline: -24px; } }
 @media (max-width: 639px) { .pin::before { inset-inline: -16px; } }  /* the page padding on a phone: the panel meets the screen edges, no sideways scroll */
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
@@ -319,7 +316,6 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -20; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength); }
   h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
-  /* the bigger the type, the tighter it is set */
   h2, h3 { letter-spacing: -0.02em; }
   .paper :is(h1, h2, h3) { font-family: var(--font-sans); letter-spacing: normal; }
   .xn { font-size: var(--text-label); color: var(--muted-foreground); }
@@ -327,7 +323,6 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 
 @layer components {
   .bar-fill { transition: width var(--dur-slow) var(--ease); }
-  /* what a map draws glides to its new place and size instead of jumping */
   .glide { transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease), fill-opacity var(--dur-slow) var(--ease), opacity var(--dur) var(--ease); }
   .seg-pill { transition: translate var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }
   .row-live { transition: background-color var(--dur-fast); }
@@ -337,7 +332,6 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 }
 
 .bg-card.rounded-lg { border-width: 1px; box-shadow: var(--shadow-hard); }
-/* a tile or button one presses: the brand border is hover, held it is the chosen one */
 .press { border: 1px solid var(--border); }
 .press:hover { border-color: var(--brand); }
 .press[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); background-color: var(--accent-tint); }
@@ -345,9 +339,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 }
-/* Swiss grid: one gutter for gaps between blocks, space between sections and padding inside cards */
 @media (width >= 64rem) { :root { --g: 24px; } }
-/* Display menu: reduce motion, bigger text */
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 html[data-size="large"] { --fs: 1.125; }
 html[data-size="larger"] { --fs: 1.25; }
@@ -370,26 +362,23 @@ main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
   h2, h3 { break-after: avoid; }
 }
 
-/* retro pixel drop shadow on page titles, in the hard-shadow colour of the theme */
 [data-game="val"] h1 {
   text-shadow: 3px 3px 0 var(--hard);
 }
 
-/* Display menu: more contrast (also when the system asks for it), colour-blind safe sides. Last in the file so they win over the theme blocks. */
 html[data-game="val"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
 @media (prefers-contrast: more) { html[data-game="val"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
 html[data-game="val"][data-palette="safe"] { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
 html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
 
-/* sidebar: the current page gets a red bar, a lit icon, and a filled tile for the key tools */
+/* last in the file so they win over the theme blocks */
 .nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
 .nav-item[aria-current="page"] > svg, .nav-item:hover > svg { color: var(--brand-2); }
 .nav-item[aria-current="page"] .nav-tile { background: var(--brand); border-color: var(--brand); color: var(--primary-foreground); }
 .nav-item:not([aria-current="page"]):hover .nav-tile { border-color: var(--brand); color: var(--foreground); }
 .nav-item:not([aria-current="page"]):hover { background: var(--accent-tint); }
 
-/* heat maps: the team colour by default; with colour-blind colours a grey to white ramp,
-   so the orange and blue side marks on top never blend into the heat */
+/* colour-blind colours: grey to white, so the orange and blue side marks never blend into the heat */
 :root {
   --heat-1: var(--chart-3);
   --heat-2: var(--chart-1);
@@ -399,21 +388,17 @@ html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a
 html[data-palette="safe"] { --heat-1: #262a31; --heat-2: #4f5661; --heat-3: #8b929c; --heat-4: #c9ced5; }
 html[data-theme="light"][data-palette="safe"] { --heat-1: #d3d6da; --heat-2: #9aa0a8; --heat-3: #565d67; --heat-4: #0b0c0e; }
 
-/* sidebar fold: the width glides, labels fade out fast before it narrows and fade in after it widens */
 :root { --rail-dur: 420ms; --rail-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 .rail-fade { transition: opacity 260ms var(--rail-ease) 180ms; }
 [data-rail] .rail-fade { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
 .rail-line { opacity: 0; transition: opacity 120ms ease-out; }
 [data-rail] .rail-line { opacity: 1; transition: opacity 260ms var(--rail-ease) 180ms; }
 
-/* one-colour data bars: red by default; blue with colour-blind colours, since red on a dark
-   track reads dim for red-weak eyes */
+/* colour-blind: blue, since red on a dark track reads dim for red-weak eyes */
 :root { --bar: var(--primary); }
 html[data-palette="safe"] { --bar: #5aa9ff; }
 html[data-theme="light"][data-palette="safe"] { --bar: #1a5fb4; }
 
-/* bigger text needs more room: below a very wide screen, side-by-side blocks stack and
-   four-up rows go two-up, so cards keep their layout instead of squeezing the words */
 @media (width < 96rem) {
   html:is([data-size="large"], [data-size="larger"]) main :is(.xl\:grid-cols-2, .xl\:grid-cols-12) { grid-template-columns: minmax(0, 1fr); }
   html:is([data-size="large"], [data-size="larger"]) main .xl\:grid-cols-12 > * { grid-column: auto; }

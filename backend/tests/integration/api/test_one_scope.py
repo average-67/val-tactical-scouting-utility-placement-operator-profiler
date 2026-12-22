@@ -1,7 +1,3 @@
-# One window per answer: every team route defaults to the meta window (the detail routes to all
-# games, which carry round detail) and says what it counted, the
-# filters list only opponents and maps that answer, and a 404 names the cut that emptied it.
-
 import json
 import shutil
 from typing import TYPE_CHECKING
@@ -21,7 +17,6 @@ if TYPE_CHECKING:
 
 T = "/api/teams/alpha"
 MAPPED = {"map": "lotus"}
-# every team route but the veto plan (it names its two windows), with what it needs besides window
 ROUTES = {
     "players": {},
     "veto": {},
@@ -260,7 +255,6 @@ def test_a_404_names_the_cut_that_emptied_it(
     assert got.json() == {"code": code, "params": {"team": "alpha", "window": window} | named}
 
 
-# the Match report without an opponent: the same pages without the counters aimed at one
 def test_the_sheet_without_an_opponent_drops_only_the_counters(client: TestClient) -> None:
     alone = client.get(f"{T}/sheet", params={"window": "all"})
     assert alone.status_code == 200

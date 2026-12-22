@@ -1,5 +1,4 @@
-// How big an ability is on the map and how it leaves the hand, in metres: the stat tables of
-// Riot's VALORANT wiki (wiki.playvalorant.com, read 2026-12-22, "game files" values).
+// Metres, from wiki.playvalorant.com ("game files" values).
 export type AbilitySize = {
   // thrown: flies along the aim, the distance is not recorded. placed: set down within `max` on the
   // aim. path: runs from the caster along the aim for `length`. map: put on the tactical map, so
@@ -9,12 +8,10 @@ export type AbilitySize = {
   length?: number
   width?: number
   max?: number
-  // goes through walls
   pierces?: boolean
 }
 
 export const ABILITY_SIZES: Record<string, AbilitySize> = {
-  // smokes
   'poison-cloud': { how: 'thrown', radius: 4.5 },
   cloudburst: { how: 'thrown', radius: 3.35 },
   'cyber-cage': { how: 'thrown', radius: 3.72 },
@@ -26,7 +23,6 @@ export const ABILITY_SIZES: Record<string, AbilitySize> = {
   'nebula-dissipate': { how: 'map' },
   'nova-pulse': { how: 'map' },
   'gravity-well': { how: 'map' },
-  // walls
   'toxic-screen': { how: 'path', length: 60, width: 1, pierces: true },
   'high-tide': { how: 'path', length: 60, width: 1, pierces: true },
   blaze: { how: 'path', length: 21, width: 1 },
@@ -35,7 +31,6 @@ export const ABILITY_SIZES: Record<string, AbilitySize> = {
   'barrier-orb': { how: 'placed', max: 15, width: 10.4 },
   shear: { how: 'placed', max: 15, width: 12 },
   'barrier-mesh': { how: 'thrown', radius: 10 },
-  // traps and gear
   trapwire: { how: 'placed', max: 20 },
   spycam: { how: 'placed', max: 20 },
   'arc-rose': { how: 'placed', max: 20 },
@@ -43,7 +38,6 @@ export const ABILITY_SIZES: Record<string, AbilitySize> = {
   alarmbot: { how: 'placed', max: 10, radius: 5.5 },
   turret: { how: 'placed', max: 4.5 },
   trademark: { how: 'placed', max: 12, radius: 10 },
-  // fire, grenades and slows
   nanoswarm: { how: 'thrown', radius: 4.5 },
   'snake-bite': { how: 'thrown', radius: 4.5 },
   incendiary: { how: 'thrown', radius: 4.5 },
@@ -62,6 +56,5 @@ export const ABILITY_SIZES: Record<string, AbilitySize> = {
   armageddon: { how: 'map' },
   'orbital-strike': { how: 'map' },
   aftershock: { how: 'path', length: 35, width: 6, pierces: true },
-  // flashes
   paranoia: { how: 'path', length: 25, width: 8.6, pierces: true },
 }

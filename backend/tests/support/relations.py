@@ -1,5 +1,3 @@
-# Answer builders shared by the relation and settle tests.
-
 from typing import Any
 
 

@@ -1,6 +1,4 @@
-# Downloads GRID Open Access data for one title into a folder outside the repository: the series
-# list from Central Data, then each series' state. A rerun lists recent series again and fetches
-# only what is new or was not finished. Nothing here may reach git, an export or the app (5.2).
+# Writes outside the repository: nothing here may reach git, an export or the app (terms 5.2).
 
 import hashlib
 import itertools
@@ -51,8 +49,8 @@ def _at(text: str | None) -> datetime | None:
 
 @dataclass(frozen=True, slots=True)
 class Store:
-    root: Path  # <data dir>/<title>
-    title: str  # GRID's short name: lol or val
+    root: Path
+    title: str
 
     def _read(self, path: Path) -> Json | None:
         if not path.is_file():
@@ -220,16 +218,14 @@ class Lister:
 
 @dataclass(slots=True)
 class StateFields:
-    """The state fields this key may read, per data model version: GRID drops and adds fields
-    between versions (`headshots` until 1.9, `abilities.charges` from 3.21). The field checks
-    of one version go round PROBES series of that version: GRID allows 6 requests a minute on
-    one series."""
+    """The state fields this key may read, per data model version (GRID drops and adds fields
+    between versions). One version's checks rotate over PROBES series: GRID allows 6/min on one."""
 
     client: Client
     store: Store
     schema_json: Json
     schema: Schema
-    started: list[str]  # series that should have a state, oldest first
+    started: list[str]
     by_version: dict[str, str] = field(default_factory=dict)
     versions: dict[str, str | None] = field(default_factory=dict)
 

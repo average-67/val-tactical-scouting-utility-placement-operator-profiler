@@ -36,7 +36,6 @@ def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:
     return [*timed, *(r for r in by_key if r[at] is None)]
 
 
-# Use the team's latest game name and its home league.
 def teams(conn: Connection) -> list[tuple]:
     played = defaultdict(list)
     for g in _latest_first(kept_rows.team_games(conn), at=4, key=1):

@@ -28,7 +28,7 @@ it('sums duels over maps and takes the difference', () => {
 
 it('keeps the grid shape and blanks pairs without a kill in the mode', () => {
   const g = duelGrid([map(duel('a', 'x', 3, 1, 2), duel('a', 'y', 5, 0))], DuelMode.first)
-  expect(g.cols).toEqual(['y', 'x']) // busiest by all kills and deaths
+  expect(g.cols).toEqual(['y', 'x'])
   expect(g.cells[0][0]).toBeNull()
   expect(g.cells[0][1]).toMatchObject({ kills: 2 })
 })

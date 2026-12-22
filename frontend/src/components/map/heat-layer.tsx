@@ -36,7 +36,7 @@ const smooth = (a: number, b: number, x: number) => {
 }
 
 const SCALE = 0.5
-const LEVELS = 3 // the contour lines
+const LEVELS = 3
 const OPACITY = 0.85
 
 function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius: number) {
@@ -93,7 +93,6 @@ function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius:
 
 type HeatLayerProps = { points: HeatPoint[]; max: number; radius: number }
 
-// The counts as one smooth field of colour with three contour lines.
 export function HeatLayer({ points, max, radius }: HeatLayerProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})

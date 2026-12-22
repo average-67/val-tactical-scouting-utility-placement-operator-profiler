@@ -1,5 +1,4 @@
-# The opponent's attack casts near a team's counter spots, counted from the spot centres in
-# centimetres at export (services/matchup.py); the centres are never stored.
+# Counted at export from the spot centres, which are never stored.
 
 import math
 from collections import Counter, defaultdict
@@ -16,7 +15,7 @@ type CastLocation = tuple[str, str, str, float, float]
 
 NEAR = 800.0  # cm: the opponent's casts this close to a spot are listed with its counter
 NEAR_MIN_CASTS = 8  # casts of one ability near a spot: fewer is a lead, not a pattern
-NEAR_SHOWN = 3  # abilities listed per counter
+NEAR_SHOWN = 3
 
 
 def _nearby(
@@ -33,8 +32,6 @@ def _nearby(
     return found
 
 
-# the abilities to clear a spot with: the highest share of the opponent's casts of the ability that
-# fall near it (x/n), then the most casts, then by name
 def _clear_with(
     counts: dict[str, int], opponent: str, every: Counter[tuple[str, str]]
 ) -> list[tuple[str, int]]:
@@ -50,7 +47,7 @@ def near_casts(p: Place, spots: dict[str, list[Point]]) -> dict[tuple[str, str],
         if c.side == "attacker" and c.x is not None and c.y is not None and c.ability is not None
     ]
     every = Counter((team, ability) for team, ability, *_ in attack)
-    # casts by square of `NEAR` cm: a spot looks only at the 9 squares around it
+    # a spot looks only at the 9 `NEAR` cm squares around it
     squares: dict[tuple[int, int], list[CastLocation]] = defaultdict(list)
     for cast in attack:
         squares[math.floor(cast[3] / NEAR), math.floor(cast[4] / NEAR)].append(cast)

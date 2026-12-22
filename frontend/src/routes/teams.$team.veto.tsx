@@ -79,7 +79,6 @@ function Body({ v, p, planPending, planFailed, opponent, team, gone, lost, flags
         who={who}
         order={p?.order}
         ban={ban}
-        // the headline names two maps, never one as both
         pick={top(
           v.maps.filter((m) => m.map !== ban?.map),
           (m) => m.picks,

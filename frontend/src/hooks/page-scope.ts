@@ -16,7 +16,7 @@ export function useOpponentMaps() {
   const window = usePageWindow()
   const f = useFilterValues(team ?? '', { window }, { query: { enabled: !!team } })
   const d = f.data?.status === 200 ? f.data.data : undefined
-  // /filters lists only the opponents with stored answers: a count here, never a reason to refuse a team.
+  // only the opponents with stored answers: never a reason to refuse a team
   const maps = new Map(d?.opponents.map((o) => [o.value, o.maps]))
   return { ready: !!f.data, verified: f.data?.status === 200, window, maps }
 }
@@ -24,14 +24,11 @@ export function useOpponentMaps() {
 const playedOf = (maps: MapRecord[]) =>
   new Map<string, number | null>(maps.map((m) => [m.map, m.maps.total] as const))
 
-// The map with the most maps played; a tie goes to the first name.
 export const topMap = (played: Map<string, number | null>) =>
   [...played.entries()].sort(
     (a, b) => (b[1] ?? 0) - (a[1] ?? 0) || a[0].localeCompare(b[0]),
   )[0]?.[0]
 
-// The default map prefers maps with round detail (GRID), which the map pages draw; a team with
-// none falls back to the maps played.
 export const topOverviewMap = (maps: MapRecord[]) => {
   const detailed = new Map<string, number | null>(maps.map((m) => [m.map, m.detail] as const))
   return topMap([...detailed.values()].some(Boolean) ? detailed : playedOf(maps))

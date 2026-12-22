@@ -14,7 +14,6 @@ from sqlalchemy import (
 )
 
 # Results and statistics only: no GRID files, IDs or event streams (core/floor.py).
-# An absent key part is "", never null (primary key).
 metadata = MetaData()
 
 
@@ -41,9 +40,8 @@ def unpack(frame: bytes) -> str:
     return zstd.decompress(frame).decode()
 
 
-# An answer is JSON stored as one zstd frame per row. DuckDB's own zstd compresses a vector of
-# rows together, so reading one answer decompressed thousands: 5 ms a lookup and 46 ms for a
-# sheet's 24 answers, against 1 ms and 2 ms with a frame per row (measured 2026-12-13).
+# One zstd frame per row: DuckDB's own zstd compresses a vector of rows together, so reading
+# one answer decompressed thousands.
 class Packed(TypeDecorator[Any]):
     impl = LargeBinary
     cache_ok = True

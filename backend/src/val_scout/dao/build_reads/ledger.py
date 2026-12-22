@@ -1,6 +1,3 @@
-# The review ledger: per kept team-map, side, ability and cell, the rounds with a cast. `u` is the
-# all-window units subquery.
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, and_, distinct, func, or_, select
@@ -16,8 +13,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult, Row, Subquery
 
 
-# (game, team, side, ability, cell x, cell y, rounds) for casts of the live round, ultimates and
-# unclassed abilities left out
+# (game, team, side, ability, cell x, cell y, rounds); live round, no ultimates or unclassed
 def spot_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
     c, tr = casts.c, detail_team_round.c
     cx = func.floor(c.x / CELL).cast(Integer)
@@ -42,7 +38,6 @@ def spot_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# the rounds of every kept team-map and side
 def side_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
     tr = detail_team_round.c
     query = (
@@ -54,7 +49,7 @@ def side_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# (game, round, team, buy) of every kept team-map round with a buy kind
+# each row: game, round, team, buy
 def round_buys(conn: Connection, u: Subquery) -> Sequence[Row]:
     tr = detail_team_round.c
     query = (
@@ -66,7 +61,7 @@ def round_buys(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# (game, team, series, map, event, start) of every kept team-map
+# each row: game, team, series, map, event, start
 def games(conn: Connection, u: Subquery) -> Sequence[Row]:
     query = select(
         u.c.game_id, u.c.team_id, u.c.series_id, u.c.map, u.c.event, u.c.started_at
@@ -74,8 +69,7 @@ def games(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# (team, game, ability, player, cell x, cell y, view x, y, z) of aimed casts of the live round,
-# ultimates left out
+# (team, game, ability, player, cell x, cell y, view x, y, z); live round, no ultimates
 def aim_casts(conn: Connection, u: Subquery) -> CursorResult:
     c = casts.c
     cx = func.floor(c.x / AIM_CELL).cast(Integer)

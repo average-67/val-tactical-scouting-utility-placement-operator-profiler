@@ -1,6 +1,3 @@
-# Where players look when they kill, for every gun: the cone each spot's kills were made in and how
-# far away the victims stood. A record of the kills, not a forecast.
-
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -94,7 +91,6 @@ def lines(conn: Connection, map_name: str, weapon: str, found: list[Shot]) -> li
     return out
 
 
-# how far a gun's victims stood, per side
 def ranges(weapon: str, found: list[Shot]) -> list[GunRange]:
     out = []
     for side in sorted({f.side for f in found}):

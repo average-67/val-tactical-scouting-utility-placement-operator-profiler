@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { COLLAGE_MAPS, isMapSlug, splashUrl } from '@/lib/game/head-maps'
 import { useCarry } from '@/lib/nav/carry'
 
-// the art dissolves into pixel dots towards the title: an ordered (Bayer) dither picks which
-// PX cells show, and every shown cell is the same DOT square, so all dots are one size
+// ordered (Bayer) dither picks which PX cells show; each is the same DOT square
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const PX = 4
 const DOT = 3
@@ -27,10 +26,8 @@ function ditherMask(el: HTMLElement) {
   el.style.setProperty('-webkit-mask', mask)
 }
 
-// the dots take the brand colour, fading back to the photo's own colours on the right
 const TINT = 'linear-gradient(90deg, black 15%, transparent 70%)'
 const FADE_MS = 650
-// each image's borders sink into shadow, so the art reads as part of the card, not pasted in
 const EDGE = 'inset 0 0 48px 12px rgb(var(--shadow-ink) / 0.75)'
 const SEAM =
   'inset 14px 0 18px -10px rgb(var(--shadow-ink) / 0.8), inset -14px 0 18px -10px rgb(var(--shadow-ink) / 0.8)'
@@ -80,7 +77,6 @@ type HeadArtProps = { map?: string; wait?: boolean }
 export function HeadArt({ map: shown, wait }: HeadArtProps) {
   const { map } = useSearch({ strict: false }) as { map?: unknown }
   const carried = useCarry((s) => s.map)
-  // the map the coach chose, in the address or carried from another tab, beats the tab's own pick
   const asked = [map, carried, shown].find(isMapSlug)
   const wanted = wait ? lastArt : isMapSlug(asked) ? asked : undefined
   useEffect(() => {

@@ -13,7 +13,6 @@ const everyFilter = pageSearch(
   'weapon',
 )
 
-// a chooser keeps the page's filters and the page to go back to
 export const chooseSearch = (raw: Record<string, unknown>) => {
   const from = typeof raw.from === 'string' ? raw.from : undefined
   return {

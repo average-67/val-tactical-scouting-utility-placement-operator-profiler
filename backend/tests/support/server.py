@@ -1,4 +1,3 @@
-# the real `val-scout serve` in a subprocess, for the e2e tier
 import os
 import socket
 import subprocess

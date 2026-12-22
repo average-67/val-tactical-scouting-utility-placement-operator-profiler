@@ -48,7 +48,6 @@ def _read_holders(
 holder_cells = per_run(ByWindow(_read_holders))
 
 
-# the cells a weapon's killers stood in on a map, by window
 def _read_kills(
     conn: Connection, scope: tuple[Weapon, str], windows: list[str]
 ) -> dict[str, dict[Key, list[maps.CellCount]]]:
@@ -156,7 +155,7 @@ def stances(
     return out
 
 
-# one map's all-window counts per team, game and time window: what `val-scout evaluate` holds out
+# counts per team, game and time window
 def game_stances(
     conn: Connection, map_name: str, weapon: Weapon = Weapon.operator
 ) -> dict[tuple[str, str, int], tuple[int, int]]:
@@ -168,7 +167,6 @@ def game_stances(
     return {k: (x, n) for k, (x, n) in out.items()}
 
 
-# every team's counts of a window and map, by time window: the league beside one team's
 @per_run
 @cache
 def league_totals(
@@ -218,10 +216,8 @@ def _window(
     )
 
 
-# Only the Operator, the Outlaw and the Judge have enough positions for a layer (marshal: 34 cells
-# in the meta window, odin: 0, and 6 of 590 Odin positions on Icebox are off the minimap, which the
-# 1% guard rightly refuses; judge: 171 team x map units over 75 teams have a cell in the all window,
-# the Outlaw 183 over 76): the layer of the others is empty and is not read at all.
+# Only these weapons have enough positions for a layer: Marshal and Odin have next to none
+# (Odin on Icebox also fails the off-image guard), so their layer is empty and not read
 LAYERED = frozenset({Weapon.operator, Weapon.outlaw, Weapon.judge})
 
 

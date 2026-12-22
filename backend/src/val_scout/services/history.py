@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from val_scout.schemas.spots import SpotsOut
 
 NO_DATE = "undated"
-PAIR = 2  # the teams of a series
+PAIR = 2
 
 
 def _day(at: datetime | None) -> str:
@@ -140,7 +140,6 @@ class _Maps:
         )
 
 
-# every team's series and maps over all games, newest series first, with the windows of each map;
 # `replayed` and `reviewed` are the series keys /replay and /review hold
 def build(
     conn: Connection, replayed: frozenset[str], reviewed: frozenset[str]
@@ -231,8 +230,7 @@ def _has_agent(m: HistoryMap, agent: str) -> bool:
     return agent in (*m.agents, *m.their_agents)
 
 
-# the maps a spots answer lists for a spot (its cell, narrowed by `ability`) or, with no cell, for
-# an ability
+# a spot's maps by cell (narrowed by `ability`); with no cell, an ability's
 def spot_games(found: SpotsOut, spot: int | None, ability: str | None) -> frozenset[GameRef]:
     if spot is None:
         return frozenset(g for a in found.abilities if a.ability == ability for g in a.games)

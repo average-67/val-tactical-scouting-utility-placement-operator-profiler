@@ -8,7 +8,6 @@ import { mapTitle } from '@/lib/text/format'
 
 type MapsBlockProps = { maps: MapRecord[] }
 
-// The map pool in one block: a map image, rounds won as a bar, maps won under the name.
 export function MapsBlock({ maps }: MapsBlockProps) {
   const shown = useTop(maps, 10)
   if (maps.length === 0) return null

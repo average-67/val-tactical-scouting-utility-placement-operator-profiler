@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 
 CHUNK = 100_000  # rows handed to the appender at a time, so a table is never held twice
 
-# the build columns that hold GRID IDs: what the leak scan must never find in the app database
 RAW_IDS = {
     "games": ("game_id", "series_id", "team1_id", "team2_id", "winner_team_id"),
     "game_team": ("team_id", "opp_id"),

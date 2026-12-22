@@ -26,7 +26,6 @@ export function ScrollCues() {
     const update = () => {
       frame = 0
       const next = measure()
-      // how far down the page is, shown on the button without a re-render
       const root = document.documentElement
       const p = Math.round(
         (100 * root.scrollTop) / Math.max(1, root.scrollHeight - root.clientHeight),

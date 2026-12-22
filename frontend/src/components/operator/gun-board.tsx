@@ -23,7 +23,6 @@ export const boardOf = (rows: GunWin[], buy: BuyKind) =>
 
 type GunBoardProps = { team: string; window?: string; map?: string }
 
-// Every gun as a card: how often a player holds it and how the round ends, next to the league.
 export function GunBoard({ team, window, map }: GunBoardProps) {
   const [buy, setBuy] = useState<BuyKind>(BuyKind.full)
   const rows = ok(usePlayers(team, { window, map }).data)?.gun_wins ?? []

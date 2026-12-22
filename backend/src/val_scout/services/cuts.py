@@ -67,8 +67,7 @@ def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:
     )
 
 
-# `abilities` maps an ability to its agent (from the spots answer of the same key) for an agent or
-# role cut; rows are narrowed, nothing is counted anew
+# `abilities` (ability -> agent, from the spots of the same key) serves an agent or role cut
 def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) -> T:
     if cut == RowCut():
         return found
@@ -156,10 +155,8 @@ def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
     )
 
 
-# `agent` or `player` keeps one holder's block of the whole page: hold, won_with, won_without
-# and the first duels are his; the league figures stay; what is not counted per holder (hands
-# changed, pickups, buys, the maps, the other weapons) is left out, null or empty. The Marshal and
-# Odin store no block: 422.
+# `agent` or `player` keeps one holder's block; league figures stay, what is not counted per holder
+# is left out, null or empty. Marshal and Odin store no block: 422.
 def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) -> OperatorOut:
     given = [n for n in ("agent", "player") if getattr(cut, n) is not None]
     if not given:

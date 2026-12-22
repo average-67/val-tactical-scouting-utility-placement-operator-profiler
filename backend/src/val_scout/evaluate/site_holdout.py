@@ -1,9 +1,5 @@
-# The site read held out by event: every event's plant rounds are forecast from the games before
-# the event's first game. The served read is the team's earlier site split in the cell (the time
-# window and the area where the attackers stood), shrunk towards the league's earlier split in
-# that cell; it is scored against the league's split in the cell (the league read), and against
-# the team's own earlier split over the map whatever the attackers did (the plain split). The Brier
-# score is multi-class over the map's sites; the bootstrap resamples whole series.
+# Scored against the league's split in the same cell and the team's plain split over the map;
+# multi-class Brier, only games before each event.
 
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
@@ -26,14 +22,14 @@ class Row(NamedTuple):
     at: datetime
     team: str
     map: str
-    end: int  # the window end the positions were taken at
+    end: int
     area: str
-    site: str  # where the round was planted
+    site: str
 
 
 class Scored(NamedTuple):
     game: str
-    brier: tuple[float, ...]  # the forecasts in turn: served, league, plain, map split
+    brier: tuple[float, ...]  # served, league, plain, map split
     right: tuple[bool, ...]  # whether each one's likeliest site was the one planted
 
 
@@ -66,7 +62,6 @@ class Counts:
         self.team_cell[r.team, r.map, r.end, r.area][r.site] += 1
         self.team_map[r.team, r.map][r.site] += 1
 
-    # the forecasts of one round; None unless the team and the league have `least` rounds behind
     def score(self, r: Row, prior: float, least: int) -> Scored | None:
         sites = callouts.sites(r.map)
         lc = self.league_cell[r.map, r.end, r.area]
@@ -126,7 +121,7 @@ def _note(by_series: dict[str, list[Scored]], test: int, base: int) -> RepeatNot
     return RepeatNote(
         statistic=HabitTest.brier_skill,
         maps=len({r.game for r in rounds}),
-        teams=0,  # series are the clusters
+        teams=0,
         value=found.value,
         low=found.low,
         high=found.high,
@@ -136,8 +131,6 @@ def _note(by_series: dict[str, list[Scored]], test: int, base: int) -> RepeatNot
     )
 
 
-# the served read against the league read, against the team's plain split, and the league read
-# against the league's plain split (what knowing where the attackers stand adds, for any team)
 def holdout(
     rows: Iterable[Row], prior: float, least: int
 ) -> tuple[RepeatNote, RepeatNote, RepeatNote]:

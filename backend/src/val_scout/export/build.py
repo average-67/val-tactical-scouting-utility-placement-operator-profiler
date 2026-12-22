@@ -1,5 +1,4 @@
-# The app database holds results and statistics only, never GRID files, IDs or event streams
-# (core/floor.py). Move into place only after the leak scan, so a deploy cannot pick up a leak.
+# Move into place only after the leak scan, so a deploy cannot pick up a leak.
 
 
 import contextlib
@@ -76,7 +75,7 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class Manifest:
     answers: int
-    rows: dict[str, int]  # per app table
+    rows: dict[str, int]
     issues: tuple[Finding, ...]
 
     @property
@@ -99,7 +98,7 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
     tmp = Path(name)
     os.close(fd)
     try:
-        tmp.unlink()  # DuckDB creates its own database file.
+        tmp.unlink()
         # one build connection for the export and the claims check: the check reuses its counts
         with build.connect() as conn:
             try:
@@ -159,9 +158,8 @@ def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> tuple[list[F
         app.dispose()
 
 
-# The leak scan and the claim check read the written database independently: with workers the
-# scan runs in shares of the teams in other processes while the claims are counted here. The
-# findings are the same either way; with workers they come share by share.
+# The scan and the claim check each read the written database; with workers the scan runs in
+# shares while the claims are counted here.
 def _claim_share(
     written: Path,
     build_path: str,
@@ -183,10 +181,8 @@ def _claim_share(
         build.dispose()
 
 
-# The leak scan and the claim check read the written database independently: with workers each
-# runs in shares of the teams in other processes (the claim shares get the export's spot search
-# for their teams, so none clusters again). The findings are the same either way; with workers
-# they come share by share.
+# With workers both checks run in shares; claim shares get the export's spot search, so none
+# clusters again.
 def _checks(app: Engine, build: Engine, conn: Connection, workers: int) -> list[Finding]:
     written = Path(str(app.url.database))
     known = Known.of(build, conn)
@@ -240,7 +236,6 @@ def _checks(app: Engine, build: Engine, conn: Connection, workers: int) -> list[
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
     opponents = passes.group(kept_rows.opponent_windows(conn), groups)
-    # the maps run in the workers while this process does the rest
     with map_jobs.jobs(
         conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers
     ) as jobs:
@@ -388,7 +383,7 @@ def _windows_of_teams(
     return out
 
 
-# the Operator against each opponent, by window name "<window>><opponent>" until `split_slices`
+# window name "<window>><opponent>" until `split_slices`
 def _opponent_answers(conn: Connection, opponents: dict) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     return [

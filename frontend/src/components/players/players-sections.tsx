@@ -8,7 +8,6 @@ import type { Fought } from './fights-data'
 
 type FaceRowProps = { players: Fought[]; open: string; onOpen: (name: string) => void }
 
-// The team as a row of faces: click one to open that player below.
 export const FaceRow = ({ players, open, onOpen }: FaceRowProps) => (
   <PickTiles
     label="Players"
