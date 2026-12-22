@@ -48,17 +48,16 @@ export function HistoryList({
   const options = historyOptions(ok(all.data)?.matches ?? [])
   const h = ok(q.data)
   const err = errorOf(q.data)
-  const lost = h ? h.series_record.total - h.series_record.count : 0
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
     <Block
-      className="mt-4"
+      className="mt-(--g)"
       title={title}
       aside={
         h &&
         h.matches.length > 0 && (
           <span className="font-label text-caption text-faint">
-            {h.series_record.count}–{lost}
+            Won {h.series_record.count} of {h.series_record.total} series
           </span>
         )
       }
