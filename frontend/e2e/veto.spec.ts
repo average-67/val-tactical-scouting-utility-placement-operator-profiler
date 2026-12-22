@@ -19,3 +19,11 @@ test('season filter updates the URL and the page', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Edit season: / })).toContainText('Season 2025')
   expect(errors).toEqual([])
 })
+
+test('replays a past series against the veto order', async ({ page }) => {
+  const errors = await smoke(page, `${APP.teamPath}/veto`, 'Maps')
+  const steps = page.getByTestId('replay-steps')
+  await expect(steps.getByText(/^It was /).first()).toBeVisible()
+  await expect(steps.getByText(/^(Right|Wrong|No call)$/).first()).toBeVisible()
+  expect(errors).toEqual([])
+})

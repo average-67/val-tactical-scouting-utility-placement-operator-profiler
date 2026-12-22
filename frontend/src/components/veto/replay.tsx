@@ -1,60 +1,28 @@
 import { useState } from 'react'
-import { useHistory, useReplay, VetoWho } from '@/api/generated'
+import { useHistory, useReplay, VetoAction, VetoWho } from '@/api/generated'
 import type { HistorySeries, ReplayOut, ReplayStep } from '@/api/generated'
+import { Select } from '@/components/filters/filter-panel'
+import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block, Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { useTeamList } from '@/hooks/use-teams'
-import { useTop } from '@/hooks/use-top'
 import { ok } from '@/lib/query/api'
 import { stepLabel } from '@/lib/stats/veto'
-import { mapTitle } from '@/lib/text/format'
+import { capitalise, mapTitle } from '@/lib/text/format'
+import { type FirstAgent, firstAgents, firstMapPicks } from '@/lib/stats/first-times'
+import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const SUB =
-  'What the order above would have said before a series, from the games until then, next to the maps they played.'
+  'What the order above would have said before a series, from the games until then, next to the maps they played. A frame marks a first time: a map the team had not picked in 10 or more picks here, or an agent the player had not played for this team in 20 or more maps here.'
 
 const loading = <Skeleton role="status" className="h-24" aria-label="Loading" />
 
-type PickerProps = {
-  matches: HistorySeries[]
-  value?: string
-  onPick: (key: string) => void
-}
+type StepProps = { s: ReplayStep; label: string; first: boolean }
 
-function Picker({ matches, value, onPick }: PickerProps) {
-  const { name } = useTeamList()
-  const top = useTop(matches, 5)
-  return (
-    <>
-      <ul className="flex flex-wrap gap-2">
-        {top.rows.map((m) => (
-          <li key={m.key}>
-            <button
-              type="button"
-              aria-pressed={value === m.key}
-              onClick={() => onPick(m.key)}
-              className={cn(
-                'flex min-h-9 items-center gap-3 press rounded-md bg-raised px-3 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
-                value === m.key && 'bg-accent-tint',
-              )}
-            >
-              <span className="min-w-0 truncate">
-                {m.date} vs {name(m.opponent)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {top.toggle}
-    </>
-  )
-}
-
-type StepProps = { s: ReplayStep; label: string }
-
-function Step({ s, label }: StepProps) {
+function Step({ s, label, first }: StepProps) {
   const missed = s.hit === false
   return (
     <li className="grid grid-cols-[7rem_1fr_auto] items-start gap-3 py-2">
@@ -72,8 +40,19 @@ function Step({ s, label }: StepProps) {
         ) : (
           <span className="text-muted-foreground">No map named</span>
         )}
-        <span className="mt-0.5 block text-label text-muted-foreground">
+        <span className="mt-1 flex flex-wrap items-center gap-2 text-label text-muted-foreground">
           It was {s.played.map(mapTitle).join(', ')}
+          {first && (
+            <>
+              <MapImage
+                map={s.played[0]}
+                width={44}
+                height={20}
+                className="outline-2 outline-gold"
+              />
+              first time they picked it
+            </>
+          )}
         </span>
       </span>
       <span className="text-right">
@@ -85,10 +64,39 @@ function Step({ s, label }: StepProps) {
   )
 }
 
+type FirstAgentsProps = { rows: FirstAgent[] }
+
+function FirstAgents({ rows }: FirstAgentsProps) {
+  if (rows.length === 0) return null
+  return (
+    <ul
+      aria-label="Agents played for the first time"
+      className="flex flex-wrap gap-x-6 gap-y-3 border-t border-border pt-3"
+    >
+      {rows.map((f) => (
+        <li key={f.map + f.player} className="flex items-center gap-2.5">
+          <AgentIcon name={f.agent} size={34} className="rounded-md outline-2 outline-gold" />
+          <span>
+            <span className="block font-medium">
+              {f.player}, first {capitalise(f.agent)}
+            </span>
+            <span className="block text-label text-muted-foreground">
+              on {mapTitle(f.map)}, after {f.before} maps here
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 type StepsProps = { r: ReplayOut; team: string }
 
 function Steps({ r, team }: StepsProps) {
   const { name } = useTeamList()
+  // a first time counts every game here, not only the page's window
+  const all = ok(useHistory(team, { window: 'all' }).data)?.matches ?? []
+  const maps = firstMapPicks(all, r.key)
   return (
     <div className="mt-4">
       <p className="font-medium">
@@ -101,11 +109,37 @@ function Steps({ r, team }: StepsProps) {
           <Step
             key={s.step}
             s={s}
+            first={
+              s.who === VetoWho.team && s.kind === VetoAction.pick && maps.includes(s.played[0])
+            }
             label={stepLabel(s.kind, name(s.who === VetoWho.team ? team : r.opponent))}
           />
         ))}
       </ol>
+      <FirstAgents rows={firstAgents(all, r.key)} />
     </div>
+  )
+}
+
+type SeriesSelectProps = {
+  matches: HistorySeries[]
+  value: string
+  onPick: (key: string) => void
+}
+
+function SeriesSelect({ matches, value, onPick }: SeriesSelectProps) {
+  const { name } = useTeamList()
+  return (
+    <Select
+      label="Series"
+      value={value}
+      required
+      options={matches.map((m) => ({
+        value: m.key,
+        label: `${shortDate(m.date)} vs ${name(m.opponent)}`,
+      }))}
+      onChange={onPick}
+    />
   )
 }
 
@@ -124,7 +158,7 @@ export function Replay({ team, window }: ReplayProps) {
       {index.isPending && loading}
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}
-      {list.length > 0 && <Picker matches={list} value={series} onPick={setPicked} />}
+      {series && <SeriesSelect matches={list} value={series} onPick={setPicked} />}
       {series && one.isPending && <div className="mt-4">{loading}</div>}
       {series && !replay && !one.isPending && (
         <div className="mt-4">
