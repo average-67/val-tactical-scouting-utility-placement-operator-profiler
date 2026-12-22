@@ -100,7 +100,7 @@ export function AboutTeam() {
       <Card className="group shadow-1 p-6">
         <div className="flex flex-wrap items-center gap-4">
           <TeamMark className="w-20" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-48 flex-1">
             <h3 className="text-page leading-tight font-semibold">average-67</h3>
             <p className="text-muted-foreground">
               Just an average team with above-average ambitions. Ukraine.
@@ -131,7 +131,7 @@ export function AboutTeam() {
       </div>
       <Card className="mt-(--g) flex flex-wrap items-center gap-4 shadow-1 p-6">
         <ScopeMark letter={APP.sibling.letter} size={56} live="hover" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-48 flex-1">
           <h3 className="text-section font-semibold">Also by us: {APP.sibling.name}</h3>
           <p className="mt-1 max-w-[68ch] text-muted-foreground">{APP.sibling.about}</p>
         </div>
