@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
-  isRateTest,
-  kindWeapon,
-  rateSample,
+  callsOf,
+  habitRows,
   shown,
   tabOfKind,
+  unitOf,
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
+import { testOf } from '@/components/accuracy/accuracy-copy'
 import type { AccuracyRow } from '@/lib/stats/shapes'
 
 const row = (result: AccuracyRow['result'], ours: AccuracyRow['ours'] = null): AccuracyRow =>
@@ -34,20 +35,27 @@ describe('accuracy data', () => {
     const worse = { ...row('record_only', { count: 1, total: 10 }), guess: { count: 5, total: 10 } }
     expect(verdictOf(worse).text).toBe('Worse than a guess')
   })
-  it('names a weapon only for weapon kinds', () => {
-    expect(kindWeapon('operator_hold')).toBe('operator')
-    expect(kindWeapon('outlaw_holder_agent')).toBe('outlaw')
-    expect(kindWeapon('comp')).toBeUndefined()
+  it('calls a test without a count proven or not proven', () => {
+    expect(verdictOf(row('holds_up')).text).toBe('Better than a guess')
+    expect(verdictOf(row('record_only')).text).toBe('Not proven')
   })
-  it('flags rate tests', () => {
-    expect(isRateTest(row('holds_up'))).toBe(true)
-    expect(isRateTest(row('holds_up', { count: 3, total: 9 }))).toBe(false)
+  it('keeps a chance out of the calls', () => {
+    const chance = { ...row('record_only'), kind: 'win_estimate' }
+    expect(verdictOf(chance).text).toBe('A chance, not a call')
+    expect(callsOf([chance, row('record_only'), row('holds_up')]).map((r) => r.better)).toEqual([
+      true,
+      false,
+    ])
   })
-  it('names the sample of a rate test in maps, teams or series', () => {
-    const base = row('holds_up')
-    expect(rateSample({ ...base, sample: 1743, sample_unit: 'games' })).toBe('1,743 maps')
-    expect(rateSample({ ...base, sample: 27, sample_unit: 'teams' })).toBe('27 teams')
-    expect(rateSample({ ...base, sample: 152, sample_unit: 'series' })).toBe('152 series')
-    expect(rateSample(base)).toBeUndefined()
+  it('reads a habit as a row of the Habits tab, with its side in the name', () => {
+    const [found] = habitRows([{ habit: 'pace', side: 'attacker', result: 'holds_up' }])
+    expect(tabOfKind(found.kind)).toBe('habits')
+    expect(found.better).toBe(true)
+    expect(testOf(found.kind).name).toBe('Early first kill, attack')
+  })
+  it('names what a test counted', () => {
+    expect(unitOf(row('holds_up', { count: 3, total: 9 }), 'picks')).toBe('picks')
+    expect(unitOf({ ...row('holds_up'), sample: 1743, sample_unit: 'games' }, 'spots')).toBe('maps')
+    expect(unitOf({ ...row('holds_up'), sample: 27, sample_unit: 'teams' })).toBe('teams')
   })
 })
