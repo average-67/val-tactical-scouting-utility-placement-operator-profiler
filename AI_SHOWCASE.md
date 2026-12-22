@@ -40,6 +40,18 @@ A script looked up team logos by name. Junie saw that a name which begins like a
 
 **Learned:** review one-off scripts too. Their mistakes end up on screen.
 
+## We planted ten bugs
+
+We wanted to know how far to trust a clean review. So Claude Code hid five bugs in a copy of each app's backend, picked so that every one of our tests still passed. Junie Lite then reviewed each copy once, without being told.
+
+![Junie Lite found 1 of the 10 planted bugs: 1 of 5 in the VALORANT app, 0 of 5 in the League app](docs/img/2026-12-22-planted-bugs.svg)
+
+It found one: team ratings no longer faded between seasons. It missed nine, such as a survival rate that counted deaths instead of rounds. It also reported five problems we had not planted. Two were real, and both are fixed. In this app it noticed that our accuracy test ranked a player's agents by a different rule than the page does.
+
+The same model did much better with a narrow task. Given five described bugs in one small module, it wrote a failing test for each and fixed all five in under three minutes. Our second look found one mistake in that fix.
+
+**Learned:** "no findings" from one wide review proves little. Ask about one file and one question at a time, and use a second reviewer. This was one run per app with the light model, so it says nothing about larger models.
+
 ## Where agents were wrong
 
 - Air's first big review gave 24 leads. 17 were real, 3 were not, and 4 could not be settled without opening the licensed data.
