@@ -129,7 +129,7 @@ def _light_buy(r: _Rounds) -> Select:
     )
 
 
-# each pair is (count, rounds); the rounds are the same in all four
+# each pair is (count, rounds): the buys over the rounds with a known buy, the wins over all
 PLANT_EARLY_KEY = "plant_early"
 BONUS = ("bonus_eco", "bonus_half", "bonus_full", "bonus_won")
 
@@ -144,12 +144,8 @@ def _bonus(r: _Rounds) -> Select:
         pistol.buy == "pistol",
         pistol.won.is_(True),
     )
-    values = [
-        x
-        for cond in (*(tr.buy == b for b in ("eco", "half", "full")), tr.won)
-        for x in (_count(cond), func.count())
-    ]
-    return r.grouped(r.base.join(earlier, on), *values)
+    buys = [x for b in ("eco", "half", "full") for x in (_count(tr.buy == b), func.count(tr.buy))]
+    return r.grouped(r.base.join(earlier, on), *buys, _count(tr.won), func.count())
 
 
 def _plant_early(r: _Rounds) -> Select:
