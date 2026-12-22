@@ -36,6 +36,12 @@ def test_the_owner_casting_again_in_the_later_event_is_a_hit(spot_league: Connec
     assert maps[test] == {"tg4"}
 
 
+def test_every_later_series_has_the_league_baseline(spot_league: Connection) -> None:
+    missed = Played("tg5", "T", "s5", "final", synthetic.MAP, day(5), "t1", "killjoy")
+    counts, _ = of_map(spot_league, synthetic.MAP, [*played(), missed])
+    assert counts["spots_player_placeable"] == {"s4": [1, 1, 2, 2], "s5": [0, 1, 2, 2]}
+
+
 def test_a_later_map_where_the_owner_plays_another_agent_is_not_forecast(
     spot_league: Connection,
 ) -> None:
