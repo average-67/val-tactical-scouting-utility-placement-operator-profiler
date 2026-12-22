@@ -2,7 +2,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from val_scout.evaluate.evaluation import brier_skill, correlation, later_games, share_gain
+from val_scout.evaluate.bootstrap import share_gain
+from val_scout.evaluate.halves import brier_skill, correlation, later_games
 
 
 def _day(day: int) -> datetime:

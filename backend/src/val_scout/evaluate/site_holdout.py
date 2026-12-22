@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts
 from val_scout.core.evidence import Share
-from val_scout.evaluate.bootstrap import Found, resampled
+from val_scout.evaluate.bootstrap import resampled, skill
+from val_scout.evaluate.walk import by_event
 from val_scout.schemas.enums import HabitTest
 from val_scout.schemas.evaluation import RepeatNote
 
@@ -83,40 +84,23 @@ class Counts:
 
 def scored(rows: Iterable[Row], prior: float, least: int) -> dict[str, list[Scored]]:
     played = sorted(rows, key=lambda row: (row.at, row.game, row.team, row.end, row.area))
-    first: dict[str, datetime] = {}
-    for r in played:
-        first[r.event] = min(first.get(r.event, r.at), r.at)
-    by_event: dict[str, list[Row]] = defaultdict(list)
-    for r in played:
-        by_event[r.event].append(r)
     counts = Counts()
     out: dict[str, list[Scored]] = defaultdict(list)  # by series
-    seen = 0
-    for event, cut in sorted(first.items(), key=lambda e: (e[1], e[0])):
-        while seen < len(played) and played[seen].at < cut:
-            counts.add(played[seen])
-            seen += 1
-        for r in by_event[event]:
+    for earlier, event in by_event(played):
+        for r in earlier:
+            counts.add(r)
+        for r in event:
             if (found := counts.score(r, prior, least)) is not None:
                 out[r.series].append(found)
     return out
 
 
-def _skill(by_series: dict[str, list[Scored]], test: int, base: int) -> Found:
+def _note(by_series: dict[str, list[Scored]], test: int, base: int) -> RepeatNote:
     pairs = {
         s: (sum(r.brier[test] for r in found), sum(r.brier[base] for r in found))
         for s, found in by_series.items()
     }
-
-    def skill(chosen: list[tuple[float, float]]) -> float | None:
-        ref = sum(b for _, b in chosen)
-        return 1 - sum(t for t, _ in chosen) / ref if ref else None
-
-    return resampled(pairs, skill)
-
-
-def _note(by_series: dict[str, list[Scored]], test: int, base: int) -> RepeatNote:
-    found = _skill(by_series, test, base)
+    found = resampled(pairs, skill)
     rounds = [r for rs in by_series.values() for r in rs]
     return RepeatNote(
         statistic=HabitTest.brier_skill,

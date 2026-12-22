@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING
 from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rating import BAND_KEYS, Called, band_of, walk
 from val_scout.core.rules import WIN_CHANCE_TEST, WIN_UNDER_READY_TEST
-from val_scout.evaluate.bootstrap import resampled
+from val_scout.evaluate.bootstrap import resampled, skill
+from val_scout.evaluate.notes import repeat_note
 from val_scout.schemas.enums import HabitTest
 from val_scout.schemas.evaluation import FeatureNote
 from val_scout.schemas.rating import WinBand
@@ -27,24 +28,19 @@ def _note(key: str, label: str, scored: list[Called]) -> FeatureNote:
             coin + (EVEN - c.first_won) ** 2,
         )
 
-    def skill(pairs: list[tuple[float, float]]) -> float:
-        return 1 - sum(o for o, _ in pairs) / sum(c for _, c in pairs)
-
-    found = resampled(by_series, skill) if scored else None
+    found = resampled(by_series, skill)
     favourite = sum((c.p_first > EVEN) == c.first_won for c in scored)
-    return FeatureNote(
-        key=key,
-        evidence=Evidence.estimated if found and found.low and found.low > 0 else Evidence.history,
-        p=found.p if found else None,
-        label=label,
-        statistic=HabitTest.brier_skill,
-        maps=len(scored),
+    note = repeat_note(
+        HabitTest.brier_skill,
+        found.with_counts((favourite, len(scored), 0, 0)),
         teams=0,
-        value=found.value if found else None,
-        low=found.low if found else None,
-        high=found.high if found else None,
-        baseline=None,
-        hit=Share(count=favourite, total=len(scored)) if scored else None,
+        maps=len(scored),
+    )
+    return FeatureNote(
+        **note.model_dump(),
+        key=key,
+        label=label,
+        evidence=Evidence.estimated if found.low and found.low > 0 else Evidence.history,
     )
 
 

@@ -1,21 +1,27 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rules import (
     PROTECT_BEST_LEAST,
     PROTECT_BEST_TEST,
     PROTECT_PLAYED_LEAST,
     PROTECT_PLAYED_TEST,
 )
-from val_scout.evaluate.bootstrap import Found, resampled
+from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.dao.build_reads import vetoes as veto_reads
+from val_scout.evaluate.bootstrap import ratio, resampled
+from val_scout.evaluate.family import settle
+from val_scout.evaluate.notes import feature_note, repeat_note
 from val_scout.schemas.enums import HabitTest
-from val_scout.schemas.evaluation import FeatureNote
 from val_scout.services.protect import best_win_rate, first_per_team, most_played
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
+
+    from sqlalchemy import Connection, Subquery
+
+    from val_scout.schemas.evaluation import FeatureNote
 
 LABELS = {
     PROTECT_BEST_TEST: "opponent's first ban hits the team's best map by win rate, against the "
@@ -105,24 +111,16 @@ def _note(key: str, found: list[tuple[str, int, float]]) -> FeatureNote:
     for series, hit, league in found:
         gain, count = by_series[series]
         by_series[series] = (gain + hit - league, count + 1)
-
-    def gain(pairs: list[tuple[float, int]]) -> float:
-        return sum(g for g, _ in pairs) / sum(c for _, c in pairs)
-
-    result: Found | None = resampled(by_series, gain) if found else None
     hits = sum(h for _, h, _ in found)
-    return FeatureNote(
-        key=key,
-        label=LABELS[key],
-        statistic=HabitTest.share_gain,
-        maps=0,
+    expected = round(sum(lg for *_, lg in found))
+    note = repeat_note(
+        HabitTest.share_gain,
+        resampled(by_series, ratio).with_counts((hits, len(found), expected, len(found))),
         teams=0,
-        value=result.value if result else None,
-        low=result.low if result else None,
-        high=result.high if result else None,
-        baseline=None,
-        p=result.p if result else None,
-        evidence=Evidence.untested,
-        hit=Share(count=hits, total=len(found)) if found else None,
-        league=Share(count=round(sum(lg for *_, lg in found)), total=len(found)) if found else None,
     )
+    return feature_note(note, key, LABELS[key])
+
+
+def run(conn: Connection, u: Subquery) -> list[FeatureNote]:
+    results = [Result(*r) for r in evaluation_reads.unit_results(conn, u)]
+    return settle(holdout(results, [Step(*r) for r in veto_reads.steps(conn)]))

@@ -21,10 +21,36 @@ class Found(NamedTuple):
     def with_counts(self, counts: tuple[int, int, int, int]) -> Found:
         return self._replace(counts=counts)
 
+    def without_p(self) -> Found:
+        return self._replace(p=None)
+
+
+NOTHING = Found(None, None, None, frozenset())  # too little to test
+
 
 # squared error of a forecast `p` over `n` chances of which `x` came true
 def brier(p: float, x: int, n: int) -> float:
     return x * (1 - p) ** 2 + (n - x) * p * p
+
+
+# pairs of the forecast's and the baseline's summed Brier scores
+def skill(pairs: Sequence[tuple[float, float]]) -> float | None:
+    base = sum(b for _, b in pairs)
+    return 1 - sum(own for own, _ in pairs) / base if base else None
+
+
+# pairs of a sum and its count
+def ratio(pairs: Sequence[tuple[float, int]]) -> float:
+    return sum(x for x, _ in pairs) / sum(n for _, n in pairs)
+
+
+def spearman(pairs: Sequence[tuple[float, float]]) -> float | None:
+    if len(pairs) < 3:  # noqa: PLR2004 - two points always rank +1 or -1
+        return None
+    try:
+        return statistics.correlation(*map(list, zip(*pairs, strict=True)), method="ranked")
+    except statistics.StatisticsError:  # every value the same on one side
+        return None
 
 
 def _round(value: float | None) -> float | None:

@@ -5,7 +5,8 @@ import pytest
 from support import build_db, ledger_league
 from val_scout.core.evidence import Evidence
 from val_scout.core.rules import FLAG_AGENT_TEST
-from val_scout.evaluate.evaluation import _flags, _habit, _newest_event, _team_spots_of_map
+from val_scout.evaluate import flags, spots_team
+from val_scout.evaluate.notes import habit_note
 from val_scout.schemas.enums import HabitKey, HabitTest
 from val_scout.schemas.evaluation import RepeatNote
 from val_scout.services import rows
@@ -35,7 +36,7 @@ def test_a_habits_verdict_is_its_measured_interval(low: float | None, evidence: 
         high=low,
         baseline=None,
     )
-    assert _habit(HabitKey.trade, None, note).evidence is evidence
+    assert habit_note(HabitKey.trade, None, note).evidence is evidence
 
 
 # event A runs on days 1 to 30, event B on days 5 to 20: B is the newest event, and A's map of
@@ -47,7 +48,7 @@ def test_the_newest_event_is_forecast_from_maps_before_its_start(tmp_path: Path)
     engine = build_db.write(tmp_path / "build.duckdb", data)
     try:
         with engine.connect() as conn:
-            earlier, later = _newest_event(conn, rows.units(conn))
+            earlier, later = spots_team.newest_event(conn, rows.units(conn))
     finally:
         engine.dispose()
     assert {g for t, g in earlier if t == "T"} == {"a1"}
@@ -70,14 +71,14 @@ def test_a_later_map_without_a_cast_is_a_miss() -> None:
         {},
     )
     split = ({("T", f"g{i}") for i in range(4)}, {("T", "g4")})
-    assert _team_spots_of_map(place, split) == ({"T": [0, 1, 1, 1]}, {})
+    assert spots_team.of_map(place, split) == ({"T": [0, 1, 1, 1]}, {})
 
 
 def test_a_spot_whose_agent_is_not_played_later_adds_no_baseline() -> None:
     found = [*(_spot("T", f"g{i}") for i in range(4)), _spot("O", "o1")]
     place = Place([c for c, _ in found], [b for _, b in found], {})
     split = ({("T", f"g{i}") for i in range(4)}, {("T", "g4")})
-    assert _team_spots_of_map(place, split) == ({}, {})
+    assert spots_team.of_map(place, split) == ({}, {})
 
 
 # Chamber holds an Operator in all ten rounds and Jett a second one in three of them: 3/10 is the
@@ -99,7 +100,7 @@ def test_the_operator_agent_share_is_of_the_rounds_held(tmp_path: Path) -> None:
     engine = build_db.write(tmp_path / "build.duckdb", data)
     try:
         with engine.connect() as conn:
-            notes = {n.key: n for n in _flags(conn, rows.units(conn))}
+            notes = {n.key: n for n in flags.run(conn, rows.units(conn))}
     finally:
         engine.dispose()
     hit = notes[FLAG_AGENT_TEST].hit

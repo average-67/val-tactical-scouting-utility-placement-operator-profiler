@@ -1,15 +1,14 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rules import CARD_HOLDS_TEST, CONCENTRATION_TEST, REVIEW_LINES_TEST
-from val_scout.evaluate.bootstrap import resampled
+from val_scout.evaluate.bootstrap import NOTHING, Found, ratio, resampled
 from val_scout.evaluate.family import settle
+from val_scout.evaluate.notes import feature_note, repeat_note
 from val_scout.schemas.enums import HabitTest
-from val_scout.schemas.evaluation import FeatureNote
 
 if TYPE_CHECKING:
-    from val_scout.evaluate.bootstrap import Found
+    from val_scout.schemas.evaluation import FeatureNote
     from val_scout.services.ledger import Ledger
 
 LABELS = {
@@ -26,26 +25,9 @@ LABELS = {
 BUCKETS = (8, 12)
 
 
-def _note(key: str, found: Found | None, hit: Share | None, league: Share | None) -> FeatureNote:
-    return FeatureNote(
-        key=key,
-        label=LABELS[key],
-        statistic=HabitTest.share_gain,
-        maps=0,
-        teams=len(found.teams) if found else 0,
-        value=found.value if found else None,
-        low=found.low if found else None,
-        high=found.high if found else None,
-        baseline=None,
-        p=found.p if found else None,
-        evidence=Evidence.untested,
-        hit=hit,
-        league=league,
-    )
-
-
-def _mean(pairs: list[tuple[float, int]]) -> float:
-    return sum(g for g, _ in pairs) / sum(c for _, c in pairs)
+def _note(key: str, found: Found) -> FeatureNote:
+    note = repeat_note(HabitTest.share_gain, found, teams=len(found.teams))
+    return feature_note(note, key, LABELS[key])
 
 
 def _lines(ledger: Ledger) -> FeatureNote:
@@ -59,12 +41,9 @@ def _lines(ledger: Ledger) -> FeatureNote:
         hits += line.held
         total += 1
         expected += guess
-    found = resampled(by_series, _mean) if by_series else None
     return _note(
         REVIEW_LINES_TEST,
-        found,
-        Share(count=hits, total=total) if total else None,
-        Share(count=round(expected), total=total) if total else None,
+        resampled(by_series, ratio).with_counts((hits, total, round(expected), total)),
     )
 
 
@@ -90,12 +69,9 @@ def _concentration(ledger: Ledger) -> FeatureNote:
             total += 1
     fx = sum(v[0] for v in failed.values())
     fn = sum(v[1] for v in failed.values())
-    found = resampled(by_team, _mean) if by_team else None
     return _note(
         CONCENTRATION_TEST,
-        found,
-        Share(count=hits, total=total) if total else None,
-        Share(count=fx, total=fn) if fn else None,
+        resampled(by_team, ratio).with_counts((hits, total, fx, fn)),
     )
 
 
@@ -103,7 +79,7 @@ def _cards(ledger: Ledger) -> FeatureNote:
     rows = list(ledger.cards())
     stale = [hit for _, holds, hit in rows if not holds]
     if not stale or len(stale) == len(rows):
-        return _note(CARD_HOLDS_TEST, None, None, None)
+        return _note(CARD_HOLDS_TEST, NOTHING)
     rate = sum(stale) / len(stale)
     by_team: dict[str, tuple[float, int]] = defaultdict(lambda: (0.0, 0))
     hits = total = 0
@@ -115,9 +91,7 @@ def _cards(ledger: Ledger) -> FeatureNote:
             total += 1
     return _note(
         CARD_HOLDS_TEST,
-        resampled(by_team, _mean),
-        Share(count=hits, total=total),
-        Share(count=sum(stale), total=len(stale)),
+        resampled(by_team, ratio).with_counts((hits, total, sum(stale), len(stale))),
     )
 
 
