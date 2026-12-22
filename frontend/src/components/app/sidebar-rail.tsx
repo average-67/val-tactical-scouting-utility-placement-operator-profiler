@@ -2,19 +2,12 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { Tooltip } from 'radix-ui'
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement } from 'react'
 import { create } from 'zustand'
+import { readStored, writeStored } from '@/lib/app/storage'
 
 export const RAIL = 64
 const WIDE = { min: 208, max: 360, start: 252 }
 const FOLD_AT = 150
 
-const saved = (key: string) => globalThis.localStorage?.getItem(key)
-const keep = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // private mode: the choice lasts for this visit
-  }
-}
 const clampWide = (w: number) => Math.round(Math.min(WIDE.max, Math.max(WIDE.min, w)))
 
 type RailState = {
@@ -25,18 +18,18 @@ type RailState = {
 }
 
 export const useRail = create<RailState>((set, get) => ({
-  rail: saved('rail') === '1',
-  width: clampWide(Number(saved('sidebar-width')) || WIDE.start),
+  rail: readStored('rail') === '1',
+  width: clampWide(Number(readStored('sidebar-width')) || WIDE.start),
   toggle: () => {
     const rail = !get().rail
-    keep('rail', rail ? '1' : '0')
+    writeStored('rail', rail ? '1' : '0')
     set({ rail })
   },
   resize: (px) => {
     const rail = px < FOLD_AT
     const width = rail ? get().width : clampWide(px)
-    keep('rail', rail ? '1' : '0')
-    keep('sidebar-width', String(width))
+    writeStored('rail', rail ? '1' : '0')
+    writeStored('sidebar-width', String(width))
     set({ rail, width })
   },
 }))
@@ -60,7 +53,7 @@ export function ResizeEdge() {
         edge.removeEventListener('pointermove', move)
         side?.removeAttribute('data-dragging')
         if (useRail.getState().rail) {
-          keep('sidebar-width', String(before))
+          writeStored('sidebar-width', String(before))
           useRail.setState({ width: before })
         }
       },

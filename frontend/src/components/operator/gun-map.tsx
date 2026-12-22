@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { FightKind, Side, useMapsFights, useMapsOperator, Weapon } from '@/api/generated'
-import type { FightCell, OperatorTimingOut, SightLine } from '@/api/generated'
+import type { FightCell, FightsLayer, OperatorTimingOut, SightLine } from '@/api/generated'
 import { HeatMap } from '@/components/map/heat-map'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
@@ -9,6 +9,8 @@ import { ReachLayer } from '@/components/map/reach-layer'
 import { SIDE_OPTIONS } from '@/components/map/side-options'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
+import { FailedNote } from '@/components/errors/failed-note'
+import { Skeleton } from '@/components/ui/skeleton'
 import { BarList } from '@/components/shared/bars'
 import { Gun, GunFace } from '@/components/shared/icons'
 import { Block, Note, Seg } from '@/components/shared/layout'
@@ -69,18 +71,18 @@ export function GunMapBlock({ team, map, window, against, side, weapon, thin }: 
   const [other, setOther] = useState<string>()
   const [asked, setView] = useState<View>()
   const on = <T extends { side: Side }>(x: T) => !side || x.side === side
-  const fights = ok(useMapsFights(team, { map, window, opponent: against }).data)
+  const fq = useMapsFights(team, { map, window, opponent: against })
+  const fights = ok(fq.data)
   const cells = fights?.cells ?? []
   const kills = gunKills(cells)
   const gun = other ?? (thin ? (kills[0]?.gun ?? ALL) : weapon)
   const layered = layeredGun(gun)
-  const timing = ok(
-    useMapsOperator(
-      team,
-      { map, window, weapon: layered ?? weapon, opponent: against },
-      { query: { enabled: !!layered } },
-    ).data,
+  const tq = useMapsOperator(
+    team,
+    { map, window, weapon: layered ?? weapon, opponent: against },
+    { query: { enabled: !!layered } },
   )
+  const timing = ok(tq.data)
   const pick = (g: string) => {
     setOther(g)
     setView(undefined)
@@ -95,6 +97,7 @@ export function GunMapBlock({ team, map, window, against, side, weapon, thin }: 
   const lines = (fights?.sight_lines ?? []).filter((l) => l.weapon === gun && on(l))
   const views = [...(lines.length ? [AIM] : []), ...(layered ? HOLD : []), ...FIGHTS]
   const view = views.find(([v]) => v === asked)?.[0] ?? views[0][0]
+  const source = view === View.hold || view === View.heat ? tq : fq
   return (
     <Block
       title={`Where do they fight on ${mapTitle(map)}?`}
@@ -129,28 +132,55 @@ export function GunMapBlock({ team, map, window, against, side, weapon, thin }: 
         <Seg label="Side" value={side ?? MapSide.both} options={SIDE_OPTIONS} onChange={onSide} />
       </div>
       <p className="mt-3 text-muted-foreground">{READ[view]}</p>
-      {view === View.kill || view === View.death ? (
-        <Fights
-          key={`${gun}${view}${side}`}
-          map={map}
-          cells={cells}
-          pick={{
-            side,
-            kind: view === View.kill ? FightKind.kill : FightKind.death,
-            weapon: gun === ALL ? undefined : gun,
-          }}
-        />
-      ) : view === View.aim && fights ? (
-        <Angles key={`${gun}${side}`} map={map} metre={fights.metre} own={lines} gun={gun} />
-      ) : !timing ? (
-        <Empty map={map}>No {capitalise(gun)} rounds on this map in this window.</Empty>
-      ) : view === View.heat ? (
-        <Heat map={map} t={timing} gun={gun} side={side} />
+      {source.isPending ? (
+        <Skeleton role="status" className="mt-4 h-[420px]" aria-label="Loading" />
+      ) : !ok(source.data) ? (
+        <FailedNote res={source.data} />
       ) : (
-        <Holds key={`${gun}${side}`} map={map} t={timing} gun={gun} side={side} />
+        <GunView
+          view={view}
+          map={map}
+          gun={gun}
+          side={side}
+          fights={fights}
+          timing={timing}
+          lines={lines}
+        />
       )}
     </Block>
   )
+}
+
+type GunViewProps = {
+  view: View
+  map: string
+  gun: string
+  side?: Side
+  fights?: FightsLayer
+  timing?: OperatorTimingOut
+  lines: SightLine[]
+}
+
+function GunView({ view, map, gun, side, fights, timing, lines }: GunViewProps) {
+  if (view === View.kill || view === View.death)
+    return (
+      <Fights
+        key={`${gun}${view}${side}`}
+        map={map}
+        cells={fights?.cells ?? []}
+        pick={{
+          side,
+          kind: view === View.kill ? FightKind.kill : FightKind.death,
+          weapon: gun === ALL ? undefined : gun,
+        }}
+      />
+    )
+  if (view === View.aim)
+    return <Angles key={`${gun}${side}`} map={map} metre={fights!.metre} own={lines} gun={gun} />
+  if (!timing)
+    return <Empty map={map}>No {capitalise(gun)} rounds on this map in this window.</Empty>
+  if (view === View.heat) return <Heat map={map} t={timing} gun={gun} side={side} />
+  return <Holds key={`${gun}${side}`} map={map} t={timing} gun={gun} side={side} />
 }
 
 // an empty view keeps its map, so the page does not jump

@@ -53,4 +53,14 @@ describe('GamesPopover', () => {
     fireEvent.click(screen.getByRole('button'))
     expect(screen.getByText('and 3 more')).toBeTruthy()
   })
+
+  it('asks again when reopened after a failure', async () => {
+    const load = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue(items)
+    render(<GamesPopover load={load}>1</GamesPopover>)
+    const b = screen.getByRole('button')
+    for (let i = 0; i < 2; i++) await act(async () => void fireEvent.click(b)) // open, close
+    await act(async () => void fireEvent.click(b))
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(screen.getByText(items[0].label)).toBeTruthy()
+  })
 })

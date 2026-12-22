@@ -18,6 +18,7 @@ import { startReveal } from './lib/app/reveal'
 import { hideFocusAfterPointer } from './lib/app/pointer-focus'
 import { isApi, ScoutClient, staleUnlessOk } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
+import { readStored, writeStored } from './lib/app/storage'
 import { FEATURED } from './lib/nav/nav'
 
 const queryClient = new ScoutClient({
@@ -41,9 +42,8 @@ const queryClient = new ScoutClient({
 
 // a new build removes the old chunks: reload once, never in a loop
 window.addEventListener('vite:preloadError', () => {
-  const last = Number(sessionStorage.getItem('chunk-reload'))
-  if (Date.now() - last < 10_000) return
-  sessionStorage.setItem('chunk-reload', String(Date.now()))
+  const last = Number(readStored('chunk-reload', true))
+  if (Date.now() - last < 10_000 || !writeStored('chunk-reload', String(Date.now()), true)) return
   window.location.reload()
 })
 

@@ -1,11 +1,8 @@
-import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { WeaponTier } from '@/api/generated'
-import { GamesPopover } from '@/components/shared/games-popover'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { useHistoryGames } from '@/hooks/use-history-games'
 import { weaponImage } from '@/lib/game/val-assets'
-import { mapTitle, capitalise } from '@/lib/text/format'
+import { capitalise } from '@/lib/text/format'
 import { TIER_WEAPON } from './operator-data'
 
 type TierImageProps = { tier: WeaponTier; width?: number; height?: number }
@@ -29,33 +26,6 @@ export function TierImage({ tier, width = 44, height = 20 }: TierImageProps) {
         WebkitMaskPosition: 'center',
       }}
     />
-  )
-}
-
-export function AgentMaps({ agent }: { agent: string }) {
-  const load = useHistoryGames({ agent })
-  return (
-    <GamesPopover load={load} title={`Maps played on ${capitalise(agent)}`}>
-      {capitalise(agent)}
-    </GamesPopover>
-  )
-}
-
-export function MapMaps({ map }: { map: string }) {
-  const load = useHistoryGames({ map })
-  return (
-    <GamesPopover load={load} title={`Maps on ${mapTitle(map)}`}>
-      {mapTitle(map)}
-    </GamesPopover>
-  )
-}
-
-export function AgentMapsCount({ agent, children }: { agent: string; children: ReactNode }) {
-  const load = useHistoryGames({ agent })
-  return (
-    <GamesPopover load={load} title={`Maps played on ${capitalise(agent)}`}>
-      {children}
-    </GamesPopover>
   )
 }
 

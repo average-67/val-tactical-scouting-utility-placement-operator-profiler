@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import { readStored, writeStored } from '@/lib/app/storage'
 
 export type CarryKey = 'map' | 'vs'
 type Carry = {
@@ -8,18 +9,10 @@ type Carry = {
   set: (key: CarryKey, value?: string) => void
 }
 
-// blocked storage (private mode, policies): the choice lasts for this page load
-const attempt = <T>(run: () => T, fallback: T) => {
-  try {
-    return run()
-  } catch {
-    return fallback
-  }
-}
 const safeSession = {
-  getItem: (k: string) => attempt(() => sessionStorage.getItem(k), null),
-  setItem: (k: string, v: string) => attempt(() => sessionStorage.setItem(k, v), undefined),
-  removeItem: (k: string) => attempt(() => sessionStorage.removeItem(k), undefined),
+  getItem: (k: string) => readStored(k, true) ?? null,
+  setItem: (k: string, v: string) => void writeStored(k, v, true),
+  removeItem: (k: string) => void writeStored(k, null, true),
 }
 
 export const useCarry = create<Carry>()(

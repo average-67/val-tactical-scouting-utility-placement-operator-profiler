@@ -36,7 +36,7 @@ function Players() {
     <>
       <PageHead
         scope={scopeOf(q.data)}
-        filters={['map', 'player', 'agent']}
+        filters={['player', 'agent']}
         sub="Pick a player to see how they fight and what they play."
       />
       <Status pending={q.isPending} res={q.data} />

@@ -32,7 +32,11 @@ export function GamesPopover({
     if (!on) setPinned(false)
     if (on && !items && load && !asked.current) {
       asked.current = true
-      load().then(setLoaded, () => setFailed(true))
+      setFailed(false)
+      load().then(setLoaded, () => {
+        asked.current = false
+        setFailed(true)
+      })
     }
   }
   const hover = (on: boolean) => (e: PointerEvent) => {

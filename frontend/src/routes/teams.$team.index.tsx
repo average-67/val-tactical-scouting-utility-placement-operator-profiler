@@ -31,7 +31,7 @@ function Start() {
         title={`Scouting ${name}`}
         scope={scopeOf(ovq.data)}
       />
-      <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} defaultWindow="all" />
+      <PageFilters keys={['side']} scope={scopeOf(ovq.data)} defaultWindow="all" />
       <GapList>
         <FlagsBlock team={team} window={window} />
         <Answers window={window} />

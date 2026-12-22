@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
 import { AllFilters, ClearAll, FilterDialog } from './filter-panel-parts'
 import { Portal, chip } from './filter-portal'
-import { compactCount, splitFields, windowCount } from './filter-split'
+import { splitFields, windowCount } from './filter-split'
 import { WindowChips, WindowControls } from './window-fields'
 import { windowChanges } from './window-parts'
 import {
@@ -328,7 +328,7 @@ export function FilterPanel(p: PanelProps) {
   const { pinned, rows, optional, active, count, clearable } = splitFields(p, !narrow)
   const { list, drop } = useChipFocus(count)
   const timed = !!p.window
-  const shownCount = narrow ? compactCount(count, timed ? windowChanges(p) : 0, pinned) : count
+  const shownCount = narrow && timed ? count + windowChanges(p) : count
   const hasBody = optional.length > 0 || timed || pinned.length > 0
   const shut = () =>
     dialog &&
@@ -366,12 +366,15 @@ export function FilterPanel(p: PanelProps) {
       data-stuck={stuck || undefined}
       className="pin no-print mt-(--g)"
     >
-      <div className="flex items-center gap-2 max-sm:min-h-7.5">
+      <div className="flex flex-wrap items-center gap-2 max-sm:min-h-7.5">
         <LiveSummary p={p} winText={timed ? winText : undefined} count={shownCount} />
         {narrow ? (
           <>
             {all}
-            {clear && <span className="ml-auto">{clear}</span>}
+            {clear}
+            {p.actions && (
+              <div className="ml-auto flex flex-wrap items-center gap-2">{p.actions}</div>
+            )}
           </>
         ) : (
           <ChipRow list={list} p={p} all={all} clear={clear}>

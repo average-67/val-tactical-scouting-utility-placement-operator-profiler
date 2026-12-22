@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { readStored, writeStored } from '@/lib/app/storage'
 import { useCarry } from '@/lib/nav/carry'
 
 export const NOT_IN_DATA = 'none'
@@ -6,20 +7,14 @@ const MINE = 'my-team'
 let kept: string | undefined
 const listeners = new Set<() => void>()
 const readMine = () => {
-  try {
-    return localStorage.getItem(MINE) || undefined
-  } catch {
-    return kept
-  }
+  const saved = readStored(MINE)
+  return saved === undefined ? kept : (saved ?? undefined)
 }
 
 export function rememberMyTeam(slug: string) {
-  kept = slug || undefined
+  kept = slug
   useCarry.getState().set('vs', slug && slug !== NOT_IN_DATA ? slug : undefined)
-  try {
-    if (slug) localStorage.setItem(MINE, slug)
-    else localStorage.removeItem(MINE)
-  } catch {}
+  writeStored(MINE, slug)
   listeners.forEach((l) => l())
 }
 

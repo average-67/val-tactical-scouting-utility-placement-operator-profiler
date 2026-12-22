@@ -69,5 +69,5 @@ export function usePageMap(against?: string, enabled = true, startWindow?: strin
     overview.data?.status === 200 ? overview.data.data.maps : undefined,
   )
   const ready = against ? f.data !== undefined : overview.data !== undefined
-  return { window, map: search.map ?? (ready ? top : undefined), played, met }
+  return { window, map: search.map ?? (ready ? top : undefined), played, met, ready }
 }

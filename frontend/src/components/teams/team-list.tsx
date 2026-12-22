@@ -104,6 +104,8 @@ export function TeamList({ teams, onPick }: TeamListProps) {
       const t = e.target as HTMLElement
       if (
         e.key.length !== 1 ||
+        e.key === ' ' ||
+        e.defaultPrevented ||
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||

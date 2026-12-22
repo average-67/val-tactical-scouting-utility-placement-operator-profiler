@@ -41,7 +41,7 @@ export class ScoutClient extends QueryClient {
         ? { ...options, queryKey: withoutUnset(options.queryKey) as typeof options.queryKey }
         : options,
     )
-    if (o.placeholderData !== undefined || !o.queryKey) return o
+    if (o.placeholderData !== undefined || !String(o.queryKey?.[0]).endsWith('/filters')) return o
     const who = teamsOf(o.queryKey)
     return {
       ...o,

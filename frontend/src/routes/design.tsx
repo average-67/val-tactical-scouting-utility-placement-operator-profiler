@@ -1,3 +1,4 @@
+import { writeStored } from '@/lib/app/storage'
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import { ThemeToggle } from '@/components/app/theme-toggle'
@@ -71,7 +72,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function replayIntro() {
-  sessionStorage.removeItem('intro-seen')
+  writeStored('intro-seen', null, true)
   location.reload()
 }
 
