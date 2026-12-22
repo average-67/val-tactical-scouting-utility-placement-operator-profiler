@@ -89,6 +89,11 @@ class PlayerGame:
         return min(self.agents.items(), key=lambda kv: (-kv[1], kv[0]))[0] if self.agents else None
 
 
+# the first such kill of a round is its opening, as in `dao.build_reads.joins.first_kills`
+def opens(t: float | None, killer_team: str, victim_team: str) -> bool:
+    return t is not None and t >= 0 and killer_team != victim_team
+
+
 class Round:
     def __init__(self, players: list, found: list, damage: dict) -> None:
         self.players = players  # (team, player, side, agent, items, won, buy)
@@ -111,12 +116,10 @@ class Round:
             self.out[player][key] += n
 
     def _first(self) -> None:
-        timed = [k for k in self.kills if k[0] is None or k[0] >= 0]
-        if timed:
-            _, killer, killer_team, victim, victim_team, _ = timed[0]
-            if killer_team != victim_team:
-                self._add(killer, "first_kills")
-            self._add(victim, "first_deaths")
+        first = next((k for k in self.kills if opens(k[0], k[2], k[4])), None)
+        if first:
+            self._add(first[1], "first_kills")
+            self._add(first[3], "first_deaths")
 
     def _kills(self) -> None:
         alive: dict[str, set[str]] = defaultdict(set)
@@ -442,7 +445,7 @@ def map_duels(conn: Connection) -> dict[tuple[str, str], list[MapDuel]]:
     ):
         if kt == vt or killer not in names or victim not in names:
             continue
-        first = (t is None or t >= 0) and (game, rnd) not in seen
+        first = opens(t, kt, vt) and (game, rnd) not in seen
         if first:
             seen.add((game, rnd))
         for team, mine, theirs, way in (

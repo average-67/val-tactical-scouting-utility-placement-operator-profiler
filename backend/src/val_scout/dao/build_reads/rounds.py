@@ -18,6 +18,7 @@ from val_scout.core.rules import (
 )
 from val_scout.core.weapons import PRIMARY_TIERS, WeaponTier, tier_weapons
 from val_scout.core.windows import ALL
+from val_scout.dao.build_reads.joins import first_kills, holding, in_game, in_round
 from val_scout.dao.build_reads.sources import (
     casts,
     comps,
@@ -57,22 +58,15 @@ class _Rounds:
         self.k = k
         tr = detail_team_round.c
         self.keys = (k.c.team_id, k.c.window, k.c.map, tr.side, k.c.game_id)
-        self.base = detail_team_round.join(
-            k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
-        )
+        self.base = detail_team_round.join(k, in_game(tr, k))
 
     def grouped(self, joined: FromClause, *values: ColumnElement, where: tuple = ()) -> Select:
         return select(*self.keys, *values).select_from(joined).where(*where).group_by(*self.keys)
 
 
 def _pace(r: _Rounds) -> Select:
-    tr, k = detail_team_round.c, kills.c
-    first = (
-        select(k.game_id, k.round, func.min(k.t).label("t"))
-        .where(k.t >= 0)
-        .group_by(k.game_id, k.round)
-        .subquery()
-    )
+    tr = detail_team_round.c
+    first = first_kills()
     joined = r.base.join(first, and_(first.c.game_id == tr.game_id, first.c.round == tr.round))
     return r.grouped(joined, _count(first.c.t < EARLY), func.count())
 
@@ -213,7 +207,7 @@ def habit_rows(
 def comp_counts(conn: Connection, k: Table) -> CursorResult:
     query = (
         select(k.c.team_id, k.c.window, k.c.map, comps.c.comp, func.count())
-        .join_from(comps, k, and_(comps.c.game_id == k.c.game_id, comps.c.team_id == k.c.team_id))
+        .join_from(comps, k, in_game(comps.c, k))
         .group_by(k.c.team_id, k.c.window, k.c.map, comps.c.comp)
     )
     return conn.execute(query)
@@ -236,7 +230,7 @@ def map_records(conn: Connection, k: Table) -> CursorResult:
 
 def round_records(conn: Connection, k: Table) -> CursorResult:
     tr = team_round.c
-    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    on = in_game(tr, k)
     keys = (k.c.team_id, k.c.window, k.c.map)
     query = (
         select(*keys, func.sum(cast(tr.won, Integer)), func.count())
@@ -248,7 +242,7 @@ def round_records(conn: Connection, k: Table) -> CursorResult:
 
 def side_records(conn: Connection, k: Table) -> CursorResult:
     tr = team_round.c
-    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    on = in_game(tr, k)
     keys = (k.c.team_id, k.c.window, tr.side)
     query = (
         select(*keys, func.sum(cast(tr.won, Integer)), func.count())
@@ -260,7 +254,7 @@ def side_records(conn: Connection, k: Table) -> CursorResult:
 
 def buy_records(conn: Connection, k: Table) -> CursorResult:
     tr = detail_team_round.c
-    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    on = in_game(tr, k)
     keys = (k.c.team_id, k.c.window, tr.buy)
     query = (
         select(*keys, func.sum(cast(tr.won, Integer)), func.count())
@@ -272,7 +266,7 @@ def buy_records(conn: Connection, k: Table) -> CursorResult:
 
 def side_buys(conn: Connection, k: Table) -> CursorResult:
     tr = detail_team_round.c
-    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    on = in_game(tr, k)
     keys = (k.c.team_id, k.c.window, tr.side, tr.buy)
     query = (
         select(*keys, func.count())
@@ -289,7 +283,7 @@ def pistol_chains(conn: Connection, k: Table) -> CursorResult:
     keys = (k.c.team_id, k.c.window, tr.won, first.c.won, second.c.won)
     query = (
         select(*keys, func.count())
-        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, in_game(tr, k))
         .join(
             first,
             and_(
@@ -317,7 +311,7 @@ def pistol_chains(conn: Connection, k: Table) -> CursorResult:
 # (team, window, map won) where the team led after HALF_ROUNDS
 def half_leads(conn: Connection, k: Table) -> CursorResult:
     tr = team_round.c
-    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    on = in_game(tr, k)
     query = (
         select(k.c.team_id, k.c.window, k.c.won)
         .join_from(team_round, k, on)
@@ -334,7 +328,7 @@ def picks_after_lost(conn: Connection, k: Table) -> CursorResult:
     gt, p, v = game_team.c, played.c, vetoes.c
     query = (
         select(k.c.team_id, k.c.window, k.c.game_id, p.game_number, p.map)
-        .join_from(game_team, k, and_(gt.game_id == k.c.game_id, gt.team_id == k.c.team_id))
+        .join_from(game_team, k, in_game(gt, k))
         .join(
             vetoes,
             and_(
@@ -374,7 +368,7 @@ def player_maps(conn: Connection, k: Table) -> CursorResult:
     query = (
         select(lo.team_id, k.c.window, lo.player_id, lo.agent, lo.game_id, k.c.map, gt.started_at)
         .distinct()
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         .join(game_team, and_(gt.game_id == lo.game_id, gt.team_id == lo.team_id))
     )
     return conn.execute(query)
@@ -389,65 +383,54 @@ def player_survival(conn: Connection, k: Table, weapon: Weapon | None = None) ->
     keys = (lo.team_id, k.c.window, lo.player_id, lo.agent)
     query = (
         select(*keys, func.count(), _count(died))
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         .where(lo.agent.is_not(None), *([lo.sniper == weapon] if weapon else []))
         .group_by(*keys)
     )
     return conn.execute(query)
 
 
-# first kill: earliest after the buy phase, ties as in `openings`
 def player_openings(conn: Connection, k: Table) -> CursorResult:
-    lo, kl = loadouts.c, kills.c
-    order = func.row_number().over(
-        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
-    )
-    ranked_kills = select(kl.game_id, kl.round, kl.killer_id, order.label("at"))
-    ranked_kills = ranked_kills.where(kl.t >= 0).subquery()
-    f = ranked_kills.c
+    lo = loadouts.c
+    first = first_kills()
+    f = first.c
     on = and_(
         f.game_id == lo.game_id,
         f.round == lo.round,
-        f.at == 1,
         f.killer_id == lo.player_id,
     )
     keys = (lo.team_id, k.c.window, k.c.map, lo.player_id)
     query = (
         select(*keys, func.count(), _count(f.game_id.is_not(None)))
         .select_from(loadouts)
-        .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
-        .outerjoin(ranked_kills, on)
+        .join(k, in_game(lo, k))
+        .outerjoin(first, on)
         .group_by(*keys)
     )
     return conn.execute(query)
 
 
 def held_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    tr, lo = detail_team_round.c, loadouts.c
-    held = exists().where(
-        lo.game_id == tr.game_id,
-        lo.round == tr.round,
-        lo.team_id == tr.team_id,
-        lo.sniper == weapon,
-    )
+    tr = detail_team_round.c
+    held = holding(weapon)
     keys = (k.c.team_id, k.c.window, k.c.map, tr.side, tr.buy)
     query = (
         select(*keys, func.count(), _count(held), _count(tr.won), _count(and_(held, tr.won)))
-        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, in_game(tr, k))
         .group_by(*keys)
     )
     return conn.execute(query)
 
 
 def holders(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    lo, tr = loadouts.c, detail_team_round.c
+    lo = loadouts.c
     keys = (k.c.team_id, k.c.window, k.c.map, lo.game_id, lo.player_id)
     query = (
         select(*keys, func.count())
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         .join(
             detail_team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+            in_round(lo),
         )
         .where(lo.sniper == weapon)
         .group_by(*keys)
@@ -456,15 +439,15 @@ def holders(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 
 
 def holder_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    lo, tr = loadouts.c, detail_team_round.c
+    lo = loadouts.c
     keys = (k.c.team_id, k.c.window, k.c.map, lo.agent)
     query = (
         select(*keys, func.count(), func.count(lo.game_id.distinct()))
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         # only rounds the team round table has, the same rounds `held_rounds` counts
         .join(
             detail_team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+            in_round(lo),
         )
         .where(lo.sniper == weapon, lo.agent.is_not(None))
         .group_by(*keys)
@@ -491,10 +474,10 @@ def tier_rounds(conn: Connection, k: Table) -> CursorResult:
     keys = (k.c.team_id, k.c.window, k.c.map, tr.side, tier, lo.game_id, lo.round, tr.won)
     rounds = (
         select(*keys)
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         .join(
             detail_team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+            in_round(lo),
         )
         .where(lo["items"].is_not(None))
         .group_by(*keys)
@@ -524,7 +507,7 @@ def lineup_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     keys = (k.c.team_id, k.c.window, lo.agent)
     query = (
         select(*keys, func.count(lo.game_id.distinct()))
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         .join(held, and_(held.c.game_id == lo.game_id, held.c.team_id == lo.team_id))
         .where(lo.agent.is_not(None))
         .group_by(*keys)
@@ -534,14 +517,14 @@ def lineup_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 
 # (team, window, map, game, started at, agent, player, rounds held)
 def holder_lasts(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    lo, tr = loadouts.c, detail_team_round.c
+    lo = loadouts.c
     keys = (k.c.team_id, k.c.window, k.c.map, lo.game_id, k.c.started_at, lo.agent, lo.player_id)
     query = (
         select(*keys, func.count())
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         .join(
             detail_team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+            in_round(lo),
         )
         .where(lo.sniper == weapon, lo.agent.is_not(None))
         .group_by(*keys)
@@ -554,10 +537,10 @@ def holder_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     keys = (k.c.team_id, k.c.window, k.c.map, lo.player_id, lo.agent, tr.side, tr.buy)
     query = (
         select(*keys, func.count(), _count(tr.won))
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         .join(
             detail_team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+            in_round(lo),
         )
         .where(lo.sniper == weapon)
         .group_by(*keys)
@@ -566,23 +549,18 @@ def holder_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 
 
 def openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    lo, kl = loadouts.c, kills.c
-    order = func.row_number().over(
-        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
-    )
-    ranked_kills = select(kl.game_id, kl.round, kl.killer_id, kl.victim_id, order.label("at"))
-    ranked_kills = ranked_kills.where(kl.t >= 0).subquery()
-    f = ranked_kills.c
+    lo = loadouts.c
+    first = first_kills()
+    f = first.c
     on = and_(
         f.game_id == lo.game_id,
         f.round == lo.round,
-        f.at == 1,
         or_(f.killer_id == lo.player_id, f.victim_id == lo.player_id),
     )
     query = (
         select(k.c.team_id, k.c.window, k.c.map, func.count(), _count(f.killer_id == lo.player_id))
-        .join_from(loadouts, ranked_kills, on)
-        .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, first, on)
+        .join(k, in_game(lo, k))
         .where(lo.sniper == weapon)
         .group_by(k.c.team_id, k.c.window, k.c.map)
     )
@@ -590,24 +568,19 @@ def openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 
 
 def holder_openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    lo, kl = loadouts.c, kills.c
-    order = func.row_number().over(
-        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
-    )
-    ranked_kills = select(kl.game_id, kl.round, kl.killer_id, kl.victim_id, order.label("at"))
-    ranked_kills = ranked_kills.where(kl.t >= 0).subquery()
-    f = ranked_kills.c
+    lo = loadouts.c
+    first = first_kills()
+    f = first.c
     on = and_(
         f.game_id == lo.game_id,
         f.round == lo.round,
-        f.at == 1,
         or_(f.killer_id == lo.player_id, f.victim_id == lo.player_id),
     )
     keys = (k.c.team_id, k.c.window, k.c.map, lo.player_id, lo.agent)
     query = (
         select(*keys, func.count(), _count(f.killer_id == lo.player_id))
-        .join_from(loadouts, ranked_kills, on)
-        .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, first, on)
+        .join(k, in_game(lo, k))
         .where(lo.sniper == weapon)
         .group_by(*keys)
     )
@@ -622,7 +595,7 @@ def pickup_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     keys = (k.c.team_id, k.c.window, k.c.map, kl.game_id, kl.round)
     query = (
         select(*keys, func.count(), _count(picks))
-        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
+        .join_from(kills, k, in_game(kl, k, kl.killer_team))
         .where(kl.weapon == weapon)
         .group_by(*keys)
     )
@@ -632,12 +605,7 @@ def pickup_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 # (team, window, won, flashed, duels); flashed: a teammate cast a flash in the
 # DUEL_FLASH_SECONDS before the kill
 def first_duels(conn: Connection, k: Table) -> CursorResult:
-    kl = kills.c
-    order = func.row_number().over(
-        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
-    )
-    first = select(kl.game_id, kl.round, kl.t, kl.killer_team, kl.victim_team, order.label("n"))
-    first = first.where(kl.t >= 0).subquery("first_kill")
+    first = first_kills()
     f, c = first.c, casts.c
     flashed = exists().where(
         c.game_id == f.game_id,
@@ -656,7 +624,6 @@ def first_duels(conn: Connection, k: Table) -> CursorResult:
             k,
             and_(f.game_id == k.c.game_id, k.c.team_id.in_((f.killer_team, f.victim_team))),
         )
-        .where(f.n == 1)
         .group_by(*keys)
         .order_by(*keys)
     )
@@ -665,18 +632,13 @@ def first_duels(conn: Connection, k: Table) -> CursorResult:
 
 # (team, window, map, late, rounds, rounds held); late: third map of the series or later
 def full_buy_holds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    tr, lo, gt = detail_team_round.c, loadouts.c, game_team.c
-    held = exists().where(
-        lo.game_id == tr.game_id,
-        lo.round == tr.round,
-        lo.team_id == tr.team_id,
-        lo.sniper == weapon,
-    )
+    tr, gt = detail_team_round.c, game_team.c
+    held = holding(weapon)
     late = (gt.game_number >= LATE_MAP).label("late")
     keys = (k.c.team_id, k.c.window, k.c.map, late)
     query = (
         select(*keys, func.count(), _count(held))
-        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, in_game(tr, k))
         .join(game_team, and_(gt.game_id == tr.game_id, gt.team_id == tr.team_id))
         .where(tr.buy == BuyKind.full)
         .group_by(*keys)
@@ -690,13 +652,8 @@ def full_buy_holds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 def buy_rounds(conn: Connection, k: Table) -> CursorResult:
     them = detail_team_round.alias("opp")
     tr, opp = detail_team_round.c, them.c
-    kl, pl = kills.c, plants.c
-    first = (
-        select(kl.game_id, kl.round, func.arg_min(kl.killer_team, kl.t).label("team"))
-        .where(kl.t >= 0, kl.killer_team != kl.victim_team)
-        .group_by(kl.game_id, kl.round)
-        .subquery()
-    )
+    pl = plants.c
+    first = first_kills()
     planted = (
         select(pl.game_id, pl.round, pl.team_id, func.min(pl.t).label("t"))
         .group_by(pl.game_id, pl.round, pl.team_id)
@@ -710,12 +667,12 @@ def buy_rounds(conn: Connection, k: Table) -> CursorResult:
         opp.buy.label("against"),
         tr.won,
         func.coalesce(tr.operators, 0) > 0,
-        func.coalesce(first.c.team == tr.team_id, False),
+        func.coalesce(first.c.killer_team == tr.team_id, False),
         func.coalesce(planted.c.t < PLANT_EARLY, False),
     )
     query = (
         select(*keys, func.count())
-        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, in_game(tr, k))
         .join(
             them,
             and_(opp.game_id == tr.game_id, opp.round == tr.round, opp.team_id == tr.opp_id),

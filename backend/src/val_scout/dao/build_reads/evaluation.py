@@ -1,8 +1,9 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, exists, func, select
+from sqlalchemy import Integer, cast, exists, func, select
 
 from val_scout.core.rules import ROUND_SECONDS
+from val_scout.dao.build_reads.joins import holding, in_game, in_round
 from val_scout.dao.build_reads.sources import casts, comps, detail_team_round, kills, loadouts
 
 if TYPE_CHECKING:
@@ -17,7 +18,7 @@ def unit_comps(conn: Connection, u: Subquery) -> Sequence[Row]:
     c = comps.c
     query = (
         select(u.c.team_id, u.c.game_id, u.c.map, c.comp)
-        .join_from(comps, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .join_from(comps, u, in_game(c, u))
         .order_by(u.c.team_id, u.c.game_id)
     )
     return conn.execute(query).all()
@@ -45,7 +46,7 @@ def player_maps(conn: Connection, u: Subquery) -> Sequence[Row]:
             lo.agent,
         )
         .distinct()
-        .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
+        .join_from(loadouts, u, in_game(lo, u))
         .where(lo.agent.is_not(None))
         .order_by(u.c.started_at, u.c.game_id, u.c.team_id, lo.player_id)
     )
@@ -81,10 +82,10 @@ def player_events(conn: Connection, u: Subquery) -> Sequence[Row]:
     keys = (lo.player_id, u.c.event, lo.agent, u.c.game_id)
     query = (
         select(*keys, func.min(u.c.started_at), func.count(), _count(died), _count(tr.won))
-        .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
+        .join_from(loadouts, u, in_game(lo, u))
         .join(
             detail_team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+            in_round(lo),
         )
         .where(lo.agent.is_not(None))
         .group_by(*keys)
@@ -94,17 +95,12 @@ def player_events(conn: Connection, u: Subquery) -> Sequence[Row]:
 
 
 def hold_games(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]:
-    tr, lo = detail_team_round.c, loadouts.c
-    held = exists().where(
-        lo.game_id == tr.game_id,
-        lo.round == tr.round,
-        lo.team_id == tr.team_id,
-        lo.sniper == weapon,
-    )
+    tr = detail_team_round.c
+    held = holding(weapon)
     keys = (tr.game_id, tr.team_id, tr.side)
     query = (
         select(*keys, func.count(), _count(held))
-        .join_from(detail_team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
+        .join_from(detail_team_round, u, in_game(tr, u))
         .group_by(*keys)
         .order_by(*keys)
     )
@@ -112,14 +108,14 @@ def hold_games(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]:
 
 
 def holder_agent_games(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]:
-    lo, tr = loadouts.c, detail_team_round.c
+    lo = loadouts.c
     keys = (lo.game_id, lo.team_id, lo.agent)
     query = (
         select(*keys, func.count())
-        .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
+        .join_from(loadouts, u, in_game(lo, u))
         .join(
             detail_team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+            in_round(lo),
         )
         .where(lo.sniper == weapon, lo.agent.is_not(None))
         .group_by(*keys)
@@ -133,7 +129,7 @@ def buy_games(conn: Connection, u: Subquery) -> Sequence[Row]:
     keys = (tr.game_id, tr.team_id, tr.buy)
     query = (
         select(*keys, _count(tr.won), func.count())
-        .join_from(detail_team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
+        .join_from(detail_team_round, u, in_game(tr, u))
         .where(tr.buy.is_not(None))
         .group_by(*keys)
         .order_by(*keys)
@@ -146,7 +142,7 @@ def early_casts(conn: Connection, u: Subquery, within: float) -> Sequence[Row]:
     keys = (c.game_id, c.team_id, c.side)
     query = (
         select(*keys, _count(c.t < within), func.count())
-        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .join_from(casts, u, in_game(c, u))
         .where(c.t.between(0, ROUND_SECONDS), c.ability.is_not(None))
         .group_by(*keys)
         .order_by(*keys)
@@ -159,7 +155,7 @@ def agent_rounds(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]
     keys = (lo.game_id, lo.team_id, lo.player_id, lo.agent)
     query = (
         select(*keys, func.count(), _count(lo.sniper == weapon))
-        .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
+        .join_from(loadouts, u, in_game(lo, u))
         .where(lo.agent.is_not(None))
         .group_by(*keys)
         .order_by(*keys)

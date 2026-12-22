@@ -1,4 +1,4 @@
-from val_scout.services.fights import Round, _guns
+from val_scout.services.fights import Round, _guns, opens
 
 # two players a side: Ace and Bee for A, Xan and Yul for B; A wins the round
 PLAYERS = [
@@ -32,3 +32,10 @@ def test_guns_count_one_rifle_the_best_pistol_and_a_sniper() -> None:
     assert _guns("melee,vandal,heavyshield", "full") == [("rifle", "vandal")]
     assert _guns("melee,classic,ghost", "pistol") == [("pistol", "ghost")]
     assert _guns("melee,operator,classic", "full") == [("sniper", "operator")]
+
+
+def test_a_round_opens_with_the_first_enemy_kill_after_the_buy_phase() -> None:
+    assert opens(0.0, "A", "B")
+    assert not opens(-1.0, "A", "B")
+    assert not opens(5.0, "A", "A")
+    assert not opens(None, "A", "B")

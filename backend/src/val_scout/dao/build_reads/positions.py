@@ -20,6 +20,7 @@ from val_scout.core.rules import (
     SPAWN_T,
     TIME_WINDOWS,
 )
+from val_scout.dao.build_reads.joins import in_game, in_round
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_reads.sources import (
     abilities,
@@ -62,7 +63,7 @@ def spawns(conn: Connection, u: Subquery, map_name: str) -> CursorResult:
     a = abilities.c
     spawn = (
         select(a.side, func.median(a.x), func.median(a.y), func.count())
-        .join_from(abilities, u, and_(a.game_id == u.c.game_id, a.team_id == u.c.team_id))
+        .join_from(abilities, u, in_game(a, u))
         .where(u.c.map == map_name, a.t > SPAWN_T, a.t < 0, a.x.is_not(None))
         .group_by(a.side)
     )
@@ -73,7 +74,7 @@ def plant_points(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
     p = plants.c
     query = (
         select(p.x, p.y)
-        .join_from(plants, u, and_(p.game_id == u.c.game_id, p.team_id == u.c.team_id))
+        .join_from(plants, u, in_game(p, u))
         .where(u.c.map == map_name, p.x.is_not(None))
         .order_by(p.game_id, p.round, p.t, p.x, p.y)
     )
@@ -82,17 +83,13 @@ def plant_points(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
 
 def _cast_joined(k: Table, f: FromClause) -> Select:
     c = casts.c
-    return (
-        select(k.c.map)
-        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
-        .join(f, f.c.map == k.c.map)
-    )
+    return select(k.c.map).join_from(casts, k, in_game(c, k)).join(f, f.c.map == k.c.map)
 
 
 # only rounds the team round table has: the rounds every share is counted against
 def _in_rounds(query: Select) -> Select:
-    c, tr = casts.c, detail_team_round.c
-    on = and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id)
+    c = casts.c
+    on = in_round(c)
     return query.join(detail_team_round, on)
 
 
@@ -179,10 +176,10 @@ def placeable_rounds(
     c, tr = casts.c, detail_team_round.c
     per_round = (
         select(k.c.team_id, k.c.window, c.game_id, c.round)
-        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
+        .join_from(casts, k, in_game(c, k))
         .join(
             detail_team_round,
-            and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
+            in_round(c),
         )
         .where(
             c.ability.in_(names_of("placeable")),
@@ -206,14 +203,14 @@ def placeable_rounds(
 
 # (team, window, game, round, t, ability, slot); no passive, not before the round clock
 def cast_times(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
-    c, tr = casts.c, detail_team_round.c
+    c = casts.c
     keys = (k.c.team_id, k.c.window, c.game_id, c.round, c.t, c.ability, c.slot)
     query = (
         select(*keys)
-        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
+        .join_from(casts, k, in_game(c, k))
         .join(
             detail_team_round,
-            and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
+            in_round(c),
         )
         .where(c.slot != "PASSIVE", c.t >= 0, k.c.map == map_name, k.c.window.in_(windows))
         .order_by(*keys, c.player_id)
@@ -227,7 +224,7 @@ def side_rounds(
     tr = detail_team_round.c
     query = (
         select(k.c.team_id, k.c.window, tr.side, func.count())
-        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, in_game(tr, k))
         .where(k.c.map == map_name, k.c.window.in_(windows), tr.side.in_(SIDES))
         .group_by(k.c.team_id, k.c.window, tr.side)
         .order_by(k.c.team_id, k.c.window, tr.side)
@@ -254,14 +251,10 @@ def map_casts(conn: Connection, k: Table, map_name: str, windows: Collection[str
     )
     query = (
         select(k.c.window, k.c.team_id, *cols, tr.game_id.is_not(None))
-        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
+        .join_from(casts, k, in_game(c, k))
         .outerjoin(
             detail_team_round,
-            and_(
-                tr.game_id == c.game_id,
-                tr.round == c.round,
-                tr.team_id == c.team_id,
-            ),
+            in_round(c),
         )
         .where(k.c.map == map_name, k.c.window.in_(windows))
         .order_by(k.c.window, c.game_id, c.round, c.t, c.player_id, c.ability, c.x, c.y)
@@ -276,7 +269,7 @@ def map_agent_rounds(
     query = (
         select(k.c.window, lo.agent, lo.game_id, lo.round, lo.team_id, lo.side)
         .distinct()
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join_from(loadouts, k, in_game(lo, k))
         .where(k.c.map == map_name, k.c.window.in_(windows), lo.agent.is_not(None))
     )
     return conn.execute(query)
@@ -288,7 +281,7 @@ def map_team_rounds(
     tr = detail_team_round.c
     query = (
         select(k.c.window, k.c.team_id, func.count())
-        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, in_game(tr, k))
         .where(k.c.map == map_name, k.c.window.in_(windows))
         .group_by(k.c.window, k.c.team_id)
     )
@@ -296,13 +289,13 @@ def map_team_rounds(
 
 
 def _positions(k: Table, weapon: Weapon, *cols: object) -> Select:
-    sp, tr = sniper_positions.c, detail_team_round.c
+    sp = sniper_positions.c
     return (
         select(k.c.team_id, k.c.window, k.c.map, *cols)
-        .join_from(sniper_positions, k, and_(sp.game_id == k.c.game_id, sp.team_id == k.c.team_id))
+        .join_from(sniper_positions, k, in_game(sp, k))
         .join(
             detail_team_round,
-            and_(tr.game_id == sp.game_id, tr.round == sp.round, tr.team_id == sp.team_id),
+            in_round(sp),
         )
         .where(sp.weapon == weapon, sp.t <= ROUND_SECONDS)
     )
@@ -341,7 +334,7 @@ def defense_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
     tr = detail_team_round.c
-    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    on = in_game(tr, k)
     query = (
         select(k.c.team_id, k.c.window, k.c.map, func.count())
         .join_from(detail_team_round, k, on)
@@ -414,9 +407,7 @@ def lurk_rounds(conn: Connection, k: Table) -> CursorResult:
             far,
             placed,
         )
-        .join_from(
-            attacker_positions, k, and_(ap.game_id == k.c.game_id, ap.team_id == k.c.team_id)
-        )
+        .join_from(attacker_positions, k, in_game(ap, k))
         .outerjoin(f, f.c.map == k.c.map)
         .where(ap.alive, ap.x.is_not(None), ap.window_end.in_(LURK_WINDOWS))
         .subquery("lurk_rows")
