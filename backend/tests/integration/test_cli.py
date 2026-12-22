@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from datetime import date
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -127,6 +128,10 @@ def test_evaluate_writes_the_markdown_and_the_cache_the_export_reads(
     engine = connect(path, read_only=True)
     try:
         assert jobs.cached_evaluation(path, engine) == cached
+        # under another scope the same database is evaluated again
+        monkeypatch.setattr(jobs, "SINCE", date(2026, 1, 1))
+        with pytest.raises(AssertionError):
+            jobs.cached_evaluation(path, engine)
     finally:
         engine.dispose()
 

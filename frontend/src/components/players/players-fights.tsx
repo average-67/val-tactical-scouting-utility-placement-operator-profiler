@@ -7,6 +7,7 @@ import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { PlayerFlag } from '@/components/shared/player-flag'
+import { Share } from '@/components/shared/share'
 import { TeamBadge } from '@/components/teams/team-badge'
 import {
   Table,
@@ -18,7 +19,7 @@ import {
 } from '@/components/ui/table'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
-import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
@@ -28,14 +29,9 @@ import type { Fought } from './fights-data'
 const num = 'text-right tabular-nums'
 
 function Pct({ share }: { share: ShareValue }) {
-  if (share.total === 0) return <span className="text-faint">—</span>
+  if (!solid(share)) return <Share share={share} unit="rounds" compact />
   return (
-    <span
-      className={cn(
-        'inline-flex flex-col items-end leading-tight',
-        isSmall(share) && 'text-muted-foreground',
-      )}
-    >
+    <span className="inline-flex flex-col items-end leading-tight">
       <span>{percentOf(share)}%</span>
       <span className="text-caption text-faint">
         {share.count} of {share.total}

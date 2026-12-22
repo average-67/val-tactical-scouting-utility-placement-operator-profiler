@@ -4,20 +4,23 @@ import { ok } from '@/lib/query/api'
 import { gameItemsFromHistory, type GameItem } from '@/lib/text/game-items'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
-export function useHistoryGames(extra: HistoryParams = {}): () => Promise<GameItem[]> {
+const sameComp = (a: string[], b: string[]) =>
+  [...a].sort().join().toLowerCase() === [...b].sort().join().toLowerCase()
+
+export function useHistoryGames(extra: HistoryParams = {}, comp?: string[]) {
   const team = useRouteTeam()
   const s = usePageSearch()
   const client = useQueryClient()
   const { options } = useTeamList()
   const params: HistoryParams = {
     window: s.window,
-    opponent: s.vs,
+    opponent: s.against,
     map: s.map,
     agent: s.agent,
     ability: s.ability,
     ...extra,
   }
-  return async () => {
+  const load = async (): Promise<GameItem[]> => {
     if (!team) return []
     const res = await client.fetchQuery({
       queryKey: getHistoryQueryKey(team, params),
@@ -25,6 +28,10 @@ export function useHistoryGames(extra: HistoryParams = {}): () => Promise<GameIt
     })
     const out = ok(res)
     if (!out) throw new Error('history failed')
-    return gameItemsFromHistory(out.matches, (o) => options.find((t) => t.slug === o)?.tag ?? o)
+    const matches = comp
+      ? out.matches.map((m) => ({ ...m, maps: m.maps.filter((x) => sameComp(x.agents, comp)) }))
+      : out.matches
+    return gameItemsFromHistory(matches, (o) => options.find((t) => t.slug === o)?.tag ?? o)
   }
+  return { key: JSON.stringify([team, params, comp]), load }
 }

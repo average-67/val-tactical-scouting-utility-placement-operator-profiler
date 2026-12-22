@@ -8,7 +8,7 @@ import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
 import { hasWeaponImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
-import { percentOf } from '@/lib/stats/shapes'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { bestWorst, gunsOf, kdText, perRound, strongSide } from './fights-data'
 import type { Fought, Style } from './fights-data'
@@ -131,7 +131,7 @@ export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
             <Stat label="Damage a round" value={perRound(f)} sub={`${f.rounds} rounds`} />
             <Stat
               label="KAST"
-              value={`${percentOf(f.kast)}%`}
+              value={solid(f.kast) ? `${percentOf(f.kast)}%` : '—'}
               sub={`${f.kast.count} of ${f.kast.total} rounds`}
             />
           </div>

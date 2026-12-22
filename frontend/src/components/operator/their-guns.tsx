@@ -8,7 +8,7 @@ import { Gun } from '@/components/shared/icons'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { ok } from '@/lib/query/api'
-import { live, percentOf } from '@/lib/stats/shapes'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { killColumns, pistolOf, rifleSplit } from './guns-data'
 
@@ -24,7 +24,7 @@ export function TheirGuns({ team, window, map }: TheirGunsProps) {
   const top = Math.max(
     1,
     ...players.flatMap((x) =>
-      cols.map((w) => killsWith(x, w)).map((s) => (live(s) ? percentOf(s) : 0)),
+      cols.map((w) => killsWith(x, w)).map((s) => (solid(s) ? percentOf(s) : 0)),
     ),
   )
   return (
@@ -111,7 +111,7 @@ function Row({ p, cols, top }: { p: Player; cols: string[]; top: number }) {
             top={top}
             tip={
               s
-                ? `${p.name}: ${s.count} of ${s.total} kills with ${w === 'ability' ? 'abilities' : `the ${capitalise(w)}`} (${percentOf(s)}%)`
+                ? `${p.name}: ${s.count} of ${s.total} kills with ${w === 'ability' ? 'abilities' : `the ${capitalise(w)}`}${solid(s) ? ` (${percentOf(s)}%)` : ''}`
                 : ''
             }
           />

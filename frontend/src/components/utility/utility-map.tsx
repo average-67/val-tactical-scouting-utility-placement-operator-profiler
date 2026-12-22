@@ -88,12 +88,14 @@ type Props = {
   pin?: string
   onPin: (id?: string) => void
   onSide: (s: MapSide) => void
+  show: Show
+  onShow: (s: Show) => void
+  band: TimeBand
+  onBand: (b: TimeBand) => void
 }
 
 export function UtilityMapBlock(props: Props) {
-  const { v, map, onSide } = props
-  const [band, setBand] = useState<TimeBand>(TimeBand.any)
-  const [show, setShow] = useState<Show>(Show.spots)
+  const { v, map, onSide, show, onShow, band, onBand } = props
   return (
     <div data-attn="utility-map" className="min-w-0">
       <Block
@@ -103,7 +105,7 @@ export function UtilityMapBlock(props: Props) {
       >
         <AbilityPicker v={v} />
         <div className="mt-4 flex flex-wrap gap-2">
-          <Seg label="Show" value={show} options={SHOWS} onChange={setShow} />
+          <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
           <Seg
             label="Side"
             value={v.side ?? MapSide.both}
@@ -111,12 +113,12 @@ export function UtilityMapBlock(props: Props) {
             onChange={onSide}
           />
           {show === Show.spots && (
-            <Seg label="When" value={band} options={BANDS} onChange={setBand} />
+            <Seg label="When" value={band} options={BANDS} onChange={onBand} />
           )}
         </div>
         <p className="mt-3 text-muted-foreground">{READ[show]}</p>
         {show === Show.spots ? (
-          <Spots {...props} band={band} />
+          <Spots {...props} />
         ) : show === Show.stacks ? (
           <Stacks {...props} />
         ) : (
@@ -129,19 +131,7 @@ export function UtilityMapBlock(props: Props) {
 
 const PAIR = 'mt-4 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
 
-function Spots({
-  v,
-  map,
-  spots,
-  grid,
-  metre,
-  hover,
-  onHover,
-  pin,
-  onPin,
-  band,
-}: Props & { band: TimeBand }) {
-  const list = pickSpots(spots, v.allowed, band)
+function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }: Props) {
   const active = list.find((s) => spotId(s) === (hover ?? pin))
   const floor = useFloor(map)
   const reaches = list.map((s) => castReach(spotId(s), s, { floor, metre, grid }))

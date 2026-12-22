@@ -4,12 +4,13 @@ from support.holders import block
 from support.spots import spot
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.evidence import Share
-from val_scout.schemas.enums import ComboKind, ErrorCode, HabitKey, Side, Weapon
+from val_scout.schemas.enums import ComboKind, ErrorCode, HabitKey, Side, Weapon, WindowKind
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.maps import (
     ComboRow,
     Frame,
     MapLayer,
+    SightLine,
     SmokeByRow,
     StackedRow,
     TimeRow,
@@ -23,8 +24,9 @@ from val_scout.schemas.operator import (
     PlayerHold,
     WeaponHeld,
 )
-from val_scout.schemas.operator_timing import OperatorTimingOut
+from val_scout.schemas.operator_timing import KillAngle, OperatorTimingOut
 from val_scout.schemas.spots import AbilityRow, SpotsOut
+from val_scout.schemas.window import Window
 from val_scout.services import cuts
 from val_scout.services.cuts import RowCut
 
@@ -110,7 +112,9 @@ def test_kind_and_role_cuts_keep_rows_and_need_the_stored_columns() -> None:
 
 
 def test_the_timing_windows_are_defense_rows() -> None:
-    timing = OperatorTimingOut.model_construct(windows=[1], league=[2], layer=layer())
+    timing = OperatorTimingOut.model_construct(
+        windows=[1], league=[2], layer=layer(), kills=layer(), league_sight_lines=[], angles=[]
+    )
     got = cuts.timing(timing, RowCut(side=Side.attacker))
     assert (got.windows, got.league) == ([], [])
     assert [r[0] for r in got.layer.rows] == [1]
@@ -264,3 +268,44 @@ def test_the_times_narrow_by_kind_and_the_smoke_marks_and_combos_need_the_whole_
     for cut in (RowCut(side=Side.defender), RowCut(agent="jett"), RowCut(role="duelist")):
         emptied = cuts.layer(found, cut, {})
         assert (emptied.by_time, emptied.smoke_by, emptied.combos) == ([], [], [])
+
+
+def test_a_side_cut_narrows_the_kills_and_sight_lines_of_the_timing_page() -> None:
+    both = MapLayer(
+        grid=20,
+        frame=FRAME,
+        columns=["cell", "side", "count"],
+        rows=[[1, 0, 2], [2, 1, 3]],
+        names={"side": ["attacker", "defender"]},
+    )
+    lines = [
+        SightLine(
+            weapon="operator",
+            side=s,
+            cell=1,
+            callout="",
+            bearing=0,
+            spread=8,
+            reach=0.1,
+            kills=Share(count=3, total=3),
+            series=2,
+            agent="",
+            player="",
+        )
+        for s in Side
+    ]
+    kills = Share(count=3, total=3)
+    found = OperatorTimingOut(
+        window=Window(key="all", kind=WindowKind.all),
+        games=1,
+        windows=[],
+        league=[],
+        layer=both,
+        kills=both,
+        league_sight_lines=lines,
+        angles=[KillAngle(side=s, from_cell=1, to_cell=2, kills=kills, series=2) for s in Side],
+    )
+    cut = cuts.timing(found, RowCut(side=Side.attacker))
+    assert cut.kills.rows == [[1, 0, 2]]
+    assert [x.side for x in cut.league_sight_lines] == [Side.attacker]
+    assert [x.side for x in cut.angles] == [Side.attacker]

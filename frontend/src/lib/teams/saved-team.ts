@@ -1,17 +1,9 @@
+import { readStored, writeStored } from '@/lib/app/storage'
+
 const TEAM_KEY = 'team'
 
-export function getSavedTeam() {
-  try {
-    return localStorage.getItem(TEAM_KEY)
-  } catch {
-    return null
-  }
-}
+export const getSavedTeam = () => readStored(TEAM_KEY) ?? null
 
 export function saveTeam(team: string) {
-  try {
-    localStorage.setItem(TEAM_KEY, team)
-  } catch {
-    return
-  }
+  writeStored(TEAM_KEY, team)
 }

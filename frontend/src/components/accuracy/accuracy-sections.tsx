@@ -8,6 +8,7 @@ import {
   rateSample,
   SAYS,
   TABS,
+  tally,
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
 import { Card } from '@/components/ui/card'
@@ -96,13 +97,13 @@ type TabGroupProps = {
 
 export function TabGroup({ tab, rows, habits }: TabGroupProps) {
   const team = getSavedTeam() ?? CLOUD9
-  const good = rows.filter((r) => r.better).length
+  const { good, total } = tally(rows, habits)
   return (
     <Block
       title={tab.label}
       aside={
         <span className="text-label text-muted-foreground">
-          {good} of {rows.length} calls better than a guess ·{' '}
+          {good} of {total} calls better than a guess ·{' '}
           <Link to={tab.to} params={{ team }} className="underline underline-offset-2">
             Open {tab.label}
           </Link>

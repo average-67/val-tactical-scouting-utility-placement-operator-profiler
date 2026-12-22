@@ -10,7 +10,8 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { TIER_LABEL, holderOrder, topTicked } from './operator-data'
-import { AgentMapsCount, HolderChain, TierImage } from './operator-visuals'
+import { HistoryPopover } from '@/components/shared/history-popover'
+import { HolderChain, TierImage } from './operator-visuals'
 
 export function TiersBlock({ o }: { o: OperatorOut }) {
   const tiers = o.tiers ?? []
@@ -120,9 +121,12 @@ export function AgentSelectBlock({ o, gun }: { o: OperatorOut; gun: string }) {
               <ArrowRight aria-hidden className="size-3.5 text-faint" />
               <span>
                 {h.player ?? 'no handle'} held it on {capitalise(h.agent)} in{' '}
-                <AgentMapsCount agent={h.agent}>
+                <HistoryPopover
+                  title={`Maps played on ${capitalise(h.agent)}`}
+                  extra={{ agent: h.agent }}
+                >
                   <Share share={h.maps} unit="maps" />
-                </AgentMapsCount>
+                </HistoryPopover>
                 {h.last_map_holder ? ', on the latest map too' : ''}
               </span>
             </li>

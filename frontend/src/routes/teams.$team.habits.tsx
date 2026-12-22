@@ -6,8 +6,7 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block } from '@/components/shared/layout'
 import { RoleIcon } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
-import { GamesPopover } from '@/components/shared/games-popover'
-import { useHistoryGames } from '@/hooks/use-history-games'
+import { HistoryPopover } from '@/components/shared/history-popover'
 import { EmptyState } from '@/components/shared/section'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
@@ -35,7 +34,7 @@ function Habits() {
       <PageHead
         sub="What they repeat, and where they differ from other teams."
         scope={scopeOf(q.data)}
-        filters={['map', 'side']}
+        filters={['side']}
       />
       <Status pending={q.isPending} res={q.data} />
       {empty && (
@@ -65,7 +64,6 @@ function Body({ h, team, window, map }: BodyProps) {
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
   const lead = ok(useOverview(team, { window }).data)?.between_maps.half_lead_held
-  const load = useHistoryGames()
   return (
     <div className="mt-(--g) grid gap-(--g)">
       <HabitBoard
@@ -110,9 +108,9 @@ function Body({ h, team, window, map }: BodyProps) {
             </ul>
             <p className="text-muted-foreground">
               Played in{' '}
-              <GamesPopover load={load} title="Maps behind this comp">
+              <HistoryPopover comp={comp.comp} title="Maps behind this comp">
                 <Share share={comp.rate} unit="maps" percent />
-              </GamesPopover>
+              </HistoryPopover>
             </p>
           </div>
         </Block>

@@ -1,12 +1,8 @@
 import { stillMotion } from '@/lib/app/motion'
+import { readStored, writeStored } from '@/lib/app/storage'
 const KEY = 'intro-seen'
 
 export function claimIntro() {
-  try {
-    if (sessionStorage.getItem(KEY) || stillMotion()) return false
-    sessionStorage.setItem(KEY, '1')
-    return true
-  } catch {
-    return false
-  }
+  if (readStored(KEY, true) !== null || stillMotion()) return false
+  return writeStored(KEY, '1', true)
 }

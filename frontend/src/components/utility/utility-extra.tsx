@@ -7,7 +7,7 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useTop } from '@/hooks/use-top'
-import { live, percentOf } from '@/lib/stats/shapes'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import { kindLabel } from '@/hooks/utility-view'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
@@ -65,7 +65,10 @@ export function TimeBlock({ layer, rows }: LayerProps) {
   const windows = [...new Map(times.map((t) => [t.start, t])).values()].sort(
     (a, b) => a.start - b.start,
   )
-  const top = Math.max(1, ...times.map((t) => (live(t.rounds_with) ? percentOf(t.rounds_with) : 0)))
+  const top = Math.max(
+    1,
+    ...times.map((t) => (solid(t.rounds_with) ? percentOf(t.rounds_with) : 0)),
+  )
   return (
     <Block
       title="When do they use utility?"

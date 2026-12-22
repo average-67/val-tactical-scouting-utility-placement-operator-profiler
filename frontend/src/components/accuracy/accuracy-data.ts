@@ -1,3 +1,4 @@
+import type { AccuracyHabit } from '@/api/generated'
 import type { AccuracyRow } from '@/lib/stats/shapes'
 
 export const kindWeapon = (kind: string): 'operator' | 'outlaw' | undefined =>
@@ -112,3 +113,8 @@ export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
         : 'About the same as a guess'
   return { text, good: false }
 }
+
+export const tally = (rows: AccuracyRow[], habits: AccuracyHabit[]) => ({
+  good: rows.filter((r) => r.better).length + habits.filter((h) => h.result === 'holds_up').length,
+  total: rows.length + habits.length,
+})

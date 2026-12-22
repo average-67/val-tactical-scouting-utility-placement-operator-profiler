@@ -1,3 +1,4 @@
+import { readStored, writeStored } from '@/lib/app/storage'
 import { create } from 'zustand'
 
 export const SlotKind = { entity: 'entity', map: 'map' } as const
@@ -57,19 +58,12 @@ export const emptyDraft = (): Draft => ({
 
 const read = <T>(key: string, fallback: T): T => {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback
+    return JSON.parse(readStored(key) ?? 'null') ?? fallback
   } catch {
     return fallback
   }
 }
-const write = (key: string, value: unknown) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-    return true
-  } catch {
-    return false
-  }
-}
+const write = (key: string, value: unknown) => writeStored(key, JSON.stringify(value))
 
 export const draftKey = (game: string, team: string, opponent: string | null, window?: string) =>
   `report-draft:${game}:${team}:${opponent ?? ''}:${window ?? 'default'}`

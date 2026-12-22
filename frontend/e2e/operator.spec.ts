@@ -3,7 +3,6 @@ import { open, watch } from './helpers'
 import { smoke, desktopDark } from './smoke'
 import { APP, sidebarMap } from './app'
 
-// Known warning, fixed on another branch; drop this filter when it merges.
 desktopDark()
 
 test('loads for Cloud9', async ({ page }) => {

@@ -158,7 +158,7 @@ export function useUtilityView() {
   } = useSearch({ from: '/teams/$team/utility' })
   const [agent, player] = [splitCsv(agentParam), splitCsv(playerParam)]
   const navigate = useNavigate()
-  const { window, played } = usePageMap(against)
+  const { window, played, ready } = usePageMap(against)
   const enabled = { query: { enabled: !!team && !!map } }
   const q = useMapsUtility(team, { map: map ?? '', window, opponent: against }, enabled)
   const sp = useSpots(team, { map: map ?? '', window, opponent: against }, enabled)
@@ -208,6 +208,7 @@ export function useUtilityView() {
     rowsAll,
     noMap,
     played,
+    ready,
     cls,
     setCls,
     role,

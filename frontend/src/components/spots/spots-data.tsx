@@ -1,26 +1,12 @@
 import type { Spot } from '@/api/generated'
 import { MapSide } from '@/components/map/use-map-view'
-import { abilityTitle } from '@/lib/map/layer'
 import { matchesAgent } from '@/lib/game/agents'
-import { sideWord, capitalise } from '@/lib/text/format'
-
-export type Removal = { label: string; run: () => void }
 
 export type SpotFilters = {
   side: MapSide
   agent: string[]
   player: string[]
   ability?: string
-}
-
-type SearchKey = 'side' | 'agent' | 'player' | 'ability'
-
-type RemovalArgs = {
-  filters: SpotFilters
-  sideParam?: Spot['side']
-  pin?: string
-  clear: (key: SearchKey) => void
-  setPin: (id?: string) => void
 }
 
 const idBase = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.count}`
@@ -46,26 +32,3 @@ export const spotKeep = (f: SpotFilters) => (s: Spot) =>
   matchesAgent(s.agent, f.agent) &&
   (!f.player.length || f.player.some((p) => s.players.includes(p))) &&
   (!f.ability || s.ability === f.ability)
-
-export function activeRemovals({ filters, sideParam, pin, clear, setPin }: RemovalArgs): Removal[] {
-  const { agent, player, ability } = filters
-  return [
-    sideParam && {
-      label: `Remove Side: ${capitalise(sideWord(sideParam))}`,
-      run: () => clear('side'),
-    },
-    agent.length > 0 && {
-      label: `Remove Agent: ${agent.map(capitalise).join(', ')}`,
-      run: () => clear('agent'),
-    },
-    player.length > 0 && {
-      label: `Remove Player: ${player.join(', ')}`,
-      run: () => clear('player'),
-    },
-    ability && {
-      label: `Remove Ability: ${abilityTitle(ability)}`,
-      run: () => clear('ability'),
-    },
-    pin && { label: 'Remove pin', run: () => setPin(undefined) },
-  ].filter((x): x is Removal => !!x)
-}

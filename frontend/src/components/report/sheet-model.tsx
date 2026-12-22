@@ -32,7 +32,8 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
       label: `${capitalise(top.agent)}, before 20 s`,
       name: abilityTitle(top.ability),
       sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`,
-      rate: top.rounds,
+      rate: top.early,
+      unit: 'casts',
     })
   if (held)
     items.push({
@@ -52,15 +53,17 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
       rate: bestPlant.post_plant.rate,
       drag: mapDrag(bestPlant.map),
     })
-  if (hit)
+  if (hit) {
+    const ours = hit.clear_with[0]
     items.push({
-      icon: <AbilityIcon ability={hit.ability} size={44} />,
+      icon: <AbilityIcon ability={ours.ability} size={44} />,
       label: `${us} can reach`,
-      name: abilityTitle(hit.ability),
-      sub: mapTitle(hit.map),
-      rate: hit.hit,
+      name: abilityTitle(ours.ability),
+      sub: `Their ${abilityTitle(hit.ability).toLowerCase()}, ${mapTitle(hit.map)}`,
+      rate: ours.count,
+      unit: 'casts',
     })
-  else if (bestPistol)
+  } else if (bestPistol)
     items.push({
       icon: <MapImage map={bestPistol.map} {...BIG_MAP} />,
       label: `${them} pistols won`,

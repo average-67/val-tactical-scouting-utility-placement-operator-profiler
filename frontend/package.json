@@ -12,8 +12,7 @@
     "preview": "vite preview",
     "api": "orval",
     "test": "vitest run --passWithNoTests",
-    "e2e": "playwright test",
-    "e2e:visual": "playwright test -c playwright.baseline.config.ts"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -36,7 +35,6 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@tanstack/router-plugin": "^1.169.0",
     "@testing-library/dom": "^10.4.2",

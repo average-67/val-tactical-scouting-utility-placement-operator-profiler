@@ -2,7 +2,7 @@ import { HeatCell } from '@/components/shared/heat-cell'
 import { Block } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import type { Player } from '@/api/generated'
-import { live, percentOf } from '@/lib/stats/shapes'
+import { live, percentOf, solid } from '@/lib/stats/shapes'
 import { tradeGrid } from './fights-data'
 
 type TradeGridBlockProps = { players: Player[] }
@@ -12,7 +12,7 @@ export function TradeGridBlock({ players }: TradeGridBlockProps) {
   const { cols, rows } = tradeGrid(players)
   const top = Math.max(
     1,
-    ...rows.flatMap((r) => r.cells.flatMap((c) => (live(c) ? percentOf(c) : 0))),
+    ...rows.flatMap((r) => r.cells.flatMap((c) => (solid(c) ? percentOf(c) : 0))),
   )
   if (rows.every((r) => r.cells.every((c) => !live(c)))) return null
   return (

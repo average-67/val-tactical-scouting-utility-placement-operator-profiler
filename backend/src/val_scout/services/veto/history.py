@@ -79,19 +79,17 @@ def board(vetoed: list[Steps]) -> list[VetoBoard]:
 
 # These veto pairs have not been tested for repeat and are history only.
 def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> list[VetoFollow]:
-    gone_n, pair_n, picked_n = Counter(), Counter(), 0
+    gone_n, pair_n, picks = Counter(), Counter(), Counter()  # picks: the first pick only
     for steps in vetoed:
         out: set[str] = set()
         for t, a, m in steps:
             if t == team and a == VetoAction.pick:
                 gone_n.update(out)
                 pair_n.update((g, m) for g in out)
-                picked_n += 1
+                picks[m] += 1
                 break
             out.add(m)
-    picks = Counter(
-        m for steps in vetoed for t, a, m in steps if t == team and a == VetoAction.pick
-    )
+    picked_n = picks.total()
     found = [
         VetoFollow(
             gone=g,

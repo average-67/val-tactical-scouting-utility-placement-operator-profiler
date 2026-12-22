@@ -10,7 +10,7 @@ import type { MapPoint } from '@/components/map/map-view'
 import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
-import { BUY } from '@/lib/text/format'
+import { BUY, capitalise } from '@/lib/text/format'
 import { percentOf, solid } from '@/lib/stats/shapes'
 
 export const mapsByHold = (o: OperatorOut) =>
@@ -36,18 +36,25 @@ export const handsChanged = (o: OperatorOut): ShareValue =>
     { count: 0, total: 0 },
   )
 
-export const holderLine = (o: OperatorOut, gun: string): Line | undefined =>
-  o.main_holder
-    ? {
-        lead: `${o.main_holder} is their ${gun} player.`,
-        rest: (
-          <>
-            The team has one in <Share share={o.hold.defender} unit="defence rounds" percent /> and{' '}
-            <Share share={o.hold.attacker} unit="attack rounds" percent />.
-          </>
-        ),
-      }
-    : undefined
+type HolderCut = { agent?: string; player?: string }
+
+export function holderLine(o: OperatorOut, gun: string, cut: HolderCut = {}): Line | undefined {
+  const { attacker, defender } = o.hold
+  if (attacker.count + defender.count === 0) return undefined
+  const rounds = (
+    <>
+      <Share share={defender} unit="defence rounds" percent /> and{' '}
+      <Share share={attacker} unit="attack rounds" percent />.
+    </>
+  )
+  if (cut.player) return { lead: `${cut.player} has held the ${gun}.`, rest: <>In {rounds}</> }
+  if (cut.agent)
+    return { lead: `${capitalise(cut.agent)} has held the ${gun}.`, rest: <>In {rounds}</> }
+  return {
+    lead: o.main_holder ? `${o.main_holder} is their ${gun} player.` : `They have held the ${gun}.`,
+    rest: <>The team has one in {rounds}</>,
+  }
+}
 
 export function topTicked(ranks: AgentOperatorRank[], ticked: string[]) {
   return ranks.find((r) => ticked.includes(r.agent))
@@ -97,16 +104,18 @@ export function timingLine(
   gun: string,
 ): Line | undefined {
   const [first, second] = t.windows
-  if (!holder || !first || !solid(first.rate)) return undefined
+  if (!first || !solid(first.rate)) return undefined
   const forward = 2 * first.rate.count > first.rate.total
   const part = (r: ShareValue) => (forward ? r : { count: r.total - r.count, total: r.total })
-  const text = (r: ShareValue) => `${r.count} of ${r.total} defence rounds (${percentOf(r)}%)`
+  const text = (r: ShareValue) =>
+    `${r.count} of ${r.total} defence rounds${solid(r) ? ` (${percentOf(r)}%)` : ''}`
   const at = first.cells[0]?.callout
   return {
-    lead: `${holder}, their main ${gun} player, ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))} between 0 and 20 s.`,
+    lead: `Their ${gun} ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))} between 0 and 20 s.`,
     rest: [
       second && second.rate.total > 0 && `From 20 to 40 s: ${text(part(second.rate))}.`,
       at && `Most often at ${at}.`,
+      holder && `${holder} is their ${gun} player.`,
     ]
       .filter(Boolean)
       .join(' '),

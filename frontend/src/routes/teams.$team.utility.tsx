@@ -31,7 +31,7 @@ function Utility() {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
   const remove = activeRemovals({ ...v, clear })
-  const spots = useSpotsView(v, clear)
+  const spots = useSpotsView(v)
   return (
     <>
       <PageHead
@@ -40,12 +40,15 @@ function Utility() {
         scope={scopeOf(q.data)}
         artMap={map}
         map={map}
-        filters={['against', 'map', 'agent', 'player']}
+        filters={['against', 'agent', 'player']}
         extra={utilityFields(v)}
       />
-      <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />
+      <Status
+        pending={map ? q.isPending || sp.isPending : !v.ready}
+        res={q.data?.status === 200 ? sp.data : q.data}
+      />
       {noMap && <EmptyState {...noMap} />}
-      {!map && !noMap && (
+      {!map && !noMap && v.ready && (
         <Block
           title="Pick a map"
           sub="Where utility lands only reads on one map. Most played first"
@@ -61,15 +64,21 @@ function Utility() {
           />
         </Block>
       )}
-      {layer && map && base.length === 0 && <NoAbility v={v} map={map} remove={remove} />}
-      {layer && map && base.length > 0 && (
+      {layer && v.spotsOut && map && base.length === 0 && (
+        <NoAbility v={v} map={map} remove={remove} />
+      )}
+      {layer && v.spotsOut && map && base.length > 0 && (
         <>
           <UtilityVerdict v={v} />
           <div className="mt-(--g)">
             <UtilityMapBlock
               v={v}
               map={map}
-              spots={spots.kept}
+              spots={spots.list}
+              show={spots.show}
+              onShow={spots.setShow}
+              band={spots.band}
+              onBand={spots.setBand}
               layer={layer}
               metre={v.spotsOut?.metre ?? 0.008}
               abilities={rowsAll}

@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
+from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.settings import BACKEND
+from val_scout.dao.build_reads.sources import SINCE, SOURCES
 from val_scout.dao.engine import BUILD_LIMIT, connect
 from val_scout.evaluate.evaluation import EVALUATION_VERSION, evaluate
 from val_scout.evaluate.markdown import to_markdown
@@ -81,8 +83,11 @@ def run_evaluate(args: argparse.Namespace) -> int:
 
 
 def evaluation_path(build_db: Path) -> Path:
-    # the version is in the name: bump it when the tests change but the notes keep their shape
-    return build_db.with_suffix(f".evaluation-v{EVALUATION_VERSION}.json")
+    # what decides the result is in the name: the versions (bump EVALUATION_VERSION when the tests
+    # change but the notes keep their shape, EXPORT_VERSION moves with the counting rules) and the
+    # sources and first day the reads keep
+    scope = f"{'+'.join(sorted(set(SOURCES)))}-{SINCE or 'all'}"
+    return build_db.with_suffix(f".evaluation-v{EVALUATION_VERSION}-r{EXPORT_VERSION}-{scope}.json")
 
 
 # The repeat tests take minutes on the real data: an export reuses a cache newer than the build.

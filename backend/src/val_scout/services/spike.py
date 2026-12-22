@@ -23,13 +23,17 @@ TOP_PLANTERS = 5
 @dataclass
 class Tally:
     rounds: int = 0
-    cells: Counter[int] = field(default_factory=Counter)
+    plants: int = 0
+    wins: int = 0  # rounds won after a plant
+    cells: Counter[int] = field(default_factory=Counter)  # plants with a place
     won: Counter[int] = field(default_factory=Counter)  # cell -> rounds won after the plant
     parts: Counter[int] = field(default_factory=Counter)  # index in PARTS -> plants
     planters: Counter[tuple[str, str]] = field(default_factory=Counter)  # (player id, agent)
 
     def add(self, other: Tally) -> None:
         self.rounds += other.rounds
+        self.plants += other.plants
+        self.wins += other.wins
         self.cells += other.cells
         self.won += other.won
 
@@ -46,9 +50,13 @@ def tallies(conn: Connection) -> Found:
         out[window, m, side][team].rounds += int(n)
     for team, window, m, side, at, second, player, agent, won, n in spike_reads.spikes(conn, k):
         t = out[window, m, side][team]
-        t.cells[at] += n
-        t.won[at] += n * bool(won)
-        t.parts[next(i for i, (_, end) in enumerate(PARTS) if end is None or second < end)] += n
+        t.plants += n
+        t.wins += n * bool(won)
+        if at is not None:
+            t.cells[at] += n
+            t.won[at] += n * bool(won)
+        if second is not None:
+            t.parts[next(i for i, (_, end) in enumerate(PARTS) if end is None or second < end)] += n
         t.planters[player, agent or ""] += n
     return out
 
@@ -93,14 +101,14 @@ def _side(
     for other, t in by_team.items():
         if other != team:
             rest.add(t)
-    n = mine.cells.total()
+    n = mine.plants
     found = [_site(map_name, name, mine, rest) for name in sites(map_name)]
     return SpikeSide(
         side=side,
         planted=Share(count=n, total=mine.rounds),
-        league=Share(count=rest.cells.total(), total=rest.rounds),
-        won=Share(count=mine.won.total(), total=n),
-        league_won=Share(count=rest.won.total(), total=rest.cells.total()),
+        league=Share(count=rest.plants, total=rest.rounds),
+        won=Share(count=mine.wins, total=n),
+        league_won=Share(count=rest.wins, total=rest.plants),
         times=[
             SpikeTime(from_s=a, to_s=b, planted=Share(count=mine.parts[i], total=n))
             for i, (a, b) in enumerate(PARTS)

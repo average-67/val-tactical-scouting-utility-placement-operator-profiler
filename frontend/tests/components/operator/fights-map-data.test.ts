@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { FightCell } from '@/api/generated'
-import { fightGuns, fightMarks, fightPoint } from '@/components/operator/fights-data'
+import { fightMarks, fightPoint, gunKills } from '@/components/operator/fights-data'
 
 const cell = (
   n: number,
@@ -44,7 +44,7 @@ it('orders the guns by all their kills', () => {
     cell(1, 2, 'vandal', 'attacker', 'kill', 80),
     cell(1, 2, 'judge', 'defender', 'kill', 90),
   ]
-  expect(fightGuns(cells, pick)).toEqual(['vandal', 'odin'])
+  expect(gunKills(cells).map((g) => g.gun)).toEqual(['judge', 'vandal', 'odin', 'operator'])
 })
 
 it('names a gun on a mark only when it made half of the kills', () => {

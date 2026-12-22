@@ -161,7 +161,9 @@ def test_sync_fetches_new_and_recent_unfinished_series_only(tmp_path: Path) -> N
     counts = sync(client, store, now=NOW)
     assert sorted(client.asked) == ["1", "2", "2", "3"]  # 2 also served to find the fields
     assert counts == {"listed": 4, "finished": 1, "unfinished": 2}
-    assert "private" not in next((tmp_path / "val" / "schema").glob("central.*")).read_text()
+    assert (
+        "private" not in next((tmp_path / "val" / "schema").glob("central.*.selection")).read_text()
+    )
     # rerun: 1 is finished, 3 is old and unfinished (cancelled), 2 is recent and unfinished
     assert due(store.catalog(), store, NOW) == ["2"]
     assert status(store)["states"] == 3
@@ -273,6 +275,30 @@ def test_a_series_on_another_data_model_gets_its_own_fields(tmp_path: Path) -> N
         "state-v1",
         "state-v3",
     }
+
+
+def test_an_older_series_does_not_narrow_the_fields_of_later_ones(tmp_path: Path) -> None:
+    class Recording(VersionedClient):
+        def ask(self, url: str, text: str) -> dict:
+            out = super().ask(url, text)
+            if url == STATE and '"mid"' in text and "{ version }" not in text:
+                self.mid = text
+            return out
+
+    client = Recording([_node("old", 300), _node("mid", 100), _node("new", 5)], finished=set())
+    sync(client, Store(tmp_path / "val", "val"), now=NOW)
+    assert "finished" in client.mid
+
+
+def test_a_newest_series_without_a_version_does_not_end_the_sync(tmp_path: Path) -> None:
+    class NoNewest(FakeClient):
+        def ask(self, url: str, text: str) -> dict:
+            return {"data": {}} if url != CENTRAL and '"new"' in text else super().ask(url, text)
+
+    store = Store(tmp_path / "val", "val")
+    counts = sync(NoNewest([_node("old", 300), _node("new", 5)], finished=set()), store, now=NOW)
+    assert store.state("old") is not None
+    assert counts["unfinished"] >= 1
 
 
 def test_a_series_without_a_state_has_no_version(tmp_path: Path) -> None:

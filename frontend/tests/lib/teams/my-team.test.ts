@@ -16,7 +16,7 @@ describe('the remembered team', () => {
     remember('cloud9')
     expect(result.current).toBe('cloud9')
     remember('')
-    expect(result.current).toBeUndefined()
+    expect(result.current).toBe('')
   })
 
   it('keeps "not in the data" when storage is blocked', () => {
@@ -33,6 +33,6 @@ describe('the remembered team', () => {
     remember(NOT_IN_DATA)
     expect(result.current).toBe(NOT_IN_DATA)
     remember('')
-    expect(result.current).toBeUndefined()
+    expect(result.current).toBe('')
   })
 })

@@ -31,3 +31,20 @@ def test_agent_rounds_never_exceed_the_rounds_held(tmp_path: Path) -> None:
     held = out.won_with.total
     assert out.by_agent
     assert all(a.held.count <= held for a in out.by_agent)
+
+
+def test_an_agent_who_only_holds_in_an_unknown_round_is_left_out(tmp_path: Path) -> None:
+    tables = build_db.tables()
+    tables["loadouts"].append(
+        {"game_id": "g1", "round": 9, "player_id": "p1", "team_id": TANGO, "agent": "chamber"}
+        | {"side": "attacker", "sniper": "operator"}
+    )
+    engine = build_db.write(tmp_path / "build.duckdb", tables)
+    try:
+        with engine.connect() as c:
+            out = operator.build(c, TANGO, "all")
+    finally:
+        engine.dispose()
+        run_cache.clear()
+    assert out is not None
+    assert "chamber" not in {h.agent for h in out.last_holder}

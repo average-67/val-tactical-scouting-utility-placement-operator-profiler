@@ -23,8 +23,7 @@ export function splitFields(p: PanelProps, everyChip = false) {
   const rows = p.fields.filter(isRow)
   const optional = p.fields.filter((f) => !f.required && !pin(f))
   const active = optional.filter((f) => f.values.length > 0)
-  const count = active.reduce((a, f) => a + f.values.length, 0)
-  const picked = pinned.some((f) => !f.required && f.values.length > 0)
+  const count = p.fields.reduce((a, f) => a + (f.required ? 0 : f.values.length), 0)
   const moved = !!p.window && p.window !== p.defaultWindow
   return {
     pinned,
@@ -32,9 +31,6 @@ export function splitFields(p: PanelProps, everyChip = false) {
     optional,
     active,
     count,
-    clearable: (count > 0 || moved || picked) && !p.loading,
+    clearable: (count > 0 || moved) && !p.loading,
   }
 }
-
-export const compactCount = (count: number, windowChanged: number, pinned: Field[]) =>
-  count + windowChanged + pinned.filter((f) => !f.required && f.values.length > 0).length

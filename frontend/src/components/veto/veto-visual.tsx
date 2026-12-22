@@ -2,12 +2,11 @@ import { ArrowRight } from 'lucide-react'
 import { VetoAction, VetoWho } from '@/api/generated'
 import type { VetoFollow, VetoMap, VetoStep } from '@/api/generated'
 import { HeatCell } from '@/components/shared/heat-cell'
-import { GamesPopover } from '@/components/shared/games-popover'
+import { HistoryPopover } from '@/components/shared/history-popover'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
-import { useHistoryGames } from '@/hooks/use-history-games'
 import { mapTitle } from '@/lib/text/format'
-import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
 import type { Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
@@ -98,17 +97,11 @@ const RATES: readonly (readonly [string, (m: VetoMap) => ShareValue])[] = [
   ['Decider', (m) => m.decider],
 ]
 
-function MapName({ map }: { map: string }) {
-  const load = useHistoryGames({ map })
-  return (
-    <GamesPopover load={load} title={`Maps played on ${mapTitle(map)}`}>
-      {mapTitle(map)}
-    </GamesPopover>
-  )
-}
-
 export function MapRates({ maps }: { maps: VetoMap[] }) {
-  const top = Math.max(1, ...maps.flatMap((m) => RATES.map(([, f]) => pct(f(m)))))
+  const top = Math.max(
+    1,
+    ...maps.flatMap((m) => RATES.map(([, f]) => (solid(f(m)) ? pct(f(m)) : 0))),
+  )
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[460px] border-separate border-spacing-1 text-center">
@@ -136,7 +129,12 @@ export function MapRates({ maps }: { maps: VetoMap[] }) {
               <th scope="row" className="pr-3 text-left font-medium">
                 <span className="flex items-center gap-3">
                   <MapImage map={m.map} width={88} height={40} />
-                  <MapName map={m.map} />
+                  <HistoryPopover
+                    title={`Maps played on ${mapTitle(m.map)}`}
+                    extra={{ map: m.map }}
+                  >
+                    {mapTitle(m.map)}
+                  </HistoryPopover>
                 </span>
               </th>
               {RATES.map(([name, f]) => (

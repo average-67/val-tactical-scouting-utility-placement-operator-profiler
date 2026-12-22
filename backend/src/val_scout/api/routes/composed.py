@@ -53,13 +53,16 @@ SHEET_ERRORS = NOT_FOUND | problem(
 
 
 def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
+    def window(team: str) -> str:
+        return f.opponent_window if team == f.opponent else f.window
+
     def get(feature: Feature, team: str, opponent: str | None) -> object:
-        return answers.get(feature, team=team, window=f.window, opponent=opponent)
+        return answers.get(feature, team=team, window=window(team), opponent=opponent)
 
-    def layer(team: str) -> object:
-        return answers.get(Feature.maps_utility, team=team, window=f.window, map=f.map)
+    def on_map(feature: Feature, team: str) -> object:
+        return answers.get(feature, team=team, window=window(team), map=f.map)
 
-    found = matchup_service.from_answers(get, f.team, f.opponent, layer if f.map else None, f.map)
+    found = matchup_service.from_answers(get, f.team, f.opponent, on_map if f.map else None, f.map)
     if found is None:
         raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
     return found.model_copy(update={"win": _win(answers, f.team, f.opponent)})

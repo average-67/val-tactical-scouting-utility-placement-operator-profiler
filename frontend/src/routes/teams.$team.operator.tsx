@@ -2,8 +2,9 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useMapsOperator, useOperator, Weapon } from '@/api/generated'
 import type { OperatorOut } from '@/api/generated'
-import { MIN_HELD, WEAPONS } from '@/lib/game/weapons'
+import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import type { FilterKey } from '@/components/filters/page-filters'
 import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
@@ -28,13 +29,16 @@ export const Route = createFileRoute('/teams/$team/operator')({
 function Operator() {
   const { team } = Route.useParams()
   const { window, map, side, against, agent, player, weapon = Weapon.operator } = Route.useSearch()
+  const holds = LAYERED.includes(weapon)
+  const onePlayer = holds ? splitCsv(player)[0] : undefined
+  const holders: FilterKey[] = holds ? ['holderAgent', 'holderPlayer'] : []
   const q = useOperator(team, {
     window,
     map,
     weapon,
     opponent: against,
-    agent,
-    player: splitCsv(player)[0],
+    agent: holds && !onePlayer ? splitCsv(agent)[0] : undefined,
+    player: onePlayer,
   })
   const o = ok(q.data)
   const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map
@@ -56,11 +60,7 @@ function Operator() {
         map={map}
         artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
-        filters={
-          map
-            ? ['against', 'map', 'agent', 'player']
-            : ['weapon', 'against', 'map', 'side', 'agent', 'player']
-        }
+        filters={map ? ['against', ...holders] : ['weapon', 'against', 'side', ...holders]}
       />
       <Status pending={q.isPending} res={q.data} />
       {o && thin && <Rare o={o} gun={gun} weapon={weapon} map={map} />}
@@ -68,11 +68,13 @@ function Operator() {
         <OperatorVerdict
           o={o}
           gun={gun}
-          lead={map && spec ? timingLine(spec, o.main_holder, gun) : undefined}
+          agent={agent}
+          player={splitCsv(player)[0]}
+          lead={map && spec && !agent && !player ? timingLine(spec, o.main_holder, gun) : undefined}
         />
       )}
       <div className="mt-(--g) grid gap-(--g)">
-        {map && o && (
+        {map && (o || q.isPending) && (
           <div data-attn="operator-map" className="min-w-0">
             <GunMapBlock
               key={`${map}${window}${against}`}

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { readStored, writeStored } from '@/lib/app/storage'
 
 export type Theme = 'dark' | 'light'
 
@@ -6,23 +7,13 @@ const root = document.documentElement
 
 const current = (): Theme => (root.dataset.theme === 'light' ? 'light' : 'dark')
 
-const save = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value)
-  } catch {}
-}
-
 export type ThemeMode = Theme | 'system'
 
 const light = globalThis.matchMedia?.('(prefers-color-scheme: light)')
 
 const savedMode = (): ThemeMode => {
-  try {
-    const saved = localStorage.getItem('theme')
-    return saved === 'dark' || saved === 'light' ? saved : 'system'
-  } catch {
-    return 'system'
-  }
+  const saved = readStored('theme')
+  return saved === 'dark' || saved === 'light' ? saved : 'system'
 }
 
 export const useTheme = create<{
@@ -34,11 +25,7 @@ export const useTheme = create<{
   mode: savedMode(),
   setTheme: (mode) => {
     root.dataset.theme = mode === 'system' ? (light?.matches ? 'light' : 'dark') : mode
-    if (mode === 'system') {
-      try {
-        localStorage.removeItem('theme')
-      } catch {}
-    } else save('theme', mode)
+    writeStored('theme', mode === 'system' ? null : mode)
     set({ mode })
   },
 }))
@@ -63,7 +50,7 @@ const level = (value: unknown) =>
 
 const savedEffects = (): BackgroundEffects => {
   try {
-    const saved = JSON.parse(localStorage.getItem('background') ?? '{}') ?? {}
+    const saved = JSON.parse(readStored('background') ?? '{}') ?? {}
     return {
       waves: saved.waves !== false,
       wavesLevel: level(saved.wavesLevel),
@@ -82,7 +69,7 @@ export const useBackgroundEffects = create<
   setEffects: (next) => {
     set(next)
     const { waves, wavesLevel, snow, snowLevel } = get()
-    save('background', JSON.stringify({ waves, wavesLevel, snow, snowLevel }))
+    writeStored('background', JSON.stringify({ waves, wavesLevel, snow, snowLevel }))
   },
 }))
 
@@ -108,7 +95,7 @@ const NO_ACCESS: Access = {
 
 const savedAccess = (): Access => {
   try {
-    const saved = JSON.parse(localStorage.getItem('access') ?? '{}') ?? {}
+    const saved = JSON.parse(readStored('access') ?? '{}') ?? {}
     return {
       still: saved.still === true,
       size: saved.size === 'large' || saved.size === 'larger' ? saved.size : 'normal',
@@ -136,7 +123,7 @@ export const useAccess = create<Access & { setAccess: (next: Partial<Access>) =>
       const access = { ...current, ...next }
       applyAccess(access)
       set(next)
-      save('access', JSON.stringify(access))
+      writeStored('access', JSON.stringify(access))
     },
   }),
 )

@@ -9,6 +9,7 @@ export function WindowControls({ p }: WindowProps) {
   return (
     <>
       {w.season.choices.length > 0 && <Control f={w.season} />}
+      {w.event.choices.length > 0 && <Control f={w.event} />}
       {w.patch.choices.length > 0 && <Control f={w.patch} />}
     </>
   )

@@ -18,12 +18,8 @@ function ChooseOpponent() {
   const navigate = useNavigate()
   const { from, ...filters } = Route.useSearch()
   const { options, name } = useTeamList()
-  const met = new Map(
-    (ok(useFilterValues(team, { window: filters.window }).data)?.opponents ?? []).map((o) => [
-      o.value,
-      o.maps,
-    ]),
-  )
+  const answer = ok(useFilterValues(team, { window: filters.window }).data)
+  const met = new Map(answer?.opponents.map((o) => [o.value, o.maps]))
   const pick = (vs?: string) => {
     rememberMyTeam(vs ?? '')
     navigate(teamTarget(team, backPage(from), { ...filters, vs }))
@@ -34,7 +30,7 @@ function ChooseOpponent() {
       ...t,
       sub: met.get(t.slug)
         ? `${met.get(t.slug)} ${met.get(t.slug) === 1 ? 'map' : 'maps'} against ${name(team)}`
-        : `Not met in the window · ${t.sub}`,
+        : `${answer ? `No detail against ${name(team)} · ` : ''}${t.sub}`,
     }))
     .sort((a, b) => (met.get(b.slug) ?? 0) - (met.get(a.slug) ?? 0))
   return (

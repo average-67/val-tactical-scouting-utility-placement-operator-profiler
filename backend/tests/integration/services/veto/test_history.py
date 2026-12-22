@@ -151,3 +151,11 @@ def test_board_skips_series_without_a_decider() -> None:
         ("lotus", 1, 0, 1),
         ("split", 0, 1, 1),
     ]
+
+
+def test_a_follow_is_set_against_first_picks_only() -> None:
+    later = (TANGO, "pick", "lotus")
+    out_first = series((OSCAR, "ban", "bind"), (TANGO, "pick", "lotus"))
+    other = series((OSCAR, "ban", "haven"), (TANGO, "pick", "ascent"), later)
+    (rule,) = [f for f in veto.follows(TANGO, [out_first] * 4 + [other] * 4) if f.gone == "bind"]
+    assert (rule.then, rule.rate.count, rule.rate.total) == ("lotus", 4, 4)

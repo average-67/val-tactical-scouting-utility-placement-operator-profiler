@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from val_scout.core.evidence import Evidence
 from val_scout.core.floor import FORBIDDEN_COLUMNS, GRID, GRID_CM
 from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.dao.build_store import grid_ids
@@ -16,6 +17,17 @@ if TYPE_CHECKING:
 # payload keys that name one round or moment of the event data, beyond the forbidden columns; a key
 # with no value (null, empty) carries nothing
 FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "file", "session"}
+# the build tables' position columns: no answer holds one. An object under such a name is not a
+# coordinate (answers key some objects by player handle)
+POSITION_KEYS = frozenset({"x", "y", "cx", "cy", "ax", "ay", "kx", "ky", "vx", "vy", "vz"})
+# the only places an answer may hold: cells of the map grid, and their centres on the minimap
+CELLS = frozenset({None, *range(GRID * GRID)})
+CENTRES_UV = frozenset(round((i + 0.5) / GRID, 4) for i in range(GRID))
+GRIDDED = {
+    **dict.fromkeys(("cell", "spot_cell", "from_cell", "end_cell", "to_cell"), CELLS),
+    "u": CENTRES_UV,
+    "v": CENTRES_UV,
+}
 FRAMES = frozenset(frame_image(m) for m in MINIMAPS)  # the minimap ids are public catalog ids
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
@@ -95,7 +107,13 @@ def _walk_dict(out: list[Finding], table: str, at: str, value: dict, known: Know
     for key, v in value.items():
         name = str(key)
         if name in FORBIDDEN_KEYS and v not in (None, [], {}, ""):
+            # `evidence` is also the fixed mark of an estimate (`Wall.evidence`)
+            if not (name == "evidence" and isinstance(v, str) and v in Evidence):
+                out.append(Finding(table, at, "forbidden_column"))
+        elif name in POSITION_KEYS and v is not None and not isinstance(v, dict):
             out.append(Finding(table, at, "forbidden_column"))
+        elif name in GRIDDED and not isinstance(v, dict) and not _on_grid(v, GRIDDED[name]):
+            out.append(Finding(table, at, "fine_grid"))
         rule = text_verdict(name, known)
         if rule:
             out.append(Finding(table, at, rule))
@@ -114,5 +132,19 @@ def _walk_list(out: list[Finding], table: str, at: str, value: list, known: Know
             out.append(Finding(table, f"{at}[{i}]", found))
 
 
+def _on_grid(v: object, allowed: frozenset) -> bool:
+    try:
+        return allowed.issuperset(v if isinstance(v, list) else (v,))
+    except TypeError:  # an unhashable item is no cell
+        return False
+
+
 def _groups(v: dict) -> list[str]:
-    return ["fine_grid"] if isinstance(v.get("grid"), int) and v["grid"] > GRID else []
+    out = ["fine_grid"] if isinstance(v.get("grid"), int) and v["grid"] > GRID else []
+    # a map layer: its columns are named here, and "cell" is the first
+    if columns := v.get("columns"):
+        if not POSITION_KEYS.isdisjoint(columns):
+            out.append("forbidden_column")
+        if columns[0] == "cell" and not CELLS.issuperset(r[0] for r in v.get("rows", ())):
+            out.append("fine_grid")
+    return out

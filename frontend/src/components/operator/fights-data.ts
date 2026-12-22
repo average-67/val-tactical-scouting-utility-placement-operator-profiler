@@ -2,7 +2,6 @@ import type { FightCell, FightKind, Side } from '@/api/generated'
 import type { MapPoint } from '@/components/map/map-view'
 
 export const FIGHT_LIMIT = 10
-export const GUN_LIMIT = 8
 
 type Pick = { side?: Side; kind: FightKind; weapon?: string }
 
@@ -14,15 +13,6 @@ export const fightMarks = (cells: FightCell[], pick: Pick): FightCell[] =>
     .filter((c) => c.weapon === (pick.weapon ?? null))
     .sort((a, b) => b.count.count - a.count.count || a.cell - b.cell)
     .slice(0, FIGHT_LIMIT)
-
-export function fightGuns(cells: FightCell[], pick: Pick): string[] {
-  const total = new Map<string, number>()
-  for (const c of of(cells, pick)) if (c.weapon) total.set(c.weapon, c.count.total)
-  return [...total]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, GUN_LIMIT)
-    .map(([w]) => w)
-}
 
 export type GunUse = { gun: string; kills: number; by?: { player: string; agent: string } }
 

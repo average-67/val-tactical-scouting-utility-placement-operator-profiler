@@ -63,9 +63,17 @@ describe('headlineSpot', () => {
   it('prefers a placed ability over a bigger share of another class', () => {
     expect(headlineSpot(rows, [spot('flash', 19), spot('trapwire', 12)])?.ability).toBe('trapwire')
   })
+  it('never names an ability the filters leave out', () => {
+    expect(headlineSpot([rows[1]], [spot('trapwire', 19), spot('flash', 12)])?.ability).toBe(
+      'flash',
+    )
+  })
   it('falls back to any class, and skips spots without a place or a sample', () => {
     expect(
-      headlineSpot([], [spot('flash', 15), spot('smoke', 19, null), spot('wall', 3)])?.ability,
+      headlineSpot(
+        [rows[1], { ability: 'smoke', cls: 'smoke' } as AbilityRow],
+        [spot('flash', 15), spot('smoke', 19, null), spot('wall', 3)],
+      )?.ability,
     ).toBe('flash')
   })
 })

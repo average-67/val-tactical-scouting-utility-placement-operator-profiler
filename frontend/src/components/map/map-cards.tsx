@@ -26,7 +26,11 @@ export function MapCards({ maps, played, selected, onPick, all, label }: MapCard
       {all !== undefined && (
         <li>
           <Card asChild className={cn(CARD, !selected && 'ring-1 ring-brand')}>
-            <button type="button" onClick={() => onPick(undefined)}>
+            <button
+              type="button"
+              aria-current={!selected || undefined}
+              onClick={() => onPick(undefined)}
+            >
               <span className="grid aspect-[480/105] place-items-center bg-secondary">
                 <LayoutGrid aria-hidden className="size-8 text-muted-foreground" />
               </span>
@@ -46,7 +50,11 @@ export function MapCards({ maps, played, selected, onPick, all, label }: MapCard
               asChild
               className={cn(CARD, selected === m && 'ring-1 ring-brand', n === 0 && 'opacity-45')}
             >
-              <button type="button" onClick={() => onPick(m)}>
+              <button
+                type="button"
+                aria-current={selected === m || undefined}
+                onClick={() => onPick(m)}
+              >
                 <img
                   src={mapImage(m, MapImageKind.list)}
                   alt=""

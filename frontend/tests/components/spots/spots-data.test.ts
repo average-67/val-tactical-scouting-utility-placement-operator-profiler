@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Side } from '@/api/generated'
 import type { Share, Spot } from '@/api/generated'
 import { MapSide } from '@/components/map/use-map-view'
-import { activeRemovals, numberSpots, spotId, spotKeep } from '@/components/spots/spots-data'
+import { numberSpots, spotId, spotKeep } from '@/components/spots/spots-data'
 
 const rate = (count: number, total: number): Share => ({ count, total })
 const spot = (cell: number, side: Spot['side'], x: number) =>
@@ -22,18 +22,6 @@ describe('spots data', () => {
   const b = spot(2, Side.defender, 6)
   it('keeps by side', () => {
     expect([a, b].filter(spotKeep({ ...base, side: Side.defender }))).toEqual([b])
-  })
-  it('offers a removal per active filter', () => {
-    const clear = vi.fn()
-    const removals = activeRemovals({
-      filters: { ...base, agent: ['sova'] },
-      pin: 'x',
-      clear,
-      setPin: vi.fn(),
-    })
-    expect(removals.map((r) => r.label)).toEqual(['Remove Agent: Sova', 'Remove pin'])
-    removals[0].run()
-    expect(clear).toHaveBeenCalledWith('agent')
   })
 })
 

@@ -55,6 +55,7 @@ def hurt(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
         _damage("g1", 1, "snake-bite", (2000.0, 0.0)),
         _damage("g1", 1, "vandal", (2000.0, 0.0)),
         _damage("g1", 2, "snake-bite", (900000.0, 0.0)),
+        _damage("g2", 2, "snake-bite", (2000.0, 0.0)),  # no cast recorded in that round
     ]
     path: Path = tmp_path_factory.mktemp("hits") / "build.duckdb"
     engine = build_db.write(path, rows)

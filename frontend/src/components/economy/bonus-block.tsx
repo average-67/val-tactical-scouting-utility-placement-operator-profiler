@@ -4,7 +4,7 @@ import { BarList } from '@/components/shared/bars'
 import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
-import { live, percentOf } from '@/lib/stats/shapes'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 
 type StepProps = { label: string; share: ShareValue; first?: boolean }
@@ -16,7 +16,7 @@ function Step({ label, share, first }: StepProps) {
         {first ? '' : '→'}
       </span>
       <Tip
-        tip={`${label}: ${share.count} of ${share.total} (${live(share) ? percentOf(share) : 0}%)`}
+        tip={`${label}: ${share.count} of ${share.total}${solid(share) ? ` (${percentOf(share)}%)` : ''}`}
       >
         <span
           tabIndex={0}
@@ -24,7 +24,7 @@ function Step({ label, share, first }: StepProps) {
         >
           <span className="block text-label text-muted-foreground">{label}</span>
           <span className="block text-section font-semibold tabular-nums">
-            {live(share) ? `${percentOf(share)}%` : '—'}
+            {solid(share) ? `${percentOf(share)}%` : '—'}
           </span>
           <Share share={share} unit="rounds" compact className="text-caption text-faint" />
         </span>

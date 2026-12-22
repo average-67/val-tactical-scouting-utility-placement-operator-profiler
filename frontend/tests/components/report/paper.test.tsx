@@ -27,5 +27,5 @@ it('print styles keep a section whole and leave the editor out', () => {
   const css = readFileSync('src/components/report/report-editor.css', 'utf8')
   const print = css.slice(css.indexOf('@media print'))
   expect(print).toMatch(/\.ed-sec[^{]*\{[^}]*break-inside: avoid/)
-  expect(print).toMatch(/\.ed-panel/)
+  expect(print).toMatch(/\.ed-panel\b[^{}]*\{[^}]*display: none/)
 })

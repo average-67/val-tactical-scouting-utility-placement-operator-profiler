@@ -49,6 +49,7 @@ function Veto() {
           planFailed={!!opponent && !!plan.data && plan.data.status !== 200}
           opponent={opponent}
           team={team}
+          window={asked}
           gone={goneMaps}
           flags={flags}
           lost={overview?.between_maps.after_lost_map_pick ?? []}
@@ -67,10 +68,22 @@ type BodyProps = {
   team: string
   gone: string[]
   lost: NextMap[]
+  window?: string
   flags: Flag[]
 }
 
-function Body({ v, p, planPending, planFailed, opponent, team, gone, lost, flags }: BodyProps) {
+function Body({
+  v,
+  p,
+  planPending,
+  planFailed,
+  opponent,
+  team,
+  gone,
+  lost,
+  flags,
+  window,
+}: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
   const who = useTeamList().name(team)
   return (
@@ -104,7 +117,7 @@ function Body({ v, p, planPending, planFailed, opponent, team, gone, lost, flags
         <AfterCard rows={v.after.filter((a) => live(a.rate))} />
       </div>
       <div className="mt-(--g)">
-        <Replay team={team} />
+        <Replay team={team} window={window} />
       </div>
     </>
   )

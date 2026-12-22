@@ -78,4 +78,11 @@ describe('NeedOpponent', () => {
     expect(state.navigate).not.toHaveBeenCalled()
     expect(screen.queryByText('cloud9')).toBeNull()
   })
+
+  it('preselects nothing after the choice was cleared', () => {
+    state.status = 200
+    state.mine = ''
+    render(<NeedOpponent />)
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
 })

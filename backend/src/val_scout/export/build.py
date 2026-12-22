@@ -302,7 +302,7 @@ def _history_rows(
     conn: Connection, evaluation: Evaluation, reviews: dict[str, StoredReview]
 ) -> list[dict[str, object]]:
     replays = replay.build(evaluation.replay)
-    reviewed = frozenset(r.key for stored in reviews.values() for r in stored.series)
+    reviewed = frozenset((team, r.key) for team, stored in reviews.items() for r in stored.series)
     histories = history.build(conn, replay.keys(evaluation.replay), reviewed)
     return [
         *(

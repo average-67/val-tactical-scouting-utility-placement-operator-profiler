@@ -9,7 +9,7 @@ import { ok } from '@/lib/query/api'
 import { stepLabel } from '@/lib/stats/veto'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { FailedNote } from './failed-note'
+import { FailedNote } from '@/components/errors/failed-note'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const SUB =
@@ -109,14 +109,14 @@ function Steps({ r, team }: StepsProps) {
   )
 }
 
-type ReplayProps = { team: string }
+type ReplayProps = { team: string; window?: string }
 
-export function Replay({ team }: ReplayProps) {
+export function Replay({ team, window }: ReplayProps) {
   const [picked, setPicked] = useState<string>()
-  const index = useHistory(team)
+  const index = useHistory(team, { window })
   const matches = ok(index.data)
   const list = matches?.matches.filter((m) => m.replay) ?? []
-  const series = picked ?? list[0]?.key
+  const series = (list.find((m) => m.key === picked) ?? list[0])?.key
   const one = useReplay(team, series ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
@@ -126,6 +126,11 @@ export function Replay({ team }: ReplayProps) {
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}
       {list.length > 0 && <Picker matches={list} value={series} onPick={setPicked} />}
       {series && one.isPending && <div className="mt-4">{loading}</div>}
+      {series && !replay && !one.isPending && (
+        <div className="mt-4">
+          <FailedNote res={one.data} />
+        </div>
+      )}
       {replay && 'steps' in replay && <Steps r={replay} team={team} />}
     </Block>
   )
