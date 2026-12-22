@@ -22,6 +22,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
   }))
   return (
     <Block
+      mark="credits"
       title="What do they buy?"
       sub="Rounds where at least one player had a weapon of the class at the end of the buy phase, then the rounds won with it."
     >
@@ -84,6 +85,7 @@ export function AgentSelectBlock({ o, gun, weapon }: AgentSelectProps) {
     setTicked((t) => (t.includes(a) ? t.filter((x) => x !== a) : t.length < 5 ? [...t, a] : t))
   return (
     <Block
+      mark="scope"
       title={`Who will hold the ${gun}?`}
       sub="By the league's rounds per map with each agent. The list under it is who held it on each agent last."
       lead={`Tap the 5 agents they picked (${ticked.length} of 5).`}

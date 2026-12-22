@@ -10,6 +10,7 @@ import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { mapWithMost } from '@/lib/stats/totals'
 import { Share } from '@/components/shared/share'
+import { Skeleton } from '@/components/ui/skeleton'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle, cellToUv, cells } from '@/lib/map/layer'
@@ -124,21 +125,20 @@ function UtilityAnswer({ team, window, map, why, side, noMap }: UtilityAnswerPro
   const waiting = map ? q.isPending : noMap.waiting
   const empty = !waiting && (!lead || !map)
   const on = `${map ? mapTitle(map) : 'any map'}${side ? ` on ${sideWord(side)}` : ''}`
-  const reason = waiting
-    ? 'Loading their utility spots.'
-    : !map
-      ? noMap.why
-      : broke(q)
-        ? `Their utility spots on ${on} could not load. Try again in a moment.`
-        : refusal(q.data)
-          ? `Their utility spots on ${on}: ${refusal(q.data)}.`
-          : rows.length > 0 && solids.length === 0
-            ? `${rows.length} ${rows.length === 1 ? 'spot' : 'spots'} on ${on}, none with 8 or more rounds: too few to show.`
-            : `No spot on ${on} in this window.`
+  const reason = !map
+    ? noMap.why
+    : broke(q)
+      ? `Their utility spots on ${on} could not load. Try again in a moment.`
+      : refusal(q.data)
+        ? `Their utility spots on ${on}: ${refusal(q.data)}.`
+        : rows.length > 0 && solids.length === 0
+          ? `${rows.length} ${rows.length === 1 ? 'spot' : 'spots'} on ${on}, none with 8 or more rounds: too few to show.`
+          : `No spot on ${on} in this window.`
   useGap('utility-answer', empty ? { title: 'Where their utility goes', reason } : undefined)
   if (empty) return null
   return (
     <Block
+      mark="smoke"
       title={`Where does their utility go${map ? ` on ${mapTitle(map)}` : ''}?`}
       sub={
         map
@@ -147,7 +147,7 @@ function UtilityAnswer({ team, window, map, why, side, noMap }: UtilityAnswerPro
       }
     >
       {!lead || !map ? (
-        <p className="text-section text-muted-foreground">{reason}</p>
+        <Skeleton className="aspect-square w-full" />
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
@@ -204,20 +204,19 @@ function OperatorAnswer({ team, window, map, why, side, noMap }: OperatorAnswerP
   ]
   const waiting = map ? q.isPending : noMap.waiting
   const empty = !waiting && (!t || !map || !w0 || !w1 || all.length === 0)
-  const reason = waiting
-    ? 'Loading their Operator positions.'
-    : !map
-      ? noMap.why
-      : broke(q)
-        ? `Their Operator positions on ${mapTitle(map)} could not load. Try again in a moment.`
-        : refusal(q.data)
-          ? `Their Operator positions on ${mapTitle(map)}: ${refusal(q.data)}.`
-          : `No Operator positions on ${mapTitle(map)} in this window.`
+  const reason = !map
+    ? noMap.why
+    : broke(q)
+      ? `Their Operator positions on ${mapTitle(map)} could not load. Try again in a moment.`
+      : refusal(q.data)
+        ? `Their Operator positions on ${mapTitle(map)}: ${refusal(q.data)}.`
+        : `No Operator positions on ${mapTitle(map)} in this window.`
   const thin = !!w0 && !!w1 && [w0.rate, w1.rate].some(isSmall)
   useGap('operator-answer', empty ? { title: 'How the Operator player holds', reason } : undefined)
   if (empty) return null
   return (
     <Block
+      mark="scope"
       title={`How do they hold the Operator${map ? ` on ${mapTitle(map)}` : ''}?`}
       sub={
         map
@@ -226,7 +225,7 @@ function OperatorAnswer({ team, window, map, why, side, noMap }: OperatorAnswerP
       }
     >
       {!t || !map || !w0 || !w1 ? (
-        <p className="text-section text-muted-foreground">{reason}</p>
+        <Skeleton className="aspect-square w-full" />
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">

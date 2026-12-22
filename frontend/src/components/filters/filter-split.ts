@@ -1,5 +1,5 @@
 import type { Field, PanelProps } from './filter-panel'
-import { windowLabel } from '@/lib/nav/window'
+import { WindowKind, windowLabel } from '@/lib/nav/window'
 
 export function windowCount(p: PanelProps) {
   const used = p.answer?.value ?? p.window
@@ -24,7 +24,7 @@ export function splitFields(p: PanelProps, everyChip = false) {
   const optional = p.fields.filter((f) => !f.required && !pin(f))
   const active = optional.filter((f) => f.values.length > 0)
   const count = p.fields.reduce((a, f) => a + (f.required ? 0 : f.values.length), 0)
-  const moved = !!p.window && p.window !== p.defaultWindow
+  const moved = !!p.window && p.window !== WindowKind.all
   return {
     pinned,
     rows,

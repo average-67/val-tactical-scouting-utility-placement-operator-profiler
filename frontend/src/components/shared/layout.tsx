@@ -1,6 +1,8 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Info } from 'lucide-react'
+import type { GlyphName } from '@/lib/game/glyphs'
 import { cn } from '@/lib/utils'
+import { Glyph } from './glyph'
 import { Hint } from './hint'
 import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -37,6 +39,7 @@ export const Grid2 = ({ children }: Grid2Props) => (
 )
 
 type BlockProps = {
+  mark?: GlyphName
   title: string
   sub?: ReactNode
   lead?: ReactNode
@@ -45,9 +48,10 @@ type BlockProps = {
   aside?: ReactNode
 }
 
-export function Block({ title, sub, lead, children, className, aside }: BlockProps) {
+export function Block({ mark, title, sub, lead, children, className, aside }: BlockProps) {
   const heading = (
-    <h2 className="text-lg leading-6 font-bold">
+    <h2 className="flex gap-2.5 max-md:items-center text-lg leading-6 font-bold">
+      {mark && <Glyph name={mark} className="size-[18px] shrink-0 md:mt-[3px] text-brand" />}
       {sub ? (
         <Hint side="right" tip={sub}>
           {title}
@@ -112,15 +116,15 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
     return () => sizes.disconnect()
   }, [value, options.length])
   return (
-    <span className="inline-flex max-w-full flex-wrap items-center gap-x-2">
-      <span aria-hidden className="text-label text-muted-foreground">
+    <span className="inline-flex min-h-8 w-fit max-w-full flex-wrap items-center rounded-md border border-border bg-card p-px">
+      <span aria-hidden className="pr-1 pl-2.5 text-label text-faint">
         {label}
       </span>
       <ToggleGroup
         ref={box}
         value={[value]}
         aria-label={label}
-        className="relative inline-flex min-h-8 w-fit max-w-full flex-wrap items-center rounded-md border border-border p-px"
+        className="relative inline-flex w-fit max-w-full flex-wrap items-center"
       >
         <span
           ref={pill}

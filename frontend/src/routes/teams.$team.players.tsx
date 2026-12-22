@@ -1,7 +1,7 @@
 import { pageSearch } from '@/lib/nav/page-search'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { usePlayerPlaces, usePlayers } from '@/api/generated'
+import { usePlayers } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv } from '@/lib/text/format'
@@ -75,14 +75,6 @@ function Body({ roster, players, team, window, map }: BodyProps) {
         <TradeGridBlock players={players} />
       </div>
       <RecentBlock players={players} team={team} window={window} map={map} />
-      <PlacesDate />
     </>
   )
-}
-
-function PlacesDate() {
-  const fetched = ok(usePlayerPlaces({ query: { staleTime: Infinity } }).data)?.fetched
-  return fetched ? (
-    <p className="mt-(--g) text-caption text-faint">Countries and regions as of {fetched}.</p>
-  ) : null
 }

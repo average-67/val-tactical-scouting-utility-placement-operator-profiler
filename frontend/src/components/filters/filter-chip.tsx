@@ -56,8 +56,9 @@ export function FilterChip({
       data-leaves={leaves || undefined}
       style={{ order: orderOf(rank) }}
       className={cn(
-        'dot-in inline-flex shrink-0 items-stretch rounded-md border text-label transition-colors duration-150 hover:border-brand',
-        idle ? 'border-input text-muted-foreground' : 'border-brand bg-accent-tint',
+        'soft-in inline-flex shrink-0 items-stretch rounded-md border text-label transition-colors duration-150 hover:border-brand',
+        'bg-card',
+        idle ? 'border-input text-muted-foreground' : 'tinted border-brand',
       )}
     >
       <Popover.Root>

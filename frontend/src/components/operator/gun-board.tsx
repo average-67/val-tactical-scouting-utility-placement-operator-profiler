@@ -31,6 +31,7 @@ export function GunBoard({ team, window, map }: GunBoardProps) {
   if (rows.length === 0) return null
   return (
     <Block
+      mark="crosshair"
       title="Which guns win them rounds?"
       sub="Rounds a player had the gun after the buy, and how many of them the team won."
       lead="Arrow: rounds won with it, in points above or below the league (white line)."

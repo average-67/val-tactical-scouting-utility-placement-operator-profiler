@@ -58,9 +58,3 @@ export const shortDate = (iso: string) => {
   const [year, month, day] = iso.split('-').map(Number)
   return `${day} ${MONTHS[month - 1]} ${year}`
 }
-
-export const byEvent = (rows: HistorySeries[]) => {
-  const groups = new Map<string, HistorySeries[]>()
-  for (const s of rows) groups.set(s.event, [...(groups.get(s.event) ?? []), s])
-  return [...groups]
-}

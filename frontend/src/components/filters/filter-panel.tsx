@@ -1,7 +1,6 @@
 import { Map as MapIcon } from 'lucide-react'
 import { MapImage } from '@/components/shared/map-image'
 import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from 'react'
-import { useStagger } from '@/hooks/use-stagger'
 import { useStuck } from '@/hooks/use-stuck'
 import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
@@ -49,7 +48,8 @@ export type Field = {
 export type PanelProps = {
   windows: WindowChoice[]
   window: string
-  defaultWindow?: string
+  patches?: Choice[]
+  ranges?: string[]
   onWindow: (value: string) => void
   fields: Field[]
   answer?: FilterAnswer | null
@@ -72,7 +72,7 @@ export function Control({ f }: ControlProps) {
   const container = useContext(Portal)
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span id={id} className="wipe-in text-label text-muted-foreground">
+      <span id={id} className="text-label text-muted-foreground">
         {f.label}
       </span>
       {f.segmented ? (
@@ -220,13 +220,13 @@ function useChipFocus(count: number) {
 export function FilterPanel(p: PanelProps) {
   const narrow = useMedia('(max-width: 639px)')
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
-  const stagger = useStagger<HTMLElement>()
-  const stuck = useStuck(stagger)
+  const bar = useRef<HTMLElement>(null)
+  const stuck = useStuck(bar)
   const { winCount, winText } = windowCount(p)
   const { pinned, rows, optional, active, count, clearable } = splitFields(p, !narrow)
   const { list, drop } = useChipFocus(count)
   const timed = !!p.window
-  const shownCount = narrow && timed ? count + windowChanges(p) : count
+  const shownCount = timed ? count + windowChanges(p) : count
   const hasBody = optional.length > 0 || timed || pinned.length > 0
   const shut = () =>
     dialog &&
@@ -258,7 +258,7 @@ export function FilterPanel(p: PanelProps) {
     )
   return (
     <section
-      ref={stagger}
+      ref={bar}
       role="group"
       aria-label="Filters"
       data-stuck={stuck || undefined}

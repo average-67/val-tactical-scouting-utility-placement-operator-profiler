@@ -48,6 +48,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   return (
     <div className="mt-4">
       <Block
+        mark="crosshair"
         title="Plan against these first"
         lead={`Where they differ from the league, and it kept coming back in later games.${bothSides ? ' Both sides.' : ''}`}
       >

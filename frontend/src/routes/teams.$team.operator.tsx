@@ -56,7 +56,6 @@ function Operator() {
     <>
       <PageHead
         sub="Pick a gun to see who holds it, where they aim and where it kills."
-        defaultWindow="all"
         artMap={drawn}
         map={map}
         artWait={!drawn && q.isPending}

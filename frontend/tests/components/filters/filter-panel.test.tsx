@@ -22,11 +22,9 @@ it('shows every filter as a chip on wide screens, beside the Filters button', ()
       ? [
           { value: 'all', label: 'All games', kind: 'all', count: 40 },
           { value: '2026', label: 'Season 2026', kind: 'season', count: 20 },
-          { value: 'patches-1-2', label: 'Patch 1', kind: 'patch', count: 10 },
         ]
       : [],
     window: 'all',
-    defaultWindow: 'all',
     onWindow: vi.fn(),
     fields: [
       {

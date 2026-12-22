@@ -23,6 +23,10 @@ function withoutUnset(key: QueryKey): QueryKey {
 
 export const isApi = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/api/')
 
+/**
+ * A new filter keeps the last answer in place until the next one is in, so nothing jumps. The page hides its figures for
+ * that time (`data-settling` in motion.css): a number never shows under a filter it does not belong to.
+ */
 export class ScoutClient extends QueryClient {
   defaultQueryOptions<
     TQueryFnData = unknown,
@@ -41,12 +45,14 @@ export class ScoutClient extends QueryClient {
         ? { ...options, queryKey: withoutUnset(options.queryKey) as typeof options.queryKey }
         : options,
     )
-    if (o.placeholderData !== undefined || !String(o.queryKey?.[0]).endsWith('/filters')) return o
+    const path = o.queryKey?.[0]
+    if (o.placeholderData !== undefined || typeof path !== 'string') return o
+    if (!teamFromPath(path) || path.endsWith('/history')) return o
     const who = teamsOf(o.queryKey)
     return {
       ...o,
       placeholderData: (prev: TQueryData | undefined, q?: { queryKey: QueryKey }) =>
-        q && teamsOf(q.queryKey) === who ? prev : undefined,
+        q && q.queryKey[0] === path && teamsOf(q.queryKey) === who ? prev : undefined,
     } as typeof o
   }
 }

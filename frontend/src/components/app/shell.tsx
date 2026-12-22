@@ -1,3 +1,4 @@
+import { useSettling } from '@/hooks/use-settling'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { ChevronsUpDown, Menu, X, type LucideIcon } from 'lucide-react'
 import { Tooltip } from 'radix-ui'
@@ -262,6 +263,7 @@ function PhoneNav() {
 export function AppShell() {
   const team = useNavTeam()
   const { rail, width } = useRail()
+  const settling = useSettling()
   return (
     <>
       <div data-app className="flex min-h-svh">
@@ -298,7 +300,11 @@ export function AppShell() {
               <DisplayMenu compact />
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8">
+          <main
+            data-settling={settling || undefined}
+            aria-busy={settling}
+            className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8"
+          >
             <ApiDownBanner />
             <Page />
           </main>

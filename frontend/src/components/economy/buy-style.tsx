@@ -52,6 +52,7 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
   const verdict = styleVerdict(style)
   return (
     <Block
+      mark="credits"
       title="How do they play each buy?"
       sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s, rounds with an Operator."
       lead="The white line is the league."

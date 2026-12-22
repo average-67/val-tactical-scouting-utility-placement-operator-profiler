@@ -1,5 +1,6 @@
 import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
+import { heatDots } from './heat-dots'
 
 type HeatPoint = { u: number; v: number; w: number }
 
@@ -89,6 +90,9 @@ function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius:
       img.data[o + 3] = alpha * 255
     }
   ctx.putImageData(img, 0, 0)
+  const value = (u: number, v: number) =>
+    Math.min(1, acc[Math.floor(v * H) * W + Math.floor(u * W)]) ** 0.6
+  heatDots(canvas, { value, colours })
 }
 
 type HeatLayerProps = { points: HeatPoint[]; max: number; radius: number }

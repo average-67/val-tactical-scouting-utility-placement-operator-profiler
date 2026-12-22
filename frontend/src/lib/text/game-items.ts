@@ -1,21 +1,37 @@
-import type { HistorySeries } from '@/api/generated'
+import type { GameRef, HistorySeries } from '@/api/generated'
 import { mapTitle } from '@/lib/text/format'
-import { shortDate } from '@/lib/text/history-text'
 
-export type GameItem = { id: string; label: string; date?: string; divider?: boolean }
+/** One map behind a number; `label` is what a screen reader and the hover say. */
+export type GameItem = {
+  id: string
+  date: string
+  opponent: string
+  won?: boolean | null
+  label: string
+  map?: string
+  score?: string
+}
 
-export const gameItemsFromHistory = (
-  series: HistorySeries[],
-  tagOf: (opponent: string) => string = (o) => o,
-): GameItem[] =>
+export const gameItems = (series: HistorySeries[]): GameItem[] =>
   series.flatMap((s) =>
     s.games.map((m) => {
-      const date = m.date || s.date
-      const score = `${m.score.count}-${m.score.total - m.score.count}`
+      const score = `${m.score.count}:${m.score.total - m.score.count}`
       return {
         id: `${s.key}-${m.game_number}-${m.map}`,
-        date,
-        label: `${shortDate(date)}, vs ${tagOf(s.opponent)}, ${mapTitle(m.map)} ${score}, ${m.won === null ? 'result unknown' : m.won ? 'won' : 'lost'}`,
+        date: s.date,
+        opponent: s.opponent,
+        won: m.won,
+        label: `${mapTitle(m.map)}, ${score}, ${m.won === null ? 'result unknown' : m.won ? 'won' : 'lost'}`,
+        map: m.map,
+        score,
       }
     }),
   )
+
+export const refItems = (refs: GameRef[]): GameItem[] =>
+  refs.map((g, i) => ({
+    id: `${g.date}|${g.opponent}|${g.game_number}|${i}`,
+    date: g.date,
+    opponent: g.opponent,
+    label: g.game_number ? `Map ${g.game_number}` : 'Map',
+  }))

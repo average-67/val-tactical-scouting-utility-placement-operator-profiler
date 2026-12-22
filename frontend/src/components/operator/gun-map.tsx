@@ -38,6 +38,7 @@ export function GunMapBlock(props: GunMapProps) {
     useGunMap(props)
   return (
     <Block
+      mark="crosshair"
       title={`Where do they fight on ${mapTitle(map)}?`}
       sub="A spot is drawn after 3 kills from it. The view stops where a wall stops the eye."
       lead="Pick a gun, then what to show."

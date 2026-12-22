@@ -18,6 +18,7 @@ type HabitsBlockProps = Names & { habits: MatchupHabit[] }
 export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
   return (
     <Block
+      mark="crosshair"
       title="How do their habits compare?"
       sub="All maps, share of each habit's rounds"
       lead="Longer bar: they do it in more rounds."
@@ -39,7 +40,11 @@ type MapsFavourProps = Names & { m: MatchupOut; pairs: MapPair[] }
 
 export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
   return (
-    <Block title="Which maps favour whom?" lead="Longer bar: they win more of their rounds there.">
+    <Block
+      mark="pin"
+      title="Which maps favour whom?"
+      lead="Longer bar: they win more of their rounds there."
+    >
       <PairBars
         names={[them, us]}
         items={pairs.map(({ map, t, o }) => ({
@@ -88,6 +93,7 @@ export function UtilityMaps({
   const pair = { team, opponent, map, window, names: [them, us] as [string, string] }
   return (
     <Block
+      mark="smoke"
       title={`Where does utility go on ${mapTitle(map)}?`}
       sub={`Side by side: the most repeated spots of each team, on one size scale. Who casts more: the gap between the two teams, any ability. Where they meet: ${them}'s most used defence spots with ${us}'s attack casts within 8 m.`}
     >

@@ -13,6 +13,7 @@ export function MapsBlock({ maps, bothSides }: MapsBlockProps) {
   if (maps.length === 0) return null
   return (
     <Block
+      mark="pin"
       title="Which maps win rounds?"
       sub="Share of rounds won per map, most played first. Under the name: maps won."
       lead={`Bar past the line: they win more rounds than they lose there.${bothSides ? ' Both sides.' : ''}`}

@@ -31,11 +31,11 @@ A count opens exactly the maps it counts. `/history` takes `how` (what the team 
 
 ## Default window
 
-Comps and map bans follow the patch. On 1,266 team-maps of 2026, a team's latest patches (back to 5 maps) predicted its next comp better than its season, its event or its whole history. Those answers therefore open on that window. Operator play did not follow the patch.
+Comps and map bans follow the patch. On 1,266 team-maps of 2026, a team's latest patches (back to 5 maps) predicted its next comp better than its season, its event or its whole history. The API answers those questions on that window when none is named. The pages open on every map instead, so all filters start on Any and mean the same on each page; the latest patches are one choice away. Operator play did not follow the patch.
 
 ## Exact windows
 
-A coach can pick a season, an event and a patch range, alone or together. Every stretch of a team's own patches is served. Inside a season or an event, ranges start and end on blocks of at least 2 maps, which keeps the database small. "Last N maps" windows were removed: no page used them and they cost export time.
+A coach can pick a season, an event and a patch range, alone or together. Every stretch of a team's own patches is served. Inside a season or an event, ranges start and end on blocks of at least 2 maps, which keeps the database small. Several seasons or events can be chosen at once where a patch range holds exactly their maps, so only neighbours in time; the filter says "on its own" for the rest. "Last N maps" windows were removed: no page used them and they cost export time.
 
 ## What repeats, and what is only history
 

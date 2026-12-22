@@ -3,7 +3,6 @@ import { useMapsOperator, Weapon } from '@/api/generated'
 import { MapFloor, MapNames } from '@/components/map/map-floor'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { CastIcon, SideDot } from '@/components/shared/icons'
-import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { weaponImage } from '@/lib/game/val-assets'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
@@ -14,13 +13,13 @@ import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { Tile, Tiles } from './report'
 import { DragChip, Ed, KeptTile, TileList } from './kept'
-import { BIG_MAP } from './sheet-size'
+import { MapArt } from './sheet-model'
 
 type VetoSectionProps = { maps: SheetMap[] }
 
 export function VetoSection({ maps }: VetoSectionProps) {
   return (
-    <div className="rp-block">
+    <div className="rp-block rp-many">
       <Ed k="title" text="Map bans" as="h2" className="rp-h2" />
       <Tiles>
         {maps
@@ -29,18 +28,12 @@ export function VetoSection({ maps }: VetoSectionProps) {
             <Tile
               key={m.map}
               k={`veto:${m.map}`}
-              icon={<MapImage map={m.map} {...BIG_MAP} />}
+              art={<MapArt map={m.map} />}
+              ban
               name={mapTitle(m.map)}
               drag={{ name: mapTitle(m.map), kind: SlotKind.map }}
-              sub={
-                m.veto && live(m.veto.picks) ? (
-                  <>
-                    picked <Share share={m.veto.picks} unit="series" compact />
-                  </>
-                ) : undefined
-              }
               rate={m.veto?.bans}
-              unit="banned"
+              unit="series"
             />
           ))}
       </Tiles>
@@ -63,7 +56,9 @@ export function MapSection({ m, team, window }: MapSectionProps) {
   return (
     <div className="rp-block rp-card">
       <header className="rp-cardhead">
-        <MapImage map={m.map} width={76} height={34} />
+        <span className="rp-pic">
+          <MapArt map={m.map} />
+        </span>
         <Ed k="title" text={mapTitle(m.map)} as="h2" className="rp-name" />
         <ul className="rp-agents">
           {(m.comp?.comp ?? []).map((a) => (
@@ -76,31 +71,33 @@ export function MapSection({ m, team, window }: MapSectionProps) {
         </ul>
       </header>
       <div className="rp-mapbody">
-        <div className="rp-floor">
-          <MapFloor map={m.map} />
-          <MapNames map={m.map} />
-          {m.defaults.map((d) => {
-            const at = cellToUv(d.cell)
-            return (
+        {(m.defaults.length > 0 || spot) && (
+          <div className="rp-floor">
+            <MapFloor map={m.map} />
+            <MapNames map={m.map} />
+            {m.defaults.map((d) => {
+              const at = cellToUv(d.cell)
+              return (
+                <span
+                  key={setupKey(d)}
+                  className="rp-mark"
+                  data-side={d.side}
+                  style={{ left: `${at.u * 100}%`, top: `${at.v * 100}%` }}
+                >
+                  <CastIcon agent={capitalise(d.agent)} ability={d.ability} size={20} />
+                </span>
+              )
+            })}
+            {spot && (
               <span
-                key={setupKey(d)}
-                className="rp-mark"
-                data-side={d.side}
-                style={{ left: `${at.u * 100}%`, top: `${at.v * 100}%` }}
+                className="rp-opmark"
+                style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }}
               >
-                <CastIcon agent={capitalise(d.agent)} ability={d.ability} size={20} />
+                <img src={weaponImage(Weapon.operator)} alt="Operator" />
               </span>
-            )
-          })}
-          {spot && (
-            <span
-              className="rp-opmark"
-              style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }}
-            >
-              <img src={weaponImage(Weapon.operator)} alt="Operator" />
-            </span>
-          )}
-        </div>
+            )}
+          </div>
+        )}
         <ul className="rp-setups">
           <TileList>
             {m.defaults.map((d) => {

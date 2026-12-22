@@ -75,7 +75,7 @@ export function ClearAll({ list, onClear }: ClearAllProps) {
         )
       }}
       variant="link"
-      className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2 underline-offset-4 hover:underline"
+      className="soft-in shrink-0 whitespace-nowrap text-label text-brand-2 underline-offset-4 hover:underline"
     >
       Clear all
     </Button>

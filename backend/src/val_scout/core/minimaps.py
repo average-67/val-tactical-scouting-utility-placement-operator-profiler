@@ -122,6 +122,10 @@ MINIMAPS: dict[str, Minimap] = {
 }
 
 
+# other names the feeds use for a map: a codename before its release, a slip in the vetoes
+MAP_ALIASES = {"plummet": "summit", "heaven": "haven"}
+
+
 def frame_image(map_name: str) -> str:
     return f"val-catalog:{MINIMAPS[map_name].uuid}"
 

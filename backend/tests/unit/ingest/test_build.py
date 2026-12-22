@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from val_scout.ingest.build import pistols, team_round
+from val_scout.ingest.build import pistols, release_map_names, team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -36,3 +36,13 @@ def test_a_round_with_an_unknown_loadout_has_no_buy() -> None:
     }
     buys = {r["round"]: r["buy"] for r in team_round(tables)}
     assert buys == {1: "pistol", 2: "eco", 3: "half", 4: "full", 5: None, 6: None}
+
+
+def test_a_map_under_another_name_is_counted_as_itself() -> None:
+    tables = {
+        "games": [{"map": "plummet"}, {"map": "lotus"}, {"map": None}],
+        "vetoes": [{"map": "heaven"}],
+    }
+    release_map_names(tables)
+    assert [g["map"] for g in tables["games"]] == ["summit", "lotus", None]
+    assert tables["vetoes"] == [{"map": "haven"}]

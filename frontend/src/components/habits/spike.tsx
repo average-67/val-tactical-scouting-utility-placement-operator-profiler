@@ -32,6 +32,7 @@ export function SpikeBlock({ team, window, map }: SpikeBlockProps) {
   const one = map ? rows[0]?.sides.find((x) => x.side === side) : undefined
   return (
     <Block
+      mark="spike"
       title={map ? `Where does the spike go on ${mapTitle(map)}?` : 'Where does the spike go?'}
       sub="Rounds with a plant, the site it went down on, and the rounds this team won after it: on attack they held it, on defence they took the site back."
       lead="Which site, when, and who wins after it."

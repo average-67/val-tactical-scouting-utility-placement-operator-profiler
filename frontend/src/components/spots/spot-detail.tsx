@@ -1,22 +1,14 @@
-import type { AbilityRow, GameRef, Share as ShareValue, Spot } from '@/api/generated'
+import type { AbilityRow, Share as ShareValue, Spot } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { GamesPopover } from '@/components/shared/games-popover'
-import type { GameItem } from '@/components/shared/games-popover'
 import { Share } from '@/components/shared/share'
-import { useTeamList } from '@/hooks/use-teams'
 import { abilityTitle } from '@/lib/map/layer'
-import { shortDate } from '@/lib/text/history-text'
+import { refItems } from '@/lib/text/game-items'
 import { BUY, capitalise, sideWord } from '@/lib/text/format'
 import { isSmall } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 const BUY_ORDER = ['pistol', 'eco', 'half', 'full'] as const
-
-export const gameItems = (refs: GameRef[], nameOf: (slug: string) => string): GameItem[] =>
-  refs.map((g, i) => ({
-    id: `${g.date}|${g.opponent}|${g.game_number}|${i}`,
-    label: `${g.date ? shortDate(g.date) : 'date unknown'} vs ${nameOf(g.opponent)}${g.game_number ? `, map ${g.game_number}` : ''}`,
-  }))
 
 function BuySplit({ by }: { by: NonNullable<Spot['by_buy']> }) {
   const rows = BUY_ORDER.flatMap((k) => (by[k] ? [[k, by[k] as ShareValue] as const] : []))
@@ -45,7 +37,6 @@ function BuySplit({ by }: { by: NonNullable<Spot['by_buy']> }) {
 type SpotDetailProps = { s: Spot; ability?: AbilityRow }
 
 export function SpotDetail({ s, ability }: SpotDetailProps) {
-  const { name } = useTeamList()
   const title = `${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)}${s.callout ? `, near ${s.callout}` : ''}`
   return (
     <Block
@@ -57,7 +48,7 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
           Rounds with this cast: <Share share={s.rounds} unit="rounds" percent />. Maps:{' '}
           {s.games?.length ? (
             <GamesPopover
-              items={gameItems(s.games, name)}
+              items={refItems(s.games)}
               title={`Maps behind ${s.maps.count} of ${s.maps.total}`}
             >
               <Share share={s.maps} unit="maps" />
@@ -91,7 +82,7 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
           <div>
             Every {abilityTitle(ability.ability).toLowerCase()} cast on this map:{' '}
             <GamesPopover
-              items={gameItems(ability.games, name)}
+              items={refItems(ability.games)}
               title={`Maps behind ${ability.rounds.count} of ${ability.rounds.total} rounds`}
             >
               <Share share={ability.rounds} unit="rounds" />

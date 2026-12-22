@@ -4,13 +4,21 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
 import { abilityTitle } from '@/lib/map/layer'
-import { AGENTS, MAPS, MapImageKind, weaponImage } from '@/lib/game/val-assets'
+import { AGENTS, MAPS, MapImageKind, portrait, weaponImage } from '@/lib/game/val-assets'
 import { SlotKind } from '@/lib/report/report-store'
 import type { SheetPicks } from '@/lib/report/sheet-picks'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import type { BoardDef, Entity, MapChoice } from './dnd'
 import type { Tendency } from './report'
 import { BIG_MAP } from './sheet-size'
+
+/** A map's picture, with an agent in front of it when the call is about one. */
+export const MapArt = ({ map, agent }: { map: string; agent?: string }) => (
+  <>
+    <img src={`/val/map/splash-${map}.webp`} alt="" />
+    {agent && <img src={portrait(agent)} alt="" />}
+  </>
+)
 
 const mapDrag = (map: string) => ({ name: mapTitle(map), kind: SlotKind.map })
 
@@ -19,7 +27,8 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
   const items: Tendency[] = []
   if (likelyBan)
     items.push({
-      icon: <MapImage map={likelyBan.map} {...BIG_MAP} />,
+      art: <MapArt map={likelyBan.map} />,
+      ban: true,
       label: `${them} ban most`,
       name: mapTitle(likelyBan.map),
       rate: likelyBan.veto.bans,
@@ -28,7 +37,8 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
     })
   if (top)
     items.push({
-      icon: <AbilityIcon ability={top.ability} size={44} />,
+      art: <MapArt map={top.map} agent={top.agent} />,
+      icon: <AbilityIcon ability={top.ability} size={28} />,
       label: `${capitalise(top.agent)}, before 20 s`,
       name: abilityTitle(top.ability),
       sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`,
@@ -37,8 +47,9 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
     })
   if (held)
     items.push({
+      art: <MapArt map={held.map} />,
       icon: (
-        <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-11 w-auto" />
+        <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-8 w-auto" />
       ),
       label: `${them} Operator`,
       name: held.operator.main_holder ?? 'A player',
@@ -47,7 +58,7 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
     })
   if (bestPlant)
     items.push({
-      icon: <MapImage map={bestPlant.map} {...BIG_MAP} />,
+      art: <MapArt map={bestPlant.map} />,
       label: `${them} after the plant`,
       name: mapTitle(bestPlant.map),
       rate: bestPlant.post_plant.rate,
@@ -56,7 +67,8 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
   if (hit) {
     const ours = hit.clear_with[0]
     items.push({
-      icon: <AbilityIcon ability={ours.ability} size={44} />,
+      art: <MapArt map={hit.map} />,
+      icon: <AbilityIcon ability={ours.ability} size={28} />,
       label: `${us} can reach`,
       name: abilityTitle(ours.ability),
       sub: `Their ${abilityTitle(hit.ability).toLowerCase()}, ${mapTitle(hit.map)}`,
@@ -65,7 +77,7 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
     })
   } else if (bestPistol)
     items.push({
-      icon: <MapImage map={bestPistol.map} {...BIG_MAP} />,
+      art: <MapArt map={bestPistol.map} />,
       label: `${them} pistols won`,
       name: mapTitle(bestPistol.map),
       rate: bestPistol.pistol.rate,

@@ -47,6 +47,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
   const passed = handsChanged(o)
   return (
     <Block
+      mark="scope"
       title={`Who holds the ${gun}?`}
       sub="Rounds held at the end of the buy phase. "
       lead="Tap a player to see only their rounds."
@@ -157,6 +158,7 @@ export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
   const maps = useTop(mapsByHold(o), 10)
   return (
     <Block
+      mark="scope"
       title="Which maps do they hold it on?"
       sub={`Rounds with the ${gun} held, most rounds first`}
       lead="Pick a map to see where they hold it and where they kill from."

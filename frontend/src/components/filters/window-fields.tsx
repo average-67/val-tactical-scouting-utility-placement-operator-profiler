@@ -1,33 +1,46 @@
 import { FilterChip } from './filter-chip'
 import { Control, type PanelProps } from './filter-panel'
 import { Options } from './select'
-import { windowChipSpecs, windowParts } from './window-parts'
+import { type WindowParts, windowChipSpecs, windowParts } from './window-parts'
+
+type PatchControlsProps = { w: WindowParts }
+
+const PatchControls = ({ w }: PatchControlsProps) => (
+  <div className="flex flex-wrap items-center gap-3">
+    <Control f={w.from} />
+    {w.cur.from && <Control f={w.to} />}
+  </div>
+)
 
 type WindowProps = { p: PanelProps }
 
 export function WindowControls({ p }: WindowProps) {
   const w = windowParts(p)
+  const patched = w.patches.length > 0
   return (
     <>
       {w.season.choices.length > 0 && <Control f={w.season} />}
       {w.event.choices.length > 0 && <Control f={w.event} />}
-      {w.patch.choices.length > 0 && <Control f={w.patch} />}
+      {patched && <Control f={w.from} />}
+      {patched && w.cur.from && <Control f={w.to} />}
     </>
   )
 }
 
 export function WindowChips({ p }: WindowProps) {
-  return windowChipSpecs(p).chips.map((c) => (
+  const { w, chips } = windowChipSpecs(p)
+  return chips.map((c) => (
     <FilterChip
       key={c.key}
       rank={c.key}
       label={c.label.toLowerCase()}
       text={`${c.label}: ${c.text}`}
-      idle={c.text === 'Any' && !c.changed}
+      idle={!c.changed}
+      wide={!c.field}
       remove={c.changed ? c.reset : undefined}
       removeLabel={`Reset ${c.label.toLowerCase()}`}
     >
-      <Options f={c.field} done={() => {}} />
+      {c.field ? <Options f={c.field} done={() => {}} /> : <PatchControls w={w} />}
     </FilterChip>
   ))
 }

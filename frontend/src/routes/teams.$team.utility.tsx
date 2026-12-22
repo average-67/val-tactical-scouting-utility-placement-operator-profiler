@@ -37,7 +37,6 @@ function Utility() {
     <>
       <PageHead
         sub="Pick an ability to see where they use it and how often."
-        defaultWindow="all"
         scope={scopeOf(q.data)}
         artMap={map}
         map={map}

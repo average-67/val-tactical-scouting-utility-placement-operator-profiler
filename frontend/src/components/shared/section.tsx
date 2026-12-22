@@ -2,22 +2,6 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
-type SectionProps = {
-  title: string
-  sub?: string
-  children: ReactNode
-}
-
-export function Section({ title, sub, children }: SectionProps) {
-  return (
-    <section className="mt-8">
-      <h2 className="text-section font-semibold">{title}</h2>
-      {sub && <p className="mt-0.5 text-label text-faint">{sub}</p>}
-      <div className="mt-3">{children}</div>
-    </section>
-  )
-}
-
 type EmptyStateProps = {
   what: string
   why?: ReactNode

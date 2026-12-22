@@ -76,6 +76,7 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
   if (sides.length === 0) return null
   return (
     <Block
+      mark="credits"
       title="How do they spend on each side?"
       sub="Rounds after the pistol round on that side, split by buy."
       lead="Thick bar: this team. Thin bar: the league."

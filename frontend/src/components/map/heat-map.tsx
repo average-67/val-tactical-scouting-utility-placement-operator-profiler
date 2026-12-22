@@ -34,7 +34,7 @@ export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
       caption={cells.length > 0 && <HeatLegend top={top} unit={unit} />}
       layer={
         <>
-          <HeatLayer points={points} max={top} radius={1.35 / GRID} />
+          <HeatLayer points={points} max={top} radius={1.05 / GRID} />
           <svg
             viewBox="0 0 100 100"
             role="img"

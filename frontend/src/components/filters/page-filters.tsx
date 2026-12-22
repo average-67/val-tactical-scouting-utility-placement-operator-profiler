@@ -11,7 +11,8 @@ import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, WeaponImage } from '@/components/shared/icons'
-import { resolveWindow, windowAnswer, windowChoices } from './filter-derive'
+import { patchChoices, windowAnswer, windowChoices } from './filter-derive'
+import { WindowKind } from '@/lib/nav/window'
 import { type Choice, type Field, FilterPanel } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { carry, useCarry } from '@/lib/nav/carry'
@@ -33,7 +34,6 @@ type FilterProps = {
   abilities?: Choice[]
   scope?: Scope
   extra?: Field[]
-  defaultWindow?: string
   actions?: ReactNode
 }
 
@@ -164,8 +164,8 @@ const valueChoices = (g: FiltersOut | undefined, kind: 'agent' | 'player'): Choi
     icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined,
   }))
 
-function useFilterData(keys: FilterKey[], search: Search, team: string, pageDefault?: string) {
-  const window = search.window ?? pageDefault
+function useFilterData(keys: FilterKey[], search: Search, team: string) {
+  const window = search.window ?? WindowKind.all
   const all = useFilterValues(team, { window }, { query: { enabled: !!team } })
   const base = useFilterValues(team, { map: search.map }, { query: { enabled: !!team } })
   const onMap = useFilterValues(
@@ -191,20 +191,14 @@ function useFilterData(keys: FilterKey[], search: Search, team: string, pageDefa
   }
 }
 
-function useFilterFields({
-  keys,
-  abilities,
-  scope,
-  extra = [],
-  defaultWindow: pageDefault,
-}: FilterProps) {
+function useFilterFields({ keys, abilities, scope, extra = [] }: FilterProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
   const { list: teams, name } = useTeamList()
-  const data = useFilterData(keys, search, team, pageDefault)
+  const data = useFilterData(keys, search, team)
   const { f, g, base, listed, inWindow } = data
-  const { defaultWindow, current, used } = resolveWindow(scope, search.window, pageDefault)
+  const current = search.window ?? WindowKind.all
   const set = (patch: Record<string, string | undefined>) => {
     for (const key of ['map', 'vs'] as const) if (key in patch) carry(key, patch[key])
     return navigate({ to: '.', search: { ...search, ...patch } })
@@ -237,10 +231,11 @@ function useFilterFields({
   return {
     windows: windowChoices(base),
     window: current,
-    answer: windowAnswer(f, used),
-    defaultWindow,
+    answer: windowAnswer(f, scope?.window ?? current),
+    patches: patchChoices(base),
+    ranges: base?.ranges,
     loading: data.loading,
-    onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
+    onWindow: (w: string) => set({ window: w === WindowKind.all ? undefined : w }),
     fields: [
       ...keys.map((k) => out[k]()).filter((f) => f.key !== 'against' || f.choices.length > 0),
       ...extra,
