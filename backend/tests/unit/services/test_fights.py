@@ -1,19 +1,35 @@
-from val_scout.services.fights import Round, _guns, opens
+from val_scout.services.fights import Kill, Played, Round, _guns, opens
 
 # two players a side: Ace and Bee for A, Xan and Yul for B; A wins the round
 PLAYERS = [
-    ("A", "ace", "attacker", "jett", "vandal", True, "full"),
-    ("A", "bee", "attacker", "sova", "phantom", True, "full"),
-    ("B", "xan", "defender", "omen", "vandal", False, "full"),
-    ("B", "yul", "defender", "cypher", "vandal", False, "full"),
+    Played(
+        team="A", player="ace", side="attacker", agent="jett", items="vandal", won=True, buy="full"
+    ),
+    Played(
+        team="A", player="bee", side="attacker", agent="sova", items="phantom", won=True, buy="full"
+    ),
+    Played(
+        team="B", player="xan", side="defender", agent="omen", items="vandal", won=False, buy="full"
+    ),
+    Played(
+        team="B",
+        player="yul",
+        side="defender",
+        agent="cypher",
+        items="vandal",
+        won=False,
+        buy="full",
+    ),
 ]
 
 
 def test_a_round_counts_kills_trades_clutches_assists_and_kast() -> None:
     kills = [
-        (10.0, "xan", "B", "bee", "A", "vandal"),  # first kill: Xan on Bee
-        (12.0, "ace", "A", "xan", "B", "vandal"),  # Ace trades Bee 2 s later, and is A's last alive
-        (30.0, "ace", "A", "yul", "B", None),  # Ace wins the 1v1
+        Kill(10.0, "xan", "B", "bee", "A", "vandal"),  # first kill: Xan on Bee
+        Kill(
+            12.0, "ace", "A", "xan", "B", "vandal"
+        ),  # Ace trades Bee 2 s later, and is A's last alive
+        Kill(30.0, "ace", "A", "yul", "B", None),  # Ace wins the 1v1
     ]
     damage = {("bee", "yul"): (60, 1, 2), ("ace", "yul"): (90, 1, 1), ("xan", "bee"): (150, 1, 3)}
     out = Round(PLAYERS, kills, damage).lines()
