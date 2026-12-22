@@ -1,8 +1,6 @@
 import json
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from val_scout.core.counters import UNTESTED, Claims
 from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
@@ -149,20 +147,6 @@ def _habit_rows(evaluation: Evaluation) -> list[AccuracyHabit]:
         )
         for n in evaluation.habit_notes
     ] + extra
-
-
-@dataclass(frozen=True, slots=True)
-class Served:
-    claims: Claims = UNTESTED
-
-
-def served(evaluation: Evaluation) -> Served:
-    return Served(Claims.of(lambda key: evidence_for(evaluation, key)))
-
-
-def evidence_for(evaluation: Evaluation, key: str) -> Evidence:
-    note = next((n for n in evaluation.features if n.key == key), None)
-    return Evidence.untested if note is None else note.evidence
 
 
 # What `val-scout evaluate` computes stays computed; the snapshot adds the rows only research made.

@@ -64,7 +64,6 @@ def phase(name: str) -> Generator[None]:
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-    from pydantic import BaseModel
     from sqlalchemy import Connection, Engine
 
     from val_scout.dao.build_pool import Jobs
@@ -270,9 +269,7 @@ def _features(
     jobs: Jobs[map_jobs.Job, map_jobs.MapRows],
 ) -> list[dict[str, object]]:
     with phase("windows of teams (this process, while the maps run)"):
-        out = _windows_of_teams(conn, groups[0], groups[1], accuracy.served(evaluation))
-    if jobs.pool is not None:  # the reads of the teams' windows are not held while the maps finish
-        run_cache.clear()
+        out = _windows_of_teams(conn, *groups)
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
     with phase("rating"):
@@ -331,65 +328,59 @@ def _paged(conn: Connection, team: str) -> bool:
     return page is None or team in page
 
 
-def _weapon_models(
-    conn: Connection, tid: str, window: str, m: str | None
-) -> list[tuple[Feature, BaseModel | None]]:
-    return [
-        (weapon_feature(Feature.operator, w), operator.build(conn, tid, window, m, w))
-        for w in Weapon
-    ]
+# answer builders over a team, window and map (None for all maps), and those of whole windows only
+SLICED = ((Feature.players, players.build), (Feature.habits, habits.build))
+WHOLE = (
+    (Feature.veto, veto.build),
+    (Feature.overview, overview.build),
+    (Feature.protect, protect.build),
+    (Feature.spike, spike.build),
+)
 
 
+# Feature by feature, each one's reads freed before the next: held together they are gigabytes.
 def _windows_of_teams(
-    conn: Connection,
-    groups: dict,
-    opponents: dict | None = None,
-    served: accuracy.Served | None = None,
+    conn: Connection, groups: passes.Groups, opponents: passes.Groups | None = None
 ) -> list[dict[str, object]]:
-    served = served or accuracy.Served()
     ids = rows.team_ids(conn)
-    out = []
-    for team, by_window in groups.items():
-        tid = ids[team]
-        for window, kept_maps in by_window:
-            for feature, model in (
-                (Feature.players, players.build(conn, tid, window)),
-                (Feature.veto, veto.build(conn, tid, window)),
-                (Feature.overview, overview.build(conn, tid, window)),
-                (Feature.protect, protect.build(conn, tid, window)),
-                (Feature.spike, spike.build(conn, tid, window)),
-                *_weapon_models(conn, tid, window, None),
-            ):
-                out.append(answer_rows.row(feature, passes.dump(model), team=team, window=window))
-            for m in kept_maps:
-                for feature, model in (
-                    (Feature.players, players.build(conn, tid, window, m)),
-                    *_weapon_models(conn, tid, window, m),
-                ):
-                    out.append(
-                        answer_rows.row(
-                            feature, passes.dump(model), team=team, window=window, map=m
-                        )
-                    )
-            for m in ("", *kept_maps):
-                model = habits.build(conn, tid, window, m or None)
-                out.append(
-                    answer_rows.row(
-                        Feature.habits, passes.dump(model), team=team, window=window, map=m
-                    )
-                )
-    out += _opponent_answers(conn, opponents or {})
+    windows = [(team, window) for team, ws in groups.items() for window, _ in ws]
+    slices = _slices(groups)
+    out = [
+        answer_rows.row(
+            feature, passes.dump(build(conn, ids[team], window)), team=team, window=window
+        )
+        for feature, build in WHOLE
+        for team, window in windows
+    ]
+    run_cache.clear()
+    for feature, build in SLICED:
+        out += [
+            answer_rows.row(
+                feature,
+                passes.dump(build(conn, ids[team], window, m or None)),
+                team=team,
+                window=window,
+                map=m,
+            )
+            for team, window, m in slices
+        ]
+        run_cache.clear()
+    # an opponent's slice has the window name "<window>><opponent>" until `split_slices`
+    for weapon in Weapon:
+        out += [
+            answer_rows.row(
+                weapon_feature(Feature.operator, weapon),
+                passes.dump(operator.build(conn, ids[team], window, m or None, weapon)),
+                team=team,
+                window=window,
+                map=m,
+            )
+            for team, window, m in [*slices, *_slices(opponents or {})]
+        ]
+        run_cache.clear()
     passes.split_slices(out)
     return out
 
 
-# window name "<window>><opponent>" until `split_slices`
-def _opponent_answers(conn: Connection, opponents: dict) -> list[dict[str, object]]:
-    ids = rows.team_ids(conn)
-    return [
-        answer_rows.row(feature, passes.dump(model), team=team, window=window, map=m)
-        for team, by_window in opponents.items()
-        for window, kept_maps in by_window
-        for m in ("", *kept_maps)
-        for feature, model in _weapon_models(conn, ids[team], window, m or None)
-    ]
+def _slices(groups: passes.Groups) -> list[tuple[str, str, str]]:
+    return [(t, w, m) for t, ws in groups.items() for w, maps in ws for m in ("", *maps)]
