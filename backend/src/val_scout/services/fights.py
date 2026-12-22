@@ -149,7 +149,7 @@ class Round:
             alive[played.team].add(played.player)
         clutch: dict[str, tuple[str, int]] = {}
         made: Counter[str] = Counter()
-        for i, kill in enumerate(self.kills):
+        for kill in self.kills:
             if kill.killer_team != kill.victim_team:
                 made[kill.killer] += 1
                 self._add(kill.killer, "kills")
@@ -157,7 +157,7 @@ class Round:
             self._add(kill.victim, "deaths")
             if kill.victim not in self.killed:
                 self._add(kill.victim, "deaths_rounds")
-            trader = self._trader(i, kill)
+            trader = self._trader(kill)
             if trader:
                 self._add(kill.victim, "traded")
                 self._add(kill.victim, f"traded_by:{trader}")
@@ -200,17 +200,18 @@ class Round:
             if killer and attacker != killer and team_of.get(attacker) == killer_team:
                 self._add(attacker, "assists")
 
-    def _trader(self, i: int, kill: Kill) -> str | None:
+    # as in `dao.build_reads.rounds._trade`: a kill at the same time trades, whatever its order
+    def _trader(self, kill: Kill) -> str | None:
         if kill.t is None:
             return None
         return next(
             (
                 later.killer
-                for later in self.kills[i + 1 :]
+                for later in self.kills
                 if later.victim == kill.killer
                 and later.killer_team == kill.victim_team
                 and later.t is not None
-                and later.t - kill.t <= TRADE_WINDOW
+                and 0 <= later.t - kill.t <= TRADE_WINDOW
             ),
             None,
         )

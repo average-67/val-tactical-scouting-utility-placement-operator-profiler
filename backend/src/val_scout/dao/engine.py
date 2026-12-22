@@ -18,7 +18,10 @@ BUILD_LIMIT = "1GB"
 
 def connect(path: Path, *, read_only: bool, limit: str | None = None) -> Engine:
     temp = tempfile.gettempdir() if read_only else str(path.parent)
-    config = {"temp_directory": temp} | ({"memory_limit": limit, "threads": 2} if limit else {})
+    # a stored start is read back in this zone: the machine's own would move the dates shown
+    config = {"temp_directory": temp, "TimeZone": "UTC"} | (
+        {"memory_limit": limit, "threads": 2} if limit else {}
+    )
     return create_engine(
         f"duckdb:///{path}", connect_args={"read_only": read_only, "config": config}
     )

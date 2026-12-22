@@ -1284,7 +1284,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -1373,7 +1373,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -1412,7 +1412,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same count over the window's games the team did not play; null where no league figure is stored for it."
+            "description": "The same count over the window's games the team did not play; null where no league figure is stored for it. protect_*: count = first bans of the map, total = every first ban, both teams', in those series."
           },
           "league_value": {
             "anyOf": [
@@ -1507,7 +1507,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -1536,7 +1536,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -1880,7 +1880,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -2097,7 +2097,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -2122,7 +2122,7 @@
                 "type": "null"
               }
             ],
-            "description": "The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over the league's earlier days. Null when the league had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only.",
+            "description": "The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over every team's earlier days, its own too. Null when they had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only.",
             "title": "Chance Before"
           },
           "number": {
@@ -2834,7 +2834,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -3106,7 +3106,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           },
           "won_with": {
             "$ref": "#/components/schemas/Share",
@@ -3221,7 +3221,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           },
           "windows": {
             "description": "0-20, 20-40, 40-60 and 60-100 s, in order.",
@@ -3366,7 +3366,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -3665,7 +3665,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -4085,7 +4085,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -4278,7 +4278,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -4649,7 +4649,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -5136,7 +5136,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [
@@ -5317,7 +5317,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
           }
         },
         "required": [

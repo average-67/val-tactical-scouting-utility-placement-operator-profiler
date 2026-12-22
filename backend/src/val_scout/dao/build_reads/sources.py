@@ -42,6 +42,12 @@ def only(table: Table, sources: tuple[str, ...] = SOURCES, since: date | None = 
     )
 
 
+# A listed player who sat the map out: `inactive` in the roster, no agent in the loadouts.
+def _played(table: Table, column: str, sat_out: str) -> Subquery:
+    found = only(table)
+    return select(found).where(found.c[column].is_distinct_from(sat_out)).subquery(table.name)
+
+
 def detail(
     table: Table, sources: tuple[str, ...] = SOURCES, since: date | None = SINCE
 ) -> Subquery:
@@ -58,11 +64,11 @@ defuses = only(build_schema.defuses)
 game_team = only(build_schema.game_team)
 games = only(build_schema.games)
 kills = only(build_schema.kills)
-loadouts = only(build_schema.loadouts)
+loadouts = _played(build_schema.loadouts, "agent", "")
 orb_captures = only(build_schema.orb_captures)
 plants = only(build_schema.plants)
 players = only(build_schema.players)
-rosters = only(build_schema.rosters)
+rosters = _played(build_schema.rosters, "participation_status", "inactive")
 round_clock = only(build_schema.round_clock)
 round_times = only(build_schema.round_times)
 rounds = only(build_schema.rounds)

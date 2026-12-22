@@ -380,6 +380,7 @@ def player_survival(conn: Connection, k: Table, weapon: Weapon | None = None) ->
     query = (
         select(*keys, func.count(), _count(died))
         .join_from(loadouts, k, in_game(lo, k))
+        .join(detail_team_round, in_round(lo))
         .where(lo.agent.is_not(None), *([lo.sniper == weapon] if weapon else []))
         .group_by(*keys)
     )
@@ -401,6 +402,7 @@ def player_openings(conn: Connection, k: Table) -> CursorResult:
         .select_from(loadouts)
         .join(k, in_game(lo, k))
         .outerjoin(first, on)
+        .where(exists().where(in_round(lo)))
         .group_by(*keys)
     )
     return conn.execute(query)

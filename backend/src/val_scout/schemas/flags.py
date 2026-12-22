@@ -22,8 +22,8 @@ class Flag(Out):
     total: int = Field(description="Rounds or series it was counted over: the sample size.")
     league: Share | None = Field(
         description="The same count over the window's games the team did not play; null where no "
-        "league "
-        "figure is stored for it."
+        "league figure is stored for it. protect_*: count = first bans of the map, total = every "
+        "first ban, both teams', in those series."
     )
     value: float | None = Field(
         description="A measure's team mean; null for a count (every call of this app is a count)."
