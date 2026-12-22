@@ -19,7 +19,7 @@ export type Reach = {
   guess?: boolean
 }
 
-export type ReachView = {
+type ReachView = {
   floor?: Floor | null
   // one metre as a share of the map's width
   metre: number

@@ -14,7 +14,7 @@ export function teamsOf(key: QueryKey) {
   return `${team}|${params?.opponent ?? ''}|${params?.against ?? ''}|${params?.map ?? ''}`
 }
 
-export function withoutUnset(key: QueryKey): QueryKey {
+function withoutUnset(key: QueryKey): QueryKey {
   const [path, params, ...rest] = key
   if (!params || typeof params !== 'object' || Array.isArray(params)) return key
   const set = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined))

@@ -60,9 +60,6 @@ export function topTicked(ranks: AgentOperatorRank[], ticked: string[]) {
   return ranks.find((r) => ticked.includes(r.agent))
 }
 
-export const holderOn = (o: OperatorOut, agent: string) =>
-  (o.last_holder ?? []).find((h) => h.agent === agent)
-
 export const TIER_LABEL: Record<WeaponTier, string> = {
   sidearm: 'Sidearm',
   smg: 'SMG',

@@ -29,7 +29,7 @@ export const HELP: Record<HabitKey, string> = {
 export const habitUnit = (k: HabitKey) =>
   k === 'trade' ? 'deaths' : k === 'spacing' ? 'attackers' : k === 'utility_5' ? 'casts' : 'rounds'
 
-export const SAID: Partial<Record<HabitKey, readonly [string, string]>> = {
+const SAID: Partial<Record<HabitKey, readonly [string, string]>> = {
   pace: ['More early first kills', 'Fewer early first kills'],
   operator_gun_buys: ['More buys with an Operator', 'Fewer buys with an Operator'],
   post_plant: ['More rounds won after the plant', 'Fewer rounds won after the plant'],

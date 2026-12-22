@@ -7,7 +7,7 @@ import { SideDot } from '@/components/shared/icons'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
-export type PlaceRow = {
+type PlaceRow = {
   id: string
   name: string
   share: ShareValue

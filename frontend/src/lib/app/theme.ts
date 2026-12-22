@@ -34,7 +34,7 @@ light?.addEventListener('change', () => {
   if (useTheme.getState().mode === 'system') useTheme.getState().setTheme('system')
 })
 
-export type BackgroundEffects = {
+type BackgroundEffects = {
   waves: boolean
   wavesLevel: number
   snow: boolean

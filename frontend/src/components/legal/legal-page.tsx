@@ -3,7 +3,7 @@ import { PageHead } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
-export type LegalSection = { title: string; body: ReactNode }
+type LegalSection = { title: string; body: ReactNode }
 
 type LegalPageProps = { title: string; updated: string; sections: LegalSection[] }
 

@@ -32,19 +32,3 @@ export function TeamTag({ tag, slug, name, current, className }: TeamTagProps) {
     </span>
   )
 }
-
-type TeamPairProps = {
-  team?: { slug: string; tag: string; name: string }
-  opponent?: { slug: string; tag: string; name: string }
-}
-
-export function TeamPair({ team, opponent }: TeamPairProps) {
-  if (!team || !opponent) return null
-  return (
-    <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
-      <TeamTag tag={team.tag} slug={team.slug} name={team.name} current />
-      <span className="font-normal text-faint">against</span>
-      <TeamTag tag={opponent.tag} slug={opponent.slug} name={opponent.name} />
-    </p>
-  )
-}

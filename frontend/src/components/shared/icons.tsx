@@ -138,18 +138,6 @@ export function RoleIcon({ agent, size = 18, className }: RoleIconProps) {
   ) : null
 }
 
-type RoleGlyphProps = { role: keyof typeof ROLE_NAME; size?: number }
-
-export const RoleGlyph = ({ role, size = 18 }: RoleGlyphProps) => (
-  <Glyph
-    src={roleIcon(role)}
-    w={size}
-    h={size}
-    label={ROLE_NAME[role]}
-    className="bg-muted-foreground"
-  />
-)
-
 type WeaponImageProps = {
   weapon?: keyof typeof WEAPON_H
   width?: number

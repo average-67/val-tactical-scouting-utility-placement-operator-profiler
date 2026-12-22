@@ -38,7 +38,7 @@ export const removeOwnBlock = (d: Draft, id: string): Draft => {
   }
 }
 
-export type NewBlockTitles = { poolLabel: string; boardTitle?: string }
+type NewBlockTitles = { poolLabel: string; boardTitle?: string }
 
 export const newBlockTitle = (kind: ReportBlockKind, titles: NewBlockTitles) =>
   ({
@@ -49,10 +49,9 @@ export const newBlockTitle = (kind: ReportBlockKind, titles: NewBlockTitles) =>
     board: titles.boardTitle ?? 'Plan',
   })[kind]
 
-export const copyRows = (rows: BoardRow[] | undefined) =>
-  rows?.map((r) => ({ ...r, items: [...r.items] }))
+const copyRows = (rows: BoardRow[] | undefined) => rows?.map((r) => ({ ...r, items: [...r.items] }))
 
-export type NewBlock = {
+type NewBlock = {
   id: string
   kind: ReportBlockKind
   title: string

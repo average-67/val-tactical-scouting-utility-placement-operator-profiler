@@ -92,7 +92,7 @@ export function mapRows(players: Fought[]): string[] {
   return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m]) => m)
 }
 
-export type TradeRow = { name: string; cells: (Share | undefined)[] }
+type TradeRow = { name: string; cells: (Share | undefined)[] }
 
 // rows: the player who died, columns: the teammate who traded him
 export function tradeGrid(players: Player[]): { cols: string[]; rows: TradeRow[] } {

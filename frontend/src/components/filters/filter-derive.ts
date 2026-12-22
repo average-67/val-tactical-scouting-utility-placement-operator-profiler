@@ -3,9 +3,7 @@ import type { Scope } from '@/lib/nav/scope'
 import { WindowKind, windowLabel } from '@/lib/nav/window'
 import type { WindowChoice } from './filter-panel'
 
-export type WindowSearch = { window?: string; map?: string; vs?: string; against?: string }
-
-export type ResolvedWindow = { defaultWindow: string | undefined; current: string; used: string }
+type ResolvedWindow = { defaultWindow: string | undefined; current: string; used: string }
 
 export function resolveWindow(
   scope: Scope | undefined,

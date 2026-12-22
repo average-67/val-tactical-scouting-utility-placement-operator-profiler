@@ -20,7 +20,7 @@ export const vetoSentence = (step: HistoryVeto, team: string, opponent: string) 
   return `${who} ${step.action === VetoAction.ban ? 'banned' : 'picked'} ${map}`
 }
 
-export type HistoryOptions = { opponents: string[]; maps: string[]; agents: string[] }
+type HistoryOptions = { opponents: string[]; maps: string[]; agents: string[] }
 
 const sorted = (set: Set<string>) => [...set].sort((a, b) => a.localeCompare(b))
 

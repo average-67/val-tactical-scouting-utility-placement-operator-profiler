@@ -1,5 +1,5 @@
 // Metres, from wiki.playvalorant.com ("game files" values).
-export type AbilitySize = {
+type AbilitySize = {
   // thrown: flies along the aim, the distance is not recorded. placed: set down within `max` on the
   // aim. path: runs from the caster along the aim for `length`. map: put on the tactical map, so
   // the aim says nothing about where it goes. A thrown one with no entry has no known size.
