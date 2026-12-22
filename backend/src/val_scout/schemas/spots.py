@@ -57,7 +57,7 @@ class Wall(Out):
 
 
 class Aim(Out):
-    """Where the team's casts from the spot are aimed, set against other teams' casts there."""
+    """Where the team's casts from the spot are aimed, against the casts there in other games."""
 
     toward: str | None = Field(
         description="Plain place name of the map 15 m along the mean aim, on the same rule as "
@@ -90,8 +90,9 @@ class Aim(Out):
         "here, 4+ from 3+ series."
     )
     league: Share | None = Field(
-        description="count = other teams' casts from the same spot aimed within 25 degrees of the "
-        "same aim; total = their casts with an aim there; null under 10 casts or 3 teams."
+        description="count = casts from the same spot, in the games the team did not play, aimed "
+        "within 25 degrees of the same aim; total = those casts with an aim; null under 10 casts "
+        "or 3 teams."
     )
 
 
@@ -116,7 +117,9 @@ class Spot(Out):
         "team's "
         "rounds on the agent on that side."
     )
-    league: Share = Field(description="The same over every other team in the window, map and side.")
+    league: Share = Field(
+        description="The same over the window's games the team did not play, same map and side."
+    )
     maps: Share = Field(
         description="count = maps with a cast here; total = the team's maps on the agent on that "
         "side."

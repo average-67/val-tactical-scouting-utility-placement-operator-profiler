@@ -45,7 +45,14 @@ from val_scout.services.spots.cluster import (
 )
 from val_scout.services.spots.picks import is_setup
 from val_scout.services.spots.review import annotate
-from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
+from val_scout.services.spots.shares import (
+    AgentRounds,
+    LeagueRounds,
+    TeamRounds,
+    games_of,
+    played_index,
+    shares_of,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable
@@ -182,7 +189,7 @@ def side_spots(
     played = played_index(p.base, side)
     none = AgentRounds()
     team_hits = spot_hits_by_spot(mine, at, UTILITY_RADIUS)
-    team_rounds = [TeamRounds(played.get(a, none), team, own=True) for a in agents]
+    team_rounds = [TeamRounds(played.get(a, none), team) for a in agents]
     team_shares = shares_of(agents, team_hits, team_rounds)
     order = sorted(
         (i for i, t in enumerate(team_shares) if t["rounds"]["count"]),
@@ -193,11 +200,11 @@ def side_spots(
         key=order.index,
     )
     lp = own.league or p
-    league_played = played_index(lp.base, side)
+    league_played, team_games = played_index(lp.base, side), games_of(lp.base, team)
     league = shares_of(
         [agents[j] for j in top],
         league_hits_by_spot(side_index(lp.casts, side), team, [at[j] for j in top], UTILITY_RADIUS),
-        [TeamRounds(league_played.get(agents[j], none), team, own=False) for j in top],
+        [LeagueRounds(league_played.get(agents[j], none), team_games) for j in top],
     )
     seen = describe(mine, [at[j] for j in top])
     side_buys = (
@@ -253,7 +260,7 @@ def side_spots(
                 map_name,
                 (at[j].ability, Point(at[j].x, at[j].y)),
                 seen[i]["views"],
-                (lambda: aim_index(lp.casts, side), team),
+                (lambda: aim_index(lp.casts, side), team_games),
                 own.info,
             )
             if own.info
@@ -367,7 +374,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     if map_name not in MINIMAPS:
         return None
     p = place(conn, window, map_name)
-    # against one opponent the league is still every other team in the base window
+    # against one opponent the league is still the games without the team in the base window
     base = split_opponent(window)[0]
     league_place = place(conn, base, map_name)
     refs = game_refs.of_team(conn, team)

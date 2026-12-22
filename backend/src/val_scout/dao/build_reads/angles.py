@@ -78,6 +78,7 @@ def sight_kills(
             func.sqrt(func.pow(kl.kx - kl.vx, 2) + func.pow(kl.ky - kl.vy, 2)) / 100,
             ro.character_name,
             kl.killer_id,
+            kl.victim_team,
         )
         .join_from(kills, k, in_game(kl, k, kl.killer_team))
         .join(

@@ -21,7 +21,8 @@ class Flag(Out):
     count: int = Field(description="The team's count behind it: rounds or series.")
     total: int = Field(description="Rounds or series it was counted over: the sample size.")
     league: Share | None = Field(
-        description="The same count over every other team in the window; null where no league "
+        description="The same count over the window's games the team did not play; null where no "
+        "league "
         "figure is stored for it."
     )
     value: float | None = Field(

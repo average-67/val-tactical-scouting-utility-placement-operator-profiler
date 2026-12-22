@@ -227,7 +227,7 @@ def test_side_index_is_built_once_per_casts_and_side() -> None:
     assert cl.side_index(found, Side.attacker) is not cl.side_index(found, Side.defender)
 
 
-# a team's rounds, and every other team's, read from the side's index equal filtering the base
+# a team's rounds, and those of the games it did not play, equal filtering the base
 def test_team_rounds_from_the_played_index_equal_filtering_the_base() -> None:
     rng = random.Random(5)  # noqa: S311 - a seeded test sequence
     base = [
@@ -247,9 +247,18 @@ def test_team_rounds_from_the_played_index_equal_filtering_the_base() -> None:
     }
     played = sh.played_index(base, "attacker")
     for team in "ABC":
-        for own in (True, False):
-            rounds = [sh.TeamRounds(played.get(a, sh.AgentRounds()), team, own=own) for a in agents]
-            wanted = [b for b in base if b.side == "attacker" and (b.team_id == team) == own]
-            mine = {h for h in hits if (h[3] == team) == own}
-            # every hit, the other side's too: a team's rounds read only the team's own, or the rest
-            assert sh.shares_of(agents, sh.by_spot(hits), rounds) == sh.shares(agents, mine, wanted)
+        games = sh.games_of(base, team)
+        assert games == {b.game_id for b in base if b.team_id == team}
+        side = [b for b in base if b.side == "attacker"]
+        found = [played.get(a, sh.AgentRounds()) for a in agents]
+        own = [sh.TeamRounds(f, team) for f in found]
+        league = [sh.LeagueRounds(f, {"g1", "g2"}) for f in found]
+        # every hit, the other side's too: each reads only the rounds of its own
+        assert sh.shares_of(agents, sh.by_spot(hits), own) == sh.shares(
+            agents, {h for h in hits if h[3] == team}, [b for b in side if b.team_id == team]
+        )
+        assert sh.shares_of(agents, sh.by_spot(hits), league) == sh.shares(
+            agents,
+            {h for h in hits if h[1] not in {"g1", "g2"}},
+            [b for b in side if b.game_id not in {"g1", "g2"}],
+        )

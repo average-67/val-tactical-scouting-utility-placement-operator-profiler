@@ -419,7 +419,7 @@
         "type": "object"
       },
       "Aim": {
-        "description": "Where the team's casts from the spot are aimed, set against other teams' casts there.",
+        "description": "Where the team's casts from the spot are aimed, against the casts there in other games.",
         "properties": {
           "bearing": {
             "anyOf": [
@@ -442,7 +442,7 @@
                 "type": "null"
               }
             ],
-            "description": "count = other teams' casts from the same spot aimed within 25 degrees of the same aim; total = their casts with an aim there; null under 10 casts or 3 teams."
+            "description": "count = casts from the same spot, in the games the team did not play, aimed within 25 degrees of the same aim; total = those casts with an aim; null under 10 casts or 3 teams."
           },
           "pitch": {
             "default": 0,
@@ -608,7 +608,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/Share"
             },
-            "description": "`buys` over every other team in the same window and map.",
+            "description": "`buys` over the window's games on the map the team did not play.",
             "propertyNames": {
               "$ref": "#/components/schemas/BuyKind"
             },
@@ -617,7 +617,7 @@
           },
           "league_won": {
             "$ref": "#/components/schemas/Share",
-            "description": "`won` over every other team."
+            "description": "`won` over the games the team did not play."
           },
           "won": {
             "$ref": "#/components/schemas/Share",
@@ -687,7 +687,7 @@
         "type": "object"
       },
       "BuyShare": {
-        "description": "How often the team made one buy on one side, beside every other team.",
+        "description": "How often the team made one buy on one side, beside the games it did not play.",
         "properties": {
           "buy": {
             "$ref": "#/components/schemas/BuyKind",
@@ -695,7 +695,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over every other team's rounds in the window."
+            "description": "The same over the window's games the team did not play."
           },
           "rounds": {
             "$ref": "#/components/schemas/Share",
@@ -732,19 +732,19 @@
           },
           "league_early_plant": {
             "$ref": "#/components/schemas/Share",
-            "description": "`early_plant` over every other team."
+            "description": "`early_plant` over the games the team did not play."
           },
           "league_first_kill": {
             "$ref": "#/components/schemas/Share",
-            "description": "`first_kill` over every other team."
+            "description": "`first_kill` over the games the team did not play."
           },
           "league_operator": {
             "$ref": "#/components/schemas/Share",
-            "description": "`operator` over every other team."
+            "description": "`operator` over the games the team did not play."
           },
           "league_won": {
             "$ref": "#/components/schemas/Share",
-            "description": "`won` over every other team."
+            "description": "`won` over the games the team did not play."
           },
           "operator": {
             "$ref": "#/components/schemas/Share",
@@ -782,7 +782,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over every other team's rounds in the window."
+            "description": "The same over the window's games the team did not play."
           },
           "won": {
             "$ref": "#/components/schemas/Share",
@@ -1414,7 +1414,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same count over every other team in the window; null where no league figure is stored for it."
+            "description": "The same count over the window's games the team did not play; null where no league figure is stored for it."
           },
           "league_value": {
             "anyOf": [
@@ -1697,11 +1697,11 @@
           },
           "league_held": {
             "$ref": "#/components/schemas/Share",
-            "description": "`held` over every other team."
+            "description": "`held` over the games the team did not play."
           },
           "league_won": {
             "$ref": "#/components/schemas/Share",
-            "description": "`won` over every other team."
+            "description": "`won` over the games the team did not play."
           },
           "weapon": {
             "description": "The primary gun (full buys) or the sidearm (pistol rounds).",
@@ -1755,7 +1755,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same count over every other team in the same window and map; null for light_buy, a record with no league figure."
+            "description": "The same count over the window's games on the map the team did not play; null for light_buy, a record with no league figure."
           },
           "rate": {
             "$ref": "#/components/schemas/Share",
@@ -3042,23 +3042,23 @@
           },
           "league_gun_buys": {
             "$ref": "#/components/schemas/BySide",
-            "description": "`gun_buys` over every other team in the window and map."
+            "description": "`gun_buys` over the window's games on the map the team did not play."
           },
           "league_hold": {
             "$ref": "#/components/schemas/BySide",
-            "description": "`hold` over every other team in the window and map."
+            "description": "`hold` over the window's games on the map the team did not play."
           },
           "league_opening_duels": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over every other team in the window."
+            "description": "The same over the window's games the team did not play."
           },
           "league_won_with": {
             "$ref": "#/components/schemas/Share",
-            "description": "`won_with` over every other team."
+            "description": "`won_with` over the games the team did not play."
           },
           "league_won_without": {
             "$ref": "#/components/schemas/Share",
-            "description": "`won_without` over every other team."
+            "description": "`won_without` over the games the team did not play."
           },
           "main_holder": {
             "anyOf": [
@@ -3205,7 +3205,7 @@
             "description": "Holder positions (one a second per holder, first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a count is listed."
           },
           "league": {
-            "description": "The same four windows over every other team in the same window and map: the league curve to read the team's stance against: a count.",
+            "description": "The same four windows over the window's games on the map the team did not play: the league curve to read the team's stance against: a count.",
             "items": {
               "$ref": "#/components/schemas/TimingWindow"
             },
@@ -3213,7 +3213,7 @@
             "type": "array"
           },
           "league_sight_lines": {
-            "description": "`sight_lines` of `/maps/fights` over every other team in the same window and map: the angles holders of the weapon usually take there, for a map where the team has few of its own. Empty for a weapon without a holder layer.",
+            "description": "`sight_lines` of `/maps/fights` over the window's games the team did not play and map: the angles holders of the weapon usually take there, for a map where the team has few of its own. Empty for a weapon without a holder layer.",
             "items": {
               "$ref": "#/components/schemas/SightLine"
             },
@@ -3439,7 +3439,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same over every other team's players in the window; null without any round."
+            "description": "The same over the players of the window's games the team did not play; null without any round."
           },
           "lurks": {
             "anyOf": [
@@ -4298,11 +4298,11 @@
         "properties": {
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "`planted` over every other team, same map and window."
+            "description": "`planted` over the games the team did not play, same map and window."
           },
           "league_won": {
             "$ref": "#/components/schemas/Share",
-            "description": "`won` over every other team."
+            "description": "`won` over the games the team did not play."
           },
           "planted": {
             "$ref": "#/components/schemas/Share",
@@ -4359,7 +4359,7 @@
         "properties": {
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "`planted` over every other team, same map and window."
+            "description": "`planted` over the games the team did not play, same map and window."
           },
           "planted": {
             "$ref": "#/components/schemas/Share",
@@ -4546,7 +4546,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over every other team in the window, map and side."
+            "description": "The same over the window's games the team did not play, same map and side."
           },
           "maps": {
             "$ref": "#/components/schemas/Share",
@@ -4869,7 +4869,7 @@
           },
           "league_held": {
             "$ref": "#/components/schemas/Share",
-            "description": "`held` over every other team in the window and map."
+            "description": "`held` over the window's games on the map the team did not play."
           },
           "tier": {
             "$ref": "#/components/schemas/WeaponTier",
@@ -5425,7 +5425,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same count over every other team in the window; null where no league figure is stored for it."
+            "description": "The same count over the window's games the team did not play; null where no league figure is stored for it."
           },
           "map": {
             "anyOf": [
@@ -5556,7 +5556,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over every other team in the window."
+            "description": "The same over the window's games the team did not play."
           },
           "weapon": {
             "$ref": "#/components/schemas/Weapon",
@@ -6690,7 +6690,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         "operationId": "habits",
         "parameters": [
           {
@@ -8239,7 +8239,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (count/total rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window; `gun_buys` the rounds held in a half or full buy. Every `league_*` figure is the same count over every other team in the window and map (and `weapons[].league` per weapon). With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are small. `/sheet` and `/matchup` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `won_with`, `won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is his row alone (its `maps` is the maps he held the weapon on), and what is not counted per holder (`changes_hands`, `pickups`, `gun_buys` null; `by_buy`, `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (count/total rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against those of the games the team did not play; `gun_buys` the rounds held in a half or full buy. Every `league_*` figure is the same count over the window's games (on the map) the team did not play (and `weapons[].league` per weapon). With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are small. `/sheet` and `/matchup` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `won_with`, `won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is his row alone (its `maps` is the maps he held the weapon on), and what is not counted per holder (`changes_hands`, `pickups`, `gun_buys` null; `by_buy`, `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
         "operationId": "operator",
         "parameters": [
           {
@@ -8690,7 +8690,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which agents each player played on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside every other team's players (null with a map or without Operator rounds).",
+        "description": "Decision: which agents each player played on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds).",
         "operationId": "players",
         "parameters": [
           {
@@ -9410,7 +9410,7 @@
     },
     "/api/teams/{team}/spike": {
       "get": {
-        "description": "Decision: which site to expect, how long to wait for it, who plants, and whether to give a site up or retake it.\n\nPer map and side: the rounds with a plant (the team's own on attack, the opponents' on defence), the rounds the team won after it, both beside every other team in the same window; the same per bomb site, with the cells planted in; the part of the round; and on attack the players who planted. Rounds with round detail only. A record, not a forecast.",
+        "description": "Decision: which site to expect, how long to wait for it, who plants, and whether to give a site up or retake it.\n\nPer map and side: the rounds with a plant (the team's own on attack, the opponents' on defence), the rounds the team won after it, both beside the window's games the team did not play; the same per bomb site, with the cells planted in; the part of the round; and on attack the players who planted. Rounds with round detail only. A record, not a forecast.",
         "operationId": "spike",
         "parameters": [
           {
@@ -9576,7 +9576,7 @@
     },
     "/api/teams/{team}/spots": {
       "get": {
-        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table (`uses`, and `drawn`: the casts /maps/utility draws). Map required. `opponent` as in /operator: the team's casts against it, its share set against every other team in the window. `side`, `agent`, `ability` and `player` keep the stored rows that match (`player`: a handle of a spot, its owner, or the top player of an ability); the ability table is not counted per side, so `side` empties it. The cut is echoed in `scope`.",
+        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside that of the games the team did not play in the same window, map and side. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table (`uses`, and `drawn`: the casts /maps/utility draws). Map required. `opponent` as in /operator: the team's casts against it, its share set against the window's games the team did not play. `side`, `agent`, `ability` and `player` keep the stored rows that match (`player`: a handle of a spot, its owner, or the top player of an ability); the ability table is not counted per side, so `side` empties it. The cut is echoed in `scope`.",
         "operationId": "spots",
         "parameters": [
           {

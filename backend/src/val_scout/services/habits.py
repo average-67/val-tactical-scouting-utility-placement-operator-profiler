@@ -1,7 +1,8 @@
-# Additive counts let the league be computed as the total minus the team.
+# Additive counts let the league be computed as the total less the games of the team.
 
 from collections import Counter, defaultdict
 from functools import cache
+from itertools import product
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
@@ -30,9 +31,9 @@ type Counts = dict[Key, Counter[tuple[str, ...]]]
 def _read(found: CursorResult, out: Counts, names: tuple[str, ...]) -> None:
     for team, window, m, side, _, *values in found:
         for name, raw_x, raw_n in zip(names, values[::2], values[1::2], strict=True):
-            for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
-                out[*key, side or ""][name, "x"] += int(raw_x or 0)
-                out[*key, side or ""][name, "n"] += int(raw_n or 0)
+            for key in product(rows.owners(team, window), (window,), (m, ""), (side or "",)):
+                out[key][name, "x"] += int(raw_x or 0)
+                out[key][name, "n"] += int(raw_n or 0)
 
 
 # habit -> (team, game, map, side, x, n) over all games: the repeat tests split them by date
@@ -50,21 +51,18 @@ def per_game(conn: Connection) -> dict[str, list[tuple[str, str, str, str, int, 
 @cache
 def counts(conn: Connection) -> Counts:
     out: Counts = defaultdict(Counter)
-    k = rows.kept(conn)
+    k = rows.counted(conn)
     for names, found in round_reads.habit_rows(conn, k):
         _read(found, out, names)
     for team, window, m, comp, n in round_reads.comp_counts(conn, k):
-        out[team, window, m, ""]["comp", comp] += n
-        out[team, window, "", ""]["comp", comp] += n
-        out["", window, m, ""]["comp", comp] += n
+        for key in product(rows.owners(team, window), (window,), (m, ""), ("",)):
+            out[key]["comp", comp] += n
     return out
 
 
 def _sums(conn: Connection, team: str, window: str, map_name: str | None, side: str) -> tuple:
-    c, key = counts(conn), (window, map_name or "", side)
-    return c.get((team, *key), Counter()), c.get(("", *key), Counter()) - c.get(
-        (team, *key), Counter()
-    )
+    c, at = counts(conn), (map_name or "", side)
+    return c.get((team, window, *at), Counter()), rows.league(c, team, window, *at)
 
 
 def _rate(c: Counter[tuple[str, ...]], key: str) -> Share:

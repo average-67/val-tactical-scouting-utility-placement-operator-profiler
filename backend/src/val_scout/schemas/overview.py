@@ -80,7 +80,7 @@ class FlashDuels(Out):
 
 
 class BuyShare(Out):
-    """How often the team made one buy on one side, beside every other team."""
+    """How often the team made one buy on one side, beside the games it did not play."""
 
     side: Side = Field(description="attacker or defender.")
     buy: BuyKind = Field(description="Buy kind: eco, half or full.")
@@ -88,7 +88,7 @@ class BuyShare(Out):
         description="count = the team's rounds with this buy on the side; total = its rounds on "
         "the side that are not pistol rounds."
     )
-    league: Share = Field(description="The same over every other team's rounds in the window.")
+    league: Share = Field(description="The same over the window's games the team did not play.")
 
 
 class BuyVs(Out):
@@ -97,7 +97,7 @@ class BuyVs(Out):
     buy: BuyKind = Field(description="The team's buy: eco, half or full.")
     against: BuyKind = Field(description="The opponent's buy in the same round.")
     won: Share = Field(description="count = rounds won; total = rounds with this pair of buys.")
-    league: Share = Field(description="The same over every other team's rounds in the window.")
+    league: Share = Field(description="The same over the window's games the team did not play.")
 
 
 class BuyStyle(Out):
@@ -111,10 +111,14 @@ class BuyStyle(Out):
         "with the buy."
     )
     operator: Share = Field(description="count = rounds with an Operator at the end of the buy.")
-    league_won: Share = Field(description="`won` over every other team.")
-    league_first_kill: Share = Field(description="`first_kill` over every other team.")
-    league_early_plant: Share = Field(description="`early_plant` over every other team.")
-    league_operator: Share = Field(description="`operator` over every other team.")
+    league_won: Share = Field(description="`won` over the games the team did not play.")
+    league_first_kill: Share = Field(
+        description="`first_kill` over the games the team did not play."
+    )
+    league_early_plant: Share = Field(
+        description="`early_plant` over the games the team did not play."
+    )
+    league_operator: Share = Field(description="`operator` over the games the team did not play.")
 
 
 class OverviewOut(Windowed):

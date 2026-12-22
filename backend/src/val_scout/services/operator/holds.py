@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 from functools import cache
+from itertools import product
 from typing import TYPE_CHECKING, Any
 
 from val_scout.core.evidence import Share
@@ -141,14 +142,19 @@ def _rank_agents(c: Counter[str]) -> list[AgentOperatorRank]:
     return sorted(found, key=lambda r: (-(r.rounds / r.maps if r.maps else 0), r.agent))
 
 
+# the slices a `counted` row adds to, for `rows.league`
+def _slices(team: str, window: str, m: str) -> Iterable[Slice]:
+    return product(rows.owners(team, window), (window,), (m, ""))
+
+
 # Rounds with at least one player on a weapon tier, by slice: n_ rounds are in `league_sums`.
 @per_run
 @cache
 def tier_sums(conn: Connection) -> dict[Slice, Counter[str]]:
     out: dict[Slice, Counter[str]] = defaultdict(Counter)
-    for team, window, m, sd, tier, n, won in round_reads.tier_rounds(conn, rows.kept(conn)):
+    for team, window, m, sd, tier, n, won in round_reads.tier_rounds(conn, rows.counted(conn)):
         c = Counter({tier: n, f"{tier}_won": int(won or 0), f"{tier}_{sd}": n})
-        for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
+        for key in _slices(team, window, m):
             out[key].update(c)
     return out
 
@@ -192,15 +198,15 @@ def blocks(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, di
 @cache
 def league_sums(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
     out: dict[Slice, Counter[str]] = defaultdict(Counter)
-    for (team, window), found in held_rounds(conn, weapon).items():
-        for m, sd, by, n, raw_held, won, held_won in found:
-            held = int(raw_held or 0)
-            c = Counter(n=n, held=held, won=int(won or 0), held_won=int(held_won or 0))
-            c.update({f"n_{sd}": n, f"held_{sd}": held})
-            if by in (BuyKind.half, BuyKind.full):
-                c[f"gun_{sd}"] += held
-            for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
-                out[key].update(c)
+    found = round_reads.held_rounds(conn, rows.counted(conn), weapon)
+    for team, window, m, sd, by, n, raw_held, won, held_won in found:
+        held = int(raw_held or 0)
+        c = Counter(n=n, held=held, won=int(won or 0), held_won=int(held_won or 0))
+        c.update({f"n_{sd}": n, f"held_{sd}": held})
+        if by in (BuyKind.half, BuyKind.full):
+            c[f"gun_{sd}"] += held
+        for key in _slices(team, window, m):
+            out[key].update(c)
     return out
 
 
@@ -219,8 +225,8 @@ def holder_maps(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slic
 @cache
 def openings(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
     out: dict[Slice, Counter[str]] = defaultdict(Counter)
-    for team, window, m, n, won in round_reads.openings(conn, rows.kept(conn), weapon):
-        for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
+    for team, window, m, n, won in round_reads.openings(conn, rows.counted(conn), weapon):
+        for key in _slices(team, window, m):
             out[key]["n"] += n
             out[key]["x"] += int(won or 0)
     return out
@@ -315,10 +321,9 @@ class Holds:
         self.agents = holder_agents(conn, weapon).get(key, {})
         self.blocks = blocks(conn, weapon).get(key, {}) if weapon in BLOCK_WEAPONS else {}
 
-    # the team's counts and those of every other team on the same slice
+    # the team's counts and the league's on the same slice
     def _own_and_others(self, sums: dict[Slice, Counter[str]]) -> tuple[Counter[str], Counter[str]]:
-        own = sums.get(self.key, Counter())
-        return own, sums.get(("", self.window, self.at), Counter()) - own
+        return sums.get(self.key, Counter()), rows.league(sums, *self.key)
 
     def _block(self, who: Who, maps: int) -> dict[str, Any]:
         own, total = self.blocks.get(who, Counter()), self.total

@@ -21,7 +21,7 @@ from val_scout.schemas.spots import Aim, Wall
 from val_scout.services.spots.cluster import UTILITY_RADIUS, Cast, memo
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection
 
     from val_scout.core.points import Point
     from val_scout.services.ledger import GameInfo
@@ -50,7 +50,9 @@ def aim_index(found: list[Cast], side: str) -> AimIndex:
     return memo(found, f"aim:{side}", build)
 
 
-def _league(index: AimIndex, team: str, ability: str, at: Point, along: Vec) -> Share | None:
+def _league(
+    index: AimIndex, played: Collection[str], ability: str, at: Point, along: Vec
+) -> Share | None:
     sx, sy = math.floor(at.x / UTILITY_RADIUS), math.floor(at.y / UTILITY_RADIUS)
     r2 = UTILITY_RADIUS * UTILITY_RADIUS
     near = [
@@ -58,7 +60,7 @@ def _league(index: AimIndex, team: str, ability: str, at: Point, along: Vec) -> 
         for dx in (-1, 0, 1)
         for dy in (-1, 0, 1)
         for c in index.get((ability, sx + dx, sy + dy), ())
-        if c.team_id != team and (c.x - at.x) ** 2 + (c.y - at.y) ** 2 < r2  # ty: ignore[unsupported-operator]
+        if c.game_id not in played and (c.x - at.x) ** 2 + (c.y - at.y) ** 2 < r2  # ty: ignore[unsupported-operator]
     ]
     if len(near) < AIM_LEAGUE_CASTS or len({c.team_id for c in near}) < AIM_LEAGUE_TEAMS:
         return None
@@ -77,7 +79,7 @@ def aim_line(
     map_name: str,
     spot: tuple[str, Point],
     views: list[tuple[str, Vec]],
-    league: tuple[Callable[[], AimIndex], str],
+    league: tuple[Callable[[], AimIndex], Collection[str]],  # and the games the team played
     info: GameInfo,
 ) -> Aim | None:
     if len(views) < AIM_CASTS or len({info.series.get(g) for g, _ in views}) < AIM_SERIES:
@@ -102,7 +104,7 @@ def aim_line(
             wall = Wall(
                 from_cell=minimaps.cell_of(map_name, at.x, at.y), end_cell=end, length_m=reach / 100
             )
-    index, team = league
+    index, played = league
     return Aim(
         toward=toward,
         to_cell=to_cell,
@@ -111,5 +113,5 @@ def aim_line(
         wall=wall,
         steady=round(tight, 2),
         within=Share(count=aimed((v for _, v in views), along), total=len(views)),
-        league=_league(index(), team, ability, at, along),
+        league=_league(index(), played, ability, at, along),
     )

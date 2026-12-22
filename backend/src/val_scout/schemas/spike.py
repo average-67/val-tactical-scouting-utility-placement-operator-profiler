@@ -29,7 +29,9 @@ class SpikeSite(Out):
 
     site: str = Field(description="Place name of the site, for example `A Site`.")
     planted: Share = Field(description="count = spikes planted on it; total = on every site.")
-    league: Share = Field(description="`planted` over every other team, same map and window.")
+    league: Share = Field(
+        description="`planted` over the games the team did not play, same map and window."
+    )
     won: Share = Field(
         description="count = rounds this team won after a plant here; total = plants here."
     )
@@ -43,12 +45,14 @@ class SpikeSide(Out):
         description="attacker: the team's own plants; defender: the plants against it."
     )
     planted: Share = Field(description="count = rounds with a plant; total = rounds on the side.")
-    league: Share = Field(description="`planted` over every other team, same map and window.")
+    league: Share = Field(
+        description="`planted` over the games the team did not play, same map and window."
+    )
     won: Share = Field(
         description="count = rounds this team won after the plant (on defence: retakes); total = "
         "rounds with a plant."
     )
-    league_won: Share = Field(description="`won` over every other team.")
+    league_won: Share = Field(description="`won` over the games the team did not play.")
     times: list[SpikeTime] = Field(description="Before 30 s, 30 to 60 s, 60 s and later.")
     sites: list[SpikeSite] = Field(description="Every site of the map, most plants first.")
     planters: list[FightBy] = Field(

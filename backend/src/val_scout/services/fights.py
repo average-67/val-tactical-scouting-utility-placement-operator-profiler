@@ -1,5 +1,6 @@
 from collections import Counter, defaultdict
 from functools import cache
+from itertools import product
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts
@@ -523,15 +524,16 @@ def team_held(conn: Connection) -> dict[tuple[str, str], Counter[tuple[str, str,
     return out
 
 
-# (window, map) -> (buy, gun, won) -> player-rounds, over every team: the league for `gun_wins`
+# (buy, gun, won) -> player-rounds
 @per_run
 @cache
-def league_held(conn: Connection) -> dict[tuple[str, str], Counter[tuple[str, str, bool]]]:
-    out: dict[tuple[str, str], Counter[tuple[str, str, bool]]] = defaultdict(Counter)
-    held = team_held(conn)
-    for (team, window, at), games in slice_games(conn).items():
-        for game, _, _ in games:
-            out[window, at].update(held.get((game, team), {}))
+def held_guns(conn: Connection) -> dict[Slice, Counter[tuple[str, str, bool]]]:
+    of_game = team_held(conn)
+    out: dict[Slice, Counter[tuple[str, str, bool]]] = defaultdict(Counter)
+    for game, team, window, m, _ in fight_reads.kept_maps(conn, rows.counted(conn)):
+        if held := of_game.get((game, team)):
+            for owner, at in product(rows.owners(team, window), (m, "")):
+                out[owner, window, at].update(held)
     return out
 
 
@@ -541,11 +543,8 @@ def _of(c: Counter[tuple[str, str, bool]], buy: str, gun: str | None = None) -> 
 
 
 def gun_wins(conn: Connection, team: str, window: str, map_name: str | None) -> list[GunWin]:
-    at = map_name or ""
-    mine: Counter[tuple[str, str, bool]] = Counter()
-    for game, _, _ in slice_games(conn).get((team, window, at), []):
-        mine.update(team_held(conn).get((game, team), {}))
-    rest = league_held(conn)[window, at] - mine
+    key, held_by = (team, window, map_name or ""), held_guns(conn)
+    mine, rest = held_by.get(key, Counter()), rows.league(held_by, *key)
     out = []
     for buy in ("full", "pistol"):
         _, n = _of(mine, buy)

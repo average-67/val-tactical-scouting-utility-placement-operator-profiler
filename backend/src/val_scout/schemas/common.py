@@ -22,7 +22,7 @@ class Suggestion(Out):
     rate: Share = Field(description="The team's own count behind it: series or rounds.")
     league: Share | None = Field(
         default=None,
-        description="The same count over every other team in the window; null "
+        description="The same count over the window's games the team did not play; null "
         "where no league figure is stored for it.",
     )
     map: str | None = Field(default=None, description="The map it was seen on; null for all maps.")

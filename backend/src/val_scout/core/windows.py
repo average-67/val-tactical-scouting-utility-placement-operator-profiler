@@ -43,5 +43,14 @@ def split_opponent(key: str) -> tuple[str, str]:
     return base, opponent
 
 
+# what the opponents of a team did in the games it played, inside a window: "<window><<team id>".
+# Counted for the league figures only (services/rows.py `league`), never served
+FACING = "<"
+
+
+def facing(window: str, team: str) -> str:
+    return f"{window}{FACING}{team}"
+
+
 def is_patch_window(key: str) -> bool:
     return key.rpartition(SEP)[2].startswith(PATCHES)
