@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
-from val_scout.schemas.enums import Feature
+from val_scout.schemas.enums import Feature, Side
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.maps import UtilityLayer
 from val_scout.schemas.matchup import (
@@ -25,10 +25,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from val_scout.core.points import Point
+    from val_scout.schemas.operator import BySide
     from val_scout.schemas.spots import Spot
 
 type Get = Callable[[Feature, str, str | None], object]
-type Layer = Callable[[str], object]
+type OnMap = Callable[[Feature, str], object]  # the team's answer on the matchup's map
 
 
 def counters(
@@ -73,8 +74,14 @@ def habit_diffs(team: HabitsOut, opponent: HabitsOut) -> list[HabitDiff]:
     ]
 
 
-# both teams' any-cast rounds per cell and side; a side one team never cast in is 0 of its rounds
-def difference(map_name: str, them: UtilityLayer | None, us: UtilityLayer | None) -> list[CellDiff]:
+# both teams' any-cast rounds per cell and side; a side one team never cast in is 0 of its rounds.
+# The layer has no total for such a side: `played` is each team's rounds per side on the map
+def difference(
+    map_name: str,
+    them: UtilityLayer | None,
+    us: UtilityLayer | None,
+    played: tuple[BySide | None, BySide | None] = (None, None),
+) -> list[CellDiff]:
     if them is None or us is None:
         return []
     theirs = {(a.cell, a.side): a.rounds for a in them.cells_any}
@@ -84,6 +91,9 @@ def difference(map_name: str, them: UtilityLayer | None, us: UtilityLayer | None
         for who, layer in ((0, them), (1, us))
         for a in layer.cells_any
     }
+    for who, sides in enumerate(played):
+        if sides:
+            totals.update({(who, s): getattr(sides, s).total for s in Side})
     out = [
         CellDiff(
             cell=cell,
@@ -114,7 +124,7 @@ def _side(get: Get, team: str) -> tuple[MatchupSide, HabitsOut] | None:
 
 
 def from_answers(
-    get: Get, team: str, opponent: str, layer: Layer | None = None, map_name: str | None = None
+    get: Get, team: str, opponent: str, on_map: OnMap | None = None, map_name: str | None = None
 ) -> MatchupOut | None:
     mine, theirs = _side(get, team), _side(get, opponent)
     if mine is None or theirs is None:
@@ -128,14 +138,19 @@ def from_answers(
             CountersOut.model_validate(base) if base else None,
             CountersOut.model_validate(pair) if pair else None,
         ),
-        difference=_difference(layer, team, opponent, map_name),
+        difference=_difference(on_map, team, opponent, map_name),
     )
 
 
 def _difference(
-    layer: Layer | None, team: str, opponent: str, map_name: str | None
+    on_map: OnMap | None, team: str, opponent: str, map_name: str | None
 ) -> list[CellDiff]:
-    if layer is None or map_name is None:
+    if on_map is None or map_name is None:
         return []
-    found = [layer(t) for t in (team, opponent)]
-    return difference(map_name, *(UtilityLayer.model_validate(x) if x else None for x in found))
+    layers, played = [], []
+    for t in (team, opponent):
+        layer, op = on_map(Feature.maps_utility, t), on_map(Feature.operator, t)
+        layers.append(UtilityLayer.model_validate(layer) if layer else None)
+        # the Operator hold is counted over every round of each side
+        played.append(OperatorOut.model_validate(op).hold if op else None)
+    return difference(map_name, *layers, (played[0], played[1]))

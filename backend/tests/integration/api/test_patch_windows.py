@@ -200,3 +200,14 @@ def test_the_window_object_names_its_kind(
         "event": None,
         "patches": [],
     } | scope | {"key": key, "kind": kind}
+
+
+# an alias is a team's own: each team resolves the asked key, not the other's window
+def test_a_pair_reads_each_team_in_its_own_window_of_the_key(tmp_path: Path) -> None:
+    also = {"alpha": {"all": ["2026"]}, "beta": {"cup": ["2026"]}}
+    games = {"alpha": {"all": 4}, "beta": {"all": 6, "cup": 4}}
+    policy = RequestPolicy(catalog_of(tmp_path / "app.duckdb", games, also))
+    found = policy.matchup("alpha", "beta", "2026")
+    assert (found.window, found.opponent_window) == ("all", "cup")
+    pair = policy.veto_pair("alpha", "beta", "2026")
+    assert (pair.team_window, pair.opponent_window) == ("all", "cup")

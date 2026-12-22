@@ -140,9 +140,9 @@ class _Maps:
         )
 
 
-# `replayed` and `reviewed` are the series keys /replay and /review hold
+# `replayed`: the series keys /replay holds; `reviewed`: the (team, series key) /review holds
 def build(
-    conn: Connection, replayed: frozenset[str], reviewed: frozenset[str]
+    conn: Connection, replayed: frozenset[str], reviewed: frozenset[tuple[str, str]]
 ) -> dict[str, StoredHistory]:
     reads, keys = _Maps(conn), series_keys(conn)
     found = history_reads.maps(conn, rows.units(conn))
@@ -183,7 +183,7 @@ def build(
                 (key, first.event or "", opponent),
                 shown,
                 vetoed,
-                (key in replayed, key in reviewed),
+                (key in replayed, (team, key) in reviewed),
             )
         )
     return {

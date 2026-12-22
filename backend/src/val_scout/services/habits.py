@@ -12,6 +12,7 @@ from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, HabitKey, Side
 from val_scout.schemas.habits import Bonus, Habit, HabitsOut, Macro, SeenMost
 from val_scout.services import rows
+from val_scout.services.spots.picks import is_setup
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult
@@ -166,7 +167,8 @@ def seen_most(
             lines.append((f"Operator held on {SIDE_WORD[Side(side)]}", held))
     for s in spots.spots if spots else []:
         place = s.callout or f"cell {s.cell}"
-        lines.append((f"Setup: {s.agent} {s.ability} at {place}", s.rounds))
+        setup = "Setup: " if is_setup(s.early.count, s.early.total) else ""
+        lines.append((f"{setup}{s.agent} {s.ability} at {place}", s.rounds))
     top = sorted(
         (ln for ln in lines if ln[1].total >= SEEN_MOST_MIN_TOTAL),
         key=lambda ln: (-ln[1].count / ln[1].total, -ln[1].total, ln[0]),

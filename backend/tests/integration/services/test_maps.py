@@ -70,3 +70,20 @@ def test_layer_rows_carry_their_cell_centre() -> None:
         synthetic.MAP, [maps.CellCount(2 * GRID + 5, "attacker", 9, "x")], with_ability=True
     )
     assert (layer.u, layer.v) == ([0.275], [0.125])
+
+
+def test_casts_of_a_round_without_a_team_round_are_not_counted(tmp_path: Path) -> None:
+    tables = build_db.tables()
+    tables["casts"] = [
+        {"game_id": "g1", "round": r, "t": 5.0, "player_id": "p1", "team_id": build_db.TANGO}
+        | {"side": "attacker", "ability": "snake-bite", "slot": "ABILITY_1", "x": 1000.0, "y": 0.0}
+        for r in (1, 99)
+    ]
+    engine = build_db.write(tmp_path / "build.duckdb", tables)
+    with engine.connect() as conn:
+        args = (conn, maps.rows.kept(conn), "lotus", ["all"])
+        (cell,) = maps.position_reads.cast_cells(*args)
+        (any_cell,) = maps.position_reads.cast_cells_any(*args)
+        (rnd,) = maps.position_reads.cast_rounds(*args)
+    engine.dispose()
+    assert (cell.n, cell.rounds, any_cell.rounds, rnd.round) == (1, 1, 1, 1)

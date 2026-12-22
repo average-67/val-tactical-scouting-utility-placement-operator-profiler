@@ -185,7 +185,8 @@ class Catalog:
         return next((w.games for w in self.windows(team) if w.key == window), 0)
 
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
-        return self.games(team, window) > 0 and self.games(opponent, window) > 0
+        theirs = self.canonical(opponent, window)
+        return self.games(team, window) > 0 and self.games(opponent, theirs) > 0
 
     @cached_property
     def _maps(self) -> list[str]:

@@ -97,13 +97,12 @@ def _read(conn: Connection, scope: str, windows: list[str]) -> dict[str, dict[Ke
     for team, window, m, side, ability, at, n in hit_reads.hit_cells(
         conn, rows.kept(conn), scope, windows
     ):
-        total = used.get((team, window, m, side, ability), 0)
         out[window].setdefault((team, window, m), []).append(
             HitCell(
                 cell=at,
                 side=Side(side),
                 ability=ability,
-                rounds=Share(count=n, total=max(total, n)),
+                rounds=Share(count=n, total=used[team, window, m, side, ability]),
             )
         )
     return out

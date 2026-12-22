@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from support import build_db
 from support.build_db import OSCAR, TANGO
 from val_scout.schemas.enums import BuyKind
-from val_scout.services import overview
+from val_scout.services import overview, rows
 
 G = {"g1", "g2"}  # series s1: one series of two maps
 
@@ -145,3 +145,7 @@ def test_first_duels_are_counted_with_and_without_a_teammates_flash(tmp_path: Pa
     assert tango.duels.without_flash.model_dump() == {"count": 4, "total": 11}
     assert oscar.duels.with_flash.model_dump() == {"count": 1, "total": 1}
     assert oscar.duels.without_flash.model_dump() == {"count": 7, "total": 11}
+
+
+def test_team_ids_are_read_once_per_run(league: Connection) -> None:
+    assert rows.team_ids(league) is rows.team_ids(league)

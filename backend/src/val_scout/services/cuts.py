@@ -141,7 +141,7 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
     return found.model_copy(update=update)
 
 
-# the stances are defense rows; the layer is cut by side
+# the stances are defense rows; the layers, angles and sight lines are cut by side
 def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
     if cut.side is None:
         return out
@@ -151,6 +151,9 @@ def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
             "windows": [] if attack else out.windows,
             "league": [] if attack else out.league,
             "layer": layer(out.layer, RowCut(side=cut.side), None),
+            "kills": layer(out.kills, RowCut(side=cut.side), None),
+            "angles": [a for a in out.angles if a.side == cut.side],
+            "league_sight_lines": [s for s in out.league_sight_lines if s.side == cut.side],
         }
     )
 

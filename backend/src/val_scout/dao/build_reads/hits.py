@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, and_, cast, distinct, func, select
+from sqlalchemy import String, and_, cast, distinct, exists, func, select
 
 from val_scout.core.abilities import CLASS_OF
 from val_scout.core.rules import SIDES
@@ -67,7 +67,14 @@ def used_rounds(conn: Connection, u: Subquery) -> CursorResult:
 
 # (team, window, map, side, ability, victim cell, rounds with a hit)
 def hit_cells(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
-    d, tr, f = damage_events.c, detail_team_round.c, frame_table()
+    c, d, tr, f = casts.c, damage_events.c, detail_team_round.c, frame_table()
+    # a hit needs its cast in the round, or it would not be among the rounds `used_counts` counts
+    was_cast = exists().where(
+        c.game_id == d.game_id,
+        c.team_id == d.attacker_team,
+        c.round == d.round,
+        c.ability == d.damage_source,
+    )
     at = cell(d.vx, d.vy, f).label("cell")
     rounds = func.count(distinct(d.game_id + "/" + cast(d.round, String))).label("rounds")
     query = (
@@ -80,6 +87,7 @@ def hit_cells(conn: Connection, k: Table, map_name: str, windows: Collection[str
         .join(f, f.c.map == k.c.map)
         .where(
             d.damage_source.in_(_damaging()),
+            was_cast,
             d.vx.is_not(None),
             tr.side.in_(SIDES),
             inside(d.vx, d.vy, f),

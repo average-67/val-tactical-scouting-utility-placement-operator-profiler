@@ -50,6 +50,8 @@ FILTER_NAMES = frozenset(
         "role",
         "player",
         "spot",
+        "weapon",
+        "gone",
     }
 )
 

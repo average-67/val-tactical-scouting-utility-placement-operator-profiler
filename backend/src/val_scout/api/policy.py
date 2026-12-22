@@ -16,6 +16,7 @@ class Filters:
     window: str
     opponent: str | None = None
     map: str | None = None
+    opponent_window: str = ""  # the request's window as the opponent names it; "" without one
 
     def key(self, feature: str) -> AnswerKey:
         return AnswerKey.of(
@@ -28,6 +29,7 @@ class Matchup:
     team: str
     window: str
     opponent: str
+    opponent_window: str
     map: str | None = None
 
     # a pair's opponent is no cut of the team's answers
@@ -68,21 +70,22 @@ class RequestPolicy:
                 raise InvalidInput(ErrorCode.same_team, team=opponent)
             self.team(opponent)
         keys = [w.key for w in self.catalog.windows(team)]
-        chosen = self.catalog.canonical(
-            team, window or self._default(team, keys, opponent, meta=meta)
-        )
+        asked = window or self._default(team, keys, opponent, meta=meta)
+        chosen = self.catalog.canonical(team, asked)
         if chosen not in keys:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
         if self.catalog.games(team, chosen) == 0:
             raise NotFound(ErrorCode.no_games_in_window, team=team, window=chosen)
-        if opponent and not self.catalog.shares_window(team, opponent, chosen):
+        # an alias is a team's own, so each team resolves the key that was asked
+        theirs = self.catalog.canonical(opponent, asked) if opponent else ""
+        if opponent and self.catalog.games(opponent, theirs) == 0:
             raise InvalidInput(
                 ErrorCode.invalid_opponent,
                 team=opponent,
                 window=chosen,
                 reason=OpponentReason.no_games_in_window,
             )
-        return Filters(team, chosen, opponent, map_name)
+        return Filters(team, chosen, opponent, map_name, theirs)
 
     # no window: all games, or with `meta` the meta window if it has round detail (else the latest
     # season): a meta window of result-only maps would open the pages empty
@@ -96,7 +99,9 @@ class RequestPolicy:
             opponent is None
             or (
                 self.catalog.shares_window(team, opponent, found)
-                and self.catalog.window_has_detail(opponent, found)
+                and self.catalog.window_has_detail(
+                    opponent, self.catalog.canonical(opponent, found)
+                )
             )
         ):
             return found
@@ -113,7 +118,7 @@ class RequestPolicy:
     def veto_pair(self, team: str, opponent: str, window: str | None = None) -> VetoPair:
         if window:
             f = self.matchup(team, opponent, window, meta=True)
-            return VetoPair(team, opponent, f.window, f.window)
+            return VetoPair(team, opponent, f.window, f.opponent_window)
         self.team(team)
         if opponent == team:
             raise InvalidInput(ErrorCode.same_team, team=opponent)
@@ -131,4 +136,4 @@ class RequestPolicy:
         meta: bool = False,
     ) -> Matchup:
         f = self.filters(team, window, opponent, meta=meta)
-        return Matchup(f.team, f.window, opponent, map_name)
+        return Matchup(f.team, f.window, opponent, f.opponent_window, map_name)

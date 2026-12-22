@@ -1,6 +1,7 @@
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import Side, WindowKind
 from val_scout.schemas.maps import AnyCell, Frame, UtilityLayer
+from val_scout.schemas.operator import BySide
 from val_scout.schemas.window import Window
 from val_scout.services import matchup
 
@@ -26,7 +27,11 @@ def test_difference_is_the_same_question_for_both_teams() -> None:
     assert (out[0].them, out[0].us) == (Share(count=6, total=10), Share(count=1, total=12))
     # a cell only one team used: 0 of the other team's rounds on that side
     assert out[1].them == Share(count=0, total=10)
-    assert out[2].us == Share(count=0, total=0)  # `us` has no defender rows at all
+    assert out[2].us == Share(count=0, total=0)  # no rounds per side given
+    # `us` never cast on defense: still 0 of the rounds it played there
+    sides = BySide(attacker=Share(count=0, total=12), defender=Share(count=1, total=11))
+    out = matchup.difference("lotus", them, us, (None, sides))
+    assert out[2].us == Share(count=0, total=11)
 
 
 def test_difference_is_empty_when_a_layer_is_missing() -> None:

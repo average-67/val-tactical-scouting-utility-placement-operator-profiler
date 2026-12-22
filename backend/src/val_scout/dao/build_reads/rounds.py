@@ -440,11 +440,15 @@ def held_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 
 
 def holders(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    lo = loadouts.c
+    lo, tr = loadouts.c, detail_team_round.c
     keys = (k.c.team_id, k.c.window, k.c.map, lo.game_id, lo.player_id)
     query = (
         select(*keys, func.count())
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join(
+            detail_team_round,
+            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+        )
         .where(lo.sniper == weapon)
         .group_by(*keys)
     )
@@ -530,11 +534,15 @@ def lineup_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
 
 # (team, window, map, game, started at, agent, player, rounds held)
 def holder_lasts(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    lo = loadouts.c
+    lo, tr = loadouts.c, detail_team_round.c
     keys = (k.c.team_id, k.c.window, k.c.map, lo.game_id, k.c.started_at, lo.agent, lo.player_id)
     query = (
         select(*keys, func.count())
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join(
+            detail_team_round,
+            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+        )
         .where(lo.sniper == weapon, lo.agent.is_not(None))
         .group_by(*keys)
     )

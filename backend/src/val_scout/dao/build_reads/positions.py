@@ -89,6 +89,13 @@ def _cast_joined(k: Table, f: FromClause) -> Select:
     )
 
 
+# only rounds the team round table has: the rounds every share is counted against
+def _in_rounds(query: Select) -> Select:
+    c, tr = casts.c, detail_team_round.c
+    on = and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id)
+    return query.join(detail_team_round, on)
+
+
 def cast_off_image(conn: Connection, k: Table) -> CursorResult:
     c, f = casts.c, frame_table()
     return off_image(conn, _cast_joined(k, f), c.x, c.y, f)
@@ -100,7 +107,7 @@ def cast_cells(conn: Connection, k: Table, map_name: str, windows: Collection[st
     n = func.count().label("n")
     rounds = func.count(distinct(c.game_id + "/" + cast(c.round, String))).label("rounds")
     query = (
-        _cast_joined(k, f)
+        _in_rounds(_cast_joined(k, f))
         .with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability, n, rounds)
         .where(
             c.x.is_not(None),
@@ -122,7 +129,7 @@ def cast_cells_any(
     at = cell(c.x, c.y, f).label("cell")
     rounds = func.count(distinct(c.game_id + "/" + cast(c.round, String))).label("rounds")
     query = (
-        _cast_joined(k, f)
+        _in_rounds(_cast_joined(k, f))
         .with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, rounds)
         .where(
             c.x.is_not(None),
@@ -145,7 +152,7 @@ def cast_rounds(
     at = cell(c.x, c.y, f).label("cell")
     n = func.count().label("n")
     query = (
-        _cast_joined(k, f)
+        _in_rounds(_cast_joined(k, f))
         .with_only_columns(
             k.c.team_id, k.c.window, c.game_id, c.round, c.side, at, c.ability, c.slot, n
         )

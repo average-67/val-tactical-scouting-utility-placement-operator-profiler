@@ -49,3 +49,19 @@ def test_a_plant_counts_for_both_teams_on_its_site(tmp_path: Path) -> None:
     assert [t.planted.count for t in attack.times] == [n - 1, 0, 1]
     assert (attack.won.count, defence.won.count, defence.won.total) == (0, n, n)
     assert (defence.planted.count, defence.planters) == (n, [])
+
+
+def test_a_plant_without_a_place_or_a_time_still_counts(tmp_path: Path) -> None:
+    tables = build_db.tables()
+    for p in tables["plants"]:
+        p |= {"x": None, "y": None, "t": None, "team_id": TANGO}
+    engine = build_db.write(tmp_path / "build.duckdb", tables)
+    with engine.connect() as conn:
+        out = spike.build(conn, TANGO, "all")
+    engine.dispose()
+    assert out is not None
+    attack = next(m for m in out.maps if m.map == "lotus").sides[0]
+    assert (attack.planted.count, attack.won.total) == (attack.planted.total // 2,) * 2
+    assert attack.planted.count > 0
+    assert [t.planted.count for t in attack.times] == [0, 0, 0]
+    assert [s.planted.total for s in attack.sites] == [0, 0, 0]

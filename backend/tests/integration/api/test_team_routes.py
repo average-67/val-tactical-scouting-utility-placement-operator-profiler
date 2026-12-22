@@ -445,3 +445,12 @@ def test_matchup_difference_needs_a_map_and_joins_both_layers(local: TestClient)
             assert all({"count", "total"} == set(d["them"]) == set(d["us"]) for d in out)
         else:
             assert out == []
+
+
+@pytest.mark.parametrize(("route", "name"), [("habits", "weapon"), ("overview", "gone")])
+def test_a_route_refuses_the_weapon_and_gone_it_does_not_take(
+    local: TestClient, route: str, name: str
+) -> None:
+    got = local.get(f"{T}/{route}", params={name: "operator"})
+    assert got.status_code == 422
+    assert got.json()["params"] == {"field": name, "reason": "filter_not_applicable"}
