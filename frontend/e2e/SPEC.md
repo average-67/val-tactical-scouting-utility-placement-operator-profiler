@@ -23,11 +23,11 @@ Known, allowed in the specs: the Operator and Utility pages log a React duplicat
 ## Shared files
 
 - `smoke.ts`: `useDesktopDark` and `usePhoneDark` (viewport and dark theme for a file or a `describe`), `smoke(page, path, heading)` (open, heading, sample check; returns the collected errors), `noOverflow`.
-- `helpers.ts`: `watch` (collects console errors, page exceptions and `/api/` answers of 400 or more; logs API calls to `CALLS`), `open`, `openFilters`, `setTheme`, `percentsWithoutSample`, `seriousAxe`, and the `VIEWPORTS` and `THEMES` lists.
+- `helpers.ts`: `watch` (collects console errors, page exceptions and `/api/` answers of 400 or more), `open`, `setTheme` and `percentsWithoutSample`.
 - `fixtures.ts`: `test` and `expect`; `test` caches GET answers of `/api/` across tests and waits out a 429.
 - `app.ts`: `APP`, what differs between the two apps (name, team, opponent, routes, filters), so a spec can be shared with LoL.
 - `global-setup.ts`: clears the logged API calls before a run.
 
 ## Run
 
-Start the API (`uv run val-scout serve`, port 8200) and `npm run dev -- --port 5174`, then `npm run e2e` from `frontend/`; `E2E_BASE_URL` points it at another dev server, or at the built app the API serves (`npm run build`, then `val-scout serve`). Back-to-back runs from one machine pass the API's rate limit: serve with `VAL_SCOUT_RATE_LIMIT=100000` for them. The API needs Cloud9 and Sentinels (`APP.team`, `APP.opponent`) and Cloud9's maps Lotus, Haven and others, so a small test export of Cloud9 and its top opponents is enough. `playwright.config.ts` runs `e2e/` with system Chrome, one worker, no retries. `playwright.baseline.config.ts` and `npm run e2e:visual` are for screenshot baselines, which stay out of git. CI does not run e2e.
+Start the API (`uv run val-scout serve`, port 8200) and `npm run dev -- --port 5174`, then `npm run e2e` from `frontend/`; `E2E_BASE_URL` points it at another dev server, or at the built app the API serves (`npm run build`, then `val-scout serve`). Back-to-back runs from one machine pass the API's rate limit: serve with `VAL_SCOUT_RATE_LIMIT=100000` for them. The API needs Cloud9 and Sentinels (`APP.team`, `APP.opponent`) and Cloud9's maps Lotus, Haven and others, so a small test export of Cloud9 and its top opponents is enough. `playwright.config.ts` runs `e2e/` with system Chrome, one worker, no retries. CI does not run e2e.

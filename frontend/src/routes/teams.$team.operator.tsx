@@ -68,7 +68,9 @@ function Operator() {
         <OperatorVerdict
           o={o}
           gun={gun}
-          lead={map && spec ? timingLine(spec, o.main_holder, gun) : undefined}
+          agent={agent}
+          player={splitCsv(player)[0]}
+          lead={map && spec && !agent && !player ? timingLine(spec, o.main_holder, gun) : undefined}
         />
       )}
       <div className="mt-(--g) grid gap-(--g)">

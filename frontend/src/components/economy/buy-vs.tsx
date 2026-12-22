@@ -1,7 +1,7 @@
 import type { BuyVs } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
-import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BUYS, buyGrid, vsTint } from './economy-data'
 
@@ -13,8 +13,8 @@ function Cell({ c }: { c?: BuyVs }) {
   if (!c || !live(c.won)) return <td className="h-16 rounded-sm bg-track text-faint">—</td>
   const tint = vsTint(c)
   const few = isSmall(c.won)
-  const tip = `${BUY[c.buy]} against a ${lower(BUY[c.against])}: won ${c.won.count} of ${c.won.total} (${percentOf(c.won)}%)${
-    live(c.league)
+  const tip = `${BUY[c.buy]} against a ${lower(BUY[c.against])}: won ${c.won.count} of ${c.won.total}${few ? '' : ` (${percentOf(c.won)}%)`}${
+    solid(c.league)
       ? `, the league ${percentOf(c.league)}% (${c.league.count} of ${c.league.total})`
       : ''
   }${few ? '. Too few rounds to read.' : ''}`
@@ -27,7 +27,7 @@ function Cell({ c }: { c?: BuyVs }) {
           background: `color-mix(in oklab, var(--${tint?.tone ?? 'positive'}) ${few ? 0 : (tint?.mix ?? 0)}%, var(--track))`,
         }}
       >
-        <span className="block text-section font-semibold">{percentOf(c.won)}%</span>
+        {!few && <span className="block text-section font-semibold">{percentOf(c.won)}%</span>}
         <span className="block text-caption text-muted-foreground">
           {few ? 'too few: ' : 'won '}
           {c.won.count} of {c.won.total}

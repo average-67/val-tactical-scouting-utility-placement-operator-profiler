@@ -2,13 +2,13 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { usePlayerPlaces, usePlayers } from '@/api/generated'
-import type { PlayersOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
-import { fought, styles } from '@/components/players/fights-data'
+import { fought, styles, type Fought } from '@/components/players/fights-data'
+import { Note } from '@/components/shared/layout'
 import { BigRoundsBlock } from '@/components/players/big-rounds'
 import { PlayerCard } from '@/components/players/player-card'
 import { MapAgentsBlock, RecentBlock, ScoreboardBlock } from '@/components/players/players-fights'
@@ -25,13 +25,12 @@ function Players() {
   const { window, map, player: playerParam, agent: agentParam } = Route.useSearch()
   const [player, agent] = [splitCsv(playerParam), splitCsv(agentParam)]
   const q = usePlayers(team, { window, map })
-  const raw = ok(q.data)
-  const p = raw && {
-    ...raw,
-    players: raw.players
-      .filter((pl) => !player.length || player.includes(pl.name))
-      .map((pl) => ({ ...pl, agents: pl.agents.filter((a) => matchesAgent(a.agent, agent)) })),
-  }
+  const p = ok(q.data)
+  const roster = fought(p?.players ?? [])
+  const shown = roster
+    .filter((pl) => !player.length || player.includes(pl.name))
+    .map((pl) => ({ ...pl, agents: pl.agents.filter((x) => matchesAgent(x.agent, agent)) }))
+    .filter((pl) => !agent.length || pl.agents.length > 0)
   return (
     <>
       <PageHead
@@ -40,21 +39,27 @@ function Players() {
         sub="Pick a player to see how they fight and what they play."
       />
       <Status pending={q.isPending} res={q.data} />
-      {p && <Body p={p} team={team} window={window} map={map} />}
+      {p && <Body roster={roster} players={shown} team={team} window={window} map={map} />}
     </>
   )
 }
 
-type BodyProps = { p: PlayersOut; team: string; window?: string; map?: string }
+type BodyProps = {
+  roster: Fought[]
+  players: Fought[]
+  team: string
+  window?: string
+  map?: string
+}
 
-function Body({ p, team, window, map }: BodyProps) {
-  const players = fought(p.players)
-  const style = styles(players)
+function Body({ roster, players, team, window, map }: BodyProps) {
+  const style = styles(roster)
   const [asked, setOpen] = useState<string>()
   const open = players.find((x) => x.name === asked) ?? players[0]
   return (
     <>
-      <PlayersVerdict players={players} />
+      <PlayersVerdict players={roster} />
+      {roster.length > 0 && players.length === 0 && <Note>No player matches these filters.</Note>}
       {open && (
         <div className="mt-(--g) grid gap-3">
           <FaceRow players={players} open={open.name} onOpen={setOpen} />

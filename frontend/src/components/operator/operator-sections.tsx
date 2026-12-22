@@ -25,10 +25,15 @@ type OperatorVerdictProps = {
   o: OperatorOut
   gun: string
   lead?: Line
+  agent?: string
+  player?: string
 }
 
-export const OperatorVerdict = ({ o, gun, lead }: OperatorVerdictProps) => (
-  <Verdict line={lead ?? holderLine(o, gun)} empty={`Nobody held the ${gun} in this window.`} />
+export const OperatorVerdict = ({ o, gun, lead, agent, player }: OperatorVerdictProps) => (
+  <Verdict
+    line={lead ?? holderLine(o, gun, { agent, player })}
+    empty={`Nobody held the ${gun} in this window.`}
+  />
 )
 
 type HolderBlockProps = { o: OperatorOut; gun: string; weapon: Weapon; side?: Side }

@@ -8,7 +8,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { RoundStrip } from '@/components/history/round-strip'
 import { ReviewLines } from '@/components/history/review-lines'
 import { pickedWord, shortDate, vetoSentence } from '@/lib/text/history-text'
-import { mapTitle } from '@/lib/text/format'
+import { capitalise, mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
@@ -20,7 +20,11 @@ type AgentsProps = { names: string[]; label: string }
 
 function Agents({ names, label }: AgentsProps) {
   return (
-    <span className="flex items-center gap-0.5" role="img" aria-label={label}>
+    <span
+      className="flex items-center gap-0.5"
+      role="img"
+      aria-label={`${label}: ${names.map(capitalise).join(', ')}`}
+    >
       {names.map((a) => (
         <AgentIcon key={a} name={a} size={20} />
       ))}

@@ -1,6 +1,9 @@
+/// <reference types="node" />
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { OperatorOut, OperatorTimingOut, Share } from '@/api/generated'
 import {
+  holderLine,
   holderOrder,
   TIER_WEAPON,
   mapsByHold,
@@ -56,6 +59,21 @@ describe('operator visuals data', () => {
     expect(holderOrder(ranks, ['omen', 'jett'])).toEqual(['jett', 'omen'])
   })
   it('has a weapon file for every tier', () => {
-    expect(Object.keys(TIER_WEAPON)).toHaveLength(6)
+    const missing = Object.values(TIER_WEAPON).filter(
+      (w) => !existsSync(`public/val/weapon/${w}.webp`),
+    )
+    expect(missing).toEqual([])
+  })
+})
+
+describe('holderLine', () => {
+  const held = (count: number) => ({ attacker: rate(0), defender: rate(count) })
+  const o = (count: number) => ({ main_holder: null, hold: held(count) }) as OperatorOut
+  it('never says nobody when rounds were held without a named holder', () => {
+    expect(holderLine(o(9), 'Operator', { agent: 'jett' })?.lead).toBe(
+      'Jett has held the Operator.',
+    )
+    expect(holderLine(o(9), 'Operator')?.lead).toBe('They have held the Operator.')
+    expect(holderLine(o(0), 'Operator')).toBeUndefined()
   })
 })

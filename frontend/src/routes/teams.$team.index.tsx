@@ -19,7 +19,7 @@ export const Route = createFileRoute('/teams/$team/')({
 })
 
 function Start() {
-  const { team, window } = useStart()
+  const { team, window, map } = useStart()
   const ovq = useOverview(team, { window })
   const name = useTeamList().name(team)
   const o = ok(ovq.data)
@@ -28,6 +28,7 @@ function Start() {
       <PageHead
         sub="Start here: what to plan for, where they set up, which maps they win."
         kpis
+        map={map}
         title={`Scouting ${name}`}
         scope={scopeOf(ovq.data)}
       />

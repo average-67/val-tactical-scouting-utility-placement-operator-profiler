@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useAccuracy } from '@/api/generated'
 import type { AccuracyOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { shown, tabOfKind, TABS } from '@/components/accuracy/accuracy-data'
+import { shown, tabOfKind, TABS, tally } from '@/components/accuracy/accuracy-data'
 import { RecordCard, TabGroup } from '@/components/accuracy/accuracy-sections'
 import { Card } from '@/components/ui/card'
 import { ok } from '@/lib/query/api'
@@ -24,7 +24,7 @@ function Accuracy() {
 function Body({ r }: { r: AccuracyOut }) {
   const rows = r.rows.filter(shown)
   const habits = r.habits.filter((h) => h.result !== 'too_few_games')
-  const good = rows.filter((x) => x.better).length
+  const { good, total } = tally(rows, habits)
   return (
     <>
       <Card asChild className="mt-(--g) p-(--g) shadow-1">
@@ -34,7 +34,7 @@ function Body({ r }: { r: AccuracyOut }) {
             Each call is set against a plain guess on the same tries.
           </p>
           <p className="mt-2 font-medium">
-            {good} of {rows.length} calls did better than a guess.
+            {good} of {total} calls did better than a guess.
           </p>
         </section>
       </Card>

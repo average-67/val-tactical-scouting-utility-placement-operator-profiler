@@ -6,7 +6,7 @@ import { HistoryPopover } from '@/components/shared/history-popover'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
-import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
 import type { Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
@@ -98,7 +98,10 @@ const RATES: readonly (readonly [string, (m: VetoMap) => ShareValue])[] = [
 ]
 
 export function MapRates({ maps }: { maps: VetoMap[] }) {
-  const top = Math.max(1, ...maps.flatMap((m) => RATES.map(([, f]) => pct(f(m)))))
+  const top = Math.max(
+    1,
+    ...maps.flatMap((m) => RATES.map(([, f]) => (solid(f(m)) ? pct(f(m)) : 0))),
+  )
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[460px] border-separate border-spacing-1 text-center">

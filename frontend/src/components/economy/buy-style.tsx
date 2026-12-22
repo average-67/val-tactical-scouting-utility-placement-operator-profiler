@@ -1,7 +1,7 @@
 import type { BuyStyle, Share } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
-import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BUYS, STYLE_ROWS, styleVerdict } from './economy-data'
 
@@ -11,8 +11,8 @@ type RowProps = { label: string; unit: string; mine: Share; league: Share; buy: 
 
 function Row({ label, unit, mine, league, buy }: RowProps) {
   const tip = live(mine)
-    ? `${buy}, ${label.toLowerCase()}: ${mine.count} of ${mine.total} ${unit} (${percentOf(mine)}%)${
-        live(league)
+    ? `${buy}, ${label.toLowerCase()}: ${mine.count} of ${mine.total} ${unit}${solid(mine) ? ` (${percentOf(mine)}%)` : ''}${
+        solid(league)
           ? `, the league ${league.count} of ${league.total} (${percentOf(league)}%)`
           : ''
       }${isSmall(mine) ? '. Too few rounds to read.' : ''}`
@@ -25,7 +25,7 @@ function Row({ label, unit, mine, league, buy }: RowProps) {
           <span
             className={`tabular-nums ${isSmall(mine) ? 'text-muted-foreground' : 'font-medium'}`}
           >
-            {live(mine) ? `${percentOf(mine)}%` : '—'}
+            {solid(mine) ? `${percentOf(mine)}%` : '—'}
           </span>
         </div>
         <div className="relative mt-1.5 h-2 rounded-full bg-track">
@@ -35,7 +35,7 @@ function Row({ label, unit, mine, league, buy }: RowProps) {
               style={{ width: `${percentOf(mine)}%`, opacity: isSmall(mine) ? 0.5 : 1 }}
             />
           )}
-          {live(league) && (
+          {solid(league) && (
             <span
               className="absolute -inset-y-1 w-0.5 bg-foreground"
               style={{ left: `${percentOf(league)}%` }}
@@ -44,7 +44,7 @@ function Row({ label, unit, mine, league, buy }: RowProps) {
         </div>
         <div className="mt-1 flex justify-between gap-2 text-caption text-faint tabular-nums">
           <span>{live(mine) ? `${mine.count} of ${mine.total}` : ''}</span>
-          <span>{live(league) ? `league ${percentOf(league)}%` : ''}</span>
+          <span>{solid(league) ? `league ${percentOf(league)}%` : ''}</span>
         </div>
       </li>
     </Tip>

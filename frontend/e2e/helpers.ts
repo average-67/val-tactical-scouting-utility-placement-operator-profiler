@@ -1,19 +1,4 @@
-import { appendFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import AxeBuilder from '@axe-core/playwright'
 import { type Page, expect } from '@playwright/test'
-
-export const CALLS = join(
-  tmpdir(),
-  `e2e-api-calls-${(process.env.E2E_BASE_URL ?? '').match(/:(\d+)/)?.[1] ?? 'default'}.txt`,
-)
-
-export const VIEWPORTS = [
-  { name: '1440', width: 1440, height: 900 },
-  { name: '390', width: 390, height: 844 },
-]
-export const THEMES = ['dark', 'light'] as const
 
 export function watch(page: Page) {
   const errors: string[] = []
@@ -24,18 +9,7 @@ export function watch(page: Page) {
     if (u.pathname.startsWith('/api/') && r.status() >= 400)
       errors.push(`api ${r.status()}: ${r.request().method()} ${u.pathname}`)
   })
-  page.on('request', (r) => {
-    const u = new URL(r.url())
-    if (u.pathname.startsWith('/api/')) appendFileSync(CALLS, `${r.method()} ${u.pathname}\n`)
-  })
   return errors
-}
-
-export async function openFilters(page: Page) {
-  const panel = page.getByRole('dialog', { name: 'All filters' })
-  if (!(await panel.isVisible())) await page.getByRole('button', { name: /^Filters \d/ }).click()
-  await panel.waitFor()
-  return panel
 }
 
 export async function setTheme(page: Page, theme: string) {
@@ -47,10 +21,6 @@ export async function open(page: Page, path: string) {
   await page.locator('h1').first().waitFor()
   await page.waitForLoadState('networkidle')
   await expect(page.getByLabel('Loading')).toHaveCount(0)
-  for (const href of await page
-    .locator('a[href*="/api/"]')
-    .evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).pathname)))
-    appendFileSync(CALLS, `GET ${href}\n`)
 }
 
 export function percentsWithoutSample(page: Page, allow: string[]) {
@@ -75,19 +45,4 @@ export function percentsWithoutSample(page: Page, allow: string[]) {
     }
     return out
   }, allow)
-}
-
-export async function seriousAxe(page: Page) {
-  const r = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze()
-  const overlapping = (n: { html: string }) => n.html.includes('absolute grid -trans')
-  return r.violations
-    .map((v) =>
-      v.id === 'target-size' ? { ...v, nodes: v.nodes.filter((n) => !overlapping(n)) } : v,
-    )
-    .filter((v) => v.nodes.length > 0 && (v.impact === 'serious' || v.impact === 'critical'))
-    .map(
-      (v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes, e.g. ${v.nodes[0]?.target.join(' ')}`,
-    )
 }

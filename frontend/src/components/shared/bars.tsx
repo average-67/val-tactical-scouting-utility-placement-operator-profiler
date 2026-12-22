@@ -60,7 +60,7 @@ export function BarList({
         const w = has ? (100 * r.count) / r.total : 0
         const tick = lineOf(it)
         const counted = it.unit ?? unit
-        const tip = `${it.hint ?? ''}${has ? `${percentOf(r)}%, ${r.count} of ${r.total} ${counted}${isSmall(r) ? ', few games' : ''}` : 'not enough games to show'}${
+        const tip = `${it.hint ?? ''}${has ? `${isSmall(r) ? '' : `${percentOf(r)}%, `}${r.count} of ${r.total} ${counted}${isSmall(r) ? ', few games' : ''}` : 'not enough games to show'}${
           tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
         const row = cn(

@@ -29,8 +29,8 @@ export function NoAbility({ v, map, remove }: NoAbilityProps) {
 }
 
 export function UtilityVerdict({ v }: ViewProps) {
-  const { base, map, spotsOut, side } = v
-  const spot = headlineSpot(base, spotsOut?.spots ?? [], side)
+  const { rows, allowed, map, spotsOut, side } = v
+  const spot = headlineSpot(rows, spotsOut?.spots ?? [], side)
   return (
     <Verdict
       line={
@@ -44,7 +44,7 @@ export function UtilityVerdict({ v }: ViewProps) {
                 </>
               ),
             }
-          : utilityLines(v.lines)[0]
+          : utilityLines(v.lines.filter((l) => allowed.has(l.row.ability)))[0]
       }
       empty="No ability here is placed often enough to name a favourite."
     />
