@@ -12,7 +12,6 @@ from val_scout.core.angles import league_cell as league_top
 from val_scout.core.evidence import Share
 from val_scout.core.rules import ANGLE_WEAPON
 from val_scout.dao.build_reads import angles as angle_reads
-from val_scout.dao.build_reads import ledger as ledger_reads
 from val_scout.dao.run_cache import ByWindow, per_run
 from val_scout.schemas.operator_timing import KillAngle
 from val_scout.services import rows
@@ -49,13 +48,10 @@ class Trial(NamedTuple):
 # its victim cell, and those into the cell the league's earlier kills from there most ended in
 def trials(conn: Connection, u: Subquery, weapon: Weapon = ANGLE_WEAPON) -> Iterator[Trial]:
     info = game_info(conn)
-    started: dict[str, datetime] = {}
-    for game, *_, at in ledger_reads.games(conn, u):
-        started[game] = min(at, started.get(game, at))
     mine: dict[tuple[str, str, str], list[Kill]] = defaultdict(list)
     league: dict[tuple[str, str, int], list[tuple[datetime, str, int]]] = defaultdict(list)
     for team, game, side, a, b in angle_reads.weapon_kills(conn, u, weapon):
-        m, at = info.map[game], started[game]
+        m, at = info.map[game], info.at[game]
         mine[team, m, side].append(Kill(at, info.event[game], info.series[game], (a, b)))
         league[m, side, a].append((at, team, b))
     for found in league.values():

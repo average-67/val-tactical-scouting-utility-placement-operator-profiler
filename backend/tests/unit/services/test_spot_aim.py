@@ -13,7 +13,7 @@ AT = Point(3000.0, 3000.0)
 
 def _aim(ability: str, view: tuple[float, float, float], at: Point = AT) -> Aim | None:
     games = [f"g{i}" for i in range(4)]
-    info = GameInfo({g: f"s{g}" for g in games}, {}, {}, {}, {})
+    info = GameInfo({g: f"s{g}" for g in games}, {}, {}, {}, {}, {})
     return aim_line("lotus", (ability, at), [(g, view) for g in games], (AimIndex, "T"), info)
 
 

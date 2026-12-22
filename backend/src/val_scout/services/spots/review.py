@@ -13,6 +13,7 @@ from val_scout.core.review import (
     passes_gate,
 )
 from val_scout.schemas.spots import Check, Concentration
+from val_scout.services.ledger import by_newest_event
 
 if TYPE_CHECKING:
     from val_scout.services.ledger import GameInfo
@@ -36,17 +37,13 @@ def _concentration(hit: list[RoundKey], info: GameInfo) -> Concentration | None:
 
 def _check(hit: list[RoundKey], played: TeamRounds, info: GameInfo) -> Check | None:
     games = Counter(g for g, _, _ in played.found.by_team.get(played.team, {}) if g in info.event)
-    start = {g: info.event_start[info.event[g]] for g in games}
-    if not start:
-        return None
-    newest = max(start.values())
-    older = {g for g in games if start[g] < newest}
+    older, newer = by_newest_event(games, info)
     n_old = sum(games[g] for g in older)
-    n_new = sum(games[g] for g in games if g not in older)
+    n_new = sum(games[g] for g in newer)
     if len(older) < CARD_GAMES or n_old < CARD_OLD_ROUNDS or n_new < CARD_NEW_ROUNDS:
         return None
     x_old = sum(g in older for g, _, _ in hit)
-    x_new = len(hit) - x_old
+    x_new = sum(g in newer for g, _, _ in hit)
     if x_old < LINE_ROUNDS or x_old / n_old < CARD_SHARE:
         return None
     return Check(

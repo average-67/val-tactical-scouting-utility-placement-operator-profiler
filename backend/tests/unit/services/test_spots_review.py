@@ -10,7 +10,12 @@ TEAM = "t"
 def _info(events: dict[str, int]) -> GameInfo:
     start = {f"e{n}": datetime(2025, 1, n, tzinfo=UTC) for n in set(events.values())}
     return GameInfo(
-        {g: f"s{g}" for g in events}, {g: f"e{n}" for g, n in events.items()}, start, {}, {}
+        {g: f"s{g}" for g in events},
+        {g: f"e{n}" for g, n in events.items()},
+        start,
+        {},
+        {},
+        {g: start[f"e{n}"] for g, n in events.items()},
     )
 
 
@@ -64,3 +69,15 @@ def test_a_window_with_one_event_has_no_check() -> None:
     events = {"a": 1, "b": 1, "c": 1}
     played = _played(dict.fromkeys(events, 20))
     assert annotate(_hits({"a": 4, "b": 4, "c": 4}), played, _info(events))[1] is None
+
+
+# event 2 starts inside event 1: event 1's last map is history for neither side of the check
+def test_an_overlapping_events_later_map_is_not_older() -> None:
+    events = {"a": 1, "b": 1, "c": 1, "late": 1, "d": 2, "e": 2}
+    info = _info(events)
+    info.at["late"] = datetime(2025, 1, 20, tzinfo=UTC)
+    played = _played(dict.fromkeys(events, 10))
+    check = annotate(_hits({"a": 4, "b": 4, "c": 4, "late": 9, "d": 5, "e": 5}), played, info)[1]
+    assert check is not None
+    assert (check.older.count, check.older.total) == (12, 30)
+    assert (check.newer.count, check.newer.total) == (10, 20)
