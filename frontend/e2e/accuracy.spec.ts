@@ -6,6 +6,8 @@ desktopDark()
 
 test('loads with the record', async ({ page }) => {
   const errors = await smoke(page, '/accuracy', 'Accuracy')
+  for (const name of ['How we check a call', 'Which games we used', 'Not tested'])
+    await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
   await expect(page.getByText(/\d+ of \d+ calls did better than a guess/).first()).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -13,6 +15,6 @@ test('loads with the record', async ({ page }) => {
 test('rows list the tested calls', async ({ page }) => {
   const errors = watch(page)
   await open(page, '/accuracy')
-  await expect(page.getByText(/^Veto order/).first()).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: 'First ban of the veto' })).toBeVisible()
   expect(errors).toEqual([])
 })

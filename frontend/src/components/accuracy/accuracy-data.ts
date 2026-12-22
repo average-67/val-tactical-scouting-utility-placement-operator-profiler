@@ -1,20 +1,26 @@
-import { SampleUnit, type AccuracyHabit } from '@/api/generated'
+import { AccuracyResult, type AccuracyHabit, SampleUnit } from '@/api/generated'
 import type { AccuracyRow } from '@/lib/stats/shapes'
 
-export const kindWeapon = (kind: string): 'operator' | 'outlaw' | undefined =>
-  kind.startsWith('operator') ? 'operator' : kind.startsWith('outlaw') ? 'outlaw' : undefined
+export type CallRow = Omit<AccuracyRow, 'kind'> & { kind: string }
 
-export const isRateTest = (r: AccuracyRow) => !r.ours || !r.guess
+/** What a test counted, after its number: its own tries, else the maps, teams or series read. */
+export const unitOf = (r: CallRow, on?: string) =>
+  r.ours ? (on ?? 'tries') : r.sample_unit === SampleUnit.games ? 'maps' : (r.sample_unit ?? '')
 
-export const rateSample = (r: AccuracyRow) =>
-  r.sample
-    ? r.sample_unit === SampleUnit.games
-      ? `${r.sample.toLocaleString('en-US')} maps`
-      : `${r.sample} ${r.sample_unit}`
-    : undefined
+/** The habit tests as rows: a result, with no count of their own. */
+export const habitRows = (habits: AccuracyHabit[]): CallRow[] =>
+  habits.map((h) => ({
+    kind: ['habit', h.habit, h.side].filter(Boolean).join('.'),
+    ours: null,
+    guess: null,
+    sample: null,
+    sample_unit: null,
+    better: h.result === AccuracyResult.holds_up,
+    result: h.result,
+  }))
 
 const HIDDEN = ['self_scout_utility', 'operator_kill_angle']
-export const shown = (r: AccuracyRow) => r.result !== 'too_few_games' && !HIDDEN.includes(r.kind)
+export const shown = (r: CallRow) => r.result !== 'too_few_games' && !HIDDEN.includes(r.kind)
 
 export const TABS = [
   { key: 'maps', label: 'Maps', to: '/teams/$team/veto' },
@@ -50,59 +56,22 @@ const TAB_OF: Record<string, TabKey> = {
 }
 
 export const tabOfKind = (kind: string): TabKey =>
-  TAB_OF[kind] ?? (kind.startsWith('operator') || kind.startsWith('outlaw') ? 'weapons' : 'utility')
+  TAB_OF[kind] ??
+  (kind.startsWith('habit.')
+    ? 'habits'
+    : kind.startsWith('operator') || kind.startsWith('outlaw')
+      ? 'weapons'
+      : 'utility')
 
-export const SAYS: Record<string, string> = {
-  veto_first_ban: 'Which map a team bans first.',
-  veto_pick: 'Which map a team picks.',
-  veto_decider: 'Which map is left as the decider.',
-  first_ban_in_event: 'The map a team bans first, from its earlier series in the same event.',
-  comp: 'The agents a team plays on a map.',
-  agent_pool_last20_on_map: 'Which agents a team plays on a map, from its last 20 games there.',
-  protect_best_win_rate: 'The map their first ban protects: the one they win most on.',
-  protect_most_played: 'The map their first ban protects: the one they play most.',
-  map_record_vs_overall: 'A team wins a map more or less often than overall.',
-  trait_survived_per_round: 'Which players live through a round most often.',
-  win_estimate: 'Who wins the match.',
-  win_estimate_under_ready: 'Who wins the match, early in a series.',
-  round_chance: 'Who wins the round.',
-  review_lines: 'The lines on the match report hold in the next series.',
-  counter_still_holds: 'An answer to a habit still works later.',
-  habit_light_buy_recent: 'A team makes a light buy after a lost pistol round.',
-  habit_pace_attacker_across_events: 'How fast a team attacks, from one event to the next.',
-  overview_economy_across_events: 'The buys a team makes, from one event to the next.',
-  spots_own: 'Where a team throws its utility.',
-  spots_standard: 'Where most teams throw utility on the map.',
-  spots_player: 'Where each player throws utility.',
-  spots_player_placeable: 'Where each player places traps and turrets.',
-  spots_concentration: 'How tightly a team uses one spot.',
-  spots_own_across_events: 'Where a team throws utility, from one event to the next.',
-  spots_standard_across_events: 'Where most teams throw utility, from one event to the next.',
-  aim_direction: 'Which way a spot is thrown.',
-  utility_hit_cells: 'Which map cells utility hits.',
-  utility_next_spot: 'The next spot a team throws utility.',
-  sentinel_utility_next_spot: 'The next spot a sentinel throws utility.',
-  stacked_placeables: 'Several traps or turrets stacked on defence.',
-  smoke_by_window: 'How soon the first smoke goes out.',
-  wall_flash_combo: 'A flash thrown with a wall.',
-  flash_combos: 'A flash thrown with a wall or a smoke.',
-  flash_chain: 'Two flashes in a row.',
-  operator_hold: 'Who holds the Operator.',
-  operator_agent: 'Which agent holds the Operator.',
-  operator_holder_agent: 'Which agent holds the Operator, by agent.',
-  outlaw_holder_agent: 'Which agent holds the Outlaw, by agent.',
-  operator_timing_windows: 'When the Operator moves forward.',
-  operator_holder_at_agent_select: 'Who holds the Operator, once agents are picked.',
-  operator_hold_by_buy: 'How often the Operator is bought, by buy.',
-  operator_setup_cell: 'Where the Operator stands on defence.',
-  operator_forward_share: 'How far forward the Operator plays.',
-  operator_holder_forward_share: 'How far forward the Operator holder plays.',
-  operator_possession_shift: 'The Operator changing hands.',
-}
+// a chance in percent is no call: it is neither right nor wrong
+const CHANCES: string[] = ['win_estimate', 'win_estimate_under_ready', 'round_chance']
+const isChance = (r: CallRow) => CHANCES.includes(r.kind)
 
-export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
+export function verdictOf(r: CallRow): { text: string; good: boolean } {
+  if (isChance(r)) return { text: 'A chance, not a call', good: false }
   if (r.better) return { text: 'Better than a guess', good: true }
-  const gap = r.ours && r.guess ? r.ours.count / r.ours.total - r.guess.count / r.guess.total : 0
+  if (!r.ours || !r.guess) return { text: 'Not proven', good: false }
+  const gap = r.ours.count / r.ours.total - r.guess.count / r.guess.total
   const text =
     gap < -0.03
       ? 'Worse than a guess'
@@ -112,7 +81,11 @@ export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
   return { text, good: false }
 }
 
-export const tally = (rows: AccuracyRow[], habits: AccuracyHabit[]) => ({
-  good: rows.filter((r) => r.better).length + habits.filter((h) => h.result === 'holds_up').length,
-  total: rows.length + habits.length,
-})
+/** The calls of a tab, the ones that beat the guess first. */
+export const callsOf = (rows: CallRow[]) =>
+  rows.filter((r) => !isChance(r)).toSorted((a, b) => Number(b.better) - Number(a.better))
+
+export const tally = (rows: CallRow[]) => {
+  const calls = callsOf(rows)
+  return { good: calls.filter((r) => r.better).length, total: calls.length }
+}

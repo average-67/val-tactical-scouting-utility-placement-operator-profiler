@@ -1,138 +1,174 @@
 import { Link } from '@tanstack/react-router'
-import type { AccuracyHabit, AccuracyRow } from '@/api/generated'
+import { Check, Minus } from 'lucide-react'
+import type { HistoryKind } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
-import { SideDot, WeaponImage } from '@/components/shared/icons'
 import {
-  isRateTest,
-  kindWeapon,
-  rateSample,
-  SAYS,
+  type CallRow,
+  callsOf,
   TABS,
   tally,
+  unitOf,
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
-import { Card } from '@/components/ui/card'
-import { historyWords, kindWords, STATUS_WORDS } from '@/lib/stats/accuracy-words'
-import { LABEL } from '@/lib/stats/habits'
+import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
 import { percentOf, type Share } from '@/lib/stats/shapes'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
+import { cn } from '@/lib/utils'
 
-type Counted = AccuracyRow & { ours: Share; guess: Share }
-const counted = (r: AccuracyRow): r is Counted => !!r.ours && !!r.guess
+const count = (n: number) => n.toLocaleString('en-US')
 
-const ofN = (s: Share) => `${s.count} of ${s.total} (${percentOf(s)}%)`
+type ResultProps = { who: string; share: Share; ours?: boolean }
 
-const Bar = ({ share, cls }: { share: Share; cls: string }) => (
-  <span className="relative block h-2 overflow-hidden rounded-full bg-track">
-    <span
-      className={`bar-fill absolute inset-y-0 left-0 block ${cls}`}
-      style={{ width: `${percentOf(share)}%` }}
-    />
+const Result = ({ who, share, ours }: ResultProps) => (
+  <span className="grid grid-cols-[3rem_1fr_9.5rem] items-center gap-3">
+    <span className={ours ? 'font-medium' : 'text-muted-foreground'}>{who}</span>
+    <span className="relative block h-2 overflow-hidden rounded-full bg-track">
+      <span
+        className={cn('bar-fill absolute inset-y-0 left-0', ours ? 'bg-chart-1' : 'bg-chart-2')}
+        style={{ width: `${percentOf(share)}%` }}
+      />
+    </span>
+    <span className={ours ? undefined : 'text-muted-foreground'}>
+      <b className="font-medium">{percentOf(share)}%</b> {count(share.count)} of{' '}
+      {count(share.total)}
+    </span>
   </span>
 )
 
-const sameWords = (a: string, b: string) =>
-  a.toLowerCase().replace(/[^a-z]/g, '') === b.toLowerCase().replace(/[^a-z]/g, '')
+const Mark = ({ good }: { good: boolean }) =>
+  good ? (
+    <Check aria-hidden className="size-4 shrink-0 text-chart-1" strokeWidth={3} />
+  ) : (
+    <Minus aria-hidden className="size-4 shrink-0 text-faint" />
+  )
 
-function Call({ r }: { r: AccuracyRow }) {
-  const w = kindWeapon(r.kind)
+/** "Tested on 64,289 bans. Plain guess: the league's five most banned champions." */
+function tested(rows: CallRow[], t: Test) {
+  const sizes = rows.map((r) => r.ours?.total ?? r.sample ?? 0).filter((n) => n > 0)
+  const [low, high] = [Math.min(...sizes), Math.max(...sizes)]
+  const size = low === high ? count(high) : `${count(low)} to ${count(high)}`
+  return [
+    sizes.length > 0 && `Tested on ${size} ${unitOf(rows[0], t.on)}.`,
+    t.guess && `Plain guess: ${t.guess}.`,
+    t.note,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+type CallProps = { rows: CallRow[]; test: Test }
+
+function Call({ rows, test }: CallProps) {
+  const [r] = rows
+  const many = rows.length > 1
   const v = verdictOf(r)
-  const sample = rateSample(r)
+  const passed = rows.filter((x) => x.better).length
   return (
-    <li className="py-3 first:pt-0 last:pb-0">
-      <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="flex items-center gap-2">
-          {w && <WeaponImage weapon={w} width={28} />}
-          <span className="font-medium">{kindWords(r.kind)}</span>
-        </span>
-        <span className={v.good ? 'font-medium' : 'text-muted-foreground'}>{v.text}</span>
-      </span>
-      {SAYS[r.kind] && !sameWords(SAYS[r.kind], kindWords(r.kind)) && (
-        <span className="block text-label text-muted-foreground">{SAYS[r.kind]}</span>
-      )}
-      {counted(r) ? (
-        <span className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-label sm:grid-cols-2">
-          <span className="grid gap-1">
-            <Bar share={r.ours} cls="bg-chart-1" />
-            <span>Right in {ofN(r.ours)} later tries</span>
-          </span>
-          <span className="grid gap-1">
-            <Bar share={r.guess} cls="bg-chart-2" />
-            <span className="text-muted-foreground">A guess: {ofN(r.guess)}</span>
-          </span>
-        </span>
-      ) : (
-        isRateTest(r) && (
-          <span className="mt-1 block text-label text-muted-foreground">
-            {r.better ? 'Held up' : 'Did not hold up'} on later games it never saw
-            {sample && `, ${sample} tested`}.
-          </span>
-        )
-      )}
+    <li
+      id={many ? undefined : r.kind}
+      className="grid scroll-mt-6 gap-x-8 gap-y-2 py-4 first:pt-0 last:pb-0 lg:grid-cols-2"
+    >
+      <div>
+        <h3 className="font-medium">{test.name}</h3>
+        <p>{test.right}</p>
+        <p className="mt-1 text-label text-muted-foreground">{tested(rows, test)}</p>
+      </div>
+      <div className="grid content-start gap-2">
+        <p className="flex items-center gap-1.5 font-medium">
+          <Mark good={many ? passed > 0 : v.good} />
+          {many ? `${passed} of ${rows.length} better than a guess` : v.text}
+        </p>
+        {many && (
+          <ul className="flex flex-wrap gap-2">
+            {rows.map((x) => (
+              <li
+                key={x.kind}
+                id={x.kind}
+                className="flex scroll-mt-6 items-center gap-1.5 rounded-md bg-raised px-2.5 py-1 text-label"
+              >
+                <Mark good={x.better} />
+                {testOf(x.kind).name}
+                <span className="sr-only">{verdictOf(x).text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {r.ours && r.guess && (
+          <div className="grid gap-1 text-label">
+            <Result who="We" share={r.ours} ours />
+            <Result who="Guess" share={r.guess} />
+          </div>
+        )}
+      </div>
     </li>
   )
 }
 
-function HabitRow({ h }: { h: AccuracyHabit }) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-      <span className="flex items-center gap-2">
-        {h.side ? <SideDot side={h.side} /> : null}
-        {LABEL[h.habit]}
-        <span className="text-label text-muted-foreground">comes back in later games</span>
-      </span>
-      <span className={h.result === 'holds_up' ? 'font-medium' : 'text-muted-foreground'}>
-        {h.result === 'holds_up' ? 'Better than a guess' : STATUS_WORDS[h.result]}
-      </span>
-    </li>
-  )
+// the calls, then the chances; the calls of one family share a row
+function grouped(rows: CallRow[]) {
+  const calls = callsOf(rows)
+  const out = new Map<string, CallRow[]>()
+  for (const r of [...calls, ...rows.filter((x) => !calls.includes(x))]) {
+    const key = testOf(r.kind).family ?? r.kind
+    out.set(key, [...(out.get(key) ?? []), r])
+  }
+  return [...out.values()]
 }
 
 type TabGroupProps = {
   tab: (typeof TABS)[number]
-  rows: AccuracyRow[]
-  habits: AccuracyHabit[]
+  rows: CallRow[]
 }
 
-export function TabGroup({ tab, rows, habits }: TabGroupProps) {
-  const team = getSavedTeam() ?? CLOUD9
-  const { good, total } = tally(rows, habits)
+export function TabGroup({ tab, rows }: TabGroupProps) {
+  const saved = getSavedTeam() ?? CLOUD9
+  const { good, total } = tally(rows)
+  const groups = grouped(rows)
   return (
-    <Block
-      title={tab.label}
-      aside={
-        <span className="text-label text-muted-foreground">
-          {good} of {total} calls better than a guess ·{' '}
-          <Link to={tab.to} params={{ team }} className="underline underline-offset-2">
-            Open {tab.label}
-          </Link>
-        </span>
-      }
-    >
-      <ul className="divide-y divide-border">
-        {rows.map((r) => (
-          <Call key={r.kind} r={r} />
-        ))}
-        {habits.map((h) => (
-          <HabitRow key={`${h.habit}${h.side}`} h={h} />
-        ))}
-      </ul>
-    </Block>
+    <div id={tab.key} className="scroll-mt-6">
+      <Block
+        title={tab.label}
+        aside={
+          <span className="text-label text-muted-foreground">
+            {total > 0 && `${good} of ${total} better than a guess · `}
+            <Link to={tab.to} params={{ team: saved }} className="underline underline-offset-2">
+              Open {tab.label}
+            </Link>
+          </span>
+        }
+      >
+        <ul className="divide-y divide-border">
+          {groups.map((found) => {
+            const test = testOf(found[0].kind)
+            return (
+              <Call
+                key={found[0].kind}
+                rows={found}
+                test={found.length > 1 && test.family ? FAMILIES[test.family] : test}
+              />
+            )
+          })}
+        </ul>
+      </Block>
+    </div>
   )
 }
 
-export function RecordCard({ kinds }: { kinds: string[] }) {
+export function RecordCard({ kinds }: { kinds: HistoryKind[] }) {
   if (kinds.length === 0) return null
   return (
-    <Card asChild className="mt-(--g) p-(--g) shadow-1">
-      <section>
-        <h2 className="text-base font-bold">Shown as a record</h2>
-        <p className="mt-1 text-label text-muted-foreground">
-          These show what happened. They make no call, so there is nothing to check.
-        </p>
-        <p className="mt-3">{kinds.map(historyWords).join(', ')}.</p>
-      </section>
-    </Card>
+    <Block
+      title="Not tested"
+      lead="These only show what happened. They make no call, so there is nothing to check."
+    >
+      <ul className="flex flex-wrap gap-2 text-label">
+        {kinds.map((k) => (
+          <li key={k} className="rounded-md bg-raised px-2.5 py-1">
+            {HISTORY[k]}
+          </li>
+        ))}
+      </ul>
+    </Block>
   )
 }
