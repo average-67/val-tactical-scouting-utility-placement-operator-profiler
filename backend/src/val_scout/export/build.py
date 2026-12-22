@@ -180,16 +180,19 @@ def _claim_share(
         build.dispose()
 
 
-# With workers both checks run in shares; claim shares get the export's spot search, so none
-# clusters again.
+# Both checks run in shares of teams; with workers, claim shares get the export's spot search, so
+# none clusters again.
 def _checks(app: Engine, build: Engine, conn: Connection, workers: int) -> list[Finding]:
     written = Path(str(app.url.database))
     known = Known.of(build, conn)
     path = build.url.database
-    if workers < 2 or not path:  # noqa: PLR2004
-        return [*scan(app, known), *claims.check(app, build, conn)]
-    start = time.perf_counter()
     n = claims.shares(workers)
+    if workers < 2 or not path:  # noqa: PLR2004
+        # one share's answers in memory at a time; a place two shares both name counts once
+        scanned = [f for k in range(n) for f in scan(app, known, (k, n))]
+        claimed = [f for k in range(n) for f in claims.check(app, build, conn, (k, n))]
+        return list(dict.fromkeys([*scanned, *claimed]))
+    start = time.perf_counter()
     ends: dict[str, list[float]] = {"claim": [], "scan": []}
     # at most `CHECK_PROCESSES`, one fewer than `workers`: claim shares (the longer work) first,
     # then the scan shares
