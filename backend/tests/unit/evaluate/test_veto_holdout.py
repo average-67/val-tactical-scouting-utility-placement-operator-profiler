@@ -188,19 +188,43 @@ def _replay(trials: list) -> list:
     return replay_records(trials, labels)
 
 
-def test_the_replay_counts_equal_the_holdout_counts() -> None:
+def test_the_replay_scores_the_same_steps_as_the_holdout() -> None:
     same = _steps("ascent", "bind", "lotus", "split", "haven")
     other = _steps("fracture", "bind", "lotus", "split", "haven")
     held = [_series(d, same if d % 3 else other) for d in range(1, 9)]
     trials = _run(held)
     records = _replay(trials)
-    assert len(records) == len(trials)
-    note = summarise(trials, len(held))
-    for found in note.by_verdict:
-        steps = [r for r in records if r.action == found.step and r.verdict == found.verdict]
-        assert len(steps) == found.steps
-        if found.verdict != VetoVerdict.too_few:
-            assert sum(r.shown in r.played for r in steps) == found.hits
+    assert [(r.step, r.played) for r in records] == [(t.seq, list(t.played)) for t in trials]
+    assert all((r.shown is None) == (r.verdict == VetoVerdict.too_few) for r in records)
+
+
+def _full(a_ban: str, b_pick: str, a_second: str) -> Steps:
+    first = _steps(a_ban, "bind", "lotus", b_pick, "sunset")
+    return [*first[:4], ("a", "ban", a_second), ("b", "ban", "haven"), first[4]]
+
+
+def test_the_replay_takes_the_real_maps_out_not_the_ones_it_guessed() -> None:
+    usual = _full("ascent", "split", "abyss")
+    held = [
+        _series(1, usual),
+        _series(2, usual),
+        _series(3, _full("abyss", "ascent", "split")),
+        _series(4, _full("split", "ascent", "abyss")),
+    ]
+    got = {r.step: r.shown for r in _replay(_run(held)) if r.key == "2025-01-04-a-b"}
+    # ascent is the wrong call for the first ban, so it is still open for b's pick; split is gone
+    assert got == {1: "ascent", 2: "bind", 3: "lotus", 4: "ascent", 5: "sunset"}
+    # one earlier series is enough once the real steps are known
+    first = [r.shown for r in _replay(_run(held)) if r.key == "2025-01-02-a-b"]
+    assert first == ["ascent", "bind", "lotus", "split", "sunset"]
+
+
+def test_the_decider_is_called_when_the_second_bans_start() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    full = [*steps[:4], ("a", "ban", "abyss"), ("b", "ban", "haven"), (None, "decider", "sunset")]
+    got = _replay(_run([_series(1, steps), _series(2, full)]))
+    # haven was still open then: the later ban of it is not used
+    assert [r.shown for r in got if r.step == 5 and r.key == "2025-01-02-a-b"] == ["haven"]
 
 
 def test_a_step_never_sees_its_own_series_or_a_later_one() -> None:

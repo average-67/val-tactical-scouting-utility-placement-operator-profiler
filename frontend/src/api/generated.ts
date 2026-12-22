@@ -1798,7 +1798,7 @@ export const VetoVerdict = {
  * One step of the veto: the plan's call against what was played.
  */
 export interface ReplayStep {
-  /** True when `shown` holds a map among `played`; null when the plan named no map. */
+  /** True when `shown` holds a map among `played`; null when no map was named. */
   hit: boolean | null;
   /** ban (the first ban), pick or decider. */
   kind: VetoAction;
@@ -1806,11 +1806,11 @@ export interface ReplayStep {
   played: string[];
   /** count = steps hit so far in the series, this step included; total = steps with a named map so far. */
   running: Share;
-  /** The map the plan named before the series, from the two teams' earlier series only; empty when it named none. */
+  /** The map called from the two teams' earlier series, among the maps still open after the real bans and picks before this step; empty when no open map had a count. */
   shown: string[];
   /** Place among the plan's steps: team ban, opponent ban, team pick, opponent pick, decider (1-5). */
   step: number;
-  /** habit: a first ban in the meta window (a tested call); history: what they did before; too_few: the plan named no map. */
+  /** habit: a first ban in the meta window (a tested call); history: what they did before; too_few: no map named. */
   verdict: VetoVerdict;
   /** The team that acts, `team` being the one asked for. */
   who: VetoWho;
@@ -5517,9 +5517,9 @@ export const getReplayUrl = (team: string,
 }
 
 /**
- * Decision: would the veto plan have named what was played, step by step?
+ * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps as they stood before the series, from the two teams' earlier series only: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the plan's first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
  * @summary Replay one series' veto against the plan
  */
 export const replay = async (team: string,
@@ -5577,9 +5577,9 @@ export type ReplayQueryError = ErrorOut
 
 
 /**
- * Decision: would the veto plan have named what was played, step by step?
+ * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps as they stood before the series, from the two teams' earlier series only: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the plan's first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
  * @summary Replay one series' veto against the plan
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
@@ -5594,9 +5594,9 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: would the veto plan have named what was played, step by step?
+ * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps as they stood before the series, from the two teams' earlier series only: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the plan's first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
  * @summary Replay one series' veto against the plan
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
@@ -5611,9 +5611,9 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: would the veto plan have named what was played, step by step?
+ * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps as they stood before the series, from the two teams' earlier series only: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the plan's first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
  * @summary Replay one series' veto against the plan
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
@@ -5622,9 +5622,9 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: would the veto plan have named what was played, step by step?
+ * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps as they stood before the series, from the two teams' earlier series only: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the plan's first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
  * @summary Replay one series' veto against the plan
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(

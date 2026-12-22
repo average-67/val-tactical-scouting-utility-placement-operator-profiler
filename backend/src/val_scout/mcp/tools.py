@@ -77,8 +77,9 @@ TOOLS = (
     ),
     Tool(
         "get_replay",
-        "Replay a series' veto: the plan's call at each step against what the team took, with "
-        "a running hit count. `series` is a key of get_history with replay true.",
+        "Replay a series' veto: at each step the map their earlier series point to, with the "
+        "real bans and picks before it known, against the map taken, and a running hit count. "
+        "`series` is a key of get_history with replay true.",
         "/api/teams/{team}/replay/{series}",
         {
             "team": TEAM,

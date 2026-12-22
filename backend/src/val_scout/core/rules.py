@@ -6,13 +6,18 @@ from val_scout.schemas.enums import (
 )
 
 # raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 109
+EXPORT_VERSION = 110
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
 FIRST_BAN_LEAST = 1
 PICK_LEAST = 2  # series: a pick or decider is history only
 DECIDER_LEAST = 2
+# once the real bans and picks before a step are known, one series is enough. One-off test, tuned on
+# 2025, scored on 1,601 steps of 2026: 549 right of 1,380 named; the plan before the series 372 of
+# 981.
+# Before the series one is too few: 23% of picks and 16% of deciders right, against 26% and 21%.
+STEP_LEAST = 1
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
