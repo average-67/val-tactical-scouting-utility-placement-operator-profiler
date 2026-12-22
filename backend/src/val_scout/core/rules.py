@@ -11,7 +11,7 @@ EXPORT_VERSION = 105
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
 FIRST_BAN_LEAST = 1
-PICK_LEAST = 2  # series: a pick or decider is history only (about 0 over a random map of the pool)
+PICK_LEAST = 2  # series: a pick or decider is history only
 DECIDER_LEAST = 2
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
