@@ -120,7 +120,7 @@ export function Replay({ team, window }: ReplayProps) {
   const one = useReplay(team, series ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
-    <Block title="Would this order have been right before?" sub={SUB}>
+    <Block mark="pin" title="Would this order have been right before?" sub={SUB}>
       {index.isPending && loading}
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}

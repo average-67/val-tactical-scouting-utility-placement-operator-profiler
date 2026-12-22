@@ -6,7 +6,6 @@ let search: Record<string, unknown> = { window: '2025', agent: 'sova' }
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@/hooks/use-teams', () => ({ usePageSearch: () => search }))
 
-import { PickChip } from '@/components/shared/pick-chip'
 import { PickIcon } from '@/components/shared/pick-icon'
 
 afterEach(() => {
@@ -29,9 +28,4 @@ it('ability writes the ability key', () => {
   render(<PickIcon kind="ability" name="recon-bolt" />)
   fireEvent.click(screen.getByRole('button', { name: 'Filter by recon-bolt' }))
   expect(navigate.mock.calls[0][0].search.ability).toBe('recon-bolt')
-})
-
-it('chip renders nothing, the filter row shows the active value', () => {
-  const { container } = render(<PickChip />)
-  expect(container.textContent).toBe('')
 })

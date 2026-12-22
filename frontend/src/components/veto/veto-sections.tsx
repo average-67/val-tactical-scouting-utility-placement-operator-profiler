@@ -59,6 +59,7 @@ export const VetoVerdict = ({ who, ban, pick, order }: VetoVerdictProps) => (
 
 export const MapsBlock = ({ maps }: { maps: VetoMap[] }) => (
   <Block
+    mark="ban"
     title="Which maps do they ban and pick?"
     sub="Out of the series where the map was in the veto. Grey: under 8 series."
     lead="Redder: it happens in more of their series."
@@ -89,6 +90,7 @@ export function OrderBlock({
   const { name } = useTeamList()
   return (
     <Block
+      mark="pin"
       title="What order does the veto take?"
       sub={
         opponent ? (

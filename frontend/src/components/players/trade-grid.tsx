@@ -17,6 +17,7 @@ export function TradeGridBlock({ players }: TradeGridBlockProps) {
   if (rows.every((r) => r.cells.every((c) => !live(c)))) return null
   return (
     <Block
+      mark="skull"
       title="Who trades for whom?"
       sub="A trade: a teammate kills the killer within 5 s."
       lead="Left: who died. Top: who traded them. Redder: more often."

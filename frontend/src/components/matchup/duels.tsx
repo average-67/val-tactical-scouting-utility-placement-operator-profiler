@@ -54,6 +54,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   if (!h || maps.every((m) => m.duels.length === 0)) return null
   return (
     <Block
+      mark="skull"
       title="Who wins which duel?"
       sub="Kills by the player on the left, then their deaths to the player on top. The five players of each side with the most of both."
       lead="Green: the player on the left wins the duel more often. Red: less often."

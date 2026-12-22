@@ -15,7 +15,7 @@ const field = (key: string, more: Partial<Field> = {}): Field => ({
 const props = (more: Partial<PanelProps> = {}): PanelProps => ({
   windows: [
     { value: 'all', label: 'All games', kind: 'all', count: 40 },
-    { value: 'patches-1-2', label: 'Patch 1', kind: 'patch', count: 10 },
+    { value: 'patches-1-2', label: 'Patch 1', kind: 'event', count: 10 },
   ],
   window: 'all',
   onWindow: vi.fn(),
@@ -58,6 +58,6 @@ it('splitFields pins required and map fields, rows hold required segmented ones'
   expect(s.clearable).toBe(true)
   expect(splitFields(props({ window: '', fields })).clearable).toBe(true)
   expect(splitFields(props({ loading: true, fields })).clearable).toBe(false)
-  expect(splitFields(props({ defaultWindow: 'all' })).clearable).toBe(false)
-  expect(splitFields(props({ defaultWindow: 'last-10' })).clearable).toBe(true)
+  expect(splitFields(props({ window: 'all' })).clearable).toBe(false)
+  expect(splitFields(props({ window: '2026' })).clearable).toBe(true)
 })

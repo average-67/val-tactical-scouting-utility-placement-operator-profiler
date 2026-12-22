@@ -38,6 +38,7 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
   const starts = [MULTIKILLS.length, MULTIKILLS.length + CLUTCHES.length]
   return (
     <Block
+      mark="skull"
       title="Who carries the big rounds?"
       sub="Multikills: rounds with that many kills. Clutches: rounds won out of rounds played as the last player alive against that many. Plants: attack rounds with the spike planted. Defuses: defence rounds with it defused."
       lead="Redder: a higher rate. Hover a cell for the count."

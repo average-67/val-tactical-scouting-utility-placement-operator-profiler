@@ -77,7 +77,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
 - A tile one picks from (`.press`: guns, abilities, players) uses the same two states.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
-- Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`.
+- Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`. Each has the card colour behind it: nothing sits straight on the page background except headings.
+- Filters open on Any. Season and event take several choices, a patch filter is a from and a to.
 - The filter bar reads broad to narrow: Filters, then what (map, weapon), against whom (opponent), when (season, event, patch), then cuts inside a round (side, class, role, player, agent, ability); Clear and the page's own buttons sit at the right end.
 
 ## Maps
@@ -86,13 +87,18 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records". A site is its letter. A name keeps clear of marks and other names: it moves a little up or down, or is left out. A map under 24 rem wide shows the letters only.
 - Marks are an agent with the ability or gun, the player's name under it where there is room. A bigger mark is a bigger number.
 - What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, the dot is where it ends, dashed is an estimate.
-- Heatmaps (`HeatMap`) are a soft field in `heat-1` to `heat-4` with three contour lines, drawn from the 20 by 20 squares. The six busiest places carry their number, the same number as in the list beside the map.
+- Heatmaps (`HeatMap`) are a soft field in `heat-1` to `heat-4` with three contour lines and fine halftone over it, drawn from the 20 by 20 squares: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so walls and names show through. The six busiest places carry their number, the same number as in the list beside the map.
 - The list beside a map (`PlaceList`) has the same rows in the same order; hover one to find the other.
 
 ## Pages and the sidebar
 
+- The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
 - Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (series, maps, rounds, Operator) sits in the head of Start only (`kpis` on `PageHead`).
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
+- The page head's picture follows the choice: the chosen map's splash and the chosen agent's portrait.
+- A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
+- Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`), and the latest three behind a count (`GamesBoard`).
+- The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
 - A row that reacts to the pointer must be clickable; otherwise it does not react.
 - The sidebar holds one match card (the opponent row and the map row, each opens its chooser). Nav items are one line; only the current item gets its icon tile, and the one-line brief shows as a tooltip.
@@ -102,6 +108,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (page and card entrances).
 - One easing: `--ease`, an ease-out curve. Pixel effects step (`steps()`), they do not glide.
 - Under `prefers-reduced-motion: reduce` everything is still.
+- The background is halftone too: dots shrink away from each contour line. It carries no other marks and stays at a few percent of the text colour.
 - Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
 - Motion starts from a tap, a key or new data, never from scrolling: no parallax, no reveal on scroll, no pinned sections. Content is visible as soon as the page loads.
 - Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.

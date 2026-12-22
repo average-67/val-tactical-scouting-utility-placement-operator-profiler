@@ -93,7 +93,11 @@ function Body({ h, team, window, map }: BodyProps) {
       />
       <SpikeBlock team={team} window={window} map={map} />
       {comp?.comp && (
-        <Block title={`Which agents do they field on ${mapTitle(map ?? '')}?`} sub={LABEL.comp}>
+        <Block
+          mark="shield"
+          title={`Which agents do they field on ${mapTitle(map ?? '')}?`}
+          sub={LABEL.comp}
+        >
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <ul className="flex flex-wrap gap-4">
               {comp.comp.map((a) => (

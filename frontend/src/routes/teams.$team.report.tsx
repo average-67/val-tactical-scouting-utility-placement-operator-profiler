@@ -6,9 +6,9 @@ import { useTeamList } from '@/hooks/use-teams'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import { Card } from '@/components/ui/card'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
-import { mapTitle } from '@/lib/text/format'
 
 export const Route = createFileRoute('/teams/$team/report')({
   validateSearch: pageSearch('window', 'vs'),
@@ -32,17 +32,12 @@ function Report() {
         title={opponent ? `${name(team)} vs ${name(opponent)}` : name(team)}
         scope={scopeOf(q.data)}
         filters={[]}
-        sub={
-          s && s.maps.length > 0
-            ? `Maps in the report: ${s.maps.map((m) => mapTitle(m.map)).join(', ')}.`
-            : undefined
-        }
       >
         <ReportActions ready={!!s} />
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
       {s && s.maps.length === 0 && (
-        <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>
+        <Card className="mt-(--g) p-4 text-muted-foreground">No map in the predicted pool.</Card>
       )}
       {s && draftWindow && s.maps.length > 0 && (
         <Sheet

@@ -11,6 +11,7 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
   if (!picks.some((p) => p.rate.count > 1)) return null
   return (
     <Block
+      mark="pin"
       title="Which map do they pick after losing one?"
       sub="Their own pick in the next game of a series after a lost map."
     >
@@ -41,6 +42,7 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
   if (rows.length === 0) return null
   return (
     <Block
+      mark="ban"
       title="Do opponents ban their best maps?"
       sub="Series where the opponent's first ban took the map. "
       lead="Past the league line: opponents take the map away on purpose."

@@ -327,6 +327,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   .bar-fill { transition: width var(--dur-slow) var(--ease); }
   .glide { transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease), fill-opacity var(--dur-slow) var(--ease), opacity var(--dur) var(--ease); }
   .seg-pill { transition: translate var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }
+  .tinted { background-image: linear-gradient(var(--accent-tint), var(--accent-tint)); }
   .row-live { transition: background-color var(--dur-fast); }
   .row-live:hover { background: var(--accent-tint); }
   .lift { transition: translate var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
@@ -387,6 +388,8 @@ html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a
   --heat-3: color-mix(in oklab, var(--brand-2) 30%, var(--chart-1));
   --heat-4: color-mix(in oklab, var(--foreground) 40%, var(--chart-1));
 }
+/* light: clear colours, so walls and place names show through the heat */
+html[data-theme="light"]:not([data-palette="safe"]) { --heat-1: #ffc2c5; --heat-2: #ff8d94; --heat-3: #f4606b; --heat-4: #dd3b4b; }
 html[data-palette="safe"] { --heat-1: #262a31; --heat-2: #4f5661; --heat-3: #8b929c; --heat-4: #c9ced5; }
 html[data-theme="light"][data-palette="safe"] { --heat-1: #d3d6da; --heat-2: #9aa0a8; --heat-3: #565d67; --heat-4: #0b0c0e; }
 

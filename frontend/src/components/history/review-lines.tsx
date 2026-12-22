@@ -1,6 +1,7 @@
 import { useReview } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Share } from '@/components/shared/share'
+import { Skeleton } from '@/components/ui/skeleton'
 import { errorOf, ok } from '@/lib/query/api'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 
@@ -11,7 +12,7 @@ export function ReviewLines({ team, series }: ReviewLinesProps) {
   const r = ok(q.data)
   const err = errorOf(q.data)
   if (err) return <ErrorNotice code={err.code} params={err.params} />
-  if (!r) return <p className="mt-2 text-label text-faint">Loading review lines…</p>
+  if (!r) return <Skeleton className="mt-3 h-16 w-full" />
   return (
     <div className="mt-3">
       <h4 className="text-label font-semibold">

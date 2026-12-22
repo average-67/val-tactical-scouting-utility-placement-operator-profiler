@@ -116,6 +116,7 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
   const rows = [...players].sort((a, b) => col.sort(b.fights) - col.sort(a.fights))
   return (
     <Block
+      mark="crosshair"
       title="How does each player fight?"
       sub="Every round of the window."
       lead="Tap a column to sort, a name to see only that player."
@@ -196,6 +197,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
   const maps = mapRows(players)
   return (
     <Block
+      mark="pin"
       title="Who plays what on each map?"
       sub="Each player's most played agent on the map, and the site they stand nearest 20 s into their defence rounds"
       className="mt-(--g)"
@@ -279,6 +281,7 @@ export function RecentBlock({ players, team, window, map }: RecentProps) {
   if (!rows.length) return null
   return (
     <Block
+      mark="pin"
       title="How did they play their last maps?"
       sub="The team's latest maps, newest first."
       lead="Kills / deaths / assists."

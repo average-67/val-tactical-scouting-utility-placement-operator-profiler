@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { getHistoryQueryKey, history, type HistoryParams } from '@/api/generated'
 import { ok } from '@/lib/query/api'
-import { gameItemsFromHistory, type GameItem } from '@/lib/text/game-items'
-import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { gameItems, type GameItem } from '@/lib/text/game-items'
+import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 
 const sameComp = (a: string[], b: string[]) =>
   [...a].sort().join().toLowerCase() === [...b].sort().join().toLowerCase()
@@ -11,7 +11,6 @@ export function useHistoryGames(extra: HistoryParams = {}, comp?: string[]) {
   const team = useRouteTeam()
   const s = usePageSearch()
   const client = useQueryClient()
-  const { options } = useTeamList()
   const params: HistoryParams = {
     window: s.window,
     opponent: s.against,
@@ -31,7 +30,7 @@ export function useHistoryGames(extra: HistoryParams = {}, comp?: string[]) {
     const matches = comp
       ? out.matches.map((m) => ({ ...m, games: m.games.filter((x) => sameComp(x.agents, comp)) }))
       : out.matches
-    return gameItemsFromHistory(matches, (o) => options.find((t) => t.slug === o)?.tag ?? o)
+    return gameItems(matches)
   }
   return { key: JSON.stringify([team, params, comp]), load }
 }

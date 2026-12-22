@@ -1,6 +1,10 @@
 export const APP = {
   name: 'Vantage',
   letter: 'v',
+  /** Words of an event's name written in capitals. */
+  capitals: /^(br|na|latam|emea|vct|gc)$/,
+  /** What one played game is called. */
+  unit: 'maps',
   tagline: 'VALORANT scouting for esports coaches.',
   sibling: {
     name: 'Lookout',

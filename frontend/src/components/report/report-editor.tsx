@@ -45,7 +45,7 @@ export function EditToggle() {
       onClick={toggle}
       className={cn(
         'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-label border-input transition-colors hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
-        editing ? 'bg-secondary font-medium text-foreground' : 'text-foreground row-live',
+        editing ? 'bg-secondary font-medium text-foreground' : 'bg-card text-foreground',
       )}
     >
       <Pencil className="size-3.5" aria-hidden />

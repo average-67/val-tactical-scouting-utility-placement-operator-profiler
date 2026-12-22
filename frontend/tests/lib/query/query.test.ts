@@ -35,9 +35,12 @@ describe('ScoutClient placeholder', () => {
     expect(keep('old', { queryKey: ['/api/teams/a/filters', { window: 'all' }] })).toBe('old')
   })
 
-  it('never keeps figures under a new window, weapon or player', () => {
-    for (const path of ['players', 'sheet', 'operator', 'spots'])
-      expect(placeholder([`/api/teams/a/${path}`, { window: '2026' }])).toBeUndefined()
+  it('keeps an answer in place only for the same page part, never a history list', () => {
+    const keep = placeholder(['/api/teams/a/maps/kills', { window: '2026' }])
+    expect(keep('old', { queryKey: ['/api/teams/a/maps/kills'] })).toBe('old')
+    expect(keep('old', { queryKey: ['/api/teams/a/maps/wards'] })).toBeUndefined()
+    expect(placeholder(['/api/teams/a/history', { window: '2026' }])).toBeUndefined()
+    expect(placeholder(['/api/accuracy'])).toBeUndefined()
   })
 
   it('drops the choices when the team or the map changes', () => {

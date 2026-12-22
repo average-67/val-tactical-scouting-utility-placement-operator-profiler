@@ -5,15 +5,14 @@ import { Select } from '@/components/filters/filter-panel'
 import { Block } from '@/components/shared/layout'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
-import { byEvent, historyOptions, onlyGames, seriesRecord } from '@/lib/text/history-text'
+import { historyOptions, onlyGames, seriesRecord } from '@/lib/text/history-text'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { SeriesRow } from './series-row'
+import { SeriesCards } from './series-cards'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 
 type Cut = { opponent: string; map: string; agent: string }
 const NO_CUT: Cut = { opponent: '', map: '', agent: '' }
-const LIMIT = 5
 
 type HistoryListProps = {
   team: string
@@ -67,7 +66,7 @@ function FilteredHistory({
           </span>
         )
       }
-      sub="Counted from the recorded results, newest series first. This is history, not a forecast."
+      sub="Counted from the recorded results; the latest five are drawn, and the filters reach older ones. This is history, not a forecast."
     >
       {filters && (
         <HistoryFilters
@@ -86,7 +85,7 @@ function FilteredHistory({
             : 'No series in this window.'}
         </p>
       )}
-      {matches.length > 0 && <SeriesGroups matches={matches} team={team} />}
+      {matches.length > 0 && <SeriesCards matches={matches} team={team} />}
     </Block>
   )
 }
@@ -140,39 +139,5 @@ function HistoryFilters({ cut, setCut, options, fixedMap }: HistoryFiltersProps)
         </Button>
       )}
     </div>
-  )
-}
-
-type SeriesGroupsProps = { matches: HistorySeries[]; team: string }
-
-function SeriesGroups({ matches, team }: SeriesGroupsProps) {
-  const [more, setMore] = useState(false)
-  const shown = more ? matches : matches.slice(0, LIMIT)
-  return (
-    <>
-      <div className="mt-3 space-y-3">
-        {byEvent(shown).map(([event, rows]) => (
-          <section key={event} className="overflow-hidden rounded-md">
-            <h3 className="bg-raised px-3 py-4 text-center text-lg font-medium">{event}</h3>
-            <ul>
-              {rows.map((s) => (
-                <SeriesRow key={s.key} s={s} team={team} />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      {matches.length > LIMIT && (
-        <div className="mt-4 flex justify-center">
-          <Button
-            onClick={() => setMore(!more)}
-            variant="secondary"
-            className="min-h-11 px-8 text-label font-medium"
-          >
-            {more ? 'Show fewer' : `Show all matches (${matches.length})`}
-          </Button>
-        </div>
-      )}
-    </>
   )
 }

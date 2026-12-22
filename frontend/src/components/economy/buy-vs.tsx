@@ -43,6 +43,7 @@ export function BuyVsBlock({ vs }: BuyVsBlockProps) {
   if (grid.every((r) => r.every((c) => !c))) return null
   return (
     <Block
+      mark="credits"
       title="What wins against what?"
       sub="Overtime is left out."
       lead="Left: their buy. Top: the enemy's. Green: they win more than the league, red: less."

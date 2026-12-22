@@ -10,6 +10,7 @@ export function FlashDuelsBlock({ team, window }: FlashDuelsProps) {
   if (!d) return null
   return (
     <Block
+      mark="flash"
       title="First duels with and without a flash"
       sub="First duels won, by whether a teammate flashed in the 2 s before the kill"
     >

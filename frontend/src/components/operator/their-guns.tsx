@@ -29,6 +29,7 @@ export function TheirGuns({ team, window, map }: TheirGunsProps) {
   )
   return (
     <Block
+      mark="crosshair"
       title="Which guns does each player use?"
       sub="Pistol: held most in pistol rounds. Rifle: rounds with a Vandal against rounds with a Phantom. Kills by gun, out of all their kills, for the team's six top guns."
       lead="Redder: more of that player's kills."

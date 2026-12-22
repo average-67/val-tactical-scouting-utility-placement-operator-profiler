@@ -32,7 +32,7 @@ function Start() {
         title={`Scouting ${name}`}
         scope={scopeOf(ovq.data)}
       />
-      <PageFilters keys={['side']} scope={scopeOf(ovq.data)} defaultWindow="all" />
+      <PageFilters keys={['side']} scope={scopeOf(ovq.data)} />
       {ovq.data && !o ? (
         <Status pending={false} res={ovq.data} />
       ) : (

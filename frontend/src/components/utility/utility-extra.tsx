@@ -71,6 +71,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
   )
   return (
     <Block
+      mark="smoke"
       title="When do they use utility?"
       sub="Seconds after the buy phase. Each cell: rounds with a cast of the kind, out of all their rounds on the map."
       lead="Redder: they cast it at that time in more rounds."
@@ -148,6 +149,7 @@ export function CombosBlock({ layer, rows }: LayerProps) {
   )
   return (
     <Block
+      mark="flash"
       title="Which utility do they combine?"
       sub="Rounds with the pair of casts, out of their rounds with any utility cast."
     >

@@ -11,21 +11,45 @@ globalThis.ResizeObserver ??= class {
 }
 Element.prototype.scrollIntoView ??= () => {}
 
+const patch = (value: string, count: number) => ({ value, label: value, count })
+const event = (value: string, label: string, count: number) =>
+  ({ value, label, count, kind: 'event' }) as const
+
+// one season: spring, summer and autumn follow each other; the cup shares its patch with summer
 const props = (window: string): PanelProps => ({
   windows: [
-    { value: 'all', label: 'All games', kind: 'all', count: 40 },
-    { value: '2026', label: 'Season 2026', kind: 'season', count: 20 },
-    { value: 'vct-emea-2026', label: 'VCT EMEA 2026', kind: 'event', count: 8 },
-    { value: 'patches-12.08-13.00', label: 'Patches 12.08–13.00', kind: 'patch', count: 10 },
-    { value: 'patches-12.08-12.08', label: 'Patch 12.08', kind: 'patch', count: 4 },
-    { value: 'patches-12.09-12.09', label: 'Patch 12.09', kind: 'patch', count: 3 },
-    { value: 'patches-13.00-13.00', label: 'Patch 13.00', kind: 'patch', count: 3 },
+    { value: 'all', label: 'All games', kind: 'all' },
+    { value: '2025', label: 'Season 2025', kind: 'season', count: 5 },
+    { value: '2026', label: 'Season 2026', kind: 'season', count: 23 },
+    event('spring', 'Spring', 7),
+    event('summer', 'Summer', 6),
+    event('cup', 'Cup', 2),
+    event('autumn', 'Autumn', 8),
+  ],
+  patches: [
+    patch('15.1', 5),
+    patch('16.1', 3),
+    patch('16.2', 4),
+    patch('16.3', 8),
+    patch('16.4', 8),
+  ],
+  ranges: [
+    '2025~patches-15.1-15.1',
+    '2026~patches-16.1-16.4',
+    'spring~patches-16.1-16.2',
+    'summer~patches-16.3-16.3',
+    'cup~patches-16.3-16.3',
+    'autumn~patches-16.4-16.4',
+    'patches-15.1-16.4',
+    'patches-16.1-16.2',
+    'patches-16.1-16.3',
+    'patches-16.2-16.3',
+    'patches-16.3-16.3',
   ],
   window,
-  defaultWindow: 'patches-12.08-13.00',
   onWindow: vi.fn(),
   fields: [],
-  unit: 'maps',
+  unit: 'games',
   onClear: vi.fn(),
 })
 
@@ -36,33 +60,46 @@ const chips = (p: PanelProps) =>
     </ul>,
   )
 
-it('offers no reset while the window is the page default', () => {
-  chips(props('patches-12.08-13.00'))
-  expect(screen.getByRole('button', { name: /^Edit patch: Patch: Patches 12\.08/ })).toBeTruthy()
+it('opens on Any everywhere, with nothing to reset', () => {
+  chips(props('all'))
+  for (const name of ['season: Season: Any', 'event: Event: Any', 'patch: Patch: Any'])
+    expect(screen.getByRole('button', { name: `Edit ${name}` })).toBeTruthy()
   expect(screen.queryAllByRole('button', { name: /^Reset/ })).toHaveLength(0)
 })
 
-it('shows event as a chip with season and patches', () => {
-  chips(props('patches-12.08-13.00'))
-  expect(screen.getByRole('button', { name: /^Edit event:/ })).toBeTruthy()
-})
-
-it('resets a chosen season to the page default', () => {
-  const p = props('2026')
+it('resets one chip and keeps the other when the result is served', () => {
+  const p = props('spring~patches-16.1-16.2')
   chips(p)
-  fireEvent.click(screen.getByRole('button', { name: 'Reset season' }))
-  expect(p.onWindow).toHaveBeenLastCalledWith('patches-12.08-13.00')
+  fireEvent.click(screen.getByRole('button', { name: 'Reset event' }))
+  expect(p.onWindow).toHaveBeenLastCalledWith('patches-16.1-16.2')
+  fireEvent.click(screen.getByRole('button', { name: 'Reset patch' }))
+  expect(p.onWindow).toHaveBeenLastCalledWith('spring')
 })
 
-it('ticks patches as one stretch from the oldest to the newest', () => {
-  const p = props('patches-12.09-12.09')
-  const f = windowParts(p).patch
-  expect(f.choices.map((c) => c.value)[0]).toBe('patches-13.00-13.00')
-  f.onChange([...f.values, 'patches-13.00-13.00'])
-  expect(p.onWindow).toHaveBeenLastCalledWith('patches-12.09-13.00')
-  const q = props('patches-12.08-13.00')
-  const wide = windowParts(q).patch
-  expect(wide.values).toHaveLength(3)
-  wide.onChange(wide.values.filter((v) => v !== 'patches-12.09-12.09'))
-  expect(q.onWindow).toHaveBeenLastCalledWith('patches-12.08-12.08')
+it('starts a patch range at the first end the API serves, and offers only served ends', () => {
+  const p = props('all')
+  windowParts(p).from.onChange(['16.1'])
+  expect(p.onWindow).toHaveBeenLastCalledWith('patches-16.1-16.2')
+  const { to } = windowParts(props('patches-16.1-16.2'))
+  expect(to.choices.filter((c) => !c.off).map((c) => c.value)).toEqual(['16.2', '16.3'])
+})
+
+it('reads several seasons as one choice when a patch range holds exactly their games', () => {
+  const p = props('2026')
+  windowParts(p).season.onChange(['2026', '2025'])
+  expect(p.onWindow).toHaveBeenLastCalledWith('patches-15.1-16.4')
+  expect(windowParts(props('patches-15.1-16.4')).season.values).toEqual(['2025', '2026'])
+})
+
+it('never joins events when the range would hold other games', () => {
+  const p = props('spring')
+  const { event: f } = windowParts(p)
+  const note = (v: string) => f.choices.find((c) => c.value === v)?.note
+  expect([note('summer'), note('autumn'), note('spring')]).toEqual([
+    '6, on its own',
+    '8, on its own',
+    undefined,
+  ])
+  f.onChange(['spring', 'summer'])
+  expect(p.onWindow).toHaveBeenLastCalledWith('summer')
 })

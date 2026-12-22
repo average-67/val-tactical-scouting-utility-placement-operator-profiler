@@ -30,7 +30,6 @@ type PageHeadProps = {
   artMap?: string
   map?: string
   artWait?: boolean
-  defaultWindow?: string
   kpis?: boolean
   scrim?: boolean
 }
@@ -47,7 +46,6 @@ export function PageHead({
   artMap,
   map,
   artWait,
-  defaultWindow,
   kpis,
   scrim,
 }: PageHeadProps) {
@@ -114,7 +112,6 @@ export function PageHead({
           abilities={abilities}
           extra={extra}
           scope={scope}
-          defaultWindow={defaultWindow}
           actions={children}
         />
       )}

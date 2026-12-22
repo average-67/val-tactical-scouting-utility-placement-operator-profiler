@@ -40,6 +40,7 @@ export function BonusBlock({ h, pistol, lightBuy }: BonusBlockProps) {
   if (!b) return null
   return (
     <Block
+      mark="credits"
       title="What happens after a pistol round?"
       sub="Pistol: the first round of each half, so the next rounds are 2 and 14, then 3 and 15."
     >

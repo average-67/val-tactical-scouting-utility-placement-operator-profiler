@@ -3,7 +3,8 @@ import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
-import { Share } from '@/components/shared/share'
+import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { cn } from '@/lib/utils'
 import { useTeamList } from '@/hooks/use-teams'
 import { Ed, KeptTile, TileList } from './kept'
 import { EditToggle } from './report-editor'
@@ -147,33 +148,82 @@ export function Cover({
   )
 }
 
-type TileProps = {
-  k: string
-  icon: ReactNode
+type RateProps = { share: ShareValue; unit: string; value?: string }
+
+const PIPS_UP_TO = 12
+
+/** The figure on a tile: the percent (or the measure) large, its games small, and the same share drawn. */
+function Rate({ share, unit, value }: RateProps) {
+  const { count, total } = share
+  const big = value ?? (isSmall(share) ? undefined : `${percentOf(share)}%`)
+  return (
+    <span className="rp-val">
+      {big && <b>{big}</b>}
+      <span className={big ? undefined : 'rp-few'}>
+        {count} of {total} {unit}
+      </span>
+      {value ? null : total <= PIPS_UP_TO ? (
+        <span className="rp-pips" aria-hidden>
+          {Array.from({ length: total }, (_, i) => (
+            <i key={i} data-on={i < count || undefined} />
+          ))}
+        </span>
+      ) : (
+        <span className="rp-bar" aria-hidden>
+          <i style={{ width: `${(100 * count) / total}%` }} />
+        </span>
+      )}
+    </span>
+  )
+}
+
+export type TileLook = {
+  /** A picture that fills the tile; `icon` then sits on it. */
+  art?: ReactNode
+  icon?: ReactNode
+  ban?: boolean
   label?: string
   name: string
   sub?: ReactNode
+  /** A measure shown in place of the percent. */
+  value?: string
   rate?: ShareValue
   unit?: string
   drag?: { name: string; kind?: SlotKind }
 }
 
-export function Tile({ k, icon, label, name, sub, rate, unit = 'rounds', drag }: TileProps) {
+export function Tile({
+  k,
+  art,
+  icon,
+  ban,
+  label,
+  name,
+  sub,
+  value,
+  rate,
+  unit = 'rounds',
+  drag,
+}: TileLook & { k: string }) {
   return (
-    <KeptTile k={k} label={name} drag={drag} rate={rate} unit={unit} className="rp-tile">
+    <KeptTile
+      k={k}
+      label={name}
+      drag={drag}
+      rate={rate}
+      unit={unit}
+      className={cn('rp-tile', art && 'rp-art', ban && 'rp-ban')}
+    >
+      {art && <span className="rp-pic">{art}</span>}
       {label && <Ed k={`${k}:label`} text={label} className="rp-lab" />}
-      <span className="rp-ico">{icon}</span>
+      {icon && <span className="rp-ico">{icon}</span>}
       <Ed k={`${k}:name`} text={name} as="strong" className="rp-name" />
       {typeof sub === 'string' ? (
         <Ed k={`${k}:sub`} text={sub} className="rp-note" />
       ) : (
         sub && <span className="rp-note">{sub}</span>
       )}
-      {rate && (
-        <span className="rp-val">
-          <Share share={rate} unit={unit} percent />
-        </span>
-      )}
+      {rate && <Rate share={rate} unit={unit} value={value} />}
     </KeptTile>
   )
 }
@@ -188,39 +238,21 @@ export function Tiles({ children }: TilesProps) {
   )
 }
 
-export type Tendency = {
-  icon: ReactNode
-  label: string
-  name: string
-  sub?: ReactNode
-  rate: ShareValue
-  unit?: string
-  drag?: { name: string; kind?: SlotKind }
-}
+export type Tendency = TileLook & { label: string; rate: ShareValue }
 
 type TendenciesProps = { items: Tendency[] }
 
 export function Tendencies({ items }: TendenciesProps) {
   const shown = items.slice(0, 5)
   return (
-    <div className="rp-block">
+    <div className="rp-block rp-tall">
       <Ed k="title" text="Main calls" as="h2" className="rp-h2" />
       {items.length === 0 ? (
         <Ed k="none" text="No habit stands out." as="p" className="mt-3 text-muted-foreground" />
       ) : (
         <Tiles>
           {shown.map((t) => (
-            <Tile
-              key={t.label + t.name}
-              k={t.label + t.name}
-              icon={t.icon}
-              label={t.label}
-              name={t.name}
-              sub={t.sub}
-              rate={t.rate}
-              unit={t.unit}
-              drag={t.drag}
-            />
+            <Tile key={t.label + t.name} k={t.label + t.name} {...t} />
           ))}
         </Tiles>
       )}
