@@ -48,7 +48,9 @@ class TeamEntry(Out):
                     "name": "Cloud9",
                     "tag": "CLO",
                     "competition": "VCT Americas",
-                    "played": 30,
+                    "games": 21,
+                    "season": 2026,
+                    "all_games": 30,
                     "series": {"count": 7, "total": 9},
                 }
             ]
@@ -59,8 +61,10 @@ class TeamEntry(Out):
     name: str = Field(description="team display name")
     tag: str = Field(description="team tag for the badge, e.g. EG.GC")
     competition: str = Field(description='home league of its latest events, e.g. "VCT Americas"')
-    played: int = Field(description="maps played")
-    series: Share = Field(description="count = series won; total = series played")
+    games: int = Field(description="the team's maps in its latest season")
+    season: int | None = Field(description="that latest season (year) with maps, null if none")
+    all_games: int = Field(description="the team's maps over all seasons")
+    series: Share = Field(description="count = series won; total = series played, over all seasons")
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us")
     region: str | None = Field(
         default=None, description='where the team is from, for filters, e.g. "Brazil", "Europe"'
@@ -225,7 +229,14 @@ class FiltersOut(Windowed):
         description="Events (`window`, the event slug), most maps first."
     )
     patches: list[ValueMaps] = Field(
-        description="Patch windows (`window`, `patches-<first>-<last>`), most maps first."
+        description='Patches the team played, oldest first, e.g. "11.04": the ends of a patch '
+        'range `window` such as "patches-11.04-11.09".'
+    )
+    ranges: list[str] = Field(
+        description="Every patch-range `window` the routes answer for this team, bare "
+        '("patches-11.04-11.09") or inside a season or event ("2025~patches-11.04-11.09"), with '
+        "the other keys of the same maps; with `map`, those with a map on it. A range not listed "
+        "without `map` is 404 `window_not_found`."
     )
     maps: list[ValueMaps] = Field(
         description="The maps the team played in `window` (`map`), most maps first; only the "

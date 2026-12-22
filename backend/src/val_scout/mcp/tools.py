@@ -7,8 +7,8 @@ type Prop = dict[str, object]
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
 WINDOW: Prop = {
     "type": "string",
-    "description": 'Window: "all", a season year, an event or a patch window from get_filters '
-    "(seasons, events, patches).",
+    "description": 'Window: "all", a season year, an event or a patch range from get_filters '
+    "(seasons, events, ranges).",
 }
 OPPONENT: Prop = {"type": "string", "description": "The other team's slug from list_teams."}
 MAP: Prop = {"type": "string", "description": "Map name from list_maps."}

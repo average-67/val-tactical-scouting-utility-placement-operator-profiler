@@ -44,7 +44,7 @@ def _app(tmp_path: Path) -> TestClient:
         "window": "all",
     }
     body = pack(json.dumps(StoredReview(series=[found]).model_dump(mode="json")))
-    teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0) for t, n in GAMES.items()]
+    teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0, None, 0) for t, n in GAMES.items()]
     windows = [(t, w, n) for t, by_window in GAMES.items() for w, n in by_window.items()]
     path = tmp_path / "app.duckdb"
     write(

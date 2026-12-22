@@ -768,7 +768,7 @@ export const WindowKind = {
  * The window an answer counted, by name; no game ids, no dates.
  */
 export interface Window {
-  /** The event it is cut to, as its slug; null when none. */
+  /** The event name it is cut to; null when none. */
   event?: string | null;
   /** What `window` takes to ask for this window again. */
   key: string;
@@ -836,10 +836,12 @@ export interface FiltersOut {
   maps: ValueMaps[];
   /** Teams `opponent` answers 200 for in `window`, with the team's maps against each; one not listed gives 404 or 422. */
   opponents: OpponentMaps[];
-  /** Patch windows (`window`, `patches-<first>-<last>`), most maps first. */
+  /** Patches the team played, oldest first, e.g. "11.04": the ends of a patch range `window` such as "patches-11.04-11.09". */
   patches: ValueMaps[];
   /** The players (`player`: a row filter), most maps first. */
   players: ValueMaps[];
+  /** Every patch-range `window` the routes answer for this team, bare ("patches-11.04-11.09") or inside a season or event ("2025~patches-11.04-11.09"), with the other keys of the same maps; with `map`, those with a map on it. A range not listed without `map` is 404 `window_not_found`. */
+  ranges: string[];
   /** Seasons (`window`), most maps first. */
   seasons: ValueMaps[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
@@ -2128,12 +2130,16 @@ export const SuggestionAction = {
  * One team: the slug every other route takes, and its record.
  */
 export interface TeamEntry {
+  /** the team's maps over all seasons */
+  all_games: number;
   /** badge colour, #rrggbb */
   colour?: string | null;
   /** home league of its latest events, e.g. "VCT Americas" */
   competition: string;
   /** ISO 3166 code in lower case, e.g. us */
   country?: string | null;
+  /** the team's maps in its latest season */
+  games: number;
   /** text colour on the badge, #rrggbb */
   ink?: string | null;
   /** path of the team's logo on this host; null: show the badge */
@@ -2142,11 +2148,11 @@ export interface TeamEntry {
   logo_dark?: string | null;
   /** team display name */
   name: string;
-  /** maps played */
-  played: number;
   /** where the team is from, for filters, e.g. "Brazil", "Europe" */
   region?: string | null;
-  /** count = series won; total = series played */
+  /** that latest season (year) with maps, null if none */
+  season: number | null;
+  /** count = series won; total = series played, over all seasons */
   series: Share;
   /** team slug, e.g. cloud9: send it back as {team} */
   slug: string;
@@ -3173,7 +3179,7 @@ export const getTeamsUrl = () => {
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export const teams = async ( options?: RequestInit): Promise<teamsResponse> => {
@@ -3230,7 +3236,7 @@ export type TeamsQueryError = ErrorOut
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -3246,7 +3252,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -3262,7 +3268,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -3272,7 +3278,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps and series count every valid map; the league is the one of the team's latest event.
+ * `games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -3524,7 +3530,7 @@ export const getFilterValuesUrl = (team: string,
 }
 
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3586,7 +3592,7 @@ export type FilterValuesQueryError = ErrorOut
 
 
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3605,7 +3611,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3624,7 +3630,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3637,7 +3643,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *

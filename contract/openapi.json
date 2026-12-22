@@ -1351,7 +1351,7 @@
             "type": "array"
           },
           "patches": {
-            "description": "Patch windows (`window`, `patches-<first>-<last>`), most maps first.",
+            "description": "Patches the team played, oldest first, e.g. \"11.04\": the ends of a patch range `window` such as \"patches-11.04-11.09\".",
             "items": {
               "$ref": "#/components/schemas/ValueMaps"
             },
@@ -1364,6 +1364,14 @@
               "$ref": "#/components/schemas/ValueMaps"
             },
             "title": "Players",
+            "type": "array"
+          },
+          "ranges": {
+            "description": "Every patch-range `window` the routes answer for this team, bare (\"patches-11.04-11.09\") or inside a season or event (\"2025~patches-11.04-11.09\"), with the other keys of the same maps; with `map`, those with a map on it. A range not listed without `map` is 404 `window_not_found`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ranges",
             "type": "array"
           },
           "seasons": {
@@ -1383,6 +1391,7 @@
           "seasons",
           "events",
           "patches",
+          "ranges",
           "maps",
           "agents",
           "players",
@@ -4739,9 +4748,11 @@
         "description": "One team: the slug every other route takes, and its record.",
         "examples": [
           {
+            "all_games": 30,
             "competition": "VCT Americas",
+            "games": 21,
             "name": "Cloud9",
-            "played": 30,
+            "season": 2026,
             "series": {
               "count": 7,
               "total": 9
@@ -4751,6 +4762,11 @@
           }
         ],
         "properties": {
+          "all_games": {
+            "description": "the team's maps over all seasons",
+            "title": "All Games",
+            "type": "integer"
+          },
           "colour": {
             "anyOf": [
               {
@@ -4779,6 +4795,11 @@
             ],
             "description": "ISO 3166 code in lower case, e.g. us",
             "title": "Country"
+          },
+          "games": {
+            "description": "the team's maps in its latest season",
+            "title": "Games",
+            "type": "integer"
           },
           "ink": {
             "anyOf": [
@@ -4821,11 +4842,6 @@
             "title": "Name",
             "type": "string"
           },
-          "played": {
-            "description": "maps played",
-            "title": "Played",
-            "type": "integer"
-          },
           "region": {
             "anyOf": [
               {
@@ -4838,9 +4854,21 @@
             "description": "where the team is from, for filters, e.g. \"Brazil\", \"Europe\"",
             "title": "Region"
           },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "that latest season (year) with maps, null if none",
+            "title": "Season"
+          },
           "series": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = series won; total = series played"
+            "description": "count = series won; total = series played, over all seasons"
           },
           "slug": {
             "description": "team slug, e.g. cloud9: send it back as {team}",
@@ -4858,7 +4886,9 @@
           "name",
           "tag",
           "competition",
-          "played",
+          "games",
+          "season",
+          "all_games",
           "series"
         ],
         "title": "TeamEntry",
@@ -5664,7 +5694,7 @@
                 "type": "null"
               }
             ],
-            "description": "The event it is cut to, as its slug; null when none.",
+            "description": "The event name it is cut to; null when none.",
             "title": "Event"
           },
           "key": {
@@ -6079,7 +6109,7 @@
     },
     "/api/teams": {
       "get": {
-        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps and series count every valid map; the league is the one of the team's latest event.",
+        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (count/total series) and league, most maps first; send `slug` back as {team} in every team route.\n\n`games` counts the latest `season`, `all_games` and `series` every valid map; the league is the one of the team's latest event.",
         "operationId": "teams",
         "responses": {
           "200": {
@@ -6367,7 +6397,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.",
+        "description": "Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.",
         "operationId": "filter_values",
         "parameters": [
           {

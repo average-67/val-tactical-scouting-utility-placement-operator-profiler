@@ -27,8 +27,8 @@ def conn(db2: Path) -> Iterator[Connection]:
 
 def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
     assert catalog_rows.teams(conn) == [
-        ("alpha", "Alpha", "ALP", "Cup", 2, 2, 1),
-        ("beta", "Beta", "BET", "Cup", 2, 2, 1),
+        ("alpha", "Alpha", "ALP", "Cup", 2, 2, 1, 2025, 2),
+        ("beta", "Beta", "BET", "Cup", 2, 2, 1, 2025, 2),
     ]
     assert kept_rows.data_cut(conn) == "Cup"
 
@@ -73,10 +73,32 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
         answer_rows.row(
             "filters",
             {"values": sorted(shown, key=lambda v: v["kind"]), "windows": windows, "meta": None}
-            | extra,
+            | extra
+            | {"event_names": {"cup": "Cup"}},
             team="alpha",
         ),
     ]
+
+
+def test_a_team_lists_its_latest_season_beside_all_its_maps(tmp_path: Path) -> None:
+    cups = {"a1": "Cup 2025", "a2": "Cup 2025", "b1": "Cup 2026"}
+    rows = {
+        "game_team": [
+            {"game_id": g, "series_id": g, "team_id": "1", "team_name": "T", "map": "lotus"}
+            | {"event": event, "started_at": datetime(2025, 6, 1, tzinfo=UTC)}
+            for g, event in cups.items()
+        ],
+        "series_team": [
+            {"series_id": g, "team_id": "1", "event": event, "won": True}
+            for g, event in cups.items()
+        ],
+    }
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    with engine.connect() as c:
+        ((*_, maps, _, _, season, season_maps),) = catalog_rows.teams(c)
+    engine.dispose()
+    run_cache.clear()
+    assert (maps, season, season_maps) == (3, 2026, 1)
 
 
 def test_windows_are_all_the_season_and_the_event(tmp_path: Path) -> None:

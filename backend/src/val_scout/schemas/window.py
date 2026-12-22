@@ -15,7 +15,7 @@ class Window(Out):
         default=None, description='The season (year) it is cut to, e.g. "2026"; null when none.'
     )
     event: str | None = Field(
-        default=None, description="The event it is cut to, as its slug; null when none."
+        default=None, description="The event name it is cut to; null when none."
     )
     patches: list[str] = Field(
         default=[], description="The first and last patch of a patch range; empty otherwise."

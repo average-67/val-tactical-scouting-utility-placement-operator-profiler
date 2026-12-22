@@ -129,6 +129,9 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         ]
         body = {"values": values, **_body(_entries(by_team[team], dropped, started, detail))}
         body |= {"patches": _patches(by_team[team], patch_of)}
+        body["event_names"] = {
+            k.window: k.label for k in by_team[team] if k.kind == "event" and k.label
+        }
         # ranges with 2+ maps that are not served, with their maps (the range floor drops the rest)
         body["unavailable"] = (
             [
