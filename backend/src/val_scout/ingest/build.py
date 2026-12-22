@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from val_scout.core.minimaps import MAP_ALIASES
 from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.dao import build_store
 from val_scout.dao.build_schema import metadata
@@ -318,6 +319,12 @@ def table_rows(name: str, rows: list[Row]) -> Iterator[tuple]:
         )
 
 
+def release_map_names(tables: Tables) -> None:
+    for name in ("games", "game_team", "team_round", "vetoes", "side_choices"):
+        for row in tables.get(name, []):
+            row["map"] = MAP_ALIASES.get(row["map"], row["map"])
+
+
 def open_access_rows(folder: Path | None, listed: set[str], check: OverlapCheck) -> Tables | None:
     if folder is None or not (folder / "catalog.json.zst").is_file():
         log.info("open access folder not found (%s): second source skipped", folder)
@@ -373,6 +380,8 @@ def ingest(data: Path, db: Path, workers: int = 1, open_access: Path | None = No
     alias = joined_aliases(found["games"], others, names)
     for rows in (extra or {}, check.seen):
         rename(rows, names, alias)
+    for rows in (found, extra or {}, check.seen):
+        release_map_names(rows)
     tables = {name: ordered(rows, SORT[name]) for name, rows in found.items()}
     for name, build in DERIVED.items():
         tables[name] = build(tables)
