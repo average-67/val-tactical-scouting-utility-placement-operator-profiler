@@ -3,7 +3,7 @@ import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { SideDot } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
-import { percentOf } from '@/lib/stats/shapes'
+import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { BUY, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { BUY_FILL, sideMix } from './economy-data'
@@ -20,7 +20,7 @@ function Stack({ rows, league, thin }: BarProps) {
         return (
           <Tip
             key={b.buy}
-            tip={`${BUY[b.buy]}: ${s.count} of ${s.total} rounds (${pct}%)${league ? ', the league' : `, the league ${percentOf(b.league)}%`}`}
+            tip={`${BUY[b.buy]}: ${s.count} of ${s.total} rounds${isSmall(s) ? '' : ` (${pct}%)`}${league ? ', the league' : `, the league ${percentOf(b.league)}%`}`}
           >
             <span
               tabIndex={0}
@@ -31,7 +31,7 @@ function Stack({ rows, league, thin }: BarProps) {
               )}
               style={{ width: `${(100 * s.count) / s.total}%` }}
             >
-              {!thin && pct >= 10 && `${pct}%`}
+              {!thin && !isSmall(s) && pct >= 10 && `${pct}%`}
             </span>
           </Tip>
         )
