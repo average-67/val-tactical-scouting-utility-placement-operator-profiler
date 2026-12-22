@@ -213,3 +213,15 @@ def test_a_step_never_sees_its_own_series_or_a_later_one() -> None:
     # the series on days 1-4 are forecast from earlier days only: later series change nothing, and
     # the changed steps of day 4 are not read by day 4 itself
     assert {k: v for k, v in after.items() if k[0] <= "2025-01-04-a-b"} == before
+
+
+def test_each_team_is_read_in_its_own_window() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    held = [_series(1, steps), _series(2, steps)]
+    plays = _plays(held)
+    plays["a"] += [Played("s01", _at(1), "10.1")] * 4  # only team a has five maps on the patch
+    got = {t.who: t for t in _run(held, plays) if t.sid == "s02" and t.step == VetoAction.ban}
+    assert {w: (t.verdict, t.app) for w, t in got.items()} == {
+        "team": (VetoVerdict.habit, True),
+        "opponent": (VetoVerdict.history, True),
+    }
