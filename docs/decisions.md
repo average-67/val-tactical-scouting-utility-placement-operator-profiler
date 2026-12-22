@@ -21,6 +21,14 @@ The GRID licence forbids sharing the data (3(a)) and allows results, statistics 
 
 Every number shows its rounds or maps. Under 8 it is greyed and gets no verdict. Some calls need more: a counter needs 8 rounds, a usual pick 2 series, a spot habit 4 maps. Under that it is noise.
 
+## The league beside a team
+
+A league line beside a team's figure counts the games the team did not play, both sides. Its opponents' rows stay out too: their pistol rounds in those games are the team's own turned round.
+
+## The maps behind a number
+
+A count opens exactly the maps it counts. `/history` takes `how` (what the team did with the agent: played it, or held a gun on it) beside the window, map and opponent of the page; the League app has the same filter for champions.
+
 ## Default window
 
 Comps and map bans follow the patch. On 1,266 team-maps of 2026, a team's latest patches (back to 5 maps) predicted its next comp better than its season, its event or its whole history. Those answers therefore open on that window. Operator play did not follow the patch.
