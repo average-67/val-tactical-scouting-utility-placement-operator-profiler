@@ -244,8 +244,10 @@ def _objectives(conn: Connection, k: Table) -> dict[tuple[str, int], list[tuple[
     return out
 
 
-# (game, team, player) -> his map; and (game, team) -> rounds won and lost
-def _games(conn: Connection) -> tuple[dict[tuple[str, str, str], PlayerGame], dict]:
+# (game, team, player) -> his map
+@per_run
+@cache
+def player_games(conn: Connection) -> dict[tuple[str, str, str], PlayerGame]:
     k = rows.kept(conn)
     players: defaultdict[tuple[str, int], list[Played]] = defaultdict(list)
     for game, rnd, team, player, side, agent, items, won, buy in fight_reads.player_rounds(conn, k):
@@ -258,7 +260,6 @@ def _games(conn: Connection) -> tuple[dict[tuple[str, str, str], PlayerGame], di
         damage[game, rnd][attacker, victim] = (int(amount or 0), int(head or 0), int(hits or 0))
     objectives = _objectives(conn, k)
     out: dict[tuple[str, str, str], PlayerGame] = defaultdict(PlayerGame)
-    score: dict[tuple[str, str], Counter[bool]] = defaultdict(Counter)
     for (game, rnd), played in players.items():
         lines = Round(played, found.get((game, rnd), []), damage.get((game, rnd), {})).lines()
         for player, kind in objectives.get((game, rnd), []):
@@ -268,11 +269,7 @@ def _games(conn: Connection) -> tuple[dict[tuple[str, str, str], PlayerGame], di
             out[game, player_round.team, player_round.player].add(
                 player_round, lines[player_round.player]
             )
-        for team in {player_round.team for player_round in played}:
-            score[game, team][
-                bool(next(player_round.won for player_round in played if player_round.team == team))
-            ] += 1
-    return out, score
+    return out
 
 
 class Line:
@@ -285,10 +282,9 @@ class Line:
         self.map_won: dict[str, Counter[bool]] = defaultdict(Counter)
         self.map_agents: dict[str, Counter[str]] = defaultdict(Counter)
         self.guns: Counter[tuple[str, str]] = Counter()
-        self.games: list[tuple[str, str, bool]] = []  # game, map, won
         self.held: Counter[tuple[str, str, bool]] = Counter()
 
-    def add(self, game: str, m: str, pg: PlayerGame, *, won: bool) -> None:
+    def add(self, m: str, pg: PlayerGame, *, won: bool) -> None:
         self.total.add(pg.total)
         for side, tally in pg.sides.items():
             self.sides[side].add(tally)
@@ -300,28 +296,29 @@ class Line:
         self.map_won[m][won] += 1
         self.guns.update(pg.guns)
         self.held.update(pg.held)
-        self.games.append((game, m, won))
 
 
 type Slice = tuple[str, str, str]  # team, window, map ("" for all maps)
 
 
+# slice -> (game, map, won) of its kept maps
 @per_run
 @cache
-def lines(conn: Connection) -> tuple[dict[Slice, dict[str, Line]], dict, dict]:
-    played, score = _games(conn)
-    kept = fight_reads.kept_maps(conn, rows.kept(conn))
-    by_team: dict[tuple[str, str], list[str]] = defaultdict(list)
-    for game, team, player in played:
-        by_team[game, team].append(player)
-    out: dict[Slice, dict[str, Line]] = defaultdict(lambda: defaultdict(Line))
-    for game, team, window, m, won in kept:
-        for player in by_team.get((game, team), []):
-            for at in ("", m):
-                out[team, window, at][player].add(
-                    game, m, played[game, team, player], won=bool(won)
-                )
-    return out, played, score
+def slice_games(conn: Connection) -> dict[Slice, list[tuple[str, str, bool]]]:
+    out: dict[Slice, list[tuple[str, str, bool]]] = defaultdict(list)
+    for game, team, window, m, won in fight_reads.kept_maps(conn, rows.kept(conn)):
+        for at in ("", m):
+            out[team, window, at].append((game, m, bool(won)))
+    return out
+
+
+# counted when asked: the lines of every slice at once took most of the export's memory
+def _line(conn: Connection, key: Slice, player: str) -> Line:
+    line, played = Line(), player_games(conn)
+    for game, m, won in slice_games(conn).get(key, []):
+        if found := played.get((game, key[0], player)):
+            line.add(m, found, won=won)
+    return line
 
 
 def _share(c: Counter[bool]) -> Share:
@@ -423,8 +420,8 @@ def _map_line(conn: Connection, key: tuple[str, str, str], line: Line, m: str) -
 def build(
     conn: Connection, team: str, window: str, player: str, map_name: str | None
 ) -> PlayerFights | None:
-    line = lines(conn)[0].get((team, window, map_name or ""), {}).get(player)
-    if line is None or not line.total.c["rounds"]:
+    line = _line(conn, (team, window, map_name or ""), player)
+    if not line.total.c["rounds"]:
         return None
     order = sorted(line.maps, key=lambda m: (-line.map_won[m].total(), m))
     maps = [_map_line(conn, (team, window, player), line, m) for m in order]
@@ -445,7 +442,7 @@ def build(
 def map_players(conn: Connection) -> dict[tuple[str, str], list[MapPlayer]]:
     names = rows.handles(conn)
     out: dict[tuple[str, str], list[MapPlayer]] = defaultdict(list)
-    for (game, team, player), pg in lines(conn)[1].items():
+    for (game, team, player), pg in player_games(conn).items():
         if player not in names:
             continue
         f = pg.total.c
@@ -516,14 +513,25 @@ def map_duels(conn: Connection) -> dict[tuple[str, str], list[MapDuel]]:
     return out
 
 
+# (game, team) -> (buy, gun, won) -> player-rounds
+@per_run
+@cache
+def team_held(conn: Connection) -> dict[tuple[str, str], Counter[tuple[str, str, bool]]]:
+    out: dict[tuple[str, str], Counter[tuple[str, str, bool]]] = defaultdict(Counter)
+    for (game, team, _), found in player_games(conn).items():
+        out[game, team].update(found.held)
+    return out
+
+
 # (window, map) -> (buy, gun, won) -> player-rounds, over every team: the league for `gun_wins`
 @per_run
 @cache
 def league_held(conn: Connection) -> dict[tuple[str, str], Counter[tuple[str, str, bool]]]:
     out: dict[tuple[str, str], Counter[tuple[str, str, bool]]] = defaultdict(Counter)
-    for (_, window, at), found in lines(conn)[0].items():
-        for line in found.values():
-            out[window, at].update(line.held)
+    held = team_held(conn)
+    for (team, window, at), games in slice_games(conn).items():
+        for game, _, _ in games:
+            out[window, at].update(held.get((game, team), {}))
     return out
 
 
@@ -535,8 +543,8 @@ def _of(c: Counter[tuple[str, str, bool]], buy: str, gun: str | None = None) -> 
 def gun_wins(conn: Connection, team: str, window: str, map_name: str | None) -> list[GunWin]:
     at = map_name or ""
     mine: Counter[tuple[str, str, bool]] = Counter()
-    for line in lines(conn)[0].get((team, window, at), {}).values():
-        mine.update(line.held)
+    for game, _, _ in slice_games(conn).get((team, window, at), []):
+        mine.update(team_held(conn).get((game, team), {}))
     rest = league_held(conn)[window, at] - mine
     out = []
     for buy in ("full", "pistol"):
