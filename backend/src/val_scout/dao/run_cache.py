@@ -1,12 +1,6 @@
 # `per_run` registers each cache, so `clear` empties all of them.
 
-from collections.abc import Callable, Collection, Hashable
-from typing import TYPE_CHECKING, Protocol
-
-from sqlalchemy.schema import CreateTableAs, DropTable
-
-if TYPE_CHECKING:
-    from sqlalchemy import Connection, SelectBase, Table
+from typing import Protocol
 
 
 class Clearable(Protocol):
@@ -24,33 +18,3 @@ def per_run[C: Clearable](read: C) -> C:
 def clear() -> None:
     for read in _READS:
         read.cache_clear()
-
-
-# `read(conn, scope, windows)`: `prepare` reads a job's windows in one go; any other window is read
-# when first asked, so an answer never depends on what was prepared.
-class ByWindow[S: Hashable, R]:
-    def __init__(self, read: Callable[[Connection, S, list[str]], dict[str, R]]) -> None:
-        self.read = read
-        self.found: dict[tuple[Connection, S], dict[str, R]] = {}
-
-    def prepare(self, conn: Connection, scope: S, windows: Collection[str]) -> None:
-        held = self.found.setdefault((conn, scope), {})
-        missing = sorted(set(windows) - held.keys())
-        if missing:
-            held.update(self.read(conn, scope, missing))
-
-    def __call__(self, conn: Connection, scope: S, window: str) -> R:
-        self.prepare(conn, scope, [window])
-        return self.found[conn, scope][window]
-
-    def cache_clear(self) -> None:
-        self.found.clear()
-
-
-# A read that many queries join is stored once as a temporary table of the connection: DuckDB
-# would compute a subquery again inside every query that joins it.
-def stored(conn: Connection, name: str, query: SelectBase) -> Table:
-    made = CreateTableAs(query, name, temporary=True)
-    conn.execute(DropTable(made.table, if_exists=True))
-    conn.execute(made)
-    return made.table

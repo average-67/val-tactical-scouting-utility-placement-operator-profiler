@@ -7,7 +7,6 @@ import gc
 import logging
 import os
 import pickle
-import sys
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -24,6 +23,7 @@ from val_scout.export import answer_rows, claims, kept_rows, layout, map_jobs, p
 from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
+from val_scout.export.phase import phase
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.services import (
     accuracy,
@@ -42,23 +42,10 @@ from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
 from val_scout.services.veto import history as veto
 
-if sys.platform != "win32":
-    import resource
-
 log = logging.getLogger("val_scout")
 
 # claim shares at once: each holds up to 2 GB; more of them next to this process do not fit 6 GB
 CHECK_PROCESSES = 3
-
-
-@contextmanager
-def phase(name: str) -> Generator[None]:
-    start = time.perf_counter()
-    yield
-    peak = (
-        0 if sys.platform == "win32" else resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
-    )
-    log.info("phase %s %.1f s, peak %d MB", name, time.perf_counter() - start, peak)
 
 
 if TYPE_CHECKING:

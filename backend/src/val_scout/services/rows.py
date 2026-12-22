@@ -16,7 +16,7 @@ from val_scout.dao.build_reads import units as units_read
 from val_scout.dao.run_cache import per_run
 
 HOME = "Cloud9"
-PAGE_EVENTS = Settings.from_env().page_events
+PAGES = Settings.from_env().pages
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -108,16 +108,14 @@ def range_plan(conn: Connection) -> dict[str, TeamRanges]:
 @per_run
 @cache
 def page_team_ids(conn: Connection) -> frozenset[str] | None:
-    if not PAGE_EVENTS:
+    if not PAGES:
         return None
     played = kept_reads.team_events(conn).all()
     home = {team for team, name, *_ in played if name == HOME}
     found = {
         team
         for team, _, opponent, event in played
-        if (event or "").split(" - ", maxsplit=1)[0] in PAGE_EVENTS
-        or team in home
-        or opponent in home
+        if (event or "").split(" - ", maxsplit=1)[0] in PAGES or team in home or opponent in home
     }
     return frozenset(found)
 
