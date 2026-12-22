@@ -5,7 +5,12 @@ import { outstanding } from '@/lib/stats/habits'
 
 const of = (count: number, total = 100) => ({ count, total })
 const habit = (key: Habit['key'], rate: number, league?: number): Habit =>
-  ({ key, side: 'attacker', rate: of(rate), league: league === undefined ? null : of(league) }) as Habit
+  ({
+    key,
+    side: 'attacker',
+    rate: of(rate),
+    league: league === undefined ? null : of(league),
+  }) as Habit
 
 describe('what stands out on the first page', () => {
   it('drops a call the league makes as often', () => {

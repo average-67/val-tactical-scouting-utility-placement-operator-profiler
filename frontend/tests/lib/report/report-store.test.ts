@@ -266,5 +266,8 @@ test('keeps the draft of a report for one team apart from one without your team'
 
 test('a width snaps to whole columns between a third and the full page', () => {
   expect([0.2, 2.4, 3.6, 9].map(clampSize)).toEqual([2, 2, 4, 6])
-  expect(cleanDraft({ sections: ['a'], size: { a: 3, b: 'x', c: 40 } }).size).toEqual({ a: 3, c: 6 })
+  expect(cleanDraft({ sections: ['a'], size: { a: 3, b: 'x', c: 40 } }).size).toEqual({
+    a: 3,
+    c: 6,
+  })
 })
