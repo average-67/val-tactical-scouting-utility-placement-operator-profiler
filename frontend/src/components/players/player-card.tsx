@@ -147,7 +147,7 @@ export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
               <li key={a.agent} className="flex flex-wrap items-center gap-x-2.5">
                 <AgentIcon name={a.agent} size={26} />
                 <span className="w-20 font-medium">{capitalise(a.agent)}</span>
-                <Share share={a.maps} unit="maps" compact />
+                <Share share={a.games} unit="maps" compact />
                 <span className="text-caption text-muted-foreground">maps</span>
                 {a.won && (
                   <span className="ml-auto text-caption text-muted-foreground tabular-nums max-sm:ml-9 max-sm:basis-full">

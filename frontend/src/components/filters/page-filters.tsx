@@ -57,8 +57,8 @@ type Ctx = {
   set: (patch: Record<string, string | undefined>) => void
   name: (slug: string) => string
   teams: TeamOption[]
-  listed: Map<string, { maps: number }>
-  inWindow: Map<string, { maps: number }>
+  listed: Map<string, { games: number }>
+  inWindow: Map<string, { games: number }>
   rounds: ReturnType<typeof useWeaponRounds>
   g?: FiltersOut
   choicesOf: (kind: 'agent' | 'player') => Choice[]
@@ -93,7 +93,7 @@ const againstField = (c: Ctx): Field => {
     choices: shown.map((t) => ({
       value: t,
       label: `Only vs ${c.name(t)}`,
-      note: c.listed.get(t)?.maps ? `${c.listed.get(t)?.maps} maps` : undefined,
+      note: c.listed.get(t)?.games ? `${c.listed.get(t)?.games} maps` : undefined,
     })),
     onChange: (v) => c.set({ against: v[0] }),
   }
@@ -160,7 +160,7 @@ const valueChoices = (g: FiltersOut | undefined, kind: 'agent' | 'player'): Choi
   ((kind === 'agent' ? g?.agents : g?.players) ?? []).map((x) => ({
     value: x.value,
     label: capitalise(x.value),
-    count: x.maps,
+    count: x.games,
     icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined,
   }))
 

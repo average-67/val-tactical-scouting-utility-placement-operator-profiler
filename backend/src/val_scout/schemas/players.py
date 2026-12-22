@@ -42,7 +42,7 @@ class AgentRate(Out):
     """One agent of a player's pool in the window."""
 
     agent: str = Field(description="Agent name.")
-    maps: Share = Field(description="count = the player's maps on it; total = the player's maps.")
+    games: Share = Field(description="count = the player's maps on it; total = the player's maps.")
     won: Share | None = Field(
         description="count = those maps won; total = the player's maps on it with round detail. "
         "Null without such a map.",

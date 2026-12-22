@@ -9,11 +9,11 @@ export const gameItemsFromHistory = (
   tagOf: (opponent: string) => string = (o) => o,
 ): GameItem[] =>
   series.flatMap((s) =>
-    s.maps.map((m) => {
+    s.games.map((m) => {
       const date = m.date || s.date
       const score = `${m.score.count}-${m.score.total - m.score.count}`
       return {
-        id: `${s.key}-${m.number}-${m.map}`,
+        id: `${s.key}-${m.game_number}-${m.map}`,
         date,
         label: `${shortDate(date)}, vs ${tagOf(s.opponent)}, ${mapTitle(m.map)} ${score}, ${m.won ? 'won' : 'lost'}`,
       }

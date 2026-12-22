@@ -56,7 +56,7 @@ export interface GameRef {
   /** Date of the map, YYYY-MM-DD; empty when unknown. */
   date: string;
   /** Place of the map in its series, 1-5; 0 when the data has none. */
-  map_no: number;
+  game_number: number;
   /** The opponent's team slug. */
   opponent: string;
 }
@@ -314,7 +314,7 @@ export interface AgentRate {
   /** His fights on it; null without round detail. */
   fights: Fights | null;
   /** count = the player's maps on it; total = the player's maps. */
-  maps: Share;
+  games: Share;
   /** count = those maps won; total = the player's maps on it with round detail. Null without such a map. */
   won: Share | null;
 }
@@ -803,9 +803,9 @@ export interface FightsLayer {
 /**
  * One value a filter takes, with the team's maps it keeps.
  */
-export interface ValueMaps {
+export interface ValueGames {
   /** The team's maps with it (in `window`, on `map` when given). */
-  maps: number;
+  games: number;
   /** Send it back as `window`, `map`, `agent` or `player`. */
   value: string;
 }
@@ -813,11 +813,11 @@ export interface ValueMaps {
 /**
  * An opponent with a stored slice in the window, and the maps the team played against it.
  */
-export interface OpponentMaps {
+export interface OpponentGames {
   /** The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`. */
-  by_map: ValueMaps[];
+  by_map: ValueGames[];
   /** The team's maps against it (on `map`, when given). */
-  maps: number;
+  games: number;
   /** The opponent's slug: send it back as `opponent`. */
   value: string;
 }
@@ -827,23 +827,23 @@ export interface OpponentMaps {
  */
 export interface FiltersOut {
   /** The agents the team played (`agent`: a row filter), most maps first. */
-  agents: ValueMaps[];
+  agents: ValueGames[];
   /** Events (`window`, the event slug), most maps first. */
-  events: ValueMaps[];
+  events: ValueGames[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
   /** The maps the team played in `window` (`map`), most maps first; only the one asked with `map`. */
-  maps: ValueMaps[];
+  maps: ValueGames[];
   /** Teams `opponent` answers 200 for in `window`, with the team's maps against each; one not listed gives 404 or 422. */
-  opponents: OpponentMaps[];
+  opponents: OpponentGames[];
   /** Patches the team played, oldest first, e.g. "11.04": the ends of a patch range `window` such as "patches-11.04-11.09". */
-  patches: ValueMaps[];
+  patches: ValueGames[];
   /** The players (`player`: a row filter), most maps first. */
-  players: ValueMaps[];
+  players: ValueGames[];
   /** Every patch-range `window` the routes answer for this team, bare ("patches-11.04-11.09") or inside a season or event ("2025~patches-11.04-11.09"), with the other keys of the same maps; with `map`, those with a map on it. A range not listed without `map` is 404 `window_not_found`. */
   ranges: string[];
   /** Seasons (`window`), most maps first. */
-  seasons: ValueMaps[];
+  seasons: ValueGames[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
 }
@@ -1133,10 +1133,10 @@ export interface HistoryMap {
   date: string;
   /** Each pair of the team's and the other team's players with a kill between them, by player then most kills; empty without round detail. */
   duels: MapDuel[];
+  /** Place in the series, 1-5; 0 when the data has none. */
+  game_number: number;
   /** Map name. */
   map: string;
-  /** Place in the series, 1-5; 0 when the data has none. */
-  number: number;
   /** Who picked the map in the veto (both: the decider); null when no veto is recorded. */
   picked_by: VetoWho | null;
   /** The team's players on the map, most kills first (ties by name); empty without round detail. */
@@ -1165,7 +1165,7 @@ export const VetoAction = {
  */
 export interface HistoryVeto {
   /** ban, pick or the map left as the decider. */
-  action: VetoAction;
+  kind: VetoAction;
   /** The map. */
   map: string;
   /** Place in the veto, from 1. */
@@ -1182,17 +1182,17 @@ export interface HistorySeries {
   date: string;
   /** The event the series belongs to. */
   event: string;
+  /** The maps in play order; with a cut (`map`, `agent`, `how`) only those that match. */
+  games: HistoryMap[];
   /** The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `{series}` of /replay and /review. */
   key: string;
-  /** The maps in play order; with a cut (`map`, `agent`, `how`) only those that match. */
-  maps: HistoryMap[];
   /** The opponent's team slug. */
   opponent: string;
   /** True when /replay/{series} has this series: the veto plan was scored on it. */
   replay: boolean;
   /** True when /review/{series} has this series: the sheet had lines before it. */
   review: boolean;
-  /** count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `maps`). */
+  /** count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `games`). */
   score: Share;
   /** The recorded veto steps in order; empty when the series has none (the data records vetoes for some events only). */
   veto: HistoryVeto[];

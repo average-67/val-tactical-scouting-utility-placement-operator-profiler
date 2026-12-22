@@ -20,7 +20,7 @@ function ChooseMap() {
   const { from, ...filters } = Route.useSearch()
   const { name } = useTeamList()
   const f = ok(useFilterValues(team, { window: filters.window }).data)
-  const played = new Map((f?.maps ?? []).map((m) => [m.value, m.maps]))
+  const played = new Map((f?.maps ?? []).map((m) => [m.value, m.games]))
   const maps = ok(useMaps().data) ?? []
   const pick = (map?: string) => {
     carry('map', map)

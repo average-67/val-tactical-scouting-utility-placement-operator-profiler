@@ -27,12 +27,12 @@ it('resolveWindow starts on all games unless the page names a default', () => {
 
 it('windowChoices lists all games, then seasons, events and patches with their maps', () => {
   const f = filters({
-    seasons: [{ value: '2026', maps: 20 }],
-    events: [{ value: 'vct-emea-2026', maps: 8 }],
+    seasons: [{ value: '2026', games: 20 }],
+    events: [{ value: 'vct-emea-2026', games: 8 }],
     patches: [
-      { value: '12.08', maps: 4 },
-      { value: '12.11', maps: 6 },
-      { value: '13.00', maps: 3 },
+      { value: '12.08', games: 4 },
+      { value: '12.11', games: 6 },
+      { value: '13.00', games: 3 },
     ],
     ranges: ['2026~patches-12.08-13.00', 'patches-12.08-12.11', 'patches-13.00-13.00'],
   })

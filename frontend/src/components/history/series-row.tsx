@@ -105,8 +105,8 @@ export function SeriesRow({ s, team }: SeriesRowProps) {
         </CollapsibleTrigger>
         <CollapsibleContent className="px-3 pb-3">
           <ul className="divide-y divide-border">
-            {s.maps.map((m) => (
-              <MapLine key={m.number + m.map} m={m} team={us} opponent={them} />
+            {s.games.map((m) => (
+              <MapLine key={m.game_number + m.map} m={m} team={us} opponent={them} />
             ))}
           </ul>
           {s.veto.length > 0 ? (

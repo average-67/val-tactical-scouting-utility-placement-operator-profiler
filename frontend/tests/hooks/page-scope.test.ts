@@ -21,7 +21,7 @@ describe('useOpponentMaps', () => {
     expect([failed.ready, failed.verified]).toEqual([true, false])
     answer.value = {
       status: 200,
-      data: { opponents: [{ value: 'b', maps: 3, by_map: [] }] },
+      data: { opponents: [{ value: 'b', games: 3, by_map: [] }] },
     }
     const good = renderHook(() => useOpponentMaps()).result.current
     expect([good.ready, good.verified]).toEqual([true, true])
@@ -75,8 +75,8 @@ describe('rankPageMaps', () => {
   it('ranks the maps met against an opponent by their counts', () => {
     const met = {
       by_map: [
-        { value: 'ascent', maps: 2 },
-        { value: 'lotus', maps: 5 },
+        { value: 'ascent', games: 2 },
+        { value: 'lotus', games: 5 },
       ],
     }
     expect(rankPageMaps('x', met, undefined).top).toBe('lotus')

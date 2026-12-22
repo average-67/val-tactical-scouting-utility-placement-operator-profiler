@@ -18,7 +18,7 @@ export function useOpponentMaps() {
   const f = useFilterValues(team ?? '', { window }, { query: { enabled: !!team } })
   const d = f.data?.status === 200 ? f.data.data : undefined
   // only the opponents with stored answers: never a reason to refuse a team
-  const maps = new Map(d?.opponents.map((o) => [o.value, o.maps]))
+  const maps = new Map(d?.opponents.map((o) => [o.value, o.games]))
   return { ready: !!f.data, verified: f.data?.status === 200, window, maps }
 }
 
@@ -38,11 +38,11 @@ export const topOverviewMap = (maps: MapRecord[]) => {
 
 export function rankPageMaps(
   against: string | undefined,
-  met: { by_map: { value: string; maps: number }[] } | undefined,
+  met: { by_map: { value: string; games: number }[] } | undefined,
   maps: MapRecord[] | undefined,
 ) {
   const played = new Map<string, number | null>(
-    met ? met.by_map.map((m) => [m.value, m.maps]) : !against && maps ? [...playedOf(maps)] : [],
+    met ? met.by_map.map((m) => [m.value, m.games]) : !against && maps ? [...playedOf(maps)] : [],
   )
   return { played, top: met || !maps ? topMap(played) : topOverviewMap(maps) }
 }

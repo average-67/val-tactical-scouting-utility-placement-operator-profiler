@@ -19,7 +19,7 @@ function ChooseOpponent() {
   const { from, ...filters } = Route.useSearch()
   const { options, name } = useTeamList()
   const answer = ok(useFilterValues(team, { window: filters.window }).data)
-  const met = new Map(answer?.opponents.map((o) => [o.value, o.maps]))
+  const met = new Map(answer?.opponents.map((o) => [o.value, o.games]))
   const pick = (vs?: string) => {
     rememberMyTeam(vs ?? '')
     navigate(teamTarget(team, backPage(from), { ...filters, vs }))

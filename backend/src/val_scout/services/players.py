@@ -113,7 +113,7 @@ def build(
                 agents=[
                     AgentRate(
                         agent=a,
-                        maps=Share(count=k, total=n),
+                        games=Share(count=k, total=n),
                         won=on[a][0] if a in on else None,
                         fights=on[a][1] if a in on else None,
                     )

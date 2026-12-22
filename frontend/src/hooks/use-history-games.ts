@@ -29,7 +29,7 @@ export function useHistoryGames(extra: HistoryParams = {}, comp?: string[]) {
     const out = ok(res)
     if (!out) throw new Error('history failed')
     const matches = comp
-      ? out.matches.map((m) => ({ ...m, maps: m.maps.filter((x) => sameComp(x.agents, comp)) }))
+      ? out.matches.map((m) => ({ ...m, games: m.games.filter((x) => sameComp(x.agents, comp)) }))
       : out.matches
     return gameItemsFromHistory(matches, (o) => options.find((t) => t.slug === o)?.tag ?? o)
   }

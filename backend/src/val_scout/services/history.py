@@ -67,13 +67,13 @@ def _veto(team: str, steps: Iterable[tuple[str, str, str]]) -> list[HistoryVeto]
             if by == team
             else VetoWho.opponent
         )
-        out.append(HistoryVeto(step=i, who=who, action=VetoAction(action), map=m))
+        out.append(HistoryVeto(step=i, who=who, kind=VetoAction(action), map=m))
     return out
 
 
 def _picked_by(veto: list[HistoryVeto], m: str) -> VetoWho | None:
     return next(
-        (s.who for s in veto if s.map == m and s.action in {VetoAction.pick, VetoAction.decider}),
+        (s.who for s in veto if s.map == m and s.kind in {VetoAction.pick, VetoAction.decider}),
         None,
     )
 
@@ -150,7 +150,7 @@ class _Maps:
         strip: list[HistoryRound],
     ) -> HistoryMap:
         return HistoryMap(
-            number=r.game_number or 0,
+            game_number=r.game_number or 0,
             date=_day(r.started_at),
             map=r.map,
             won=r.won,
@@ -241,12 +241,12 @@ def _series(
         replay=replay,
         review=review,
         veto=vetoed,
-        maps=maps,
+        games=maps,
     )
 
 
 def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
-    maps = [m for s in matches for m in s.maps]
+    maps = [m for s in matches for m in s.games]
     return (
         Share(count=sum(bool(m.won) for m in maps), total=len(maps)),
         Share(count=sum(s.won for s in matches), total=len(matches)),
@@ -285,7 +285,7 @@ def cut(  # noqa: PLR0913, PLR0917 - one argument per cut, a bundle would be a t
     for s in stored.matches:
         inside = [
             (m, stored.holders[f"{s.key}/{i}"])
-            for i, m in enumerate(s.maps)
+            for i, m in enumerate(s.games)
             if window in stored.windows[f"{s.key}/{i}"]
         ]
         if not inside or (opponent and s.opponent != opponent):
@@ -297,14 +297,15 @@ def cut(  # noqa: PLR0913, PLR0917 - one argument per cut, a bundle would be a t
             if (not map_name or m.map == map_name)
             and _has_agent(m, held, who)
             and (
-                games is None or GameRef(date=m.date, opponent=s.opponent, map_no=m.number) in games
+                games is None
+                or GameRef(date=m.date, opponent=s.opponent, game_number=m.game_number) in games
             )
         ]
         if listed:
             matches.append(
                 s.model_copy(
                     update={
-                        "maps": listed,
+                        "games": listed,
                         "score": Share(count=won, total=len(inside)),
                         "won": 2 * won > len(inside),
                         "date": min((m.date for m, _ in inside if m.date), default=""),

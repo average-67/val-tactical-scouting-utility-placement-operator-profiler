@@ -12,9 +12,9 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
   replay: false,
   review: false,
   veto: [],
-  maps: [
+  games: [
     {
-      number: 1,
+      game_number: 1,
       date: '',
       map,
       won: true,
@@ -37,10 +37,10 @@ it('words who picked and each veto step', () => {
   expect(pickedWord('opponent', 'C9', 'NRG')).toBe('picked by NRG')
   expect(pickedWord('both', 'C9', 'NRG')).toBe('decider')
   expect(pickedWord(null, 'C9', 'NRG')).toBe('')
-  expect(vetoSentence({ step: 1, who: 'team', action: 'ban', map: 'bind' }, 'C9', 'NRG')).toBe(
+  expect(vetoSentence({ step: 1, who: 'team', kind: 'ban', map: 'bind' }, 'C9', 'NRG')).toBe(
     'C9 banned Bind',
   )
-  expect(vetoSentence({ step: 7, who: 'both', action: 'decider', map: 'lotus' }, 'C9', 'NRG')).toBe(
+  expect(vetoSentence({ step: 7, who: 'both', kind: 'decider', map: 'lotus' }, 'C9', 'NRG')).toBe(
     'Lotus left over',
   )
 })

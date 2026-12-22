@@ -23,12 +23,12 @@ const patchRanges = (f: FiltersOut): FiltersOut['seasons'] =>
     const inside = f.patches.filter(
       (p) => byVersion(from, p.value) <= 0 && byVersion(p.value, to) <= 0,
     )
-    return [{ value, maps: inside.reduce((n, p) => n + p.maps, 0) }]
+    return [{ value, games: inside.reduce((n, p) => n + p.games, 0) }]
   })
 
 export function windowChoices(f: FiltersOut | undefined): WindowChoice[] {
   const of = (kind: WindowKind, rows: FiltersOut['seasons'] = []) =>
-    rows.map((x) => ({ value: x.value, label: windowLabel(x.value), count: x.maps, kind }))
+    rows.map((x) => ({ value: x.value, label: windowLabel(x.value), count: x.games, kind }))
   return [
     { value: WindowKind.all, label: windowLabel(WindowKind.all), kind: WindowKind.all },
     ...of(WindowKind.season, f?.seasons),

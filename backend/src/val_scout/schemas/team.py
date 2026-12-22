@@ -203,19 +203,19 @@ class Filters(Windowed):
     )
 
 
-class ValueMaps(Out):
+class ValueGames(Out):
     """One value a filter takes, with the team's maps it keeps."""
 
     value: str = Field(description="Send it back as `window`, `map`, `agent` or `player`.")
-    maps: int = Field(description="The team's maps with it (in `window`, on `map` when given).")
+    games: int = Field(description="The team's maps with it (in `window`, on `map` when given).")
 
 
-class OpponentMaps(Out):
+class OpponentGames(Out):
     """An opponent with a stored slice in the window, and the maps the team played against it."""
 
     value: str = Field(description="The opponent's slug: send it back as `opponent`.")
-    maps: int = Field(description="The team's maps against it (on `map`, when given).")
-    by_map: list[ValueMaps] = Field(
+    games: int = Field(description="The team's maps against it (on `map`, when given).")
+    by_map: list[ValueGames] = Field(
         description="The maps against it: /operator, /maps/operator, /maps/utility and /spots "
         "answer 200 on each with this `opponent`."
     )
@@ -224,11 +224,11 @@ class OpponentMaps(Out):
 class FiltersOut(Windowed):
     """The values the filters of one team take."""
 
-    seasons: list[ValueMaps] = Field(description="Seasons (`window`), most maps first.")
-    events: list[ValueMaps] = Field(
+    seasons: list[ValueGames] = Field(description="Seasons (`window`), most maps first.")
+    events: list[ValueGames] = Field(
         description="Events (`window`, the event slug), most maps first."
     )
-    patches: list[ValueMaps] = Field(
+    patches: list[ValueGames] = Field(
         description='Patches the team played, oldest first, e.g. "11.04": the ends of a patch '
         'range `window` such as "patches-11.04-11.09".'
     )
@@ -238,17 +238,17 @@ class FiltersOut(Windowed):
         "the other keys of the same maps; with `map`, those with a map on it. A range not listed "
         "without `map` is 404 `window_not_found`."
     )
-    maps: list[ValueMaps] = Field(
+    maps: list[ValueGames] = Field(
         description="The maps the team played in `window` (`map`), most maps first; only the "
         "one asked with `map`."
     )
-    agents: list[ValueMaps] = Field(
+    agents: list[ValueGames] = Field(
         description="The agents the team played (`agent`: a row filter), most maps first."
     )
-    players: list[ValueMaps] = Field(
+    players: list[ValueGames] = Field(
         description="The players (`player`: a row filter), most maps first."
     )
-    opponents: list[OpponentMaps] = Field(
+    opponents: list[OpponentGames] = Field(
         description="Teams `opponent` answers 200 for in `window`, with the team's maps against "
         "each; one not listed gives 404 or 422."
     )

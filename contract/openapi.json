@@ -393,7 +393,7 @@
             ],
             "description": "His fights on it; null without round detail."
           },
-          "maps": {
+          "games": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's maps on it; total = the player's maps."
           },
@@ -411,7 +411,7 @@
         },
         "required": [
           "agent",
-          "maps",
+          "games",
           "won",
           "fights"
         ],
@@ -1316,7 +1316,7 @@
           "agents": {
             "description": "The agents the team played (`agent`: a row filter), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Agents",
             "type": "array"
@@ -1324,7 +1324,7 @@
           "events": {
             "description": "Events (`window`, the event slug), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Events",
             "type": "array"
@@ -1337,7 +1337,7 @@
           "maps": {
             "description": "The maps the team played in `window` (`map`), most maps first; only the one asked with `map`.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Maps",
             "type": "array"
@@ -1345,7 +1345,7 @@
           "opponents": {
             "description": "Teams `opponent` answers 200 for in `window`, with the team's maps against each; one not listed gives 404 or 422.",
             "items": {
-              "$ref": "#/components/schemas/OpponentMaps"
+              "$ref": "#/components/schemas/OpponentGames"
             },
             "title": "Opponents",
             "type": "array"
@@ -1353,7 +1353,7 @@
           "patches": {
             "description": "Patches the team played, oldest first, e.g. \"11.04\": the ends of a patch range `window` such as \"patches-11.04-11.09\".",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Patches",
             "type": "array"
@@ -1361,7 +1361,7 @@
           "players": {
             "description": "The players (`player`: a row filter), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Players",
             "type": "array"
@@ -1377,7 +1377,7 @@
           "seasons": {
             "description": "Seasons (`window`), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Seasons",
             "type": "array"
@@ -1613,9 +1613,9 @@
             "title": "Date",
             "type": "string"
           },
-          "map_no": {
+          "game_number": {
             "description": "Place of the map in its series, 1-5; 0 when the data has none.",
-            "title": "Map No",
+            "title": "Game Number",
             "type": "integer"
           },
           "opponent": {
@@ -1627,7 +1627,7 @@
         "required": [
           "date",
           "opponent",
-          "map_no"
+          "game_number"
         ],
         "title": "GameRef",
         "type": "object"
@@ -2004,15 +2004,15 @@
             "title": "Duels",
             "type": "array"
           },
+          "game_number": {
+            "description": "Place in the series, 1-5; 0 when the data has none.",
+            "title": "Game Number",
+            "type": "integer"
+          },
           "map": {
             "description": "Map name.",
             "title": "Map",
             "type": "string"
-          },
-          "number": {
-            "description": "Place in the series, 1-5; 0 when the data has none.",
-            "title": "Number",
-            "type": "integer"
           },
           "picked_by": {
             "anyOf": [
@@ -2067,7 +2067,7 @@
           }
         },
         "required": [
-          "number",
+          "game_number",
           "date",
           "map",
           "won",
@@ -2173,18 +2173,18 @@
             "title": "Event",
             "type": "string"
           },
-          "key": {
-            "description": "The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `{series}` of /replay and /review.",
-            "title": "Key",
-            "type": "string"
-          },
-          "maps": {
+          "games": {
             "description": "The maps in play order; with a cut (`map`, `agent`, `how`) only those that match.",
             "items": {
               "$ref": "#/components/schemas/HistoryMap"
             },
-            "title": "Maps",
+            "title": "Games",
             "type": "array"
+          },
+          "key": {
+            "description": "The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `{series}` of /replay and /review.",
+            "title": "Key",
+            "type": "string"
           },
           "opponent": {
             "description": "The opponent's team slug.",
@@ -2203,7 +2203,7 @@
           },
           "score": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `maps`)."
+            "description": "count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `games`)."
           },
           "veto": {
             "description": "The recorded veto steps in order; empty when the series has none (the data records vetoes for some events only).",
@@ -2229,7 +2229,7 @@
           "replay",
           "review",
           "veto",
-          "maps"
+          "games"
         ],
         "title": "HistorySeries",
         "type": "object"
@@ -2237,7 +2237,7 @@
       "HistoryVeto": {
         "description": "One recorded veto step of the series.",
         "properties": {
-          "action": {
+          "kind": {
             "$ref": "#/components/schemas/VetoAction",
             "description": "ban, pick or the map left as the decider."
           },
@@ -2259,7 +2259,7 @@
         "required": [
           "step",
           "who",
-          "action",
+          "kind",
           "map"
         ],
         "title": "HistoryVeto",
@@ -3263,20 +3263,20 @@
         "title": "OperatorTimingOut",
         "type": "object"
       },
-      "OpponentMaps": {
+      "OpponentGames": {
         "description": "An opponent with a stored slice in the window, and the maps the team played against it.",
         "properties": {
           "by_map": {
             "description": "The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`.",
             "items": {
-              "$ref": "#/components/schemas/ValueMaps"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "By Map",
             "type": "array"
           },
-          "maps": {
+          "games": {
             "description": "The team's maps against it (on `map`, when given).",
-            "title": "Maps",
+            "title": "Games",
             "type": "integer"
           },
           "value": {
@@ -3287,10 +3287,10 @@
         },
         "required": [
           "value",
-          "maps",
+          "games",
           "by_map"
         ],
-        "title": "OpponentMaps",
+        "title": "OpponentGames",
         "type": "object"
       },
       "OverviewOut": {
@@ -5172,12 +5172,12 @@
         "title": "UtilityLayer",
         "type": "object"
       },
-      "ValueMaps": {
+      "ValueGames": {
         "description": "One value a filter takes, with the team's maps it keeps.",
         "properties": {
-          "maps": {
+          "games": {
             "description": "The team's maps with it (in `window`, on `map` when given).",
-            "title": "Maps",
+            "title": "Games",
             "type": "integer"
           },
           "value": {
@@ -5188,9 +5188,9 @@
         },
         "required": [
           "value",
-          "maps"
+          "games"
         ],
-        "title": "ValueMaps",
+        "title": "ValueGames",
         "type": "object"
       },
       "VetoAction": {

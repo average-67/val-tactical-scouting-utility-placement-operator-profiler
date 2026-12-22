@@ -126,7 +126,7 @@ def test_a_sliced_answer_counts_the_maps_against_the_opponent(client: TestClient
     listed = client.get(f"{T}/filters", params={"window": "all"}).json()["opponents"]
     beta = next(o for o in listed if o["value"] == "beta")
     got = client.get(f"{T}/operator", params={"window": "all", "opponent": "beta"}).json()
-    assert (got["window"]["key"], got["games"]) == ("all", beta["maps"])
+    assert (got["window"]["key"], got["games"]) == ("all", beta["games"])
 
 
 def test_the_contract_marks_the_window_and_games_required_on_every_team_answer(
@@ -152,7 +152,7 @@ def test_every_listed_opponent_and_map_answers(client: TestClient, window: str |
             for path in ("operator", "maps/operator", "maps/utility", "spots"):
                 got = client.get(f"{T}/{path}", params=sliced | {"map": m["value"]})
                 assert got.status_code == 200, (path, o["value"], m["value"])
-                assert got.json()["games"] == (m["maps"] or 0)
+                assert got.json()["games"] == (m["games"] or 0)
     unlisted = {"beta", "gamma"} - {o["value"] for o in body["opponents"]}
     for team in unlisted & {t["slug"] for t in client.get("/api/teams").json()}:
         got = client.get(f"{T}/operator", params=asked | {"opponent": team})
@@ -163,7 +163,7 @@ def test_filters_on_a_map_list_the_maps_against_each_opponent_there(client: Test
     whole = client.get(f"{T}/filters", params={"window": "all"}).json()["opponents"]
     on_map = client.get(f"{T}/filters", params={"window": "all"} | MAPPED).json()
     expected = [
-        {"value": o["value"], "maps": m["maps"], "by_map": o["by_map"]}
+        {"value": o["value"], "games": m["games"], "by_map": o["by_map"]}
         for o in whole
         for m in o["by_map"]
         if m["value"] == MAPPED["map"]
@@ -267,5 +267,5 @@ def test_the_sheet_without_an_opponent_drops_only_the_counters(client: TestClien
 
 def test_filters_say_what_they_counted(client: TestClient) -> None:
     got = client.get(f"{T}/filters", params={"window": "all"} | MAPPED).json()
-    on_map = next(m["maps"] for m in got["maps"] if m["value"] == MAPPED["map"])
+    on_map = next(m["games"] for m in got["maps"] if m["value"] == MAPPED["map"])
     assert (got["window"]["key"], got["games"]) == ("all", on_map)
