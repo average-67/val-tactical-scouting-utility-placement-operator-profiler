@@ -72,7 +72,10 @@ class Ratings:
     def p_first(self, first: str, second: str) -> float:
         return self.fit.p_first(self.gap(first, second))
 
+    # a game without a season (0) starts no new season
     def enter(self, season: int) -> None:
+        if not season:
+            return
         if self.season is not None and season != self.season:
             for team, value in self.rating.items():
                 self.rating[team] = START + CARRY * (value - START)

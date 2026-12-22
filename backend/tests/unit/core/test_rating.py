@@ -53,3 +53,13 @@ def test_the_fit_scale_grows_when_the_gap_predicts_well() -> None:
 
 def test_bands_cover_zero_to_one() -> None:
     assert (band_of(0.0), band_of(0.5), band_of(0.99)) == ("0_30", "50_60", "70_100")
+
+
+def test_a_game_without_a_season_starts_no_new_season() -> None:
+    plain, mixed = Ratings(), Ratings()
+    for ratings, seasons in ((plain, (2026, 2026)), (mixed, (2026, 0, 2026))):
+        ratings.enter(seasons[0])
+        ratings.add("a", "b", first_won=True)
+        for season in seasons[1:]:
+            ratings.enter(season)
+    assert mixed.rating["a"] == plain.rating["a"] > START
