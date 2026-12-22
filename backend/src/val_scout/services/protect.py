@@ -13,7 +13,7 @@ from val_scout.services import overview, rows
 from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from sqlalchemy import Connection
 
@@ -33,16 +33,23 @@ def most_played(record: Record, least: int = PROTECT_PLAYED_LEAST) -> str | None
     return min(record, key=lambda m: (-record[m][1], m), default=None)
 
 
-@per_run
-@cache
-def first_bans(conn: Connection) -> dict[str, list[tuple[str, str]]]:
+# `bans` are (series, team, map) in veto order; each series' first ban of each team
+def first_per_team(
+    bans: Iterable[tuple[str, str | None, str]],
+) -> dict[str, list[tuple[str, str]]]:
     out: dict[str, list[tuple[str, str]]] = defaultdict(list)
     seen: dict[str, set[str]] = defaultdict(set)
-    for sid, team, m in veto_reads.ban_steps(conn):
+    for sid, team, m in bans:
         if team and team not in seen[sid]:
             seen[sid].add(team)
             out[sid].append((team, m))
     return out
+
+
+@per_run
+@cache
+def first_bans(conn: Connection) -> dict[str, list[tuple[str, str]]]:
+    return first_per_team((sid, team, m) for sid, team, m in veto_reads.ban_steps(conn))
 
 
 @per_run

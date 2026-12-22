@@ -59,6 +59,7 @@ from val_scout.schemas.evaluation import (
 from val_scout.services import habits, rows
 from val_scout.services.ledger import Ledger
 from val_scout.services.operator import timing as operator_timing
+from val_scout.services.protect import first_bans
 from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
 from val_scout.services.spots.shares import shares
@@ -204,9 +205,7 @@ def _comps(conn: Connection, later: set[tuple[str, str]]) -> dict[str, Shares]:
 
 def _first_bans(conn: Connection) -> tuple[dict[str, Shares], dict[str, set[str]]]:
     u = rows.units(conn)
-    first: dict[tuple[str, str], str] = {}
-    for sid, team, m in veto_reads.ban_steps(conn):
-        first.setdefault((sid, team), m)
+    first = {(sid, team): m for sid, bans in first_bans(conn).items() for team, m in bans}
     by_event: dict[tuple[str, str], list[str]] = defaultdict(list)
     for team, event, _, sid in veto_reads.event_series(conn, u):
         if (sid, team) in first:

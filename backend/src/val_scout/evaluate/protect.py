@@ -11,7 +11,7 @@ from val_scout.core.rules import (
 from val_scout.evaluate.bootstrap import Found, resampled
 from val_scout.schemas.enums import HabitTest
 from val_scout.schemas.evaluation import FeatureNote
-from val_scout.services.protect import best_win_rate, most_played
+from val_scout.services.protect import best_win_rate, first_per_team, most_played
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -40,16 +40,6 @@ class Step(NamedTuple):
     map: str
 
 
-def _first_bans(steps: Iterable[Step]) -> dict[str, list[tuple[str, str]]]:
-    out: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    seen: dict[str, set[str]] = defaultdict(set)
-    for s in steps:
-        if s.action == "ban" and s.team and s.team not in seen[s.series]:
-            seen[s.series].add(s.team)
-            out[s.series].append((s.team, s.map))
-    return out
-
-
 class Series:
     def __init__(self, results: Iterable[Result], steps: Iterable[Step]) -> None:
         self.played = sorted(results, key=lambda p: (p.at, p.series, p.team, p.map))
@@ -57,7 +47,7 @@ class Series:
         listed = list(steps)
         for s in listed:
             self.pools[s.series].add(s.map)
-        self.first = _first_bans(listed)
+        self.first = first_per_team((s.series, s.team, s.map) for s in listed if s.action == "ban")
         self.started: dict[str, datetime] = {}
         self.teams: dict[str, set[str]] = defaultdict(set)
         self.by_team: dict[str, list[Result]] = defaultdict(list)
@@ -89,6 +79,8 @@ class Series:
             PROTECT_PLAYED_TEST: [],
         }
         for series in sorted(self.first):
+            if self.total == len(self.first[series]):
+                continue  # no other series to take the league's rate from
             for team in sorted(self.teams.get(series, ())):
                 faced = [m for t, m in self.first[series] if t != team]
                 if not faced:
