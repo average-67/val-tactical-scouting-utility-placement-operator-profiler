@@ -29,7 +29,7 @@ const BANDS: readonly (readonly [TimeBand, string])[] = [
   [TimeBand.late, '40 s and later'],
 ]
 
-export const LIST_LENGTH = 8
+const LIST_LENGTH = 8
 
 export const Show = { spots: 'spots', heat: 'heat', hits: 'hits', stacks: 'stacks' } as const
 export type Show = (typeof Show)[keyof typeof Show]
@@ -67,9 +67,9 @@ export const pickSpots = (
     .sort((a, b) => spotShare(b) - spotShare(a) || b.rounds.count - a.rounds.count)
     .slice(0, limit)
 
-export const stackId = (s: StackedRow) => `${s.side}|${s.area}|${s.kind}`
+const stackId = (s: StackedRow) => `${s.side}|${s.area}|${s.kind}`
 
-export const pickStacks = (rows: StackedRow[], side: MapSide) =>
+const pickStacks = (rows: StackedRow[], side: MapSide) =>
   rows
     .filter((s) => (side === MapSide.both || s.side === side) && s.rounds.count >= MIN_STACK)
     .sort((a, b) => b.rounds.count - a.rounds.count)

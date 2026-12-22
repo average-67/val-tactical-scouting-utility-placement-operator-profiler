@@ -5,7 +5,7 @@ import type { GameItem } from '@/lib/text/game-items'
 
 export type { GameItem }
 
-export type GamesPopoverProps = {
+type GamesPopoverProps = {
   children: ReactNode
   items?: GameItem[]
   load?: () => Promise<GameItem[]>

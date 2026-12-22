@@ -2,7 +2,7 @@ import type { Player, Share } from '@/api/generated'
 import { live, percentOf } from '@/lib/stats/shapes'
 
 export type BigCell = { text: string; strength: number; tip: string }
-export type BigRow = { name: string; agent?: string; cells: (BigCell | null)[] }
+type BigRow = { name: string; agent?: string; cells: (BigCell | null)[] }
 
 export const MULTIKILLS = [2, 3, 4, 5] as const
 export const CLUTCHES = [1, 2, 3, 4, 5] as const

@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import and_, case, func, select
 
 from val_scout.core.rules import SIDES
+from val_scout.dao.build_reads.joins import in_game
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_reads.sources import detail_team_round, plants, rosters
 
@@ -16,7 +17,7 @@ def side_rounds(conn: Connection, k: Table) -> CursorResult:
     keys = (k.c.team_id, k.c.window, k.c.map, tr.side)
     return conn.execute(
         select(*keys, func.count())
-        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, in_game(tr, k))
         .where(tr.side.in_(SIDES))
         .group_by(*keys)
     )
@@ -33,7 +34,7 @@ def spikes(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(
         select(*keys, agent, won, func.count())
         .join_from(plants, detail_team_round, and_(tr.game_id == p.game_id, tr.round == p.round))
-        .join(k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join(k, in_game(tr, k))
         .join(
             rosters,
             and_(rosters.c.game_id == p.game_id, rosters.c.player_id == p.player_id),

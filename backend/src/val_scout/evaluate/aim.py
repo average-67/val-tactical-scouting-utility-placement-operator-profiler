@@ -1,16 +1,17 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rules import AIM_TEST
-from val_scout.evaluate.bootstrap import resampled
+from val_scout.evaluate.bootstrap import ratio, resampled
 from val_scout.evaluate.family import settle
+from val_scout.evaluate.notes import feature_note, repeat_note
 from val_scout.schemas.enums import HabitTest
-from val_scout.schemas.evaluation import FeatureNote
 from val_scout.services import aim
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Subquery
+
+    from val_scout.schemas.evaluation import FeatureNote
 
 LABEL = (
     "a thrower's flash, smoke, recon or stall casts in the next event are aimed within 25 degrees "
@@ -18,10 +19,6 @@ LABEL = (
     "direction length 0.9+), against other teams' earlier casts from that cell aimed the same way "
     "(casts, teams)"
 )
-
-
-def _mean(pairs: list[tuple[float, int]]) -> float:
-    return sum(g for g, _ in pairs) / sum(c for _, c in pairs)
 
 
 def holdout(conn: Connection, u: Subquery) -> list[FeatureNote]:
@@ -34,23 +31,9 @@ def holdout(conn: Connection, u: Subquery) -> list[FeatureNote]:
         hits += t.hit
         total += t.n
         expected += t.n * t.league
-    found = resampled(by_team, _mean) if by_team else None
-    return settle(
-        [
-            FeatureNote(
-                key=AIM_TEST,
-                label=LABEL,
-                statistic=HabitTest.share_gain,
-                maps=0,
-                teams=len(found.teams) if found else 0,
-                value=found.value if found else None,
-                low=found.low if found else None,
-                high=found.high if found else None,
-                baseline=None,
-                p=found.p if found else None,
-                evidence=Evidence.untested,
-                hit=Share(count=hits, total=total) if total else None,
-                league=Share(count=round(expected), total=total) if total else None,
-            )
-        ]
+    note = repeat_note(
+        HabitTest.share_gain,
+        resampled(by_team, ratio).with_counts((hits, total, round(expected), total)),
+        teams=len(by_team),
     )
+    return settle([feature_note(note, AIM_TEST, LABEL)])

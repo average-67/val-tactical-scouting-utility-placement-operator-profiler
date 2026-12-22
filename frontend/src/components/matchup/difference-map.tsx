@@ -24,7 +24,7 @@ const SIDES = [
 
 const SHOWN = 8
 
-export const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
+const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
   const [t, o] = [
     r.them.total ? r.them.count / r.them.total : 0,
     r.us.total ? r.us.count / r.us.total : 0,

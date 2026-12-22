@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, PATCHES, patch_version
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.evaluate.bootstrap import Found, resampled, share_gain
+from val_scout.evaluate.bootstrap import NOTHING, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
 from val_scout.schemas.evaluation import (
     ReplayRecord,
@@ -208,7 +208,7 @@ type Items = dict[str, tuple[int, int, int, int]]  # series -> x, n, league x, n
 
 def _note(step: VetoAction, items: Items, *, scored: bool = True) -> dict:
     x, n, bx = (sum(v[i] for v in items.values()) for i in (0, 1, 2))
-    rate, gain = Found(None, None, None, frozenset()), Found(None, None, None, frozenset())
+    rate, gain = NOTHING, NOTHING
     if scored and len(items) >= LEAST_SERIES:
         rate = resampled(items, lambda found: sum(v[0] for v in found) / sum(v[1] for v in found))
         gain = share_gain(items)
@@ -256,11 +256,7 @@ def summarise(trials: Sequence[Trial], vetoed: int) -> VetoHoldoutNote:
             hits = _items(meta, lambda t, win=w: t.windows[win])
             every = _items(meta, lambda t: t.windows[VetoWindow.all])
             paired = {k: (v[0], v[1], every[k][0], v[1]) for k, v in hits.items()}
-            over = (
-                share_gain(paired)
-                if len(paired) >= LEAST_SERIES
-                else Found(None, None, None, frozenset())
-            )
+            over = share_gain(paired) if len(paired) >= LEAST_SERIES else NOTHING
             by_window.append(
                 VetoWindowNote(
                     window=w,

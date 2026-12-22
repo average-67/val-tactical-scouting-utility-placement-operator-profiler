@@ -1,10 +1,11 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, distinct, func, or_, select
+from sqlalchemy import Integer, distinct, func, or_, select
 
 from val_scout.core.abilities import CLASS_OF
 from val_scout.core.aim import AIM_CELL, AIM_CLASSES
 from val_scout.core.review import CELL
+from val_scout.dao.build_reads.joins import in_game, in_round
 from val_scout.dao.build_reads.sources import casts, detail_team_round
 
 if TYPE_CHECKING:
@@ -15,15 +16,15 @@ if TYPE_CHECKING:
 
 # (game, team, side, ability, cell x, cell y, rounds); live round, no ultimates or unclassed
 def spot_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
-    c, tr = casts.c, detail_team_round.c
+    c = casts.c
     cx = func.floor(c.x / CELL).cast(Integer)
     cy = func.floor(c.y / CELL).cast(Integer)
     query = (
         select(c.game_id, c.team_id, c.side, c.ability, cx, cy, func.count(distinct(c.round)))
-        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .join_from(casts, u, in_game(c, u))
         .join(
             detail_team_round,
-            and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
+            in_round(c),
         )
         .where(
             c.t >= 0,
@@ -42,7 +43,7 @@ def side_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
     tr = detail_team_round.c
     query = (
         select(tr.game_id, tr.team_id, tr.side, func.count())
-        .join_from(detail_team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
+        .join_from(detail_team_round, u, in_game(tr, u))
         .group_by(tr.game_id, tr.team_id, tr.side)
         .order_by(tr.game_id, tr.team_id, tr.side)
     )
@@ -54,7 +55,7 @@ def round_buys(conn: Connection, u: Subquery) -> Sequence[Row]:
     tr = detail_team_round.c
     query = (
         select(tr.game_id, tr.round, tr.team_id, tr.buy)
-        .join_from(detail_team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
+        .join_from(detail_team_round, u, in_game(tr, u))
         .where(tr.buy.is_not(None))
         .order_by(tr.game_id, tr.round, tr.team_id)
     )
@@ -76,7 +77,7 @@ def aim_casts(conn: Connection, u: Subquery) -> CursorResult:
     cy = func.floor(c.y / AIM_CELL).cast(Integer)
     query = (
         select(c.team_id, c.game_id, c.ability, c.player_id, cx, cy, c.vx, c.vy, c.vz)
-        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .join_from(casts, u, in_game(c, u))
         .where(
             c.t >= 0,
             c.x.is_not(None),

@@ -1,7 +1,7 @@
 import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
 
-export type HeatPoint = { u: number; v: number; w: number }
+type HeatPoint = { u: number; v: number; w: number }
 
 const HEAT_RAMP = ['var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
 

@@ -8,6 +8,7 @@ import { ok } from '@/lib/query/api'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import { LeagueLine } from '@/components/shared/bars'
 
 const KINDS = [
   [BuyKind.full, 'Full buys'],
@@ -84,12 +85,7 @@ function Meter({ label, share, league, strong }: MeterProps) {
           )}
           style={{ width: `${share.total ? percentOf(share) : 0}%` }}
         />
-        {solid(league) && (
-          <span
-            className="absolute -inset-y-1 w-0.5 bg-foreground"
-            style={{ left: `${percentOf(league)}%` }}
-          />
-        )}
+        {solid(league) && <LeagueLine at={percentOf(league)} />}
       </div>
       <p className="mt-1 flex justify-between text-caption text-muted-foreground">
         <span>{label}</span>

@@ -3,11 +3,15 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.evaluate.bootstrap import Found, share_gain
+from val_scout.evaluate.notes import repeat_note
+from val_scout.schemas.enums import HabitTest
 from val_scout.services.players import LAST_MAPS, rank_on_map
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
     from datetime import datetime
+
+    from val_scout.schemas.evaluation import RepeatNote
 
 MIN_MAPS = 3  # earlier maps a player needs before a map of his is forecast
 
@@ -26,6 +30,9 @@ class Played(NamedTuple):
 class Tested(NamedTuple):
     found: Found
     games: int  # distinct maps in the test
+
+    def note(self) -> RepeatNote:
+        return repeat_note(HabitTest.share_gain, self.found.without_p(), teams=0, maps=self.games)
 
 
 def starts(played: Sequence[Played]) -> dict[str, datetime]:

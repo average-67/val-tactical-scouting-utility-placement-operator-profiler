@@ -13,7 +13,7 @@ import { MAP_LIMIT, MapSide, type MapPoint, isLit, useMapView } from './use-map-
 
 export type { MapPoint }
 
-export type MapViewProps = {
+type MapViewProps = {
   map: string
   points: MapPoint[]
   max?: number

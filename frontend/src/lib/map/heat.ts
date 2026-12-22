@@ -2,7 +2,7 @@ import type { Share } from '@/api/generated'
 import { placeAt } from '@/lib/game/callouts'
 
 export type HeatSpot = { u: number; v: number; count: number; place?: string }
-export type HeatPlace = { name: string; share: Share }
+type HeatPlace = { name: string; share: Share }
 
 export function heatCells(rows: HeatSpot[]): HeatSpot[] {
   const by = new Map<string, HeatSpot>()

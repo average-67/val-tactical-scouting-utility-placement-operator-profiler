@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { abilityIcon, agentImage, mapImage, portrait, roleIcon, weaponImage } from '@/lib/game/val-assets'
+import {
+  abilityIcon,
+  agentImage,
+  mapImage,
+  portrait,
+  roleIcon,
+  weaponImage,
+} from '@/lib/game/val-assets'
 
 describe('portrait', () => {
   it('points at the lower case file of the agent', () => {

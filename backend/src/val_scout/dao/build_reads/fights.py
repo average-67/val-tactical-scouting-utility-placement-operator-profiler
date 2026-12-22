@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Integer, and_, cast, func, literal, select, union_all
 
 from val_scout.core.rules import SIDES, STAND_SECONDS
+from val_scout.dao.build_reads.joins import in_game, in_round
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_reads.sources import (
     damage_events,
@@ -94,9 +95,7 @@ def defence_cells(conn: Connection, k: Table) -> CursorResult:
     keys = (k.c.team_id, k.c.window, k.c.map, dp.player_id, at)
     query = (
         select(*keys, func.count())
-        .join_from(
-            defender_positions, k, and_(dp.game_id == k.c.game_id, dp.team_id == k.c.team_id)
-        )
+        .join_from(defender_positions, k, in_game(dp, k))
         .join(f, f.c.map == k.c.map)
         .where(dp.alive, dp.window_end == STAND_SECONDS, inside(dp.x, dp.y, f))
         .group_by(*keys)
@@ -145,7 +144,7 @@ def _fight_cells(k: Table, map_name: str, windows: Collection[str], kind: str) -
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, team == k.c.team_id))
         .join(
             detail_team_round,
-            and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == team),
+            in_round(kl, team),
         )
         .join(
             rosters,

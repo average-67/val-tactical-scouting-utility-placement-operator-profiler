@@ -4,7 +4,7 @@ export const DuelMode = { all: 'all', first: 'first', operator: 'operator' } as 
 export type DuelMode = (typeof DuelMode)[keyof typeof DuelMode]
 
 export type DuelCell = { kills: number; deaths: number; diff: number }
-export type DuelGrid = { rows: string[]; cols: string[]; cells: (DuelCell | null)[][]; top: number }
+type DuelGrid = { rows: string[]; cols: string[]; cells: (DuelCell | null)[][]; top: number }
 
 const of = (d: MapDuel, mode: DuelMode): [number, number] =>
   mode === DuelMode.first

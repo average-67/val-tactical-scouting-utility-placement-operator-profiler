@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
+import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import { useOpponentMaps } from '@/hooks/page-scope'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { CLOUD9 } from '@/lib/teams/team-option'

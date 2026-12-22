@@ -1,4 +1,4 @@
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
+import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { Button } from '@/components/ui/button'
 

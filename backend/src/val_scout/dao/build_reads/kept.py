@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
+from val_scout.dao.build_reads.joins import in_game
 from val_scout.dao.build_reads.sources import detail_games, game_team, games, rosters, series_team
 
 if TYPE_CHECKING:
@@ -17,9 +18,7 @@ def kept_rows(conn: Connection, k: Table) -> CursorResult:
 def team_games(conn: Connection, u: Subquery) -> CursorResult:
     gt = game_team.c
     query = select(gt.team_id, gt.game_id, gt.series_id, gt.team_name, gt.started_at, gt.won)
-    query = query.join_from(
-        game_team, u, and_(gt.game_id == u.c.game_id, gt.team_id == u.c.team_id)
-    )
+    query = query.join_from(game_team, u, in_game(gt, u))
     return conn.execute(query)
 
 
@@ -35,7 +34,7 @@ def team_series(conn: Connection, u: Subquery) -> CursorResult:
 def team_rosters(conn: Connection, u: Subquery) -> CursorResult:
     r = rosters.c
     query = select(r.team_id, r.game_id, u.c.map, r.player_id, r.character_name).join_from(
-        rosters, u, and_(r.game_id == u.c.game_id, r.team_id == u.c.team_id)
+        rosters, u, in_game(r, u)
     )
     return conn.execute(query)
 

@@ -40,7 +40,7 @@ type Cast = NonNullable<UtilityLayer['by_time']>[number]
 
 const span = (t: Cast) => (t.end >= 100 ? `${t.start} s on` : `${t.start}-${t.end} s`)
 
-export function timeRows(times: Cast[]) {
+function timeRows(times: Cast[]) {
   const kinds = [...new Set(times.map((t) => t.kind))]
   const row = (kind: string, of: (t: Cast) => Cast['rounds_two_plus'], label: string) => ({
     kind,
@@ -137,7 +137,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
   )
 }
 
-export const distinctCombos = (combos: Combo[]) =>
+const distinctCombos = (combos: Combo[]) =>
   combos.filter((c) => c.rounds.count > 0 && c.combo !== 'flash_combo')
 
 export function CombosBlock({ layer, rows }: LayerProps) {

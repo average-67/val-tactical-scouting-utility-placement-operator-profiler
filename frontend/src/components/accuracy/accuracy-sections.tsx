@@ -15,7 +15,7 @@ import { Card } from '@/components/ui/card'
 import { historyWords, kindWords, STATUS_WORDS } from '@/lib/stats/accuracy-words'
 import { LABEL } from '@/lib/stats/habits'
 import { percentOf, type Share } from '@/lib/stats/shapes'
-import { getSavedTeam } from '@/lib/teams/saved-team'
+import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
 
 type Counted = AccuracyRow & { ours: Share; guess: Share }

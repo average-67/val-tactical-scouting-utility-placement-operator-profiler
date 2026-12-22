@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
-import { LineName } from '@/components/shared/bars'
+import { LeagueLine, LineName } from '@/components/shared/bars'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { SideDot } from '@/components/shared/icons'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
-export type PlaceRow = {
+type PlaceRow = {
   id: string
   name: string
   share: ShareValue
@@ -76,17 +76,14 @@ export function PlaceList({
                   }}
                 />
                 {r.league && solid(r.league) && (
-                  <span
-                    className="absolute -inset-y-1 w-0.5 bg-foreground"
-                    style={{ left: `${percentOf(r.league)}%` }}
-                  >
+                  <LeagueLine at={percentOf(r.league)}>
                     {r.id === named && (
                       <span aria-hidden>
                         <LineName at={percentOf(r.league)}>league</LineName>
                       </span>
                     )}
                     <span className="sr-only">League {percentOf(r.league)}%</span>
-                  </span>
+                  </LeagueLine>
                 )}
               </span>
               {(r.what || r.note || r.player) && (

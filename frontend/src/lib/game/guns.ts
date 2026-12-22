@@ -1,7 +1,7 @@
 // Riot's VALORANT Public Content Catalog, release 13.11. `bands`: [from metres, head damage, body damage]; shotgun damage is per pellet.
-export type GunClass = 'sniper' | 'heavy' | 'rifle' | 'smg' | 'shotgun' | 'pistol'
+type GunClass = 'sniper' | 'heavy' | 'rifle' | 'smg' | 'shotgun' | 'pistol'
 
-export type GunFacts = {
+type GunFacts = {
   cls: GunClass
   price: number
   rounds: number

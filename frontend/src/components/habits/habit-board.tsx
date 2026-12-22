@@ -16,7 +16,7 @@ export const byGap = (rows: Habit[]) =>
       Number(live(b.rate)) - Number(live(a.rate)) || Math.abs(gapOf(b)) - Math.abs(gapOf(a)),
   )
 
-export type Extra = { label: string; help: string; share: ShareValue; unit: string }
+type Extra = { label: string; help: string; share: ShareValue; unit: string }
 
 const sided = (x: Habit) => (x.key === 'pace' || x.key === 'trade') && x.side
 

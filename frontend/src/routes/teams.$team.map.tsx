@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFilterValues, useMaps } from '@/api/generated'
-import { useCarry } from '@/lib/nav/carry'
+import { carry } from '@/lib/nav/carry'
 import { PageHead } from '@/components/page-head/page-head'
 import { MapCards } from '@/components/map/map-cards'
 import { useTeamList } from '@/hooks/use-teams'
@@ -23,7 +23,7 @@ function ChooseMap() {
   const played = new Map((f?.maps ?? []).map((m) => [m.value, m.maps]))
   const maps = ok(useMaps().data) ?? []
   const pick = (map?: string) => {
-    useCarry.getState().set('map', map)
+    carry('map', map)
     navigate(teamTarget(team, backPage(from), { ...filters, map }))
   }
   return (

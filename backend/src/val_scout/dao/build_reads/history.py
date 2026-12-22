@@ -1,7 +1,8 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, select
+from sqlalchemy import select
 
+from val_scout.dao.build_reads.joins import in_game
 from val_scout.dao.build_reads.sources import game_team, games, loadouts, series_team, team_round
 
 if TYPE_CHECKING:
@@ -28,7 +29,7 @@ def maps(conn: Connection, u: Subquery) -> Sequence[Row]:
             gt.score,
             gt.opp_score,
         )
-        .join_from(game_team, u, and_(gt.game_id == u.c.game_id, gt.team_id == u.c.team_id))
+        .join_from(game_team, u, in_game(gt, u))
         .order_by(gt.started_at, gt.series_id, gt.game_number, gt.game_id, gt.team_id)
     )
     return conn.execute(query).all()
@@ -49,7 +50,7 @@ def agents(conn: Connection, u: Subquery) -> Sequence[Row]:
     query = (
         select(lo.game_id, lo.team_id, lo.agent)
         .distinct()
-        .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
+        .join_from(loadouts, u, in_game(lo, u))
         .where(lo.agent.is_not(None))
         .order_by(lo.game_id, lo.team_id, lo.agent)
     )

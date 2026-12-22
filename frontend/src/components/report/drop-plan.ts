@@ -16,7 +16,7 @@ export const CANNOT_MOVE =
 type Point = { x: number; y: number }
 type Box = { left: number; top: number; width: number; height: number }
 
-export type DropState = Pick<Layout, 'own' | 'order' | 'sections'>
+type DropState = Pick<Layout, 'own' | 'order' | 'sections'>
 
 export type DropInput = {
   state: DropState
@@ -26,7 +26,7 @@ export type DropInput = {
   miniBox: Box
 }
 
-export type DropResult = {
+type DropResult = {
   say?: string
   own?: { block: string; patch: Partial<OwnBlock> }
   order?: { section: string; stored: string[] }

@@ -3,15 +3,20 @@ from itertools import groupby
 from operator import attrgetter
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Share
-from val_scout.core.rules import LIGHT_RECENT_SERIES, LIGHT_RECENT_WEIGHT
-from val_scout.evaluate.bootstrap import brier, resampled
-from val_scout.schemas.enums import HabitTest
-from val_scout.schemas.evaluation import RepeatNote
+from val_scout.core.rules import LIGHT_RECENT_SERIES, LIGHT_RECENT_WEIGHT, shrink_of
+from val_scout.evaluate.across_events import LIGHT_LEAST
+from val_scout.evaluate.bootstrap import brier, resampled, skill
+from val_scout.evaluate.notes import repeat_note
+from val_scout.evaluate.walk import game_counts, games_info
+from val_scout.schemas.enums import HabitKey, HabitTest
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
     from datetime import datetime
+
+    from sqlalchemy import Connection, Subquery
+
+    from val_scout.schemas.evaluation import RepeatNote
 
 
 class Played(NamedTuple):
@@ -60,20 +65,23 @@ def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
             total[r.team][0] += r.x
             total[r.team][1] += r.n
             last[r.team].append((r.x, r.n))
-
-    def skill(pairs: list[tuple[float, float]]) -> float | None:
-        denom = sum(w for _, w in pairs)
-        return 1 - sum(o for o, _ in pairs) / denom if denom else None
-
-    found = resampled(scores, skill)
-    return RepeatNote(
-        hit=Share(count=hit[0], total=hit[1]) if hit[1] else None,
-        statistic=HabitTest.brier_skill,
-        maps=len(scores),
+    return repeat_note(
+        HabitTest.brier_skill,
+        resampled(scores, skill).with_counts((hit[0], hit[1], 0, 0)),
         teams=len(units),
-        value=found.value,
-        low=found.low,
-        high=found.high,
-        baseline=None,
-        p=found.p,
+        maps=len(scores),
     )
+
+
+def run(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNote:
+    counts = game_counts(per_game[HabitKey.light_buy])
+    starts: dict[str, datetime] = {}
+    by_series: dict[tuple[str, str], tuple[int, int]] = defaultdict(lambda: (0, 0))
+    for (game, team), (series, _, at) in games_info(conn, u).items():
+        starts.setdefault(series, at)  # games come in start order
+        if (game, team) in counts:
+            x, n = by_series[team, series]
+            more_x, more_n = counts[game, team]
+            by_series[team, series] = (x + more_x, n + more_n)
+    played = [Played(t, s, starts[s], x, n) for (t, s), (x, n) in by_series.items()]
+    return holdout(played, shrink_of(HabitKey.light_buy), LIGHT_LEAST)

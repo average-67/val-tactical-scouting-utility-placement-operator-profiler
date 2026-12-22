@@ -19,6 +19,3 @@ export const sumShares = (parts: Share[]): Share =>
     count: 0,
     total: 0,
   })
-
-export const shareText = (s: Share, unit: string) =>
-  s.total > 0 ? `${s.count} of ${s.total} ${unit}` : null

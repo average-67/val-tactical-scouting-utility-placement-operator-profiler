@@ -1,14 +1,6 @@
-import { useOperator, useOverview, Weapon } from '@/api/generated'
+import { useOperator, Weapon } from '@/api/generated'
 import { WEAPONS } from '@/lib/game/weapons'
 import { ok } from '@/lib/query/api'
-
-export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
-  const overview = useOverview(team, { window })
-  return (
-    map ??
-    [...(ok(overview.data)?.maps ?? [])].sort((a, b) => b.rounds.total - a.rounds.total)[0]?.map
-  )
-}
 
 type WeaponRounds = { held: number; of: number }
 

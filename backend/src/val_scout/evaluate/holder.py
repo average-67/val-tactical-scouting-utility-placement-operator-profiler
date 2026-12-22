@@ -4,14 +4,19 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Share
-from val_scout.evaluate.bootstrap import resampled
-from val_scout.schemas.enums import HabitTest
-from val_scout.schemas.evaluation import RepeatNote
+from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.evaluate.bootstrap import ratio, resampled
+from val_scout.evaluate.notes import repeat_note
+from val_scout.evaluate.walk import by_event, games_info
+from val_scout.schemas.enums import HabitTest, Weapon
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
+
+    from sqlalchemy import Connection, Subquery
+
+    from val_scout.schemas.evaluation import RepeatNote
 
 
 class Game(NamedTuple):
@@ -31,30 +36,21 @@ def _top(scores: dict[str, float]) -> str | None:
 
 def holdout(games: Iterable[Game]) -> RepeatNote:
     played = sorted(games, key=lambda m: (m.at, m.game, m.team))
-    first: dict[str, datetime] = {}
-    for g in played:
-        first[g.event] = min(first.get(g.event, g.at), g.at)
-    by_event: dict[str, list[Game]] = defaultdict(list)
-    for g in played:
-        by_event[g.event].append(g)
     league: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     mine: dict[tuple[str, str], int] = defaultdict(int)
     roster: dict[str, dict[str, tuple[str, int]]] = {}
-    by_series: dict[str, tuple[int, int, int]] = defaultdict(lambda: (0, 0, 0))
+    by_series: dict[str, tuple[int, int]] = defaultdict(lambda: (0, 0))
     teams: set[str] = set()
     hit = [0, 0]
-    seen = 0
-    for event, cut in sorted(first.items(), key=lambda e: (e[1], e[0])):
-        while seen < len(played) and played[seen].at < cut:
-            g = played[seen]
+    for earlier, event in by_event(played):
+        for g in earlier:
             roster[g.team] = g.players
             for agent, (rounds, held) in g.agents.items():
                 league[agent][0] += held
                 league[agent][1] += rounds
             for player, (_, held) in g.players.items():
                 mine[g.team, player] += held
-            seen += 1
-        for g in by_event[event]:
+        for g in event:
             target = _top({p: held for p, (_, held) in g.players.items()})
             last = roster.get(g.team)
             if target is None or not last:
@@ -66,25 +62,32 @@ def holdout(games: Iterable[Game]) -> RepeatNote:
             }
             named = _top(rates)
             usual = _top({p: mine[g.team, p] for p in last})
-            ok, base, n = by_series[g.series]
-            by_series[g.series] = (ok + (named == target), base + (usual == target), n + 1)
+            gain, n = by_series[g.series]
+            by_series[g.series] = (gain + (named == target) - (usual == target), n + 1)
             teams.add(g.team)
             hit[0] += named == target
             hit[1] += 1
-
-    def gain(pairs: list[tuple[int, int, int]]) -> float | None:
-        total = sum(k for _, _, k in pairs)
-        return (sum(a - b for a, b, _ in pairs)) / total if total else None
-
-    found = resampled(by_series, gain)
-    return RepeatNote(
-        hit=Share(count=hit[0], total=hit[1]) if hit[1] else None,
-        statistic=HabitTest.share_gain,
-        maps=hit[1],
+    return repeat_note(
+        HabitTest.share_gain,
+        resampled(by_series, ratio).with_counts((hit[0], hit[1], 0, 0)),
         teams=len(teams),
-        value=found.value,
-        low=found.low,
-        high=found.high,
-        baseline=None,
-        p=found.p,
+        maps=hit[1],
+    )
+
+
+def run(conn: Connection, u: Subquery, weapon: Weapon) -> RepeatNote:
+    info = games_info(conn, u)
+    players: dict[tuple[str, str], dict[str, tuple[str, int]]] = defaultdict(dict)
+    agents: dict[tuple[str, str], dict[str, tuple[int, int]]] = defaultdict(dict)
+    for game, team, player, agent, rounds, raw_held in evaluation_reads.agent_rounds(
+        conn, u, weapon
+    ):
+        held = int(raw_held or 0)
+        players[game, team][player] = (agent, held)
+        had_rounds, had_held = agents[game, team].get(agent, (0, 0))
+        agents[game, team][agent] = (had_rounds + rounds, had_held + held)
+    return holdout(
+        Game(game, *info[game, team], team, found, players[game, team])
+        for (game, team), found in agents.items()
+        if (game, team) in info
     )

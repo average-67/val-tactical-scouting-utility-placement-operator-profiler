@@ -58,8 +58,6 @@ export function windowParts(p: PanelProps) {
   }
 }
 
-export type WindowParts = ReturnType<typeof windowParts>
-
 export function windowChipSpecs(p: PanelProps) {
   const w = windowParts(p)
   const fallback = p.defaultWindow ?? WindowKind.all

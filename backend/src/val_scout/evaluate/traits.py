@@ -4,15 +4,20 @@ from collections import defaultdict
 from datetime import timedelta
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Evidence
 from val_scout.core.rules import TRAIT_LEAST_ROUNDS, TRAIT_SURVIVED_TEST
-from val_scout.evaluate.bootstrap import resampled
+from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.evaluate.bootstrap import resampled, spearman
+from val_scout.evaluate.family import settle
+from val_scout.evaluate.notes import feature_note, repeat_note
 from val_scout.schemas.enums import HabitTest
-from val_scout.schemas.evaluation import FeatureNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
+
+    from sqlalchemy import Connection, Subquery
+
+    from val_scout.schemas.evaluation import FeatureNote
 
 GROUP_LEAST = 6  # players with the same main agent in an event before it is demeaned
 LABEL = (
@@ -35,17 +40,6 @@ class PlayerEvent(NamedTuple):
 class Pair(NamedTuple):
     before: float
     after: float
-
-
-def _spearman(pairs: list[Pair]) -> float | None:
-    if len(pairs) < 3:  # noqa: PLR2004 - two points always rank +1 or -1
-        return None
-    try:
-        return statistics.correlation(
-            [p.before for p in pairs], [p.after for p in pairs], method="ranked"
-        )
-    except statistics.StatisticsError:
-        return None
 
 
 type Key = tuple[str, str | None]  # player, event
@@ -123,18 +117,15 @@ def test(found: Iterable[PlayerEvent]) -> FeatureNote:
         ]
         if scored:
             pairs[player] = scored
-    result = resampled(pairs, lambda groups: _spearman([p for g in groups for p in g]))
-    n = sum(len(v) for v in pairs.values())
-    return FeatureNote(
-        key=TRAIT_SURVIVED_TEST,
-        label=LABEL,
-        statistic=HabitTest.correlation,
-        maps=n,
+    result = resampled(pairs, lambda groups: spearman([p for g in groups for p in g]))
+    note = repeat_note(
+        HabitTest.correlation,
+        result,
         teams=len(pairs),
-        value=result.value if pairs else None,
-        low=result.low if pairs else None,
-        high=result.high if pairs else None,
-        baseline=None,
-        p=result.p if pairs else None,
-        evidence=Evidence.untested,
+        maps=sum(len(v) for v in pairs.values()),
     )
+    return feature_note(note, TRAIT_SURVIVED_TEST, LABEL)
+
+
+def run(conn: Connection, u: Subquery) -> list[FeatureNote]:
+    return settle([test(PlayerEvent(*r) for r in evaluation_reads.player_events(conn, u))])

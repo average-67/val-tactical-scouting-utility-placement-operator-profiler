@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
+import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 
 const mine = () => renderHook(() => useMyTeam())
 const remember = (slug: string) => act(() => rememberMyTeam(slug))

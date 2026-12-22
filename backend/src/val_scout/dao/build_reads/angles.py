@@ -5,6 +5,7 @@ from sqlalchemy import Integer, and_, cast, distinct, func, select
 from val_scout.core.angles import ANGLE_GRID
 from val_scout.core.floor import GRID
 from val_scout.core.rules import SIDES
+from val_scout.dao.build_reads.joins import in_game, in_round
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside, uv
 from val_scout.dao.build_reads.sources import detail_team_round, kills, rosters
 
@@ -43,10 +44,10 @@ def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
             _coarse(cell(kl.kx, kl.ky, f)).label("from_cell"),
             _coarse(cell(kl.vx, kl.vy, f)).label("to_cell"),
         )
-        .join_from(kills, u, and_(kl.game_id == u.c.game_id, kl.killer_team == u.c.team_id))
+        .join_from(kills, u, in_game(kl, u, kl.killer_team))
         .join(
             detail_team_round,
-            and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
+            in_round(kl, kl.killer_team),
         )
         .join(f, f.c.map == u.c.map)
         .where(kl.weapon == weapon.value, tr.side.in_(SIDES), *_placed(f))
@@ -78,10 +79,10 @@ def sight_kills(
             ro.character_name,
             kl.killer_id,
         )
-        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
+        .join_from(kills, k, in_game(kl, k, kl.killer_team))
         .join(
             detail_team_round,
-            and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
+            in_round(kl, kl.killer_team),
         )
         .join(rosters, and_(ro.game_id == kl.game_id, ro.player_id == kl.killer_id), isouter=True)
         .join(f, f.c.map == k.c.map)
@@ -105,10 +106,10 @@ def kill_cells(
     at = cell(kl.kx, kl.ky, f).label("cell")
     query = (
         select(k.c.team_id, k.c.window, k.c.map, at, tr.side, func.count())
-        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
+        .join_from(kills, k, in_game(kl, k, kl.killer_team))
         .join(
             detail_team_round,
-            and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
+            in_round(kl, kl.killer_team),
         )
         .join(f, f.c.map == k.c.map)
         .where(
@@ -143,10 +144,10 @@ def angle_cells(
             func.count(),
             func.count(distinct(k.c.series_id)),
         )
-        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
+        .join_from(kills, k, in_game(kl, k, kl.killer_team))
         .join(
             detail_team_round,
-            and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
+            in_round(kl, kl.killer_team),
         )
         .join(f, f.c.map == k.c.map)
         .where(

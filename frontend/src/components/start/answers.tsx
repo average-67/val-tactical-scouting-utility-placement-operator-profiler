@@ -8,7 +8,7 @@ import { heatCells } from '@/lib/map/heat'
 import { HeatMap } from '@/components/map/heat-map'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
-import { useMapOrDefault } from '@/hooks/use-weapon-rounds'
+import { mapWithMost } from '@/lib/stats/totals'
 import { Share } from '@/components/shared/share'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
@@ -43,11 +43,10 @@ export function Answers({ window: shown }: AnswersProps = {}) {
   const overview = useOverview(team, { window })
   const op = useOperator(team, { window })
   const o = ok(op.data)
-  const playedMap = useMapOrDefault(team, window, mapParam)
   const heldMap =
     mapParam ??
-    [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map ??
-    playedMap
+    mapWithMost(o?.by_map, (m) => m.hold.count) ??
+    mapWithMost(ok(overview.data)?.maps, (m) => m.rounds.total)
   const why = mapParam ? '' : ', their most played Operator map'
   const noMap: NoMap = {
     waiting: !heldMap && overview.isPending,

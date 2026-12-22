@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 export const mapAnchor = (map: string) => `veto-map-${map}`
 
-export function goToMap(map: string) {
+function goToMap(map: string) {
   const el = document.getElementById(mapAnchor(map))
   if (!el) return
   el.scrollIntoView({ behavior: 'smooth', block: 'center' })

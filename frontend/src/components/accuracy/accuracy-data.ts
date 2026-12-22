@@ -28,7 +28,7 @@ export const TABS = [
   { key: 'matchup', label: 'Head to head', to: '/teams/$team/matchup' },
   { key: 'report', label: 'Match report', to: '/teams/$team/report' },
 ] as const
-export type TabKey = (typeof TABS)[number]['key']
+type TabKey = (typeof TABS)[number]['key']
 
 const TAB_OF: Record<string, TabKey> = {
   veto_first_ban: 'maps',

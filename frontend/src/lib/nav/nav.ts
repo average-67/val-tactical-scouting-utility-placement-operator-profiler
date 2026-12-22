@@ -31,7 +31,7 @@ export const isPage = (v: unknown): v is PageName =>
 
 // a key left out: the tab counts every map or opponent, whatever the sidebar holds
 export type Use = 'needs' | 'uses'
-export type Uses = { map?: Use; vs?: Use }
+type Uses = { map?: Use; vs?: Use }
 export const USES: Record<PageName | 'start', Uses> = {
   start: { map: 'uses' },
   players: { map: 'uses' },

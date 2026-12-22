@@ -30,7 +30,7 @@ export const MAP_LIMIT = 10
 export const isLit = (p: MapPoint, lit?: string) =>
   !!lit && (p.abilities ?? [p.ability]).includes(lit)
 
-export const topMarks = (points: MapPoint[], limit = MAP_LIMIT) =>
+const topMarks = (points: MapPoint[], limit = MAP_LIMIT) =>
   points
     .filter((p) => p.weight > 0)
     .sort((a, b) => b.weight - a.weight)

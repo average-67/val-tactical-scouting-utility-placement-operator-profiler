@@ -15,7 +15,7 @@ export const placeAt = (map: string, u: number, v: number) =>
     .map(([name, , x, y]) => ({ name, d: (x - u) ** 2 + (y - v) ** 2 }))
     .sort((a, b) => a.d - b.d)[0]?.name ?? 'Open ground'
 
-export type MapLabel = { text: string; u: number; v: number; site: boolean; count?: number }
+type MapLabel = { text: string; u: number; v: number; site: boolean; count?: number }
 
 // middle and half width and height, 0..1
 export type Taken = { u: number; v: number; w: number; h: number }

@@ -29,8 +29,8 @@ describe('cloud9First', () => {
 
   it('has no Cloud9 once it is excluded as the opponent', () => {
     const scouted = 'cloud9'
-    expect(slugs(cloud9First(['cloud9', 'g2'].map(team).filter((t) => t.slug !== scouted)))).toEqual(
-      ['g2'],
-    )
+    expect(
+      slugs(cloud9First(['cloud9', 'g2'].map(team).filter((t) => t.slug !== scouted))),
+    ).toEqual(['g2'])
   })
 })

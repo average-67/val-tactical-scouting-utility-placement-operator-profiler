@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { Side, useSpike } from '@/api/generated'
 import type { SpikeMap, SpikeSide } from '@/api/generated'
 import { HeatMap } from '@/components/map/heat-map'
@@ -11,7 +10,7 @@ import { MapImage } from '@/components/shared/map-image'
 import { PlaceList } from '@/components/shared/place-list'
 import { Share } from '@/components/shared/share'
 import { heatCells } from '@/lib/map/heat'
-import { useCarry } from '@/lib/nav/carry'
+import { usePickMap } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
 import { live, percentOf } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
@@ -126,7 +125,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
 }
 
 function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
-  const navigate = useNavigate()
+  const pickMap = usePickMap()
   const rows = maps
     .flatMap((m) => m.sides.filter((s) => s.side === side).map((s) => ({ map: m.map, s })))
     .filter((r) => live(r.s.planted))
@@ -157,10 +156,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
               <button
                 type="button"
                 className="flex items-center gap-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                onClick={() => {
-                  useCarry.getState().set('map', map)
-                  void navigate({ to: '.', search: (x) => ({ ...x, map }) })
-                }}
+                onClick={() => pickMap(map)}
               >
                 <MapImage map={map} width={56} height={26} />
                 {mapTitle(map)}

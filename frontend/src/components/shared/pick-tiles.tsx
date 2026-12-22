@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Tip } from '@/components/shared/hint'
 
-export type PickTile = {
+type PickTile = {
   key: string
   name: string
   image: ReactNode

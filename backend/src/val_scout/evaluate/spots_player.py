@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.rules import PLAYER_SETUP_T, SPOT_PLACEABLE_TEST, SPOT_PLAYER_TEST
 from val_scout.core.windows import ALL
-from val_scout.evaluate.player_holdout import Played, starts
+from val_scout.evaluate.bootstrap import share_gain
+from val_scout.evaluate.player_holdout import Played, Tested, starts
 from val_scout.schemas.enums import Side
 from val_scout.services import rows
 from val_scout.services.spots import build as spots
@@ -20,11 +21,12 @@ from val_scout.services.spots.cluster import (
 from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from sqlalchemy import Connection
 
     from val_scout.core.points import Point
+    from val_scout.schemas.evaluation import RepeatNote
     from val_scout.schemas.spots import Spot
 
 type Counts = dict[str, dict[str, list[int]]]  # test -> series -> x, n, league x, league n
@@ -105,3 +107,19 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
                     row[3] += n
                 seen[test].update(observed)
     return {t: dict(v) for t, v in out.items()}, dict(seen)
+
+
+def notes(by_map: Iterable[tuple[Counts, Maps]]) -> dict[str, RepeatNote]:
+    counts: Counts = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))
+    maps: Maps = defaultdict(set)
+    for found, seen in by_map:
+        for test, by_series in found.items():
+            for series, row in by_series.items():
+                total = counts[test][series]
+                counts[test][series] = [a + b for a, b in zip(total, row, strict=True)]
+        for test, games in seen.items():
+            maps[test] |= games
+    return {
+        test: Tested(share_gain(counts[test]), len(maps[test])).note()
+        for test in (SPOT_PLAYER_TEST, SPOT_PLACEABLE_TEST)
+    }

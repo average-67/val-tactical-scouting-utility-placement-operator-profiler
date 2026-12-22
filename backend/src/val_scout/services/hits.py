@@ -20,7 +20,19 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Subquery
 
 type Key = tuple[str, str, str]  # (team, window, map)
-type Round = tuple[datetime, str, str, frozenset[int]]  # start, event, series, hits
+
+
+class Round(NamedTuple):
+    start: datetime
+    event: str
+    series: str
+    cells: frozenset[int]
+
+
+class LeagueRound(NamedTuple):
+    start: datetime
+    team: str
+    cells: frozenset[int]
 
 
 class Trial(NamedTuple):
@@ -42,26 +54,26 @@ def trials(conn: Connection, u: Subquery) -> Iterator[Trial]:
     for team, game, rnd, side, ability, at in hit_reads.hit_rounds(conn, u):
         hit[team, game, rnd, side, ability].add(at)
     mine: dict[tuple[str, str, str, str], list[Round]] = defaultdict(list)
-    league: dict[tuple[str, str, str], list[tuple[datetime, str, frozenset[int]]]] = defaultdict(
-        list
-    )
+    league: dict[tuple[str, str, str], list[LeagueRound]] = defaultdict(list)
     for team, game, rnd, side, ability in hit_reads.used_rounds(conn, u):
         m, at = info.map[game], started[game]
         cells = frozenset(hit.get((team, game, rnd, side, ability), ()))
-        mine[team, m, side, ability].append((at, info.event[game], info.series[game], cells))
+        mine[team, m, side, ability].append(Round(at, info.event[game], info.series[game], cells))
         if cells:
-            league[m, side, ability].append((at, team, cells))
+            league[m, side, ability].append(LeagueRound(at, team, cells))
     for found in league.values():
-        found.sort(key=lambda r: r[0])
-    starts = {k: [r[0] for r in found] for k, found in league.items()}
+        found.sort(key=lambda r: r.start)
+    starts = {k: [r.start for r in found] for k, found in league.items()}
     for (team, m, side, ability), found in mine.items():
         key = (m, side, ability)
         if key not in league:
             continue
-        for e in sorted({r[1] for r in found}, key=lambda e: info.event_start[e]):
+        for e in sorted({r.event for r in found}, key=lambda e: info.event_start[e]):
             cut = info.event_start[e]
             earlier = league[key][: bisect_left(starts[key], cut)]
-            yield from _event(team, found, e, cut, [(c, t) for _, t, c in earlier if t != team])
+            yield from _event(
+                team, found, e, cut, [(r.cells, r.team) for r in earlier if r.team != team]
+            )
 
 
 def _event(
@@ -71,18 +83,18 @@ def _event(
     cut: datetime,
     others: list[tuple[frozenset[int], str]],
 ) -> Iterator[Trial]:
-    own = top_cells([(r[3], r[2]) for r in found if r[0] < cut and r[3]])
+    own = top_cells([(r.cells, r.series) for r in found if r.start < cut and r.cells])
     rival = league_cells(others)
-    there = [r for r in found if r[1] == event]
+    there = [r for r in found if r.event == event]
     if not own or not rival:
         return
-    for series in sorted({r[2] for r in there}):
-        rounds = [r for r in there if r[2] == series]
+    for series in sorted({r.series for r in there}):
+        rounds = [r for r in there if r.series == series]
         yield Trial(
             team,
             series,
-            sum(bool(r[3] & own) for r in rounds),
-            sum(bool(r[3] & rival) for r in rounds),
+            sum(bool(r.cells & own) for r in rounds),
+            sum(bool(r.cells & rival) for r in rounds),
             len(rounds),
         )
 

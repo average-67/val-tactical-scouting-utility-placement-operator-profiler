@@ -4,7 +4,7 @@ import { AbilityIcon } from '@/components/shared/icons'
 import { usePick } from '@/hooks/use-pick'
 import { cn } from '@/lib/utils'
 
-export type PickIconProps = {
+type PickIconProps = {
   kind: 'champion' | 'agent' | 'ability'
   name: string
   size?: number

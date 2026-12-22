@@ -1,6 +1,7 @@
 import type { MapRecord } from '@/api/generated'
 import { useFilterValues, useOverview } from '@/api/generated'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
+import { mapWithMost } from '@/lib/stats/totals'
 
 function usePageWindow() {
   const team = useRouteTeam()
@@ -25,9 +26,10 @@ const playedOf = (maps: MapRecord[]) =>
   new Map<string, number | null>(maps.map((m) => [m.map, m.maps.total] as const))
 
 export const topMap = (played: Map<string, number | null>) =>
-  [...played.entries()].sort(
-    (a, b) => (b[1] ?? 0) - (a[1] ?? 0) || a[0].localeCompare(b[0]),
-  )[0]?.[0]
+  mapWithMost(
+    [...played].map(([map, n]) => ({ map, n: n ?? 0 })).sort((a, b) => a.map.localeCompare(b.map)),
+    (m) => m.n,
+  )
 
 export const topOverviewMap = (maps: MapRecord[]) => {
   const detailed = new Map<string, number | null>(maps.map((m) => [m.map, m.detail] as const))

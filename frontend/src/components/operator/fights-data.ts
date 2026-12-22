@@ -1,7 +1,7 @@
 import type { FightCell, FightKind, Side } from '@/api/generated'
 import type { MapPoint } from '@/components/map/map-view'
 
-export const FIGHT_LIMIT = 10
+const FIGHT_LIMIT = 10
 
 type Pick = { side?: Side; kind: FightKind; weapon?: string }
 

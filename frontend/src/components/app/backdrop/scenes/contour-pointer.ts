@@ -2,7 +2,7 @@ import { between } from '@/lib/app/random'
 import { CELL, LIT } from './contour-const'
 import type { Grid } from './contour-field'
 
-export type Pointer = {
+type Pointer = {
   x: number
   y: number
   lx: number
