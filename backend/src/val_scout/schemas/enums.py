@@ -172,7 +172,7 @@ class VetoWho(StrEnum):
 class VetoVerdict(StrEnum):
     habit = "habit"  # a first ban in the meta window: the part that was tested to repeat
     history = "history"  # what they did before; no repeat test behind it
-    too_few = "too_few"  # no map named: under 2 repeats of a first ban or pick
+    too_few = "too_few"  # no map named: no open map they had banned, picked or left before
 
 
 class CounterRule(StrEnum):

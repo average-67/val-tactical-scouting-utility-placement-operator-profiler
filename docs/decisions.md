@@ -52,6 +52,8 @@ Operator, Outlaw, Marshal, Odin and Judge. We compared 18 weapons on 67,780 team
 
 The first ban is a flag: on later series it is named correctly more often than the league's most common ban. Picks and the decider are history. The numbers, and how many series carry vetoes, are in [evaluation.md](evaluation.md), "Veto plan held out in time".
 
+The replay of a past series calls each step with the real bans and picks before it, as a coach has them during a veto. There one earlier series is enough to name a map. The plan before a series still needs two for a pick or the decider: with one it named more maps, but a smaller share of them were right.
+
 ## Counters
 
 A counter appears only when its habit's test held up and the share is high enough (thresholds in `core/counters.py`). A spot must also stand out from the league: without that rule the list was nearly all Viper walls, which every team casts.

@@ -125,7 +125,7 @@ class FeatureNote(RepeatNote):
 
 
 class ReplayRecord(Out):
-    """One scored step of the veto plan, kept for the replay. Never part of the API."""
+    """A step called with the real steps before it known, for the replay. Not in the API."""
 
     key: str = Field(description="The series, `date-team-team`.")
     team: str = Field(description="The slug of the plan's team, the one with the lower ID.")
@@ -133,7 +133,7 @@ class ReplayRecord(Out):
     step: int = Field(description="Place among the plan's steps, from 1.")
     who: VetoWho = Field(description="The acting side relative to `team`.")
     action: VetoAction = Field(description="ban, pick or decider.")
-    shown: str | None = Field(description="The map the plan named; null when it named none.")
+    shown: str | None = Field(description="The map called; null when no open map had a count.")
     played: list[str] = Field(description="The maps played in the slot.")
     verdict: VetoVerdict = Field(description="habit, history or too_few.")
 

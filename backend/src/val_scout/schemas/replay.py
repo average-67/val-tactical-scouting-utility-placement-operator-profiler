@@ -15,16 +15,16 @@ class ReplayStep(Out):
     who: VetoWho = Field(description="The team that acts, `team` being the one asked for.")
     kind: VetoAction = Field(description="ban (the first ban), pick or decider.")
     shown: list[str] = Field(
-        description="The map the plan named before the series, from the two teams' earlier "
-        "series only; empty when it named none."
+        description="The map called from the two teams' earlier series, among the maps still "
+        "open after the real bans and picks before this step; empty when no open map had a count."
     )
     played: list[str] = Field(description="The map or maps that were played in this slot.")
     verdict: VetoVerdict = Field(
         description="habit: a first ban in the meta window (a tested call); history: what "
-        "they did before; too_few: the plan named no map."
+        "they did before; too_few: no map named."
     )
     hit: bool | None = Field(
-        description="True when `shown` holds a map among `played`; null when the plan named no map."
+        description="True when `shown` holds a map among `played`; null when no map was named."
     )
     running: Share = Field(
         description="count = steps hit so far in the series, this step included; total = steps "

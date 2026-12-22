@@ -16,7 +16,14 @@ import { FailedNote } from '@/components/errors/failed-note'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const SUB =
-  'What the order above would have said before a series, from the games until then, next to the maps they played. A frame marks a first time: a map the team had not picked in 10 or more picks here, or an agent the player had not played for this team in 20 or more maps here.'
+  'Each step is called from their earlier series and the real bans and picks before it, then checked against the map they took. One earlier series is enough to name a map here. A frame marks a first time: a map the team had not picked in 10 or more picks here, or an agent the player had not played for this team in 20 or more maps here.'
+
+// why a step has no call: none of the maps still open has a count
+const NO_CALL: Record<VetoAction, string> = {
+  ban: 'No open map they had banned first',
+  pick: 'No open map they had picked',
+  decider: 'No open map left over before',
+}
 
 const loading = <Skeleton role="status" className="h-24" aria-label="Loading" />
 
@@ -38,7 +45,7 @@ function Step({ s, label, first }: StepProps) {
             ))}
           </span>
         ) : (
-          <span className="text-muted-foreground">No map named</span>
+          <span className="text-muted-foreground">{NO_CALL[s.kind]}</span>
         )}
         <span className="mt-1 flex flex-wrap items-center gap-2 text-label text-muted-foreground">
           It was {s.played.map(mapTitle).join(', ')}
@@ -101,8 +108,8 @@ function Steps({ r, team }: StepsProps) {
     <div className="mt-4">
       <p className="font-medium">
         {r.hit.total === 0
-          ? `The plan named no map before the series against ${name(r.opponent)}.`
-          : `The plan would have named ${r.hit.count} of ${r.hit.total} maps right against ${name(r.opponent)}.`}
+          ? `Their history named no map against ${name(r.opponent)}.`
+          : `Their history named ${r.hit.count} of ${r.hit.total} maps right against ${name(r.opponent)}.`}
       </p>
       <ol data-testid="replay-steps" className="mt-2 divide-y divide-border">
         {r.steps.map((s) => (
@@ -154,7 +161,7 @@ export function Replay({ team, window }: ReplayProps) {
   const one = useReplay(team, series ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
-    <Block mark="pin" title="Would this order have been right before?" sub={SUB}>
+    <Block mark="pin" title="Would their history have called a past veto?" sub={SUB}>
       {index.isPending && loading}
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}

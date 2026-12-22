@@ -3756,7 +3756,7 @@
                 "type": "null"
               }
             ],
-            "description": "True when `shown` holds a map among `played`; null when the plan named no map.",
+            "description": "True when `shown` holds a map among `played`; null when no map was named.",
             "title": "Hit"
           },
           "kind": {
@@ -3776,7 +3776,7 @@
             "description": "count = steps hit so far in the series, this step included; total = steps with a named map so far."
           },
           "shown": {
-            "description": "The map the plan named before the series, from the two teams' earlier series only; empty when it named none.",
+            "description": "The map called from the two teams' earlier series, among the maps still open after the real bans and picks before this step; empty when no open map had a count.",
             "items": {
               "type": "string"
             },
@@ -3790,7 +3790,7 @@
           },
           "verdict": {
             "$ref": "#/components/schemas/VetoVerdict",
-            "description": "habit: a first ban in the meta window (a tested call); history: what they did before; too_few: the plan named no map."
+            "description": "habit: a first ban in the meta window (a tested call); history: what they did before; too_few: no map named."
           },
           "who": {
             "$ref": "#/components/schemas/VetoWho",
@@ -8953,7 +8953,7 @@
     },
     "/api/teams/{team}/replay/{series}": {
       "get": {
-        "description": "Decision: would the veto plan have named what was played, step by step?\n\n`series` is a `key` of /history with `replay` true: the plan's five steps as they stood before the series, from the two teams' earlier series only: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the plan's first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.",
+        "description": "Decision: would their history have named what was played, step by step?\n\n`series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.",
         "operationId": "replay",
         "parameters": [
           {

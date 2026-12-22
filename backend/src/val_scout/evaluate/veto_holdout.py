@@ -62,7 +62,8 @@ class Trial(NamedTuple):
     verdict: VetoVerdict
     app: bool | None  # None: no map named
     seq: int  # place among the plan's steps, from 1
-    shown: str | None  # the map the plan named
+    shown: str | None  # the replay's map: the real bans and picks before the step are known
+    shown_verdict: VetoVerdict
     played: tuple[str, ...]  # the maps played in the slot
     windows: dict[VetoWindow, bool | None]
     league: bool
@@ -85,6 +86,22 @@ def _actual(held: Held) -> dict[Slot, frozenset[str]]:
                 out[who, VetoAction(action)].add(m)
             seen.add((team, action))
     return {k: frozenset(v) for k, v in out.items()}
+
+
+# the maps really taken before a step; the decider is called when the second bans start
+def _gone(held: Held, slot: Slot) -> set[str]:
+    sides = dict(zip(held.teams, (VetoWho.team, VetoWho.opponent), strict=True))
+    out: set[str] = set()
+    banned: set[str] = set()
+    for team, action, m in held.steps:
+        who = VetoWho.both if action == VetoAction.decider else sides.get(team or "")
+        second_ban = action == VetoAction.ban and team in banned
+        if (who, action) == slot or (second_ban and slot[1] == VetoAction.decider):
+            break
+        if action == VetoAction.ban and team:
+            banned.add(team)
+        out.add(m)
+    return out
 
 
 class Holdout:
@@ -168,6 +185,8 @@ class Holdout:
                 for t in target.teams
             )
             app = self._plan(i, mine, theirs)
+            a, b = target.teams
+            known = self._veto(a, i, mine), self._veto(b, i, theirs)
             habit = {
                 (VetoWho.team, VetoAction.ban): mine == VetoWindow.meta,
                 (VetoWho.opponent, VetoAction.ban): theirs == VetoWindow.meta,
@@ -176,14 +195,17 @@ class Holdout:
                 if slot not in actual or league[slot] is None:
                     continue
                 found = app.get(slot)
+                shown = veto_plan.call(*slot, *known, _gone(target, slot))
+                meta = habit.get(slot, False)
                 out.append(
                     Trial(
                         target.sid,
                         *slot,
-                        verdict=_verdict(found, meta=habit.get(slot, False)),
+                        verdict=_verdict(found.map if found else None, meta=meta),
                         app=_hit(found, actual[slot]),
                         seq=SLOTS.index(slot) + 1,
-                        shown=found.map if found else None,
+                        shown=shown,
+                        shown_verdict=_verdict(shown, meta=meta),
                         played=tuple(sorted(actual[slot])),
                         windows={w: _hit(p.get(slot), actual[slot]) for w, p in plans.items()},
                         league=league[slot] in actual[slot],
@@ -197,8 +219,8 @@ def _plan_window(window: VetoWindow) -> veto_plan.PlanWindow:
     return veto_plan.PlanWindow(PATCHES if meta else window.value, meta)
 
 
-def _verdict(step: VetoStep | None, *, meta: bool) -> VetoVerdict:
-    if step is None or not step.map:
+def _verdict(named: str | None, *, meta: bool) -> VetoVerdict:
+    if named is None:
         return VetoVerdict.too_few
     return VetoVerdict.habit if meta else VetoVerdict.history
 
@@ -288,7 +310,7 @@ def replay_records(
             action=t.step,
             shown=t.shown,
             played=list(t.played),
-            verdict=t.verdict,
+            verdict=t.shown_verdict,
         )
         for t in trials
         if t.sid in labels
