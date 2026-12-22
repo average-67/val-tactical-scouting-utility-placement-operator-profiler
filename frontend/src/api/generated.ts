@@ -226,7 +226,7 @@ export interface AccuracyRow {
   ours: Share | null;
   /** holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
-  /** How many the test scored, in `sample_unit`; null when the test only counts tries (the total of `ours`) or the sample was not recorded. */
+  /** How many the test scored when `ours` carries no count, in `sample_unit`; null when `ours` has the count or the sample was not recorded. */
   sample: number | null;
   /** What `sample` counts: games (maps), else teams, else the held-out series; null with it. */
   sample_unit: SampleUnit | null;

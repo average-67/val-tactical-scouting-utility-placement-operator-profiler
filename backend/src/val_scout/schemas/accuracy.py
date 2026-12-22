@@ -27,8 +27,8 @@ class AccuracyRow(Out):
         "the team's last games): equal total to `ours`; null when `ours` is null."
     )
     sample: int | None = Field(
-        description="How many the test scored, in `sample_unit`; null when the test only counts "
-        "tries (the total of `ours`) or the sample was not recorded."
+        description="How many the test scored when `ours` carries no count, in `sample_unit`; null "
+        "when `ours` has the count or the sample was not recorded."
     )
     sample_unit: SampleUnit | None = Field(
         description="What `sample` counts: games (maps), else teams, else the held-out series; "

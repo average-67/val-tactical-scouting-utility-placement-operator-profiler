@@ -50,6 +50,7 @@ export function Editable({
 }: EditableProps) {
   const ref = useRef<HTMLElement>(null)
   const timer = useRef<number>(undefined)
+  const before = useRef(value)
   const flush = () => {
     window.clearTimeout(timer.current)
     const el = ref.current
@@ -84,6 +85,9 @@ export function Editable({
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       className={cn(className, 'ed-text')}
+      onFocus={() => {
+        before.current = value
+      }}
       onInput={() => {
         window.clearTimeout(timer.current)
         timer.current = window.setTimeout(() => latest.current(), 600)
@@ -97,7 +101,7 @@ export function Editable({
       onKeyDown={(e: KeyboardEvent<HTMLElement>) => {
         if (e.key === 'Escape' || (e.key === 'Enter' && !multiline)) {
           e.preventDefault()
-          if (e.key === 'Escape') e.currentTarget.textContent = value
+          if (e.key === 'Escape') e.currentTarget.textContent = before.current
           e.currentTarget.blur()
         }
       }}
@@ -238,7 +242,7 @@ function Checklist({ b, patch, editing }: ChecklistProps) {
     <>
       <ul className="ed-check">
         {b.items.map((t, i) => (
-          <li key={t}>
+          <li key={i}>
             <input
               type="checkbox"
               checked={checked.includes(t)}

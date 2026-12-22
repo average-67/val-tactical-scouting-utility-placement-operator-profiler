@@ -20,7 +20,7 @@
   .pop-in[data-state=closed] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
   .wipe-in { --dd: calc(var(--d, 0) * 240ms); animation: wipe-in var(--dur) var(--ease) var(--dd) backwards; }
   .pop-in :is(.dot-in, .wipe-in) { animation: none; }
-  .ed-layout > .paper { view-transition-name: report-sheet; animation: sheet-in var(--dur-slow) var(--ease) backwards; }
+  .ed-layout .paper { view-transition-name: report-sheet; animation: sheet-in var(--dur-slow) var(--ease) backwards; }
   .ed-panel { view-transition-name: report-editor; }
   ::view-transition-group(report-sheet) { animation-duration: 500ms; animation-timing-function: var(--ease); }
   ::view-transition-old(root), ::view-transition-old(report-sheet) { display: none; }

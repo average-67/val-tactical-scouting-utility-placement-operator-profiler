@@ -61,8 +61,8 @@ def _row(
         kind=kind,
         ours=_share(ours) if same else None,
         guess=_share(guess) if same else None,
-        sample=sample[0],
-        sample_unit=sample[1],
+        sample=None if same else sample[0],
+        sample_unit=None if same else sample[1],
         better=result == AccuracyResult.holds_up,
         result=result,
     )
@@ -95,8 +95,8 @@ def snapshot() -> list[AccuracyRow]:
             kind=r["kind"],
             ours=r["ours"],
             guess=r["guess"],
-            sample=r.get("series"),
-            sample_unit=SampleUnit.series if r.get("series") else None,
+            sample=None if r["ours"] else r.get("series"),
+            sample_unit=SampleUnit.series if r.get("series") and not r["ours"] else None,
             better=r["result"] == AccuracyResult.holds_up,
             result=r["result"],
         )

@@ -37,7 +37,12 @@ export const historyOptions = (matches: HistorySeries[]): HistoryOptions => {
   return { opponents: sorted(opponents), maps: sorted(maps), agents: sorted(agents) }
 }
 
-export const shortDate = (iso: string) => iso.split('-').reverse().join('/')
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+export const shortDate = (iso: string) => {
+  const [year, month, day] = iso.split('-').map(Number)
+  return `${day} ${MONTHS[month - 1]} ${year}`
+}
 
 export const byEvent = (rows: HistorySeries[]) => {
   const groups = new Map<string, HistorySeries[]>()
