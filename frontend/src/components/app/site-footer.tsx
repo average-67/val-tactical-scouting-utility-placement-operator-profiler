@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { LOOKOUT_REPO, REPO } from '@/lib/text/notices'
+import { APP } from '@/lib/game/app'
+import { REPO } from '@/lib/text/notices'
 import { FooterWord } from './footer-word'
 import { ScopeMark } from './scope-mark'
 import { TeamMark } from './team-mark'
@@ -13,7 +14,7 @@ type FooterLink = {
 
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
-    title: 'Vantage',
+    title: APP.name,
     links: [
       { label: 'About', to: '/about' },
       { label: 'Accuracy', to: '/accuracy' },
@@ -38,7 +39,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
   {
     title: 'Also by us',
-    links: [{ label: 'Lookout, for League of Legends', href: LOOKOUT_REPO, mark: true }],
+    links: [{ label: APP.sibling.label, href: APP.sibling.repo, mark: true }],
   },
 ]
 
@@ -56,7 +57,9 @@ function FooterLinkItem({ label, to, href, mark }: FooterLink) {
       rel="noreferrer"
       className={mark ? `${LINK} flex items-start gap-2` : LINK}
     >
-      {mark && <ScopeMark letter="l" size={28} live="hover" className="text-foreground" />}
+      {mark && (
+        <ScopeMark letter={APP.sibling.letter} size={28} live="hover" className="text-foreground" />
+      )}
       {label}
     </a>
   )
@@ -71,10 +74,10 @@ export function SiteFooter() {
           <Link to="/" className="group block">
             <span className="flex items-center gap-2.5 text-[length:calc(18px*var(--fs,1))] font-semibold group-hover:text-brand-2">
               <ScopeMark size={32} live="hover" />
-              Vantage
+              {APP.name}
             </span>
             <span className="mt-2 block text-label text-faint group-hover:text-muted-foreground">
-              VALORANT scouting for esports coaches.
+              {APP.tagline}
             </span>
           </Link>
           <a
@@ -103,7 +106,7 @@ export function SiteFooter() {
       <div className="mx-auto mt-14 max-w-[1360px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
           <span>
-            © 2026 Vantage by{' '}
+            © 2026 {APP.name} by{' '}
             <a href="https://github.com/average-67" className="hover:text-foreground">
               average-67
             </a>

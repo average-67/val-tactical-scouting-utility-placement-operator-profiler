@@ -295,6 +295,8 @@ html[data-game="val"][data-theme="light"] {
 
 
 
+[data-mark="l"] { --brand: #0be0cf; --gold: #dfc590; }
+[data-theme="light"] [data-mark="l"] { --brand: #007c8a; --gold: #8a6a2e; }
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
 html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }

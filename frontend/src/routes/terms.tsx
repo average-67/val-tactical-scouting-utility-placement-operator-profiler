@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useDataCut } from '@/hooks/use-data-cut'
 import { Ext, LegalPage } from '@/components/legal/legal-page'
+import { APP } from '@/lib/game/app'
 import { GRID_LINE, gridNotice, REPO, riotNotice } from '@/lib/text/notices'
 
 export const Route = createFileRoute('/terms')({ component: Terms })
@@ -13,7 +14,7 @@ function Terms() {
       updated="22 December 2026"
       sections={[
         {
-          title: 'What Vantage is',
+          title: `What ${APP.name} is`,
           body: (
             <p>
               A free VALORANT scouting tool made by average-67 for the Cloud9 × JetBrains hackathon.
@@ -72,10 +73,10 @@ function Terms() {
           body: (
             <>
               <p>
-                Vantage is not made or endorsed by Riot Games, Cloud9, JetBrains or GRID.{' '}
-                {gridNotice('Vantage')}
+                {APP.name} is not made or endorsed by Riot Games, Cloud9, JetBrains or GRID.{' '}
+                {gridNotice(APP.name)}
               </p>
-              <p className="text-label text-faint">{riotNotice('Vantage')}</p>
+              <p className="text-label text-faint">{riotNotice(APP.name)}</p>
             </>
           ),
         },

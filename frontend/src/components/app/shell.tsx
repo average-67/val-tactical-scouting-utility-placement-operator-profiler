@@ -31,9 +31,8 @@ import { DisplayMenu } from './display-menu'
 import { RAIL, RailTip, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
 import { LateFooter } from './late-footer'
 import { SidebarContext, useCarriedSearch } from './sidebar-context'
+import { APP } from '@/lib/game/app'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-
-const APP = { name: 'Vantage' }
 
 function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined

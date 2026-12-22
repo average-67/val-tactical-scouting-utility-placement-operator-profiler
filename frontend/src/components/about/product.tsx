@@ -1,5 +1,6 @@
 import { FEATURED } from '@/lib/nav/nav'
 import { Card } from '@/components/ui/card'
+import { APP } from '@/lib/game/app'
 
 const STEPS = [
   {
@@ -21,13 +22,13 @@ export const SECTION = 'mb-1.5 font-sans tracking-normal text-label text-faint'
 export function AboutProduct() {
   return (
     <section className="mt-6">
-      <h2 className={SECTION}>What Vantage is</h2>
+      <h2 className={SECTION}>What {APP.name} is</h2>
       <Card className="grid grid-cols-12 gap-x-3 gap-y-5 shadow-1 p-6">
         <p className="col-span-12 max-w-[68ch] text-body lg:col-span-9">
-          Vantage is a scouting tool for VALORANT coaches. It reads official pro matches and shows
-          what a team does again and again: where its Operator holds, where its utility lands, how
-          it buys and which maps it wins. Every number carries the games behind it, so a coach can
-          tell a habit from a coincidence.
+          {APP.name} is a scouting tool for VALORANT coaches. It reads official pro matches and
+          shows what a team does again and again: where its Operator holds, where its utility lands,
+          how it buys and which maps it wins. Every number carries the games behind it, so a coach
+          can tell a habit from a coincidence.
         </p>
         <ul className="col-span-12 grid grid-cols-12 gap-3">
           {FEATURED.map(({ to, label, sub, icon: Icon }) => (

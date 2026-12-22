@@ -1,4 +1,5 @@
 import type { SheetMap } from '@/api/generated'
+import { APP } from '@/lib/game/app'
 import { portrait } from '@/lib/game/val-assets'
 import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
@@ -65,7 +66,7 @@ export function Sheet({
       maps={mapChoices(maps)}
     >
       <div>
-        <Paper meta={meta} credit={CREDIT} app="Vantage" line={dataLine()}>
+        <Paper meta={meta} credit={CREDIT} app={APP.name} line={dataLine()}>
           <Cover
             team={meta.team}
             forTeam={meta.opponent}
