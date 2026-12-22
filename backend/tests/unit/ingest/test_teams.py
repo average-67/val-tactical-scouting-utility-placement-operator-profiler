@@ -70,6 +70,8 @@ def test_every_team_column_of_the_event_tables_is_joined() -> None:
     t = tables()
     t["damage_events"] = [{"attacker_team": "4", "victim_team": "5"}]
     t["orb_captures"] = [{"team_id": "4"}]
+    t["game_team"] = [{"team_id": "5", "opp_id": "4", "opp_name": "Bravo Old"}]
     rename(t, NAMES)
     assert t["damage_events"] == [{"attacker_team": "3", "victim_team": "5"}]
     assert t["orb_captures"] == [{"team_id": "3"}]
+    assert t["game_team"] == [{"team_id": "5", "opp_id": "3", "opp_name": "Bravo"}]

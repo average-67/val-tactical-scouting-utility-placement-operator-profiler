@@ -149,19 +149,18 @@ class OpponentMapEntry(Out):
 
     map: str = Field(description="Map name: send it back as `map` with `opponent`.")
     played: int = Field(description="The team's maps on it against the opponent.")
+    detail: int = Field(default=0, description="Those the `opponent` cut can count.")
 
 
 class OpponentEntry(Out):
-    """An opponent with a stored slice in the window, and the maps the team played against it."""
+    """An opponent met in the window, and the maps the team played against it."""
 
     team: str = Field(description="The opponent's slug: send it back as `opponent`.")
     played: int = Field(
         description="The team's maps against it in the window (on `map`, when given)."
     )
-    by_map: list[OpponentMapEntry] = Field(
-        description="The maps against it, by name: /operator, /maps/operator, /maps/utility "
-        "and /spots answer 200 on each with this `opponent`."
-    )
+    detail: int = Field(default=0, description="Those the `opponent` cut can count.")
+    by_map: list[OpponentMapEntry] = Field(description="The maps against it, by name.")
 
 
 class Filters(Windowed):
@@ -190,10 +189,8 @@ class Filters(Windowed):
     )
     opponents: list[OpponentEntry] = Field(
         default=[],
-        description="The opponents that have a stored slice of the Operator, its timing and the "
-        "utility map in the window asked (else the default one), with the team's maps against "
-        "each (on `map` when given): every one listed answers 200 on /operator with that "
-        "`opponent`, one not listed answers 404 or 422. Grey out the others.",
+        description="The opponents met in the window asked (else the default one), with the "
+        "team's maps against each (on `map` when given).",
     )
     meta: WindowEntry | None = Field(
         default=None,
@@ -210,13 +207,20 @@ class ValueGames(Out):
 
 
 class OpponentGames(Out):
-    """An opponent with a stored slice in the window, and the maps the team played against it."""
+    """An opponent met in the window, and the maps the team played against it."""
 
     value: str = Field(description="The opponent's slug: send it back as `opponent`.")
-    games: int = Field(description="The team's maps against it (on `map`, when given).")
+    games: int = Field(
+        description="Every map the team played against it (on `map`, when given), as /history "
+        "lists them."
+    )
+    detail: int = Field(
+        description="Those with round detail, which the `opponent` cut counts; 0: `opponent` "
+        "answers 404 or 422 here."
+    )
     by_map: list[ValueGames] = Field(
-        description="The maps against it: /operator, /maps/operator, /maps/utility and /spots "
-        "answer 200 on each with this `opponent`."
+        description="The maps the cut answers: /operator, /maps/operator, /maps/utility and "
+        "/spots give 200 on each with this `opponent`; `games` counts every map there."
     )
 
 
@@ -248,6 +252,6 @@ class FiltersOut(Windowed):
         description="The players (`player`: a row filter), most maps first."
     )
     opponents: list[OpponentGames] = Field(
-        description="Teams `opponent` answers 200 for in `window`, with the team's maps against "
-        "each; one not listed gives 404 or 422."
+        description="The teams met in `window`, with the team's maps against each; `opponent` "
+        "answers 200 for those with `detail`."
     )

@@ -6,16 +6,16 @@ import { Share } from '@/components/shared/share'
 import { useTop } from '@/hooks/use-top'
 import { mapTitle } from '@/lib/text/format'
 
-type MapsBlockProps = { maps: MapRecord[] }
+type MapsBlockProps = { maps: MapRecord[]; bothSides?: boolean }
 
-export function MapsBlock({ maps }: MapsBlockProps) {
+export function MapsBlock({ maps, bothSides }: MapsBlockProps) {
   const shown = useTop(maps, 10)
   if (maps.length === 0) return null
   return (
     <Block
       title="Which maps win rounds?"
       sub="Share of rounds won per map, most played first. Under the name: maps won."
-      lead="Bar past the line: they win more rounds than they lose there."
+      lead={`Bar past the line: they win more rounds than they lose there.${bothSides ? ' Both sides.' : ''}`}
     >
       <BarList
         wide

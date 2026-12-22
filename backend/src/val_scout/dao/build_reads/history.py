@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from val_scout.dao.build_reads.joins import in_game
-from val_scout.dao.build_reads.sources import game_team, games, loadouts, series_team, team_round
+from val_scout.dao.build_reads.sources import comps, game_team, games, series_team, team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -44,15 +44,13 @@ def series(conn: Connection) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-# each row: game, team, agent
-def agents(conn: Connection, u: Subquery) -> Sequence[Row]:
-    lo = loadouts.c
+# each row: game, team, comp (agents, space between): the comps /habits counts, on every source
+def lineups(conn: Connection, u: Subquery) -> Sequence[Row]:
+    c = comps.c
     query = (
-        select(lo.game_id, lo.team_id, lo.agent)
-        .distinct()
-        .join_from(loadouts, u, in_game(lo, u))
-        .where(lo.agent.is_not(None))
-        .order_by(lo.game_id, lo.team_id, lo.agent)
+        select(c.game_id, c.team_id, c.comp)
+        .join_from(comps, u, in_game(c, u))
+        .order_by(c.game_id, c.team_id)
     )
     return conn.execute(query).all()
 

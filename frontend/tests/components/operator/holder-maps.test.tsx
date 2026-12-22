@@ -49,6 +49,13 @@ it('opens the maps where the agent held the weapon of the page', () => {
   expect(extra).toHaveBeenCalledWith({ agent: 'jett', how: 'held', weapon: 'odin' })
 })
 
+it('counts the maps for the agent, not for the player who had it last', () => {
+  const { container } = render(<AgentSelectBlock o={o} gun="Odin" weapon="odin" />)
+  const line = container.querySelector('ul.space-y-1 li')?.textContent
+  expect(line).toContain('Ace had it last. Jett held it in')
+  expect(line).toContain('their latest map with the Odin too')
+})
+
 it('opens the maps the team played on an agent, never the opponent', () => {
   render(<HolderBlock o={o} gun="Odin" weapon="odin" />)
   expect(extra).toHaveBeenCalledWith({ agent: 'jett', how: 'played' })

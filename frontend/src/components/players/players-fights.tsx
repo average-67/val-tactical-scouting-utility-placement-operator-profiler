@@ -319,7 +319,8 @@ export function RecentBlock({ players, team, window, map }: RecentProps) {
                         m.won ? 'font-semibold' : 'text-muted-foreground',
                       )}
                     >
-                      {m.won ? 'W' : 'L'} {m.score.count}:{m.score.total - m.score.count}
+                      {m.won === null ? '?' : m.won ? 'W' : 'L'} {m.score.count}:
+                      {m.score.total - m.score.count}
                     </span>
                   </span>
                 </TableCell>

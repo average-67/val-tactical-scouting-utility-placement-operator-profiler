@@ -3,8 +3,8 @@ import type { HistoryRound } from '@/api/generated'
 import { RoundWinner } from '@/api/generated'
 import { cn } from '@/lib/utils'
 
-const chanceText = (r: HistoryRound) =>
-  r.chance_before === null ? 'no chance known' : `${Math.round(r.chance_before)}% chance before`
+const chanceText = (chance: number | null) =>
+  chance === null ? 'no chance known' : `${Math.round(chance)}% chance before`
 
 const scoreAfter = (rounds: HistoryRound[], n: number) => {
   const upto = rounds.filter((r) => r.number <= n)
@@ -32,7 +32,7 @@ export function RoundStrip({ rounds, team }: RoundStripProps) {
               <button
                 type="button"
                 aria-pressed={open === r.number}
-                title={`Round ${r.number}: ${won ? 'won' : 'lost'}, ${chanceText(r)}${r.turning ? ', turning round' : ''}`}
+                title={`Round ${r.number}: ${won ? 'won' : 'lost'}, ${chanceText(r.chance_before)}${r.turning ? ', turning round' : ''}`}
                 onClick={() => setOpen(open === r.number ? undefined : r.number)}
                 className={cn(
                   'block size-3.5 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring',
@@ -42,7 +42,7 @@ export function RoundStrip({ rounds, team }: RoundStripProps) {
                 )}
               >
                 <span className="sr-only">
-                  Round {r.number}: {won ? 'won' : 'lost'}, {chanceText(r)}
+                  Round {r.number}: {won ? 'won' : 'lost'}, {chanceText(r.chance_before)}
                   {r.turning && ', turning round'}
                 </span>
               </button>
@@ -53,14 +53,18 @@ export function RoundStrip({ rounds, team }: RoundStripProps) {
       {sel && (
         <p className="mt-1 text-label" role="status">
           Round {sel.number}: {sel.winner === RoundWinner.team ? 'won' : 'lost'} by {team}, score{' '}
-          {scoreAfter(rounds, sel.number)} after it, {chanceText(sel)}.
+          {scoreAfter(rounds, sel.number)} after it, {chanceText(sel.chance_before)}.
         </p>
       )}
       {turning.length > 0 && (
         <p className="mt-1 text-caption text-faint">
-          Ringed: the 3 rounds the win chance called least likely for the team that won them
+          Ringed: the {turning.length === 1 ? 'round' : `${turning.length} rounds`} the win chance
+          called least likely for the winner
           {' ('}
-          {turning.map((r) => `round ${r.number}, ${chanceText(r)}`).join('; ')})
+          {turning
+            .map((r) => `round ${r.number}, winner ${chanceText(r.winner_chance_before)}`)
+            .join('; ')}
+          )
         </p>
       )}
     </div>

@@ -1,3 +1,5 @@
+import type { HealthOut } from '@/api/generated'
+
 export const GRID_LINE = 'Official Riot Esports Data powered by GRID'
 export const gridNotice = (app: string) =>
   `${app} and any product on it are not endorsed or sponsored by Riot Games or GRID.`
@@ -9,3 +11,14 @@ export const LICENCE =
   'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, results and statistics only.'
 export const REPO =
   'https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler'
+
+const eventName = (event: string) => {
+  const [first = '', ...rest] = event.split(' - ')
+  const last = rest.join(' ')
+  return last.startsWith(first) ? last : `${first} ${last}`
+}
+
+export const dataCut = (cut: HealthOut) =>
+  cut.status === 'ok'
+    ? `Data up to ${eventName(cut.data_cut)}: ${cut.played.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`
+    : 'No data loaded.'

@@ -7,7 +7,7 @@ import { Answers } from '@/components/start/answers'
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
 import { GapList } from '@/components/start/start-blocks'
-import { PageHead } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
 import { ok } from '@/lib/query/api'
 import { scopeOf } from '@/lib/nav/scope'
 import { useTeamList } from '@/hooks/use-teams'
@@ -19,7 +19,7 @@ export const Route = createFileRoute('/teams/$team/')({
 })
 
 function Start() {
-  const { team, window, map } = useStart()
+  const { team, window, map, side } = useStart()
   const ovq = useOverview(team, { window })
   const name = useTeamList().name(team)
   const o = ok(ovq.data)
@@ -33,16 +33,22 @@ function Start() {
         scope={scopeOf(ovq.data)}
       />
       <PageFilters keys={['side']} scope={scopeOf(ovq.data)} defaultWindow="all" />
-      <GapList>
-        <FlagsBlock team={team} window={window} />
-        <Answers window={window} />
-        {o && (
-          <div className="mt-(--g)">
-            <MapsBlock maps={o.maps} />
-          </div>
-        )}
-      </GapList>
-      <HistoryList team={team} window={window} title="Recent matches" />
+      {ovq.data && !o ? (
+        <Status pending={false} res={ovq.data} />
+      ) : (
+        <>
+          <GapList>
+            <FlagsBlock team={team} window={window} bothSides={!!side} />
+            <Answers window={window} />
+            {o && (
+              <div className="mt-(--g)">
+                <MapsBlock maps={o.maps} bothSides={!!side} />
+              </div>
+            )}
+          </GapList>
+          <HistoryList team={team} window={window} title="Recent matches" bothSides={!!side} />
+        </>
+      )}
     </>
   )
 }

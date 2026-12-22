@@ -1332,7 +1332,7 @@
             "type": "array"
           },
           "opponents": {
-            "description": "Teams `opponent` answers 200 for in `window`, with the team's maps against each; one not listed gives 404 or 422.",
+            "description": "The teams met in `window`, with the team's maps against each; `opponent` answers 200 for those with `detail`.",
             "items": {
               "$ref": "#/components/schemas/OpponentGames"
             },
@@ -2089,11 +2089,11 @@
           },
           "record": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = listed maps the team won; total = listed maps. After `opponent`, `map`, `agent` and `how` it counts the maps they leave."
+            "description": "count = listed maps the team won; total = listed maps with a known winner. After `opponent`, `map`, `agent` and `how` it counts the maps they leave."
           },
           "series_record": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = listed series the team won; total = listed series (those with a map left)."
+            "description": "count = listed series the team won; total = listed series (those with a map left) with a winner."
           },
           "window": {
             "$ref": "#/components/schemas/Window",
@@ -2138,12 +2138,25 @@
           "winner": {
             "$ref": "#/components/schemas/RoundWinner",
             "description": "The team that won the round."
+          },
+          "winner_chance_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On a `turning` round: the chance the round's winner had before it, in percent, counted like `chance_before`. Each team's chance is counted on its own, so the two need not add up to 100. Null on every other round.",
+            "title": "Winner Chance Before"
           }
         },
         "required": [
           "number",
           "winner",
           "chance_before",
+          "winner_chance_before",
           "turning"
         ],
         "title": "HistoryRound",
@@ -2192,7 +2205,7 @@
           },
           "score": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = maps the team won; total = its maps of this series in the window (whatever `map` or `agent` cut from `games`)."
+            "description": "count = maps the team won; total = its maps of this series in the window with a known winner (whatever `map` or `agent` cut from `games`)."
           },
           "veto": {
             "description": "The recorded veto steps in order; empty when the series has none (the data records vetoes for some events only).",
@@ -2203,9 +2216,16 @@
             "type": "array"
           },
           "won": {
-            "description": "True when the team won more maps than it lost.",
-            "title": "Won",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when the team won more maps than it lost, false when it lost more; null when level.",
+            "title": "Won"
           }
         },
         "required": [
@@ -3246,18 +3266,23 @@
         "type": "object"
       },
       "OpponentGames": {
-        "description": "An opponent with a stored slice in the window, and the maps the team played against it.",
+        "description": "An opponent met in the window, and the maps the team played against it.",
         "properties": {
           "by_map": {
-            "description": "The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`.",
+            "description": "The maps the cut answers: /operator, /maps/operator, /maps/utility and /spots give 200 on each with this `opponent`; `games` counts every map there.",
             "items": {
               "$ref": "#/components/schemas/ValueGames"
             },
             "title": "By Map",
             "type": "array"
           },
+          "detail": {
+            "description": "Those with round detail, which the `opponent` cut counts; 0: `opponent` answers 404 or 422 here.",
+            "title": "Detail",
+            "type": "integer"
+          },
           "games": {
-            "description": "The team's maps against it (on `map`, when given).",
+            "description": "Every map the team played against it (on `map`, when given), as /history lists them.",
             "title": "Games",
             "type": "integer"
           },
@@ -3270,6 +3295,7 @@
         "required": [
           "value",
           "games",
+          "detail",
           "by_map"
         ],
         "title": "OpponentGames",
@@ -7253,7 +7279,7 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
             "in": "query",
             "name": "opponent",
             "required": false,
@@ -7267,7 +7293,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
               "examples": [
                 "cloud9"
               ],
@@ -7506,7 +7532,7 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
             "in": "query",
             "name": "opponent",
             "required": false,
@@ -7520,7 +7546,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
               "examples": [
                 "cloud9"
               ],
@@ -7766,7 +7792,7 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
             "in": "query",
             "name": "opponent",
             "required": false,
@@ -7780,7 +7806,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
               "examples": [
                 "cloud9"
               ],
@@ -8332,7 +8358,7 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
             "in": "query",
             "name": "opponent",
             "required": false,
@@ -8346,7 +8372,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
               "examples": [
                 "cloud9"
               ],
@@ -9658,7 +9684,7 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
             "in": "query",
             "name": "opponent",
             "required": false,
@@ -9672,7 +9698,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
               "examples": [
                 "cloud9"
               ],

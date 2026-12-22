@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from support import build_db
 from support.build_db import OSCAR, TANGO
 from val_scout.schemas.common import GameRef
 from val_scout.schemas.enums import HistoryHow, VetoAction, VetoWho, Weapon
@@ -8,6 +9,8 @@ from val_scout.services import history, rows
 from val_scout.services.operator import holds
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from sqlalchemy import Connection
 
 
@@ -58,9 +61,42 @@ def test_a_map_has_its_rounds_the_picker_and_the_agents_of_both_teams(league: Co
     first = series.games[0]
     assert (first.won, first.picked_by) == (True, VetoWho.team)
     assert first.score.count <= first.score.total
-    assert first.agents == ["jett", "omen"]
-    assert first.their_agents == ["kayo"]
-    assert (series.score.count, series.score.total, series.won) == (1, 2, False)
+    assert first.agents == ["astra", "jett", "omen", "sova", "viper"]
+    assert first.their_agents == ["breach", "cypher", "kayo", "raze", "sage"]
+    assert (series.score.count, series.score.total, series.won) == (1, 2, None)
+
+
+def test_a_map_with_an_unknown_winner_is_nobodys_win(tmp_path: Path) -> None:
+    found = build_db.tables()
+    for r in found["game_team"]:
+        if r["game_id"] in {"g2", "g3"}:  # g1 won and g2 unknown in one series, g3 a series alone
+            r["won"] = None
+    engine = build_db.write(tmp_path / "unknown.duckdb", found)
+    with engine.connect() as conn:
+        stored = {team: _stored(conn)[team] for team in ("tango", "oscar")}
+    engine.dispose()
+    for team, won in (("tango", True), ("oscar", False)):
+        out = history.cut(stored[team], "all")
+        assert [m.won for s in out.matches for m in s.games] == [won, None, won, None]
+        for matches in (out.matches, stored[team].matches):
+            assert [(s.score.count, s.score.total, s.won) for s in matches] == [
+                (won, 1, won),
+                (0, 0, None),
+                (won, 1, won),
+            ]
+        assert (out.record.count, out.record.total) == (2 * won, 2)
+        assert (out.series_record.count, out.series_record.total) == (2 * won, 2)
+
+
+# an Open Access map has a lineup and no loadouts
+def test_a_map_without_round_detail_has_its_agents(tmp_path: Path) -> None:
+    found = build_db.tables()
+    found["loadouts"] = [r for r in found["loadouts"] if r["game_id"] != "g2"]
+    engine = build_db.write(tmp_path / "results_only.duckdb", found)
+    with engine.connect() as conn:
+        games = _stored(conn)["tango"].matches[-1].games
+    engine.dispose()
+    assert games[1].agents == games[0].agents == ["astra", "jett", "omen", "sova", "viper"]
 
 
 def test_a_series_with_a_replay_is_marked(league: Connection) -> None:
@@ -89,7 +125,8 @@ def test_the_window_sets_the_score_and_the_other_cuts_only_choose_the_maps(
     stored = _stored(league)["tango"]
     everything = history.cut(stored, "all")
     assert (everything.record.count, everything.record.total) == (3, 4)
-    assert (everything.series_record.count, everything.series_record.total) == (2, 3)
+    # the level series counts for neither
+    assert (everything.series_record.count, everything.series_record.total) == (2, 2)
     assert history.cut(stored, "2024").matches == []
     on_ascent = history.cut(stored, "all", map_name="ascent")
     assert [(s.key, [m.map for m in s.games]) for s in on_ascent.matches] == [
@@ -97,7 +134,7 @@ def test_the_window_sets_the_score_and_the_other_cuts_only_choose_the_maps(
     ]
     assert on_ascent.matches[0].score.total == 1
     both = history.cut(stored, "all", opponent="oscar", who=history.Who("yoru"))
-    assert [m.map for s in both.matches for m in s.games] == ["lotus"]
+    assert [m.map for s in both.matches for m in s.games] == ["ascent", "lotus"]
     assert history.cut(stored, "all", opponent="nobody").matches == []
     either = history.cut(stored, "all", who=history.Who("kayo"))
     assert either.record.total == 4  # either side's agents count

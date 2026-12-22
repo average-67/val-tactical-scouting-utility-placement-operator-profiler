@@ -37,6 +37,7 @@ export function WinChance({ w, team, opponent }: WinChanceProps) {
                 {name(slug)} won <Share share={r} unit="maps" percent={ready} />
               </span>
             ))}
+            , over all games
             {ready
               ? `. Counting who they played, ${name(team)} wins a map between them about ${w.chance}% of the time. `
               : '. Each team needs 10. '}

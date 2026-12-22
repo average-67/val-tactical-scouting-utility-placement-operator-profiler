@@ -1,3 +1,5 @@
+import { MapSide } from '@/components/map/use-map-view'
+import { spotKeep } from '@/components/spots/spots-data'
 import { Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { EmptyState } from '@/components/shared/section'
@@ -29,8 +31,9 @@ export function NoAbility({ v, map, remove }: NoAbilityProps) {
 }
 
 export function UtilityVerdict({ v }: ViewProps) {
-  const { rows, allowed, map, spotsOut, side } = v
-  const spot = headlineSpot(rows, spotsOut?.spots ?? [], side)
+  const { rows, allowed, map, spotsOut, side = MapSide.both, agent, player, ability } = v
+  const kept = (spotsOut?.spots ?? []).filter(spotKeep({ side, agent, player, ability }))
+  const spot = headlineSpot(rows, kept)
   return (
     <Verdict
       line={

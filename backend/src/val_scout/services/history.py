@@ -88,9 +88,9 @@ def _windows(conn: Connection, slugs: dict[str, str]) -> dict[tuple[str, str], l
 
 def _agents(conn: Connection, slugs: dict[str, str]) -> dict[tuple[str, str], set[str]]:
     out: dict[tuple[str, str], set[str]] = defaultdict(set)
-    for game, team, agent in history_reads.agents(conn, rows.units(conn)):
+    for game, team, comp in history_reads.lineups(conn, rows.units(conn)):
         if team in slugs:
-            out[slugs[team], game].add(agent)
+            out[slugs[team], game].update(comp.split())
     return out
 
 
@@ -222,6 +222,17 @@ def build(
     }
 
 
+# wins of the results known; an unknown winner is neither won nor lost
+def _score(results: Iterable[bool | None]) -> Share:
+    known = [won for won in results if won is not None]
+    return Share(count=sum(known), total=len(known))
+
+
+def _won(score: Share) -> bool | None:
+    lost = score.total - score.count
+    return None if score.count == lost else score.count > lost
+
+
 def _series(
     head: tuple[str, str, str],
     maps: list[HistoryMap],
@@ -230,14 +241,14 @@ def _series(
 ) -> HistorySeries:
     key, event, opponent = head
     replay, review = flags
-    won = sum(bool(m.won) for m in maps)
+    score = _score(m.won for m in maps)
     return HistorySeries(
         key=key,
         date=min((m.date for m in maps if m.date), default=""),
         event=event,
         opponent=opponent,
-        score=Share(count=won, total=len(maps)),
-        won=2 * won > len(maps),
+        score=score,
+        won=_won(score),
         replay=replay,
         review=review,
         veto=vetoed,
@@ -246,11 +257,7 @@ def _series(
 
 
 def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
-    maps = [m for s in matches for m in s.games]
-    return (
-        Share(count=sum(bool(m.won) for m in maps), total=len(maps)),
-        Share(count=sum(s.won for s in matches), total=len(matches)),
-    )
+    return _score(m.won for s in matches for m in s.games), _score(s.won for s in matches)
 
 
 # without `how` either team's agent counts; `held`: the team's player on it held the weapon
@@ -290,7 +297,7 @@ def cut(  # noqa: PLR0913, PLR0917 - one argument per cut, a bundle would be a t
         ]
         if not inside or (opponent and s.opponent != opponent):
             continue
-        won = sum(bool(m.won) for m, _ in inside)
+        score = _score(m.won for m, _ in inside)
         listed = [
             m
             for m, held in inside
@@ -306,8 +313,8 @@ def cut(  # noqa: PLR0913, PLR0917 - one argument per cut, a bundle would be a t
                 s.model_copy(
                     update={
                         "games": listed,
-                        "score": Share(count=won, total=len(inside)),
-                        "won": 2 * won > len(inside),
+                        "score": score,
+                        "won": _won(score),
                         "date": min((m.date for m, _ in inside if m.date), default=""),
                     }
                 )

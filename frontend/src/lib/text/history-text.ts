@@ -1,4 +1,4 @@
-import type { HistorySeries, HistoryVeto } from '@/api/generated'
+import type { GameRef, HistorySeries, HistoryVeto, Share } from '@/api/generated'
 import { VetoAction, VetoWho } from '@/api/generated'
 import { mapTitle } from '@/lib/text/format'
 
@@ -17,6 +17,21 @@ export const vetoSentence = (step: HistoryVeto, team: string, opponent: string) 
   const who = step.who === VetoWho.team ? team : opponent
   return `${who} ${step.kind === VetoAction.ban ? 'banned' : 'picked'} ${map}`
 }
+
+const refKey = (g: GameRef) => `${g.date}|${g.opponent}|${g.game_number}`
+
+export const onlyGames = (matches: HistorySeries[], games: GameRef[]) => {
+  const kept = new Set(games.map(refKey))
+  return matches.flatMap((s) => {
+    const found = s.games.filter((m) => kept.has(refKey({ ...m, opponent: s.opponent })))
+    return found.length ? [{ ...s, games: found }] : []
+  })
+}
+
+export const seriesRecord = (matches: HistorySeries[]): Share => ({
+  count: matches.filter((s) => s.won).length,
+  total: matches.filter((s) => s.won !== null).length,
+})
 
 type HistoryOptions = { opponents: string[]; maps: string[]; agents: string[] }
 

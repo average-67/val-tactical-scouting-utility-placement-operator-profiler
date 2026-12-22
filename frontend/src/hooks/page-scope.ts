@@ -17,7 +17,6 @@ export function useOpponentMaps() {
   const window = usePageWindow()
   const f = useFilterValues(team ?? '', { window }, { query: { enabled: !!team } })
   const d = f.data?.status === 200 ? f.data.data : undefined
-  // only the opponents with stored answers: never a reason to refuse a team
   const maps = new Map(d?.opponents.map((o) => [o.value, o.games]))
   return { ready: !!f.data, verified: f.data?.status === 200, window, maps }
 }

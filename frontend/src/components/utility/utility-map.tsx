@@ -43,7 +43,8 @@ const SHOWS: readonly (readonly [Show, string])[] = [
 const READ: Record<Show, string> = {
   [Show.spots]: 'Spots they use again and again.',
   [Show.heat]: 'Brighter: more casts from there.',
-  [Show.hits]: 'Brighter: enemies are hit there more often.',
+  [Show.hits]:
+    'Brighter: more hits there. An ability counts once a round in each square where it hurt an enemy.',
   [Show.stacks]: 'Places where 3 or more of one kind came in the same round.',
 }
 const MIN_STACK = 2
@@ -205,7 +206,7 @@ function Heat({ v, map, layer, grid, hits }: Props & { hits: boolean }) {
         .map((h) => ({ ...cellToUv(h.cell, grid), count: h.rounds.count }))
     : cells(layer).filter(kept)
   const found = heatCells(rows)
-  const unit = hits ? 'rounds with a hit' : 'casts'
+  const unit = hits ? 'hits' : 'casts'
   if (found.length === 0)
     return (
       <Note>

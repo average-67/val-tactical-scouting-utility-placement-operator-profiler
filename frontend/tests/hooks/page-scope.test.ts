@@ -21,7 +21,7 @@ describe('useOpponentMaps', () => {
     expect([failed.ready, failed.verified]).toEqual([true, false])
     answer.value = {
       status: 200,
-      data: { opponents: [{ value: 'b', games: 3, by_map: [] }] },
+      data: { opponents: [{ value: 'b', games: 3, detail: 0, by_map: [] }] },
     }
     const good = renderHook(() => useOpponentMaps()).result.current
     expect([good.ready, good.verified]).toEqual([true, true])
