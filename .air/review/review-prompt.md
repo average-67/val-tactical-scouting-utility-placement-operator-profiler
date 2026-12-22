@@ -10,4 +10,4 @@ Check every change against the `AGENTS.md` files. Flag:
 - Riot assets outside Data Dragon and the VALORANT Public Content Catalog; Riot, game, league or team logos; Riot fonts; client chrome or sounds; more than one splash image per screen; branding that implies official affiliation.
 - Text that is not in English.
 
-List real problems first, each with the file, the line and a suggested fix. Keep the review short.
+List real problems first, each with the file, the line and a suggested fix. Report every real problem you find: keep each point tight, but never leave one out to keep the review short.
