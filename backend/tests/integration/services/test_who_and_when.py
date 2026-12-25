@@ -41,6 +41,8 @@ def _loadout(rnd: int, player: str, agent: str) -> dict:
 
 @pytest.fixture
 def far_from_utc(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    if not hasattr(time, "tzset"):
+        pytest.skip("time.tzset exists only on POSIX")
     with monkeypatch.context() as patch:
         patch.setenv("TZ", "America/Los_Angeles")
         time.tzset()
