@@ -142,8 +142,33 @@ it('redraws at once after a resize', () => {
   const { engine, s, advance } = run()
   advance(4000)
   s.frame.mockClear()
+  vi.stubGlobal('innerWidth', innerWidth + 200)
   window.dispatchEvent(new Event('resize'))
   expect(s.frame).toHaveBeenCalledOnce()
+  engine.destroy()
+})
+
+it('keeps the layout when only the page zoom changes', () => {
+  vi.stubGlobal('innerWidth', 1280)
+  vi.stubGlobal('innerHeight', 720)
+  vi.stubGlobal('devicePixelRatio', 1)
+  const { engine, s } = run()
+  s.layout.mockClear()
+  vi.stubGlobal('innerWidth', 2560)
+  vi.stubGlobal('innerHeight', 1440)
+  vi.stubGlobal('devicePixelRatio', 0.5)
+  window.dispatchEvent(new Event('resize'))
+  expect(s.layout).not.toHaveBeenCalled()
+  engine.destroy()
+})
+
+it('lays out a capped scene at 25% zoom', () => {
+  vi.stubGlobal('innerWidth', 7680)
+  vi.stubGlobal('innerHeight', 4320)
+  vi.stubGlobal('devicePixelRatio', 0.25)
+  const { engine, s } = run()
+  const [c] = s.layout.mock.calls[0]
+  expect(c.width * c.height).toBeLessThanOrEqual(3.7e6 * 1.01)
   engine.destroy()
 })
 
