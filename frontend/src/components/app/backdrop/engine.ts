@@ -6,6 +6,7 @@ const IDLE_FPS = 15
 const WAKE = 2000
 const MAX_PIXELS = 2.5e6
 const MAX_DPR = 1.5
+const MAX_AREA = 3.7e6
 
 const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
   ctx.fillStyle = colour
@@ -40,20 +41,24 @@ export function createEngine(
   let frame = 0
   let last = 0
   let moved = -Infinity
+  let screen = [0, 0]
 
+  const physical = () => [innerWidth * devicePixelRatio, innerHeight * devicePixelRatio]
   const measure = () => {
-    c.width = innerWidth
-    c.height = innerHeight
+    screen = physical()
+    const scale = Math.min(1, Math.sqrt(MAX_AREA / Math.max(1, innerWidth * innerHeight)))
+    c.width = Math.round(innerWidth * scale)
+    c.height = Math.round(innerHeight * scale)
     c.dpr = Math.max(
       0.5,
       Math.min(
-        devicePixelRatio || 1,
+        (devicePixelRatio || 1) / scale,
         MAX_DPR,
-        Math.sqrt(MAX_PIXELS / Math.max(1, innerWidth * innerHeight)),
+        Math.sqrt(MAX_PIXELS / Math.max(1, c.width * c.height)),
       ),
     )
-    canvas.width = Math.round(innerWidth * c.dpr)
-    canvas.height = Math.round(innerHeight * c.dpr)
+    canvas.width = Math.round(c.width * c.dpr)
+    canvas.height = Math.round(c.height * c.dpr)
     const css = getComputedStyle(canvas)
     c.colours = {
       ink: rgb(ctx, css.getPropertyValue('--foreground').trim()),
@@ -94,6 +99,10 @@ export function createEngine(
     measure()
     draw()
   }
+  const resize = () => {
+    const [w, h] = physical()
+    if (Math.abs(w - screen[0]) > 2 || Math.abs(h - screen[1]) > 2) redraw()
+  }
   const refresh = () => {
     if (!moving()) {
       stop()
@@ -104,8 +113,8 @@ export function createEngine(
   }
   const move = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || !moving()) return
-    c.pointer.x = e.clientX
-    c.pointer.y = e.clientY
+    c.pointer.x = (e.clientX * c.width) / innerWidth
+    c.pointer.y = (e.clientY * c.height) / innerHeight
     c.pointer.on = true
     moved = performance.now()
     loop()
@@ -116,7 +125,7 @@ export function createEngine(
   }
 
   const unsubscribe = theme.subscribe(refresh)
-  addEventListener('resize', redraw)
+  addEventListener('resize', resize)
   addEventListener('pointermove', move, { passive: true })
   document.addEventListener('pointerleave', leave)
   document.addEventListener('visibilitychange', visibility)
@@ -133,7 +142,7 @@ export function createEngine(
     destroy() {
       stop()
       unsubscribe()
-      removeEventListener('resize', redraw)
+      removeEventListener('resize', resize)
       removeEventListener('pointermove', move)
       document.removeEventListener('pointerleave', leave)
       document.removeEventListener('visibilitychange', visibility)
