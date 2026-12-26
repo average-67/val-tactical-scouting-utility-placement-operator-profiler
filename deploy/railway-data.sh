@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
-# Upload the leak-scanned app database to the service's volume and restart the service:
-# deploy/railway-data.sh <service>. Code deploys from GitHub; the data, built from GRID files that
-# never leave this machine, goes only this way.
+# Send the leak-scanned app database and the team logos to Railway's volume, then restart the app.
+# The data is built from GRID files that never leave this machine. By hand only: Railway's tool does
+# not let an AI agent delete files.
 set -euo pipefail
-service=${1:?usage: deploy/railway-data.sh <service>}
-db=$(git rev-parse --show-toplevel)/backend/data/app.duckdb
+service=vantage
+data=$(git rev-parse --show-toplevel)/backend/data
+db=$data/app.duckdb
+logos=${VAL_SCOUT_LOGOS:-$data/logos}
 [ -f "$db" ] || { echo "no $db: run \`uv run val-scout export\` first" >&2; exit 1; }
-railway volume --service "$service" files upload --overwrite "$db" /app.duckdb
-logos=${VAL_SCOUT_LOGOS:-$(dirname "$db")/logos}
+[ "$(basename "$logos")" = logos ] || { echo "$logos: the folder must be named logos" >&2; exit 1; }
+files() { railway volume files --volume "$service-data" "$@"; }
+
+# the server reads the old file until deploy/start.sh swaps in the finished one
+files upload --overwrite "$db" /app.duckdb.part
+files rename /app.duckdb.part /app.duckdb.new
 if [ -d "$logos" ]; then
-  for f in "$logos"/*; do
-    railway volume --service "$service" files upload --overwrite "$f" "/logos/$(basename "$f")"
-  done
+  # the whole folder, so a logo removed here is removed there
+  files delete --yes /logos || echo "no logos deleted: fine on the first run"
+  files upload "$logos" /
 fi
 railway redeploy --service "$service" --yes
+echo "done when /api/health says \"status\":\"ok\""

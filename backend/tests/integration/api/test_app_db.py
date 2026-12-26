@@ -103,7 +103,7 @@ def test_rate_limit_uses_the_proxy_header(app_db: Path) -> None:
 def test_rate_limit_evicts_oldest_client_without_clearing_others(
     app_db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("val_scout.api.app.MAX_CLIENTS", 2)
+    monkeypatch.setattr("val_scout.api.guard.MAX_CLIENTS", 2)
     c = client_of(app_db, rate_limit=2, client_ip_header="x-real-ip")
 
     def hit(ip: str) -> int:
@@ -123,9 +123,11 @@ def preflight(c: TestClient, origin: str) -> str | None:
 
 
 def test_cors_without_listed_origins_allows_localhost_and_file_pages_only(app_db2: Path) -> None:
-    c = client_of(app_db2, password=PW, cors_origins=())
+    c = client_of(app_db2, cors_origins=())
+    hosted = client_of(app_db2, password=PW, cors_origins=())
     for origin in ("http://localhost:5173", "http://127.0.0.1:8000", "null"):
         assert preflight(c, origin) == origin
+        assert preflight(hosted, origin) is None
     assert preflight(c, "https://evil.example") is None
 
 

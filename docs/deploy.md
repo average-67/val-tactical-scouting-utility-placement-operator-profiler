@@ -13,9 +13,9 @@ Everything has a default; a local run needs none of these.
 | `VAL_SCOUT_SOURCES` | `grid` | Sources `evaluate` and `export` read: `grid`, `open_access` |
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database `export` writes and the API reads |
 | `VAL_SCOUT_LOGOS` | `logos/` beside the app database | Team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos` |
-| `VAL_SCOUT_PASSWORD` | unset | Password for the whole app except `/api/health` (HTTP Basic, any user name) |
-| `VAL_SCOUT_CORS_ORIGINS` | local pages only | Browser origins allowed to call the API, comma-separated |
-| `VAL_SCOUT_RATE_LIMIT` | `1200` | Requests per minute per client |
+| `VAL_SCOUT_PASSWORD` | unset | Password for the whole app except `/api/health` (HTTP Basic, any user name). `serve` needs it on any address but this machine's own; ten wrong ones block an address for a minute |
+| `VAL_SCOUT_CORS_ORIGINS` | local pages; none with a password | Browser origins allowed to call the API, comma-separated |
+| `VAL_SCOUT_RATE_LIMIT` | `1200` | API requests per minute per client; pages and images do not count |
 | `VAL_SCOUT_CLIENT_IP_HEADER` | unset; `x-real-ip` in the image | Proxy header that names the client |
 | `VAL_SCOUT_API` | `http://127.0.0.1:8200` | API address the MCP server calls |
 | `VAL_SCOUT_KEY` | unset | Your GRID Open Access key, for `open-access sync` only |
@@ -26,14 +26,19 @@ Everything has a default; a local run needs none of these.
 
 One Docker image serves the React app and the API. Deploys are by hand, because CI has no GRID data.
 
-**Once:** create the project, then `railway login`, `railway link`, `npm install` and `railway config apply` ([.railway/railway.ts](../.railway/railway.ts): service `roundbook`, a volume at `/data`, Amsterdam, at most 1 vCPU and 1 GB). In the dashboard, generate a domain and set `VAL_SCOUT_PASSWORD`.
+**Once:**
+
+1. Install Railway's tool (`npm install -g @railway/cli`), then `railway login`. File uploads go over SSH: `railway ssh keys add` registers your public key.
+1. Create the project, `railway link`, `npm install`, `railway config apply` ([.railway/railway.ts](../.railway/railway.ts): service `vantage`, volume `vantage-data` at `/data`, Amsterdam, at most 1 vCPU and 1 GB).
+1. In the dashboard, set `VAL_SCOUT_PASSWORD` first, then generate a domain. Without the password the app does not start there.
 
 **Each time:**
 
 1. Build the data: `uv run val-scout ingest`, then `uv run val-scout export`. Go on only if `export` exits 0.
 1. Look at it locally: `uv run val-scout serve`.
-1. Send the code: `railway up`.
-1. Send the data: `deploy/railway-data.sh roundbook` uploads the app database and the team logos (`VAL_SCOUT_LOGOS`, else `backend/data/logos/`) to the volume, then restarts the service. The first deploy waits for this upload.
+1. Send the code: `railway up`. Without data the page says so and the deploy still turns green.
+1. Send the data: `VAL_SCOUT_LOGOS=../app-volumes/val/logos deploy/railway-data.sh`. It uploads the app database under another name, replaces the logos and restarts the app, which then swaps the new database in.
+1. Check that `/api/health` answers `"status":"ok"`, not `"no data"`.
 
 Keep credits on the Railway account until judging ends: Railway may suspend a service that runs out.
 
