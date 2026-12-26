@@ -13,6 +13,7 @@ REPO = BACKEND.parent
 APP_DB = BACKEND / "data/app.duckdb"
 CONTRACT = REPO / "contract/openapi.json"
 BUILD_DB = REPO / ".cache/build.duckdb"
+LOOPBACK = ("127.0.0.1", "::1", "localhost")  # this machine only
 MCP_API = f"http://127.0.0.1:{PORT}"
 OPEN_ACCESS_ROOT = REPO.parent / "grid-open-access"
 # your own GRID Open Access key; only ever read from the environment

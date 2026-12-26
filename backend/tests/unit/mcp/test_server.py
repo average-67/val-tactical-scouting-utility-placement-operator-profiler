@@ -5,7 +5,8 @@ from email.message import Message
 from typing import TYPE_CHECKING, Any
 
 from val_scout.core.settings import CONTRACT
-from val_scout.mcp.server import ApiClient, Server
+from val_scout.mcp.output import Outputs
+from val_scout.mcp.server import LEGACY, META, MODERN, ApiClient, Server, run
 from val_scout.mcp.tools import BY_NAME, TOOLS
 
 if TYPE_CHECKING:
@@ -188,6 +189,8 @@ def test_every_tool_matches_the_contract() -> None:
         assert query <= set(tool.properties), tool.name
         assert required <= set(tool.required), tool.name
     assert len(BY_NAME) == len(TOOLS)
+    reads = {path for path, methods in paths.items() if "get" in methods}
+    assert reads - {tool.path for tool in TOOLS} == {"/api/health"}
 
 
 def test_a_body_that_is_not_json_answers_the_status_and_a_short_text(
@@ -223,3 +226,82 @@ def test_a_read_timeout_is_an_unreachable_api_error(monkeypatch: pytest.MonkeyPa
         "code": "api_unreachable",
         "params": {"url": "http://x", "reason": "read timed out"},
     }
+
+
+def ask(server: Server, method: str, version: str | None = MODERN, **params: Any) -> dict[str, Any]:
+    meta = {f"{META}protocolVersion": version, f"{META}clientCapabilities": {}}
+    params |= {"_meta": meta} if version else {}
+    reply = server.handle({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+    assert reply is not None
+    return reply
+
+
+def test_the_handshake_answers_a_version_the_server_knows() -> None:
+    server = Server(FakeApi())
+    for asked, given in ((LEGACY[-1], LEGACY[-1]), ("1999-01-01", LEGACY[0])):
+        reply = ask(server, "initialize", None, protocolVersion=asked)
+        assert reply["result"]["protocolVersion"] == given
+
+
+def test_the_current_version_needs_no_handshake() -> None:
+    server = Server(FakeApi())
+    found = ask(server, "server/discover")["result"]
+    assert found["supportedVersions"][0] == MODERN
+    for method, params in (("tools/list", {}), ("tools/call", {"name": "list_teams"})):
+        assert ask(server, method, **params)["result"]["resultType"] == "complete"
+        assert "resultType" not in ask(server, method, None, **params)["result"]
+    refused = ask(server, "tools/list", "1999-01-01")["error"]
+    assert (refused["code"], refused["data"]["requested"]) == (-32022, "1999-01-01")
+
+
+def test_every_tool_is_read_only_and_states_what_it_answers() -> None:
+    for tool in ask(Server(FakeApi()), "tools/list")["result"]["tools"]:
+        assert tool["annotations"] == {"readOnlyHint": True}
+        output = tool["outputSchema"]
+        assert output["type"] == "object", tool["name"]
+        assert "#/components" not in json.dumps(output), tool["name"]
+        for part in json.dumps(output).split("#/$defs/")[1:]:
+            assert part.split('"')[0] in output["$defs"], tool["name"]
+    assert "TeamEntry" in Outputs().of("/api/teams")["$defs"]
+
+
+def test_an_answer_is_text_and_data_and_a_list_comes_as_items() -> None:
+    api = FakeApi()
+    api.answer = ([{"team": "alpha"}], True)
+    result = _call(Server(api), "list_teams", {})["result"]
+    assert result["structuredContent"] == {"items": [{"team": "alpha"}]}
+    assert json.loads(result["content"][0]["text"]) == result["structuredContent"]
+    api.answer = ({"code": "not_found", "params": {}}, False)
+    assert "structuredContent" not in _call(Server(api), "list_teams", {})["result"]
+
+
+def test_an_argument_the_tool_does_not_have_is_refused() -> None:
+    api = FakeApi()
+    result = _call(Server(api), "get_flags", {"team": "alpha", "sesaon": "2026"})["result"]
+    assert result["isError"] is True
+    assert json.loads(result["content"][0]["text"])["params"]["unknown"] == ["sesaon"]
+    assert api.seen == []
+
+
+def test_the_password_goes_only_to_this_machine_or_over_https(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    assert run("http://app.example", "sky") == 1
+    assert "sky" not in capsys.readouterr().err
+    for base in ("https://app.example", "http://127.0.0.1:1", "http://localhost:1"):
+        assert run(base, "sky") == 0
+    assert run("http://app.example") == 0
+
+
+def test_a_redirect_does_not_carry_the_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[Any] = []
+
+    def keep(request: Any, **_: object) -> Reply:
+        sent.append(request)
+        return Reply(200, b"{}")
+
+    monkeypatch.setattr("urllib.request.urlopen", keep)
+    ApiClient("http://x", "sky").get("/p", {})
+    assert sent[0].unredirected_hdrs["Authorization"].startswith("Basic ")
+    assert "Authorization" not in sent[0].headers

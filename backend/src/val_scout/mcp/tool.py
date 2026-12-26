@@ -26,4 +26,5 @@ class Tool:
                 "required": list(self.required),
                 "additionalProperties": False,
             },
+            "annotations": {"readOnlyHint": True},
         }
