@@ -20,7 +20,7 @@
  *
  * **Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.
  *
- * **Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map images are from the public content catalog.
+ * **Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. Game images come from Riot's VALORANT Public Content Catalog; no Riot logos are used.
  *
  * OpenAPI spec version: 0.1.0
  */

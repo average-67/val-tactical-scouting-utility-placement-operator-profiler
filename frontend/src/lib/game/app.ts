@@ -12,6 +12,6 @@ export const APP = {
     about:
       'Lookout is our draft scouting tool for League of Legends coaches: picks, bans, objectives and the draft habits of a team, each with the games behind it.',
     letter: 'l',
-    repo: 'https://github.com/average-67/lol-macro-scouting-draft-management-system',
+    repo: 'https://github.com/average-67/lookout',
   },
 } as const

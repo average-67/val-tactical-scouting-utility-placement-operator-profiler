@@ -1,10 +1,24 @@
-# val-tactical-scouting-utility-placement-operator-profiler
+# Vantage
 
-VALORANT scouting for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Category 1): where a team places its utility, how it plays the Operator, and what to expect in the veto. Every number shows the rounds or maps behind it. The app is called Vantage.
+VALORANT scouting for esports coaches. Pick a team, and Vantage shows where it places its utility, how it plays the Operator, and what to expect in the map veto.
+
+Built for the Cloud9 x JetBrains Hackathon 2026, Category 1. Its sister app for League of Legends is [Lookout](https://github.com/average-67/lookout).
+
+![The report on one opponent](docs/img/2026-12-27-vantage-report.png)
+
+## What it answers
+
+- **Where will their utility land?** The spots a team uses again and again, per map, side and agent, drawn on the map.
+- **Who holds the Operator, and when?** On which buys, on which agent, where it stands and how early it pushes.
+- **Which maps will they ban and pick?** Their veto record and a suggested order for ours.
+- **What do they do round after round?** Pace, trades, plants, buys and pistols beside the league.
+- **How much can I trust this?** Every number shows the rounds or maps behind it. The Accuracy page shows how often each call came true on later games, beside a plain guess.
+
+The last step is a one-page match report to print or share. An AI assistant can ask the same questions over [MCP](docs/architecture.md#mcp-server).
 
 ## Run it
 
-You need Python 3.14, [uv](https://docs.astral.sh/uv/), Node 24, and the GRID data repo next to this one (`../stl-hackathon-2026-grid-starter`, or set `STL_DATA_DIR`).
+You need Python 3.14, [uv](https://docs.astral.sh/uv/), Node 24, and the hackathon's [GRID starter data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) next to this folder (or set `STL_DATA_DIR`).
 
 ```sh
 uv sync
@@ -44,20 +58,21 @@ The browser tests need `serve`, Google Chrome and `npm run dev -- --port 5174`; 
 
 ## Problems and ideas
 
-Open a [GitHub issue](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/issues/new/choose) and pick a form. Players can ask there to correct or remove their data. The page is public, so leave out private details; the app's Privacy page has our email addresses.
+Open a [GitHub issue](https://github.com/average-67/vantage/issues/new/choose) and pick a form. Players can ask there to correct or remove their data. The page is public, so leave out private details; the app's Privacy page has our email addresses.
 
 ## Data and credits
 
 The MIT licence covers our code only.
 
-- **Match data:** GRID, licensed for this hackathon only. It is never in this repository; the app shows results and statistics built from it.
+- **Match data:** GRID's starter data for this hackathon and [GRID Open Access](docs/deploy.md#grid-open-access), an extra source of results, comps and vetoes. Neither is ever in this repository; the app shows results and statistics built from them. Official Riot Esports Data powered by GRID.
 - **Agent, ability, weapon and map images:** Riot's VALORANT Public Content Catalog, which Riot publishes as free to use.
 - **Team and player facts:** Liquipedia and Logopedia, CC BY-SA 3.0, with tags and most player countries from vlr.gg (`backend/src/val_scout/data/`).
 - **Team names and logos:** trademarks of their owners, shown only to identify teams. No team gave us a licence. Logos are not in git, a team whose terms ask for permission first gets a badge instead, and a team that asks gets its logo removed.
 - **Flags:** flag-icons (MIT, `frontend/public/flags/LICENSE`); region flags from Liquipedia Commons, public domain (the Americas flag: Free Art License).
+- **Libraries and fonts in the app:** their licences are at `/licences.txt` and `/licences-fonts.txt`.
 
 A free, non-commercial hackathon project, not affiliated with or endorsed by any team, league, Riot Games, GRID, Cloud9 or JetBrains.
 
 ## Riot legal notice
 
-val-scout is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+Vantage is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

@@ -7,7 +7,7 @@ You add motion to layouts that already exist. You do not restructure the layout.
 Before you start, read:
 
 - `rules.md` in the project root, sections 2, 3 (item 25) and 5. It wins over every skill below.
-- `design-system/README.md` (Motion section). Use the presets in `src/lib/motion.ts` and the `--dur-*` and `ease-*` tokens; do not invent new durations.
+- `docs/design.md` (Motion section). Use the presets in `src/styles/motion.css` and the `--dur-*` and `ease-*` tokens; do not invent new durations.
 - `.claude/skills/motion-system/SKILL.md`, `animation-principles`, `micro-interaction-spec`, `feedback-patterns`, `loading-states` (same folder pattern).
 
 Stack: `motion` v14 is installed in every frontend. Import from `motion/react`. Use `AnimatePresence` for enter and exit, `layout` for reorders, and CSS transitions for simple hover and focus. Never add GSAP, Lottie or another library.

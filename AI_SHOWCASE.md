@@ -16,7 +16,7 @@ The "Choose opponent" list should show only teams the scouted team has met.
 
 1. The first test checked that no option was disabled. Junie pointed out that a list of every team would pass.
 1. The second counted the options: 6 of 160 teams. Junie pointed out that six wrong teams would pass.
-1. The third looks for each team by name. Break the list on purpose and it fails with 159 options ([PR #104](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/104)).
+1. The third looks for each team by name. Break the list on purpose and it fails with 159 options ([PR #104](https://github.com/average-67/vantage/pull/104)).
 
 **Learned:** ask the reviewer "what bug would this test miss?", then ask again.
 
@@ -28,7 +28,7 @@ Junie read the code without running it and named two causes, in order. A profile
 
 ### A question that led to a bug
 
-DataGrip showed veto answers for only 17 of 146 teams. Junie traced it: the data rarely records vetoes, so 17 was right. On the way it noticed something nobody had asked about: some rates counted in rounds were labelled "maps". It fixed that with a failing test first ([24d60d3](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/3/commits/24d60d3a0ce633159c74d24bc09501bd59db8052)).
+DataGrip showed veto answers for only 17 of 146 teams. Junie traced it: the data rarely records vetoes, so 17 was right. On the way it noticed something nobody had asked about: some rates counted in rounds were labelled "maps". It fixed that with a failing test first ([24d60d3](https://github.com/average-67/vantage/pull/3/commits/24d60d3a0ce633159c74d24bc09501bd59db8052)).
 
 **Learned:** ask agents to list what else they notice, and decide yourself what to fix.
 
@@ -36,7 +36,7 @@ DataGrip showed veto answers for only 17 of 146 teams. Junie traced it: the data
 
 ### Another team's logo
 
-A script looked up team logos by name. Junie saw that a name which begins like another could bring back a different organisation's logo. Sister teams now come from a fixed list ([PR #77](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/77)).
+A script looked up team logos by name. Junie saw that a name which begins like another could bring back a different organisation's logo. Sister teams now come from a fixed list ([PR #77](https://github.com/average-67/vantage/pull/77)).
 
 **Learned:** review one-off scripts too. Their mistakes end up on screen.
 
@@ -55,7 +55,7 @@ The same model did much better with a narrow task. Given five described bugs in 
 ## Where agents were wrong
 
 - Air's first big review gave 24 leads. 17 were real, 3 were not, and 4 could not be settled without opening the licensed data.
-- Our Markdown formatter broke the settings of 7 agents and 20 skills on 15 December. Nothing failed, so nobody noticed for a week ([PR #135](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/135)).
+- Our Markdown formatter broke the settings of 7 agents and 20 skills on 15 December. Nothing failed, so nobody noticed for a week ([PR #135](https://github.com/average-67/vantage/pull/135)).
 - Nine reviews raised something we checked and turned down.
 
 This is why a finding is checked before it is fixed, and a fix is read before it is merged.
