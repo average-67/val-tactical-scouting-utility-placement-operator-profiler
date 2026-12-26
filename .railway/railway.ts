@@ -7,12 +7,12 @@ import { defineRailway, preserve, project, service, volume } from "railway/iac";
 const REGION = "europe-west4"; // Amsterdam, near the coaches
 
 export default defineRailway(() => {
-  const data = volume("roundbook-data", { region: REGION, sizeMB: 1024 });
-  const app = service("roundbook", {
+  const data = volume("vantage-data", { region: REGION, sizeMB: 1024 });
+  const app = service("vantage", {
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     replicas: { [REGION]: 1 }, // one process: the answer cache and the rate limit are per replica
     healthcheck: "/api/health",
-    healthcheckTimeout: 300, // a first deploy waits for the data upload
+    healthcheckTimeout: 300, // passes without data too: deploy/start.sh
     deploy: {
       restartPolicyType: "ON_FAILURE",
       restartPolicyMaxRetries: 3,
@@ -22,5 +22,5 @@ export default defineRailway(() => {
     volumeMounts: { "/data": data },
     env: { VAL_SCOUT_PASSWORD: preserve() }, // set in the dashboard, never in git
   });
-  return project("roundbook", { resources: [data, app] });
+  return project("vantage", { resources: [data, app] });
 });
