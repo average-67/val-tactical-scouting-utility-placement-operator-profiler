@@ -33,7 +33,7 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub: Rea
 
 function Gun({ g }: { g: GunPick }) {
   return (
-    <li className="flex items-center gap-3">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="flex w-16 shrink-0 justify-center">
         {hasWeaponImage(g.weapon) ? (
           <WeaponImage weapon={g.weapon} width={56} />
