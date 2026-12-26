@@ -104,6 +104,11 @@ const fade = (change: () => void) =>
     ? document.startViewTransition(change)
     : change()
 
+const resize = (change: () => void) =>
+  'ViewTransitionTypeSet' in window && !stillMotion()
+    ? document.startViewTransition({ update: change, types: ['text-size'] })
+    : change()
+
 const THEMES: readonly Option<ThemeMode>[] = [
   { value: 'system', name: 'Like my system', icon: Monitor },
   { value: 'dark', name: 'Dark', icon: Moon },
@@ -162,7 +167,7 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
             label="Text size"
             value={size}
             options={SIZES}
-            onChange={(next) => fade(() => setAccess({ size: next }))}
+            onChange={(next) => resize(() => setAccess({ size: next }))}
           />
           <div className="my-1 border-t border-dashed border-border" />
           <Switch
