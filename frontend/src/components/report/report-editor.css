@@ -105,10 +105,10 @@
   .ed-layout[data-editing] > .paper, .ed-layout[data-editing] > div > .paper { margin-top: 0; }
   @media (max-width: 1100px) { .ed-layout[data-editing] { grid-template-columns: minmax(0, 1fr); } }
 
-  .ed-panel { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font-size: 12px; line-height: 16px; }
+  .ed-panel { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font-size: 13px; line-height: 18px; }
   @media (max-width: 1100px) { .ed-panel { position: static; max-height: none; } }
   .ed-title-lg { font-size: 15px; line-height: 22px; font-weight: 600; }
-  .ed-h { margin-bottom: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted-foreground); }
+  .ed-h { margin-bottom: 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--muted-foreground); }
   .ed-help { color: var(--faint); }
   .ed-row { display: flex; align-items: center; gap: 4px; min-height: 32px; border-top: 1px solid var(--border); }
   .ed-handle { cursor: grab; touch-action: none; color: var(--faint); }
@@ -118,7 +118,7 @@
   .ed-tray-item { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--raised, transparent); cursor: grab; touch-action: none; }
   .ed-tray-item > * { width: 32px !important; height: 32px !important; }
   .ed-tray-item:focus-visible, .ed-grab:focus-visible, .ed-chip:focus-visible, .ed-pin:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-  .ed-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border: 1px solid var(--primary); border-radius: 6px; background: var(--card); color: var(--foreground); font-size: 12px; line-height: 16px; box-shadow: 0 6px 16px rgb(0 0 0 / .25); cursor: grabbing; }
+  .ed-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border: 1px solid var(--primary); border-radius: 6px; background: var(--card); color: var(--foreground); font-size: 13px; line-height: 18px; box-shadow: 0 6px 16px rgb(0 0 0 / .25); cursor: grabbing; }
   .ed-ghost > span:first-child { width: 32px !important; height: 32px !important; }
 
   .ed-grab { position: absolute; top: -8px; left: -8px; z-index: 2; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--background); color: var(--foreground); cursor: grab; touch-action: none; }
@@ -133,13 +133,13 @@
   .ed-line { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .ed-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 
-  .ed-btn, .ed-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 24px; border: 1px solid var(--input); border-radius: 6px; background: transparent; color: var(--foreground); font-size: 12px; line-height: 16px; cursor: pointer; }
+  .ed-btn, .ed-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 24px; border: 1px solid var(--input); border-radius: 6px; background: transparent; color: var(--foreground); font-size: 13px; line-height: 18px; cursor: pointer; }
   .ed-btn { background: var(--card); }
   .ed-btn { align-self: flex-start; padding: 3px 8px; }
   .ed-icon { flex: none; width: 24px; padding: 0; border-color: transparent; color: var(--muted-foreground); }
   .ed-btn:hover, .ed-icon:hover:not(:disabled) { background: var(--secondary); color: var(--foreground); }
   .ed-icon:disabled { opacity: .35; cursor: default; }
-  .ed-field { min-height: 24px; padding: 2px 6px; border: 1px solid var(--input); border-radius: 6px; background: var(--background); color: var(--foreground); font-size: 12px; line-height: 16px; }
+  .ed-field { min-height: 24px; padding: 2px 6px; border: 1px solid var(--input); border-radius: 6px; background: var(--background); color: var(--foreground); font-size: 13px; line-height: 18px; }
   .ed-btn:focus-visible, .ed-icon:focus-visible, .ed-field:focus-visible, .ed-title input:focus-visible, .ed-pick input:focus-visible, .ed-reset:focus-visible, .ed-text:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
   .ed-sec.ed-on { position: relative; container-type: normal; padding: 6px 8px 8px; border-radius: 6px; outline: 1px dashed var(--line-strong); }

@@ -56,9 +56,7 @@ export function TeamKpis({ team, series, still, window = WindowKind.all, map }: 
           key={k.label}
           className="flex flex-col-reverse border-l border-border px-3 first:border-0 max-sm:odd:border-0 md:px-[22px]"
         >
-          <dt className="mt-1.5 font-label text-[length:calc(11px*var(--fs,1))] font-medium text-faint">
-            {k.label}
-          </dt>
+          <dt className="mt-1.5 font-label text-label font-medium text-faint">{k.label}</dt>
           <dd
             key={map}
             className={`${map ? 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300 ' : ''}font-label leading-none font-bold tracking-[-0.02em] ${k.small ? 'text-[length:calc(24px*var(--fs,1))]' : 'text-[length:calc(34px*var(--fs,1))]'}`}

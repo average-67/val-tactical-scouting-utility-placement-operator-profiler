@@ -163,7 +163,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search }: NavItemProps) {
 const missing = (to: string, search: PageSearch) => {
   const tab = tabOf(to)
   const use = tab ? USES[tab] : undefined
-  if (use?.vs === 'needs' && !search.vs) return 'pick opponent'
+  if (use?.vs === 'needs' && !search.vs) return 'pick one'
   return use?.map === 'needs' && !search.map ? 'pick map' : undefined
 }
 
