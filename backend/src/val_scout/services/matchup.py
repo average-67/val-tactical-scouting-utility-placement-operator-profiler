@@ -33,14 +33,14 @@ type OnMap = Callable[[Feature, str], object]  # the team's answer on the matchu
 
 
 def counters(
-    map_name: str, spots: list[tuple[Spot, Point]], near: list[list[NearCast]] | None
+    map_name: str, spots: list[tuple[Spot, Point]], near_casts: list[list[NearCast]] | None
 ) -> list[Counter]:
     return [
         Counter(
             map=map_name,
             spot_cell=s.cell,
             ability=s.ability,
-            clear_with=near[i] if near else [],
+            clear_with=near_casts[i] if near_casts else [],
             hit=s.rounds,
             check=s.check,
         )
@@ -98,11 +98,12 @@ def difference(
         CellDiff(
             cell=cell,
             callout=near(map_name, cell) or "",
-            side=side,
-            team=mine.get((cell, side)) or Share(count=0, total=totals.get((0, side), 0)),
-            opponent=theirs.get((cell, side)) or Share(count=0, total=totals.get((1, side), 0)),
+            side=side_name,
+            team=mine.get((cell, side_name)) or Share(count=0, total=totals.get((0, side_name), 0)),
+            opponent=theirs.get((cell, side_name))
+            or Share(count=0, total=totals.get((1, side_name), 0)),
         )
-        for cell, side in mine.keys() | theirs.keys()
+        for cell, side_name in mine.keys() | theirs.keys()
     ]
     return sorted(out, key=lambda d: (-(d.team.count + d.opponent.count), d.cell, d.side))
 

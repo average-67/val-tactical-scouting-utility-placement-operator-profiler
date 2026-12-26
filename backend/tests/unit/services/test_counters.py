@@ -107,7 +107,7 @@ def test_operator_hold_threshold_cases(evidence: Share, expected: int) -> None:
 def test_operator_hold_includes_both_sides() -> None:
     out = operator_out(rate(3, 10), defender=rate(3, 10))
 
-    assert [flag.side for flag in counters.operator_rules(out, HELD)] == [
+    assert [finding.side for finding in counters.operator_rules(out, HELD)] == [
         Side.attacker,
         Side.defender,
     ]

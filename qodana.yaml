@@ -8,6 +8,11 @@ exclude:
   - name: PyInconsistentReturnsInspection
   - name: PyTypeHintsInspection
   - name: PyClassHasNoInitInspection
+  # read-only Protocol properties define signatures without implementations
+  - name: PyPropertyDefinitionInspection
+    paths:
+      - backend/src/val_scout/evaluate/next_event.py
+      - backend/src/val_scout/evaluate/walk.py
   # tests reach into private helpers and fake protocols with plain methods on purpose
   - name: PyProtectedMemberInspection
     paths:

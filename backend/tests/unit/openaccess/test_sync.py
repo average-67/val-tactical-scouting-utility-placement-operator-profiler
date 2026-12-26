@@ -279,6 +279,10 @@ def test_a_series_on_another_data_model_gets_its_own_fields(tmp_path: Path) -> N
 
 def test_an_older_series_does_not_narrow_the_fields_of_later_ones(tmp_path: Path) -> None:
     class Recording(VersionedClient):
+        def __init__(self, series: list[dict], finished: set[str]) -> None:
+            super().__init__(series, finished)
+            self.mid = ""
+
         def ask(self, url: str, text: str) -> dict:
             out = super().ask(url, text)
             if url == STATE and '"mid"' in text and "{ version }" not in text:

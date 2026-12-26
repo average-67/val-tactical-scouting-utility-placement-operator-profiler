@@ -28,7 +28,7 @@ def test_a_known_point_takes_the_callout_and_a_far_point_the_area() -> None:
     assert near("ascent", cell_of("ascent", 6154, -6526)) == "A Site"
     assert near("ascent", cell_of("ascent", 6154, -6626)) == "A Site"
     far = 0  # top-left corner of the frame, further than NEAR cells from every callout
-    u, v = (0.5) / GRID, (0.5) / GRID
+    u, v = 0.5 / GRID, 0.5 / GRID
     assert all(
         ((cu - u) ** 2 + (cv - v) ** 2) ** 0.5 * GRID > NEAR for _, _, cu, cv in callouts("ascent")
     )

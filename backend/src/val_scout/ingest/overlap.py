@@ -71,10 +71,12 @@ class OverlapCheck:
 
     def _vetoes(self, counts: Counter, grid: Tables) -> None:
         def steps(rows: list[Row]) -> dict[str, list[tuple]]:
-            found: dict[str, list[tuple]] = {}
-            for v in sorted(rows, key=lambda v: (v["series_id"], v["seq"])):
-                found.setdefault(v["series_id"], []).append(tuple(v[f] for f in VETO_FIELDS))
-            return found
+            by_series: dict[str, list[tuple]] = {}
+            for veto in sorted(rows, key=lambda row: (row["series_id"], row["seq"])):
+                by_series.setdefault(veto["series_id"], []).append(
+                    tuple(veto[f] for f in VETO_FIELDS)
+                )
+            return by_series
 
         mine, theirs = steps(grid["vetoes"]), steps(self.seen.get("vetoes", []))
         for sid, found in theirs.items():

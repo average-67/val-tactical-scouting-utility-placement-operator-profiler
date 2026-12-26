@@ -15,7 +15,7 @@ def top_cells(rounds: list[tuple[frozenset[int], str]]) -> frozenset[int]:
         for c in cells:
             count[c] += 1
             series.setdefault(c, set()).add(s)
-    ranked = sorted(count, key=lambda c: (-count[c], c))
+    ranked = sorted(count, key=lambda cell: (-count[cell], cell))
     kept = [c for c in ranked if count[c] >= HIT_ROUNDS and len(series[c]) >= HIT_SERIES]
     return frozenset(kept[:HIT_CELLS])
 

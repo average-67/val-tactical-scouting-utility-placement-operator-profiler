@@ -77,7 +77,8 @@ class Catalog:
 
 # Older state versions carry no start: the scheduled time plus an hour per map keeps the order.
 def game_start(game: Row, state: Row, scheduled: datetime | None) -> datetime | None:
-    if start := when(game.get("startedAt")) or when(state.get("startedAt")):
+    start = when(game.get("startedAt")) or when(state.get("startedAt"))
+    if start is not None:
         return start
     if scheduled is None:
         return None
@@ -114,7 +115,7 @@ class SeriesReader:
         maps_won: Counter,
     ) -> bool:
         teams = g.get("teams") or []
-        rounds = sorted(g.get("segments") or [], key=lambda r: r["sequenceNumber"])
+        rounds = sorted(g.get("segments") or [], key=lambda segment: segment["sequenceNumber"])
         winners = [t["id"] for t in teams if t.get("won")]
         if not g.get("finished") or len(teams) != 2 or len(winners) != 1 or not rounds:  # noqa: PLR2004
             return False
@@ -174,7 +175,8 @@ class SeriesReader:
             self._round(out, r, gid, map_name, patch)
         return True
 
-    def _roster(self, out: Tables, team: Row, ids: tuple, first: dict[str, str | None]) -> None:
+    @staticmethod
+    def _roster(out: Tables, team: Row, ids: tuple, first: dict[str, str | None]) -> None:
         sid, gid, number = ids
         agents = []
         for p in team.get("players") or []:
@@ -207,9 +209,8 @@ class SeriesReader:
                 }
             )
 
-    def _round(
-        self, out: Tables, r: Row, gid: str, map_name: str | None, patch: str | None
-    ) -> None:
+    @staticmethod
+    def _round(out: Tables, r: Row, gid: str, map_name: str | None, patch: str | None) -> None:
         rt = r.get("teams") or []
         if not r.get("finished") or len(rt) != 2:  # noqa: PLR2004
             return
@@ -227,8 +228,8 @@ class SeriesReader:
             out["rounds"].append(row)
             out["team_round"].append({**row, "map": map_name, "patch": patch, "opp_id": o["id"]})
 
+    @staticmethod
     def _series(
-        self,
         out: Tables,
         sid: str,
         names: dict[str, str | None],
@@ -255,13 +256,16 @@ class SeriesReader:
             )
 
     # A side pick follows each map pick: it belongs to the map before it.
-    def _veto(self, out: Tables, state: Row, names: dict[str, str | None]) -> None:
+    @staticmethod
+    def _veto(out: Tables, state: Row, names: dict[str, str | None]) -> None:
         last_map = None
-        for a in sorted(state.get("draftActions") or [], key=lambda a: int(a["sequenceNumber"])):
+        for draft_action in sorted(
+            state.get("draftActions") or [], key=lambda row: int(row["sequenceNumber"])
+        ):
             seq, team, name = (
-                int(a["sequenceNumber"]),
-                a["drafter"]["id"],
-                a["draftable"].get("name"),
+                int(draft_action["sequenceNumber"]),
+                draft_action["drafter"]["id"],
+                draft_action["draftable"].get("name"),
             )
             if name in SIDES:
                 out["side_choices"].append(
@@ -275,7 +279,7 @@ class SeriesReader:
                     }
                 )
                 continue
-            action = a["type"] if team in names else "decider"
+            action = draft_action["type"] if team in names else "decider"
             last_map = name if action != "ban" else last_map
             out["vetoes"].append(
                 {

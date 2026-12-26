@@ -56,10 +56,10 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
 
     centres = seeds
     for _ in range(steps):
-        near = labels(centres)
+        nearest_labels = labels(centres)
         moved = []
         for j, old in enumerate(centres):
-            mine = [p for p, lab in zip(points, near, strict=True) if lab == j]
+            mine = [p for p, lab in zip(points, nearest_labels, strict=True) if lab == j]
             if not mine:  # a cluster no point is nearest to keeps its centre
                 moved.append(old)
                 continue

@@ -60,7 +60,7 @@ def trials(conn: Connection, u: Subquery, weapon: Weapon = ANGLE_WEAPON) -> Iter
     starts = {k: [c[0] for c in found] for k, found in league.items()}
     for (team, m, side), found in mine.items():
         found.sort(key=lambda k: k.at)
-        events = sorted({k.event for k in found}, key=lambda e: info.event_start[e])
+        events = sorted({k.event for k in found}, key=lambda event: info.event_start[event])
         for e in events:
             cut = info.event_start[e]
             before = [(k.angle, k.series) for k in found if k.at < cut]

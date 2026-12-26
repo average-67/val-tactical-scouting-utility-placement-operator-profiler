@@ -71,8 +71,8 @@ def tallies(conn: Connection) -> Found:
 
 
 def _site(map_name: str, name: str, mine: Tally, rest: Tally) -> SpikeSite:
-    def here(cells: Counter[int]) -> Counter[int]:
-        return Counter({c: n for c, n in cells.items() if nearest_site(map_name, c) == name})
+    def here(cell_counts: Counter[int]) -> Counter[int]:
+        return Counter({c: n for c, n in cell_counts.items() if nearest_site(map_name, c) == name})
 
     cells = here(mine.cells)
     return SpikeSite(

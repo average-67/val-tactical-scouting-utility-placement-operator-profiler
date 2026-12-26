@@ -87,7 +87,7 @@ def findings(m: str, spots: SpotsOut | None, stored: Stored) -> list[SheetFindin
     if spots and (top := _top_kind(spots)):
         out.append(line(f"Most used utility kind: {top[0]}", top[1], top[2]))
     if spots and spots.spots:
-        s = max(spots.spots, key=lambda s: (s.rounds.count, s.ability, -s.cell))
+        s = max(spots.spots, key=lambda spot: (spot.rounds.count, spot.ability, -spot.cell))
         out.append(line(f"Most used utility area: {_place(s)}", s.rounds.count, s.rounds.total))
     out += _history(m, stored, line)
     if spots:
