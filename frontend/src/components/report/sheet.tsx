@@ -9,6 +9,7 @@ import { ReportEditor, Sections } from './report-editor'
 import type { SectionDef } from './dnd'
 import { agentPool, MapArt, mapChoices, sheetBoard, tendencyItems } from './sheet-model'
 import { MapSection, VetoSection } from './sheet-sections'
+import { SheetColours } from './sheet-theme'
 import { COLS } from '@/lib/report/report-store'
 import { mapTitle } from '@/lib/text/format'
 
@@ -69,7 +70,7 @@ export function Sheet({
       board={sheetBoard(maps)}
       maps={mapChoices(maps)}
     >
-      <div>
+      <SheetColours>
         <Paper meta={meta} credit={CREDIT} app={APP.name} line={dataLine()}>
           <Cover
             team={meta.team}
@@ -91,7 +92,7 @@ export function Sheet({
             <Sections />
           </Cover>
         </Paper>
-      </div>
+      </SheetColours>
     </ReportEditor>
   )
 }

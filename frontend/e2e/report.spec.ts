@@ -35,3 +35,15 @@ test('prints without errors', async ({ page }) => {
   await page.emulateMedia({ media: 'screen' })
   expect(errors).toEqual([])
 })
+
+test('the paper can be dark, and stays so', async ({ page }) => {
+  const errors = watch(page)
+  await open(page, `${APP.teamPath}/report?vs=sentinels`)
+  const paper = page.getByRole('article', { name: 'Match report' })
+  await expect(paper).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await page.getByRole('button', { name: 'Dark', exact: true }).click()
+  await expect(paper).toHaveCSS('background-color', 'rgb(11, 11, 13)')
+  await page.reload()
+  await expect(paper).toHaveCSS('background-color', 'rgb(11, 11, 13)')
+  expect(errors).toEqual([])
+})

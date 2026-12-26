@@ -5,6 +5,7 @@ import { WindowKind } from '@/lib/nav/window'
 import { useTeamList } from '@/hooks/use-teams'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
+import { SheetThemePicker } from '@/components/report/sheet-theme'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
 import { scopeOf } from '@/lib/nav/scope'
@@ -34,6 +35,9 @@ function Report() {
         filters={[]}
       >
         <ReportActions ready={!!s} />
+        <span className="no-print">
+          <SheetThemePicker />
+        </span>
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
       {s && s.maps.length === 0 && (

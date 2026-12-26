@@ -1,0 +1,23 @@
+.paper { --negative: #a8301f; }
+[data-game="lol"] [data-sheet="dark"] .paper {
+  --background: #0a1428; --card: #111c2e; --popover: #111c2e; --foreground: #f0e6d2; --card-foreground: #f0e6d2;
+  --muted-foreground: #cdbe91; --faint: #a09b8c; --border: #2c3548; --line-strong: #3c4a60; --track: #1e2d40;
+  --secondary: #1a2636; --raised: #111c2e; --accent: #0a323c; --accent-tint: rgb(10 200 185 / .12); --input: #5b6a80;
+  --ink-3: #1e2d40; --ink-6: #2c3548; --ink-10: #5b6a80;
+  --primary: #c8aa6e; --primary-foreground: #010a13; --brand: #c8aa6e; --brand-2: #0ac8b9;
+  --chart-1: #0ac8b9; --chart-2: #c8aa6e; --chart-3: #5b6a80; --side-1: #0ac8b9; --side-2: #e84057;
+  --negative: #f59896; color-scheme: dark;
+}
+[data-game="val"] [data-sheet="dark"] .paper {
+  --background: #0b0b0d; --card: #151518; --popover: #151518; --foreground: #eef0f3; --card-foreground: #eef0f3;
+  --muted-foreground: #a3aab4; --faint: #8b93a0; --border: #2e333b; --line-strong: #3a3f48; --track: #262a31;
+  --secondary: #262a31; --raised: #151518; --accent: #262a31; --accent-tint: rgb(255 90 102 / .12); --input: #50565f;
+  --ink-3: #151518; --ink-6: #2e333b; --ink-10: #808894;
+  --primary: #ff5a66; --primary-foreground: #000; --brand: #ff5a66; --brand-2: #eef0f3;
+  --chart-1: #ff5a66; --chart-2: #7fc8d6; --chart-3: #c7303f; --side-1: #ff5a66; --side-2: #7fc8d6;
+  --negative: #f59896; color-scheme: dark;
+}
+html[data-palette="safe"] [data-sheet="dark"] .paper { --chart-1: #ff9e3d; --chart-2: #5aa9ff; --primary: #5aa9ff; --bar: #5aa9ff; }
+[data-game="lol"][data-palette="safe"] [data-sheet="dark"] .paper { --side-1: #5aa9ff; --side-2: #ff9e3d; }
+[data-game="val"][data-palette="safe"] [data-sheet="dark"] .paper { --side-1: #ff9e3d; --side-2: #5aa9ff; }
+[data-sheet="dark"] .rp-opmark img { filter: none; }
