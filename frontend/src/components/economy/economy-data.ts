@@ -1,5 +1,5 @@
-import type { BuyKind, BuyShare, BuyStyle, BuyVs, Share } from '@/api/generated'
-import { live, percentOf, solid } from '@/lib/stats/shapes'
+import type { BuyKind, BuyShare, BuyStyle, BuyVs } from '@/api/generated'
+import { live, pct, percentOf, solid } from '@/lib/stats/shapes'
 
 export const BUY_FILL: Record<BuyKind, string> = {
   pistol: 'bg-chart-1',
@@ -35,14 +35,12 @@ export type Buy = (typeof BUYS)[number]
 
 const BUY_PLACE: Record<Buy, string> = { eco: 'save rounds', half: 'force buys', full: 'full buys' }
 
-const pct = (s: Share) => (100 * s.count) / s.total
-
 // rows: the team's buy, columns: the opponent's; a missing pair is undefined
 export const buyGrid = (vs: BuyVs[]): (BuyVs | undefined)[][] =>
   BUYS.map((buy) => BUYS.map((against) => vs.find((v) => v.buy === buy && v.against === against)))
 
 const TINT_FULL = 15 // percentage points
-const TINT_MAX = 75 // % of the colour
+const TINT_MAX = 45 // % of the colour
 
 export function vsTint(
   c: BuyVs,

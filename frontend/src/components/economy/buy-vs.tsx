@@ -29,7 +29,7 @@ function Cell({ c }: { c?: BuyVs }) {
         }}
       >
         {!few && <span className="block text-section font-semibold">{percentOf(c.won)}%</span>}
-        <span className="block text-caption text-muted-foreground">
+        <span className="block text-caption">
           {few ? 'too few: ' : 'won '}
           {c.won.count} of {c.won.total}
         </span>

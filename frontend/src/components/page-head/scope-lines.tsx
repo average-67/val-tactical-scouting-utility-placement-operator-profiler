@@ -2,6 +2,7 @@ import type { Side } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
 import { windowLabel } from '@/lib/nav/window'
 import { capitalise, sideWord } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 type ScopeLinesProps = { scope: Scope; side?: Side }
 
@@ -9,7 +10,7 @@ export function ScopeLines({ scope, side }: ScopeLinesProps) {
   const line = [
     windowLabel(scope.window),
     side && `${capitalise(sideWord(side))} only`,
-    `${scope.games} ${scope.games === 1 ? 'map' : 'maps'}`,
+    unitCount(scope.games),
   ]
     .filter(Boolean)
     .join(', ')

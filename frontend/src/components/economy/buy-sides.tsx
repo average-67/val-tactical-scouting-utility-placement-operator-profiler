@@ -1,4 +1,4 @@
-import type { BuyShare, Side } from '@/api/generated'
+import type { BuyKind, BuyShare, Side } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { SideDot } from '@/components/shared/icons'
@@ -7,6 +7,13 @@ import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { BUY, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { BUY_FILL, sideMix } from './economy-data'
+
+const BUY_TEXT: Record<BuyKind, string> = {
+  pistol: 'text-background',
+  eco: 'text-background',
+  half: 'text-foreground',
+  full: 'text-background [[data-theme=light]_&]:text-foreground',
+}
 
 type BarProps = { rows: BuyShare[]; league?: boolean; thin?: boolean }
 
@@ -25,7 +32,8 @@ function Stack({ rows, league, thin }: BarProps) {
             <span
               tabIndex={0}
               className={cn(
-                'flex items-center justify-center text-label font-medium text-background focus-visible:outline-2 focus-visible:outline-ring',
+                'flex items-center justify-center text-label font-medium focus-visible:outline-2 focus-visible:outline-ring',
+                BUY_TEXT[b.buy],
                 BUY_FILL[b.buy],
                 league && 'opacity-60',
               )}

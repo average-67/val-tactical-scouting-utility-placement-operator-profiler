@@ -3,7 +3,7 @@ import type { AccuracyKind, AccuracyResult, AccuracyRow, HabitKey, Side } from '
 import { ok } from '@/lib/query/api'
 
 export function useAccuracyRows() {
-  const q = useAccuracy()
+  const q = useAccuracy({ query: { staleTime: Infinity } })
   const out = ok(q.data)
   const rows = out?.rows ?? []
   const habit = (key: HabitKey, side?: Side | null): AccuracyResult | undefined =>

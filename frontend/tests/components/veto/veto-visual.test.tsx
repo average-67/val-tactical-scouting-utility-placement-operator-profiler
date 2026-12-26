@@ -29,7 +29,7 @@ describe('veto visuals', () => {
       />,
     )
     expect(screen.getByText(/3 of 9/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /1\. Ban Ascent/ }))
+    fireEvent.click(screen.getByRole('button', { name: /1\. Ban.*Ascent/ }))
     expect(el.scrollIntoView).toHaveBeenCalled()
   })
   it('after rows print x of n series', () => {

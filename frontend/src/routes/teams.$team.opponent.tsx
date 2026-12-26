@@ -7,6 +7,7 @@ import { backPage, chooseSearch } from '@/lib/nav/choose-search'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { rememberMyTeam } from '@/lib/nav/carry'
+import { unitCount } from '@/lib/text/units'
 
 export const Route = createFileRoute('/teams/$team/opponent')({
   validateSearch: chooseSearch,
@@ -29,7 +30,7 @@ function ChooseOpponent() {
     .map((t) => ({
       ...t,
       sub: met.get(t.slug)
-        ? `${met.get(t.slug)} ${met.get(t.slug) === 1 ? 'map' : 'maps'} against ${name(team)}`
+        ? `${unitCount(met.get(t.slug)!)} against ${name(team)}`
         : `${answer ? `Not met ${filters.window === 'all' ? 'yet' : 'in this window'} · ` : ''}${t.sub}`,
     }))
     .sort((a, b) => (met.get(b.slug) ?? 0) - (met.get(a.slug) ?? 0))

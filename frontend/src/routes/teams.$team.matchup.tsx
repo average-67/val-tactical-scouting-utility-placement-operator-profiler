@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMatchup } from '@/api/generated'
 import { WindowKind } from '@/lib/nav/window'
 import type { MatchupOut } from '@/api/generated'
@@ -19,7 +19,7 @@ import { HabitsBlock, MapsFavourBlock, UtilityMaps } from '@/components/matchup/
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/matchup')({
-  validateSearch: pageSearch('window', 'vs'),
+  validateSearch: pageSearch(...PAGE_KEYS.matchup),
   component: Matchup,
 })
 

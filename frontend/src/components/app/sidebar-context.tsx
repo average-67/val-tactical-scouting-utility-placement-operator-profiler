@@ -13,6 +13,7 @@ import { teamPlace } from '@/lib/teams/team-info'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
+import { unitCount } from '@/lib/text/units'
 
 export function useCarriedSearch(team?: string, shown = false) {
   const search = usePageSearch()
@@ -60,7 +61,6 @@ function ContextRow({
       to={to}
       params={{ team }}
       search={search}
-      aria-label={tip}
       className={cn(
         'tap group flex w-full items-center gap-3 text-left',
         'transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
@@ -78,6 +78,7 @@ function ContextRow({
         {art}
       </span>
       <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
+        <span className="sr-only">{tip}. </span>
         <span
           className={cn(
             'block truncate font-semibold group-hover:text-brand-2',
@@ -147,7 +148,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
                 {place?.flag && <Flag src={place.flag} />}
                 <span className="truncate">
                   {met
-                    ? `${met} ${met === 1 ? 'map' : 'maps'} met`
+                    ? `${unitCount(met)} met`
                     : f && `Not met ${search.window === 'all' ? 'yet' : 'in this window'}`}
                 </span>
               </span>

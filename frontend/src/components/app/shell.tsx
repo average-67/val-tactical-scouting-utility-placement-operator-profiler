@@ -74,7 +74,6 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
     <SidebarGroup>
       <Link
         {...chooseTarget(page, { window })}
-        aria-label={`Change team, scouting ${current?.name ?? team}`}
         className={cn(
           'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
           'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
@@ -83,6 +82,7 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
       >
         <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
         <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
+          <span className="sr-only">Change team, scouting </span>
           <span className="block truncate text-section font-semibold group-hover:text-brand-2">
             {current?.name ?? team}
           </span>

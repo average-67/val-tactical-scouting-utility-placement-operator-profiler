@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { type Page, expect } from '@playwright/test'
 
 export function watch(page: Page) {
@@ -45,4 +46,19 @@ export function percentsWithoutSample(page: Page, allow: string[]) {
     }
     return out
   }, allow)
+}
+
+export async function seriousAxe(page: Page) {
+  const r = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  const overlapping = (n: { html: string }) => n.html.includes('absolute grid -trans')
+  return r.violations
+    .map((v) =>
+      v.id === 'target-size' ? { ...v, nodes: v.nodes.filter((n) => !overlapping(n)) } : v,
+    )
+    .filter((v) => v.nodes.length > 0 && (v.impact === 'serious' || v.impact === 'critical'))
+    .map(
+      (v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes, e.g. ${v.nodes[0]?.target.join(' ')}`,
+    )
 }

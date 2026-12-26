@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import type { AccuracyKind } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
-import { accuracyWords, STATUS_WORDS } from '@/lib/stats/accuracy-words'
+import { testLine } from '@/lib/game/test-line'
+import { STATUS_WORDS, WHY } from '@/lib/stats/accuracy-words'
 import type { AccuracyRow, HoldsStatus } from '@/lib/stats/shapes'
 
 export type TestedCall = {
@@ -9,6 +10,8 @@ export type TestedCall = {
   result: HoldsStatus
   ours?: AccuracyRow['ours']
   guess?: AccuracyRow['guess']
+  sample?: AccuracyRow['sample']
+  sample_unit?: AccuracyRow['sample_unit']
 }
 
 type HoldsUpProps = {
@@ -19,13 +22,13 @@ type HoldsUpProps = {
 
 export function HoldsUp({ row, unit, label }: HoldsUpProps) {
   if (!row) return null
-  const words = accuracyWords(row, unit)
+  const line = testLine(row, unit)
   return (
-    <Tip tip={row.result === 'holds_up' && words ? words : WHY[row.result]}>
+    <Tip tip={row.result === 'holds_up' && line ? line : WHY[row.result]}>
       <Link
         to="/accuracy"
         hash={row.result === 'too_few_games' ? undefined : row.kind}
-        className="rounded-sm text-label text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring max-md:inline-flex max-md:min-h-11 max-md:items-center"
+        className="inline-flex min-h-6 items-center rounded-sm text-label text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11"
       >
         {label && `${label}: `}
         {STATUS_WORDS[row.result]}
@@ -33,9 +36,3 @@ export function HoldsUp({ row, unit, label }: HoldsUpProps) {
     </Tip>
   )
 }
-
-const WHY = {
-  holds_up: 'It came back in later games more often than a plain guess.',
-  record_only: 'What happened so far. In tests it did not tell what comes next.',
-  too_few_games: 'Not enough games to test if it comes back.',
-} as const

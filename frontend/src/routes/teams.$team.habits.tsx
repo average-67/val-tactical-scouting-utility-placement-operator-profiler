@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useHabits, useOverview, HabitKey } from '@/api/generated'
 import type { HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -20,7 +20,7 @@ import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/habits')({
-  validateSearch: pageSearch('window', 'map', 'side'),
+  validateSearch: pageSearch(...PAGE_KEYS.habits),
   component: Habits,
 })
 

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMapsOperator, useOperator, Weapon } from '@/api/generated'
 import type { OperatorOut } from '@/api/generated'
 import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
@@ -23,7 +23,7 @@ import {
 } from '@/components/operator/operator-sections'
 
 export const Route = createFileRoute('/teams/$team/operator')({
-  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon', 'agent', 'player'),
+  validateSearch: pageSearch(...PAGE_KEYS.operator),
   component: Operator,
 })
 

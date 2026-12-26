@@ -7,6 +7,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { DuelMode, duelGrid, signed } from './duels-data'
 import type { DuelCell } from './duels-data'
+import { unitCount } from '@/lib/text/units'
 
 const MODES: readonly (readonly [DuelMode, string])[] = [
   [DuelMode.all, 'All kills'],
@@ -26,7 +27,7 @@ type CellProps = { c: DuelCell | null; top: number; tip: string }
 
 function Cell({ c, top, tip }: CellProps) {
   if (!c) return <td className="h-14 rounded-sm bg-track/50 text-faint">—</td>
-  const mix = c.diff === 0 ? 0 : Math.round(10 + 50 * (Math.abs(c.diff) / top))
+  const mix = c.diff === 0 ? 0 : Math.round(10 + 35 * (Math.abs(c.diff) / top))
   return (
     <Tip tip={tip}>
       <td
@@ -39,7 +40,7 @@ function Cell({ c, top, tip }: CellProps) {
         <span className="block font-medium">
           {c.kills}–{c.deaths}
         </span>
-        <span className="block text-caption text-muted-foreground">{signed(c.diff)}</span>
+        <span className="block text-caption">{signed(c.diff)}</span>
       </td>
     </Tip>
   )
@@ -101,8 +102,8 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
         </table>
       </div>
       <p className="mt-3 text-caption text-faint">
-        Over the {maps.length} {maps.length === 1 ? 'map' : 'maps'} these teams played in the
-        window. Kills–deaths for the {name(team)} player on the left.
+        Over the {unitCount(maps.length)} these teams played in the window. Kills–deaths for the{' '}
+        {name(team)} player on the left.
       </p>
     </Block>
   )

@@ -1,7 +1,7 @@
 import { type Page, expect } from '@playwright/test'
 import { test } from './fixtures'
 import { APP } from './app'
-import { open, percentsWithoutSample, setTheme, watch } from './helpers'
+import { open, percentsWithoutSample, seriousAxe, setTheme, watch } from './helpers'
 
 export function desktopDark() {
   test.use({ viewport: { width: 1440, height: 900 } })
@@ -28,5 +28,6 @@ export async function smoke(page: Page, path: string, heading: string | RegExp) 
   await open(page, path)
   await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
   expect(await percentsWithoutSample(page, APP.percentAllowlist)).toEqual([])
+  expect(await seriousAxe(page)).toEqual([])
   return errors
 }
