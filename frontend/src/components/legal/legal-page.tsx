@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { PageHead } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
+import { CONTACTS } from '@/lib/text/notices'
 import { cn } from '@/lib/utils'
 
 type LegalSection = { title: string; body: ReactNode }
@@ -12,6 +13,21 @@ export function Ext({ href, children }: { href: string; children: ReactNode }) {
     <a href={href} target="_blank" rel="noreferrer" className="text-accent-text hover:underline">
       {children}
     </a>
+  )
+}
+
+export function Contacts() {
+  return (
+    <ul className="space-y-1.5">
+      {CONTACTS.map((c) => (
+        <li key={c.email}>
+          {c.name}:{' '}
+          <a href={`mailto:${c.email}`} className="break-words text-accent-text hover:underline">
+            {c.email}
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }
 

@@ -33,7 +33,7 @@ One Docker image serves the React app and the API. Deploys are by hand, because 
 1. Build the data: `uv run val-scout ingest`, then `uv run val-scout export`. Go on only if `export` exits 0.
 1. Look at it locally: `uv run val-scout serve`.
 1. Send the code: `railway up`.
-1. Send the data: `deploy/railway-data.sh roundbook` uploads the app database and the files in `backend/data/logos/` to the volume, then restarts the service. The first deploy waits for this upload.
+1. Send the data: `deploy/railway-data.sh roundbook` uploads the app database and the team logos (`VAL_SCOUT_LOGOS`, else `backend/data/logos/`) to the volume, then restarts the service. The first deploy waits for this upload.
 
 Keep credits on the Railway account until judging ends: Railway may suspend a service that runs out.
 

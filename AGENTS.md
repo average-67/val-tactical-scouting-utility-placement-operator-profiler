@@ -15,7 +15,7 @@ Names and images
 
 - Game images come only from the VALORANT Public Content Catalog (agent, role, ability, weapon and map images, minimaps); store only the files the app uses, with Riot's legal notice in the app. No Riot, game or league logos, no Riot fonts or sounds, and nothing that looks like a Riot product or implies Riot's approval.
 - Never imply that Cloud9 or JetBrains owns or endorses this project.
-- Team logos live on the server, never in git. A team that asks gets its logo removed.
+- Team logos live on the server, never in git. A team whose terms ask for permission first gets a badge, and a team that asks gets its logo removed.
 
 Work
 

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useDataCut } from '@/hooks/use-data-cut'
-import { Ext, LegalPage } from '@/components/legal/legal-page'
+import { Contacts, Ext, LegalPage } from '@/components/legal/legal-page'
 import { APP } from '@/lib/game/app'
 import { GRID_LINE, gridNotice, REPO, riotNotice } from '@/lib/text/notices'
 
@@ -11,7 +11,7 @@ function Terms() {
   return (
     <LegalPage
       title="Terms"
-      updated="22 December 2026"
+      updated="26 December 2026"
       sections={[
         {
           title: `What ${APP.name} is`,
@@ -48,7 +48,8 @@ function Terms() {
               </li>
               <li>
                 <strong>Team names and logos</strong> belong to their teams and are shown only to
-                identify them. A team can ask us to remove its logo.
+                identify them. A team whose terms ask for permission first gets a plain badge, and
+                any team can ask us to remove its logo.
               </li>
             </ul>
           ),
@@ -83,9 +84,12 @@ function Terms() {
         {
           title: 'Contact',
           body: (
-            <p>
-              Questions go to <Ext href={`${REPO}/issues`}>our GitHub issues</Ext>.
-            </p>
+            <>
+              <Contacts />
+              <p>
+                Or use <Ext href={`${REPO}/issues`}>our GitHub issues</Ext>, which are public.
+              </p>
+            </>
           ),
         },
       ]}
