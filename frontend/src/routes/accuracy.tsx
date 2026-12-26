@@ -24,7 +24,10 @@ function Accuracy() {
 
 function Body({ r }: { r: AccuracyOut }) {
   const rows = [...r.rows, ...habitRows(r.habits)].filter(shown)
-  useEffect(() => document.getElementById(location.hash.slice(1))?.scrollIntoView(), [])
+  // braces: in Chrome `scrollIntoView` returns a promise, which React would call as a clean-up
+  useEffect(() => {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }, [])
   return (
     <div className="mt-(--g) grid gap-(--g) [&_section]:[content-visibility:visible]">
       <HowWeCheck />

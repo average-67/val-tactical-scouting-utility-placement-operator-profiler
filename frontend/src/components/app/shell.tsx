@@ -80,9 +80,9 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
           rail ? 'p-0' : 'p-3',
         )}
       >
+        <span className="sr-only">Change team, scouting </span>
         <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
         <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
-          <span className="sr-only">Change team, scouting </span>
           <span className="block truncate text-section font-semibold group-hover:text-brand-2">
             {current?.name ?? team}
           </span>

@@ -68,6 +68,7 @@ function ContextRow({
         rail ? 'p-0' : 'px-3 py-2',
       )}
     >
+      <span className="sr-only">{tip}. </span>
       <span
         className={cn(
           'grid size-9 shrink-0 place-items-center overflow-hidden rounded-md',
@@ -78,7 +79,6 @@ function ContextRow({
         {art}
       </span>
       <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
-        <span className="sr-only">{tip}. </span>
         <span
           className={cn(
             'block truncate font-semibold group-hover:text-brand-2',
