@@ -2,11 +2,9 @@
 # within 3.5 m, out of rounds where its agent was played; the league uses the same denominator rule.
 
 
-import pickle
 import statistics
 import sys
 from collections import Counter, defaultdict
-from compression import zstd
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts, minimaps
@@ -31,6 +29,7 @@ from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import game_refs, rows
 from val_scout.services.ledger import GameInfo, game_info
 from val_scout.services.spots.aim import aim_index, aim_line
+from val_scout.services.spots.cache import Located, LocatedCache, Place, PlaceCache
 from val_scout.services.spots.cluster import (
     UTILITY_RADIUS,
     AbilityPoint,
@@ -55,7 +54,7 @@ from val_scout.services.spots.shares import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Iterable
+    from collections.abc import Iterable
 
     from sqlalchemy import Connection
 
@@ -104,33 +103,6 @@ def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
     return out
 
 
-class Place(NamedTuple):
-    casts: list[Cast]
-    base: list[Base]  # the rounds each agent was played
-    rounds: dict[str, int]  # each team's rounds
-
-
-# one map's casts and rounds for the windows asked for (`prepare`), one map held at a time;
-# other windows are read when first needed. A cast in many windows is built once.
-class PlaceCache:
-    def __init__(self) -> None:
-        self.found: dict[tuple[Connection, str], dict[str, Place]] = {}
-
-    def prepare(self, conn: Connection, map_name: str, windows: Collection[str]) -> None:
-        held = self.found.get((conn, map_name), {})
-        self.found = {(conn, map_name): held}  # one map at a time
-        missing = sorted(set(windows) - held.keys())
-        if missing:
-            held.update(_read_places(conn, map_name, missing))
-
-    def __call__(self, conn: Connection, window: str, map_name: str) -> Place:
-        self.prepare(conn, map_name, [window])
-        return self.found[conn, map_name][window]
-
-    def cache_clear(self) -> None:
-        self.found.clear()
-
-
 # each database row brings a new string: share one, or a game's ID is held once per cast
 def _one(value: object) -> object:
     return sys.intern(value) if type(value) is str else value
@@ -164,7 +136,7 @@ def _read_places(conn: Connection, map_name: str, windows: list[str]) -> dict[st
     return {w: Place(found.get(w, []), base.get(w, []), rounds.get(w, {})) for w in windows}
 
 
-place = per_run(PlaceCache())
+place = per_run(PlaceCache(_read_places))
 
 
 class Own(NamedTuple):
@@ -309,50 +281,6 @@ def _abilities(
             )
         )
     return sorted(out, key=lambda a: (CLASSES.index(a.cls), -a.uses.count, a.ability, a.agent))
-
-
-type Located = tuple[list[AbilityRow], list[tuple[Spot, Point]]] | None
-
-
-# workers send theirs back (`seed`) as zstd frames of their pickle: as live objects they were
-# about half of the export process's memory
-class LocatedCache:
-    def __init__(self, compute: Callable[[Connection, str, str, str], Located]) -> None:
-        self.compute = compute
-        self.found: dict[tuple[Connection, str, str, str], Located] = {}
-        self.seeded: dict[tuple[Connection, str, str, str], bytes] = {}
-        # a worker's located, pickled there by claim share: the export forwards the bytes to the
-        # claim shares, so this process neither unpickles nor pickles them again
-        self.packed: dict[int, list[bytes]] = defaultdict(list)
-        self.computed = 0  # entries this process worked out itself rather than being handed
-
-    def __call__(self, conn: Connection, team: str, window: str, map_name: str) -> Located:
-        key = (conn, team, window, map_name)
-        if key in self.seeded:
-            return pickle.loads(zstd.decompress(self.seeded[key]))  # noqa: S301 - our own bytes
-        if key not in self.found:
-            self.computed += 1
-            self.found[key] = self.compute(conn, team, window, map_name)
-        return self.found[key]
-
-    def seed(self, conn: Connection, found: dict[tuple[str, str, str], Located]) -> None:
-        self.seed_frames(conn, {key: self.frame(value) for key, value in found.items()})
-
-    @staticmethod
-    def frame(value: Located) -> bytes:
-        return zstd.compress(pickle.dumps(value, pickle.HIGHEST_PROTOCOL))
-
-    def seed_frames(self, conn: Connection, frames: dict[tuple[str, str, str], bytes]) -> None:
-        self.seeded.update({(conn, *key): frame for key, frame in frames.items()})
-
-    # the export's job is done with a window: what it worked out there is not read again
-    def forget(self) -> None:
-        self.found.clear()
-
-    def cache_clear(self) -> None:
-        self.found.clear()
-        self.seeded.clear()
-        self.packed.clear()
 
 
 # The team's casts and the class of each of its abilities; only the team's own casts name a player,

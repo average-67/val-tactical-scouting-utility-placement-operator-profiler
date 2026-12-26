@@ -1,4 +1,4 @@
-from val_scout.services.fights import Kill, Played, Round, _guns, opens
+from val_scout.services.fight_rounds import Kill, Played, Round, _guns, opens
 
 # two players a side: Ace and Bee for A, Xan and Yul for B; A wins the round
 PLAYERS = [

@@ -7,7 +7,7 @@ from support import build_db as support_build
 from support.export_run import body_of, run_export
 from val_scout.dao.engine import connect
 from val_scout.evaluate.evaluation import evaluate
-from val_scout.export import build
+from val_scout.export import build, checks
 from val_scout.export.leak.payload import Finding
 
 if TYPE_CHECKING:
@@ -34,7 +34,7 @@ def test_export_round_trip(synthetic_build_db: Engine, tmp_path: Path) -> None:
 def test_a_leaking_export_never_reaches_out(
     synthetic_build_db: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(build, "scan", lambda *_: [Finding("answers", "x", "grid_id")])
+    monkeypatch.setattr(checks, "scan", lambda *_: [Finding("answers", "x", "grid_id")])
     manifest = run_export(synthetic_build_db, tmp_path / "app.duckdb")
     assert manifest.findings == 1
     assert not (tmp_path / "app.duckdb").exists()

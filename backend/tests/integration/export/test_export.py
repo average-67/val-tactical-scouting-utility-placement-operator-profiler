@@ -11,7 +11,7 @@ from val_scout.dao.app_schema import answers as answers_table
 from val_scout.dao.app_schema import pack
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
-from val_scout.export import build as export_build
+from val_scout.export import checks as export_checks
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
@@ -47,7 +47,7 @@ def test_failed_export_cleans_its_temp_and_preserves_existing_files(
             raise RuntimeError(msg)
         return [Finding("answers", "synthetic", "leak")]
 
-    monkeypatch.setattr(export_build, "scan", fail_scan)
+    monkeypatch.setattr(export_checks, "scan", fail_scan)
     build = connect(shared_db3, read_only=True)
     try:
         if failure == "exception":
