@@ -1,6 +1,8 @@
 import type { AbilityRow, Share as ShareValue, Spot } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { GamesPopover } from '@/components/shared/games-popover'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { Share } from '@/components/shared/share'
 import { abilityTitle } from '@/lib/map/layer'
 import { refItems } from '@/lib/text/game-items'
@@ -37,6 +39,7 @@ function BuySplit({ by }: { by: NonNullable<Spot['by_buy']> }) {
 type SpotDetailProps = { s: Spot; ability?: AbilityRow }
 
 export function SpotDetail({ s, ability }: SpotDetailProps) {
+  const { row } = useAccuracyRows()
   const title = `${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)}${s.callout ? `, near ${s.callout}` : ''}`
   return (
     <Block
@@ -61,7 +64,8 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
         {s.aim && (
           <div>
             Aimed alike{s.aim.toward ? ` toward ${s.aim.toward}` : ''}:{' '}
-            <Share share={s.aim.within} unit="casts" percent />.
+            <Share share={s.aim.within} unit="casts" percent />.{' '}
+            <HoldsUp row={row('aim_direction')} unit="throws" />
             {s.aim.wall && (
               <>
                 {' '}
@@ -75,7 +79,8 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
         {s.check && (
           <div>
             Earlier events: <Share share={s.check.older} unit="rounds" percent />. Newest event:{' '}
-            <Share share={s.check.newer} unit="rounds" percent />.
+            <Share share={s.check.newer} unit="rounds" percent />.{' '}
+            <HoldsUp row={row('counter_still_holds')} unit="spots" />
           </div>
         )}
         {ability?.games?.length ? (

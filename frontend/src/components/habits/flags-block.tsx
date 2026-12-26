@@ -3,6 +3,7 @@ import type { Flag, Share as ShareValue } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { SubjectIcon } from '@/components/habits/subject-icon'
 import { BarList } from '@/components/shared/bars'
+import { HoldsUp, type TestedCall } from '@/components/shared/holds-up'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -18,7 +19,7 @@ type FlagsBlockProps = { team: string; window?: string; bothSides?: boolean }
 export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   const q = useFlags(team, { window })
   const habits = ok(useHabits(team, { window }).data)?.habits ?? []
-  const { habit } = useAccuracyRows()
+  const { habit, habitRow, row } = useAccuracyRows()
   const d = ok(q.data)
   const err = errorOf(q.data)
   if (q.isPending) return <Pending />
@@ -32,6 +33,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
       share: { count: f.count, total: f.total },
       unit: flagUnit(f),
       league: f.league,
+      test: row(f.kind),
     })),
     ...outstanding(habits.filter((h) => habit(h.key, h.side) === AccuracyResult.holds_up)).map(
       ({ h, text }) => ({
@@ -41,6 +43,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
         share: h.rate,
         unit: habitUnit(h.key),
         league: h.league,
+        test: habitRow(h.key, h.side),
       }),
     ),
   ]
@@ -66,6 +69,7 @@ type Call = {
   share: ShareValue
   unit: string
   league?: ShareValue | null
+  test?: TestedCall
 }
 
 const flagSubject = (f: Flag) => {
@@ -89,6 +93,7 @@ function CallList({ items }: { items: Call[] }) {
           share: c.share,
           unit: c.unit,
           ref: c.league ?? undefined,
+          note: <HoldsUp row={c.test} />,
         }))}
       />
       {all.toggle}

@@ -22,4 +22,7 @@ it('shows the team figures only for a window that answered', () => {
   expect(screen.queryByText(/figures of/)).toBeNull()
   rerender(<PageHead kpis scope={{ window: '2025', games: 5 }} />)
   expect(screen.getByText('figures of 2025')).toBeTruthy()
+  expect(screen.getByText('Season 2025, 5 maps')).toBeTruthy()
+  rerender(<PageHead scope={{ window: 'all', games: 1 }} side="defender" />)
+  expect(screen.getByText('All games, Defence only, 1 map')).toBeTruthy()
 })

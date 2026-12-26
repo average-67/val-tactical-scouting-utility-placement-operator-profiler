@@ -8,7 +8,7 @@ import { HoldsUp } from '@/components/shared/holds-up'
 
 type WinChanceProps = { w: WinEstimate; team: string; opponent: string }
 
-const CLOSE = 5 // percentage points of maps won
+const CLOSE = 15 // percentage points of maps won
 
 const better = ([a, b]: { who: string; won: number }[]) =>
   Math.abs(a.won - b.won) < CLOSE

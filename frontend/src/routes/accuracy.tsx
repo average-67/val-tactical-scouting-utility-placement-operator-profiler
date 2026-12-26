@@ -24,7 +24,7 @@ function Accuracy() {
 function Body({ r }: { r: AccuracyOut }) {
   const rows = [...r.rows, ...habitRows(r.habits)].filter(shown)
   return (
-    <div className="mt-(--g) grid gap-(--g)">
+    <div className="mt-(--g) grid gap-(--g) [&_section]:[content-visibility:visible]">
       <HowWeCheck />
       <GamesTested />
       <Scoreboard rows={rows} />

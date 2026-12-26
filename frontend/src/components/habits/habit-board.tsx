@@ -1,8 +1,8 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
+import { HoldsUp } from '@/components/shared/holds-up'
 import { Glyph } from '@/components/shared/glyph'
 import { Block } from '@/components/shared/layout'
-import { AccuracyResult } from '@/api/generated'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { habitUnit, HELP, LABEL } from '@/lib/stats/habits'
@@ -39,7 +39,7 @@ const markFor = (name: GlyphName = 'pin') => (
 const sided = (x: Habit) => (x.key === 'pace' || x.key === 'trade') && x.side
 
 export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
-  const { habit } = useAccuracyRows()
+  const { habitRow } = useAccuracyRows()
   return (
     <Block
       mark="crosshair"
@@ -54,12 +54,9 @@ export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
             key: `${x.key}${x.side}`,
             icon: markFor(MARKS[x.key]),
             label: `${LABEL[x.key]}${sided(x) ? `, ${sideWord(x.side!)}` : ''}`,
-            hint: `${HELP[x.key]}${
-              habit(x.key, x.side) === AccuracyResult.holds_up
-                ? '. Came back in later games when tested'
-                : ''
-            }: `,
+            hint: `${HELP[x.key]}: `,
             share: x.rate,
+            note: live(x.rate) && <HoldsUp row={habitRow(x.key, x.side)} />,
             unit: habitUnit(x.key),
             ref: x.league ?? undefined,
           })),

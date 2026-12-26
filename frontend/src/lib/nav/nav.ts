@@ -134,6 +134,12 @@ export const teamTarget = (
   search: search as PageSearch,
 })
 
+export const pickTarget = (
+  team: string,
+  page: PageName | undefined,
+  { window: _window, vs, ...rest }: Record<string, unknown>,
+) => teamTarget(team, page, vs === team ? rest : { ...rest, vs })
+
 export const chooseTarget = (page?: PageName, search: Record<string, unknown> = {}) => ({
   to: '/teams' as const,
   search: { ...search, ...(page ? { from: `/${page}` } : {}) } as PageSearch,

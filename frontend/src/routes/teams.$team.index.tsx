@@ -29,6 +29,7 @@ function Start() {
         sub="Start here: what to plan for, where they set up, which maps they win."
         kpis
         map={map}
+        side={side}
         title={`Scouting ${name}`}
         scope={scopeOf(ovq.data)}
       />

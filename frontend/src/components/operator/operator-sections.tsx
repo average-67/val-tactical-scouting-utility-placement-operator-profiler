@@ -19,6 +19,8 @@ import { useTop } from '@/hooks/use-top'
 import { mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { buyRows, handsChanged, holderLine, mapNumberRows, mapsByHold } from './operator-data'
 import { capitalise } from '@/lib/text/format'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { HistoryPopover } from '@/components/shared/history-popover'
 
 type OperatorVerdictProps = {
@@ -29,12 +31,17 @@ type OperatorVerdictProps = {
   player?: string
 }
 
-export const OperatorVerdict = ({ o, gun, lead, agent, player }: OperatorVerdictProps) => (
-  <Verdict
-    line={lead ?? holderLine(o, gun, { agent, player })}
-    empty={`Nobody held the ${gun} in this window.`}
-  />
-)
+export const OperatorVerdict = ({ o, gun, lead, agent, player }: OperatorVerdictProps) => {
+  const { row } = useAccuracyRows()
+  return (
+    <Verdict
+      line={lead ?? holderLine(o, gun, { agent, player })}
+      empty={`Nobody held the ${gun} in this window.`}
+    >
+      {lead && gun === 'Operator' && <HoldsUp row={row('operator_timing_windows')} unit="rounds" />}
+    </Verdict>
+  )
+}
 
 type HolderBlockProps = { o: OperatorOut; gun: string; weapon: Weapon; side?: Side }
 

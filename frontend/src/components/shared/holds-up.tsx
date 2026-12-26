@@ -1,21 +1,36 @@
-import { Hint } from '@/components/shared/hint'
-import { accuracyWords, STATUS_WORDS, statusOf } from '@/lib/stats/accuracy-words'
-import type { AccuracyRow } from '@/lib/stats/shapes'
+import { Link } from '@tanstack/react-router'
+import type { AccuracyKind } from '@/api/generated'
+import { Tip } from '@/components/shared/hint'
+import { accuracyWords, STATUS_WORDS } from '@/lib/stats/accuracy-words'
+import type { AccuracyRow, HoldsStatus } from '@/lib/stats/shapes'
 
-type HoldsUpProps = {
-  row?: AccuracyRow
-  unit?: string
+export type TestedCall = {
+  kind: AccuracyKind | `habit.${string}`
+  result: HoldsStatus
+  ours?: AccuracyRow['ours']
+  guess?: AccuracyRow['guess']
 }
 
-export function HoldsUp({ row, unit }: HoldsUpProps) {
-  const status = statusOf(row)
-  const words = row ? accuracyWords(row, unit) : ''
+type HoldsUpProps = {
+  row?: TestedCall
+  unit?: string
+  label?: string
+}
+
+export function HoldsUp({ row, unit, label }: HoldsUpProps) {
+  if (!row) return null
+  const words = accuracyWords(row, unit)
   return (
-    <Hint tip={status === 'holds_up' && words ? words : WHY[status]}>
-      <span className="text-label text-muted-foreground underline decoration-dotted underline-offset-4">
-        {STATUS_WORDS[status]}
-      </span>
-    </Hint>
+    <Tip tip={row.result === 'holds_up' && words ? words : WHY[row.result]}>
+      <Link
+        to="/accuracy"
+        hash={row.kind}
+        className="rounded-sm text-label text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring max-md:inline-flex max-md:min-h-11 max-md:items-center"
+      >
+        {label && `${label}: `}
+        {STATUS_WORDS[row.result]}
+      </Link>
+    </Tip>
   )
 }
 

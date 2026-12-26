@@ -63,7 +63,7 @@ function Body({ roster, players, team, window, map }: BodyProps) {
       {open && (
         <div className="mt-(--g) grid gap-3">
           <FaceRow players={players} open={open.name} onOpen={setOpen} />
-          <PlayerCard key={open.name} p={open} styles={style.get(open.name) ?? []} />
+          <PlayerCard key={open.name} p={open} styles={style.get(open.name) ?? []} map={map} />
         </div>
       )}
       <ScoreboardBlock players={players} onPick={setOpen} />

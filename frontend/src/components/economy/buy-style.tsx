@@ -1,6 +1,8 @@
 import type { BuyStyle, Share } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
+import { HoldsUp } from '@/components/shared/holds-up'
 import { Block } from '@/components/shared/layout'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BUYS, STYLE_ROWS, styleVerdict } from './economy-data'
@@ -48,6 +50,7 @@ function Row({ label, unit, mine, league, buy }: RowProps) {
 }
 
 export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
+  const { row } = useAccuracyRows()
   if (style.length === 0) return null
   const verdict = styleVerdict(style)
   return (
@@ -55,7 +58,12 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
       mark="credits"
       title="How do they play each buy?"
       sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s, rounds with an Operator."
-      lead="The white line is the league."
+      lead={
+        <>
+          The white line is the league.{' '}
+          <HoldsUp row={row('overview_economy_across_events')} unit="rounds" label="Rounds won" />
+        </>
+      }
     >
       {verdict && <p className="mb-4 max-w-[65ch] font-medium">{verdict}</p>}
       <div className="grid gap-x-6 gap-y-6 md:grid-cols-3">

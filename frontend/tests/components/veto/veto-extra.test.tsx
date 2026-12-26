@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AccuracyKind } from '@/api/generated'
 import { OpponentBansBlock, banFlags } from '@/components/veto/veto-extra'
+
+vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 
 describe('veto extra blocks', () => {
   it('keeps only the opponent-ban flags and prints x of n series', () => {
