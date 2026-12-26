@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { Ext, LegalPage } from '@/components/legal/legal-page'
+import { Contacts, Ext, LegalPage } from '@/components/legal/legal-page'
+import { APP } from '@/lib/game/app'
 import { REPO } from '@/lib/text/notices'
 
 export const Route = createFileRoute('/privacy')({ component: Privacy })
@@ -8,7 +9,7 @@ function Privacy() {
   return (
     <LegalPage
       title="Privacy"
-      updated="21 December 2026"
+      updated="26 December 2026"
       sections={[
         {
           title: 'In short',
@@ -36,8 +37,8 @@ function Privacy() {
             <p>
               The server sees your IP address when it answers a request. It holds it in memory for
               60 seconds to stop one client from flooding the site, then forgets it. The site is
-              hosted on <Ext href="https://railway.com">Railway</Ext> in Europe, which keeps short
-              technical logs. Every image and font comes from our own server.
+              hosted by <Ext href="https://railway.com">Railway</Ext>, a US company, in Europe. It
+              keeps short technical logs. Every image and font comes from our own server.
             </p>
           ),
         },
@@ -46,17 +47,33 @@ function Privacy() {
           body: (
             <p>
               We show professional players' in-game names, teams, countries and match statistics,
-              from GRID match data and public sources. If you are a player and want something
-              corrected or removed, tell us.
+              from GRID match data and public sources, for as long as this site is online. We do so
+              because teams have a fair interest in preparing for a match (legitimate interest under
+              the GDPR). We never sell this data.
             </p>
           ),
         },
         {
-          title: 'Contact',
+          title: 'If you are a player',
           body: (
             <p>
-              Write to us through <Ext href={`${REPO}/issues`}>our GitHub issues</Ext>.
+              Write to us to see what we show about you, to have it corrected or removed, or to
+              object to it. You don't need an account or a reason. You can also complain to the data
+              protection authority of your country.
             </p>
+          ),
+        },
+        {
+          title: 'Who runs this site',
+          body: (
+            <>
+              <p>{APP.name} is run by two people. Write to either of us:</p>
+              <Contacts />
+              <p>
+                <Ext href={`${REPO}/issues`}>Our GitHub issues</Ext> are public, so leave out
+                private details there.
+              </p>
+            </>
           ),
         },
       ]}

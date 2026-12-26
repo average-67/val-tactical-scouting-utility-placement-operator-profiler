@@ -18,6 +18,11 @@ const eventName = (event: string) => {
   return last.startsWith(first) ? last : `${first} ${last}`
 }
 
+export const CONTACTS = [
+  { name: 'Artem Nizhyvenko', email: 'artem_nizhyvenko@proton.me' },
+  { name: 'Vladyslav Chelyk', email: 'vlad.texus.chelik@gmail.com' },
+]
+
 export const dataCut = (cut: HealthOut) =>
   cut.status === 'ok'
     ? `Data up to ${eventName(cut.data_cut)}: ${cut.played.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`
