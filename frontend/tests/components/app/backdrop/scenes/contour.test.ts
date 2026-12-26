@@ -6,7 +6,7 @@ it('stamps a first pointer move once per step of its own length, not across the 
   const canvas = { width: 800, height: 600 } as HTMLCanvasElement
   const ctx = {
     clearRect: vi.fn(),
-    fill: vi.fn(),
+    fillRect: vi.fn(),
   } as unknown as CanvasRenderingContext2D
   const c: SceneContext = {
     ctx,
@@ -18,12 +18,6 @@ it('stamps a first pointer move once per step of its own length, not across the 
     light: false,
     pointer: { x: 100, y: 100, on: true },
   }
-  vi.stubGlobal(
-    'Path2D',
-    class {
-      rect() {}
-    },
-  )
   const scene = contour()
   scene.layout(c)
   scene.frame(c, 0, 16)
@@ -34,5 +28,4 @@ it('stamps a first pointer move once per step of its own length, not across the 
   scene.frame(c, 16, 16)
   expect(now.mock.calls.length).toBeGreaterThan(0)
   expect(now.mock.calls.length).toBeLessThan(40)
-  vi.unstubAllGlobals()
 })

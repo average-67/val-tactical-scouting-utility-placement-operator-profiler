@@ -21,11 +21,13 @@ function withoutUnset(key: QueryKey): QueryKey {
   return Object.keys(set).length ? [path, set, ...rest] : [path, ...rest]
 }
 
+const partOf = (key: QueryKey) => String(key[0]).split('/')[4]
+
 export const isApi = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/api/')
 
 /**
- * A new filter keeps the last answer in place until the next one is in, so nothing jumps. The page hides its figures for
- * that time (`data-settling` in motion.css): a number never shows under a filter it does not belong to.
+ * A new filter keeps the last answer in place until the next one is in, so nothing jumps. If that takes over 400 ms, the
+ * figures fade out until then (`data-settling` in motion.css): a number does not stay under a filter it does not belong to.
  */
 export class ScoutClient extends QueryClient {
   defaultQueryOptions<
@@ -47,12 +49,13 @@ export class ScoutClient extends QueryClient {
     )
     const path = o.queryKey?.[0]
     if (o.placeholderData !== undefined || typeof path !== 'string') return o
-    if (!teamFromPath(path) || path.endsWith('/history')) return o
+    if (!teamFromPath(path)) return o
     const who = teamsOf(o.queryKey)
+    const part = partOf(o.queryKey)
     return {
       ...o,
       placeholderData: (prev: TQueryData | undefined, q?: { queryKey: QueryKey }) =>
-        q && q.queryKey[0] === path && teamsOf(q.queryKey) === who ? prev : undefined,
+        q && partOf(q.queryKey) === part && teamsOf(q.queryKey) === who ? prev : undefined,
     } as typeof o
   }
 }

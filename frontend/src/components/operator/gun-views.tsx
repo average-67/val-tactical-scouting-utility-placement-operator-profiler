@@ -151,7 +151,8 @@ function Holds({ map, t, gun, side }: LayerProps) {
   const [hover, setHover] = useState<string>()
   const parts = windowLayers(t)
   const first = parts.findIndex((p) => p.cells.length > 0)
-  const [at, setAt] = useState(Math.max(first, 0))
+  const [picked, setPicked] = useState<number>()
+  const at = picked ?? Math.max(first, 0)
   if (side === Side.attacker || first < 0)
     return (
       <Empty map={map}>
@@ -170,7 +171,7 @@ function Holds({ map, t, gun, side }: LayerProps) {
         <BarList
           refName="half"
           hl={String(at)}
-          onPick={(k) => setAt(Number(k))}
+          onPick={(k) => setPicked(Number(k))}
           items={t.windows.map((w, i) => ({
             key: String(i),
             icon: <span className="w-16 shrink-0 font-medium">{parts[i].label}</span>,
@@ -215,8 +216,9 @@ type AnglesProps = {
 
 function Angles({ map, metre, own, gun }: AnglesProps) {
   const [hover, setHover] = useState<string>()
-  const [pin, setPin] = useState<string>()
+  const [picked, setPin] = useState<string>()
   const lines = [...own].sort((a, b) => b.kills.count - a.kills.count).slice(0, ANGLES)
+  const pin = lines.find((l) => sightId(l) === picked) && picked
   const active = hover ?? pin
   const floor = useFloor(map)
   const reaches = lines.map((l) => sightReach(sightId(l), l, { floor, metre }, gunReach(gun)))

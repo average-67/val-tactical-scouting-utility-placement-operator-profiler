@@ -49,13 +49,15 @@ function Cell({ c, top, tip }: CellProps) {
 export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const [mode, setMode] = useState<DuelMode>(DuelMode.all)
   const { name } = useTeamList()
-  const h = ok(useHistory(team, { window, opponent }).data)
+  const q = useHistory(team, { window, opponent })
+  const h = ok(q.data)
   const maps = h?.matches.flatMap((s) => s.games) ?? []
   const g = duelGrid(maps, mode)
   if (!h || maps.every((m) => m.duels.length === 0)) return null
   return (
     <Block
       mark="skull"
+      busy={q.isPlaceholderData}
       title="Who wins which duel?"
       sub="Kills by the player on the left, then their deaths to the player on top. The five players of each side with the most of both."
       lead="Green: the player on the left wins the duel more often. Red: less often."

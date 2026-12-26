@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type GameRef, type HistorySeries, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button'
 
 type Cut = { opponent: string; map: string; agent: string }
 const NO_CUT: Cut = { opponent: '', map: '', agent: '' }
+const KEEP = { query: { placeholderData: keepPreviousData } }
 
 type HistoryListProps = {
   team: string
@@ -26,7 +28,7 @@ type HistoryListProps = {
 }
 
 export function HistoryList(props: HistoryListProps) {
-  return <FilteredHistory key={JSON.stringify(props)} {...props} />
+  return <FilteredHistory key={`${props.team} ${props.opponent}`} {...props} />
 }
 
 function FilteredHistory({
@@ -39,15 +41,21 @@ function FilteredHistory({
   bothSides,
   filters = true,
 }: HistoryListProps) {
-  const [cut, setCut] = useState<Cut>(NO_CUT)
+  const scope = JSON.stringify([window, map, games])
+  const [picked, setPicked] = useState({ scope, cut: NO_CUT })
+  const cut = picked.scope === scope ? picked.cut : NO_CUT
   const base = { window, opponent, map }
-  const all = useHistory(team, base)
-  const q = useHistory(team, {
-    ...base,
-    opponent: opponent ?? (cut.opponent || undefined),
-    map: cut.map || map || undefined,
-    agent: cut.agent || undefined,
-  })
+  const all = useHistory(team, base, KEEP)
+  const q = useHistory(
+    team,
+    {
+      ...base,
+      opponent: opponent ?? (cut.opponent || undefined),
+      map: cut.map || map || undefined,
+      agent: cut.agent || undefined,
+    },
+    KEEP,
+  )
   const listed = (found: HistorySeries[]) => (games ? onlyGames(found, games) : found)
   const options = historyOptions(listed(ok(all.data)?.matches ?? []))
   const h = ok(q.data)
@@ -58,6 +66,7 @@ function FilteredHistory({
   return (
     <Block
       className="mt-(--g)"
+      busy={q.isPlaceholderData}
       title={title}
       aside={
         won.total > 0 && (
@@ -71,7 +80,7 @@ function FilteredHistory({
       {filters && (
         <HistoryFilters
           cut={cut}
-          setCut={setCut}
+          setCut={(next) => setPicked({ scope, cut: next })}
           fixedMap={!!map}
           options={opponent ? { ...options, opponents: [] } : options}
         />

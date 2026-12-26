@@ -77,7 +77,7 @@ function Operator() {
         {map && (o || q.isPending) && (
           <div data-attn="operator-map" className="min-w-0">
             <GunMapBlock
-              key={`${map}${window}${against}`}
+              key={`${map}${against}`}
               team={team}
               map={map}
               window={window}

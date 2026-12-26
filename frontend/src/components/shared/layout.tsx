@@ -46,9 +46,10 @@ type BlockProps = {
   children: ReactNode
   className?: string
   aside?: ReactNode
+  busy?: boolean
 }
 
-export function Block({ mark, title, sub, lead, children, className, aside }: BlockProps) {
+export function Block({ mark, title, sub, lead, children, className, aside, busy }: BlockProps) {
   const heading = (
     <h2 className="flex gap-2.5 max-md:items-center text-lg leading-6 font-bold">
       {mark && <Glyph name={mark} className="size-[18px] shrink-0 md:mt-[3px] text-brand" />}
@@ -65,6 +66,8 @@ export function Block({ mark, title, sub, lead, children, className, aside }: Bl
   return (
     <Card
       asChild
+      data-settling={busy || undefined}
+      aria-busy={busy}
       className={cn(
         'min-w-0 p-(--g) not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
         className,
