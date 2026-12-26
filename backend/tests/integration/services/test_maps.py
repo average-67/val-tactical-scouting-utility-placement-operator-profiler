@@ -1,3 +1,4 @@
+from collections import Counter
 from typing import TYPE_CHECKING
 
 import pytest
@@ -40,7 +41,7 @@ def test_a_cell_of_few_casts_is_drawn(spot_league: Connection) -> None:
     assert maps.build(spot_league, "T", "2024", synthetic.MAP).rows == []
 
 
-def _layer_with_off_image_casts(tmp_path: Path, copies: int) -> None:
+def _layer_with_off_image_casts(tmp_path: Path, copies: int) -> maps.UtilityLayer:
     rows = synthetic.tables()
     for row in rows["game_team"]:
         row |= {"map": synthetic.MAP, "event": "Cup 2025"}
@@ -50,7 +51,7 @@ def _layer_with_off_image_casts(tmp_path: Path, copies: int) -> None:
     run_cache.clear()
     try:
         with engine.connect() as conn:
-            maps.build(conn, "T", "all", synthetic.MAP)
+            return maps.build(conn, "T", "all", synthetic.MAP)
     finally:
         engine.dispose()
         run_cache.clear()
@@ -62,7 +63,8 @@ def test_a_map_with_many_positions_off_its_image_raises(tmp_path: Path) -> None:
 
 
 def test_a_stray_position_off_the_image_is_dropped(tmp_path: Path) -> None:
-    _layer_with_off_image_casts(tmp_path, copies=1)
+    layer = _layer_with_off_image_casts(tmp_path, copies=1)
+    assert maps.drawn_casts(layer) == Counter({"nanoswarm": 50, "toxic-screen": 20, "turret": 50})
 
 
 def test_layer_rows_carry_their_cell_centre() -> None:

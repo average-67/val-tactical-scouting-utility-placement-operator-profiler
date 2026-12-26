@@ -8,10 +8,6 @@ META_MAPS = 5
 PATCHES = "patches-"
 SEP = "~"  # a season or an event, then its patch range: "2025~patches-11.04-11.09"
 
-# the kinds of window, as the export tags them, that sit inside all, a season or an event and are
-# paired with them: the patch ranges
-RANGED = frozenset({"meta", "range", "season_range", "event_range"})
-
 
 def patch_version(patch: str) -> tuple[int, ...]:
     return tuple(int(part) for part in patch.split(".") if part.isdigit())

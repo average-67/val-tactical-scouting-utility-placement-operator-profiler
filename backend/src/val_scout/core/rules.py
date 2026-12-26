@@ -85,7 +85,6 @@ WIN_CHANCE_TEST = "win_estimate"
 WIN_UNDER_READY_TEST = "win_estimate_under_ready"
 PACE_ACROSS_TEST = "habit_pace_attacker_across_events"
 ECONOMY_ACROSS_TEST = "overview_economy_across_events"
-ROUND_CHANCE_TEST = "round_chance"
 ROUND_CELL_MIN = (
     30  # earlier team-rounds a (side, both buys, score state) cell needs to give a chance
 )
@@ -113,7 +112,6 @@ PROTECT_BEST_TEST = "protect_best_win_rate"
 PROTECT_PLAYED_TEST = "protect_most_played"
 PROTECT_BEST_LEAST = 3
 PROTECT_PLAYED_LEAST = 5
-VETO_TEST = "veto_first_ban"
 
 
 # a setup habit whose casts are all one player's is a player habit;

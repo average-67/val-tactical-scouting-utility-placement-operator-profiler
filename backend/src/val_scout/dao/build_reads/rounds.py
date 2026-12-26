@@ -186,11 +186,6 @@ def _queries(r: _Rounds) -> list[tuple[Select, tuple[str, ...]]]:
     ]
 
 
-# each row: team, window, map, side, game, x, n
-def light_buy_rows(conn: Connection, k: Table) -> CursorResult:
-    return conn.execute(_light_buy(_Rounds(k)))
-
-
 # (team, window, map, side, game, then x and n per habit); read one query to its end before
 # taking the next
 def habit_rows(
