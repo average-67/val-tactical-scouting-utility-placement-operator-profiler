@@ -187,6 +187,24 @@ TOOLS = (
             "player": PLAYER,
         },
     ),
+    _team(
+        "get_fights_map",
+        "The cells a team kills from and dies in on one map, per side.",
+        "maps/fights",
+        {"map": MAP, "opponent": OPPONENT},
+        ("map",),
+    ),
+    _team(
+        "get_spike",
+        "Where, when and how often the spike goes down in a team's rounds, per map and side.",
+        "spike",
+    ),
+    Tool(
+        "list_players",
+        "List the country and region of each player.",
+        "/api/players",
+        count_note=None,
+    ),
     Tool(
         "get_accuracy",
         "How often each call the app makes came true, and which numbers are only a record.",

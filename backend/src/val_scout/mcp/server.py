@@ -8,9 +8,15 @@ import urllib.request
 from typing import IO, Any
 
 from val_scout.core.game import NAME
+from val_scout.core.settings import LOOPBACK
+from val_scout.mcp.output import Outputs
 from val_scout.mcp.tools import BY_NAME, TOOLS
 
-PROTOCOL = "2025-06-18"
+# the current revision names its version in each request; the older ones open with `initialize`
+MODERN = "2026-07-28"
+LEGACY = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+META = "io.modelcontextprotocol/"
+CACHE = {"ttlMs": 3_600_000, "cacheScope": "public"}  # the tools change only with the code
 TIMEOUT = 30
 
 type Message = dict[str, Any]
@@ -19,16 +25,16 @@ type Message = dict[str, Any]
 class ApiClient:
     def __init__(self, base: str, password: str | None = None) -> None:
         self.base = base.rstrip("/")
-        self.headers = {"Accept": "application/json"}
-        if password:
-            token = base64.b64encode(f":{password}".encode()).decode()
-            self.headers["Authorization"] = f"Basic {token}"
+        token = base64.b64encode(f":{password}".encode()).decode()
+        self.password = f"Basic {token}" if password else None
 
     def get(self, path: str, query: dict[str, Any]) -> tuple[Any, bool]:
         url = f"{self.base}{path}"
         if query:
             url += "?" + urllib.parse.urlencode(query, doseq=True)
-        request = urllib.request.Request(url, headers=self.headers)  # noqa: S310
+        request = urllib.request.Request(url, headers={"Accept": "application/json"})  # noqa: S310
+        if self.password:  # not sent on to the address of a redirect
+            request.add_unredirected_header("Authorization", self.password)
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
                 body = self._body(response.status, response.read())
@@ -55,6 +61,8 @@ class ApiClient:
 class Server:
     def __init__(self, client: ApiClient) -> None:
         self.client = client
+        outputs = Outputs()
+        self.tools = [{**t.schema(), "outputSchema": outputs.of(t.path)} for t in TOOLS]
 
     def handle(self, message: Message) -> Message | None:
         if not isinstance(message, dict):
@@ -65,17 +73,30 @@ class Server:
         method, ident = message.get("method"), message.get("id")
         if ident is None:
             return None
+        params = params or {}
+        meta = params.get("_meta")
+        version = meta.get(f"{META}protocolVersion") if isinstance(meta, dict) else None
+        if version not in (None, MODERN):
+            answer = self._error(ident, -32022, "Unsupported protocol version")
+            answer["error"]["data"] = {"supported": [MODERN, *LEGACY], "requested": version}
+            return answer
+        answer = self._answer(ident, method, params)
+        if version and "result" in answer:
+            answer["result"]["resultType"] = "complete"
+        return answer
+
+    def _answer(self, ident: object, method: object, params: Message) -> Message:
         if method == "initialize":
-            result = self._initialize(params or {})
-        elif method == "ping":
-            result = {}
-        elif method == "tools/list":
-            result = {"tools": [t.schema() for t in TOOLS]}
-        elif method == "tools/call":
-            return self._call(ident, params or {})
-        else:
-            return self._error(ident, -32601, "not found")
-        return self._ok(ident, result)
+            return self._ok(ident, self._initialize(params))
+        if method == "server/discover":
+            return self._ok(ident, self._discover())
+        if method == "ping":
+            return self._ok(ident, {})
+        if method == "tools/list":
+            return self._ok(ident, {"tools": self.tools, **CACHE})
+        if method == "tools/call":
+            return self._call(ident, params)
+        return self._error(ident, -32601, "not found")
 
     @staticmethod
     def _ok(ident: object, result: Message) -> Message:
@@ -87,10 +108,20 @@ class Server:
 
     @staticmethod
     def _initialize(params: Message) -> Message:
+        asked = params.get("protocolVersion")
         return {
-            "protocolVersion": params.get("protocolVersion") or PROTOCOL,
+            "protocolVersion": asked if asked in LEGACY else LEGACY[0],
             "capabilities": {"tools": {}},
             "serverInfo": {"name": NAME, "version": "1"},
+        }
+
+    @staticmethod
+    def _discover() -> Message:
+        return {
+            "supportedVersions": [MODERN, *LEGACY],
+            "capabilities": {"tools": {}},
+            "_meta": {f"{META}serverInfo": {"name": NAME, "version": "1"}},
+            **CACHE,
         }
 
     def _call(self, ident: object, params: Message) -> Message:
@@ -103,6 +134,9 @@ class Server:
         args = args or {}
         if missing := [k for k in tool.required if k not in args]:
             body, ok = {"code": "invalid_request", "params": {"missing": missing}}, False
+        elif unknown := sorted(args.keys() - tool.properties.keys()):
+            known = {"unknown": unknown, "known": list(tool.properties)}
+            body, ok = {"code": "invalid_request", "params": known}, False
         else:
             path_args = {
                 field: urllib.parse.quote(str(args[field]), safe="")
@@ -112,10 +146,15 @@ class Server:
             path = tool.path.format(**path_args)
             query = {k: v for k, v in args.items() if k not in path_args and v is not None}
             body, ok = self.client.get(path, query)
-        return self._ok(
-            ident,
-            {"content": [{"type": "text", "text": json.dumps(body)}], "isError": not ok},
-        )
+            if isinstance(body, list):
+                body = {"items": body}
+        result: Message = {
+            "content": [{"type": "text", "text": json.dumps(body)}],
+            "isError": not ok,
+        }
+        if ok:
+            result["structuredContent"] = body
+        return self._ok(ident, result)
 
     def serve(self, source: IO[str], sink: IO[str]) -> None:
         for line in source:
@@ -131,5 +170,9 @@ class Server:
 
 
 def run(base: str, password: str | None = None) -> int:
+    url = urllib.parse.urlsplit(base)
+    if password and url.scheme != "https" and url.hostname not in LOOPBACK:
+        sys.stderr.write(f"{base} would get the password unencrypted: use https\n")
+        return 1
     Server(ApiClient(base, password)).serve(sys.stdin, sys.stdout)
     return 0
