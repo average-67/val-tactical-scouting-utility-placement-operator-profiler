@@ -260,7 +260,7 @@ class SeriesReader:
     def _veto(out: Tables, state: Row, names: dict[str, str | None]) -> None:
         last_map = None
         for draft_action in sorted(
-            state.get("draftActions") or [], key=lambda action: int(action["sequenceNumber"])
+            state.get("draftActions") or [], key=lambda row: int(row["sequenceNumber"])
         ):
             seq, team, name = (
                 int(draft_action["sequenceNumber"]),
