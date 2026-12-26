@@ -48,6 +48,12 @@ describe('ScoutClient placeholder', () => {
     expect(next('old', { queryKey: ['/api/teams/a/filters', { map: 'ascent' }] })).toBeUndefined()
     expect(next('old', { queryKey: ['/api/teams/b/filters', { map: 'bind' }] })).toBeUndefined()
   })
+
+  it('holds no old answer for a query that is switched off', () => {
+    const queryKey = ['/api/teams/a/replay/x']
+    const off = new ScoutClient().defaultQueryOptions({ queryKey, enabled: false })
+    expect(off.placeholderData).toBeUndefined()
+  })
 })
 
 describe('ScoutClient key', () => {

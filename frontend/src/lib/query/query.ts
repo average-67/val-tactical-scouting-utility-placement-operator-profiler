@@ -49,7 +49,7 @@ export class ScoutClient extends QueryClient {
     )
     const path = o.queryKey?.[0]
     if (o.placeholderData !== undefined || typeof path !== 'string') return o
-    if (!teamFromPath(path)) return o
+    if (o.enabled === false || !teamFromPath(path)) return o
     const who = teamsOf(o.queryKey)
     const part = partOf(o.queryKey)
     return {
