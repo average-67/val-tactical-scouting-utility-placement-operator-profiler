@@ -1,11 +1,10 @@
 # Only lines with events needed for scouting are parsed (see `FeedReader.feed`).
 
 
+import json
 import re
 from collections import Counter
 from typing import TYPE_CHECKING
-
-import orjson
 
 from val_scout.core.rules import TIME_WINDOWS
 from val_scout.ingest.damage import DamageReader
@@ -115,7 +114,7 @@ class FeedReader:
                 if due is not None:
                     self._sample(due)
                 continue
-            envelope = orjson.loads(line)
+            envelope = json.loads(line)
             at = ts(envelope["occurredAt"])
             for event in envelope["events"]:
                 self.state.apply(event)

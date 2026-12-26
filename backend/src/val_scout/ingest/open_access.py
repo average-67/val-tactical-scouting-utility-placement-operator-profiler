@@ -2,13 +2,12 @@
 # economy.
 
 import bisect
+import json
 import re
 from collections import Counter, defaultdict
 from compression import zstd
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
-
-import orjson
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -65,7 +64,7 @@ class Catalog:
     @classmethod
     def read(cls, folder: Path) -> Catalog:
         with zstd.open(folder / "catalog.json.zst", "rb") as f:
-            return cls(orjson.loads(f.read())["series"])
+            return cls(json.loads(f.read())["series"])
 
     def event(self, series_id: str) -> tuple[str, str | None]:
         name = ((self.series.get(series_id) or {}).get("tournament") or {}).get("name") or ""
@@ -302,7 +301,7 @@ class OpenAccessSource:
     def states(self) -> Iterator[Row]:
         for path in sorted((self.folder / "state").glob("*.json.zst")):
             with zstd.open(path, "rb") as f:
-                state = (orjson.loads(f.read()).get("data") or {}).get("seriesState")
+                state = (json.loads(f.read()).get("data") or {}).get("seriesState")
             if state and state.get("valid") and state.get("finished"):
                 yield state
 
