@@ -1,7 +1,6 @@
 import { useSettling } from '@/hooks/use-settling'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { ChevronsUpDown, Menu, X, type LucideIcon } from 'lucide-react'
-import { Tooltip } from 'radix-ui'
 import { useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
@@ -29,7 +28,7 @@ import { TeamBadge } from '@/components/teams/team-badge'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { DisplayMenu } from './display-menu'
-import { RAIL, RailTip, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
+import { RAIL, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
 import { LateFooter } from './late-footer'
 import { SidebarContext, useCarriedSearch } from './sidebar-context'
 import { APP } from '@/lib/game/app'
@@ -73,37 +72,35 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
   const place = current && teamPlace(current)
   return (
     <SidebarGroup>
-      <RailTip on={rail} tip={`Change team: ${current?.name ?? team}`}>
-        <Link
-          {...chooseTarget(page, { window })}
-          aria-label={`Change team, scouting ${current?.name ?? team}`}
-          className={cn(
-            'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
-            'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
-            rail ? 'p-0' : 'p-3',
-          )}
-        >
-          <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
-          <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
-            <span className="block truncate text-section font-semibold group-hover:text-brand-2">
-              {current?.name ?? team}
-            </span>
-            {place && (
-              <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-                {place.flag && <Flag src={place.flag} />}
-                <span className="truncate">{place.label}</span>
-              </span>
-            )}
-            {current && (
-              <span className="block text-caption whitespace-nowrap text-faint">{current.sub}</span>
-            )}
+      <Link
+        {...chooseTarget(page, { window })}
+        aria-label={`Change team, scouting ${current?.name ?? team}`}
+        className={cn(
+          'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
+          'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
+          rail ? 'p-0' : 'p-3',
+        )}
+      >
+        <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
+        <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
+          <span className="block truncate text-section font-semibold group-hover:text-brand-2">
+            {current?.name ?? team}
           </span>
-          <ChevronsUpDown
-            aria-hidden
-            className="rail-fade size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-          />
-        </Link>
-      </RailTip>
+          {place && (
+            <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+              {place.flag && <Flag src={place.flag} />}
+              <span className="truncate">{place.label}</span>
+            </span>
+          )}
+          {current && (
+            <span className="block text-caption whitespace-nowrap text-faint">{current.sub}</span>
+          )}
+        </span>
+        <ChevronsUpDown
+          aria-hidden
+          className="rail-fade size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+        />
+      </Link>
     </SidebarGroup>
   )
 }
@@ -127,10 +124,9 @@ type NavItemProps = {
   brief?: string
   team?: string
   search: PageSearch
-  rail: boolean
 }
 
-function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemProps) {
+function NavItem({ to, label, icon: Icon, brief, team, search }: NavItemProps) {
   const children = (
     <>
       {brief ? (
@@ -149,19 +145,17 @@ function NavItem({ to, label, icon: Icon, brief, team, search, rail }: NavItemPr
   const activeOptions = { exact: true, includeSearch: false }
   return (
     <SidebarMenuItem>
-      <RailTip on tip={rail ? label : (brief ?? label)}>
-        <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1', brief ? 'pl-1' : 'px-3')}>
-          {to.includes('$team') && team ? (
-            <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>
-              {children}
-            </Link>
-          ) : (
-            <Link to={to} activeOptions={activeOptions}>
-              {children}
-            </Link>
-          )}
-        </SidebarMenuButton>
-      </RailTip>
+      <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1', brief ? 'pl-1' : 'px-3')}>
+        {to.includes('$team') && team ? (
+          <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>
+            {children}
+          </Link>
+        ) : (
+          <Link to={to} activeOptions={activeOptions}>
+            {children}
+          </Link>
+        )}
+      </SidebarMenuButton>
     </SidebarMenuItem>
   )
 }
@@ -212,7 +206,6 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
                 brief={t.brief}
                 team={team}
                 search={search}
-                rail={rail}
               />
             ))}
           </SidebarMenu>
@@ -227,36 +220,29 @@ function PhoneNav() {
   const [open, setOpen] = useState(false)
   const closeOnLink = (e: MouseEvent) => (e.target as Element).closest('a') && setOpen(false)
   return (
-    <Tooltip.Provider delayDuration={200}>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger asChild>
-          <Button aria-label="Open navigation" variant="ghost" size="icon" className="size-11">
-            <Menu className="size-5" />
-          </Button>
-        </SheetTrigger>
-        <SheetContent className="dark-panel" onClick={closeOnLink}>
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <Sidebar className="h-full overflow-y-auto px-4 py-5">
-            <SidebarHeader className="justify-between">
-              <Brand />
-              <SheetClose asChild>
-                <Button
-                  aria-label="Close navigation"
-                  variant="ghost"
-                  size="icon"
-                  className="size-11"
-                >
-                  <X className="size-5" />
-                </Button>
-              </SheetClose>
-            </SidebarHeader>
-            {team && <TeamCard team={team} />}
-            {team && <SidebarContext team={team} />}
-            <NavLinks />
-          </Sidebar>
-        </SheetContent>
-      </Sheet>
-    </Tooltip.Provider>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button aria-label="Open navigation" variant="ghost" size="icon" className="size-11">
+          <Menu className="size-5" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="dark-panel" onClick={closeOnLink}>
+        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <Sidebar className="h-full overflow-y-auto px-4 py-5">
+          <SidebarHeader className="justify-between">
+            <Brand />
+            <SheetClose asChild>
+              <Button aria-label="Close navigation" variant="ghost" size="icon" className="size-11">
+                <X className="size-5" />
+              </Button>
+            </SheetClose>
+          </SidebarHeader>
+          {team && <TeamCard team={team} />}
+          {team && <SidebarContext team={team} />}
+          <NavLinks />
+        </Sidebar>
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -268,28 +254,26 @@ export function AppShell() {
     <>
       <div data-app className="flex min-h-svh">
         <Intro name={APP.name} />
-        <Tooltip.Provider delayDuration={200}>
-          <Sidebar
-            data-rail={rail || undefined}
-            className={cn(
-              'dark-panel sticky top-0 hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
-              'px-3',
-            )}
-            style={{ width: rail ? RAIL : width }}
-          >
-            <ResizeEdge />
-            <SidebarHeader className={cn('gap-2', rail ? 'flex-col' : 'justify-between')}>
-              <Brand />
-              <RailToggle />
-            </SidebarHeader>
-            {team && <TeamCard team={team} rail={rail} />}
-            {team && <SidebarContext team={team} rail={rail} />}
-            <NavLinks rail={rail} />
-            <SidebarFooter>
-              <DisplayMenu rail={rail} />
-            </SidebarFooter>
-          </Sidebar>
-        </Tooltip.Provider>
+        <Sidebar
+          data-rail={rail || undefined}
+          className={cn(
+            'dark-panel sticky top-0 hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
+            'px-3',
+          )}
+          style={{ width: rail ? RAIL : width }}
+        >
+          <ResizeEdge />
+          <SidebarHeader className={cn('gap-2', rail ? 'flex-col' : 'justify-between')}>
+            <Brand />
+            <RailToggle />
+          </SidebarHeader>
+          {team && <TeamCard team={team} rail={rail} />}
+          {team && <SidebarContext team={team} rail={rail} />}
+          <NavLinks rail={rail} />
+          <SidebarFooter>
+            <DisplayMenu rail={rail} />
+          </SidebarFooter>
+        </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="dark-panel sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
@@ -303,7 +287,7 @@ export function AppShell() {
           <main
             data-settling={settling || undefined}
             aria-busy={settling}
-            className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8"
+            className="mx-auto min-h-svh w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8 print:min-h-0"
           >
             <ApiDownBanner />
             <Page />

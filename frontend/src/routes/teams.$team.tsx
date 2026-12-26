@@ -6,6 +6,7 @@ import { FEATURED, pageOf } from '@/lib/nav/nav'
 import { loadTeams } from '@/lib/query/load-teams'
 import { renameOpponent } from '@/lib/nav/page-search'
 import { TeamLayout } from '@/components/app/team-layout'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const MAP_PAGES: readonly (string | undefined)[] = ['spots', 'utility']
 
@@ -25,6 +26,14 @@ export const Route = createFileRoute('/teams/$team')({
     const teams = await loadTeams(context.queryClient)
     if (!teams.some((t) => t.slug === params.team)) throw notFound({ data: { team: params.team } })
   },
+  pendingMs: 200,
+  pendingMinMs: 0,
+  pendingComponent: () => (
+    <div role="status" aria-label="Loading team" className="space-y-(--g)">
+      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-80 w-full" />
+    </div>
+  ),
   errorComponent: TeamLayoutError,
   notFoundComponent: ({ data }) => (data ? <TeamNotFound /> : <NotFound tools={FEATURED} />),
   component: TeamLayout,

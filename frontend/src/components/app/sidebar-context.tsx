@@ -13,7 +13,6 @@ import { teamPlace } from '@/lib/teams/team-info'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
-import { RailTip } from './sidebar-rail'
 
 export function useCarriedSearch(team?: string, shown = false) {
   const search = usePageSearch()
@@ -57,45 +56,43 @@ function ContextRow({
   need,
 }: RowProps) {
   return (
-    <RailTip on={rail} tip={tip}>
-      <Link
-        to={to}
-        params={{ team }}
-        search={search}
-        aria-label={tip}
+    <Link
+      to={to}
+      params={{ team }}
+      search={search}
+      aria-label={tip}
+      className={cn(
+        'tap group flex w-full items-center gap-3 text-left',
+        'transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
+        'hover:bg-accent-tint',
+        rail ? 'p-0' : 'px-3 py-2',
+      )}
+    >
+      <span
         className={cn(
-          'tap group flex w-full items-center gap-3 text-left',
-          'transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
-          'hover:bg-accent-tint',
-          rail ? 'p-0' : 'px-3 py-2',
+          'grid size-9 shrink-0 place-items-center overflow-hidden rounded-md',
+          off && 'opacity-40 grayscale',
+          need && 'outline-1 outline-offset-1 outline-accent-text outline-dashed',
         )}
       >
+        {art}
+      </span>
+      <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
         <span
           className={cn(
-            'grid size-9 shrink-0 place-items-center overflow-hidden rounded-md',
-            off && 'opacity-40 grayscale',
-            need && 'outline-1 outline-offset-1 outline-accent-text outline-dashed',
+            'block truncate font-semibold group-hover:text-brand-2',
+            (empty || off) && 'font-medium text-muted-foreground',
           )}
         >
-          {art}
+          {title}
         </span>
-        <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
-          <span
-            className={cn(
-              'block truncate font-semibold group-hover:text-brand-2',
-              (empty || off) && 'font-medium text-muted-foreground',
-            )}
-          >
-            {title}
-          </span>
-          {lines}
-        </span>
-        <ChevronsUpDown
-          aria-hidden
-          className="rail-fade size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-        />
-      </Link>
-    </RailTip>
+        {lines}
+      </span>
+      <ChevronsUpDown
+        aria-hidden
+        className="rail-fade size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+      />
+    </Link>
   )
 }
 

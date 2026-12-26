@@ -1,4 +1,4 @@
-main[data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]) { opacity: 0; }
+main[data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]) { opacity: 0; animation: none !important; }
 @media (hover: hover) and (pointer: fine) {
   :is(button[data-slot], .press, .nav-item, .ed-btn, .tap):not(:is(:disabled, [aria-disabled=true])):hover { filter: brightness(1.08); }
 }
@@ -14,8 +14,8 @@ main[data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]) 
   main :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]) { transition: opacity var(--dur-fast) var(--ease); }
   .menu-in { animation: menu-in var(--dur) var(--ease); }
   .chip-in { animation: chip-in var(--dur) var(--ease); }
-  .word-in { animation: word-up var(--dur-slow) var(--ease) calc(220ms + var(--w, 0) * 70ms) backwards; }
-  .head-sub { animation: sub-up var(--dur-slow) var(--ease) var(--hd, 520ms) backwards; }
+  .word-in { animation: word-up 900ms var(--ease) calc(220ms + var(--w, 0) * 70ms) backwards; }
+  .head-sub { animation: sub-up 800ms var(--ease) var(--hd, 520ms) backwards; }
   .pop-in { animation: pop-in var(--dur) var(--ease); }
   .pop-in[data-state=closed] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
   .ed-layout .paper { view-transition-name: report-sheet; animation: sheet-in var(--dur-slow) var(--ease) backwards; }
@@ -25,12 +25,16 @@ main[data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]) 
   ::view-transition-new(root), ::view-transition-new(report-sheet) { animation: none; }
   ::view-transition-new(report-editor) { animation: editor-in var(--dur-slow) var(--ease) backwards; }
   ::view-transition-old(report-editor) { animation: editor-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 200ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 30ms)), translate var(--reveal-rise, 200ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 30ms)), border-color 150ms ease, background-color 150ms ease; }
-  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; translate: 0 8px; }
-  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) { transition: opacity var(--dur-slow) var(--ease) calc(var(--i, 0) * var(--reveal-step, 30ms)), translate var(--dur-slow) var(--ease) calc(var(--i, 0) * var(--reveal-step, 30ms)); }
-  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) + p { transition: opacity var(--dur-slow) var(--ease), translate var(--dur-slow) var(--ease); }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 600ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms)), border-color 150ms ease, background-color 150ms ease; }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; translate: 0 28px; }
+  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) { transition: opacity 700ms var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + 180ms), translate 800ms var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + 180ms); }
+  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) + p { transition: opacity 800ms var(--ease) 300ms, translate 900ms var(--ease) 300ms; }
   html.rv :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *) { opacity: 0; translate: 0 0.6em; }
   html.rv :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *) + p { opacity: 0; translate: 0 0.6em; }
+  html.rv:not([data-motion="reduce"]) :is(.bg-card.rounded-lg:not(.chip-in):not([data-head]), .reveal):not(.reveal *).in > :not(.late-in, [class*="animate-"]) { animation: sub-up 800ms var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + var(--t, 300ms)) backwards; }
+  html.rv :is(.bg-card.rounded-lg, .reveal) > :first-child { --t: 180ms; }
+  html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(2) { --t: 300ms; }
+  html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(n+3) { --t: 420ms; }
 }
 @keyframes soft-in { from { opacity: 0; } }
 @keyframes menu-in { from { opacity: 0; translate: 0 -8px; } }

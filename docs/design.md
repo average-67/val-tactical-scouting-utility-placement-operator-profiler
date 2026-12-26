@@ -101,16 +101,17 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
 - A row that reacts to the pointer must be clickable; otherwise it does not react.
-- The sidebar holds one match card (the opponent row and the map row, each opens its chooser). Nav items are one line; only the current item gets its icon tile, and the one-line brief shows as a tooltip.
+- The sidebar holds one match card (the opponent row and the map row, each opens its chooser). Nav items are one line; only the current item gets its icon tile.
 
 ## Motion
 
-- Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (page and card entrances).
+- Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (other entrances).
+- Page entrances are slower, so they can be seen: a card fades in over 600 ms and rises 28 px over 700 ms, 90 ms after the one before; headings and card contents follow it over 700 to 900 ms.
 - One easing: `--ease`, an ease-out curve. Pixel effects step (`steps()`), they do not glide.
 - Under `prefers-reduced-motion: reduce` everything is still.
 - The background is halftone too: dots shrink away from each contour line. It carries no other marks and stays at a few percent of the text colour.
 - Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
-- Motion starts from a tap, a key or new data, never from scrolling: no parallax, no reveal on scroll, no pinned sections. Content is visible as soon as the page loads.
+- Cards and headings appear once, when they come into view, then their text rises after them. Nothing else starts from scrolling: no scroll-scrubbed motion, no parallax, no pinned sections.
 - Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.
 
 ## Logo
