@@ -1,4 +1,5 @@
 import gc
+from pathlib import PurePath
 from typing import TYPE_CHECKING, Any
 
 from fastapi import FastAPI, Response, status
@@ -108,7 +109,7 @@ class _AppPages(StaticFiles):
             if e.status_code != status.HTTP_404_NOT_FOUND or path.startswith("api") or "." in page:
                 raise
             return await super().get_response("index.html", scope)
-        if path.startswith("assets/"):  # the build puts a hash in these names
+        if PurePath(path).parts[:1] == ("assets",):  # the build puts a hash in these names
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
