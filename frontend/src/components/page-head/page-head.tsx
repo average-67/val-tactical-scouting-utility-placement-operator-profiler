@@ -1,5 +1,6 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
+import type { Side } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
 import { useCarriedSearch } from '@/components/app/sidebar-context'
@@ -17,9 +18,11 @@ import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
 import { Card } from '@/components/ui/card'
+import { ScopeLines } from './scope-lines'
 
 type PageHeadProps = {
   scope?: Scope
+  side?: Side
   children?: ReactNode
   filters?: FilterKey[]
   abilities?: Choice[]
@@ -36,6 +39,7 @@ type PageHeadProps = {
 
 export function PageHead({
   scope,
+  side,
   children,
   filters,
   abilities,
@@ -104,6 +108,7 @@ export function PageHead({
               </span>
             </p>
           )}
+          {scope && <ScopeLines scope={scope} side={side} />}
         </div>
       </Card>
       {filters && (

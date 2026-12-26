@@ -27,7 +27,7 @@ function Utility() {
   const v = useUtilityView()
   const onSide = useSideSearch()
   const pickMap = usePickMap()
-  const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
+  const { map, side, q, sp, layer, rowsAll, noMap, navigate, base } = v
   const clear = (k: SearchKey) => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
@@ -38,6 +38,7 @@ function Utility() {
       <PageHead
         sub="Pick an ability to see where they use it and how often."
         scope={scopeOf(q.data)}
+        side={side}
         artMap={map}
         map={map}
         filters={['against', 'agent', 'player']}

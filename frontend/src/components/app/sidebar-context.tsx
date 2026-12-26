@@ -111,7 +111,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const opp = options.find((t) => t.slug === carried.vs)
   const met = f?.opponents.find((o) => o.value === carried.vs)?.games ?? 0
   const place = opp && teamPlace(opp)
-  const played = carried.map ? (f?.maps.find((m) => m.value === carried.map)?.games ?? 0) : f?.games
+  const played =
+    f && (carried.map ? (f.maps.find((m) => m.value === carried.map)?.games ?? 0) : f.games)
   const caption = 'block truncate text-caption text-faint'
   const need = 'block truncate text-caption font-medium text-accent-text'
   const state = (key: 'map' | 'vs', set: boolean) =>
@@ -176,7 +177,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
             mapState === 'need' ? (
               <span className={need}>Pick a map</span>
             ) : (
-              <span className={caption}>{played ?? 0} maps played</span>
+              played !== undefined && <span className={caption}>{played} maps played</span>
             )
           }
         />

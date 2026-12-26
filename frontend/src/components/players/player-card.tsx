@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import type { GunPick } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Tip } from '@/components/shared/hint'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { RoleIcon, WeaponImage } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
@@ -66,7 +68,10 @@ function Line({ label, tip, children }: LineProps) {
   )
 }
 
-export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
+type PlayerCardProps = { p: Fought; styles: Style[]; map?: string }
+
+export function PlayerCard({ p, styles, map }: PlayerCardProps) {
+  const { row } = useAccuracyRows()
   const f = p.fights
   const main = p.agents[0]?.agent
   const role = main ? roleOf(main) : undefined
@@ -158,6 +163,9 @@ export function PlayerCard({ p, styles }: { p: Fought; styles: Style[] }) {
               </li>
             ))}
           </ul>
+          {map && (
+            <HoldsUp row={row('agent_pool_last20_on_map')} unit="picks" label="First agent" />
+          )}
           <dl className="mt-4 space-y-1.5 border-t pt-3">
             {side && (
               <Line label="Stronger side">

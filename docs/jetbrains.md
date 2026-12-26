@@ -161,6 +161,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-22 | bury7 | Junie CLI (Junie Lite) | Give rounds, kills and hits named fields in place of tuples read by position, in two service modules | Done in 154 s with no change in behaviour: `Played`, `Kill`, `Round`, `LeagueRound`. It also corrected a wrong test path in the task text | Kept after Claude Code read the diff. A small export with the old and the new code gave the same 184,217 answers | `f8728230` |
 | 2026-12-25 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the background fix for lag and relayout at 25% and 50% page zoom | No findings: pointer mapping, mask indexing, bitmap size and the zoom-only resize skip check out | Merged as is | `fix/backdrop-zoom` |
 | 2026-12-26 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the card reveal, the page height above the footer and the sidebar without tooltips | No findings. Wrote no files | Kept as is | `fix/val-shell-motion` |
+| 2026-12-26 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the changes that give both apps the same logic for shared elements | Three findings: one side was called tested from a test of both, the agents card linked the wrong test, and a link could miss its row. Wrote no files | Fixed all three, with tests | `fix/val-same-logic` |
 
 ## Air review findings and their fixes
 

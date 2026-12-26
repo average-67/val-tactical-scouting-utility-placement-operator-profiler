@@ -6,10 +6,7 @@ export const STATUS_WORDS: Record<HoldsStatus, string> = {
   too_few_games: 'Too few games',
 }
 
-export const statusOf = (row: AccuracyRow | undefined): HoldsStatus =>
-  row?.result ?? 'too_few_games'
-
-export const accuracyWords = (row: AccuracyRow, unit = 'maps') =>
+export const accuracyWords = (row: Partial<Pick<AccuracyRow, 'ours' | 'guess'>>, unit = 'maps') =>
   row.ours && row.guess
     ? `Tested on later games: right in ${row.ours.count} of ${row.ours.total} ${unit} (${percentOf(row.ours)}%), a plain guess in ${percentOf(row.guess)}%.`
     : ''

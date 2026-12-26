@@ -2,6 +2,8 @@ import { VetoAction, VetoWho } from '@/api/generated'
 import type { VetoFollow, VetoMap, VetoPlanOut, VetoStep } from '@/api/generated'
 import { Block, Note, Verdict } from '@/components/shared/layout'
 import { Hint } from '@/components/shared/hint'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -29,33 +31,40 @@ const expected = (order: VetoStep[] = []) => {
 
 type VetoVerdictProps = { who: string; ban?: VetoMap; pick?: VetoMap; order?: VetoStep[] }
 
-export const VetoVerdict = ({ who, ban, pick, order }: VetoVerdictProps) => (
-  <Verdict
-    line={
-      expected(order) ??
-      (ban
-        ? {
-            lead: `${who} ${often(ban.first_bans).toLowerCase()} bans ${mapTitle(ban.map)} first${pick ? ` and picks ${mapTitle(pick.map)}` : ''}.`,
-            rest: (
-              <>
-                Banned first in <Share share={ban.first_bans} unit="series" percent />
-                {pick && (
-                  <>
-                    , picked in <Share share={pick.picks} unit="series" percent />
-                  </>
-                )}
-                .
-              </>
-            ),
-          }
-        : pick && {
-            lead: `${who} ${often(pick.picks).toLowerCase()} picks ${mapTitle(pick.map)}.`,
-            rest: <Share share={pick.picks} unit="series" percent />,
-          })
-    }
-    empty="No first ban or pick repeated in two series or more."
-  />
-)
+export const VetoVerdict = ({ who, ban, pick, order }: VetoVerdictProps) => {
+  const { row } = useAccuracyRows()
+  return (
+    <Verdict
+      line={
+        expected(order) ??
+        (ban
+          ? {
+              lead: `${who} ${often(ban.first_bans).toLowerCase()} bans ${mapTitle(ban.map)} first${pick ? ` and picks ${mapTitle(pick.map)}` : ''}.`,
+              rest: (
+                <>
+                  Banned first in <Share share={ban.first_bans} unit="series" percent />
+                  {pick && (
+                    <>
+                      , picked in <Share share={pick.picks} unit="series" percent />
+                    </>
+                  )}
+                  .
+                </>
+              ),
+            }
+          : pick && {
+              lead: `${who} ${often(pick.picks).toLowerCase()} picks ${mapTitle(pick.map)}.`,
+              rest: <Share share={pick.picks} unit="series" percent />,
+            })
+      }
+      empty="No first ban or pick repeated in two series or more."
+    >
+      {!expected(order) && ban && (
+        <HoldsUp row={row('veto_first_ban')} unit="bans" label="First ban" />
+      )}
+    </Verdict>
+  )
+}
 
 export const MapsBlock = ({ maps }: { maps: VetoMap[] }) => (
   <Block
@@ -88,6 +97,7 @@ export function OrderBlock({
   gone,
 }: OrderBlockProps) {
   const { name } = useTeamList()
+  const { row } = useAccuracyRows()
   return (
     <Block
       mark="pin"
@@ -116,6 +126,9 @@ export function OrderBlock({
       {planPending && <Skeleton role="status" className="h-24" aria-label="Loading" />}
       {planFailed && <Note>Could not build an order for this pair.</Note>}
       {p && opponent && <Plan p={p} opponent={opponent} team={team} />}
+      {opponent && p?.order[0]?.map && (
+        <HoldsUp row={row('veto_first_ban')} unit="bans" label="First ban" />
+      )}
       {opponent && <GoneMaps maps={maps} gone={gone} />}
     </Block>
   )

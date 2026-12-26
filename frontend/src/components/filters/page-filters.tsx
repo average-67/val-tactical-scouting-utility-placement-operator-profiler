@@ -38,14 +38,7 @@ type FilterProps = {
 }
 
 export function PageFilters(props: FilterProps) {
-  return (
-    <FilterPanel
-      {...useFilterFields(props)}
-      total={props.scope?.games}
-      unit="maps"
-      actions={props.actions}
-    />
-  )
+  return <FilterPanel {...useFilterFields(props)} unit="maps" actions={props.actions} />
 }
 
 type Search = ReturnType<typeof usePageSearch>

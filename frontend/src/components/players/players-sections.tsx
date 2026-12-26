@@ -2,7 +2,7 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
-import { percentOf } from '@/lib/stats/shapes'
+import { GREY_UNDER, percentOf } from '@/lib/stats/shapes'
 import { kd, kdText } from './fights-data'
 import type { Fought } from './fights-data'
 
@@ -26,8 +26,9 @@ const most = (players: Fought[], score: (p: Fought) => number) =>
   [...players].sort((a, b) => score(b) - score(a))[0]
 
 export function PlayersVerdict({ players }: { players: Fought[] }) {
-  const star = most(players, (p) => kd(p.fights))
-  const entry = most(players, (p) => percentOf(p.fights.first_kills))
+  const sampled = players.filter((p) => p.played.count >= GREY_UNDER)
+  const star = most(sampled, (p) => kd(p.fights))
+  const entry = most(sampled, (p) => percentOf(p.fights.first_kills))
   return (
     <Verdict
       line={
@@ -47,7 +48,11 @@ export function PlayersVerdict({ players }: { players: Fought[] }) {
           ),
         }
       }
-      empty="No round detail for these players in this window."
+      empty={
+        players.length > 0
+          ? `No player has ${GREY_UNDER} maps or more here: too few to say who leads.`
+          : 'No round detail for these players in this window.'
+      }
     />
   )
 }
