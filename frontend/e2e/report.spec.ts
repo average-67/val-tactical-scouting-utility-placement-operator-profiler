@@ -44,6 +44,8 @@ test('the paper can be dark, and stays so', async ({ page }) => {
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
   await expect(paper).toHaveCSS('background-color', 'rgb(11, 11, 13)')
   await page.reload()
+  await page.emulateMedia({ media: 'print' })
   await expect(paper).toHaveCSS('background-color', 'rgb(11, 11, 13)')
+  await expect(page.getByRole('button', { name: 'Dark', exact: true })).toBeHidden()
   expect(errors).toEqual([])
 })
