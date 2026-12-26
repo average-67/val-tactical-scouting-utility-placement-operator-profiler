@@ -94,19 +94,19 @@ def test_the_pistol_chain_follows_the_pistol_round(league: Connection) -> None:
 def test_between_maps_counts_the_next_map_after_a_lost_one_and_the_half_lead(
     tmp_path: Path,
 ) -> None:
-    rows = build_db.tables()
+    tables = build_db.tables()
     # s1: g1 (ascent) lost by Tango; its own pick lotus (g2) comes later. g2, lost too, has none
-    for r in (r for r in rows["game_team"] if r["series_id"] == "s1"):
+    for r in (r for r in tables["game_team"] if r["series_id"] == "s1"):
         r["game_number"] = int(r["game_id"][1:])
         if r["team_id"] == TANGO:
             r["won"] = False
         if r["game_id"] == "g1":
             r["map"] = "ascent"
     # g3: Tango wins rounds 1-3 of the first half and so leads (it won the map)
-    for r in rows["team_round"]:
+    for r in tables["team_round"]:
         if r["game_id"] == "g3" and r["team_id"] == TANGO and r["round"] == 2:
             r["won"] = True
-    engine = build_db.write(tmp_path / "between.duckdb", rows)
+    engine = build_db.write(tmp_path / "between.duckdb", tables)
     with engine.connect() as conn:
         out = overview.build(conn, TANGO, "all")
     engine.dispose()

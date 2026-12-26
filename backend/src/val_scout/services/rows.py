@@ -124,8 +124,8 @@ def page_team_ids(conn: Connection) -> frozenset[str] | None:
 @cache
 def windows(conn: Connection) -> Table:
     page = page_team_ids(conn)
-    opponents = {k: g for k, g in team_ids(conn).items() if page is None or g in page}
-    return units_read.windows(conn, event_keys(conn), range_plan(conn), opponents)
+    selected_opponents = {k: g for k, g in team_ids(conn).items() if page is None or g in page}
+    return units_read.windows(conn, event_keys(conn), range_plan(conn), selected_opponents)
 
 
 def kept(conn: Connection) -> Table:

@@ -154,7 +154,7 @@ def parser() -> argparse.ArgumentParser:
     )
     a.add_argument(
         "--since",
-        type=lambda v: datetime.fromisoformat(v).replace(tzinfo=UTC),
+        type=lambda value: datetime.fromisoformat(value).replace(tzinfo=UTC),
         default=None,
         help="list series scheduled from this date (default: all on the first run)",
     )

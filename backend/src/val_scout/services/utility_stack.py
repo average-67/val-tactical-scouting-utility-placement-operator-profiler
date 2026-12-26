@@ -48,7 +48,13 @@ def _read_stacks(conn: Connection, map_name: str, windows: list[str]) -> dict[st
     out: dict[str, Stacks] = {w: defaultdict(lambda: defaultdict(Stack)) for w in windows}
     for (team, window, _game, _round, side), found in groupby(
         position_reads.cast_rounds(conn, rows.kept(conn), map_name, windows),
-        key=lambda r: (r.team_id, r.window, r.game_id, r.round, r.side),
+        key=lambda round_row: (
+            round_row.team_id,
+            round_row.window,
+            round_row.game_id,
+            round_row.round,
+            round_row.side,
+        ),
     ):
         per_area: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
         for r in found:

@@ -31,7 +31,9 @@ def same_teams(
     games: list[dict[str, Any]], names: dict[str, str], preferred: frozenset[str] = frozenset()
 ) -> dict[str, str]:
     latest: dict[str, str] = {}
-    for g in sorted(games, key=lambda g: (g["started_at"] is not None, g["started_at"] or EPOCH)):
+    for g in sorted(
+        games, key=lambda game: (game["started_at"] is not None, game["started_at"] or EPOCH)
+    ):
         for a in (1, 2):
             if (gid := g[f"team{a}_id"]) and (name := g[f"team{a}_name"]):
                 latest[gid] = names.get(name, name)

@@ -163,6 +163,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-26 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the card reveal, the page height above the footer and the sidebar without tooltips | No findings. Wrote no files | Kept as is | `fix/val-shell-motion` |
 | 2026-12-26 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the changes that give both apps the same logic for shared elements | Three findings: one side was called tested from a test of both, the agents card linked the wrong test, and a link could miss its row. Wrote no files | Fixed all three, with tests | `fix/val-same-logic` |
 | 2026-12-26 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the animation of a new text size | Two findings: some older Safari versions fade the page instead of sliding the cards, and the unit test does not see the CSS. Wrote no files | Kept as is: the fade is a fine fallback, and the rest was checked in the browser | `feat/text-size-motion` |
+| 2026-12-26 | bury7 | Junie CLI (Junie Lite) | Fix all 41 problems Qodana reports in the VALORANT backend without changing behaviour | Renamed variables that hid an outer name, made five helpers static, split one assignment, dropped spare parentheses. One rule is off for two files: it takes the read-only properties of a Protocol for broken getters. ruff, ty and 194 focused tests passed | Kept after Claude Code read the whole diff and ran every backend test | `fix/qodana` |
 
 ## Air review findings and their fixes
 

@@ -52,13 +52,15 @@ class Store:
     root: Path
     title: str
 
-    def _read(self, path: Path) -> Json | None:
+    @staticmethod
+    def _read(path: Path) -> Json | None:
         if not path.is_file():
             return None
         with zstd.open(path, "rt", encoding="utf-8") as f:
             return json.load(f)
 
-    def _write(self, path: Path, value: Json) -> None:
+    @staticmethod
+    def _write(path: Path, value: Json) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         with zstd.open(tmp, "wt", encoding="utf-8") as f:
@@ -272,9 +274,9 @@ def _window(
     store: Store, catalog: dict[str, Json], since: datetime | None
 ) -> tuple[str, datetime] | None:
     if since:
-        return ("startTimeScheduled", since)
+        return "startTimeScheduled", since
     if last := _at(store.meta().get("listed_at")):
-        return ("updatedAt", last - OVERLAP)
+        return "updatedAt", last - OVERLAP
     starts = {sid: t for sid, n in catalog.items() if (t := _at(n.get("startTimeScheduled")))}
     closed = [starts[sid] for sid, n in catalog.items() if n.get("closed") and sid in starts]
     resume = min(closed) if closed else max(starts.values(), default=None)

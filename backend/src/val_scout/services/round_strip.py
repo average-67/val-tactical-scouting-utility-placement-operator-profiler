@@ -88,7 +88,7 @@ def _days(units: Sequence[tuple]) -> list[tuple[int, list[tuple]]]:
 # the team-rounds of each (game, team), in round order
 def by_team(found: Iterable[Any]) -> dict[tuple[str, str], list[Any]]:
     out: dict[tuple[str, str], list[Any]] = defaultdict(list)
-    for r in sorted(found, key=lambda r: r.round):
+    for r in sorted(found, key=lambda row: row.round):
         out[r.game_id, r.team_id].append(r)
     return out
 

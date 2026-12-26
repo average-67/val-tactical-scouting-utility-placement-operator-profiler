@@ -69,7 +69,7 @@ def trials(conn: Connection, u: Subquery) -> Iterator[Trial]:
         key = (m, side, ability)
         if key not in league:
             continue
-        for e in sorted({r.event for r in found}, key=lambda e: info.event_start[e]):
+        for e in sorted({r.event for r in found}, key=lambda event: info.event_start[event]):
             cut = info.event_start[e]
             earlier = league[key][: bisect_left(starts[key], cut)]
             yield from _event(
