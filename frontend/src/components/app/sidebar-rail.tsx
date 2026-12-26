@@ -1,6 +1,5 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { Tooltip } from 'radix-ui'
-import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement } from 'react'
+import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { create } from 'zustand'
 import { readStored, writeStored } from '@/lib/app/storage'
 
@@ -87,47 +86,19 @@ export function ResizeEdge() {
   )
 }
 
-export function RailTip({
-  on,
-  tip,
-  children,
-}: {
-  on: boolean
-  tip: string
-  children: ReactElement
-}) {
-  if (!on) return children
-  return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          side="right"
-          sideOffset={12}
-          className="z-50 rounded-md border border-border bg-popover px-2.5 py-1.5 font-label text-label text-popover-foreground shadow-3"
-        >
-          {tip}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
-  )
-}
-
 export function RailToggle() {
   const { rail, toggle } = useRail()
   const Icon = rail ? PanelLeftOpen : PanelLeftClose
   const label = rail ? 'Expand sidebar' : 'Collapse sidebar'
   return (
-    <RailTip on={rail} tip={label}>
-      <button
-        type="button"
-        aria-label={label}
-        aria-expanded={!rail}
-        onClick={toggle}
-        className="tap grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-accent-tint hover:text-foreground"
-      >
-        <Icon aria-hidden className="size-4" />
-      </button>
-    </RailTip>
+    <button
+      type="button"
+      aria-label={label}
+      aria-expanded={!rail}
+      onClick={toggle}
+      className="tap grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-accent-tint hover:text-foreground"
+    >
+      <Icon aria-hidden className="size-4" />
+    </button>
   )
 }

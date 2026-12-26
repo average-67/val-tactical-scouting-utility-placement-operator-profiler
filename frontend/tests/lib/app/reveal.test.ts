@@ -116,6 +116,22 @@ describe('startReveal', () => {
     expect(watched.has(a)).toBe(false)
   })
 
+  it('holds a card back while its data loads, for at most 1.5 s', async () => {
+    startReveal({ isFetching: () => 1, subscribe: () => {} })
+    const a = card()
+    document.body.append(a)
+    await tick()
+    vi.useFakeTimers()
+    fire([{ target: a, isIntersecting: true }])
+    vi.advanceTimersByTime(1499)
+    expect(watched.has(a)).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(watched.has(a)).toBe(true)
+    fire([{ target: a, isIntersecting: true }])
+    expect(a.classList.contains('in')).toBe(true)
+    vi.useRealTimers()
+  })
+
   it('does nothing when the user asks for reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     expect(startReveal({ isFetching: () => 0, subscribe: () => {} })).toBeUndefined()
