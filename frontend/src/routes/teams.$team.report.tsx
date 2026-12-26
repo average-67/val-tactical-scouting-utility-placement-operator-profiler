@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useFilterValues, useSheet } from '@/api/generated'
 import { WindowKind } from '@/lib/nav/window'
 import { useTeamList } from '@/hooks/use-teams'
@@ -11,7 +11,7 @@ import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/report')({
-  validateSearch: pageSearch('window', 'vs'),
+  validateSearch: pageSearch(...PAGE_KEYS.report),
   component: Report,
 })
 

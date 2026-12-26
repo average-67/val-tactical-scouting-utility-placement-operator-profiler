@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
 import { MapsBlock } from '@/components/start/maps-block'
 import { HistoryList } from '@/components/history/history-list'
@@ -14,7 +14,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { useStart } from '@/hooks/use-start'
 
 export const Route = createFileRoute('/teams/$team/')({
-  validateSearch: pageSearch('window', 'map', 'side', 'vs'),
+  validateSearch: pageSearch(...PAGE_KEYS.start),
   component: Start,
 })
 

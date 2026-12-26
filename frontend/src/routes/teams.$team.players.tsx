@@ -1,4 +1,4 @@
-import { pageSearch } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
@@ -16,7 +16,7 @@ import { TradeGridBlock } from '@/components/players/trade-grid'
 import { FaceRow, PlayersVerdict } from '@/components/players/players-sections'
 
 export const Route = createFileRoute('/teams/$team/players')({
-  validateSearch: pageSearch('window', 'map', 'player', 'agent'),
+  validateSearch: pageSearch(...PAGE_KEYS.players),
   component: Players,
 })
 

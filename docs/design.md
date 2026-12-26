@@ -41,7 +41,7 @@ Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `fon
 
 | Token | Size | Use |
 | -- | -- | -- |
-| `text-caption`, `text-label` | 12 px | labels, the `x of n` sample size |
+| `text-caption`, `text-label` | 13 px | labels, the `x of n` sample size |
 | `text-body` | 14 px | sentences |
 | `text-section` | 16 px | card titles |
 | `text-kpi`, `text-answer` | 28 px | one headline number |

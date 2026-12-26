@@ -1,5 +1,5 @@
 import { useSideSearch } from '@/components/map/use-side-search'
-import { pageSearch } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
 import { Block, Grid2 } from '@/components/shared/layout'
@@ -19,7 +19,7 @@ import { FlashDuelsBlock } from '@/components/utility/flash-duels'
 import { useSpotsView } from '@/components/spots/spots-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({
-  validateSearch: pageSearch('window', 'map', 'side', 'against', 'agent', 'player', 'ability'),
+  validateSearch: pageSearch(...PAGE_KEYS.utility),
   component: Utility,
 })
 

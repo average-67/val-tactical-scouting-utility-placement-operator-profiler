@@ -1,4 +1,4 @@
-import { percentOf, type AccuracyRow, type HoldsStatus } from '@/lib/stats/shapes'
+import type { HoldsStatus } from '@/lib/stats/shapes'
 
 export const STATUS_WORDS: Record<HoldsStatus, string> = {
   holds_up: 'Tested',
@@ -6,7 +6,8 @@ export const STATUS_WORDS: Record<HoldsStatus, string> = {
   too_few_games: 'Too few games',
 }
 
-export const accuracyWords = (row: Partial<Pick<AccuracyRow, 'ours' | 'guess'>>, unit = 'maps') =>
-  row.ours && row.guess
-    ? `Tested on later games: right in ${row.ours.count} of ${row.ours.total} ${unit} (${percentOf(row.ours)}%), a plain guess in ${percentOf(row.guess)}%.`
-    : ''
+export const WHY: Record<HoldsStatus, string> = {
+  holds_up: 'It came back in later games more often than a plain guess.',
+  record_only: 'What happened so far. In tests it did not tell what comes next.',
+  too_few_games: 'Not enough games to test if it comes back.',
+}

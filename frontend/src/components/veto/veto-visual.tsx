@@ -6,7 +6,7 @@ import { HistoryPopover } from '@/components/shared/history-popover'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
-import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
+import { isSmall, live, percent, solid } from '@/lib/stats/shapes'
 import type { Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
@@ -74,11 +74,11 @@ export function PlanStrip({ steps, whoName }: PlanStripProps) {
             {s.map ? (
               <button
                 type="button"
-                aria-label={`${s.step}. ${stepName(s)} ${mapTitle(s.map)}, show its rates`}
                 onClick={() => goToMap(s.map as string)}
                 className="w-full rounded-sm p-1 text-left hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
               >
                 {body}
+                <span className="sr-only">, show its rates</span>
               </button>
             ) : (
               <div className="p-1">{body}</div>
@@ -100,7 +100,7 @@ const RATES: readonly (readonly [string, (m: VetoMap) => ShareValue])[] = [
 export function MapRates({ maps }: { maps: VetoMap[] }) {
   const top = Math.max(
     1,
-    ...maps.flatMap((m) => RATES.map(([, f]) => (solid(f(m)) ? pct(f(m)) : 0))),
+    ...maps.flatMap((m) => RATES.map(([, f]) => (solid(f(m)) ? percent(f(m)) : 0))),
   )
   return (
     <div className="overflow-x-auto">
@@ -152,8 +152,6 @@ export function MapRates({ maps }: { maps: VetoMap[] }) {
     </div>
   )
 }
-
-const pct = (s: ShareValue) => (live(s) ? percentOf(s) : 0)
 
 export function AfterRows({ rows }: { rows: VetoFollow[] }) {
   return (

@@ -1,4 +1,5 @@
 import type { AccuracyResult, AccuracyRow, Share } from '@/api/generated'
+import { APP } from '@/lib/game/app'
 
 export type { AccuracyResult as HoldsStatus, AccuracyRow, Share }
 
@@ -13,6 +14,13 @@ export const rankOf = (s: Share) => (isSmall(s) ? -1 : percentOf(s))
 export const live = (s: Share | null | undefined): s is Share => !!s && s.total > 0
 
 export const solid = (s: Share | null | undefined): s is Share => live(s) && !isSmall(s)
+
+export const pct = (s: Share) => (s.total > 0 ? (100 * s.count) / s.total : 0)
+
+export const percent = (s: Share) => Math.round(pct(s))
+
+export const xOfN = (s: Share, unit: string = APP.unit) =>
+  `${s.count} of ${s.total} ${unit === APP.unit && s.total === 1 ? unit.slice(0, -1) : unit}`
 
 export const percentText = (s: Share) => (s.total === 0 ? '–' : `${percentOf(s)}%`)
 

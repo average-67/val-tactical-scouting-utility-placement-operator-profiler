@@ -6,7 +6,7 @@ import type { MapPoint } from './use-map-view'
 export const sideColour = (s?: Side) => `var(--${sideTone(s)})`
 
 export const markLabel = (p: MapPoint, unit: string) =>
-  `${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.count} of ${p.rate.total} ${unit}` : ''}`
+  `${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.count} of ${p.rate.total} ${unit}` : ''}${p.tag && p.tag !== p.label ? `, ${p.tag}` : ''}`
 
 // `k`: share of the biggest mark
 export const markSize = (icon: boolean, k: number) => Math.round(icon ? 22 + 12 * k : 10 + 16 * k)

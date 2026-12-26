@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useTeamList } from '@/hooks/use-teams'
-import { pageSearch } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
 import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
@@ -15,7 +15,7 @@ import { top } from '@/components/veto/veto-top'
 import { AfterCard, MapsBlock, OrderBlock, VetoVerdict } from '@/components/veto/veto-sections'
 
 export const Route = createFileRoute('/teams/$team/veto')({
-  validateSearch: pageSearch('window', 'vs', 'gone'),
+  validateSearch: pageSearch(...PAGE_KEYS.veto),
   component: Veto,
 })
 

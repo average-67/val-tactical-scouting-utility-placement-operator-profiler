@@ -1,4 +1,5 @@
 import { Weapon, Side } from '@/api/generated'
+import type { PageName } from './nav'
 
 export type PageSearch = {
   window?: string
@@ -39,6 +40,25 @@ export const pageSearch =
   <K extends keyof PageSearch>(...keys: K[]) =>
   (raw: Record<string, unknown>) =>
     Object.fromEntries(keys.map((k) => [k, READ[k](raw[k])])) as Pick<PageSearch, K>
+
+export const PAGE_KEYS = {
+  start: ['window', 'map', 'side', 'vs'],
+  operator: ['window', 'map', 'side', 'against', 'weapon', 'agent', 'player'],
+  utility: ['window', 'map', 'side', 'against', 'agent', 'player', 'ability'],
+  spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
+  players: ['window', 'map', 'player', 'agent'],
+  habits: ['window', 'map', 'side'],
+  economy: ['window'],
+  veto: ['window', 'vs', 'gone'],
+  matchup: ['window', 'vs'],
+  report: ['window', 'vs'],
+} as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
+
+export const searchFor = (page: PageName | undefined, raw: Record<string, unknown>) =>
+  pageSearch(...(PAGE_KEYS[page ?? 'start'] as readonly (keyof PageSearch)[]))(raw)
+
+export const teamOf = ({ team }: Record<string, unknown>) =>
+  typeof team === 'string' && team ? team : undefined
 
 export const dropTeam = ({ team: _team, ...rest }: Record<string, unknown>) => rest
 

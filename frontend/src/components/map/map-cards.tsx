@@ -3,8 +3,8 @@ import { Card } from '@/components/ui/card'
 import { mapImage, MapImageKind } from '@/lib/game/val-assets'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import { unitCount } from '@/lib/text/units'
 
-const plural = (n: number) => `${n} ${n === 1 ? 'map' : 'maps'}`
 const CARD = 'dark-panel lift w-full min-w-0 overflow-hidden p-0 text-left'
 
 type MapCardsProps = {
@@ -36,7 +36,7 @@ export function MapCards({ maps, played, selected, onPick, all, label }: MapCard
               </span>
               <span className="block p-4">
                 <span className="block font-semibold">All maps</span>
-                <span className="block text-caption text-faint">{plural(all)}</span>
+                <span className="block text-caption text-faint">{unitCount(all)}</span>
               </span>
             </button>
           </Card>
@@ -60,7 +60,7 @@ export function MapCards({ maps, played, selected, onPick, all, label }: MapCard
                 <span className="block p-4">
                   <span className="block font-semibold">{mapTitle(m)}</span>
                   <span className="block text-caption text-faint">
-                    {n ? `${plural(n)} played` : 'Not played in the window'}
+                    {n ? `${unitCount(n)} played` : 'Not played in the window'}
                   </span>
                 </span>
               </button>

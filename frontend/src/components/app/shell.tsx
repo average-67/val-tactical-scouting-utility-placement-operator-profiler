@@ -74,13 +74,13 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
     <SidebarGroup>
       <Link
         {...chooseTarget(page, { window })}
-        aria-label={`Change team, scouting ${current?.name ?? team}`}
         className={cn(
           'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
           'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
           rail ? 'p-0' : 'p-3',
         )}
       >
+        <span className="sr-only">Change team, scouting </span>
         <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
         <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
           <span className="block truncate text-section font-semibold group-hover:text-brand-2">
@@ -163,7 +163,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search }: NavItemProps) {
 const missing = (to: string, search: PageSearch) => {
   const tab = tabOf(to)
   const use = tab ? USES[tab] : undefined
-  if (use?.vs === 'needs' && !search.vs) return 'pick opponent'
+  if (use?.vs === 'needs' && !search.vs) return 'pick one'
   return use?.map === 'needs' && !search.map ? 'pick map' : undefined
 }
 
