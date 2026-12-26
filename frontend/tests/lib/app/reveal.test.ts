@@ -129,6 +129,16 @@ describe('startReveal', () => {
     vi.useRealTimers()
   })
 
+  it.each(['pointerup', 'click', 'keydown'])('ends the rise on %s', async (type) => {
+    startReveal({ isFetching: () => 0, subscribe: () => {} })
+    const a = card()
+    document.body.append(a)
+    await tick()
+    fire([{ target: a, isIntersecting: true }])
+    document.body.dispatchEvent(new Event(type, { bubbles: true }))
+    expect(a.className).toBe('bg-card rounded-lg in')
+  })
+
   it('holds a card back while its data loads, for at most 1.5 s', async () => {
     startReveal({ isFetching: () => 1, subscribe: () => {} })
     const a = card()

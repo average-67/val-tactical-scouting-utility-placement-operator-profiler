@@ -42,6 +42,10 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
     },
     { rootMargin: '0px 0px -8% 0px' },
   )
+  const stopRise = () =>
+    document.querySelectorAll('.rise').forEach((card) => card.classList.remove('rise'))
+  for (const type of ['pointerup', 'click', 'keydown'])
+    document.addEventListener(type, stopRise, true)
   busy.subscribe(() => {
     if (held.size > 0 && busy.isFetching() === 0)
       queueMicrotask(() => busy.isFetching() === 0 && release())
