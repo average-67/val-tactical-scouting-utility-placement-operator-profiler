@@ -24,7 +24,7 @@ export function HoldsUp({ row, unit, label }: HoldsUpProps) {
     <Tip tip={row.result === 'holds_up' && words ? words : WHY[row.result]}>
       <Link
         to="/accuracy"
-        hash={row.kind}
+        hash={row.result === 'too_few_games' ? undefined : row.kind}
         className="rounded-sm text-label text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring max-md:inline-flex max-md:min-h-11 max-md:items-center"
       >
         {label && `${label}: `}

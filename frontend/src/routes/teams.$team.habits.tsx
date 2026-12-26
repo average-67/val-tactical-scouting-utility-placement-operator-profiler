@@ -66,7 +66,7 @@ type BodyProps = { h: HabitsOut; team: string; window?: string; map?: string }
 function Body({ h, team, window, map }: BodyProps) {
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
-  const { habitRow } = useAccuracyRows()
+  const { row } = useAccuracyRows()
   const lead = ok(useOverview(team, { window }).data)?.between_maps.half_lead_held
   return (
     <div className="mt-(--g) grid gap-(--g)">
@@ -101,7 +101,7 @@ function Body({ h, team, window, map }: BodyProps) {
           mark="shield"
           title={`Which agents do they field on ${mapTitle(map ?? '')}?`}
           sub={LABEL.comp}
-          aside={<HoldsUp row={habitRow(HabitKey.comp)} />}
+          aside={<HoldsUp row={row('comp')} unit="maps" />}
         >
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <ul className="flex flex-wrap gap-4">

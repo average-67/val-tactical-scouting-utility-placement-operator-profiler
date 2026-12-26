@@ -3,11 +3,11 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HoldsUp } from '@/components/shared/holds-up'
 
-type LinkProps = { to: string; hash: string; children: ReactNode }
+type LinkProps = { to: string; hash?: string; children: ReactNode }
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, hash, children, ...rest }: LinkProps) => (
-    <a href={`${to}#${hash}`} {...rest}>
+    <a href={hash ? `${to}#${hash}` : to} {...rest}>
       {children}
     </a>
   ),
@@ -35,7 +35,7 @@ it('says history only, and too few games only when the row says so', () => {
   render(<HoldsUp row={{ ...row, result: 'record_only' }} />)
   expect(screen.getByText('History only')).toBeTruthy()
   render(<HoldsUp row={{ ...row, result: 'too_few_games' }} />)
-  expect(screen.getByText('Too few games')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Too few games' }).getAttribute('href')).toBe('/accuracy')
 })
 
 it('draws nothing while the accuracy row is missing', () => {

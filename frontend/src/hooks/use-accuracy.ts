@@ -12,10 +12,9 @@ export function useAccuracyRows() {
     pending: q.isPending,
     habit,
     habitRow: (key: HabitKey, side?: Side | null) => {
-      const of = (s: Side | null) => out?.habits.find((h) => h.habit === key && h.side === s)
-      const test = of(side ?? null) ?? of(null)
-      const kind = `habit.${key}${test?.side ? `.${test.side}` : ''}` as const
-      return test && { kind, result: test.result }
+      const result = habit(key, side)
+      const kind = `habit.${key}${side ? `.${side}` : ''}` as const
+      return result && { kind, result }
     },
     row: (kind: AccuracyKind): AccuracyRow | undefined => rows.find((r) => r.kind === kind),
   }

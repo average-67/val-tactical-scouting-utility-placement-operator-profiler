@@ -18,3 +18,8 @@ test('rows list the tested calls', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 3, name: 'First ban of the veto' })).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('a link to a call opens at its row', async ({ page }) => {
+  await page.goto('/accuracy#win_estimate')
+  await expect(page.locator('#win_estimate')).toBeInViewport()
+})
