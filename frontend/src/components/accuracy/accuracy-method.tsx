@@ -101,7 +101,7 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
   return (
     <Block
       title={`${good} of ${total} calls did better than a guess`}
-      lead="One square is one call. Filled: better than a guess. Empty: not proven, so we show it only as what happened."
+      lead="One square is one call. Filled: Tested, it beat a guess. Empty: History only, we show it just as what happened."
     >
       <ul className="grid gap-x-10 gap-y-3 xl:grid-cols-2">
         {TABS.map((t) => {

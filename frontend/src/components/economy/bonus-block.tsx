@@ -2,7 +2,9 @@ import { BuyKind } from '@/api/generated'
 import type { BuyChain, Habit, HabitsOut, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Tip } from '@/components/shared/hint'
+import { HoldsUp } from '@/components/shared/holds-up'
 import { Block } from '@/components/shared/layout'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { Share } from '@/components/shared/share'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
@@ -36,6 +38,7 @@ function Step({ label, share, first }: StepProps) {
 type BonusBlockProps = { h: HabitsOut; pistol?: BuyChain | null; lightBuy?: Habit }
 
 export function BonusBlock({ h, pistol, lightBuy }: BonusBlockProps) {
+  const { habitRow } = useAccuracyRows()
   const b = h.bonus
   if (!b) return null
   return (
@@ -60,7 +63,9 @@ export function BonusBlock({ h, pistol, lightBuy }: BonusBlockProps) {
       />
       {lightBuy && (
         <>
-          <h3 className="mt-5 mb-2 text-label text-muted-foreground">After a lost pistol</h3>
+          <h3 className="mt-5 mb-2 text-label text-muted-foreground">
+            After a lost pistol <HoldsUp row={habitRow(lightBuy.key)} />
+          </h3>
           <BarList
             items={[
               {

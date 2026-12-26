@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PageHead } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/use-teams'
-import { teamTarget } from '@/lib/nav/nav'
+import { pickTarget } from '@/lib/nav/nav'
 import { backPage, chooseSearch } from '@/lib/nav/choose-search'
 
 export const Route = createFileRoute('/teams/')({
@@ -24,14 +24,7 @@ function Teams() {
       <section aria-label="Pick a team to scout" className="mt-(--g)">
         <TeamList
           teams={all}
-          onPick={(team) =>
-            navigate(
-              teamTarget(team, backPage(from), {
-                ...filters,
-                vs: filters.vs === team ? undefined : filters.vs,
-              }),
-            )
-          }
+          onPick={(team) => navigate(pickTarget(team, backPage(from), filters))}
         />
       </section>
     </div>

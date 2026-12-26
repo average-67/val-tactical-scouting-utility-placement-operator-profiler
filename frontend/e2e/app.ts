@@ -4,6 +4,7 @@ export const sidebarMap = (p: Page) => p.getByRole('link', { name: /^(Choose a|C
 
 const pickMap = async (p: Page) => {
   await sidebarMap(p).click()
+  await p.getByRole('heading', { name: 'Choose the map' }).waitFor()
   await p
     .getByRole('main')
     .getByRole('button', { name: /^Haven/ })

@@ -32,6 +32,7 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     text: 'No comparison: this team has no games in this window, or it is the same team. Pick another team or a wider window.',
     fix: ErrorFix.wider,
   },
+  same_team: { text: 'Choose two different teams.', fix: ErrorFix.none },
   map_not_found: { text: "That map isn't in the data. Pick another map.", fix: ErrorFix.reset },
   map_required: { text: 'Pick a map first.', fix: ErrorFix.none },
   invalid_request: {
@@ -60,5 +61,6 @@ export const CUTS: { param: string; key: string[]; label: string; team?: boolean
   { param: 'weapon', key: ['weapon'], label: 'Weapon' },
 ]
 export const REASONS: Record<string, string> = {
+  same_team: 'It is the scouted team: pick a different one.',
   no_games_in_window: 'It has no games in this window.',
 }

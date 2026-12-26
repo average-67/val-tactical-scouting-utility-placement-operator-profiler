@@ -8,7 +8,13 @@ vi.mock('@/api/generated', async (original) => ({
   useFlags: () => ({ data: { status: 200, data: { flags: [flag] } } }),
   useHabits: () => ({ data: undefined }),
 }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ habit: () => undefined }) }))
+vi.mock('@/hooks/use-accuracy', () => ({
+  useAccuracyRows: () => ({
+    habit: () => undefined,
+    habitRow: () => undefined,
+    row: () => undefined,
+  }),
+}))
 vi.mock('@/hooks/use-top', () => ({ useTop: (rows: unknown[]) => ({ rows }) }))
 vi.mock('@/components/shared/bars', () => ({ BarList: () => null }))
 

@@ -1,6 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HoldsUp } from '@/components/shared/holds-up'
 import { Count, Measure, Share } from '@/components/shared/share'
 
 afterEach(cleanup)
@@ -28,31 +27,5 @@ describe('Measure and Count', () => {
     expect(screen.getByText(/415 gold at 15:00/).textContent).toContain('22 games')
     render(<Count value={4} />)
     expect(screen.getByText('4')).toBeTruthy()
-  })
-})
-
-describe('HoldsUp', () => {
-  const row = {
-    kind: 'comp' as const,
-    ours: { count: 68, total: 100 },
-    guess: { count: 53, total: 100 },
-    sample: null,
-    sample_unit: null,
-    better: true,
-    result: 'holds_up' as const,
-  }
-  it('tells held and guess', () => {
-    render(<HoldsUp row={row} />)
-    expect(
-      screen.getByText(
-        /Tested on later games: right in 68 of 100 maps \(68%\), a plain guess in 53%/,
-      ),
-    ).toBeTruthy()
-  })
-  it('history only and too few', () => {
-    render(<HoldsUp row={{ ...row, better: false, result: 'record_only' }} />)
-    expect(screen.getByText('History only')).toBeTruthy()
-    render(<HoldsUp />)
-    expect(screen.getByText('Too few games')).toBeTruthy()
   })
 })

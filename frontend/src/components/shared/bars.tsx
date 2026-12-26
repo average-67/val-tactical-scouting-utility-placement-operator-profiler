@@ -28,6 +28,7 @@ type BarItem = {
   refLabel?: string
   hint?: string
   unit?: string
+  note?: ReactNode
 }
 
 type BarListProps = {
@@ -75,10 +76,13 @@ export function BarList({
         )
         const inner = (
           <>
-            <span className="flex min-w-0 items-center gap-2">
-              {onPick && <span className="sr-only">Filter by </span>}
-              {it.icon}
-              <span className="truncate">{it.label}</span>
+            <span className="min-w-0">
+              <span className="flex min-w-0 items-center gap-2">
+                {onPick && <span className="sr-only">Filter by </span>}
+                {it.icon}
+                <span className="truncate">{it.label}</span>
+              </span>
+              {it.note}
             </span>
             <span className="relative h-2 rounded-full bg-track">
               {has && (

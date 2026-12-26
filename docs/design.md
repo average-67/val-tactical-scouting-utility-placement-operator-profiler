@@ -94,6 +94,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 
 - The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
 - Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (series, maps, rounds, Operator) sits in the head of Start only (`kpis` on `PageHead`).
+- Under the title one line names the window the page counted and its maps, plus the side where the side filter cuts the figures (`ScopeLines`). The filter bar does not repeat that count.
+- A call with a row in `/accuracy` says "Tested" or "History only" (`HoldsUp`), a link to that test; nothing is drawn while the row is missing.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - The page head's picture follows the choice: the chosen map's splash and the chosen agent's portrait.
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
