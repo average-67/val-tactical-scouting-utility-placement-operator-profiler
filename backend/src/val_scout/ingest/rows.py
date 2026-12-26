@@ -1,9 +1,8 @@
+import json
 import math
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
-
-import orjson
 
 from val_scout.ingest.metrics import clock, operator_sources, round_at
 from val_scout.ingest.stream import lines, ts
@@ -67,7 +66,7 @@ def unit_view(view: dict | None) -> dict:
 def read_casts(path: Path) -> list[dict]:
     casts = []
     for line in lines(path):
-        c = orjson.loads(line)
+        c = json.loads(line)
         frame = c.get("interpolated")
         if c.get("quality") == "gap_exceeded":
             before, after = c.get("frame_before"), c.get("frame_after")
