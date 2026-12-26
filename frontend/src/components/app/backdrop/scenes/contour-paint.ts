@@ -16,20 +16,25 @@ const pathIndex = (near: number) => (near > 0.05 ? 1 + Math.min(3, Math.floor(ne
 
 const rgba = ([r, g, b]: Rgb, a: number) => `rgb(${r} ${g} ${b} / ${Math.min(1, a)})`
 
-type Dots = { front: Path2D; back: Path2D; lines: Path2D[]; shade: Path2D }
+type Dots = { front: number[]; back: number[]; lines: number[][]; shade: number[] }
 
 function paint(ctx: CanvasRenderingContext2D, s: Surface, boost: number, d: Dots) {
-  ctx.fillStyle = rgba(s.ink, SHADE.ink * boost)
-  ctx.fill(d.shade)
-  ctx.fillStyle = rgba(s.brand, (s.glyphs?.fill ?? LIT.fill) * boost)
-  ctx.fill(d.front)
-  ctx.fillStyle = rgba(s.ink, (s.glyphs?.back ?? LIT.back) * boost)
-  ctx.fill(d.back)
-  d.lines.forEach((path, n) => {
-    ctx.fillStyle =
-      n === 0 ? rgba(s.ink, INK * boost) : rgba(s.brand, (INK + ((n - 0.5) / 4) * LIT.line) * boost)
-    ctx.fill(path)
-  })
+  const fill = (colour: string, dots: number[]) => {
+    ctx.fillStyle = colour
+    for (let i = 0; i < dots.length; i += 3)
+      ctx.fillRect(dots[i], dots[i + 1], dots[i + 2], dots[i + 2])
+  }
+  fill(rgba(s.ink, SHADE.ink * boost), d.shade)
+  fill(rgba(s.brand, (s.glyphs?.fill ?? LIT.fill) * boost), d.front)
+  fill(rgba(s.ink, (s.glyphs?.back ?? LIT.back) * boost), d.back)
+  d.lines.forEach((dots, n) =>
+    fill(
+      n === 0
+        ? rgba(s.ink, INK * boost)
+        : rgba(s.brand, (INK + ((n - 0.5) / 4) * LIT.line) * boost),
+      dots,
+    ),
+  )
 }
 
 // One square dot per grid cell: a cell a contour crosses is a line dot, a lit cell under the pointer is a fill dot.
@@ -37,10 +42,10 @@ function paint(ctx: CanvasRenderingContext2D, s: Surface, boost: number, d: Dots
 export function pixels(c: SceneContext, s: Surface, boost: number) {
   const { w, h, field, heat } = s.grid
   const { glyphs, dpr } = s
-  const lines = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()]
-  const front = new Path2D()
-  const back = new Path2D()
-  const shade = new Path2D()
+  const lines: number[][] = [[], [], [], [], []]
+  const front: number[] = []
+  const back: number[] = []
+  const shade: number[] = []
   const step = CELL * dpr
   const dot = Math.max(1, Math.round(DOT * dpr))
   const pad = Math.round((step - dot) / 2)
@@ -56,19 +61,19 @@ export function pixels(c: SceneContext, s: Surface, boost: number) {
       const crossed = Math.floor(Math.min(tl, tr, bl, br)) !== Math.floor(Math.max(tl, tr, bl, br))
       const near = Math.max(0, (heat[i] + heat[i + 1] + heat[i + w] + heat[i + w + 1]) / 4)
       if (crossed && !glyphs) {
-        lines[pathIndex(near)].rect(X, Y, dot, dot)
+        lines[pathIndex(near)].push(X, Y, dot)
         continue
       }
       if (Math.max(heat[i], heat[i + 1], heat[i + w], heat[i + w + 1]) <= 0) {
         const rise = (tl - Math.floor(tl)) / SHADE.reach
         const size = glyphs ? 0 : Math.round(dot * (1 - rise))
-        if (size > 0) shade.rect(X + ((dot - size) >> 1), Y + ((dot - size) >> 1), size, size)
+        if (size > 0) shade.push(X + ((dot - size) >> 1), Y + ((dot - size) >> 1), size)
         continue
       }
       const lit = glyphs
         ? glyphs.front((x + 0.5) * CELL, (y + 0.5) * CELL)
         : Math.floor(tl) % 2 === 0
-      ;(lit ? front : back).rect(X, Y, dot, dot)
+      ;(lit ? front : back).push(X, Y, dot)
     }
   }
   paint(c.ctx, s, boost, { front, back, lines, shade })

@@ -49,6 +49,10 @@ window.addEventListener('vite:preloadError', () => {
 
 hideFocusAfterPointer()
 
+document.addEventListener('dragstart', (e) => {
+  if (e.target instanceof HTMLImageElement) e.preventDefault()
+})
+
 startReveal({
   isFetching: () => queryClient.isFetching(),
   subscribe: (fn) => queryClient.getQueryCache().subscribe(fn),

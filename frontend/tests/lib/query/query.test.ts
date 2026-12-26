@@ -35,11 +35,11 @@ describe('ScoutClient placeholder', () => {
     expect(keep('old', { queryKey: ['/api/teams/a/filters', { window: 'all' }] })).toBe('old')
   })
 
-  it('keeps an answer in place only for the same page part, never a history list', () => {
+  it('keeps an answer in place for the same page part, whatever its kind or window', () => {
     const keep = placeholder(['/api/teams/a/maps/kills', { window: '2026' }])
     expect(keep('old', { queryKey: ['/api/teams/a/maps/kills'] })).toBe('old')
-    expect(keep('old', { queryKey: ['/api/teams/a/maps/wards'] })).toBeUndefined()
-    expect(placeholder(['/api/teams/a/history', { window: '2026' }])).toBeUndefined()
+    expect(keep('old', { queryKey: ['/api/teams/a/maps/wards'] })).toBe('old')
+    expect(keep('old', { queryKey: ['/api/teams/a/players'] })).toBeUndefined()
     expect(placeholder(['/api/accuracy'])).toBeUndefined()
   })
 
@@ -47,6 +47,12 @@ describe('ScoutClient placeholder', () => {
     const next = placeholder(['/api/teams/a/filters', { map: 'bind' }])
     expect(next('old', { queryKey: ['/api/teams/a/filters', { map: 'ascent' }] })).toBeUndefined()
     expect(next('old', { queryKey: ['/api/teams/b/filters', { map: 'bind' }] })).toBeUndefined()
+  })
+
+  it('holds no old answer for a query that is switched off', () => {
+    const queryKey = ['/api/teams/a/replay/x']
+    const off = new ScoutClient().defaultQueryOptions({ queryKey, enabled: false })
+    expect(off.placeholderData).toBeUndefined()
   })
 })
 

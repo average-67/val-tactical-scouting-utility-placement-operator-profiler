@@ -46,7 +46,8 @@ export function useGunMap({ team, map, window, against, side, weapon, thin }: Gu
   const fights = ok(fq.data)
   const cells = fights?.cells ?? []
   const kills = gunKills(cells)
-  const gun = other ?? (thin ? (kills[0]?.gun ?? ALL) : weapon)
+  const kept = other === ALL || kills.some((k) => k.gun === other && shown(k)) ? other : undefined
+  const gun = kept ?? (thin ? (kills[0]?.gun ?? ALL) : weapon)
   const layered = layeredGun(gun)
   const tq = useMapsOperator(
     team,

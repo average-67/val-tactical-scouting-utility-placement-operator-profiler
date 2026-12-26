@@ -272,7 +272,8 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
 type RecentProps = { players: Fought[]; team: string; window?: string; map?: string }
 
 export function RecentBlock({ players, team, window, map }: RecentProps) {
-  const h = ok(useHistory(team, { window, map }).data)
+  const q = useHistory(team, { window, map })
+  const h = ok(q.data)
   const tag = useTeamList().options
   const rows = (h?.matches ?? [])
     .flatMap((s) => [...s.games].reverse().map((m) => ({ s, m })))
@@ -282,6 +283,7 @@ export function RecentBlock({ players, team, window, map }: RecentProps) {
   return (
     <Block
       mark="pin"
+      busy={q.isPlaceholderData}
       title="How did they play their last maps?"
       sub="The team's latest maps, newest first."
       lead="Kills / deaths / assists."

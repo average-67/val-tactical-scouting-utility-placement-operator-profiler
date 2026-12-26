@@ -1,4 +1,4 @@
-main[data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]) { opacity: 0; animation: none !important; }
+:is([data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]), .bg-card[data-settling] > *) { opacity: 0 !important; transition-delay: 400ms !important; }
 @media (hover: hover) and (pointer: fine) {
   :is(button[data-slot], .press, .nav-item, .ed-btn, .tap):not(:is(:disabled, [aria-disabled=true])):hover { filter: brightness(1.08); }
 }
@@ -34,7 +34,7 @@ main[data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]) 
   html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) + p { transition: opacity 800ms var(--ease) 300ms, translate 900ms var(--ease) 300ms; }
   html.rv :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *) { opacity: 0; translate: 0 0.6em; }
   html.rv :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *) + p { opacity: 0; translate: 0 0.6em; }
-  html.rv:not([data-motion="reduce"]) :is(.bg-card.rounded-lg:not(.chip-in):not([data-head]), .reveal):not(.reveal *).in > :not(.late-in, [class*="animate-"]) { animation: sub-up 800ms var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + var(--t, 300ms)) backwards; }
+  html.rv:not([data-motion="reduce"]) :is(.bg-card.rounded-lg:not(.chip-in):not([data-head]), .reveal):not(.reveal *).rise > :not(.late-in, [class*="animate-"]) { animation: sub-up 800ms var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + var(--t, 300ms)) backwards; }
   html.rv :is(.bg-card.rounded-lg, .reveal) > :first-child { --t: 180ms; }
   html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(2) { --t: 300ms; }
   html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(n+3) { --t: 420ms; }
