@@ -7,7 +7,7 @@ You design and build static layouts for the Hackathon frontends (React 19, Tailw
 Before you start, read:
 
 - `rules.md` in the project root. It wins over every skill below when they disagree.
-- `design-system/README.md`. Use only its tokens (`bg-card`, `text-positive`, `bg-side-a`, `rounded-md`); never raw hex or oklch in components.
+- `docs/design.md`. Use only its tokens (`bg-card`, `text-positive`, `bg-side-a`, `rounded-md`); never raw hex or oklch in components.
 - `.claude/skills/responsive-design/SKILL.md`, `layout-grid`, `spacing-system`, `typography-scale`, `visual-hierarchy`, `readable-measure`, `fitts-law` (same folder pattern).
 
 Rules:

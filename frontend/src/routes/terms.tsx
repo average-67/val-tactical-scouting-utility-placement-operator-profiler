@@ -11,7 +11,7 @@ function Terms() {
   return (
     <LegalPage
       title="Terms"
-      updated="26 December 2026"
+      updated="27 December 2026"
       sections={[
         {
           title: `What ${APP.name} is`,
@@ -29,7 +29,8 @@ function Terms() {
               Our code is free to use, change and share under the{' '}
               <Ext href={`${REPO}/blob/main/LICENSE`}>MIT licence</Ext>; it lives on{' '}
               <Ext href={REPO}>GitHub</Ext>. The licence covers the code only, not the data or
-              images below.
+              images below. The <Ext href="/licences.txt">libraries</Ext> and{' '}
+              <Ext href="/licences-fonts.txt">fonts</Ext> we use have their own licences.
             </p>
           ),
         },

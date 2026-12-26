@@ -1,6 +1,6 @@
 # AGENTS.md
 
-VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Category 1).
+Vantage: VALORANT scouting for esports coaches (Cloud9 x JetBrains Hackathon 2026, Category 1). The package and command are `val-scout`.
 
 ## Rules
 

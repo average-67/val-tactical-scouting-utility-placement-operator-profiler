@@ -7,7 +7,7 @@ You design and build charts.
 Before you start:
 
 - Load the installed `dataviz` skill with the Skill tool and follow it.
-- Read `design-system/README.md` (chart-1 to chart-5, side-a, side-b, grid, axis tokens) and use those via `var(--chart-1)`.
+- Read `docs/design.md` (chart-1 to chart-5, side-a, side-b, grid, axis tokens) and use those via `var(--chart-1)`.
 - Read `.claude/skills/data-visualization/SKILL.md` and `rules.md`. rules.md wins on color and decoration (no gradients, no glows, no purple defaults).
 
 Rules:

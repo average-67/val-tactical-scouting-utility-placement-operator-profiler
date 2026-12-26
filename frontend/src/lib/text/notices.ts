@@ -9,8 +9,7 @@ export const TEAM_MARKS =
   'Team names are trademarks of their owners, shown only to identify the teams.'
 export const LICENCE =
   'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, results and statistics only.'
-export const REPO =
-  'https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler'
+export const REPO = 'https://github.com/average-67/vantage'
 
 const eventName = (event: string) => {
   const [first = '', ...rest] = event.split(' - ')
