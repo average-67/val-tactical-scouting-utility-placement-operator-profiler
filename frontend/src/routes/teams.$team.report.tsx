@@ -33,6 +33,7 @@ function Report() {
         title={opponent ? `${name(team)} vs ${name(opponent)}` : name(team)}
         scope={scopeOf(q.data)}
         filters={[]}
+        sub="Everything for the match on one sheet: edit it, print it, take it to the room."
       >
         <ReportActions ready={!!s} />
         <span className="no-print">

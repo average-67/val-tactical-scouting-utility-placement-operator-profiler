@@ -11,7 +11,15 @@ export const COLLAGE = ['haven', 'split', 'lotus', 'breeze', 'pearl', 'bind', 'f
 export function picturesOf(pick: string): CSSProperties[] {
   const [map, agent] = pick.split('|')
   return [
-    ...(map ? [{ backgroundImage: splash(map), backgroundSize: 'cover' }] : []),
+    ...(map
+      ? [
+          {
+            backgroundImage: splash(map),
+            backgroundSize: 'max(75%, 640px) auto',
+            backgroundPosition: 'right 30%',
+          },
+        ]
+      : []),
     ...(agent
       ? [
           {

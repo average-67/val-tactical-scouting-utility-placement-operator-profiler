@@ -355,6 +355,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 }
 @media (width >= 64rem) { :root { --g: 24px; } }
+@media (width >= 90rem) { :root { --g: 32px; } }
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 html[data-size="large"] { --fs: 1.125; }
 html[data-size="larger"] { --fs: 1.25; }
