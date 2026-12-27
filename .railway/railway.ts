@@ -7,7 +7,7 @@ import { defineRailway, preserve, project, service, volume } from "railway/iac";
 const REGION = "europe-west4"; // Amsterdam, near the coaches
 
 export default defineRailway(() => {
-  const data = volume("vantage-data", { region: REGION, sizeMB: 1024 });
+  const data = volume("vantage-data", { region: REGION, sizeMB: 2048 }); // an upload keeps the old database beside the new one
   const app = service("vantage", {
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     replicas: { [REGION]: 1 }, // one process: the answer cache and the rate limit are per replica
@@ -17,7 +17,7 @@ export default defineRailway(() => {
       restartPolicyType: "ON_FAILURE",
       restartPolicyMaxRetries: 3,
       sleepApplication: false, // no cold start for coaches and judges
-      limitOverride: { containers: { cpu: 1, memoryBytes: 1024 ** 3 } }, // uses about 170 MiB
+      limitOverride: { containers: { cpu: 1, memoryBytes: 1024 ** 3 } }, // uses about 240 MiB
     },
     volumeMounts: { "/data": data },
     env: { VAL_SCOUT_PASSWORD: preserve() }, // set in the dashboard, never in git
