@@ -4,6 +4,7 @@ import { Block } from '@/components/shared/layout'
 import { SideDot } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
 import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { shareTip } from '@/lib/stats/tip'
 import { BUY, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { BUY_FILL, sideMix } from './economy-data'
@@ -65,7 +66,16 @@ function SideRow({ side, rows }: { side: Side; rows: BuyShare[] }) {
       </div>
       <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-label text-muted-foreground">
         {rows.map((b) => (
-          <li key={b.buy}>
+          <li
+            key={b.buy}
+            data-tip={shareTip(
+              `${BUY[b.buy]} on ${SIDE_LABEL[side].toLowerCase()}`,
+              b.rounds,
+              b.league,
+              'rounds',
+            )}
+            className="row-live -mx-1 rounded-sm px-1"
+          >
             {BUY[b.buy]} <Share share={b.rounds} unit="rounds" percent compact />
           </li>
         ))}
@@ -101,7 +111,6 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
             {BUY[k]}
           </span>
         ))}
-        <span>Thin bar: the league</span>
       </p>
     </Block>
   )

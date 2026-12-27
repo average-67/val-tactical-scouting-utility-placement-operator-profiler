@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { HistoryRound } from '@/api/generated'
 import { RoundWinner } from '@/api/generated'
+import { tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
 const chanceText = (chance: number | null) =>
@@ -32,7 +33,11 @@ export function RoundStrip({ rounds, team }: RoundStripProps) {
               <button
                 type="button"
                 aria-pressed={open === r.number}
-                title={`Round ${r.number}: ${won ? 'won' : 'lost'}, ${chanceText(r.chance_before)}${r.turning ? ', turning round' : ''}`}
+                data-tip={tip(
+                  `Round ${r.number}: ${won ? 'won' : 'lost'}`,
+                  chanceText(r.chance_before),
+                  r.turning && 'A turning round',
+                )}
                 onClick={() => setOpen(open === r.number ? undefined : r.number)}
                 className={cn(
                   'block size-3.5 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring',

@@ -1,6 +1,7 @@
 import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import { chainAbilities, kindAbility } from './utility-data'
+import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { HoldsUp } from '@/components/shared/holds-up'
@@ -11,8 +12,6 @@ import { percentOf, solid } from '@/lib/stats/shapes'
 import { kindLabel } from '@/hooks/utility-view'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
-
-const row = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2'
 
 function Chain({ icons }: { icons: string[] }) {
   return (
@@ -151,27 +150,25 @@ export function CombosBlock({ layer, rows }: LayerProps) {
     <Block
       mark="flash"
       title="Which utility do they combine?"
+      lead="Longer bar: they do it in more rounds."
       sub="Rounds with the pair of casts, out of their rounds with any utility cast."
     >
       {combos.rows.length === 0 ? (
         <Note>No combo for this filter.</Note>
       ) : (
-        <ul className="divide-y divide-border">
-          {combos.rows.map((c) => (
-            <li key={c.combo} className={row}>
-              <span className="flex items-center gap-3">
-                <Chain icons={chainAbilities(c.combo, rows)} />
-                <span>
-                  {COMBOS[c.combo].text}{' '}
-                  {COMBOS[c.combo].test && (
-                    <HoldsUp row={acc(COMBOS[c.combo].test!)} unit="rounds" />
-                  )}
-                </span>
-              </span>
-              <Share share={c.rounds} unit="rounds" percent compact />
-            </li>
-          ))}
-        </ul>
+        <BarList
+          items={combos.rows.map((c) => {
+            const { text, test } = COMBOS[c.combo]
+            return {
+              key: c.combo,
+              name: text,
+              label: <span className="whitespace-normal">{text}</span>,
+              icon: <Chain icons={chainAbilities(c.combo, rows)} />,
+              share: c.rounds,
+              note: test && <HoldsUp row={acc(test)} unit="rounds" />,
+            }
+          })}
+        />
       )}
       {combos.toggle}
     </Block>

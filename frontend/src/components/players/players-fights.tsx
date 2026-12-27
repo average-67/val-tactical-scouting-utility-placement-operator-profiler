@@ -199,7 +199,8 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
     <Block
       mark="pin"
       title="Who plays what on each map?"
-      sub="Each player's most played agent on the map, and the site they stand nearest 20 s into their defence rounds"
+      lead="Under each agent: the site they hold on defence."
+      sub="Each player's most played agent on the map, and the site they stand nearest 20 s into their defence rounds."
       className="mt-(--g)"
     >
       <div

@@ -4,6 +4,7 @@ import { Gun } from '@/components/shared/icons'
 import type { GunUse } from './fights-data'
 import { GUNS } from '@/lib/game/guns'
 import { live, percentOf } from '@/lib/stats/shapes'
+import { shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, sideWord } from '@/lib/text/format'
 
 const END = 50 // metres
@@ -74,7 +75,13 @@ export function GunCard({ gun, side, ranges, by }: GunCardProps) {
               {SPANS.map(([k, a, b]) => (
                 <div
                   key={k}
-                  className="absolute bottom-0 flex h-full flex-col justify-end text-center"
+                  data-tip={shareTip(
+                    `${capitalise(gun)} kills from ${a} to ${b} m`,
+                    kills[k],
+                    undefined,
+                    'kills',
+                  )}
+                  className="row-live absolute bottom-0 flex h-full flex-col justify-end text-center"
                   style={span(a, b)}
                 >
                   <span className="text-label">
@@ -95,7 +102,7 @@ export function GunCard({ gun, side, ranges, by }: GunCardProps) {
               key={from}
               className="absolute inset-y-0 grid place-items-center overflow-hidden rounded-sm bg-secondary text-caption whitespace-nowrap"
               style={span(from, facts.bands[i + 1]?.[0] ?? END)}
-              title={`From ${from} m: head ${head}, body ${body}`}
+              data-tip={tip(`From ${from} m`, `Head ${head} damage`, `Body ${body} damage`)}
             >
               <span
                 aria-hidden

@@ -45,6 +45,7 @@ export function BonusBlock({ h, pistol, lightBuy }: BonusBlockProps) {
     <Block
       mark="credits"
       title="What happens after a pistol round?"
+      lead="From a won pistol to the third round, then what they buy."
       sub="Pistol: the first round of each half, so the next rounds are 2 and 14, then 3 and 15."
     >
       {pistol && (
@@ -72,7 +73,7 @@ export function BonusBlock({ h, pistol, lightBuy }: BonusBlockProps) {
                 key: 'light',
                 label: 'Light buy',
                 share: lightBuy.rate,
-                hint: 'Rounds after a lost pistol bought light, with 4,000 credits or more. ',
+                hint: 'Rounds after a lost pistol bought light, with 4,000 credits or more',
               },
             ]}
           />

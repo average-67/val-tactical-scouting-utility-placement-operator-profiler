@@ -1,0 +1,46 @@
+import { APP } from '@/lib/game/app'
+import { isSmall, percentOf, type Share, xOfN } from './shapes'
+
+type Line = string | false | null | undefined
+
+/** The text of a `data-tip`: what the number is, then a line each for its games, the league and what it means. */
+export const tip = (title: string, ...lines: Line[]) => [title, ...lines.filter(Boolean)].join('\n')
+
+export const gamesLine = (s: Share, unit?: string) =>
+  s.total === 0
+    ? 'None in this window'
+    : `${xOfN(s, unit)}, ${isSmall(s) ? 'few games' : `${percentOf(s)}%`}`
+
+type League = Share | number | null
+
+/** "9 points more than the league (50%, 200 games)"; nothing under 8 games on either side. */
+export function againstLine(
+  s: Share,
+  league?: League,
+  name = 'the league',
+  unit: string = APP.unit,
+) {
+  const other =
+    typeof league === 'number' ? league : league && !isSmall(league) ? percentOf(league) : undefined
+  if (other === undefined || isSmall(s)) return undefined
+  const gap = percentOf(s) - Math.round(other)
+  const size = `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'}`
+  const than = gap === 0 ? 'Same as' : `${size} ${gap > 0 ? 'more' : 'less'} than`
+  const games = typeof league === 'object' && league ? `, ${league.total} ${unit}` : ''
+  return `${than} ${name} (${Math.round(other)}%${games})`
+}
+
+/** "0.3 more than the league (8.8)" for a measure that is not a share of games. */
+export function gapLine(
+  value: number,
+  league: number | null | undefined,
+  fmt: (v: number) => string,
+  name = 'the league',
+) {
+  if (league == null) return undefined
+  if (fmt(value) === fmt(league)) return `Same as ${name} (${fmt(league)})`
+  return `${fmt(Math.abs(value - league))} ${value > league ? 'more' : 'less'} than ${name} (${fmt(league)})`
+}
+
+export const shareTip = (title: string, s: Share, league?: League, unit?: string) =>
+  tip(title, gamesLine(s, unit), againstLine(s, league, undefined, unit))

@@ -15,6 +15,7 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle, cellToUv, cells } from '@/lib/map/layer'
 import { isSmall, solid } from '@/lib/stats/shapes'
+import { gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { roleOf } from '@/lib/game/val-assets'
 import { errorOf, ok } from '@/lib/query/api'
 import { useGap } from './start-blocks'
@@ -142,9 +143,10 @@ function UtilityAnswer({ team, window, map, why, side, noMap }: UtilityAnswerPro
       title={`Where does their utility go${map ? ` on ${mapTitle(map)}` : ''}?`}
       sub={
         map
-          ? `On ${mapTitle(map)}${why}${side ? `, ${sideWord(side)} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds`
-          : ''
+          ? `On ${mapTitle(map)}${why}${side ? `, ${sideWord(side)} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds.`
+          : 'Their most played map is picked for you.'
       }
+      lead="Bigger mark: more rounds. Point at one for its count."
     >
       {!lead || !map ? (
         <Skeleton className="aspect-square w-full" />
@@ -154,7 +156,15 @@ function UtilityAnswer({ team, window, map, why, side, noMap }: UtilityAnswerPro
             {capitalise(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()}
             {lead.callout && ` at ${lead.callout}`}, on {sideWord(lead.side)}
           </p>
-          <p className="mt-1 mb-4 text-muted-foreground">
+          <p
+            data-tip={shareTip(
+              `${capitalise(lead.agent)}'s ${abilityTitle(lead.ability).toLowerCase()}`,
+              lead.rounds,
+              lead.league,
+              'rounds',
+            )}
+            className="mt-1 mb-4 w-fit text-muted-foreground"
+          >
             <Share share={lead.rounds} unit="rounds" percent />, league{' '}
             <Share share={lead.league} unit="rounds" percent />
           </p>
@@ -220,9 +230,10 @@ function OperatorAnswer({ team, window, map, why, side, noMap }: OperatorAnswerP
       title={`How do they hold the Operator${map ? ` on ${mapTitle(map)}` : ''}?`}
       sub={
         map
-          ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${sideWord(side)} only` : ''}. The timing counts defence rounds only`
-          : ''
+          ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${sideWord(side)} only` : ''}. The timing counts defence rounds only.`
+          : 'Their most played map is picked for you.'
       }
+      lead="Stronger colour: they stand there longer."
     >
       {!t || !map || !w0 || !w1 ? (
         <Skeleton className="aspect-square w-full" />
@@ -233,7 +244,14 @@ function OperatorAnswer({ team, window, map, why, side, noMap }: OperatorAnswerP
               ? `Too few defence rounds with an Operator to say how they hold it`
               : `Early in the round their Operator ${2 * w0.rate.count > w0.rate.total ? 'stands forward' : 'stays back'}`}
           </p>
-          <p className="mt-1 mb-4 text-muted-foreground">
+          <p
+            data-tip={tip(
+              'Forward on defence with the Operator',
+              `Before 20 s: ${gamesLine(w0.rate, 'rounds')}`,
+              `From 20 to 40 s: ${gamesLine(w1.rate, 'rounds')}`,
+            )}
+            className="mt-1 mb-4 text-muted-foreground"
+          >
             {thin ? 'So far forward' : 'Forward'} in{' '}
             <Share share={w0.rate} unit="defence rounds" percent /> before 20 s,{' '}
             <Share share={w1.rate} unit="defence rounds" percent /> from 20 to 40 s

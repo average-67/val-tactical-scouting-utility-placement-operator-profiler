@@ -23,7 +23,7 @@ import { MapsBlock } from '@/components/start/maps-block'
 
 afterEach(cleanup)
 
-const maps = [{ map: 'lotus' }] as MapRecord[]
+const maps = [{ map: 'lotus', maps: { count: 9, total: 12 } }] as MapRecord[]
 
 it('says both sides on the blocks a side does not cut, only when a side is chosen', () => {
   render(<FlagsBlock team="a" bothSides />)

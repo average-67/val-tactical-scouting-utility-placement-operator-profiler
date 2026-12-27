@@ -128,7 +128,10 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
   return (
     <div id={tab.key} className="scroll-mt-6">
       <Block
+        mark={tab.mark}
         title={tab.label}
+        lead="Each call beside a plain guess on the same later games."
+        sub="Every call was made from earlier games and checked on later ones it had not seen."
         aside={
           <span className="text-label text-muted-foreground">
             {total > 0 && `${good} of ${total} better than a guess · `}
@@ -159,8 +162,10 @@ export function RecordCard({ kinds }: { kinds: HistoryKind[] }) {
   if (kinds.length === 0) return null
   return (
     <Block
-      title="Not tested"
-      lead="These only show what happened. They make no call, so there is nothing to check."
+      mark="scope"
+      title="What did we not test?"
+      lead="These only show what happened, so there is no call to check."
+      sub="The app marks them as History only."
     >
       <ul className="flex flex-wrap gap-2 text-label">
         {kinds.map((k) => (

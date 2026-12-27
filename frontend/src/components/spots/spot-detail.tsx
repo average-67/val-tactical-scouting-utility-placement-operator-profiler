@@ -1,4 +1,5 @@
-import type { AbilityRow, Share as ShareValue, Spot } from '@/api/generated'
+import type { AbilityRow, Spot } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { GamesPopover } from '@/components/shared/games-popover'
 import { HoldsUp } from '@/components/shared/holds-up'
@@ -7,34 +8,11 @@ import { Share } from '@/components/shared/share'
 import { abilityTitle } from '@/lib/map/layer'
 import { refItems } from '@/lib/text/game-items'
 import { BUY, capitalise, sideWord } from '@/lib/text/format'
-import { isSmall } from '@/lib/stats/shapes'
-import { cn } from '@/lib/utils'
 
 const BUY_ORDER = ['pistol', 'eco', 'half', 'full'] as const
 
-function BuySplit({ by }: { by: NonNullable<Spot['by_buy']> }) {
-  const rows = BUY_ORDER.flatMap((k) => (by[k] ? [[k, by[k] as ShareValue] as const] : []))
-  if (rows.length === 0) return null
-  return (
-    <ul className="grid gap-1">
-      {rows.map(([k, s]) => (
-        <li key={k} className="grid grid-cols-[7rem_1fr_auto] items-center gap-3">
-          <span>{BUY[k]}</span>
-          <span className="h-2 rounded-sm bg-muted" aria-hidden>
-            <span
-              className={cn(
-                'block h-full rounded-sm',
-                isSmall(s) ? 'bg-muted-foreground/40' : 'bg-chart-1',
-              )}
-              style={{ width: `${s.total ? (100 * s.count) / s.total : 0}%` }}
-            />
-          </span>
-          <Share share={s} unit="rounds" percent />
-        </li>
-      ))}
-    </ul>
-  )
-}
+const buyRows = (by: NonNullable<Spot['by_buy']>) =>
+  BUY_ORDER.flatMap((k) => (by[k] ? [{ key: k, label: BUY[k], share: by[k] }] : []))
 
 type SpotDetailProps = { s: Spot; ability?: AbilityRow }
 
@@ -43,7 +21,9 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
   const title = `${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)}${s.callout ? `, near ${s.callout}` : ''}`
   return (
     <Block
+      mark="smoke"
       title={title}
+      lead="When they cast it: longer bar, more of the rounds with that buy."
       sub="Rounds of each buy type with a cast at this spot, of the team's rounds of that type."
     >
       <div className="grid gap-4 text-sm">
@@ -60,7 +40,7 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
             <Share share={s.maps} unit="maps" />
           )}
         </div>
-        {s.by_buy && <BuySplit by={s.by_buy} />}
+        {s.by_buy && <BarList items={buyRows(s.by_buy)} />}
         {s.aim && (
           <div>
             Aimed alike{s.aim.toward ? ` toward ${s.aim.toward}` : ''}:{' '}
