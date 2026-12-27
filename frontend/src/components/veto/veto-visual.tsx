@@ -1,6 +1,5 @@
 import { ArrowRight } from 'lucide-react'
-import { VetoAction, VetoWho } from '@/api/generated'
-import type { VetoFollow, VetoMap, VetoStep } from '@/api/generated'
+import type { VetoFollow, VetoMap } from '@/api/generated'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { MapImage } from '@/components/shared/map-image'
@@ -10,86 +9,6 @@ import { isSmall, live, percent, solid } from '@/lib/stats/shapes'
 import { shareTip } from '@/lib/stats/tip'
 import type { Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
-
-export const mapAnchor = (map: string) => `veto-map-${map}`
-
-function goToMap(map: string) {
-  const el = document.getElementById(mapAnchor(map))
-  if (!el) return
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  el.focus({ preventScroll: true })
-}
-
-export const stepName = (s: VetoStep) =>
-  s.action === VetoAction.decider ? 'Decider' : s.action === VetoAction.ban ? 'Ban' : 'Pick'
-
-type PlanStripProps = { steps: VetoStep[]; whoName: (w: VetoWho) => string }
-
-export function PlanStrip({ steps, whoName }: PlanStripProps) {
-  return (
-    <ol
-      data-testid="veto-order"
-      className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3 max-sm:flex max-sm:overflow-x-auto max-sm:pb-2"
-    >
-      {steps.map((s) => {
-        const ban = s.action === VetoAction.ban
-        const body = (
-          <>
-            <span className="relative block">
-              {s.map ? (
-                <MapImage
-                  map={s.map}
-                  width={260}
-                  height={96}
-                  className={cn('block !w-full', ban && 'opacity-45 grayscale')}
-                />
-              ) : (
-                <span className="grid h-24 place-items-center rounded-sm bg-secondary text-label text-faint">
-                  No clear map
-                </span>
-              )}
-              <span
-                className={cn(
-                  'absolute left-1 top-1 rounded-sm px-1.5 text-caption',
-                  ban ? 'bg-card text-muted-foreground' : 'bg-primary text-primary-foreground',
-                )}
-              >
-                {s.step}. {stepName(s)}
-              </span>
-            </span>
-            <span className="mt-1 block truncate text-label text-muted-foreground">
-              {whoName(s.who)}
-            </span>
-            {s.map && (
-              <span className={cn('block truncate font-medium', ban && 'text-muted-foreground')}>
-                {mapTitle(s.map)}
-              </span>
-            )}
-            {s.rate && (
-              <Share share={s.rate} unit="series" percent compact className="block text-caption" />
-            )}
-          </>
-        )
-        return (
-          <li key={s.step} className="max-sm:w-36 max-sm:shrink-0">
-            {s.map ? (
-              <button
-                type="button"
-                onClick={() => goToMap(s.map as string)}
-                className="w-full rounded-sm p-1 text-left hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                {body}
-                <span className="sr-only">, show its rates</span>
-              </button>
-            ) : (
-              <div className="p-1">{body}</div>
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 const RATES: readonly (readonly [string, (m: VetoMap) => ShareValue])[] = [
   ['Banned', (m) => m.bans],
@@ -121,12 +40,7 @@ export function MapRates({ maps }: { maps: VetoMap[] }) {
         </thead>
         <tbody>
           {maps.map((m) => (
-            <tr
-              key={m.map}
-              id={mapAnchor(m.map)}
-              tabIndex={-1}
-              className="focus-visible:outline-2 focus-visible:outline-ring"
-            >
+            <tr key={m.map}>
               <th scope="row" className="pr-3 text-left font-medium">
                 <span className="flex items-center gap-3">
                   <MapImage map={m.map} width={88} height={40} />

@@ -1,4 +1,5 @@
-import { Side } from '@/api/generated'
+import { Side, VetoWho } from '@/api/generated'
+import type { First } from '@/lib/veto/room'
 import type { PageName } from './nav'
 
 export type PageSearch = {
@@ -11,6 +12,8 @@ export type PageSearch = {
   agent?: string
   ability?: string
   gone?: string
+  /** who bans first in the veto, when it is not the team itself */
+  first?: First
   weapon?: string
 }
 
@@ -30,6 +33,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   agent: text,
   ability: text,
   gone: text,
+  first: (v) => (v === VetoWho.opponent ? v : undefined),
   weapon: text,
 }
 
@@ -46,7 +50,7 @@ export const PAGE_KEYS = {
   players: ['window', 'map', 'player', 'agent'],
   habits: ['window', 'map', 'side'],
   economy: ['window'],
-  veto: ['window', 'vs', 'gone'],
+  veto: ['window', 'vs', 'gone', 'first'],
   matchup: ['window', 'vs'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>

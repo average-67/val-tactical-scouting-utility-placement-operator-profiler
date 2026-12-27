@@ -2,11 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
+import { VetoWho } from '@/api/generated'
 import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
+import { type First, inOurWords, turnsOf } from '@/lib/veto/room'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
@@ -21,12 +23,13 @@ export const Route = createFileRoute('/teams/$team/veto')({
 
 function Veto() {
   const { team } = Route.useParams()
-  const { vs: opponent, window: asked, gone } = Route.useSearch()
+  const { vs: opponent, window: asked, gone, first = VetoWho.team } = Route.useSearch()
   const goneMaps = splitCsv(gone)
   const veto = useVeto(team, { window: asked })
+  const [one, two] = first === VetoWho.team ? [team, opponent] : [opponent, team]
   const plan = useVetoPlan(
-    team,
-    { opponent: opponent ?? '', window: asked, gone: goneMaps },
+    one ?? '',
+    { opponent: two ?? '', window: asked, gone: goneMaps },
     { query: { enabled: !!team && !!opponent } },
   )
   const flags = ok(useCounters(team, { window: asked }).data)?.flags ?? []
@@ -45,12 +48,12 @@ function Veto() {
         <Body
           v={v}
           p={p}
-          planPending={!!opponent && plan.isPending}
           planFailed={!!opponent && !!plan.data && plan.data.status !== 200}
           opponent={opponent}
           team={team}
           window={asked}
           gone={goneMaps}
+          first={first}
           flags={flags}
           lost={overview?.between_maps.after_lost_map_pick ?? []}
         />
@@ -62,35 +65,27 @@ function Veto() {
 type BodyProps = {
   v: VetoOut
   p?: VetoPlanOut
-  planPending: boolean
   planFailed: boolean
   opponent?: string
   team: string
   gone: string[]
+  first: First
   lost: NextMap[]
   window?: string
   flags: Flag[]
 }
 
-function Body({
-  v,
-  p,
-  planPending,
-  planFailed,
-  opponent,
-  team,
-  gone,
-  lost,
-  flags,
-  window,
-}: BodyProps) {
+function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, window }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
   const who = useTeamList().name(team)
+  const turns = turnsOf(v.pool ?? [], gone, first)
+  const order = inOurWords(p?.order, first)
   return (
     <>
       <VetoVerdict
         who={who}
-        order={p?.order}
+        turns={opponent ? turns : []}
+        plan={order}
         ban={ban}
         pick={top(
           v.maps.filter((m) => m.map !== ban?.map),
@@ -100,12 +95,15 @@ function Body({
       <div className="mt-(--g) grid gap-(--g)">
         <OrderBlock
           p={p}
-          planPending={planPending}
           planFailed={planFailed}
           opponent={opponent}
           team={team}
-          maps={v.maps.map((m) => m.map)}
+          window={window}
+          veto={v}
+          turns={turns}
+          plan={order}
           gone={gone}
+          first={first}
         />
         <MapsBlock maps={v.maps} />
       </div>
