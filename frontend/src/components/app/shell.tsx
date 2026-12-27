@@ -31,6 +31,7 @@ import { DisplayMenu } from './display-menu'
 import { RAIL, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
 import { LateFooter } from './late-footer'
 import { SidebarContext, useCarriedSearch } from './sidebar-context'
+import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
 import { APP } from '@/lib/game/app'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
@@ -71,7 +72,8 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
   const current = options.find((t) => t.slug === team)
   const place = current && teamPlace(current)
   return (
-    <SidebarGroup>
+    <SidebarGroup className="relative">
+      <CardWinter />
       <Link
         {...chooseTarget(page, { window })}
         className={cn(
@@ -184,7 +186,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
   const { name } = useTeamList()
   const { list, mark } = useActiveMark(`${pathname} ${team} ${rail}`)
   return (
-    <SidebarContent ref={list} aria-label="Main" className="relative isolate">
+    <SidebarContent ref={list} aria-label="Main" className="relative isolate bg-card/85">
       <span
         ref={mark}
         aria-hidden
@@ -228,7 +230,8 @@ function PhoneNav() {
       </SheetTrigger>
       <SheetContent className="dark-panel" onClick={closeOnLink}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
-        <Sidebar className="h-full overflow-y-auto px-4 py-5">
+        <Sidebar className="relative isolate h-full overflow-y-auto px-4 py-5">
+          <SidebarSky />
           <SidebarHeader className="justify-between">
             <Brand />
             <SheetClose asChild>
@@ -257,12 +260,13 @@ export function AppShell() {
         <Sidebar
           data-rail={rail || undefined}
           className={cn(
-            'dark-panel sticky top-0 hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
+            'dark-panel sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
             'px-3',
           )}
           style={{ width: rail ? RAIL : width }}
         >
           <ResizeEdge />
+          <SidebarSky />
           <SidebarHeader className={cn('gap-2', rail ? 'flex-col' : 'justify-between')}>
             <Brand />
             <RailToggle />
@@ -270,6 +274,7 @@ export function AppShell() {
           {team && <TeamCard team={team} rail={rail} />}
           {team && <SidebarContext team={team} rail={rail} />}
           <NavLinks rail={rail} />
+          <SidebarWinter rail={rail} />
           <SidebarFooter>
             <DisplayMenu rail={rail} />
           </SidebarFooter>
@@ -287,7 +292,7 @@ export function AppShell() {
           <main
             data-settling={settling || undefined}
             aria-busy={settling}
-            className="mx-auto min-h-svh w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8 print:min-h-0"
+            className="mx-auto min-h-[calc(100svh+60px)] w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8 print:min-h-0"
           >
             <ApiDownBanner />
             <Page />

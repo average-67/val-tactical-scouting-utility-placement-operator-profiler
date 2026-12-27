@@ -155,6 +155,38 @@ describe('startReveal', () => {
     vi.useRealTimers()
   })
 
+  it('keeps a shown card in place when its classes are written again', async () => {
+    startReveal({ isFetching: () => 0, subscribe: () => {} })
+    const a = card()
+    document.body.append(a)
+    await tick()
+    fire([{ target: a, isIntersecting: true }])
+    a.className = 'bg-card rounded-lg picked'
+    await tick()
+    expect(a.className).toBe('bg-card rounded-lg picked in')
+  })
+
+  it('shows the cards of a page at once when the user comes back to it', async () => {
+    history.replaceState(null, '', '/one')
+    startReveal({ isFetching: () => 0, subscribe: () => {} })
+    const show = async (path: string) => {
+      history.replaceState(null, '', path)
+      const a = card()
+      document.body.replaceChildren(a)
+      await tick()
+      return a
+    }
+    const first = await show('/one')
+    const other = await show('/two')
+    expect(first.classList.contains('in') || other.classList.contains('in')).toBe(false)
+    const again = await show('/one')
+    expect(again.className).toBe('bg-card rounded-lg in')
+    expect(watched.has(again)).toBe(false)
+    expect(document.documentElement.classList.contains('rv')).toBe(false)
+    await show('/three')
+    expect(document.documentElement.classList.contains('rv')).toBe(true)
+  })
+
   it('does nothing when the user asks for reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     expect(startReveal({ isFetching: () => 0, subscribe: () => {} })).toBeUndefined()

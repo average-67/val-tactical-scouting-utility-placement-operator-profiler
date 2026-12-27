@@ -18,6 +18,7 @@ import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
 import { Card } from '@/components/ui/card'
+import { HeadWinter } from '@/components/app/winter/scenes'
 import { ScopeLines } from './scope-lines'
 
 type PageHeadProps = {
@@ -67,53 +68,56 @@ export function PageHead({
   const vsName = useTeamList().name
   return (
     <>
-      <Card
-        data-head
-        className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g) lg:min-h-[188px]`}
-      >
-        {art && <HeadArt map={artMap} wait={artWait} />}
-        <div
-          className={
-            scrim ? 'relative w-fit max-w-full rounded-md bg-card/85 p-3 -m-3' : 'relative'
-          }
+      <div className="relative">
+        <Card
+          data-head={shownBefore ? 'still' : ''}
+          className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g) lg:min-h-[188px]`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
-            <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
-              <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
-            </h1>
-            {kpis && team && scope && (
-              <TeamKpis
-                team={team.slug}
-                series={team.series}
-                still={sameTeam}
-                window={scope.window}
-                map={map}
-              />
+          {art && <HeadArt map={artMap} wait={artWait} />}
+          <div
+            className={
+              scrim ? 'relative w-fit max-w-full rounded-md bg-card/85 p-3 -m-3' : 'relative'
+            }
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+              <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
+                <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
+              </h1>
+              {kpis && team && scope && (
+                <TeamKpis
+                  team={team.slug}
+                  series={team.series}
+                  still={sameTeam}
+                  window={scope.window}
+                  map={map}
+                />
+              )}
+            </div>
+            {scouted && (
+              <p
+                className={`${teamIn}mt-2.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
+              >
+                <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
+                  <span className="text-brand">{'{'}</span> {name}
+                  {team?.competition && `, ${team.competition}`}
+                  {map && ` · ${mapTitle(map)}`}
+                  {tabUses.vs && vs && ` · vs ${vsName(vs)}`}{' '}
+                  <span className="text-brand">{'}'}</span>
+                </span>
+              </p>
             )}
+            {sub && (
+              <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
+                <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
+                  {sub}
+                </span>
+              </p>
+            )}
+            {scope && <ScopeLines scope={scope} side={side} />}
           </div>
-          {scouted && (
-            <p
-              className={`${teamIn}mt-2.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
-            >
-              <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-                <span className="text-brand">{'{'}</span> {name}
-                {team?.competition && `, ${team.competition}`}
-                {map && ` · ${mapTitle(map)}`}
-                {tabUses.vs && vs && ` · vs ${vsName(vs)}`}{' '}
-                <span className="text-brand">{'}'}</span>
-              </span>
-            </p>
-          )}
-          {sub && (
-            <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
-              <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-                {sub}
-              </span>
-            </p>
-          )}
-          {scope && <ScopeLines scope={scope} side={side} />}
-        </div>
-      </Card>
+        </Card>
+        <HeadWinter />
+      </div>
       {filters && (
         <PageFilters
           keys={filters}

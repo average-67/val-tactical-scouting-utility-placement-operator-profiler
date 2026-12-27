@@ -12,10 +12,12 @@
   .nav-mark { transition: translate var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }
   .soft-in { animation: soft-in var(--dur-slow) var(--ease); }
   main :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]) { transition: opacity var(--dur-fast) var(--ease); }
+  html:not(.rv) .soft-in { animation: none; }
   .menu-in { animation: menu-in var(--dur) var(--ease); }
   .chip-in { animation: chip-in var(--dur) var(--ease); }
   .word-in { animation: word-up 900ms var(--ease) calc(220ms + var(--w, 0) * 70ms) backwards; }
   .head-sub { animation: sub-up 800ms var(--ease) var(--hd, 520ms) backwards; }
+  [data-head=still] :is(.word-in, .head-sub) { animation: none; }
   .pop-in { animation: pop-in var(--dur) var(--ease); }
   .pop-in[data-state=closed] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
   .ed-layout .paper { view-transition-name: report-sheet; animation: sheet-in var(--dur-slow) var(--ease) backwards; }
