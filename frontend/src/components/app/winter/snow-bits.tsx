@@ -1,3 +1,4 @@
+import { sinceFrame } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
 import { loose, onWake, step } from '@/lib/app/snow-bits'
 
@@ -36,7 +37,7 @@ export function SnowBits() {
         )
     }
     const tick = (t: number) => {
-      const more = step(Math.min((t - last) / 1000, 0.05), cv.width, cv.height)
+      const more = step(sinceFrame(t, last), cv.width, cv.height)
       last = t
       paint()
       frame = more ? requestAnimationFrame(tick) : 0

@@ -292,7 +292,7 @@ export function AppShell() {
           <main
             data-settling={settling || undefined}
             aria-busy={settling}
-            className="mx-auto min-h-svh w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8 print:min-h-0"
+            className="mx-auto min-h-[calc(100svh+60px)] w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-16 sm:px-6 lg:px-8 print:min-h-0"
           >
             <ApiDownBanner />
             <Page />

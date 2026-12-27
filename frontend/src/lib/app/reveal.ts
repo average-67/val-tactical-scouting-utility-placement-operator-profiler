@@ -12,6 +12,9 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
   document.documentElement.classList.add('rv')
   const held = new Set<HTMLElement>()
   const heldOnce = new WeakSet<HTMLElement>()
+  const shown = new WeakSet<HTMLElement>()
+  const left = new Set<string>()
+  let page = location.pathname
   let holdTimer: number | undefined
   const release = () => {
     clearTimeout(holdTimer)
@@ -37,11 +40,17 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
         }
         card.style.setProperty('--i', String(Math.min(batch++, MAX_STEP)))
         card.classList.add('in', 'rise')
+        shown.add(card)
         window.setTimeout(() => card.classList.remove('rise'), RISE_MS)
       }
     },
     { rootMargin: '0px 0px -8% 0px' },
   )
+  // a card that was shown before, or on a page the user comes back to, is there at once
+  const watch = (card: HTMLElement) => {
+    if (shown.has(card) || left.has(page)) card.classList.add('in')
+    else io.observe(card)
+  }
   const stopRise = () =>
     document.querySelectorAll('.rise').forEach((card) => card.classList.remove('rise'))
   for (const type of ['pointerup', 'click', 'keydown'])
@@ -59,14 +68,19 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
     n instanceof HTMLElement ? [n, ...n.querySelectorAll<HTMLElement>(OBSERVABLE)] : []
   cardsIn(root).forEach((c) => io.observe(c))
   new MutationObserver((records) => {
+    if (location.pathname !== page) {
+      left.add(page)
+      page = location.pathname
+      document.documentElement.classList.toggle('rv', !left.has(page))
+    }
     for (const r of records) {
       if (r.type === 'attributes') {
         if (r.target instanceof HTMLElement && r.target.matches(CARD) && !held.has(r.target))
-          io.observe(r.target)
+          watch(r.target)
         continue
       }
       r.removedNodes.forEach((n) => anyIn(n).forEach((c) => (io.unobserve(c), held.delete(c))))
-      r.addedNodes.forEach((n) => cardsIn(n).forEach((c) => held.has(c) || io.observe(c)))
+      r.addedNodes.forEach((n) => cardsIn(n).forEach((c) => held.has(c) || watch(c)))
     }
   }).observe(root, {
     childList: true,

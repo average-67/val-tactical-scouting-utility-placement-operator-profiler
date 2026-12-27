@@ -1,5 +1,6 @@
 import { type PointerEvent, useEffect, useRef } from 'react'
 import { useTheme } from '@/lib/app/theme'
+import { sinceFrame } from '@/lib/app/motion'
 import { carry, hold, release, toss } from '@/lib/app/snow-bits'
 import { addLedge } from '@/lib/app/snow-land'
 import {
@@ -109,7 +110,7 @@ export function Pile({
     const paint = () => draw(ctx, pile.current, shown.current, { rows, edge })
     // new snow fades in; what was brushed off is gone at once
     const tick = (t: number) => {
-      const by = Math.min((t - last) / 1000, 0.05) * SOFT
+      const by = sinceFrame(t, last) * SOFT
       last = t
       let more = false
       shown.current = pile.current.map((c, x) => {

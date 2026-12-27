@@ -70,7 +70,7 @@ export function PageHead({
     <>
       <div className="relative">
         <Card
-          data-head
+          data-head={shownBefore ? 'still' : ''}
           className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g) lg:min-h-[188px]`}
         >
           {art && <HeadArt map={artMap} wait={artWait} />}
