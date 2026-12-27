@@ -12,7 +12,7 @@ import { operatorSpot } from '@/lib/report/sheet-picks'
 import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { Tile, Tiles } from './report'
-import { DragChip, Ed, KeptTile, TileList } from './kept'
+import { DragChip, Ed, KeptTile, SheetTitle, TileList } from './kept'
 import { MapArt } from './sheet-model'
 
 type VetoSectionProps = { maps: SheetMap[] }
@@ -20,7 +20,7 @@ type VetoSectionProps = { maps: SheetMap[] }
 export function VetoSection({ maps }: VetoSectionProps) {
   return (
     <div className="rp-block rp-many">
-      <Ed k="title" text="Map bans" as="h2" className="rp-h2" />
+      <SheetTitle text="Map bans" />
       <Tiles>
         {maps
           .filter((m) => m.veto && live(m.veto.bans))

@@ -41,13 +41,15 @@ type EditableProps = {
 
 export function Editable({
   as: Tag = 'span',
-  value,
+  value: given,
   onCommit,
   className,
   multiline,
   label,
   placeholder,
 }: EditableProps) {
+  // names in the data can end with a space; the text on the page never does
+  const value = given.trim()
   const ref = useRef<HTMLElement>(null)
   const timer = useRef<number>(undefined)
   const before = useRef(value)

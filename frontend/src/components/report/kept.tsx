@@ -15,6 +15,8 @@ import { ordered, reorderIn } from '@/lib/report/report-store'
 import type { Share } from '@/api/generated'
 import { live } from '@/lib/stats/shapes'
 import { Tip } from '@/components/shared/hint'
+import { Glyph } from '@/components/shared/glyph'
+import { SHEET_MARKS } from '@/lib/game/glyphs'
 import { cn } from '@/lib/utils'
 import { EditorCtx, ListCtx, SectionCtx, type Api, type Kind, type Spot } from './dnd'
 import { Editable } from './own-blocks'
@@ -57,6 +59,18 @@ export function Ed({ k, text, as = 'span', className }: EdProps) {
         </Tip>
       )}
     </>
+  )
+}
+
+type SheetTitleProps = { text: string }
+
+export function SheetTitle({ text }: SheetTitleProps) {
+  const mark = SHEET_MARKS[useContext(SectionCtx)]
+  return (
+    <div className="rp-h2">
+      {mark && <Glyph name={mark} className="rp-glyph" />}
+      <Ed k="title" text={text} as="h2" />
+    </div>
   )
 }
 

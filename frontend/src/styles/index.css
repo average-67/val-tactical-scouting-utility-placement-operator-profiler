@@ -331,7 +331,6 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   body::before { content: ""; position: fixed; inset: 0; z-index: -20; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength); }
   h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
   h2, h3 { letter-spacing: -0.02em; }
-  .paper :is(h1, h2, h3) { font-family: var(--font-sans); letter-spacing: normal; }
   .xn { font-size: var(--text-label); color: var(--muted-foreground); }
 }
 
