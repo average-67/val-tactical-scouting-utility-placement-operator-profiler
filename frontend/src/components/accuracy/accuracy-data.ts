@@ -23,14 +23,14 @@ const HIDDEN = ['self_scout_utility', 'operator_kill_angle']
 export const shown = (r: CallRow) => r.result !== 'too_few_games' && !HIDDEN.includes(r.kind)
 
 export const TABS = [
-  { key: 'maps', label: 'Maps', to: '/teams/$team/veto' },
-  { key: 'weapons', label: 'Weapons', to: '/teams/$team/operator' },
-  { key: 'utility', label: 'Utility', to: '/teams/$team/utility' },
-  { key: 'habits', label: 'Habits', to: '/teams/$team/habits' },
-  { key: 'economy', label: 'Economy', to: '/teams/$team/economy' },
-  { key: 'players', label: 'Players', to: '/teams/$team/players' },
-  { key: 'matchup', label: 'Head to head', to: '/teams/$team/matchup' },
-  { key: 'report', label: 'Match report', to: '/teams/$team/report' },
+  { key: 'maps', mark: 'pin', label: 'Maps', to: '/teams/$team/veto' },
+  { key: 'weapons', mark: 'scope', label: 'Weapons', to: '/teams/$team/operator' },
+  { key: 'utility', mark: 'smoke', label: 'Utility', to: '/teams/$team/utility' },
+  { key: 'habits', mark: 'crosshair', label: 'Habits', to: '/teams/$team/habits' },
+  { key: 'economy', mark: 'credits', label: 'Economy', to: '/teams/$team/economy' },
+  { key: 'players', mark: 'skull', label: 'Players', to: '/teams/$team/players' },
+  { key: 'matchup', mark: 'shield', label: 'Head to head', to: '/teams/$team/matchup' },
+  { key: 'report', mark: 'ban', label: 'Match report', to: '/teams/$team/report' },
 ] as const
 type TabKey = (typeof TABS)[number]['key']
 

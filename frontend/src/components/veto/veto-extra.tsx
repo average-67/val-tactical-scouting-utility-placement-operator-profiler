@@ -15,6 +15,7 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
     <Block
       mark="pin"
       title="Which map do they pick after losing one?"
+      lead="Longer bar: picked more often after a loss."
       sub="Their own pick in the next game of a series after a lost map."
     >
       <BarList
@@ -47,11 +48,10 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
     <Block
       mark="ban"
       title="Do opponents ban their best maps?"
-      sub="Series where the opponent's first ban took the map. "
+      sub="Series where the opponent's first ban took the map."
       lead="Past the league line: opponents take the map away on purpose."
     >
       <BarList
-        wide
         unit="series"
         refName="league"
         items={rows.map((f) => ({

@@ -1,7 +1,6 @@
 import { VetoAction, VetoWho } from '@/api/generated'
 import type { VetoFollow, VetoMap, VetoPlanOut, VetoStep } from '@/api/generated'
 import { Block, Note, Verdict } from '@/components/shared/layout'
-import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { MapImage } from '@/components/shared/map-image'
@@ -13,7 +12,6 @@ import { useTop } from '@/hooks/use-top'
 import { mapTitle } from '@/lib/text/format'
 import { windowLabel } from '@/lib/nav/window'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Card } from '@/components/ui/card'
 import { often } from './veto-top'
 import { AfterRows, MapRates, PlanStrip } from './veto-visual'
 
@@ -139,24 +137,20 @@ type AfterCardProps = { rows: VetoFollow[] }
 export function AfterCard({ rows }: AfterCardProps) {
   const after = useTop(rows, 10)
   return (
-    <Card asChild className="mt-(--g) overflow-x-auto shadow-1 p-(--g)">
-      <section>
-        <h2 className="text-base font-bold">
-          <Hint
-            side="right"
-            tip="Their next choice after a given map left the pool; small counts are greyed"
-          >
-            What do they pick when a map is gone?
-          </Hint>
-        </h2>
-        {after.rows.length === 0 ? (
-          <p className="mt-3 text-muted-foreground">No repeated follow-up choice in this window.</p>
-        ) : (
-          <AfterRows rows={after.rows} />
-        )}
-        {after.toggle}
-      </section>
-    </Card>
+    <Block
+      className="mt-(--g) overflow-x-auto"
+      mark="pin"
+      title="What do they pick when a map is gone?"
+      lead="Left: the map that left the pool. Right: their next choice."
+      sub="Small counts are greyed."
+    >
+      {after.rows.length === 0 ? (
+        <Note>No repeated follow-up choice in this window.</Note>
+      ) : (
+        <AfterRows rows={after.rows} />
+      )}
+      {after.toggle}
+    </Block>
   )
 }
 

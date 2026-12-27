@@ -6,6 +6,7 @@ import { Gun } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
 import { ok } from '@/lib/query/api'
 import { percentOf, solid } from '@/lib/stats/shapes'
+import { shareTip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { LeagueLine } from '@/components/shared/bars'
@@ -34,7 +35,7 @@ export function GunBoard({ team, window, map }: GunBoardProps) {
       mark="crosshair"
       title="Which guns win them rounds?"
       sub="Rounds a player had the gun after the buy, and how many of them the team won."
-      lead="Arrow: rounds won with it, in points above or below the league (white line)."
+      lead="Arrow: rounds won with it, in points above or below the league (the line)."
     >
       <Seg label="Buy" value={buy} options={KINDS} onChange={setBuy} />
       <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
@@ -62,22 +63,31 @@ function GunCard({ g }: { g: GunWin }) {
           </span>
         )}
       </p>
-      <Meter label="Held" share={g.held} league={g.league_held} />
-      <Meter label="Won" share={g.won} league={g.league_won} strong />
+      <Meter gun={g.weapon} label="Held" share={g.held} league={g.league_held} />
+      <Meter gun={g.weapon} label="Won" share={g.won} league={g.league_won} strong />
     </li>
   )
 }
 
 type MeterProps = {
+  gun: string
   label: string
   share: GunWin['held']
   league: GunWin['held']
   strong?: boolean
 }
 
-function Meter({ label, share, league, strong }: MeterProps) {
+function Meter({ gun, label, share, league, strong }: MeterProps) {
   return (
-    <div className="mt-1.5">
+    <div
+      data-tip={shareTip(
+        `${capitalise(gun)}: ${strong ? 'rounds won with it' : 'rounds they held it'}`,
+        share,
+        league,
+        'rounds',
+      )}
+      className="row-live -mx-1 mt-0.5 rounded-sm px-1 pt-1"
+    >
       <div className="relative h-1.5 rounded-full bg-track" aria-hidden>
         <span
           className={cn(

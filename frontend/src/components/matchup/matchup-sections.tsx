@@ -20,7 +20,7 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
     <Block
       mark="crosshair"
       title="How do their habits compare?"
-      sub="All maps, share of each habit's rounds"
+      sub="All maps, share of each habit's rounds."
       lead="Longer bar: they do it in more rounds."
     >
       <PairBars
@@ -44,6 +44,7 @@ export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
       mark="pin"
       title="Which maps favour whom?"
       lead="Longer bar: they win more of their rounds there."
+      sub="Rounds won out of rounds played on the map, most played first."
     >
       <PairBars
         names={[them, us]}
@@ -95,6 +96,7 @@ export function UtilityMaps({
     <Block
       mark="smoke"
       title={`Where does utility go on ${mapTitle(map)}?`}
+      lead="Pick a map, then what to compare."
       sub={`Side by side: the most repeated spots of each team, on one size scale. Who casts more: the gap between the two teams, any ability. Where they meet: ${them}'s most used defence spots with ${us}'s attack casts within 8 m.`}
     >
       <div className="flex flex-wrap gap-2">

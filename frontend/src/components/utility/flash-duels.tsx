@@ -11,8 +11,9 @@ export function FlashDuelsBlock({ team, window }: FlashDuelsProps) {
   return (
     <Block
       mark="flash"
-      title="First duels with and without a flash"
-      sub="First duels won, by whether a teammate flashed in the 2 s before the kill"
+      title="Do flashes win them the first duel?"
+      lead="Longer bar: more first duels won."
+      sub="First duels won, by whether a teammate flashed in the 2 s before the kill."
     >
       <PairBars
         names={['With a flash', 'Without a flash']}

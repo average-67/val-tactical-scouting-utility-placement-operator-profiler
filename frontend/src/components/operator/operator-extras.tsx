@@ -24,6 +24,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
     <Block
       mark="credits"
       title="What do they buy?"
+      lead="Stronger colour: more of their rounds."
       sub="Rounds where at least one player had a weapon of the class at the end of the buy phase, then the rounds won with it."
     >
       <div className="overflow-x-auto">

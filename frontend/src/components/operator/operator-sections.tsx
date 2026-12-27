@@ -16,6 +16,7 @@ import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/use-pick'
 import { useTop } from '@/hooks/use-top'
+import { gamesLine } from '@/lib/stats/tip'
 import { mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { buyRows, handsChanged, holderLine, mapNumberRows, mapsByHold } from './operator-data'
 import { capitalise } from '@/lib/text/format'
@@ -56,7 +57,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
     <Block
       mark="scope"
       title={`Who holds the ${gun}?`}
-      sub="Rounds held at the end of the buy phase. "
+      sub="Rounds held at the end of the buy phase."
       lead="Tap a player to see only their rounds."
     >
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
@@ -75,7 +76,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
               label: r.player,
               icon: <PlayerFlag handle={r.player} className="mr-0" />,
               share: r.held,
-              hint: `Won with it ${r.won_with.count} of ${r.won_with.total} rounds. First kills ${r.opening_duels.count} of ${r.opening_duels.total}. `,
+              hint: `Won with it: ${gamesLine(r.won_with, 'rounds')}\nFirst duels won: ${gamesLine(r.opening_duels, 'duels')}`,
             }))}
           />
           {passed.total > 0 && (
@@ -90,6 +91,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
                 refName="none"
                 items={agents.map((a) => ({
                   key: a.agent,
+                  name: capitalise(a.agent),
                   label: (
                     <HistoryPopover
                       title={`Maps played on ${capitalise(a.agent)}`}
@@ -167,7 +169,7 @@ export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
     <Block
       mark="scope"
       title="Which maps do they hold it on?"
-      sub={`Rounds with the ${gun} held, most rounds first`}
+      sub={`Rounds with the ${gun} held, most rounds first.`}
       lead="Pick a map to see where they hold it and where they kill from."
     >
       {maps.rows.length === 0 && (

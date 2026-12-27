@@ -78,7 +78,7 @@ export function GamesBoard({ items }: { items: GameItem[] }) {
                     key={g.id}
                     role="img"
                     aria-label={g.label}
-                    title={g.label}
+                    data-tip={g.label}
                     className="relative overflow-hidden rounded-sm bg-secondary pb-[3px]"
                   >
                     <GameTile g={g} />

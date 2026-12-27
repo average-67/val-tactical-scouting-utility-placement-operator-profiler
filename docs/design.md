@@ -130,9 +130,11 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 
 ## Clear at first look
 
-- A block reads in one order: the question, one short line on what to do or how to read it (`lead`), the controls, the picture. The longer reading sits behind the title and its small `i`.
+- Every card is a `Block` and reads in one order: a mark, the question, one short line on what to do or how to read it (`lead`), the controls, the picture. The longer reading sits behind the title and its small `i`.
+- Every number answers the pointer and the keyboard: `data-tip` (text from `lib/stats/tip.ts`) names it, says how many maps or rounds it counts and how far it is from the league. `TipLayer` draws the one bubble for all of them; no native `title`.
+- A share (x of n) is a `BarList`: a bar from zero with the league as a line.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
-- The league is one white line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
+- The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
 - A headline names the team or the map it speaks about. "They" is the scouted team, never the opponent.
 - A row says what its number counts: "Fewer early first kills", not "They play slow".
 - One fact has one home. Two blocks that count the same thing become one.

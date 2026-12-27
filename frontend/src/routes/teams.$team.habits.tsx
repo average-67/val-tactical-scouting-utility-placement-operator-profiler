@@ -100,7 +100,8 @@ function Body({ h, team, window, map }: BodyProps) {
         <Block
           mark="shield"
           title={`Which agents do they field on ${mapTitle(map ?? '')}?`}
-          sub={LABEL.comp}
+          lead="The five they start the map with most often."
+          sub={`${LABEL.comp}.`}
           aside={<HoldsUp row={row('comp')} unit="maps" />}
         >
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">

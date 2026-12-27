@@ -164,6 +164,7 @@ export function Replay({ team, window }: ReplayProps) {
     <Block
       mark="pin"
       title="Would their history have called a past veto?"
+      lead="Pick a past series, then compare each step with our call."
       sub={SUB}
       busy={index.isPlaceholderData || one.isPlaceholderData}
     >

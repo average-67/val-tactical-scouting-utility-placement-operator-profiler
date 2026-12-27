@@ -4,6 +4,7 @@ import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { useTop } from '@/hooks/use-top'
+import { gamesLine } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
 
 type MapsBlockProps = { maps: MapRecord[]; bothSides?: boolean }
@@ -20,9 +21,11 @@ export function MapsBlock({ maps, bothSides }: MapsBlockProps) {
     >
       <BarList
         wide
-        refName="even split"
+        refName="even"
         items={shown.rows.map((m) => ({
           key: m.map,
+          name: mapTitle(m.map),
+          hint: `Maps won: ${gamesLine(m.maps, 'maps')}`,
           label: (
             <span className="block min-w-0">
               <span className="block truncate">{mapTitle(m.map)}</span>

@@ -1,0 +1,32 @@
+import { expect, it } from 'vitest'
+import { againstLine, gamesLine, gapLine, shareTip, tip } from '@/lib/stats/tip'
+
+const s = (count: number, total: number) => ({ count, total })
+
+it('puts the title first and leaves empty lines out', () => {
+  expect(tip('A', undefined, false, 'B')).toBe('A\nB')
+})
+
+it('gives a share its games, and a percent only from 8 games', () => {
+  expect(gamesLine(s(12, 20), 'games')).toBe('12 of 20 games, 60%')
+  expect(gamesLine(s(3, 5), 'games')).toBe('3 of 5 games, few games')
+  expect(gamesLine(s(0, 0), 'games')).toBe('None in this window')
+})
+
+it('compares with the league only when both sides have enough games', () => {
+  expect(againstLine(s(12, 20), s(50, 100), undefined, 'games')).toBe(
+    '10 points more than the league (50%, 100 games)',
+  )
+  expect(againstLine(s(12, 20), 61)).toBe('1 point less than the league (61%)')
+  expect(againstLine(s(12, 20), 60)).toBe('Same as the league (60%)')
+  expect(againstLine(s(3, 5), 50)).toBeUndefined()
+  expect(againstLine(s(12, 20), s(1, 5))).toBeUndefined()
+  expect(shareTip('Baron', s(3, 5), 50, 'games')).toBe('Baron\n3 of 5 games, few games')
+})
+
+it('says the gap of a measure in its own unit', () => {
+  const one = (v: number) => v.toFixed(1)
+  expect(gapLine(9.1, 8.8, one)).toBe('0.3 more than the league (8.8)')
+  expect(gapLine(8.81, 8.8, one)).toBe('Same as the league (8.8)')
+  expect(gapLine(8, null, one)).toBeUndefined()
+})

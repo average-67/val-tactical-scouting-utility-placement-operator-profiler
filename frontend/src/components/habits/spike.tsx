@@ -13,6 +13,7 @@ import { heatCells } from '@/lib/map/heat'
 import { usePickMap } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
 import { live, percentOf } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
 const SIDES = [
@@ -109,7 +110,16 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
             <h3 className="mb-2 text-label text-muted-foreground">Who plants</h3>
             <ul className="flex flex-wrap gap-5">
               {s.planters.map((p) => (
-                <li key={p.player} className="flex flex-col items-center gap-1 text-label">
+                <li
+                  key={p.player}
+                  data-tip={shareTip(
+                    `${p.player} plants on ${capitalise(p.agent)}`,
+                    { count: p.count, total: s.planted.count },
+                    undefined,
+                    'plants',
+                  )}
+                  className="row-live -m-1 flex flex-col items-center gap-1 rounded-sm p-1 text-label"
+                >
                   <AgentIcon name={capitalise(p.agent)} size={40} />
                   {p.player}
                   <span className="text-caption text-muted-foreground">
@@ -152,7 +162,17 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
       </thead>
       <tbody>
         {rows.map(({ map, s }) => (
-          <tr key={map}>
+          <tr
+            key={map}
+            data-tip={tip(
+              mapTitle(map),
+              `Plants: ${gamesLine(s.planted, 'rounds')}`,
+              againstLine(s.planted, s.league, undefined, 'rounds'),
+              `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
+              againstLine(s.won, s.league_won, undefined, 'rounds'),
+            )}
+            className="row-live"
+          >
             <th scope="row" className="pr-4 text-left font-medium">
               <button
                 type="button"

@@ -7,6 +7,7 @@ import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
 import { isSmall, live, percent, solid } from '@/lib/stats/shapes'
+import { shareTip } from '@/lib/stats/tip'
 import type { Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
@@ -159,6 +160,12 @@ export function AfterRows({ rows }: { rows: VetoFollow[] }) {
       {rows.map((a) => (
         <li
           key={`${a.gone}${a.then}`}
+          data-tip={shareTip(
+            `${mapTitle(a.then)} after ${mapTitle(a.gone)} is gone`,
+            a.rate,
+            undefined,
+            'series',
+          )}
           className="row-live grid grid-cols-[minmax(0,9rem)_1rem_minmax(0,9rem)_1fr_auto] items-center gap-3 max-sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1fr)]"
         >
           <span className="flex min-w-0 items-center gap-2">

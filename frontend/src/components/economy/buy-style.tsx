@@ -60,7 +60,7 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
       sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s, rounds with an Operator."
       lead={
         <>
-          The white line is the league.{' '}
+          The line is the league.{' '}
           <HoldsUp row={row('overview_economy_across_events')} unit="rounds" label="Rounds won" />
         </>
       }

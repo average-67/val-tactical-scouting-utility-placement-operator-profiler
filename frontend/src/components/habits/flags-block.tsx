@@ -54,6 +54,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
         mark="crosshair"
         title="Plan against these first"
         lead={`Where they differ from the league, and it kept coming back in later games.${bothSides ? ' Both sides.' : ''}`}
+        sub="Only calls that beat a plain guess on later games. The line is the league."
       >
         <CallList items={calls} />
       </Block>
@@ -89,7 +90,7 @@ function CallList({ items }: { items: Call[] }) {
           key: c.id,
           icon: c.flag && <SubjectIcon subject={flagSubject(c.flag)} />,
           label: c.text,
-          hint: c.help && `${c.help}: `,
+          hint: c.help,
           share: c.share,
           unit: c.unit,
           ref: c.league ?? undefined,

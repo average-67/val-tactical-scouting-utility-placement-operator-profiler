@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
-import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { isSmall, live } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
-import { Tip } from './hint'
 import { Share } from './share'
 
 export const LineName = ({ at, children }: { at: number; children: ReactNode }) => (
@@ -25,7 +25,8 @@ type BarItem = {
   share?: ShareValue
   rate?: ShareValue
   ref?: ShareValue | number
-  refLabel?: string
+  /** First line of the tooltip when the label is not plain text, then one line on what is counted. */
+  name?: string
   hint?: string
   unit?: string
   note?: ReactNode
@@ -65,11 +66,15 @@ export function BarList({
         const w = has ? (100 * r.count) / r.total : 0
         const tick = lineOf(it)
         const counted = it.unit ?? unit
-        const tip = `${it.hint ?? ''}${has ? `${isSmall(r) ? '' : `${percentOf(r)}%, `}${r.count} of ${r.total} ${counted}${isSmall(r) ? ', few games' : ''}` : 'not enough games to show'}${
-          tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
-        }`
+        const title = it.name ?? (typeof it.label === 'string' ? it.label : it.key)
+        const text = tip(
+          title,
+          gamesLine(r, counted),
+          againstLine(r, it.ref, refName === 'league' ? 'the league' : refName, counted),
+          it.hint,
+        )
         const row = cn(
-          'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
+          'row-live grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
           wide && 'grid-cols-[minmax(0,17rem)_1fr_8.5rem]',
           it.key === named && 'max-sm:gap-y-3.5',
           hl === it.key && 'bg-accent-tint',
@@ -80,7 +85,7 @@ export function BarList({
               <span className="flex min-w-0 items-center gap-2">
                 {onPick && <span className="sr-only">Filter by </span>}
                 {it.icon}
-                <span className="truncate">{it.label}</span>
+                <span className="line-clamp-3">{it.label}</span>
               </span>
               {it.note}
             </span>
@@ -110,29 +115,29 @@ export function BarList({
           </>
         )
         return (
-          <Tip key={it.key} tip={tip}>
-            <li
-              onMouseEnter={() => onHover?.(it.key)}
-              onMouseLeave={() => onHover?.(undefined)}
-              className={onPick ? undefined : row}
-            >
-              {onPick ? (
-                <button
-                  type="button"
-                  aria-pressed={hl === it.key}
-                  onClick={() => onPick(it.key)}
-                  className={cn(
-                    row,
-                    'cursor-pointer hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
-                  )}
-                >
-                  {inner}
-                </button>
-              ) : (
-                inner
-              )}
-            </li>
-          </Tip>
+          <li
+            key={it.key}
+            data-tip={text}
+            onMouseEnter={() => onHover?.(it.key)}
+            onMouseLeave={() => onHover?.(undefined)}
+            className={onPick ? undefined : row}
+          >
+            {onPick ? (
+              <button
+                type="button"
+                aria-pressed={hl === it.key}
+                onClick={() => onPick(it.key)}
+                className={cn(
+                  row,
+                  'cursor-pointer hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
+                )}
+              >
+                {inner}
+              </button>
+            ) : (
+              inner
+            )}
+          </li>
         )
       })}
     </ul>
@@ -184,16 +189,21 @@ export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBar
         {items.map((it) => (
           <li
             key={it.key}
+            data-tip={tip(
+              typeof it.label === 'string' ? it.label : it.key,
+              `${names[0]}: ${gamesLine(it.a, unit)}`,
+              `${names[1]}: ${gamesLine(it.b, unit)}`,
+            )}
             onMouseEnter={() => onHover?.(it.key)}
             onMouseLeave={() => onHover?.(undefined)}
             className={cn(
-              'grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
+              'row-live grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
               hl === it.key && 'bg-secondary',
             )}
           >
             <span className="flex min-w-0 items-center gap-2">
               {it.icon}
-              <span className="truncate">{it.label}</span>
+              <span className="line-clamp-3">{it.label}</span>
             </span>
             <span className="space-y-1">
               {bar(it.a, 'bg-chart-1')}

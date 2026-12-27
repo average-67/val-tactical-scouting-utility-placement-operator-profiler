@@ -38,11 +38,12 @@ export const Grid2 = ({ children }: Grid2Props) => (
   </div>
 )
 
+/** Every card reads the same: a mark, a question, one line on how to read it, the details behind (i). */
 type BlockProps = {
-  mark?: GlyphName
+  mark: GlyphName
   title: string
-  sub?: ReactNode
-  lead?: ReactNode
+  lead: ReactNode
+  sub: ReactNode
   children: ReactNode
   className?: string
   aside?: ReactNode
@@ -52,15 +53,11 @@ type BlockProps = {
 export function Block({ mark, title, sub, lead, children, className, aside, busy }: BlockProps) {
   const heading = (
     <h2 className="flex gap-2.5 max-md:items-center text-lg leading-6 font-bold">
-      {mark && <Glyph name={mark} className="size-[18px] shrink-0 md:mt-[3px] text-brand" />}
-      {sub ? (
-        <Hint side="right" tip={sub}>
-          {title}
-          <Info aria-hidden className="ml-2 inline size-3.5 text-faint" />
-        </Hint>
-      ) : (
-        title
-      )}
+      <Glyph name={mark} className="size-[18px] shrink-0 md:mt-[3px] text-brand" />
+      <Hint side="right" tip={sub}>
+        {title}
+        <Info aria-hidden className="ml-2 inline size-3.5 text-faint" />
+      </Hint>
     </h2>
   )
   return (
@@ -82,7 +79,7 @@ export function Block({ mark, title, sub, lead, children, className, aside, busy
         ) : (
           heading
         )}
-        {lead && <p className="mt-1 max-w-[70ch] text-muted-foreground">{lead}</p>}
+        <p className="mt-1 max-w-[70ch] text-muted-foreground">{lead}</p>
         <div className="mt-3.5">{children}</div>
       </section>
     </Card>

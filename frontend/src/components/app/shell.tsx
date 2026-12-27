@@ -26,6 +26,7 @@ import { Intro } from './intro'
 import { ScopeMark } from './scope-mark'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Flag } from '@/components/shared/player-flag'
+import { TipLayer } from '@/components/shared/tip-layer'
 import { teamPlace } from '@/lib/teams/team-info'
 import { DisplayMenu } from './display-menu'
 import { RAIL, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
@@ -264,6 +265,7 @@ export function AppShell() {
     <>
       <div data-app className="flex min-h-svh">
         <Intro name={APP.name} />
+        <TipLayer />
         <Sidebar
           data-rail={rail || undefined}
           className={cn(

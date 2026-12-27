@@ -61,7 +61,12 @@ const Games = ({ later }: { later: Square[] }) => (
 
 export function HowWeCheck() {
   return (
-    <Block title="How we check a call">
+    <Block
+      mark="crosshair"
+      title="How do we check a call?"
+      lead="Four steps. One square is one game."
+      sub="The same steps for every call, in time order, so a call never sees the games it is checked on."
+    >
       <ol className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
         {STEPS.map((s, i) => (
           <li key={s.title} className="grid content-start gap-2">
@@ -81,7 +86,12 @@ export function HowWeCheck() {
 
 export function GamesTested() {
   return (
-    <Block title="Which games we used" lead="Pro games from GRID, since January 2025.">
+    <Block
+      mark="pin"
+      title="Which games did we use?"
+      lead="Pro games from GRID, since January 2025."
+      sub="Results and line-ups for all of them, round by round detail for a part."
+    >
       <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {GAMES.map((g) => (
           <li key={g.title}>
@@ -100,8 +110,10 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
   const { good, total } = tally(rows)
   return (
     <Block
+      mark="shield"
       title={`${good} of ${total} calls did better than a guess`}
-      lead="One square is one call. Filled: Tested, it beat a guess. Empty: History only, we show it just as what happened."
+      lead="One square is one call. Filled: it beat a guess. Empty: History only."
+      sub="Filled calls carry the Tested mark in the app. The others are shown just as what happened."
     >
       <ul className="grid gap-x-10 gap-y-3 xl:grid-cols-2">
         {TABS.map((t) => {

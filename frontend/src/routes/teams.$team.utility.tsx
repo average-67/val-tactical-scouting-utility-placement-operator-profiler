@@ -51,8 +51,10 @@ function Utility() {
       {noMap && <EmptyState {...noMap} />}
       {!map && !noMap && v.ready && (
         <Block
-          title="Pick a map"
-          sub="Where utility lands only reads on one map. Most played first"
+          mark="pin"
+          title="Which map do you want to see?"
+          lead="Most played first."
+          sub="Where utility lands only makes sense on one map."
           className="mt-(--g)"
         >
           <MapCards
