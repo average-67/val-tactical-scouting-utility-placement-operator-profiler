@@ -15,7 +15,15 @@ export const placeAt = (map: string, u: number, v: number) =>
     .map(([name, , x, y]) => ({ name, d: (x - u) ** 2 + (y - v) ** 2 }))
     .sort((a, b) => a.d - b.d)[0]?.name ?? 'Open ground'
 
-type MapLabel = { text: string; u: number; v: number; site: boolean; count?: number }
+export type MapLabel = {
+  text: string
+  u: number
+  v: number
+  /** The place itself: the name stands just under or over it. */
+  at: { u: number; v: number }
+  site: boolean
+  count?: number
+}
 
 // middle and half width and height, 0..1
 export type Taken = { u: number; v: number; w: number; h: number }
@@ -24,7 +32,8 @@ export type Taken = { u: number; v: number; w: number; h: number }
 const CHAR = 0.0115
 const LINE = 0.013
 const SITE = { w: 0.03, h: 0.032 }
-const NEAR = [0, 0.028, -0.028, 0.05, -0.05]
+const SITE_NEAR = [0]
+const NEAR = [0.021, -0.021, 0.045, -0.045]
 
 const touch = (a: Taken, b: Taken) =>
   Math.abs(a.u - b.u) < a.w + b.w && Math.abs(a.v - b.v) < a.h + b.h
@@ -39,7 +48,7 @@ export function mapLabels(
   const once = all.filter(([name], i) => all.findIndex(([n]) => n === name) === i)
   const labels = once.map(([name, , u, v]) => {
     const site = name.endsWith(' Site')
-    return { text: site ? name[0] : name, u, v, site, count: counts?.get(name) }
+    return { text: site ? name[0] : name, u, v, at: { u, v }, site, count: counts?.get(name) }
   })
   const rank = (l: MapLabel) => (l.site ? Infinity : (l.count ?? 0))
   const placed: MapLabel[] = []
@@ -47,11 +56,11 @@ export function mapLabels(
   for (const l of labels.sort((a, b) => (rank(a) === rank(b) ? 0 : rank(b) - rank(a)))) {
     const size = l.site
       ? SITE
-      : { w: ((l.text.length + (l.count ? 1 + `${l.count}`.length : 0)) * CHAR) / 2, h: LINE }
+      : { w: ((l.text.length + (l.count ? 2 + `${l.count}`.length : 0)) * CHAR) / 2, h: LINE }
     const u = Math.min(Math.max(l.u, size.w), 1 - size.w)
-    const free = NEAR.map((d) => ({ ...size, u, v: l.v + d })).find((box) =>
-      [...boxes, ...(l.site ? [] : taken)].every((b) => !touch(box, b)),
-    )
+    const free = (l.site ? SITE_NEAR : NEAR)
+      .map((d) => ({ ...size, u, v: l.v + d }))
+      .find((box) => [...boxes, ...(l.site ? [] : taken)].every((b) => !touch(box, b)))
     if (!free && !l.site) continue
     placed.push({ ...l, u, v: free?.v ?? l.v })
     boxes.push(free ?? { ...size, u, v: l.v })

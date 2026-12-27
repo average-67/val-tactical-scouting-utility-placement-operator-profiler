@@ -5,9 +5,12 @@ import { Block, Seg } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
-import { DuelMode, duelGrid, signed } from './duels-data'
-import type { DuelCell } from './duels-data'
+import type { Share } from '@/api/generated'
+import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
+import { DuelMode, duelGrid } from './duels-data'
 import { unitCount } from '@/lib/text/units'
+import { cn } from '@/lib/utils'
 
 const MODES: readonly (readonly [DuelMode, string])[] = [
   [DuelMode.all, 'All kills'],
@@ -23,24 +26,32 @@ const KIND: Record<DuelMode, string> = {
 
 type DuelsBlockProps = { team: string; opponent: string; window?: string }
 
-type CellProps = { c: DuelCell | null; top: number; tip: string }
+type CellProps = { share: Share | null; tip: string }
 
-function Cell({ c, top, tip }: CellProps) {
-  if (!c) return <td className="h-14 rounded-sm bg-track/50 text-faint">—</td>
-  const mix = c.diff === 0 ? 0 : Math.round(10 + 35 * (Math.abs(c.diff) / top))
+function Cell({ share, tip }: CellProps) {
+  if (!share) return <td className="h-14 rounded-sm bg-track/50 text-faint">—</td>
+  const small = isSmall(share)
+  const off = percentOf(share) - 50
   return (
     <Tip tip={tip}>
       <td
         tabIndex={0}
-        className="h-14 min-w-20 rounded-sm px-1 tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
-        style={{
-          background: `color-mix(in oklab, var(--${c.diff >= 0 ? 'positive' : 'negative'}) ${mix}%, var(--track))`,
-        }}
+        className={cn(
+          'h-14 min-w-20 rounded-sm px-1 tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
+          small && 'bg-track text-muted-foreground',
+        )}
+        style={
+          small || off === 0
+            ? undefined
+            : {
+                background: `color-mix(in oklab, var(--${off > 0 ? 'positive' : 'negative'}) ${Math.min(45, 10 + 2 * Math.abs(off))}%, var(--track))`,
+              }
+        }
       >
-        <span className="block font-medium">
-          {c.kills}–{c.deaths}
+        {!small && <span className="block font-medium">{percentOf(share)}%</span>}
+        <span className="block text-caption">
+          {share.count} of {share.total}
         </span>
-        <span className="block text-caption">{signed(c.diff)}</span>
       </td>
     </Tip>
   )
@@ -59,8 +70,8 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
       mark="skull"
       busy={q.isPlaceholderData}
       title="Who wins which duel?"
-      sub="Kills by the player on the left, then their deaths to the player on top. The five players of each side with the most of both."
-      lead="Green: the player on the left wins the duel more often. Red: less often."
+      sub="How many of the kills between the two went to the player on the left. The five players of each side who met most."
+      lead="Green: the player on the left wins most of them. Red: loses most."
       aside={<Seg label="Kills" value={mode} options={MODES} onChange={setMode} />}
     >
       <div className="overflow-x-auto">
@@ -89,13 +100,8 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
                 {g.cells[i].map((c, j) => (
                   <Cell
                     key={g.cols[j]}
-                    c={c}
-                    top={g.top}
-                    tip={
-                      c
-                        ? `${r} against ${g.cols[j]}: ${c.kills} of ${c.kills + c.deaths} ${KIND[mode]} went to ${r} (${signed(c.diff)})`
-                        : ''
-                    }
+                    share={c}
+                    tip={c ? tip(`${r} wins against ${g.cols[j]}`, gamesLine(c, KIND[mode])) : ''}
                   />
                 ))}
               </tr>
@@ -104,8 +110,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
         </table>
       </div>
       <p className="mt-3 text-caption text-faint">
-        Over the {unitCount(maps.length)} these teams played in the window. Kills–deaths for the{' '}
-        {name(team)} player on the left.
+        Over the {unitCount(maps.length)} these teams played in the window.
       </p>
     </Block>
   )

@@ -143,7 +143,7 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
             aria-label={rail ? 'Display settings' : undefined}
             className={`nav-item flex w-full items-center gap-2 overflow-hidden rounded-md px-3 py-[9px] font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground`}
           >
-            <SlidersHorizontal aria-hidden className="size-4" />
+            <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
             <span className="rail-fade whitespace-nowrap">Display</span>
           </button>
         )}

@@ -22,22 +22,13 @@ type PlaceRow = {
 type PlaceListProps = {
   rows: PlaceRow[]
   unit: string
-  percent?: boolean
   active?: string
   pinned?: string
   onHover: (id?: string) => void
   onPick?: (id: string) => void
 }
 
-export function PlaceList({
-  rows,
-  unit,
-  percent,
-  active,
-  pinned,
-  onHover,
-  onPick,
-}: PlaceListProps) {
+export function PlaceList({ rows, unit, active, pinned, onHover, onPick }: PlaceListProps) {
   const top = Math.max(1, ...rows.map((r) => r.share.count))
   const named = rows.find((r) => r.league && solid(r.league))?.id
   return (
@@ -58,7 +49,7 @@ export function PlaceList({
                     </span>
                   )}
                 </span>
-                <Share share={r.share} unit={unit} percent={percent} />
+                <Share share={r.share} unit={unit} percent />
               </span>
               <span
                 className={cn(

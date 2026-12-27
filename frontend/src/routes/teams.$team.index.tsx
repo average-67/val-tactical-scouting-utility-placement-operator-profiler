@@ -28,13 +28,12 @@ function Start() {
     <>
       <PageHead
         sub="Start here: what to plan for, where they set up, which maps they win."
-        kpis
         map={map}
         side={side}
         title={`Scouting ${name}`}
         scope={scopeOf(ovq.data)}
       />
-      <PageFilters keys={['side']} scope={scopeOf(ovq.data)} />
+      <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} />
       {ovq.data && !o ? (
         <Status pending={false} res={ovq.data} />
       ) : (

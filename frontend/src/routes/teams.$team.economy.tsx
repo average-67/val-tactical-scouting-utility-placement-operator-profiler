@@ -31,6 +31,7 @@ function Economy() {
         artWait={q.isPending}
         scope={scopeOf(q.data)}
         filters={[]}
+        detail
       />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} team={team} window={window} />}

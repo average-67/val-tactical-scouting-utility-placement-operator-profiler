@@ -5,9 +5,10 @@ import { Count, Measure, Share } from '@/components/shared/share'
 afterEach(cleanup)
 
 describe('Share', () => {
-  it('prints x of n with percent', () => {
+  it('prints the percent first, then x of n', () => {
     render(<Share share={{ count: 75, total: 100 }} unit="rounds" percent />)
-    expect(screen.getByText(/75 of 100 rounds/).textContent).toContain('(75%)')
+    expect(screen.getByText(/75 of 100 rounds/).textContent).toBe('(75 of 100 rounds)')
+    expect(screen.getByText(/75%/)).toBeTruthy()
   })
   it('greys a small sample and drops the percent', () => {
     render(<Share share={{ count: 3, total: 7 }} unit="rounds" percent />)

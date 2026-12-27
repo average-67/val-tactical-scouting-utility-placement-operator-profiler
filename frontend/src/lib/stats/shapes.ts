@@ -22,6 +22,12 @@ export const percent = (s: Share) => Math.round(pct(s))
 export const xOfN = (s: Share, unit: string = APP.unit) =>
   `${s.count} of ${s.total} ${unit === APP.unit && s.total === 1 ? unit.slice(0, -1) : unit}`
 
+export const NONE = 'none in this window'
+
+/** "47% (146 of 310 kills)"; under 8 only the count. */
+export const shareText = (s: Share, unit?: string) =>
+  s.total === 0 ? NONE : isSmall(s) ? xOfN(s, unit) : `${percentOf(s)}% (${xOfN(s, unit)})`
+
 export const percentText = (s: Share) => (s.total === 0 ? '–' : `${percentOf(s)}%`)
 
 export const sumShares = (parts: Share[]): Share =>

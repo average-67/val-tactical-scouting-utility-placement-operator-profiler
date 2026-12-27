@@ -5,13 +5,13 @@ import { PickTiles } from '@/components/shared/pick-tiles'
 import { usePick } from '@/hooks/use-pick'
 import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
-import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { shareText } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
 
 const about = (r: AbilityRow) =>
   [
-    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}: ${r.rounds.count} of ${r.rounds.total} rounds (${percentOf(r.rounds)}%)`,
+    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}: ${shareText(r.rounds, 'rounds')}`,
     r.top_player && `mostly ${r.top_player}`,
     r.median_s !== null &&
       `usually ${Math.round(r.median_s)} s in (${r.timed.count} of ${r.timed.total} casts timed)`,
@@ -42,8 +42,7 @@ export function AbilityPicker({ v }: { v: UtilityView }) {
             key: r.ability,
             name: abilityTitle(r.ability),
             image: <CastIcon agent={capitalise(r.agent)} ability={r.ability} size={32} />,
-            note: `${r.rounds.count} of ${r.rounds.total}${isSmall(r.rounds) ? '' : ` (${percentOf(r.rounds)}%)`}`,
-            fill: percentOf(r.rounds),
+            share: r.rounds,
             tip: about(r),
           }))}
         />

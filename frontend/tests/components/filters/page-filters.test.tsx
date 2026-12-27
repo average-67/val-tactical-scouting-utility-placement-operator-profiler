@@ -10,7 +10,6 @@ vi.mock('@/hooks/use-teams', () => ({
   usePageSearch: () => state.search,
   useTeamList: () => ({ list: [], name: (slug: string) => slug.toUpperCase() }),
 }))
-vi.mock('@/hooks/use-weapon-rounds', () => ({ useWeaponRounds: () => ({}) }))
 
 const row = (value: string) => ({ value, games: 9 })
 const FILTERS = {
@@ -21,6 +20,7 @@ const FILTERS = {
   patches: [],
   players: [row('OXY'), row('neT')],
   agents: ['jett', 'raze', 'cypher', 'omen'].map(row),
+  maps: [row('haven'), { value: 'lotus', games: 18 }],
   opponents: [{ value: 'nrg', games: 8, detail: 8 }],
 }
 
@@ -29,6 +29,7 @@ vi.mock('@/api/generated', async (real) => ({
   useFilterValues: () => ({ data: { status: 200, data: FILTERS }, isLoading: false }),
 }))
 
+Element.prototype.scrollIntoView ??= () => {}
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
@@ -100,4 +101,15 @@ it('puts the opponent among the games', () => {
   const games = open(['against'], /^Edit games: Only vs NRG/)
   fireEvent.click(games.getByRole('button', { name: 'All opponents' }))
   expect(asked()).toEqual({ against: undefined })
+})
+
+it('says that the page can be read for one map, and picks it', () => {
+  const maps = open(['map'], /^Edit map: Map: All maps/)
+  expect(maps.getAllByRole('option').map((b) => b.textContent)).toEqual([
+    'All maps',
+    'Lotus18 maps',
+    'Haven9 maps',
+  ])
+  fireEvent.click(maps.getByRole('option', { name: /Lotus/ }))
+  expect(asked().map).toBe('lotus')
 })

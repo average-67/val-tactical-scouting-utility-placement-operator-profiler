@@ -1,6 +1,6 @@
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { mapLabels, type Taken } from '@/lib/game/callouts'
+import { type MapLabel, mapLabels, type Taken } from '@/lib/game/callouts'
 import { MAPS, mapImage } from '@/lib/game/val-assets'
 
 export const MAP_PANEL = 'bg-background'
@@ -18,7 +18,7 @@ export function MapFloor({ map, className }: { map: string; className?: string }
       alt={`${mapTitle(map)} minimap`}
       draggable={false}
       className={cn(
-        'absolute inset-0 size-full object-contain [filter:brightness(0.42)_contrast(1.15)] [[data-theme=light]_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [.paper_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [[data-sheet=dark]_.paper_&]:[filter:brightness(0.42)_contrast(1.15)]',
+        'absolute inset-0 size-full object-contain [filter:brightness(0.62)_drop-shadow(0_0_1px_rgb(255_255_255/0.75))] [[data-theme=light]_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [.paper_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [[data-sheet=dark]_.paper_&]:[filter:brightness(0.42)_contrast(1.15)]',
         className,
       )}
     />
@@ -28,39 +28,62 @@ export function MapFloor({ map, className }: { map: string; className?: string }
 type MapNamesProps = {
   map: string
   taken?: Taken[]
+  /** Percent at a place. */
   counts?: Map<string, number>
 }
 
-const HALO = {
-  textShadow:
-    '0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background), 0 0 1px var(--background)',
+const SPAWN: Record<string, string> = {
+  'Attacker spawn': 'border-side-1',
+  'Defender spawn': 'border-side-2',
 }
+const PLATE = 'rounded-xs bg-background/75 px-1 leading-[1.35]'
 
+const Site = ({ l }: { l: MapLabel }) => (
+  <span className="absolute -translate-x-1/2 -translate-y-1/2" style={at(l)}>
+    <span className="font-heading text-[clamp(1.4rem,6.5cqw,2.4rem)] leading-none font-bold text-foreground/70">
+      {l.text}
+    </span>
+    {l.count ? (
+      <span
+        className={cn(
+          PLATE,
+          'absolute top-full left-1/2 -translate-x-1/2 text-caption font-semibold text-foreground',
+        )}
+      >
+        {l.count}%
+      </span>
+    ) : null}
+  </span>
+)
+
+const Place = ({ l }: { l: MapLabel }) => (
+  <>
+    <span
+      className="absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/80 ring-1 ring-background/70 @max-[24rem]:hidden"
+      style={at(l.at)}
+    />
+    <span
+      className={cn(
+        PLATE,
+        'absolute -translate-x-1/2 -translate-y-1/2 text-[clamp(9.5px,1.9cqw,12px)] whitespace-nowrap text-foreground/90 @max-[24rem]:hidden',
+        l.count && 'font-semibold text-foreground',
+        SPAWN[l.text] && cn('border-b-2 font-semibold', SPAWN[l.text]),
+      )}
+      style={at(l)}
+    >
+      {l.text}
+      {l.count ? ` ${l.count}%` : ''}
+    </span>
+  </>
+)
+
+const at = ({ u, v }: { u: number; v: number }) => ({ left: `${u * 100}%`, top: `${v * 100}%` })
+
+/** Place names as on the game's own map: a dot at the place with its name, a big letter on a site. */
 export const MapNames = ({ map, taken, counts }: MapNamesProps) => (
   <div aria-hidden className="pointer-events-none absolute inset-0 @container select-none">
-    {mapLabels(map, taken, counts).map((l) => (
-      <span
-        key={`${l.text}${l.u}`}
-        className={cn(
-          'absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap',
-          l.site
-            ? 'font-heading text-[2rem] leading-none font-bold text-foreground/35'
-            : 'text-[clamp(9.5px,1.9cqw,12px)] leading-none @max-[24rem]:hidden',
-          !l.site && (l.count ? 'font-semibold text-foreground' : 'text-muted-foreground'),
-        )}
-        style={{ left: `${l.u * 100}%`, top: `${l.v * 100}%`, ...(l.site ? {} : HALO) }}
-      >
-        {l.text}
-        {l.count && !l.site ? ` ${l.count}` : ''}
-        {l.count && l.site ? (
-          <span
-            className="absolute top-full left-1/2 -translate-x-1/2 text-[0.6875rem] font-semibold text-foreground"
-            style={HALO}
-          >
-            {l.count}
-          </span>
-        ) : null}
-      </span>
-    ))}
+    {mapLabels(map, taken, counts).map((l) =>
+      l.site ? <Site key={`${l.text}${l.u}`} l={l} /> : <Place key={`${l.text}${l.u}`} l={l} />,
+    )}
   </div>
 )

@@ -1,6 +1,7 @@
-import type { GunRange, Share, Side } from '@/api/generated'
+import type { GunRange, Share as ShareValue, Side } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Gun } from '@/components/shared/icons'
+import { Share } from '@/components/shared/share'
 import type { GunUse } from './fights-data'
 import { GUNS } from '@/lib/game/guns'
 import { live, percentOf } from '@/lib/stats/shapes'
@@ -30,7 +31,7 @@ const sumRanges = (ranges: GunRange[]) =>
         total: 0,
       }),
     ]),
-  ) as Record<(typeof SPAN_KEYS)[number], Share>
+  ) as Record<(typeof SPAN_KEYS)[number], ShareValue>
 
 export function GunCard({ gun, side, ranges, by }: GunCardProps) {
   const facts = GUNS[gun]
@@ -68,8 +69,7 @@ export function GunCard({ gun, side, ranges, by }: GunCardProps) {
         {kills && (
           <>
             <p className="mb-2 text-label text-muted-foreground">
-              Distance of their {kills.close.total}
-              {side ? ` ${sideWord(side)}` : ''} kills
+              How far their{side ? ` ${sideWord(side)}` : ''} kills are
             </p>
             <div className="relative h-14">
               {SPANS.map(([k, a, b]) => (
@@ -84,9 +84,13 @@ export function GunCard({ gun, side, ranges, by }: GunCardProps) {
                   className="row-live absolute bottom-0 flex h-full flex-col justify-end text-center"
                   style={span(a, b)}
                 >
-                  <span className="text-label">
-                    {kills[k].count} of {kills[k].total}
-                  </span>
+                  <Share
+                    share={kills[k]}
+                    unit="kills"
+                    percent
+                    compact
+                    className="text-label max-sm:[&_.xn]:hidden"
+                  />
                   <span
                     className={`mt-1 block rounded-t-sm ${side ? (side === 'attacker' ? 'bg-side-1' : 'bg-side-2') : 'bg-primary'}`}
                     style={{ height: `${Math.max(2, percentOf(kills[k]) * 0.34)}px` }}

@@ -66,7 +66,7 @@ export function PlanStrip({ steps, whoName }: PlanStripProps) {
               </span>
             )}
             {s.rate && (
-              <Share share={s.rate} unit="series" compact className="block text-caption" />
+              <Share share={s.rate} unit="series" percent compact className="block text-caption" />
             )}
           </>
         )

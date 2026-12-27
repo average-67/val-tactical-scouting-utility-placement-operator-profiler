@@ -19,12 +19,33 @@ export function Share({ share, unit, percent, compact, className }: ShareProps) 
   const small = isSmall(share)
   return (
     <span className={cn('whitespace-nowrap', small && 'text-muted-foreground', className)}>
-      {share.count} of {share.total}
-      {!compact && ` ${unit}`}
-      {percent && !small && <span className="xn"> ({percentOf(share)}%)</span>}
+      {percent && !small ? (
+        <>
+          {percentOf(share)}%{' '}
+          <span className="xn">
+            ({share.count} of {share.total}
+            {!compact && ` ${unit}`})
+          </span>
+        </>
+      ) : (
+        <>
+          {share.count} of {share.total}
+          {!compact && ` ${unit}`}
+        </>
+      )}
     </span>
   )
 }
+
+/** The percent over its count, for a tile with little room; under 8 only the count. */
+export const ShareStack = ({ share, className }: { share: ShareValue; className?: string }) => (
+  <span className={cn('grid justify-items-center tabular-nums', className)}>
+    {!isSmall(share) && <span className="text-body font-medium">{percentOf(share)}%</span>}
+    <span className="text-caption text-muted-foreground">
+      {share.count} of {share.total}
+    </span>
+  </span>
+)
 
 type MeasureProps = {
   value: number

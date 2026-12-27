@@ -3,7 +3,7 @@ import { Tip } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, shareText, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BUYS, STYLE_ROWS, styleVerdict } from './economy-data'
 import { LeagueLine } from '@/components/shared/bars'
@@ -14,10 +14,8 @@ type RowProps = { label: string; unit: string; mine: Share; league: Share; buy: 
 
 function Row({ label, unit, mine, league, buy }: RowProps) {
   const tip = live(mine)
-    ? `${buy}, ${label.toLowerCase()}: ${mine.count} of ${mine.total} ${unit}${solid(mine) ? ` (${percentOf(mine)}%)` : ''}${
-        solid(league)
-          ? `, the league ${league.count} of ${league.total} (${percentOf(league)}%)`
-          : ''
+    ? `${buy}, ${label.toLowerCase()}: ${shareText(mine, unit)}${
+        solid(league) ? `, the league ${shareText(league, unit)}` : ''
       }${isSmall(mine) ? '. Too few rounds to read.' : ''}`
     : `${buy}, ${label.toLowerCase()}: no rounds`
   return (

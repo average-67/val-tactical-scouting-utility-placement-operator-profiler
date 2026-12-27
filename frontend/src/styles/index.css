@@ -408,6 +408,8 @@ html[data-theme="light"][data-palette="safe"] { --heat-1: #d3d6da; --heat-2: #9a
 :root { --rail-dur: 420ms; --rail-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 .rail-fade { transition: opacity 260ms var(--rail-ease) 180ms; }
 [data-rail] .rail-fade { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.rail-label { height: 20px; transition: height var(--rail-dur) var(--rail-ease); }
+[data-rail] .rail-label { height: 3px; }
 .rail-line { opacity: 0; transition: opacity 120ms ease-out; }
 [data-rail] .rail-line { opacity: 1; transition: opacity 260ms var(--rail-ease) 180ms; }
 

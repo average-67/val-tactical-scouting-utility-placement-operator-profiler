@@ -20,7 +20,7 @@ export function HeatCell({ share, top, tip, empty }: HeatCellProps) {
       <td
         tabIndex={0}
         className={cn(
-          'h-12 min-w-16 rounded-sm px-1 tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
+          'h-12 min-w-16 rounded-sm px-1 whitespace-nowrap tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
           small && 'bg-track text-muted-foreground',
         )}
         style={
@@ -31,7 +31,9 @@ export function HeatCell({ share, top, tip, empty }: HeatCellProps) {
               }
         }
       >
-        {!small && <span className="block font-medium">{pct}%</span>}
+        {!small && (
+          <span className="block font-medium">{pct === 0 && share.count > 0 ? '<1' : pct}%</span>
+        )}
         <span className="block text-caption">
           {share.count} of {share.total}
         </span>

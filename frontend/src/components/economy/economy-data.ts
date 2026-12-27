@@ -1,5 +1,5 @@
 import type { BuyKind, BuyShare, BuyStyle, BuyVs } from '@/api/generated'
-import { live, pct, percentOf, solid } from '@/lib/stats/shapes'
+import { live, pct, percentOf, shareText, solid } from '@/lib/stats/shapes'
 
 export const BUY_FILL: Record<BuyKind, string> = {
   pistol: 'bg-chart-1',
@@ -80,5 +80,5 @@ export function styleVerdict(style: BuyStyle[]): string | undefined {
     .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))[0]
   if (!found || Math.abs(found.gap) < MIN_GAP) return undefined
   const { s, r, mine, league, gap } = found
-  return `On ${BUY_PLACE[s.buy as Buy]} they ${r.verb} ${gap > 0 ? 'more' : 'less'} than the league: ${mine.count} of ${mine.total} (${percentOf(mine)}%), the league ${percentOf(league)}%.`
+  return `On ${BUY_PLACE[s.buy as Buy]} they ${r.verb} ${gap > 0 ? 'more' : 'less'} than the league: ${shareText(mine, 'rounds')}, the league ${percentOf(league)}%.`
 }

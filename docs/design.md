@@ -49,7 +49,7 @@ Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `fon
 
 The bigger the type, the tighter it is set: letter spacing is -4% on the page title, -2% on card titles, none on sentences.
 
-Numbers are tabular. Every number shown to coaches carries its sample (`21 of 41 rounds`).
+Numbers are tabular. Every number shown to coaches carries its sample (`51% (21 of 41 rounds)`).
 
 ## Space, corners, borders
 
@@ -78,13 +78,14 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A tile one picks from (`.press`: guns, abilities, players) uses the same two states.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
 - Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`. Each has the card colour behind it: nothing sits straight on the page background except headings.
-- The filter bar is short: one button for which games count (season, event, patches, opponent), the weapon where a page needs one, one button for who (players, then agents under their role, with a whole role in one press), then the side as an open switch. A button says what is chosen ("Season 2026", "Duelists") and opens on All games and Everyone. Clear all follows the last choice, and the page's own buttons sit at the right end. On a phone it is one button, Filters, with the number of choices made.
-- What the page already lets you pick (a player's card, the map in the sidebar) is not a filter too.
+- The filter bar is short: one button for which games count (season, event, patches, opponent), one button for the map ("Map: All maps" when none is chosen, so the page says it can be narrowed), one button for who (players, then agents under their role, with a whole role in one press), then the side as an open switch. A button says what is chosen ("Season 2026", "Duelists") and opens on All games and Everyone. Clear all follows the last choice, and the page's own buttons sit at the right end. On a phone it is one button, Filters, with the number of choices made.
+- What the page already lets you pick (a player's card, a gun, an ability) is not a filter too.
+- Weapons, Utility and Players share one layout: tiles to pick from, a Show switch, then the map with its list. On Weapons one pick (`useGun`) sets the headline, the numbers and the map together. With no map chosen, map cards show every map side by side, and a click opens one.
 
 ## Maps
 
-- One floor (`MapFloor`): Riot's minimap image, dimmed (inverted on light and on the printed report).
-- The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records". A site is its letter. A name keeps clear of marks and other names: it moves a little up or down, or is left out. A map under 24 rem wide shows the letters only.
+- One floor (`MapFloor`): Riot's minimap image, a little darker than in the game and with a thin outline (inverted on light and on the printed report).
+- The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records", each on a small plate beside its dot. A site is its letter, and the two spawns are underlined in the colour of their side. A name keeps clear of marks and other names: it moves a little up or down, or is left out. A map under 24 rem wide shows the letters only.
 - Marks are an agent with the ability or gun, the player's name under it where there is room. A bigger mark is a bigger number.
 - What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, the dot is where it ends, dashed is an estimate.
 - Heatmaps (`HeatMap`) are a soft field in `heat-1` to `heat-4` with three contour lines and fine halftone over it, drawn from the 20 by 20 squares: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so walls and names show through. The six busiest places carry their number, the same number as in the list beside the map.
@@ -93,8 +94,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 ## Pages and the sidebar
 
 - The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
-- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (series, maps, rounds, Operator) sits in the head of Start only (`kpis` on `PageHead`).
-- Under the title one line names the window the page counted and its maps, plus the side where the side filter cuts the figures (`ScopeLines`). The filter bar does not repeat that count.
+- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (`TeamKpis`: maps won, rounds won on attack and on defence) sits in the head of every team page, so all heads have one size; only a page that opens with a choice leaves it out.
+- Under the title one line names the window the page counted and its maps, plus the side where the side filter cuts the figures (`ScopeLines`). A page that counts only maps with round detail says so there: "91 maps, 45 with round detail". The filter bar does not repeat that count.
 - A call with a row in `/accuracy` says "Tested" or "History only" (`HoldsUp`), a link to that test; nothing is drawn while the row is missing.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - The page head's picture follows the choice: the chosen map's splash and the chosen agent's portrait.
@@ -102,7 +103,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`), and the latest three behind a count (`GamesBoard`).
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - The report opens as the full sheet; One page and Veto are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
-- One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
+- One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146 of 310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. Short `x/n` stays only on map badges.
+- No bare totals: a page says how often, or how many a map, never how many in the whole season.
 - A row that reacts to the pointer must be clickable; otherwise it does not react.
 - The sidebar holds one match card (the opponent row and the map row, each opens its chooser). Nav items are one line; only the current item gets its icon tile.
 

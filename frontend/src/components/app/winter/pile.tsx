@@ -40,8 +40,6 @@ type PileProps = {
   live: boolean
   /** filled by the snow of the sidebar */
   boxed?: boolean
-  /** can be brushed off */
-  touchable?: boolean
   className?: string
 }
 
@@ -91,7 +89,6 @@ export function Pile({
   edge,
   live,
   boxed = false,
-  touchable = live,
   className,
 }: PileProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -209,7 +206,7 @@ export function Pile({
       style={{ height: rows * CELL }}
     >
       <canvas ref={canvas} className="size-full" />
-      {touchable && (
+      {live && (
         <div
           className="pointer-events-auto absolute inset-x-0 cursor-grab select-none active:cursor-grabbing"
           style={{ top: (edge - BAND + 2) * CELL, height: BAND * CELL }}

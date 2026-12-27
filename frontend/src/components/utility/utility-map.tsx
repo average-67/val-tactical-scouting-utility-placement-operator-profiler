@@ -167,7 +167,6 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
       />
       <PlaceList
         unit="rounds"
-        percent
         active={active && spotId(active)}
         pinned={pin}
         onHover={onHover}
@@ -211,7 +210,6 @@ function Heat({ v, map, layer, grid, hits }: Props & { hits: boolean }) {
       <HeatMap map={map} cells={found} unit={unit} active={hover} onHover={setHover} />
       <PlaceList
         unit={unit}
-        percent
         active={hover}
         onHover={setHover}
         rows={heatPlaces(map, found).map((p) => ({
@@ -261,7 +259,6 @@ function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
       />
       <PlaceList
         unit="rounds"
-        percent
         active={hover}
         onHover={onHover}
         rows={list.map((s) => ({

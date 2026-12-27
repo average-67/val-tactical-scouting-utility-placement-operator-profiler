@@ -8,7 +8,7 @@ it('puts the title first and leaves empty lines out', () => {
 })
 
 it('gives a share its games, and a percent only from 8 games', () => {
-  expect(gamesLine(s(12, 20), 'games')).toBe('12 of 20 games, 60%')
+  expect(gamesLine(s(12, 20), 'games')).toBe('60% (12 of 20 games)')
   expect(gamesLine(s(3, 5), 'games')).toBe('3 of 5 games, few games')
   expect(gamesLine(s(0, 0), 'games')).toBe('None in this window')
 })

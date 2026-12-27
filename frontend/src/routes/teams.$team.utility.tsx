@@ -39,7 +39,8 @@ function Utility() {
         side={side}
         artMap={map}
         map={map}
-        filters={['against', 'player', 'agent', 'side']}
+        detail
+        filters={['map', 'against', 'player', 'agent', 'side']}
       />
       <Status
         pending={map ? q.isPending || sp.isPending : !v.ready}

@@ -4,15 +4,14 @@ import type { SpikeMap, SpikeSide } from '@/api/generated'
 import { HeatMap } from '@/components/map/heat-map'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
-import { Tip } from '@/components/shared/hint'
 import { Block, Note, Seg } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { PlaceList } from '@/components/shared/place-list'
-import { Share } from '@/components/shared/share'
+import { Share, ShareStack } from '@/components/shared/share'
 import { heatCells } from '@/lib/map/heat'
 import { usePickMap } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { live, percentOf } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
@@ -70,7 +69,6 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
       <div className="grid min-w-0 gap-6">
         <PlaceList
           unit="plants"
-          percent
           active={hover}
           onHover={setHover}
           rows={s.sites.map((x) => ({
@@ -84,7 +82,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
             side: s.side,
             share: x.planted,
             league: x.league,
-            what: `${wonText(s)}: ${x.won.count} of ${x.won.total}`,
+            what: `${wonText(s)}: ${shareText(x.won, 'rounds')}`,
           }))}
         />
         <BarList
@@ -122,9 +120,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
                 >
                   <AgentIcon name={capitalise(p.agent)} size={40} />
                   {p.player}
-                  <span className="text-caption text-muted-foreground">
-                    {p.count} of {s.planted.count}
-                  </span>
+                  <ShareStack share={{ count: p.count, total: s.planted.count }} />
                 </li>
               ))}
             </ul>
@@ -189,20 +185,19 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
                   .sort((a, b) => a.site.localeCompare(b.site))
                   .map((x) =>
                     x.planted.count ? (
-                      <Tip
+                      <span
                         key={x.site}
-                        tip={`${x.site}: ${x.planted.count} of ${x.planted.total} plants, league ${percentOf(x.league)}%. ${wonText(s)}: ${x.won.count} of ${x.won.total}`}
+                        data-tip={`${x.site}: ${shareText(x.planted, 'plants')}, league ${percentOf(x.league)}%. ${wonText(s)}: ${shareText(x.won, 'rounds')}`}
+                        className={`flex min-w-6 items-center justify-center overflow-hidden text-label font-medium whitespace-nowrap ${x === s.sites[0] ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}
+                        style={{ flexGrow: x.planted.count, flexBasis: 0 }}
                       >
-                        <span
-                          className={`flex min-w-6 items-center justify-center overflow-hidden text-label font-medium whitespace-nowrap ${x === s.sites[0] ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}
-                          style={{ flexGrow: x.planted.count, flexBasis: 0 }}
-                        >
-                          {letter(x.site)}
-                          <span className="ml-1.5 max-sm:hidden">
-                            {x.planted.count} of {x.planted.total}
-                          </span>
+                        {letter(x.site)}
+                        <span className="ml-1.5 max-sm:hidden">
+                          {isSmall(x.planted)
+                            ? `${x.planted.count} of ${x.planted.total}`
+                            : `${percentOf(x.planted)}%`}
                         </span>
-                      </Tip>
+                      </span>
                     ) : null,
                   )}
               </span>

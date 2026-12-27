@@ -23,7 +23,7 @@ import { percentOf, solid, rankOf } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
-import { kd, kdText, mapRows, perRound } from './fights-data'
+import { kd, kdText, mapRows, perMap, perRound } from './fights-data'
 import type { Fought } from './fights-data'
 
 const num = 'text-right tabular-nums'
@@ -44,24 +44,24 @@ type Col = {
   key: string
   label: string
   tip: string
-  sort: (f: Fights) => number
-  cell: (f: Fights) => ReactNode
+  sort: (f: Fights, maps: number) => number
+  cell: (f: Fights, maps: number) => ReactNode
 }
 
 const COLS: Col[] = [
   {
-    key: 'rounds',
-    label: 'Rounds',
-    tip: 'Rounds played',
-    sort: (f) => f.rounds,
-    cell: (f) => f.rounds,
+    key: 'maps',
+    label: 'Maps',
+    tip: 'Maps these numbers count',
+    sort: (_, maps) => maps,
+    cell: (_, maps) => maps,
   },
   {
     key: 'kda',
-    label: 'K / D / A',
-    tip: 'Kills, deaths and damage assists (hit a player a teammate then killed)',
-    sort: (f) => f.kills,
-    cell: (f) => `${f.kills} / ${f.deaths} / ${f.assists}`,
+    label: 'K / D / A a map',
+    tip: 'Average kills, deaths and damage assists (hit a player a teammate then killed) a map',
+    sort: (f, maps) => f.kills / Math.max(maps, 1),
+    cell: (f, maps) => <span className="whitespace-nowrap">{perMap(f, maps).join(' / ')}</span>,
   },
   { key: 'kd', label: 'K/D', tip: 'Kills for each death', sort: kd, cell: kdText },
   {
@@ -112,8 +112,10 @@ type PickPlayer = (name: string) => void
 
 export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick: PickPlayer }) {
   const [by, setBy] = useState('kd')
-  const col = COLS.find((c) => c.key === by) ?? COLS[2]
-  const rows = [...players].sort((a, b) => col.sort(b.fights) - col.sort(a.fights))
+  const col = COLS.find((c) => c.key === by)!
+  const rows = [...players].sort(
+    (a, b) => col.sort(b.fights, b.played.count) - col.sort(a.fights, a.played.count),
+  )
   return (
     <Block
       mark="crosshair"
@@ -181,7 +183,7 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
                 </TableCell>
                 {COLS.map((c) => (
                   <TableCell key={c.key} className={cn(num, 'py-2')}>
-                    {c.cell(p.fights)}
+                    {c.cell(p.fights, p.played.count)}
                   </TableCell>
                 ))}
               </TableRow>
@@ -242,7 +244,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                   return (
                     <TableCell key={p.name} className="py-2">
                       <Tip
-                        tip={`${capitalise(line.agent)} on ${line.agent_maps} of ${line.won.total} maps; won ${line.won.count} of ${line.won.total}; ${line.fights.kills} kills, ${line.fights.deaths} deaths${line.site_rounds ? `; nearest ${line.site} in ${line.site_rounds.count} of ${line.site_rounds.total} defence rounds` : ''}`}
+                        tip={`${capitalise(line.agent)} on ${line.agent_maps} of ${line.won.total} maps; won ${line.won.count} of ${line.won.total}; ${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map${line.site_rounds ? `; nearest ${line.site} in ${line.site_rounds.count} of ${line.site_rounds.total} defence rounds` : ''}`}
                       >
                         <span className="flex items-center gap-2" tabIndex={0}>
                           <AgentIcon name={line.agent} size={30} />
@@ -306,6 +308,24 @@ export function RecentBlock({ players, team, window, map }: RecentProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
+            <TableRow>
+              <TableCell className="py-2 font-medium">Average of these maps</TableCell>
+              {players.map((p) => {
+                const lines = rows.flatMap(({ m }) => m.players.filter((x) => x.name === p.name))
+                const sum = (k: 'kills' | 'deaths' | 'assists') =>
+                  lines.reduce((n, x) => n + x[k], 0)
+                return (
+                  <TableCell key={p.name} className="py-2 font-medium tabular-nums">
+                    {lines.length > 0
+                      ? perMap(
+                          { kills: sum('kills'), deaths: sum('deaths'), assists: sum('assists') },
+                          lines.length,
+                        ).join(' / ')
+                      : '—'}
+                  </TableCell>
+                )
+              })}
+            </TableRow>
             {rows.map(({ s, m }) => (
               <TableRow key={`${s.key}-${m.game_number}-${m.map}`}>
                 <TableCell className="py-2">

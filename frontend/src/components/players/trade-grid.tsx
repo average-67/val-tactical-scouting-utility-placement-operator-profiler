@@ -2,7 +2,7 @@ import { HeatCell } from '@/components/shared/heat-cell'
 import { Block } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import type { Player } from '@/api/generated'
-import { live, percentOf, solid } from '@/lib/stats/shapes'
+import { live, percentOf, shareText, solid } from '@/lib/stats/shapes'
 import { tradeGrid } from './fights-data'
 
 type TradeGridBlockProps = { players: Player[] }
@@ -56,9 +56,7 @@ export function TradeGridBlock({ players }: TradeGridBlockProps) {
                     top={top}
                     empty={cols[i] === r.name}
                     tip={
-                      c
-                        ? `${cols[i]} traded ${r.name}'s death in ${c.count} of ${c.total} deaths (${percentOf(c)}%)`
-                        : ''
+                      c ? `${cols[i]} traded ${r.name}'s death in ${shareText(c, 'deaths')}` : ''
                     }
                   />
                 ))}

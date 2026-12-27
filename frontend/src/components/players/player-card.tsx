@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card'
 import { hasWeaponImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
-import { bestWorst, gunsOf, kdText, perRound, strongSide } from './fights-data'
+import { bestWorst, gunsOf, kdText, perMap, perRound, strongSide } from './fights-data'
 import type { Fought, Style } from './fights-data'
 
 const KIND_WORD: Record<string, string> = {
@@ -76,10 +76,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
   const main = p.agents[0]?.agent
   const role = main ? roleOf(main) : undefined
   const side = strongSide(p)
-  const sides = p.sides.map(
-    (s) =>
-      `K/D ${kdText(s.fights)} on ${sideWord(s.side)} (${s.fights.kills} kills, ${s.fights.deaths} deaths)`,
-  )
+  const sides = p.sides.map((s) => `K/D ${kdText(s.fights)} on ${sideWord(s.side)}`)
   const { best, worst } = bestWorst(p.maps)
   const gun = gunsOf(p, 'rifle')[0]
   return (
@@ -131,7 +128,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
             <Stat
               label="Kills per death"
               value={kdText(f)}
-              sub={`${f.kills} kills, ${f.deaths} deaths`}
+              sub={`${perMap(f, p.played.count).slice(0, 2).join(' kills and ')} deaths a map`}
             />
             <Stat label="Damage a round" value={perRound(f)} sub={`${f.rounds} rounds`} />
             <Stat
@@ -152,11 +149,10 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
               <li key={a.agent} className="flex flex-wrap items-center gap-x-2.5">
                 <AgentIcon name={a.agent} size={26} />
                 <span className="w-20 font-medium">{capitalise(a.agent)}</span>
-                <Share share={a.games} unit="maps" compact />
-                <span className="text-caption text-muted-foreground">maps</span>
+                <Share share={a.games} unit="maps" percent />
                 {a.won && (
                   <span className="ml-auto text-caption text-muted-foreground tabular-nums max-sm:ml-9 max-sm:basis-full">
-                    won {a.won.count} of {a.won.total}
+                    won <Share share={a.won} unit="maps" percent compact />
                     {a.fights && ` · K/D ${kdText(a.fights)}`}
                   </span>
                 )}
@@ -179,7 +175,8 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
                   <MapImage map={best.map} width={40} height={18} />
                   <span className="font-medium">{mapTitle(best.map)}</span>
                   <span className="text-muted-foreground">
-                    K/D {kdText(best.fights)}, won {best.won.count} of {best.won.total}
+                    K/D {kdText(best.fights)}, won{' '}
+                    <Share share={best.won} unit="maps" percent compact />
                   </span>
                 </span>
               </Line>
@@ -190,7 +187,8 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
                   <MapImage map={worst.map} width={40} height={18} />
                   <span className="font-medium">{mapTitle(worst.map)}</span>
                   <span className="text-muted-foreground">
-                    K/D {kdText(worst.fights)}, won {worst.won.count} of {worst.won.total}
+                    K/D {kdText(worst.fights)}, won{' '}
+                    <Share share={worst.won} unit="maps" percent compact />
                   </span>
                 </span>
               </Line>
