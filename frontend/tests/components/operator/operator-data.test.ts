@@ -6,24 +6,11 @@ import {
   holderLine,
   holderOrder,
   TIER_WEAPON,
-  mapsByHold,
   topTicked,
   windowLayers,
 } from '@/components/operator/operator-data'
 
 const rate = (count: number, total = 10): Share => ({ count, total })
-
-describe('operator data', () => {
-  it('orders maps by rounds held', () => {
-    const o = {
-      by_map: [
-        { map: 'ascent', hold: rate(2) },
-        { map: 'bind', hold: rate(9) },
-      ],
-    } as unknown as OperatorOut
-    expect(mapsByHold(o).map((m) => m.map)).toEqual(['bind', 'ascent'])
-  })
-})
 
 describe('agent select rule', () => {
   const ranks = [

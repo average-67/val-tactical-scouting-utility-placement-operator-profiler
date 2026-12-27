@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
+import type { Share as ShareValue } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
+import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { cn } from '@/lib/utils'
 
 type PickTile = {
   key: string
@@ -7,7 +10,7 @@ type PickTile = {
   image: ReactNode
   note?: ReactNode
   tip?: string
-  fill?: number
+  share?: ShareValue
 }
 
 type PickTilesProps = {
@@ -22,10 +25,17 @@ export function PickTiles({ label, tiles, value, onPick, onHover }: PickTilesPro
   return (
     <ul
       aria-label={label}
-      className="grid grid-cols-[repeat(auto-fit,minmax(7.75rem,1fr))] gap-2 max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2"
+      className={cn(
+        'grid gap-2',
+        // a few tiles keep their size, a full row fills the card
+        tiles.length < 5
+          ? 'grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]'
+          : 'grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))]',
+        'max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2',
+      )}
     >
       {tiles.map((t) => (
-        <li key={t.key} className="max-sm:w-32 max-sm:shrink-0">
+        <li key={t.key} className="max-sm:w-36 max-sm:shrink-0">
           <Tip tip={t.tip}>
             <button
               type="button"
@@ -40,15 +50,29 @@ export function PickTiles({ label, tiles, value, onPick, onHover }: PickTilesPro
               <span className="flex h-9 items-center">{t.image}</span>
               <span className="min-w-0">
                 <span className="block truncate font-medium">{t.name}</span>
-                {t.note && (
-                  <span className="block truncate text-caption text-muted-foreground">
-                    {t.note}
+                {(t.note || t.share) && (
+                  <span className="flex items-baseline justify-between gap-2 text-caption whitespace-nowrap text-muted-foreground">
+                    {t.share ? (
+                      <>
+                        {!isSmall(t.share) && (
+                          <span className="text-foreground">{percentOf(t.share)}%</span>
+                        )}
+                        <span>
+                          {t.share.count} of {t.share.total}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="truncate">{t.note}</span>
+                    )}
                   </span>
                 )}
               </span>
-              {t.fill !== undefined && (
+              {t.share && !isSmall(t.share) && (
                 <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-track">
-                  <span className="bar-fill block h-full bg-bar" style={{ width: `${t.fill}%` }} />
+                  <span
+                    className="bar-fill block h-full bg-bar"
+                    style={{ width: `${percentOf(t.share)}%` }}
+                  />
                 </span>
               )}
             </button>

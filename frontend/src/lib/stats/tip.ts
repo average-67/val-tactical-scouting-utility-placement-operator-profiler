@@ -1,5 +1,5 @@
 import { APP } from '@/lib/game/app'
-import { isSmall, percentOf, type Share, xOfN } from './shapes'
+import { isSmall, percentOf, type Share, shareText } from './shapes'
 
 type Line = string | false | null | undefined
 
@@ -7,9 +7,7 @@ type Line = string | false | null | undefined
 export const tip = (title: string, ...lines: Line[]) => [title, ...lines.filter(Boolean)].join('\n')
 
 export const gamesLine = (s: Share, unit?: string) =>
-  s.total === 0
-    ? 'None in this window'
-    : `${xOfN(s, unit)}, ${isSmall(s) ? 'few games' : `${percentOf(s)}%`}`
+  s.total === 0 ? 'None in this window' : `${shareText(s, unit)}${isSmall(s) ? ', few games' : ''}`
 
 type League = Share | number | null
 

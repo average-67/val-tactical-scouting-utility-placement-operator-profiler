@@ -2,22 +2,22 @@ import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { FiltersOut } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
-import { Role, Weapon } from '@/api/generated'
+import { Role } from '@/api/generated'
 import { useFilterValues } from '@/api/generated'
 import { ok } from '@/lib/query/api'
-import { mapTitle, splitCsv, capitalise, SIDE_CHOICES } from '@/lib/text/format'
+import { splitCsv, capitalise, mapTitle, SIDE_CHOICES } from '@/lib/text/format'
 import { ROLE_NAME, roleOf } from '@/lib/game/val-assets'
-import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
-import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { SideDot, WeaponImage } from '@/components/shared/icons'
+import { SideDot } from '@/components/shared/icons'
+import { MapImage } from '@/components/shared/map-image'
 import { patchChoices, windowAnswer, windowChoices } from './filter-derive'
 import { WindowKind } from '@/lib/nav/window'
 import { type Choice, type Field, FilterPanel, type Group } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { carry, useCarry } from '@/lib/nav/carry'
+import { unitCount } from '@/lib/text/units'
 
-export type FilterKey = 'against' | 'side' | 'player' | 'agent' | 'holder' | 'weapon'
+export type FilterKey = 'map' | 'against' | 'side' | 'player' | 'agent' | 'holder'
 
 type TeamOption = { slug: string; name: string }
 
@@ -41,7 +41,6 @@ type Ctx = {
   teams: TeamOption[]
   listed: Map<string, { detail: number }>
   inWindow: Map<string, { games: number }>
-  rounds: ReturnType<typeof useWeaponRounds>
   g?: FiltersOut
   choicesOf: (kind: 'agent' | 'player') => Choice[]
 }
@@ -96,6 +95,22 @@ const agentFields = (c: Ctx, one: boolean): Field[] => {
   })
 }
 
+const mapField = (c: Ctx, maps: FiltersOut['maps'] = []): Field => ({
+  key: 'map',
+  label: 'Map',
+  any: 'All maps',
+  values: c.search.map ? [c.search.map] : [],
+  choices: [...maps]
+    .sort((a, b) => b.games - a.games)
+    .map((m) => ({
+      value: m.value,
+      label: mapTitle(m.value),
+      note: unitCount(m.games),
+      icon: <MapImage map={m.value} width={44} height={20} />,
+    })),
+  onChange: (v) => c.set({ map: v.at(-1) }),
+})
+
 const againstField = (c: Ctx): Field => {
   const shown = [...new Set([c.next, c.search.against].filter((t): t is string => !!t))]
   return {
@@ -113,40 +128,6 @@ const againstField = (c: Ctx): Field => {
     onChange: (v) => c.set({ against: v[0] }),
   }
 }
-
-const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field => ({
-  key: 'weapon',
-  label: 'Weapon',
-  any: 'Operator',
-  required: true,
-  values: [c.search.weapon ?? Weapon.operator],
-  choices: WEAPONS.map((w) => ({
-    value: w,
-    label: capitalise(w),
-    icon: (
-      <span aria-hidden className="inline-flex">
-        <WeaponImage weapon={w} width={52} />
-      </span>
-    ),
-    wait,
-    note: wait
-      ? LAYERED.includes(w)
-        ? '00 of 000 rounds'
-        : undefined
-      : c.rounds[w] && c.rounds[w].held >= MIN_HELD
-        ? `${c.rounds[w].held} of ${c.rounds[w].of} rounds`
-        : undefined,
-    off:
-      c.rounds[w] && w !== (c.search.weapon ?? Weapon.operator) && c.rounds[w].held < MIN_HELD
-        ? `Held in too few rounds${c.search.against ? ` against ${c.name(c.search.against)}` : ''}${c.search.map ? ` on ${mapTitle(c.search.map)}` : ''}; ${MIN_HELD}+ needed`
-        : undefined,
-  })),
-  onChange: (v) =>
-    c.set({
-      weapon: v[0] === Weapon.operator ? undefined : v[0],
-      ...(LAYERED.some((w) => w === v[0]) ? {} : { agent: undefined, player: undefined }),
-    }),
-})
 
 const sideField = (c: Ctx): Field => ({
   key: 'side',
@@ -171,7 +152,7 @@ const valueChoices = (g: FiltersOut | undefined, kind: 'agent' | 'player'): Choi
       ) : undefined,
   }))
 
-function useFilterData(keys: FilterKey[], search: Search, team: string) {
+function useFilterData(search: Search, team: string) {
   const window = search.window ?? WindowKind.all
   const all = useFilterValues(team, { window }, { query: { enabled: !!team } })
   const base = useFilterValues(team, { map: search.map }, { query: { enabled: !!team } })
@@ -182,16 +163,10 @@ function useFilterData(keys: FilterKey[], search: Search, team: string) {
   )
   const f = ok(all.data)
   const g = (search.map ? ok(onMap.data) : undefined) ?? f
-  const rounds = useWeaponRounds(
-    team,
-    { window: search.window, map: search.map, against: search.against },
-    keys.includes('weapon'),
-  )
   return {
     f,
     g,
     base: ok(base.data),
-    rounds,
     loading: all.isLoading,
     listed: new Map(g?.opponents?.map((o) => [o.value, o])),
     inWindow: new Map(f?.opponents?.map((o) => [o.value, o])),
@@ -203,7 +178,7 @@ function useFilterFields({ keys, scope }: FilterProps) {
   const search = usePageSearch()
   const navigate = useNavigate()
   const { list: teams, name } = useTeamList()
-  const data = useFilterData(keys, search, team)
+  const data = useFilterData(search, team)
   const { f, g, base, listed, inWindow } = data
   const current = search.window ?? WindowKind.all
   const set = (patch: Record<string, string | undefined>) => {
@@ -220,13 +195,12 @@ function useFilterFields({ keys, scope }: FilterProps) {
     teams,
     listed,
     inWindow,
-    rounds: data.rounds,
     g: search.map ? g : undefined,
     choicesOf: (kind) => valueChoices(g, kind),
   }
   const out: Record<FilterKey, () => Field[]> = {
+    map: () => [mapField(ctx, f?.maps)],
     against: () => [againstField(ctx)].filter((x) => x.choices.length > 0),
-    weapon: () => [weaponField(ctx)],
     side: () => [sideField(ctx)],
     player: () => [playerField(ctx, false)],
     agent: () => agentFields(ctx, false),
@@ -244,7 +218,11 @@ function useFilterFields({ keys, scope }: FilterProps) {
     onClear: (group?: Group) => {
       if (group === 'games') return set({ window: undefined, against: undefined })
       if (group === 'who') return set({ player: undefined, agent: undefined })
-      void navigate({ to: '.', search: { map: search.map, vs: search.vs } })
+      if (keys.includes('map')) carry('map', undefined)
+      void navigate({
+        to: '.',
+        search: { map: keys.includes('map') ? undefined : search.map, vs: search.vs },
+      })
     },
   }
 }

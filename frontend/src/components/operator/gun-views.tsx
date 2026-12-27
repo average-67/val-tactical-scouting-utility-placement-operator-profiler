@@ -104,18 +104,15 @@ function Fights({ map, cells, pick }: FightsProps) {
                 size={36}
               />
             ),
-            player: c.by[0] && `${c.by[0].player} ${c.by[0].count}`,
+            player: c.by[0]?.player,
             what: c.by
               .slice(1)
-              .map((b) => `${b.player} ${b.count}`)
+              .map((b) => b.player)
               .join(', '),
             note: guns.length > 0 && (
               <span className="flex items-center gap-3">
                 {guns.map((g) => (
-                  <span key={g.weapon} className="flex items-center gap-1">
-                    <Gun weapon={g.weapon!} width={34} />
-                    {g.count.count}
-                  </span>
+                  <Gun key={g.weapon} weapon={g.weapon!} width={34} />
                 ))}
               </span>
             ),
@@ -138,7 +135,6 @@ function Heat({ map, t, gun, side }: LayerProps) {
       <HeatMap map={map} cells={cells} unit="seconds" active={hover} onHover={setHover} />
       <PlaceList
         unit="seconds"
-        percent
         active={hover}
         onHover={setHover}
         rows={heatPlaces(map, cells).map((p) => ({ id: p.name, side, ...p }))}

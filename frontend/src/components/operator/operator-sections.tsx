@@ -1,24 +1,20 @@
-import { usePickMap } from '@/hooks/use-pick'
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useRouteTeam } from '@/hooks/use-teams'
+import { useNavigate } from '@tanstack/react-router'
 import { Side } from '@/api/generated'
 import type { OperatorOut, Weapon } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { Block, Note, Verdict } from '@/components/shared/layout'
+import { Block, Verdict } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { MapImage } from '@/components/shared/map-image'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/use-pick'
-import { useTop } from '@/hooks/use-top'
 import { gamesLine } from '@/lib/stats/tip'
-import { mapTitle, SIDE_LABEL } from '@/lib/text/format'
-import { buyRows, handsChanged, holderLine, mapNumberRows, mapsByHold } from './operator-data'
+import { SIDE_LABEL } from '@/lib/text/format'
+import { buyRows, handsChanged, holderLine, mapNumberRows } from './operator-data'
 import { capitalise } from '@/lib/text/format'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -158,45 +154,3 @@ const Rates = ({ title, children }: { title: string; children: ReactNode }) => (
     {children}
   </div>
 )
-
-type MapsHeldBlockProps = { o: OperatorOut; gun: string }
-
-export function MapsHeldBlock({ o, gun }: MapsHeldBlockProps) {
-  const pickMap = usePickMap()
-  const team = useRouteTeam() ?? ''
-  const maps = useTop(mapsByHold(o), 10)
-  return (
-    <Block
-      mark="scope"
-      title="Which maps do they hold it on?"
-      sub={`Rounds with the ${gun} held, most rounds first.`}
-      lead="Pick a map to see where they hold it and where they kill from."
-    >
-      {maps.rows.length === 0 && (
-        <Note>
-          The map list is not split by player.{' '}
-          <Link
-            to="/teams/$team/map"
-            params={{ team }}
-            search={(x) => ({ ...x, from: '/operator' as const })}
-            className="text-accent-text underline"
-          >
-            Choose a map
-          </Link>{' '}
-          to see where they hold and where they kill on it.
-        </Note>
-      )}
-      <BarList
-        refName="none"
-        onPick={pickMap}
-        items={maps.rows.map((m) => ({
-          key: m.map,
-          label: mapTitle(m.map),
-          icon: <MapImage map={m.map} width={44} height={20} />,
-          share: m.hold,
-        }))}
-      />
-      {maps.toggle}
-    </Block>
-  )
-}

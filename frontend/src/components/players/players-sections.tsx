@@ -3,7 +3,7 @@ import { PickTiles } from '@/components/shared/pick-tiles'
 import { Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { GREY_UNDER, percentOf } from '@/lib/stats/shapes'
-import { kd, kdText } from './fights-data'
+import { kd, kdText, perMap } from './fights-data'
 import type { Fought } from './fights-data'
 
 type FaceRowProps = { players: Fought[]; open: string; onOpen: (name: string) => void }
@@ -17,7 +17,7 @@ export const FaceRow = ({ players, open, onOpen }: FaceRowProps) => (
       key: p.name,
       name: p.name,
       image: p.agents[0] && <AgentIcon name={p.agents[0].agent} size={36} />,
-      note: `${kdText(p.fights)} kills per death`,
+      note: `K/D ${kdText(p.fights)}`,
     }))}
   />
 )
@@ -41,9 +41,9 @@ export function PlayersVerdict({ players }: { players: Fought[] }) {
           rest: (
             <>
               First kill in <Share share={entry.fights.first_kills} unit="rounds" percent />
-              {star !== entry && ` for ${entry.name}`}; {star.fights.kills} kills to{' '}
-              {star.fights.deaths} deaths ({kdText(star.fights)})
-              {star !== entry && ` for ${star.name}`}.
+              {star !== entry && ` for ${entry.name}`}; {star.name} gets{' '}
+              {perMap(star.fights, star.played.count)[0]} kills and{' '}
+              {perMap(star.fights, star.played.count)[1]} deaths a map ({star.played.count} maps).
             </>
           ),
         }

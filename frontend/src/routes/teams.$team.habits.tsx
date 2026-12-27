@@ -37,7 +37,9 @@ function Habits() {
         sub="What they repeat, and where they differ from other teams."
         scope={scopeOf(q.data)}
         side={side}
-        filters={['side']}
+        filters={['map', 'side']}
+        detail
+        map={map}
       />
       <Status pending={q.isPending} res={q.data} />
       {empty && (

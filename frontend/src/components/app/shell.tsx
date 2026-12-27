@@ -75,7 +75,7 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
   const place = current && teamPlace(current)
   return (
     <SidebarGroup className="relative">
-      <CardWinter />
+      <CardWinter rail={rail} />
       <Link
         {...chooseTarget(page, { window })}
         className={cn(
@@ -178,10 +178,10 @@ const missing = (to: string, search: PageSearch) => {
 
 function GroupLabel({ children, note }: { children: string; note?: string }) {
   return (
-    <SidebarGroupLabel className="relative flex overflow-hidden px-3 whitespace-nowrap">
+    <SidebarGroupLabel className="rail-label relative flex overflow-hidden px-3 whitespace-nowrap">
       <span className="rail-fade">{children}</span>
       {note && <span className="rail-fade ml-auto text-accent-text">{note}</span>}
-      <span aria-hidden className="rail-line absolute top-1/2 left-3 h-px w-6 bg-border" />
+      <span aria-hidden className="rail-line absolute top-1/2 left-1.5 h-px w-6 bg-border" />
     </SidebarGroupLabel>
   )
 }

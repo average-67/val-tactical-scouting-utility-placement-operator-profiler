@@ -1,50 +1,32 @@
 import type { Player } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { Tip } from '@/components/shared/hint'
+import { HeatCell } from '@/components/shared/heat-cell'
 import { Block } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { bigRoundsGrid, CLUTCHES, MULTIKILLS, BIG_COLUMNS } from './big-rounds-data'
-import type { BigCell } from './big-rounds-data'
+import { gamesLine, tip } from '@/lib/stats/tip'
+import { BIG_COLUMNS, bigRoundsGrid, CLUTCHES, columnTops, MULTIKILLS } from './big-rounds-data'
 
 type BigRoundsBlockProps = { players: Player[] }
 
-function Cell({ c, edge }: { c: BigCell | null; edge?: boolean }) {
-  const edgeCls = edge ? 'border-l-2 border-card' : ''
-  if (!c) return <td className={`h-10 min-w-12 rounded-sm bg-track/50 ${edgeCls}`} />
-  return (
-    <Tip tip={c.tip}>
-      <td
-        tabIndex={0}
-        className={`h-10 min-w-12 rounded-sm px-1 font-medium tabular-nums focus-visible:outline-2 focus-visible:outline-ring ${edgeCls}`}
-        style={{
-          background: `color-mix(in oklab, var(--chart-1) ${Math.round(6 + 44 * c.strength)}%, var(--track))`,
-        }}
-      >
-        {c.text}
-      </td>
-    </Tip>
-  )
-}
-
 const GROUPS = [
-  { label: 'Multikills (rounds)', span: MULTIKILLS.length },
-  { label: 'Clutches (won/played)', span: CLUTCHES.length },
-  { label: 'Spike (rounds)', span: 2 },
+  { label: 'Multikills', span: MULTIKILLS.length },
+  { label: 'Clutches won', span: CLUTCHES.length },
+  { label: 'Spike', span: 2 },
 ]
 
 export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
   const rows = bigRoundsGrid(players)
   if (rows.every((r) => r.cells.every((c) => !c))) return null
-  const starts = [MULTIKILLS.length, MULTIKILLS.length + CLUTCHES.length]
+  const tops = columnTops(rows)
   return (
     <Block
       mark="skull"
       title="Who carries the big rounds?"
       sub="Multikills: rounds with that many kills. Clutches: rounds won out of rounds played as the last player alive against that many. Plants: attack rounds with the spike planted. Defuses: defence rounds with it defused."
-      lead="Redder: a higher rate. Hover a cell for the count."
+      lead="Redder: more often than the rest of the team."
     >
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center">
+        <table className="w-full min-w-[820px] border-separate border-spacing-1 text-center">
           <caption className="sr-only">Big rounds by player</caption>
           <thead>
             <tr>
@@ -83,7 +65,13 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
                   </span>
                 </th>
                 {r.cells.map((c, i) => (
-                  <Cell key={BIG_COLUMNS[i]} c={c} edge={starts.includes(i)} />
+                  <HeatCell
+                    key={BIG_COLUMNS[i]}
+                    share={c?.share}
+                    top={tops[i]}
+                    tip={c ? tip(`${r.name}: ${c.what}`, gamesLine(c.share, 'rounds')) : ''}
+                    empty
+                  />
                 ))}
               </tr>
             ))}

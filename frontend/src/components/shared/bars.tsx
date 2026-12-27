@@ -30,6 +30,8 @@ type BarItem = {
   hint?: string
   unit?: string
   note?: ReactNode
+  /** Replaces the share on the right, for a share of something nobody counts by hand. */
+  text?: ReactNode
 }
 
 type BarListProps = {
@@ -111,7 +113,11 @@ export function BarList({
                 </LeagueLine>
               )}
             </span>
-            <Share share={r} unit={counted} percent compact className="text-right" />
+            {it.text ? (
+              <span className="text-right whitespace-nowrap">{it.text}</span>
+            ) : (
+              <Share share={r} unit={counted} percent compact className="text-right" />
+            )}
           </>
         )
         return (

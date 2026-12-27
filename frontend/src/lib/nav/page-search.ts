@@ -1,4 +1,4 @@
-import { Weapon, Side } from '@/api/generated'
+import { Side } from '@/api/generated'
 import type { PageName } from './nav'
 
 export type PageSearch = {
@@ -11,7 +11,7 @@ export type PageSearch = {
   agent?: string
   ability?: string
   gone?: string
-  weapon?: Weapon
+  weapon?: string
 }
 
 export const parseSide = (v: unknown) =>
@@ -30,10 +30,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   agent: text,
   ability: text,
   gone: text,
-  weapon: (v) =>
-    typeof v === 'string' && Object.hasOwn(Weapon, v) && v !== Weapon.operator
-      ? (v as Weapon)
-      : undefined,
+  weapon: text,
 }
 
 export const pageSearch =

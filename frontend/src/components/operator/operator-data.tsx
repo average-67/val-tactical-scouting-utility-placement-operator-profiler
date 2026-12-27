@@ -11,10 +11,7 @@ import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { BUY, capitalise } from '@/lib/text/format'
-import { percentOf, solid } from '@/lib/stats/shapes'
-
-export const mapsByHold = (o: OperatorOut) =>
-  [...o.by_map].sort((a, b) => b.hold.count - a.hold.count)
+import { shareText, solid } from '@/lib/stats/shapes'
 
 export const buyRows = (o: OperatorOut) =>
   (Object.keys(BUY) as BuyKind[]).flatMap((b) => {
@@ -104,8 +101,7 @@ export function timingLine(
   if (!first || !solid(first.rate)) return undefined
   const forward = 2 * first.rate.count > first.rate.total
   const part = (r: ShareValue) => (forward ? r : { count: r.total - r.count, total: r.total })
-  const text = (r: ShareValue) =>
-    `${r.count} of ${r.total} defence rounds${solid(r) ? ` (${percentOf(r)}%)` : ''}`
+  const text = (r: ShareValue) => shareText(r, 'defence rounds')
   const at = first.cells[0]?.callout
   return {
     lead: `Their ${gun} ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))} between 0 and 20 s.`,

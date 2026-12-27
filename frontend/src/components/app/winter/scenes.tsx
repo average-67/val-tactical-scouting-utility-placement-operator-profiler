@@ -6,6 +6,7 @@ import { Pile } from './pile'
 const LEFT = { peak: 12, reach: 42, deep: 5, seed: 1 }
 const RIGHT = { peak: 19, reach: 38, deep: 5, seed: 4 }
 const SMALL = { peak: 9, reach: 22, deep: 3.4, seed: 2 }
+const TINY = { peak: 2, reach: 4, deep: 2.2, seed: 1 } // beside the logo of the narrow sidebar
 
 /** On the page head: a drift on each corner, and the snowman. */
 export function HeadWinter() {
@@ -39,20 +40,20 @@ export function HeadWinter() {
   )
 }
 
-/** On the team card of the sidebar. The card is one link, so this snow is only to look at. */
-export function CardWinter() {
+/** On the team card of the sidebar. The card is one link: only its top edge gives way to the snow. */
+export function CardWinter({ rail = false }: { rail?: boolean }) {
   const { on, live } = useWinter()
   if (!on) return null
   return (
     <Pile
-      place="card"
-      shape={SMALL}
+      key={rail ? 'rail' : 'open'}
+      place={rail ? 'card-rail' : 'card'}
+      shape={rail ? TINY : SMALL}
       corner="right"
       rows={9}
       edge={4}
       live={live}
       boxed
-      touchable={false}
       className="absolute inset-x-0 -top-3 z-[1] print:hidden"
     />
   )

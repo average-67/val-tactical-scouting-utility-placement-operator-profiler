@@ -36,7 +36,9 @@ function Players() {
     <>
       <PageHead
         scope={scopeOf(q.data)}
-        filters={['agent']}
+        filters={['map', 'agent']}
+        map={map}
+        detail
         sub={
           p && !inside
             ? 'Who plays which agent, and how often.'

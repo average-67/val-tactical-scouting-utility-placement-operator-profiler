@@ -1,10 +1,9 @@
-import type { HistoryMap, MapDuel } from '@/api/generated'
+import type { HistoryMap, MapDuel, Share } from '@/api/generated'
 
 export const DuelMode = { all: 'all', first: 'first', operator: 'operator' } as const
 export type DuelMode = (typeof DuelMode)[keyof typeof DuelMode]
 
-export type DuelCell = { kills: number; deaths: number; diff: number }
-type DuelGrid = { rows: string[]; cols: string[]; cells: (DuelCell | null)[][]; top: number }
+type DuelGrid = { rows: string[]; cols: string[]; cells: (Share | null)[][] }
 
 const of = (d: MapDuel, mode: DuelMode): [number, number] =>
   mode === DuelMode.first
@@ -36,11 +35,8 @@ export function duelGrid(maps: HistoryMap[], mode: DuelMode, size = 5): DuelGrid
           },
           [0, 0],
         )
-      return kills + deaths === 0 ? null : { kills, deaths, diff: kills - deaths }
+      return kills + deaths === 0 ? null : { count: kills, total: kills + deaths }
     }),
   )
-  const top = Math.max(1, ...cells.flat().map((c) => Math.abs(c?.diff ?? 0)))
-  return { rows, cols, cells, top }
+  return { rows, cols, cells }
 }
-
-export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')

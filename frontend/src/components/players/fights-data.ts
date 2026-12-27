@@ -10,6 +10,9 @@ export const fought = (players: Player[]): Fought[] =>
 // deaths 0 counts as 1
 export const kd = (f: Fights) => f.kills / Math.max(f.deaths, 1)
 export const kdText = (f: Fights) => kd(f).toFixed(2)
+/** Kills, deaths and assists an average map. */
+export const perMap = (f: Pick<Fights, 'kills' | 'deaths' | 'assists'>, maps: number) =>
+  [f.kills, f.deaths, f.assists].map((n) => (n / Math.max(maps, 1)).toFixed(1))
 export const perRound = (f: Fights) => Math.round(f.damage / Math.max(f.rounds, 1))
 
 const MAP_MIN = 3

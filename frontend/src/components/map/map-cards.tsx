@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { LayoutGrid } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { mapImage, MapImageKind } from '@/lib/game/val-assets'
@@ -14,9 +15,10 @@ type MapCardsProps = {
   onPick: (map?: string) => void
   all?: number
   label?: string
+  note?: (map: string) => ReactNode
 }
 
-export function MapCards({ maps, played, selected, onPick, all, label }: MapCardsProps) {
+export function MapCards({ maps, played, selected, onPick, all, label, note }: MapCardsProps) {
   const sorted = [...maps].sort((a, b) => (played.get(b) ?? 0) - (played.get(a) ?? 0))
   return (
     <ul
@@ -60,7 +62,7 @@ export function MapCards({ maps, played, selected, onPick, all, label }: MapCard
                 <span className="block p-4">
                   <span className="block font-semibold">{mapTitle(m)}</span>
                   <span className="block text-caption text-faint">
-                    {n ? `${unitCount(n)} played` : 'Not played in the window'}
+                    {note?.(m) ?? (n ? `${unitCount(n)} played` : 'Not played in the window')}
                   </span>
                 </span>
               </button>
