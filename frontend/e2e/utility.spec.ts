@@ -38,3 +38,18 @@ test('map filter updates the URL and the page', async ({ page }) => {
   await expect(sidebarMap(page)).toContainText('on Haven')
   expect(errors).toEqual([])
 })
+
+test('the snowman holds the picked ability, drawn from its real picture', async ({ page }) => {
+  await open(page, `${APP.mapPage}?map=lotus&ability=recon-bolt`)
+  const held = page.locator('[data-winter=head] canvas.real-thing')
+  await expect
+    .poll(() =>
+      held.evaluate((c: HTMLCanvasElement) =>
+        c
+          .getContext('2d')!
+          .getImageData(0, 0, c.width, c.height)
+          .data.some((v) => v > 0),
+      ),
+    )
+    .toBe(true)
+})

@@ -104,6 +104,7 @@
   --snow-pine: #2f7a68;
   --snow-pine-dark: #1f5a4e;
   --snow-line: transparent;
+  --real-edge: #7f90a3;
 
   --badge-1: #e0558f;
   --badge-2: #14a585;
@@ -268,6 +269,7 @@ html[data-game="val"][data-theme="light"] {
   --scroll-hover: var(--faint);
   --scroll-firefox: var(--input);
   --snow-line: #a3b4c4;
+  --real-edge: #4a5563;
   --snow: #9fb4c8;
   --ring: #2f6fd6;
   --positive: #187a47;
@@ -335,6 +337,10 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 }
 
 @layer components {
+  .real-thing {
+    image-rendering: pixelated;
+    filter: drop-shadow(1px 0 var(--real-edge)) drop-shadow(-1px 0 var(--real-edge)) drop-shadow(0 1px var(--real-edge)) drop-shadow(0 -1px var(--real-edge));
+  }
   .bar-fill { transition: width var(--dur-slow) var(--ease); }
   .glide { transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease), fill-opacity var(--dur-slow) var(--ease), opacity var(--dur) var(--ease); }
   .seg-pill { transition: translate var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }

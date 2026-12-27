@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest'
-import { thing } from '@/lib/app/things'
-import { GUN_ART } from '@/lib/game/gun-art'
+import type { Picture } from '@/lib/app/things'
 import { forPage, forPick } from '@/lib/game/outfit'
 import { ABILITIES, AGENTS, hasWeaponImage, MAPS, WEAPON_H } from '@/lib/game/val-assets'
 
@@ -12,25 +11,31 @@ it('every agent, map, gun and ability dresses him', () => {
   expect(hasWeaponImage('vandal')).toBe(true)
 })
 
-it('every gun has a drawing of its own, and his hand is on it', () => {
-  const guns = Object.keys(WEAPON_H).filter((weapon) => weapon !== 'melee')
-  expect(guns.filter((gun) => !GUN_ART[gun])).toEqual([])
-  expect(new Set(guns.map((gun) => GUN_ART[gun].rows.join())).size).toBe(guns.length)
-  for (const gun of guns) {
-    const { rows, at } = thing([GUN_ART[gun], '#000000', '#ffffff'])
+it('holds the real gun or ability, as long as it is against the others', () => {
+  const held = (weapon: string) => forPick({ weapon })?.thing[0] as Picture
+  for (const weapon of Object.keys(WEAPON_H)) {
+    expect(held(weapon).src, weapon).toBe(`/val/weapon/${weapon}.webp`)
     expect(
-      rows.every((r) => r.length === rows[0].length),
-      gun,
+      held(weapon).at.every((share) => share > 0 && share < 1),
+      weapon,
     ).toBe(true)
-    expect(rows[at[1]][at[0]], gun).not.toBe('.')
   }
+  expect(held('operator').cells).toBeGreaterThan(held('vandal').cells)
+  expect(held('vandal').cells).toBeGreaterThan(held('classic').cells)
+  expect(forPage('operator')?.thing[0]).toEqual(held('operator'))
 })
 
-it('comes as the agent, with the picked gun or ability in his hand', () => {
+it('comes as the agent, else as the one whose ability it is', () => {
   const jett = forPick({ map: 'icebox', agent: 'jett', weapon: 'operator' })!
-  expect([jett.hat[0], jett.thing[0]]).toEqual(['tuft', GUN_ART.operator])
+  expect(jett.hat[0]).toBe('tuft')
   expect(jett.tip).toBe('Dressed as Jett, with the Operator')
-  expect(forPick({ agent: 'viper', ability: 'snake-bite' })?.thing[0]).toBe('potion')
+  const viper = forPick({ map: 'icebox', ability: 'snake-bite' })!
+  expect(viper.tip).toBe('Dressed as Viper, with snake bite')
+  expect(viper.on).toContain('filters')
+  expect((viper.thing[0] as Picture).src).toBe('/val/ability/snake-bite.webp')
+  expect(
+    [...ABILITIES].filter((ability) => !forPick({ ability })?.tip?.startsWith('Dressed')),
+  ).toEqual([])
   expect(forPick({ map: 'icebox' })?.hat[0]).toBe('fur')
 })
 
