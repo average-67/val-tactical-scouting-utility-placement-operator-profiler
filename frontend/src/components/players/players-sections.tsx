@@ -3,7 +3,7 @@ import { PickTiles } from '@/components/shared/pick-tiles'
 import { Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { GREY_UNDER, percentOf } from '@/lib/stats/shapes'
-import { kd, kdText, perMap } from './fights-data'
+import { detailMaps, kd, kdText, perMap } from './fights-data'
 import type { Fought } from './fights-data'
 
 type FaceRowProps = { players: Fought[]; open: string; onOpen: (name: string) => void }
@@ -26,7 +26,7 @@ const most = (players: Fought[], score: (p: Fought) => number) =>
   [...players].sort((a, b) => score(b) - score(a))[0]
 
 export function PlayersVerdict({ players }: { players: Fought[] }) {
-  const sampled = players.filter((p) => p.played.count >= GREY_UNDER)
+  const sampled = players.filter((p) => detailMaps(p) >= GREY_UNDER)
   const star = most(sampled, (p) => kd(p.fights))
   const entry = most(sampled, (p) => percentOf(p.fights.first_kills))
   return (
@@ -42,8 +42,8 @@ export function PlayersVerdict({ players }: { players: Fought[] }) {
             <>
               First kill in <Share share={entry.fights.first_kills} unit="rounds" percent />
               {star !== entry && ` for ${entry.name}`}; {star.name} gets{' '}
-              {perMap(star.fights, star.played.count)[0]} kills and{' '}
-              {perMap(star.fights, star.played.count)[1]} deaths a map ({star.played.count} maps).
+              {perMap(star.fights, detailMaps(star))[0]} kills and{' '}
+              {perMap(star.fights, detailMaps(star))[1]} deaths a map ({detailMaps(star)} maps).
             </>
           ),
         }
