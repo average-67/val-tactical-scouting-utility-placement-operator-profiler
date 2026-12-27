@@ -41,7 +41,7 @@ test('map filter updates the URL and the page', async ({ page }) => {
 
 test('the snowman holds the picked ability, drawn from its real picture', async ({ page }) => {
   await open(page, `${APP.mapPage}?map=lotus&ability=recon-bolt`)
-  const held = page.locator('[data-winter=head] canvas.real-thing')
+  const held = page.locator('[data-winter=head] canvas.pixels')
   await expect
     .poll(() =>
       held.evaluate((c: HTMLCanvasElement) =>

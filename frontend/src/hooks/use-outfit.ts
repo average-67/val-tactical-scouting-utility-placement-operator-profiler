@@ -1,11 +1,6 @@
-import { type Outfit, seasonal } from '@/lib/app/hats'
-import { forPage, forPick } from '@/lib/game/outfit'
+import { DEFAULT, type Outfit } from '@/lib/app/hats'
+import { forPick } from '@/lib/game/outfit'
 import { useHeadPick } from './use-head-pick'
-import { useTab } from './use-teams'
 
-/** The snowman comes as what is picked on the page, else in something for the page. */
-export function useOutfit(): Outfit {
-  const picked = useHeadPick()
-  const page = useTab()
-  return forPick(picked) ?? seasonal(forPage(page))
-}
+/** The snowman comes as what is picked on the page, else in one look for the whole visit. */
+export const useOutfit = (): Outfit => forPick(useHeadPick()) ?? DEFAULT

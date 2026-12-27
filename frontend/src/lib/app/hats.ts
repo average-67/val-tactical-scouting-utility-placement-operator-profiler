@@ -106,22 +106,20 @@ export const outfit = ([hat, held, main, trim, traits]: Style, tip?: string): Ou
   tip,
 })
 
-/** What he puts on when he is clicked with nothing picked, one after the other. */
-const SPARE: Style[] = [
+/** What he may come in when nothing is picked. */
+export const LOOKS: Style[] = [
+  ['santa', 'gift', '#c23a45', '#f3f7fa'],
   ['top', 'card', '#5b6270', '#d8a63a'],
-  ['wizard', 'staff', '#5a62d6', '#f0c24b'],
-  ['crown', 'sword', '#b83f4a', '#f0c24b'],
+  ['wizard', 'book', '#5a62d6', '#f0c24b'],
+  ['crown', 'shield', '#b83f4a', '#f0c24b'],
   ['ranger', 'bow', '#4c9a5b', '#e5484d'],
   ['tricorne', 'hook', '#7a5236', '#f0c24b'],
   ['headset', 'bolt', '#4a5f8a', '#23c4b0'],
   ['ears', 'lantern', '#e07b3c', '#f6e3d3'],
   ['hardhat', 'hammer', '#e8b22f', '#f7dc8b'],
+  ['cap', 'flag', '#2f8f9d', '#f0c24b'],
+  ['beanie', 'coin', '#c4506a', '#f0c24b'],
+  ['helmet', 'sword', '#5a7a9a', '#d8a63a'],
 ]
-export const spare = (n: number) => outfit(SPARE[n % SPARE.length])
-
-const SANTA: Hat = ['santa', '#d9434e', '#f3f7fa']
-/** With nothing picked: he keeps what the page gives him to hold, under a red hat in December. */
-export const seasonal = (own?: Outfit, month = new Date().getMonth()): Outfit => {
-  const base = own ?? outfit(['beanie', 'gift', '#c23a45', '#f3f7fa'])
-  return month === 11 ? { ...base, hat: SANTA } : base
-}
+/** One of them for the whole visit, the same on every snowman. */
+export const DEFAULT = outfit(LOOKS[Math.floor(Math.random() * LOOKS.length)])

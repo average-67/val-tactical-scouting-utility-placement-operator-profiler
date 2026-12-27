@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { type Feature, feature, FEATURES } from '@/lib/app/features'
-import { drawn, HATS, type Hat, outfit, seasonal, spare } from '@/lib/app/hats'
+import { drawn, DEFAULT, HATS, type Hat, LOOKS, outfit } from '@/lib/app/hats'
 import { type Drawn, thing, THINGS } from '@/lib/app/things'
 import { snowman } from '@/lib/app/winter-art'
 
@@ -17,16 +17,20 @@ it('every hat fits the snowman and stands on his head', () => {
   }
 })
 
-it('every thing is even, and his hand is on it', () => {
+it('every thing has known inks and is gripped inside its picture', () => {
   for (const shape of Object.keys(THINGS) as (keyof typeof THINGS)[]) {
-    const { fills } = thing([shape, '#000000', '#ffffff'])
-    const { rows, at }: Drawn = THINGS[shape]
-    const known = [...Object.keys(fills), '.']
+    const { art }: Drawn = THINGS[shape]
     expect(
-      rows.every((r) => r.length === rows[0].length && [...r].every((c) => known.includes(c))),
+      art.every((p) => /^[ahbcwsktg] M[\d\s.,a-zA-Z-]+$/.test(p)),
       shape,
     ).toBe(true)
-    expect(rows[at[1]]?.[at[0]], shape).toBeDefined()
+    const { src, at, cells } = thing([shape, '#123456', '#ffffff'])
+    expect(decodeURIComponent(src), shape).not.toMatch(/undefined|NaN/)
+    expect(
+      at.every((share) => share > 0 && share < 1),
+      shape,
+    ).toBe(true)
+    expect(cells, shape).toBeLessThanOrEqual(30) // no wider than he is with his arms
   }
 })
 
@@ -48,10 +52,6 @@ it('a mask covers his nose', () => {
   expect(snowman('left', true).every((r) => r.length === WIDE)).toBe(true)
 })
 
-it('wears red in December over what the page gives him, and has no end of spare outfits', () => {
-  const own = outfit(['cap', 'flag', '#111111', '#222222'])
-  expect(seasonal(own, 11)).toEqual({ ...own, hat: ['santa', '#d9434e', '#f3f7fa'] })
-  expect(seasonal(own, 0)).toBe(own)
-  expect(spare(0)).toEqual(spare(8))
-  expect(spare(1)).not.toEqual(spare(2))
+it('with nothing picked he comes in one of the looks', () => {
+  expect(LOOKS.map((look) => outfit(look))).toContainEqual(DEFAULT)
 })

@@ -66,27 +66,13 @@ it('stays out of the way of the keyboard and of screen readers', () => {
 const wearing = (container: HTMLElement) => (colour: string) =>
   container.querySelector(`path[fill="${colour}"]`) !== null
 
-it('with nothing picked, a click gives him another outfit until the page changes', () => {
+it('a click leaves him his clothes, and both snowmen wear the same', () => {
   now.outfit = outfit(['wizard', 'staff', '#555555', '#222222'])
-  show('2026-12-25T12:00')
-  const { container, rerender } = render(<HeadWinter />)
-  const wears = wearing(container)
-  expect(wears('#555555')).toBe(true)
-  fireEvent.click(container.querySelector('button')!)
-  expect(wears('#555555')).toBe(false)
-  now.outfit = outfit(['crown', 'coin', '#333333', '#444444'])
-  rerender(<HeadWinter />)
-  expect(wears('#333333')).toBe(true)
-})
-
-it('the one at the foot of the page wears the same, also after a click', () => {
-  now.outfit = outfit(['wizard', 'staff', '#666666', '#222222'])
   show('2026-12-25T12:00')
   const head = render(<HeadWinter />).container
   const foot = render(<FooterWinter />).container
-  const man = [...foot.querySelectorAll('button')].find((b) => wearing(b)('#666666'))!
   fireEvent.click(head.querySelector('button')!)
-  expect([wearing(head)('#666666'), wearing(man)('#666666')]).toEqual([false, false])
+  expect([wearing(head)('#555555'), wearing(foot)('#555555')]).toEqual([true, true])
 })
 
 it('dressed for a pick he says so, and a click uses what he holds', () => {
