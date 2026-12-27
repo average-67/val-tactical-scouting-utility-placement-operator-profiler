@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card'
 import { hasWeaponImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
-import { bestWorst, gunsOf, kdText, perMap, perRound, strongSide } from './fights-data'
+import { bestWorst, detailMaps, gunsOf, kdText, perMap, perRound, strongSide } from './fights-data'
 import type { Fought, Style } from './fights-data'
 
 const KIND_WORD: Record<string, string> = {
@@ -128,7 +128,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
             <Stat
               label="Kills per death"
               value={kdText(f)}
-              sub={`${perMap(f, p.played.count).slice(0, 2).join(' kills and ')} deaths a map`}
+              sub={`${perMap(f, detailMaps(p)).slice(0, 2).join(' kills and ')} deaths a map`}
             />
             <Stat label="Damage a round" value={perRound(f)} sub={`${f.rounds} rounds`} />
             <Stat

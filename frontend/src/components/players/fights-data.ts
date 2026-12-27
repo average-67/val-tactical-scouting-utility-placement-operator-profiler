@@ -7,6 +7,9 @@ export type Fought = Player & { fights: Fights }
 export const fought = (players: Player[]): Fought[] =>
   players.filter((p): p is Fought => !!p.fights && p.fights.rounds > 0)
 
+/** The player's maps with round detail, the only ones `fights` counts. */
+export const detailMaps = (p: Player) => p.maps.reduce((n, m) => n + m.won.total, 0)
+
 // deaths 0 counts as 1
 export const kd = (f: Fights) => f.kills / Math.max(f.deaths, 1)
 export const kdText = (f: Fights) => kd(f).toFixed(2)

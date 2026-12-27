@@ -23,7 +23,7 @@ import { percentOf, solid, rankOf } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
-import { kd, kdText, mapRows, perMap, perRound } from './fights-data'
+import { detailMaps, kd, kdText, mapRows, perMap, perRound } from './fights-data'
 import type { Fought } from './fights-data'
 
 const num = 'text-right tabular-nums'
@@ -114,7 +114,7 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
   const [by, setBy] = useState('kd')
   const col = COLS.find((c) => c.key === by)!
   const rows = [...players].sort(
-    (a, b) => col.sort(b.fights, b.played.count) - col.sort(a.fights, a.played.count),
+    (a, b) => col.sort(b.fights, detailMaps(b)) - col.sort(a.fights, detailMaps(a)),
   )
   return (
     <Block
@@ -183,7 +183,7 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
                 </TableCell>
                 {COLS.map((c) => (
                   <TableCell key={c.key} className={cn(num, 'py-2')}>
-                    {c.cell(p.fights, p.played.count)}
+                    {c.cell(p.fights, detailMaps(p))}
                   </TableCell>
                 ))}
               </TableRow>
