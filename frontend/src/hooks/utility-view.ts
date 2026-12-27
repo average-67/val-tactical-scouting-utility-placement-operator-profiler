@@ -1,12 +1,12 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { AbilityRow, Role, Spot } from '@/api/generated'
+import type { AbilityRow, Spot } from '@/api/generated'
 import { useMapsUtility, useSpots } from '@/api/generated'
 import { useTeamList } from '@/hooks/use-teams'
 import { usePageMap } from '@/hooks/page-scope'
-import { AGENT_ROLE, matchesAgent } from '@/lib/game/agents'
+import { matchesAgent } from '@/lib/game/agents'
 import { ok } from '@/lib/query/api'
-import { agentKey, splitCsv, capitalise } from '@/lib/text/format'
+import { splitCsv, capitalise } from '@/lib/text/format'
 import { abilityTitle, type Cell, cells, drawnLine } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/shapes'
 import { useNoMap } from '@/hooks/use-no-map'
@@ -40,14 +40,6 @@ export const CLS_OPTIONS: readonly (readonly [UtilityClass, string])[] = [
   [UtilityClass.all, 'All'],
 ]
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
-
-export const ROLE_OPTIONS: readonly (readonly [Role | 'all', string])[] = [
-  ['all', 'All roles'],
-  ['duelist', 'Duelist'],
-  ['initiator', 'Initiator'],
-  ['controller', 'Controller'],
-  ['sentinel', 'Sentinel'],
-]
 
 export const casts = (count: number, total: number) => ({ count, total })
 
@@ -84,26 +76,14 @@ type Shape = {
   player: string[]
   ability?: string
   cls: UtilityClass
-  role?: Role
 }
 
-export function shapeUtility({
-  rowsAll,
-  spots,
-  all,
-  side,
-  agent,
-  player,
-  ability,
-  cls,
-  role,
-}: Shape) {
+export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability, cls }: Shape) {
   const casters = castersOf(rowsAll, spots)
   const onSide = onSideOf(all, spots, side)
   const pickable = rowsAll.filter(
     (r) =>
       matchesAgent(r.agent, agent) &&
-      (!role || AGENT_ROLE[agentKey(r.agent)] === role) &&
       (!player.length || player.some((p) => casters.get(r.ability)?.has(p))) &&
       onSide(r.ability),
   )
@@ -167,7 +147,6 @@ export function useUtilityView() {
   const rowsAll = ok(sp.data)?.abilities ?? []
   const noMap = useNoMap('Utility', team, window, against, map)
   const [cls, setCls] = useState<UtilityClass>(UtilityClass.placeable)
-  const [role, setRole] = useState<Role | 'all'>('all')
   const [hover, setHover] = useState<string>()
 
   const all = layer ? cells(layer) : []
@@ -180,7 +159,6 @@ export function useUtilityView() {
     player,
     ability,
     cls,
-    role: role === 'all' ? undefined : role,
   })
   const on = hover ?? (ability && shaped.allowed.has(ability) ? ability : undefined)
   const againstName = against && teamName(against)
@@ -211,8 +189,6 @@ export function useUtilityView() {
     ready,
     cls,
     setCls,
-    role,
-    setRole,
     spotsOut: ok(sp.data),
     setHover,
     all,

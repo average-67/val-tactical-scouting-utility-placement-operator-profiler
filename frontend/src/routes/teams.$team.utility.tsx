@@ -1,4 +1,3 @@
-import { useSideSearch } from '@/components/map/use-side-search'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
@@ -11,7 +10,7 @@ import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
-import { NoAbility, utilityFields, UtilityVerdict } from '@/components/utility/utility-sections'
+import { NoAbility, UtilityVerdict } from '@/components/utility/utility-sections'
 import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
@@ -25,7 +24,6 @@ export const Route = createFileRoute('/teams/$team/utility')({
 
 function Utility() {
   const v = useUtilityView()
-  const onSide = useSideSearch()
   const pickMap = usePickMap()
   const { map, side, q, sp, layer, rowsAll, noMap, navigate, base } = v
   const clear = (k: SearchKey) => {
@@ -41,8 +39,7 @@ function Utility() {
         side={side}
         artMap={map}
         map={map}
-        filters={['against', 'agent', 'player']}
-        extra={utilityFields(v)}
+        filters={['against', 'player', 'agent', 'side']}
       />
       <Status
         pending={map ? q.isPending || sp.isPending : !v.ready}
@@ -87,7 +84,6 @@ function Utility() {
               onHover={spots.setHover}
               pin={spots.pin}
               onPin={spots.setPin}
-              onSide={onSide}
             />
           </div>
           {spots.pinned && (

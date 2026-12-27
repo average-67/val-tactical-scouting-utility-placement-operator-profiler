@@ -21,10 +21,10 @@ export const MAPS = new Set(
 export type Role = 'duelist' | 'initiator' | 'controller' | 'sentinel'
 
 const ROLES: Record<Role, string> = {
-  duelist: 'jett raze reyna phoenix yoru neon iso waylay',
-  initiator: 'sova breach skye kayo fade gekko tejo',
-  controller: 'omen brimstone viper astra harbor clove',
-  sentinel: 'sage cypher killjoy chamber deadlock vyse',
+  duelist: 'hush iso jett neon phoenix raze reyna waylay yoru',
+  initiator: 'breach fade gekko kayo skye sova tejo',
+  controller: 'astra brimstone clove harbor miks omen viper',
+  sentinel: 'chamber cypher deadlock killjoy sage veto vyse',
 }
 
 export const roleOf = (agent: string): Role | undefined =>

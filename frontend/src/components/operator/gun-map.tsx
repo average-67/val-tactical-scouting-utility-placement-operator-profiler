@@ -1,7 +1,4 @@
 import { Side, Weapon } from '@/api/generated'
-import { SIDE_OPTIONS } from '@/components/map/side-options'
-import { MapSide } from '@/components/map/use-map-view'
-import { useSideSearch } from '@/components/map/use-side-search'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Gun } from '@/components/shared/icons'
@@ -33,7 +30,6 @@ type GunMapProps = {
 
 export function GunMapBlock(props: GunMapProps) {
   const { map, side } = props
-  const onSide = useSideSearch()
   const { gun, pick, kills, fights, timing, lines, views, view, setView, source, on } =
     useGunMap(props)
   return (
@@ -68,7 +64,6 @@ export function GunMapBlock(props: GunMapProps) {
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <Seg label="Show" value={view} options={views} onChange={setView} />
-        <Seg label="Side" value={side ?? MapSide.both} options={SIDE_OPTIONS} onChange={onSide} />
       </div>
       <p className="mt-3 text-muted-foreground">{READ[view]}</p>
       {source.isPending ? (

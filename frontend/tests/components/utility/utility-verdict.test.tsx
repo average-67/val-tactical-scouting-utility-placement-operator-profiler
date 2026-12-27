@@ -1,9 +1,7 @@
 import { render } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import type { Spot } from '@/api/generated'
 import type { UtilityView } from '@/components/utility/utility-data'
-
-vi.mock('@/hooks/utility-view', () => ({ ROLE_OPTIONS: [] }))
 
 import { UtilityVerdict } from '@/components/utility/utility-sections'
 

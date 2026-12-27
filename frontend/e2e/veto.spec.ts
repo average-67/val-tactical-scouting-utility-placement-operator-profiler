@@ -16,7 +16,7 @@ test('season filter updates the URL and the page', async ({ page }) => {
   await open(page, `${APP.teamPath}/veto`)
   await APP.filters[0].act(page)
   await expect(page).toHaveURL(/window=2025/)
-  await expect(page.getByRole('button', { name: /^Edit season: / })).toContainText('Season 2025')
+  await expect(page.getByRole('button', { name: /^Edit games: / })).toContainText('Season 2025')
   expect(errors).toEqual([])
 })
 

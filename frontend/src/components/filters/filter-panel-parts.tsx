@@ -1,86 +1,41 @@
 import { SlidersHorizontal, X } from 'lucide-react'
-import { Popover } from 'radix-ui'
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 import { leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Portal, chip } from './filter-portal'
 
-type TriggerProps = { count: number }
+type AllFiltersProps = { count: number; onOpenDialog: () => void }
 
-function TriggerLabel({ count }: TriggerProps) {
-  return (
-    <>
-      <SlidersHorizontal aria-hidden className="size-3.5" />
-      Filters <span className="inline-block min-w-[2ch] text-left">{count}</span>
-    </>
-  )
-}
+export const AllFilters = ({ count, onOpenDialog }: AllFiltersProps) => (
+  <button
+    type="button"
+    data-chip
+    onClick={onOpenDialog}
+    className={cn(chip(count > 0), 'shrink-0 whitespace-nowrap')}
+  >
+    <SlidersHorizontal aria-hidden className="size-3.5" />
+    Filters <span className="inline-block min-w-[2ch] text-left">{count}</span>
+  </button>
+)
 
-type AllFiltersProps = {
-  narrow: boolean
-  count: number
-  onOpenDialog: () => void
-  children: ReactNode
-}
+type ClearAllProps = { onClear: () => void }
 
-export function AllFilters({ narrow, count, onOpenDialog, children }: AllFiltersProps) {
-  if (narrow)
-    return (
-      <button
-        type="button"
-        data-all
-        onClick={onOpenDialog}
-        className={cn(chip(count > 0), 'shrink-0 whitespace-nowrap')}
-      >
-        <TriggerLabel count={count} />
-      </button>
-    )
-  return (
-    <Popover.Root>
-      <Popover.Trigger data-all className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
-        <TriggerLabel count={count} />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          collisionPadding={12}
-          aria-label="All filters"
-          className="pop-in z-50 max-h-[75svh] w-max max-w-[94vw] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3"
-        >
-          {children}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
-}
-
-type ClearAllProps = { list: RefObject<HTMLUListElement | null>; onClear: () => void }
-
-export function ClearAll({ list, onClear }: ClearAllProps) {
-  return (
-    <Button
-      onClick={(e) => {
-        const section = e.currentTarget.closest('section')
-        leave(
-          [
-            e.currentTarget,
-            ...[...(list.current?.querySelectorAll('li[data-leaves]') ?? [])].reverse(),
-          ],
-          () => {
-            onClear()
-            section?.querySelector<HTMLElement>('[data-all]')?.focus()
-          },
-        )
-      }}
-      variant="link"
-      className="soft-in shrink-0 whitespace-nowrap text-label text-brand-2 underline-offset-4 hover:underline"
-    >
-      Clear all
-    </Button>
-  )
-}
+export const ClearAll = ({ onClear }: ClearAllProps) => (
+  <Button
+    onClick={(e) => {
+      const section = e.currentTarget.closest('section')
+      leave([e.currentTarget], () => {
+        onClear()
+        section?.querySelector<HTMLElement>('[data-chip]')?.focus()
+      })
+    }}
+    variant="link"
+    className="soft-in shrink-0 whitespace-nowrap text-label text-brand-2 underline-offset-4 hover:underline"
+  >
+    Clear all
+  </Button>
+)
 
 type FilterDialogProps = {
   dialog: HTMLDialogElement | null

@@ -6,7 +6,6 @@ import { PlaceList } from '@/components/shared/place-list'
 import { HeatMap } from '@/components/map/heat-map'
 import { MapView } from '@/components/map/map-view'
 import { ReachLayer } from '@/components/map/reach-layer'
-import { SIDE_OPTIONS } from '@/components/map/side-options'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotId, spotShare } from '@/components/spots/spots-data'
 import { useFloor } from '@/hooks/use-floor'
@@ -88,7 +87,6 @@ type Props = {
   onHover: (id?: string) => void
   pin?: string
   onPin: (id?: string) => void
-  onSide: (s: MapSide) => void
   show: Show
   onShow: (s: Show) => void
   band: TimeBand
@@ -96,7 +94,7 @@ type Props = {
 }
 
 export function UtilityMapBlock(props: Props) {
-  const { v, map, onSide, show, onShow, band, onBand } = props
+  const { v, map, show, onShow, band, onBand } = props
   return (
     <div data-attn="utility-map" className="min-w-0">
       <Block
@@ -108,12 +106,6 @@ export function UtilityMapBlock(props: Props) {
         <AbilityPicker v={v} />
         <div className="mt-4 flex flex-wrap gap-2">
           <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
-          <Seg
-            label="Side"
-            value={v.side ?? MapSide.both}
-            options={SIDE_OPTIONS}
-            onChange={onSide}
-          />
           {show === Show.spots && (
             <Seg label="When" value={band} options={BANDS} onChange={onBand} />
           )}

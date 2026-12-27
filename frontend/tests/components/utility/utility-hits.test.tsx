@@ -40,7 +40,6 @@ it('counts hits, not rounds, when one round hits in two squares', () => {
       grid={20}
       onHover={none}
       onPin={none}
-      onSide={none}
       show={Show.hits}
       onShow={none}
       band={TimeBand.any}

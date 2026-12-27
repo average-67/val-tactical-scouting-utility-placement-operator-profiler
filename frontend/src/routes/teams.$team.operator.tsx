@@ -32,7 +32,7 @@ function Operator() {
   const { window, map, side, against, agent, player, weapon = Weapon.operator } = Route.useSearch()
   const holds = LAYERED.includes(weapon)
   const onePlayer = holds ? splitCsv(player)[0] : undefined
-  const holders: FilterKey[] = holds ? ['holderAgent', 'holderPlayer'] : []
+  const holders: FilterKey[] = holds ? ['holder'] : []
   const q = useOperator(team, {
     window,
     map,
@@ -60,7 +60,7 @@ function Operator() {
         map={map}
         artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
-        filters={map ? ['against', ...holders] : ['weapon', 'against', 'side', ...holders]}
+        filters={[...(map ? [] : (['weapon'] as const)), 'against', ...holders, 'side']}
       />
       <Status pending={q.isPending} res={q.data} />
       {o && thin && <Rare o={o} gun={gun} weapon={weapon} map={map} />}

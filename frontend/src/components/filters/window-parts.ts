@@ -1,5 +1,6 @@
 import { rangeKey, splitWindow, WindowKind } from '@/lib/nav/window'
 import type { Field, PanelProps } from './filter-panel'
+import { namesOf } from './filter-split'
 import { unions } from './window-union'
 
 export function windowParts(p: PanelProps) {
@@ -33,6 +34,7 @@ export function windowParts(p: PanelProps) {
       label,
       any: 'Any',
       multi: true,
+      segmented: kind === WindowKind.season,
       choices: own.map((w) =>
         values.length === 0 || values.includes(w.value) || cover([...values, w.value])
           ? w
@@ -102,40 +104,12 @@ export function windowParts(p: PanelProps) {
   }
 }
 
-export type WindowParts = ReturnType<typeof windowParts>
-
-const patchText = (from?: string, to?: string) =>
-  from && to ? (from === to ? from : `${from}–${to}`) : 'Any'
-
-export function windowChipSpecs(p: PanelProps) {
-  const w = windowParts(p)
-  const scopeChip = (f: Field) => {
-    const [first, ...more] = f.choices.filter((c) => f.values.includes(c.value))
-    return {
-      key: f.key,
-      label: f.label,
-      text: first ? `${first.label}${more.length ? ` +${more.length}` : ''}` : 'Any',
-      changed: !!first,
-      reset: () => f.onChange([]),
-      shown: f.choices.length > 0,
-      field: f,
-    }
-  }
-  const chips = [
-    scopeChip(w.season),
-    scopeChip(w.event),
-    {
-      key: 'window-patch',
-      label: 'Patch',
-      text: patchText(w.cur.from, w.cur.to),
-      changed: !!w.cur.from,
-      reset: () => w.from.onChange([]),
-      shown: w.patches.length > 0,
-      field: undefined,
-    },
-  ]
-  return { w, chips: chips.filter((c) => c.shown) }
+// the chosen season, events and patches, in words
+export function windowNames(p: PanelProps) {
+  const { season, event, cur } = windowParts(p)
+  const { from, to } = cur
+  const patches = from && to ? [`Patch ${from === to ? from : `${from}–${to}`}`] : []
+  // several seasons are stored as the patches that hold them
+  if (cur.scope === 'all' && season.values.length > 0) return namesOf(season)
+  return [...(cur.scope === 'all' ? [] : [season, event].flatMap(namesOf)), ...patches]
 }
-
-export const windowChanges = (p: PanelProps) =>
-  windowChipSpecs(p).chips.filter((c) => c.changed).length

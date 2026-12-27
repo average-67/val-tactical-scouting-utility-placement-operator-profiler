@@ -1,5 +1,5 @@
 import type { Field, PanelProps } from './filter-panel'
-import { WindowKind, windowLabel } from '@/lib/nav/window'
+import { windowLabel } from '@/lib/nav/window'
 
 export function windowCount(p: PanelProps) {
   const used = p.answer?.value ?? p.window
@@ -13,24 +13,15 @@ export function windowCount(p: PanelProps) {
   }
 }
 
-const isPinned = (f: Field) => f.pin || (!f.segmented && (f.required || f.key === 'map'))
+// what a field has chosen, in words: a whole row goes by the row's name
+export const namesOf = (f: Field) =>
+  f.choices.some((c) => c.whole && f.values.includes(c.value))
+    ? [f.label]
+    : f.values.map((v) => f.choices.find((c) => c.value === v)?.label ?? v)
 
-const isRow = (f: Field) => !!f.required && !!f.segmented
-
-export function splitFields(p: PanelProps, everyChip = false) {
-  const pin = everyChip ? (f: Field) => !isRow(f) : isPinned
-  const pinned = p.fields.filter(pin)
-  const rows = p.fields.filter(isRow)
-  const optional = p.fields.filter((f) => !f.required && !pin(f))
-  const active = optional.filter((f) => f.values.length > 0)
-  const count = p.fields.reduce((a, f) => a + (f.required ? 0 : f.values.length), 0)
-  const moved = !!p.window && p.window !== WindowKind.all
-  return {
-    pinned,
-    rows,
-    optional,
-    active,
-    count,
-    clearable: (count > 0 || moved) && !p.loading,
-  }
-}
+export const listed = (names: string[], any: string, most = 3) =>
+  names.length === 0
+    ? any
+    : names.length > most
+      ? `${names.slice(0, most - 1).join(', ')} +${names.length - most + 1}`
+      : names.join(', ')
