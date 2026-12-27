@@ -18,7 +18,7 @@ import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
 import { Card } from '@/components/ui/card'
-import { Winter } from '@/components/app/winter'
+import { HeadWinter } from '@/components/app/winter/scenes'
 import { ScopeLines } from './scope-lines'
 
 type PageHeadProps = {
@@ -116,7 +116,7 @@ export function PageHead({
             {scope && <ScopeLines scope={scope} side={side} />}
           </div>
         </Card>
-        <Winter />
+        <HeadWinter />
       </div>
       {filters && (
         <PageFilters
