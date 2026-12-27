@@ -57,7 +57,7 @@ export function Snow({ boxed = false }: SnowProps) {
     const layout = () => {
       cv.width = boxed ? cv.clientWidth : innerWidth
       cv.height = boxed ? cv.clientHeight : innerHeight
-      above = sky(cv.width, cv.height, boxed ? 9000 : 22000)
+      above = sky(cv.width, cv.height, boxed ? 13000 : 22000)
       recolour()
     }
     const start = () => {

@@ -186,7 +186,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
   const { name } = useTeamList()
   const { list, mark } = useActiveMark(`${pathname} ${team} ${rail}`)
   return (
-    <SidebarContent ref={list} aria-label="Main" className="relative isolate">
+    <SidebarContent ref={list} aria-label="Main" className="relative isolate bg-card/85">
       <span
         ref={mark}
         aria-hidden
