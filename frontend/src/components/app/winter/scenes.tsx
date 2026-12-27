@@ -3,9 +3,9 @@ import { Snow } from '@/components/app/snow'
 import { Pine, Snowman } from './figures'
 import { Pile } from './pile'
 
-const LEFT = { peak: 5, reach: 52, deep: 3.1, seed: 1 }
-const RIGHT = { peak: 17, reach: 40, deep: 3.2, seed: 4 }
-const SMALL = { peak: 4, reach: 26, deep: 2.6, seed: 2 }
+const LEFT = { peak: 12, reach: 42, deep: 5, seed: 1 }
+const RIGHT = { peak: 19, reach: 38, deep: 5, seed: 4 }
+const SMALL = { peak: 9, reach: 22, deep: 3.4, seed: 2 }
 
 /** On the page head: a drift on each corner, and the snowman. */
 export function HeadWinter() {
@@ -18,6 +18,7 @@ export function HeadWinter() {
       className="pointer-events-none absolute -inset-x-[3px] -top-6 z-[1] h-0 print:hidden"
     >
       <Pile
+        place="head-left"
         shape={LEFT}
         rows={14}
         edge={8}
@@ -25,6 +26,7 @@ export function HeadWinter() {
         className={`${corner} left-0 hidden sm:block`}
       />
       <Pile
+        place="head-right"
         shape={RIGHT}
         corner="right"
         rows={14}
@@ -39,17 +41,31 @@ export function HeadWinter() {
 
 /** On the team card of the sidebar. The card is one link, so this snow is only to look at. */
 export function CardWinter() {
-  const { on } = useWinter()
+  const { on, live } = useWinter()
   if (!on) return null
   return (
     <Pile
+      place="card"
       shape={SMALL}
       corner="right"
       rows={9}
       edge={4}
-      live={false}
+      live={live}
+      boxed
+      touchable={false}
       className="absolute inset-x-0 -top-3 z-[1] print:hidden"
     />
+  )
+}
+
+/** The sidebar has its own sky: it covers the snow behind the page. */
+export function SidebarSky() {
+  const { live } = useWinter()
+  if (!live) return null
+  return (
+    <div className="pointer-events-none absolute inset-0 -z-10 [--snow:var(--snow-shade)]">
+      <Snow boxed />
+    </div>
   )
 }
 
@@ -62,22 +78,23 @@ export function SidebarWinter({ rail = false }: { rail?: boolean }) {
       data-winter="sidebar"
       className="pointer-events-none relative -mx-3 -mt-6 -mb-4 flex min-h-0 flex-1 items-end [container-type:size]"
     >
-      <div className="relative hidden h-[min(100%,190px)] w-full overflow-hidden [--snow:var(--snow-shade)] [@container(min-height:84px)]:block">
-        {live && <Snow boxed />}
+      <div className="relative hidden h-[min(100%,190px)] w-full overflow-hidden [@container(min-height:84px)]:block">
         {rail ? (
-          <Pine young live={live} className="absolute bottom-[3px] left-4" />
+          <Pine young live={live} boxed className="absolute bottom-0 left-4" />
         ) : (
           <>
-            <Pine live={live} className="absolute bottom-[3px] left-5" />
-            <Pine young live={live} className="absolute bottom-0 left-[66px]" />
-            <Pine young live={live} className="absolute right-7 bottom-[3px]" />
+            <Pine live={live} boxed className="absolute bottom-0 left-5" />
+            <Pine young live={live} boxed className="absolute bottom-0 left-[66px]" />
+            <Pine young live={live} boxed className="absolute right-7 bottom-0" />
           </>
         )}
         <Pile
+          place="sidebar"
           shape="ground"
           rows={8}
           edge={7}
           live={live}
+          boxed
           className="absolute inset-x-0 bottom-0"
         />
       </div>
@@ -95,11 +112,18 @@ export function FooterWinter() {
       className="pointer-events-none absolute inset-x-0 bottom-full h-[60px] print:hidden"
     >
       <Pine live={live} className="absolute bottom-0 left-[6%]" />
-      <Pine young live={live} className="absolute bottom-[3px] left-[calc(6%+42px)]" />
-      <Pine young live={live} className="absolute right-[18%] bottom-[3px] hidden sm:block" />
+      <Pine young live={live} className="absolute bottom-0 left-[calc(6%+42px)]" />
+      <Pine young live={live} className="absolute right-[18%] bottom-0 hidden sm:block" />
       <Pine live={live} className="absolute right-[calc(18%-48px)] bottom-0 hidden sm:block" />
-      <Snowman live={live} className="absolute bottom-3 left-[62%] hidden sm:block" />
-      <Pile shape="ground" rows={8} edge={7} live={live} className="absolute inset-x-0 bottom-0" />
+      <Snowman live={live} className="absolute bottom-[6px] left-[62%] hidden sm:block" />
+      <Pile
+        place="footer"
+        shape="ground"
+        rows={8}
+        edge={7}
+        live={live}
+        className="absolute inset-x-0 bottom-0"
+      />
     </div>
   )
 }

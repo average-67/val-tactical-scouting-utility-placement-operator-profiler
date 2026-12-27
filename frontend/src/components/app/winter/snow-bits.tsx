@@ -18,23 +18,16 @@ export function SnowBits() {
 
     const cell = (x: number, y: number, size: number, fill: string) => {
       ctx.fillStyle = fill
-      ctx.fillRect(Math.round(x), Math.round(y), size, size)
+      ctx.fillRect(x, y, size, size)
     }
     const paint = () => {
       ctx.clearRect(0, 0, cv.width, cv.height)
       for (const b of loose.bits) {
-        ctx.globalAlpha = Math.min(1, b.life * 3)
-        cell(b.x, b.y + 2, b.size, shade)
+        ctx.globalAlpha = Math.min(1, b.life)
+        cell(b.x, b.y + 1, b.size, shade)
         cell(b.x, b.y, b.size, cap)
       }
       ctx.globalAlpha = 1
-      for (const f of loose.falling) {
-        const at = f.at()
-        if (!at) continue
-        const x = at.x + Math.sin(f.above / 22 + f.sway) * Math.min(7, f.above / 6)
-        cell(x, at.y - f.above + 1, 3, shade)
-        cell(x, at.y - f.above, 3, cap)
-      }
       for (const ball of loose.held ? [...loose.flying, loose.held] : loose.flying)
         BALL.forEach((row, y) =>
           [...row].forEach((c, x) => {

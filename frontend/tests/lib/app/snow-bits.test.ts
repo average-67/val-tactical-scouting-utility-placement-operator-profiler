@@ -1,15 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import {
-  addTarget,
-  carry,
-  fall,
-  hold,
-  loose,
-  onWake,
-  release,
-  step,
-  toss,
-} from '@/lib/app/snow-bits'
+import { addTarget, carry, hold, loose, onWake, release, step, toss } from '@/lib/app/snow-bits'
 
 const W = 1000
 const H = 800
@@ -24,7 +14,7 @@ afterEach(() => onWake(() => {})())
 it('bits fall and are gone after a moment', () => {
   toss(100, 100, 5)
   expect(loose.bits).toHaveLength(5)
-  expect(run(2)).toBe(false)
+  expect(run(3)).toBe(false)
   expect(loose.bits).toHaveLength(0)
 })
 
@@ -51,14 +41,4 @@ it('a ball that meets a figure hits it once and breaks', () => {
   release()
   run(2)
   expect(hit).toHaveBeenCalledOnce()
-})
-
-it('a new flake falls from above and lands once', () => {
-  const land = vi.fn()
-  fall(() => ({ x: 50, y: 400 }), 200, land)
-  step(0.02, W, H)
-  expect(loose.falling[0].above).toBeGreaterThan(100)
-  expect(land).not.toHaveBeenCalled()
-  expect(run(4)).toBe(false)
-  expect(land).toHaveBeenCalledOnce()
 })

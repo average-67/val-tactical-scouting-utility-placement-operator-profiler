@@ -31,7 +31,7 @@ import { DisplayMenu } from './display-menu'
 import { RAIL, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
 import { LateFooter } from './late-footer'
 import { SidebarContext, useCarriedSearch } from './sidebar-context'
-import { CardWinter, SidebarWinter } from './winter/scenes'
+import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
 import { APP } from '@/lib/game/app'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
@@ -230,7 +230,8 @@ function PhoneNav() {
       </SheetTrigger>
       <SheetContent className="dark-panel" onClick={closeOnLink}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
-        <Sidebar className="h-full overflow-y-auto px-4 py-5">
+        <Sidebar className="relative isolate h-full overflow-y-auto px-4 py-5">
+          <SidebarSky />
           <SidebarHeader className="justify-between">
             <Brand />
             <SheetClose asChild>
@@ -259,12 +260,13 @@ export function AppShell() {
         <Sidebar
           data-rail={rail || undefined}
           className={cn(
-            'dark-panel sticky top-0 hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
+            'dark-panel sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
             'px-3',
           )}
           style={{ width: rail ? RAIL : width }}
         >
           <ResizeEdge />
+          <SidebarSky />
           <SidebarHeader className={cn('gap-2', rail ? 'flex-col' : 'justify-between')}>
             <Brand />
             <RailToggle />

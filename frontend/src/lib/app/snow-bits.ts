@@ -1,23 +1,15 @@
-/** Loose snow in front of the page: bits that were knocked off, new flakes on their way down, and snowballs. */
+/** Loose snow in front of the page: powder that was knocked off, and snowballs. */
 type Bit = { x: number; y: number; vx: number; vy: number; size: number; life: number }
 type Ball = { x: number; y: number; vx: number; vy: number }
-/** `at` is where it will lie, now: the page may scroll while it falls. `above` is how far it still has to go. */
-type Flake = {
-  at: () => { x: number; y: number } | undefined
-  above: number
-  speed: number
-  sway: number
-  land: () => void
-}
 type Target = { box: () => DOMRect | undefined; hit: () => void }
 
 const GRAVITY = 900
+const POWDER = 130 // powder sinks slowly
 const FASTEST = 1500
 const REACH = 8 // px around a target that still count as a hit
 
 export const loose = {
   bits: [] as Bit[],
-  falling: [] as Flake[],
   flying: [] as Ball[],
   held: undefined as Ball | undefined,
 }
@@ -29,7 +21,6 @@ export const onWake = (run: () => void) => {
   return () => {
     wake = () => {}
     loose.bits = []
-    loose.falling = []
     loose.flying = []
     loose.held = undefined
   }
@@ -47,24 +38,11 @@ export function toss(x: number, y: number, count: number, push = 0) {
     loose.bits.push({
       x: x + spread(6),
       y: y + spread(4),
-      vx: push + spread(70),
-      vy: -60 - Math.random() * 120,
-      size: 3 + Math.floor(Math.random() * 2) * 3,
-      life: 0.7 + Math.random() * 0.5,
+      vx: push + spread(26),
+      vy: -12 - Math.random() * 34,
+      size: 2 + Math.floor(Math.random() * 3),
+      life: 1 + Math.random() * 0.9,
     })
-  wake()
-}
-
-/** One new flake from the sky, at most `high` px over the place where it lands. */
-export function fall(at: Flake['at'], high: number, land: () => void) {
-  const y = at()?.y ?? 0
-  loose.falling.push({
-    at,
-    above: Math.min(high * (0.6 + Math.random() * 0.4), Math.max(y, 0) + 6),
-    speed: 70 + Math.random() * 60,
-    sway: Math.random() * 6.28,
-    land,
-  })
   wake()
 }
 
@@ -108,16 +86,17 @@ const hitBy = (ball: Ball) =>
 
 /** Move everything on by `dt` seconds in a page of this size; true while something still moves. */
 export function step(dt: number, width: number, height: number): boolean {
-  for (const b of [...loose.bits, ...loose.flying]) {
-    b.vy += GRAVITY * dt
-    b.x += b.vx * dt
-    b.y += b.vy * dt
-  }
+  for (const [some, pull] of [
+    [loose.bits, POWDER],
+    [loose.flying, GRAVITY],
+  ] as const)
+    for (const b of some) {
+      b.vy += pull * dt
+      b.x += b.vx * dt
+      b.y += b.vy * dt
+    }
   for (const b of loose.bits) b.life -= dt
   loose.bits = loose.bits.filter((b) => b.life > 0)
-  const landed = loose.falling.filter((f) => (f.above -= f.speed * dt) <= 0)
-  loose.falling = loose.falling.filter((f) => f.above > 0)
-  for (const f of landed) f.land()
   loose.flying = loose.flying.filter((ball) => {
     const target = hitBy(ball)
     const down = ball.y > height - 6 || ball.x < 0 || ball.x > width
@@ -126,5 +105,5 @@ export function step(dt: number, width: number, height: number): boolean {
     target?.hit()
     return false
   })
-  return !!(loose.bits.length || loose.falling.length || loose.flying.length || loose.held)
+  return !!(loose.bits.length || loose.flying.length || loose.held)
 }

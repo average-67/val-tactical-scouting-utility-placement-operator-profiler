@@ -1,16 +1,35 @@
 import { type PointerEvent, useEffect, useRef } from 'react'
 import { useTheme } from '@/lib/app/theme'
-import { carry, fall, hold, release, toss } from '@/lib/app/snow-bits'
-import { brush, type Column, drift, gaps, ground, left, type Shape } from '@/lib/app/snow-pile'
+import { carry, hold, release, toss } from '@/lib/app/snow-bits'
+import { addLedge } from '@/lib/app/snow-land'
+import {
+  brush,
+  type Column,
+  drift,
+  ground,
+  left,
+  missing,
+  reach,
+  room,
+  settle,
+  type Shape,
+  thin,
+} from '@/lib/app/snow-pile'
 import { CELL } from '@/lib/app/winter-art'
 import { cn } from '@/lib/utils'
 
-const RESTS = 1000 // ms without a touch before new snow falls
-const STEP = 90
-const HIGH = 260 // px over the drift where a new flake starts
+// part of the snow that still has to fall when the app opens; the ground carries trees
+const FIRST = { drift: 0.65, ground: 0.3 }
+const SOFT = 0.9 // cells per second that fade in after a flake landed
+const SLIDE = 5 // columns the snow of one flake can slide to a side
 const BAND = 7 // rows that can be touched, so the card under the drift stays free
 
+/** The snow lies on while the coach goes from page to page. */
+const kept = new Map<string, Column[]>()
+
 type PileProps = {
+  /** its name in `kept` */
+  place: string
   /** a drift on a corner, or `ground` from side to side */
   shape: Shape | 'ground'
   corner?: 'left' | 'right'
@@ -18,27 +37,66 @@ type PileProps = {
   rows: number
   edge: number
   live: boolean
+  /** filled by the snow of the sidebar */
+  boxed?: boolean
+  /** can be brushed off */
+  touchable?: boolean
   className?: string
 }
 
-/** What is drawn in a cell: snow, its shaded foot, the line around it in the light theme, or nothing. */
-function inkOf(pile: Column[], edge: number, x: number, y: number) {
-  const inside = (cx: number, cy: number) => {
-    const c = pile[cx]
-    return !!c && left(c) > 0 && cy >= edge - c.up + c.gone && cy <= edge + c.down
+/** How much of a cell is snow, 0 to 1, when its column shows `shown` cells of it. */
+function cover(c: Column | undefined, shown: number, row: number) {
+  if (!c || !shown) return 0
+  const inside = (have: number) => {
+    const { over, under } = reach(c, have)
+    return have > 0 && row >= -over && row <= under
   }
-  if (inside(x, y)) return pile[x].down > 0 && y === edge + pile[x].down ? 'shade' : 'cap'
-  const beside = inside(x - 1, y) || inside(x + 1, y) || inside(x, y + 1)
-  return beside ? 'line' : undefined
+  if (inside(Math.floor(shown))) return 1
+  return inside(Math.ceil(shown)) ? shown % 1 : 0
 }
 
-export function Pile({ shape, corner = 'left', rows, edge, live, className }: PileProps) {
+function draw(
+  ctx: CanvasRenderingContext2D,
+  pile: Column[],
+  shown: number[],
+  { rows, edge }: { rows: number; edge: number },
+) {
+  const css = getComputedStyle(ctx.canvas)
+  const [cap, shade, line] = ['cap', 'shade', 'line'].map((ink) =>
+    css.getPropertyValue(`--snow-${ink}`).trim(),
+  )
+  const at = (x: number, y: number) => cover(pile[x], shown[x], y - edge)
+  const cell = (x: number, y: number, a: number, fill: string) => {
+    if (a <= 0) return
+    ctx.globalAlpha = a
+    ctx.fillStyle = fill
+    ctx.fillRect(x * CELL, y * CELL, CELL, CELL)
+  }
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  pile.forEach((c, x) => {
+    for (let y = 0; y < rows; y++) {
+      const here = at(x, y)
+      if (here < 1) cell(x, y, Math.max(at(x - 1, y), at(x + 1, y), at(x, y + 1)), line)
+      cell(x, y, here, c.down > 0 && y === edge + c.down ? shade : cap)
+    }
+  })
+}
+
+export function Pile({
+  place,
+  shape,
+  corner = 'left',
+  rows,
+  edge,
+  live,
+  boxed = false,
+  touchable = live,
+  className,
+}: PileProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const pile = useRef<Column[]>([])
-  const coming = useRef<number[]>([])
-  const paint = useRef(() => {})
-  const snowing = useRef(0)
-  const touched = useRef(0)
+  const shown = useRef<number[]>([])
+  const fade = useRef(() => {})
   const moved = useRef(0)
   const theme = useTheme((s) => s.theme)
 
@@ -46,81 +104,86 @@ export function Pile({ shape, corner = 'left', rows, edge, live, className }: Pi
     const cv = canvas.current
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return
-    paint.current = () => {
-      const css = getComputedStyle(cv)
-      ctx.clearRect(0, 0, cv.width, cv.height)
-      for (let x = 0; x < pile.current.length; x++)
-        for (let y = 0; y < rows; y++) {
-          const ink = inkOf(pile.current, edge, x, y)
-          if (!ink) continue
-          ctx.fillStyle = css.getPropertyValue(`--snow-${ink}`).trim()
-          ctx.fillRect(x * CELL, y * CELL, CELL, CELL)
-        }
+    let frame = 0
+    let last = 0
+    const paint = () => draw(ctx, pile.current, shown.current, { rows, edge })
+    // new snow fades in; what was brushed off is gone at once
+    const tick = (t: number) => {
+      const by = Math.min((t - last) / 1000, 0.05) * SOFT
+      last = t
+      let more = false
+      shown.current = pile.current.map((c, x) => {
+        const now = Math.min(left(c), shown.current[x] + by)
+        more ||= now < left(c)
+        return now
+      })
+      paint()
+      frame = more ? requestAnimationFrame(tick) : 0
+    }
+    fade.current = () => {
+      if (frame) return
+      last = performance.now()
+      frame = requestAnimationFrame(tick)
     }
     const layout = () => {
       const cols = Math.ceil(cv.clientWidth / CELL)
-      if (cols === pile.current.length) return
-      const made = shape === 'ground' ? ground(cols, 2) : drift(cols, shape)
-      pile.current = corner === 'right' ? made.reverse() : made
-      coming.current = made.map(() => 0)
+      if (!cols || cols === pile.current.length) return
+      const before = kept.get(place)
+      let made = before
+      if (made?.length !== cols) {
+        made = shape === 'ground' ? ground(cols, 2) : drift(cols, shape)
+        if (corner === 'right') made.reverse()
+        thin(made, before ? missing(before) : FIRST[shape === 'ground' ? shape : 'drift'])
+      }
+      if (live) kept.set(place, made)
+      else made.forEach((c) => (c.gone = 0))
+      pile.current = made
+      shown.current = made.map(left)
       cv.width = cols * CELL
       cv.height = rows * CELL
-      paint.current()
+      paint()
     }
     const size = new ResizeObserver(layout)
     size.observe(cv)
     layout()
     return () => {
       size.disconnect()
-      clearInterval(snowing.current)
-      snowing.current = 0
+      cancelAnimationFrame(frame)
       release()
     }
-  }, [shape, corner, rows, edge])
+  }, [place, shape, corner, rows, edge, live])
 
-  useEffect(() => paint.current(), [theme])
+  useEffect(() => fade.current(), [theme])
 
-  const colOf = (e: PointerEvent) =>
-    Math.floor((e.clientX - (canvas.current?.getBoundingClientRect().left ?? 0)) / CELL)
-
-  // New snow comes from the sky: a flake for each missing layer, and the layer is back when it lands.
-  const snowOn = () => {
-    const [columns, due] = [pile.current, coming.current]
-    if (performance.now() - touched.current < RESTS) return
-    if (columns.every((c) => !c.gone)) {
-      clearInterval(snowing.current)
-      snowing.current = 0
-      return
-    }
-    const open = gaps(columns, due)
-    for (let i = 0; i < Math.ceil(open.length / 60); i++) {
-      const x = open[Math.floor(Math.random() * open.length)]
-      if (due[x] >= columns[x].gone) continue
-      due[x]++
-      const at = () => {
-        const box = canvas.current?.getBoundingClientRect()
-        const c = columns[x]
-        return box && { x: box.left + x * CELL, y: box.top + (edge - c.up + c.gone - 1) * CELL }
-      }
-      fall(at, HIGH, () => {
-        due[x]--
-        columns[x].gone = Math.max(0, columns[x].gone - 1)
-        paint.current()
-      })
-    }
-  }
+  useEffect(() => {
+    if (!live) return
+    return addLedge({
+      boxed,
+      box: () => canvas.current?.getBoundingClientRect(),
+      depth: (x) => {
+        const c = pile.current[Math.floor(x / CELL)]
+        return c && room(c) > 0 ? (edge - Math.max(0, reach(c, left(c)).over)) * CELL : undefined
+      },
+      land: (x, size) => {
+        settle(pile.current, Math.floor(x / CELL), size * 2, SLIDE)
+        fade.current()
+      },
+      gap: () => {
+        const open = pile.current.flatMap((c, x) => (c.gone > 0 ? [x] : []))
+        return open.length ? open[Math.floor(Math.random() * open.length)] * CELL : undefined
+      },
+    })
+  }, [live, boxed, edge])
 
   const take = (e: PointerEvent, radius: number, layers: number) => {
-    const push = Math.max(-260, Math.min(260, e.movementX * 25))
     const box = canvas.current?.getBoundingClientRect()
-    const hit = brush(pile.current, colOf(e), radius, layers)
-    if (!box || !hit.length) return false
+    if (!box) return false
+    const push = Math.max(-120, Math.min(120, e.movementX * 12))
+    const hit = brush(pile.current, Math.floor((e.clientX - box.left) / CELL), radius, layers)
     for (const x of hit)
       if (Math.random() < 0.5) toss(box.left + x * CELL, box.top + (edge - 1) * CELL, 1, push)
-    touched.current = performance.now()
-    paint.current()
-    snowing.current ||= window.setInterval(snowOn, STEP)
-    return true
+    if (hit.length) fade.current()
+    return hit.length > 0
   }
 
   const grab = (e: PointerEvent<HTMLDivElement>) => {
@@ -144,7 +207,7 @@ export function Pile({ shape, corner = 'left', rows, edge, live, className }: Pi
       style={{ height: rows * CELL }}
     >
       <canvas ref={canvas} className="size-full" />
-      {live && (
+      {touchable && (
         <div
           className="pointer-events-auto absolute inset-x-0 cursor-grab select-none active:cursor-grabbing"
           style={{ top: (edge - BAND + 2) * CELL, height: BAND * CELL }}

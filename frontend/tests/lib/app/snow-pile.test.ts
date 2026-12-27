@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { brush, drift, gaps, ground, left } from '@/lib/app/snow-pile'
+import { brush, drift, ground, left, missing, reach, room, settle, thin } from '@/lib/app/snow-pile'
 
 const total = (pile: ReturnType<typeof ground>) => pile.reduce((n, c) => n + left(c), 0)
 
@@ -19,14 +19,30 @@ it('brushing takes snow near the hand only, and never more than there is', () =>
   expect(brush(pile, 30, 0, 3)).toEqual([])
 })
 
-it('asks for one flake for each missing layer that has none on its way', () => {
+it('flakes fill the gap close by, and nothing grows over its full height', () => {
   const pile = ground(60, 2)
-  const before = total(pile)
-  expect(gaps(pile, [])).toEqual([])
+  const full = total(pile)
   brush(pile, 10, 1, 2)
-  expect(gaps(pile, [])).toHaveLength(before - total(pile))
-  expect(gaps(pile, [])).toEqual([9, 10, 10, 11])
-  const coming: number[] = []
-  coming[10] = 1
-  expect(gaps(pile, coming)).toEqual([9, 10, 11])
+  expect(total(pile)).toBe(full - 4)
+  settle(pile, 40, 4, 5)
+  expect(total(pile)).toBe(full - 4)
+  settle(pile, 12, 3, 5)
+  expect(total(pile)).toBe(full - 1)
+  settle(pile, 12, 50, 5)
+  expect(total(pile)).toBe(full)
+})
+
+it('starts thin, with about the same share missing everywhere', () => {
+  const pile = drift(100, { peak: 5, reach: 52, deep: 3.1, seed: 1 })
+  thin(pile, 0.5)
+  expect(missing(pile)).toBeGreaterThan(0.35)
+  expect(missing(pile)).toBeLessThan(0.65)
+})
+
+it('snow grows from the edge, cell by cell, to its full shape', () => {
+  const c = { up: 3, down: 2, gone: 0 }
+  const seen = Array.from({ length: room(c) }, (_, i) => reach(c, i + 1))
+  expect(seen[0]).toEqual({ over: 0, under: 0 })
+  expect(seen.at(-1)).toEqual({ over: 3, under: 2 })
+  seen.forEach((r, i) => expect(r.over + r.under).toBe(i))
 })

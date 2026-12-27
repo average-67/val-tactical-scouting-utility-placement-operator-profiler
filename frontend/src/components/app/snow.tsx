@@ -1,12 +1,25 @@
 import { useEffect, useRef } from 'react'
 import { LEVEL, useBackgroundEffects } from '@/lib/app/theme'
 import { stillMotion } from '@/lib/app/motion'
+import { aim, inView, touch } from '@/lib/app/snow-land'
 import { cn } from '@/lib/utils'
 
-const FPS = 15
-const WIND = 120 // px around the pointer where flakes give way
+const FPS = 30
+const WIND = 140 // px around the pointer where flakes give way
+const MELT = 1.2 // s a flake takes to sink into the snow it landed on
+const CARRIED = 0.5 // part of the new flakes the wind takes to a place that misses snow
 
-type Flake = { x: number; y: number; size: number; a: number; speed: number; sway: number }
+type Flake = {
+  x: number
+  y: number
+  near: number
+  size: number
+  a: number
+  sway: number
+  push: number
+  /** 1 while it falls, then down to 0 after it landed */
+  life: number
+}
 
 // A near flake is bigger, brighter and faster than a far one.
 const flakes = (W: number, H: number, room: number): Flake[] =>
@@ -15,16 +28,18 @@ const flakes = (W: number, H: number, room: number): Flake[] =>
     return {
       x: Math.random() * W,
       y: Math.random() * H,
+      near,
       size: 2 + Math.round(near * 3),
       a: 0.25 + near * 0.45,
-      speed: 6 + near * 14,
       sway: Math.random() * 6.28,
+      push: 0,
+      life: 1,
     }
   })
 
 type SnowProps = { boxed?: boolean }
 
-/** Falling snow behind the page, or `boxed` in the element around it. */
+/** Falling snow behind the page, or `boxed` in the element around it. It comes to rest on the ledges of `lib/app/snow-land`. */
 export function Snow({ boxed = false }: SnowProps) {
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -38,51 +53,71 @@ export function Snow({ boxed = false }: SnowProps) {
     let last = 0
     let hand: PointerEvent | undefined
 
-    const giveWay = (f: Flake) => {
-      if (!hand) return
-      const dx = f.x - hand.clientX
-      const dy = f.y - hand.clientY
-      const near = 1 - Math.hypot(dx, dy) / WIND
-      if (near > 0) f.x += Math.sign(dx || 1) * near * 9
+    const giveWay = (f: Flake, dt: number) => {
+      if (hand) {
+        const dx = f.x - hand.clientX
+        const close = 1 - Math.hypot(dx, f.y - hand.clientY) / WIND
+        if (close > 0) f.push += Math.sign(dx || 1) * close * 220 * dt
+      }
+      f.push *= Math.exp(-1.6 * dt)
+      f.x += f.push * dt
     }
-    const paint = (t: number) => {
-      ctx.clearRect(0, 0, cv.width, cv.height)
-      const moving = !still.matches && !stillMotion()
+    const move = (t: number, dt: number) => {
       const pace = useBackgroundEffects.getState().snowLevel / LEVEL.normal
+      const { left, top } = boxed ? cv.getBoundingClientRect() : { left: 0, top: 0 }
+      const places = inView(boxed, innerHeight)
+      const breath = Math.sin(t / 9000) * 0.6 + Math.sin(t / 3700) * 0.4
       for (const f of snow) {
-        if (moving) {
-          f.y += (f.speed * pace) / FPS
-          f.x += (Math.sin(t / 1800 + f.sway) * 4.5 * pace) / FPS
-          giveWay(f)
-          if (f.y > cv.height) {
-            f.y = -f.size
-            f.x = Math.random() * cv.width
+        if (f.life < 1) f.life -= dt / MELT
+        else {
+          const before = f.y
+          const float = 1 + 0.3 * Math.sin(t / 2300 + f.sway * 2)
+          f.y += (6 + f.near * 14) * float * pace * dt
+          f.x += (breath * 5 + Math.sin(t / 2600 + f.sway) * 5) * (0.4 + f.near) * pace * dt
+          giveWay(f, dt)
+          const lies = touch(places, f.x + left, before + f.size + top, f.y + f.size + top)
+          if (lies) {
+            f.y = lies.y - top - f.size
+            f.life -= 0.01
+            lies.land(f.size)
           }
         }
-        ctx.globalAlpha = f.a
-        ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size)
+        if (f.life > 0 && f.y < cv.height) continue
+        const to = Math.random() < CARRIED ? aim(places) : undefined
+        f.x = to === undefined ? Math.random() * cv.width : to - left + (Math.random() - 0.5) * 24
+        f.y = -f.size
+        f.push = 0
+        f.life = 1
+      }
+    }
+    const paint = () => {
+      ctx.clearRect(0, 0, cv.width, cv.height)
+      for (const f of snow) {
+        ctx.globalAlpha = f.a * Math.max(0, f.life)
+        ctx.fillRect(f.x, f.y, f.size, f.size)
       }
     }
     const tick = (t: number) => {
       frame = requestAnimationFrame(tick)
-      if (document.hidden || t - last < 1000 / FPS) return
+      if (document.hidden || t - last < 1000 / FPS - 2) return
+      if (!stillMotion()) move(t, Math.min((t - last) / 1000, 0.1))
       last = t
-      paint(t)
+      paint()
     }
     const recolour = () => {
       ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--snow').trim()
-      paint(performance.now())
+      paint()
     }
     const layout = () => {
       cv.width = boxed ? cv.clientWidth : innerWidth
       cv.height = boxed ? cv.clientHeight : innerHeight
-      snow = flakes(cv.width, cv.height, boxed ? 2600 : 22000)
+      snow = flakes(cv.width, cv.height, boxed ? 9000 : 22000)
       recolour()
     }
     const start = () => {
       cancelAnimationFrame(frame)
       if (!still.matches) frame = requestAnimationFrame(tick)
-      else paint(0)
+      else paint()
     }
     layout()
     start()
@@ -112,8 +147,8 @@ export function Snow({ boxed = false }: SnowProps) {
       ref={ref}
       aria-hidden
       className={cn(
-        'pointer-events-none inset-0 print:hidden',
-        boxed ? 'absolute size-full' : 'fixed -z-10',
+        'pointer-events-none inset-0 -z-10 print:hidden',
+        boxed ? 'absolute size-full' : 'fixed',
       )}
     />
   )

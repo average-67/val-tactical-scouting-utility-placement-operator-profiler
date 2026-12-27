@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { addTarget, fall, toss } from '@/lib/app/snow-bits'
+import { addTarget, toss } from '@/lib/app/snow-bits'
+import { addLedge } from '@/lib/app/snow-land'
 import { bare, CELL, type Look, parts, PINE, snowman, YOUNG_PINE } from '@/lib/app/winter-art'
 import { cn } from '@/lib/utils'
 
 const AHEAD = 60 // px beside the snowman that he looks straight at
-const SNOW_BACK = 2500 // ms before the first new flake falls on a tree
+const FLAKE = 2 // rows of a tree that one flake covers
 
 type SpriteProps = { rows: string[]; className?: string }
 
@@ -40,7 +41,7 @@ function Figure({ rows, live, onHit, onEnter, jump, bits, className }: FigurePro
     const at = box()
     if (!at) return
     toss(at.left + at.width / 2, at.top + at.height / 3, bits)
-    ref.current?.animate?.(jump, { duration: 420, easing: 'steps(6)' })
+    ref.current?.animate?.(jump, { duration: 900, easing: 'ease-in-out' })
     onHit?.()
   }
   useEffect(() => (live ? addTarget({ box, hit }) : undefined))
@@ -59,8 +60,8 @@ function Figure({ rows, live, onHit, onEnter, jump, bits, className }: FigurePro
   )
 }
 
-const HOP = [0, -9, -12, -9, 0, -3, 0].map((y) => ({ transform: `translateY(${y}px)` }))
-const SWAY = [0, -3, 3, -3, 3, 0].map((x) => ({ transform: `translateX(${x}px)` }))
+const HOP = [0, -7, -9, -7, 0, -2, 0].map((y) => ({ transform: `translateY(${y}px)` }))
+const SWAY = [0, -2, 2, -1, 1, 0].map((x) => ({ transform: `translateX(${x}px)` }))
 
 type LiveProps = { live: boolean; className?: string }
 
@@ -86,30 +87,30 @@ export function Snowman({ live, className }: LiveProps) {
   )
 }
 
-/** Its snow falls off when it is touched. Then new snow falls on it, from the top down. */
-export function Pine({ young, live, className }: LiveProps & { young?: boolean }) {
+type PineProps = LiveProps & {
+  young?: boolean
+  /** stands under the snow of the sidebar */
+  boxed?: boolean
+}
+
+/** Its snow falls off when it is touched. The flakes that land on it cover it again, from the top down. */
+export function Pine({ young, live, boxed = false, className }: PineProps) {
   const rows = young ? YOUNG_PINE : PINE
   const [white, setWhite] = useState(rows.length) // rows from the top that have their snow
-  const [shakes, setShakes] = useState(0)
   const el = useRef<HTMLDivElement>(null)
   const full = white >= rows.length
   useEffect(() => {
-    if (!shakes) return
-    const cover = () => setWhite((w) => w + 2)
-    const timers = Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => {
-      const part = 0.3 + Math.random() * 0.4
-      const at = () => {
-        const now = el.current?.getBoundingClientRect()
-        return now && { x: now.left + now.width * part, y: now.top + i * 2 * CELL }
-      }
-      return setTimeout(() => fall(at, 260, cover), SNOW_BACK + i * 260)
+    if (full || !live) return
+    const box = () => el.current?.getBoundingClientRect()
+    return addLedge({
+      boxed,
+      box,
+      depth: () => white * CELL,
+      land: () => setWhite((w) => w + FLAKE),
+      gap: () => (0.3 + Math.random() * 0.4) * (box()?.width ?? 0),
     })
-    return () => timers.forEach(clearTimeout)
-  }, [shakes, rows])
-  const shake = () => {
-    setWhite(0)
-    setShakes((n) => n + 1)
-  }
+  }, [full, live, boxed, white])
+  const shake = () => setWhite(0)
   const enter = () => {
     const at = el.current?.getBoundingClientRect()
     if (!full || !at) return

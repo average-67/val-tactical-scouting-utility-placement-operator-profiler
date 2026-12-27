@@ -1,4 +1,4 @@
-/** A drift as columns of pixel cells: `up` over the edge, `down` below it. `gone` counts what was brushed off. */
+/** A drift as columns of pixel cells: it can hold `up` over the edge, one on it and `down` below it. `gone` is what it misses. */
 export type Column = { up: number; down: number; gone: number }
 export type Shape = { peak: number; reach: number; deep: number; seed: number }
 
@@ -8,13 +8,13 @@ const NONE: Column = { up: 0, down: -1, gone: 0 }
 export function drift(cols: number, { peak, reach, deep, seed }: Shape): Column[] {
   let over = false
   return Array.from({ length: cols }, (_, x) => {
-    const bump = Math.sin(x / 6.1 + seed) * 0.55 + Math.sin(x / 2.7 + seed * 2) * 0.25
+    const bump = Math.sin(x / 9 + seed) * 0.5 + Math.sin(x / 4.1 + seed * 2) * 0.2
     const depth = deep * Math.exp(-(((x - peak) / reach) ** 2)) + bump
     over ||= x > peak && depth < 0.6
     if (over || depth < 0.6) return { ...NONE }
     return {
       up: Math.min(Math.round(depth * 0.8), x + 1),
-      down: Math.max(0, Math.round(depth * 0.55 + Math.sin(x / 3.4 + seed * 3) * 0.6)),
+      down: Math.max(0, Math.round(depth * 0.35 + Math.sin(x / 5 + seed * 3) * 0.5)),
       gone: 0,
     }
   })
@@ -28,7 +28,27 @@ export const ground = (cols: number, seed: number): Column[] =>
     gone: 0,
   }))
 
-export const left = (c: Column) => c.up + 1 + c.down - c.gone
+export const room = (c: Column) => c.up + 1 + c.down
+export const left = (c: Column) => room(c) - c.gone
+
+/** How far `have` cells of snow reach over and under the edge; the first cell lies on it. */
+export function reach(c: Column, have: number) {
+  const under = Math.round((c.down * have) / Math.max(1, room(c)))
+  return { over: have - 1 - under, under }
+}
+
+/** Take away the same share of every column, a little uneven, as after the first snow. */
+export function thin(pile: Column[], share: number) {
+  pile.forEach((c, x) => {
+    const part = share + Math.sin(x / 4.3) * 0.08
+    c.gone = Math.max(0, Math.min(room(c), Math.round(room(c) * part)))
+  })
+}
+
+export const missing = (pile: Column[]) => {
+  const all = pile.reduce((n, c) => n + room(c), 0)
+  return all ? pile.reduce((n, c) => n + c.gone, 0) / all : 0
+}
 
 /** Take `layers` off around a column, less at the sides; the columns that lost snow. */
 export function brush(pile: Column[], at: number, radius: number, layers: number): number[] {
@@ -42,6 +62,15 @@ export function brush(pile: Column[], at: number, radius: number, layers: number
   return hit
 }
 
-/** Columns that miss snow no flake is on its way to; a deep gap is there once for each layer. */
-export const gaps = (pile: Column[], coming: number[]): number[] =>
-  pile.flatMap((c, x) => Array.from({ length: Math.max(0, c.gone - (coming[x] ?? 0)) }, () => x))
+/** A flake landed on column `at`: its snow slides to where most is missing close by. */
+export function settle(pile: Column[], at: number, grains: number, radius: number) {
+  for (let i = 0; i < grains; i++) {
+    let best: Column | undefined
+    for (let x = Math.max(0, at - radius); x <= Math.min(pile.length - 1, at + radius); x++) {
+      const c = pile[x]
+      if (c.gone > 0 && (!best || c.gone / room(c) > best.gone / room(best))) best = c
+    }
+    if (!best) return
+    best.gone--
+  }
+}
