@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { Field, PanelProps } from '@/components/filters/filter-panel'
-import { splitFields, windowCount } from '@/components/filters/filter-split'
+import { listed, namesOf, windowCount } from '@/components/filters/filter-split'
 
 const field = (key: string, more: Partial<Field> = {}): Field => ({
   key,
@@ -40,24 +40,22 @@ it('windowCount names the window and the cut when the total differs', () => {
   )
 })
 
-it('splitFields pins required and map fields, rows hold required segmented ones', () => {
-  const fields = [
-    field('side', { required: true, segmented: true }),
-    field('team', { required: true }),
-    field('map', { values: ['bind'] }),
-    field('agent', { values: ['jett', 'sage'] }),
-    field('rank'),
+it('namesOf calls a whole row by its name, and any other choice by its own', () => {
+  const choices = [
+    { value: 'whole', label: 'All', whole: true },
+    { value: 'jett', label: 'Jett' },
+    { value: 'raze', label: 'Raze' },
   ]
-  const s = splitFields(props({ window: '', fields }))
-  expect(s.pinned.map((f) => f.key)).toEqual(['team', 'map'])
-  expect(s.rows.map((f) => f.key)).toEqual(['side'])
-  expect(s.optional.map((f) => f.key)).toEqual(['agent', 'rank'])
-  expect(s.active.map((f) => f.key)).toEqual(['agent'])
-  // bind, jett and sage, wherever they are drawn
-  expect(s.count).toBe(3)
-  expect(s.clearable).toBe(true)
-  expect(splitFields(props({ window: '', fields })).clearable).toBe(true)
-  expect(splitFields(props({ loading: true, fields })).clearable).toBe(false)
-  expect(splitFields(props({ window: 'all' })).clearable).toBe(false)
-  expect(splitFields(props({ window: '2026' })).clearable).toBe(true)
+  const row = (values: string[]) =>
+    namesOf(field('duelist', { label: 'Duelists', choices, values }))
+  expect(row([])).toEqual([])
+  expect(row(['raze'])).toEqual(['Raze'])
+  expect(row(['whole', 'jett', 'raze'])).toEqual(['Duelists'])
+  expect(row(['gone'])).toEqual(['gone'])
+})
+
+it('listed names three choices, and counts the ones after two when there are more', () => {
+  expect(listed([], 'Everyone')).toBe('Everyone')
+  expect(listed(['a', 'b', 'c'], 'Everyone')).toBe('a, b, c')
+  expect(listed(['a', 'b', 'c', 'd', 'e'], 'Everyone')).toBe('a, b +3')
 })

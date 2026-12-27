@@ -78,8 +78,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A tile one picks from (`.press`: guns, abilities, players) uses the same two states.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
 - Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`. Each has the card colour behind it: nothing sits straight on the page background except headings.
-- Filters open on Any. Season and event take several choices, a patch filter is a from and a to.
-- The filter bar reads broad to narrow: Filters, then what (map, weapon), against whom (opponent), when (season, event, patch), then cuts inside a round (side, class, role, player, agent, ability); Clear and the page's own buttons sit at the right end.
+- The filter bar is short: one button for which games count (season, event, patches, opponent), the weapon where a page needs one, one button for who (players, then agents under their role, with a whole role in one press), then the side as an open switch. A button says what is chosen ("Season 2026", "Duelists") and opens on All games and Everyone. Clear all follows the last choice, and the page's own buttons sit at the right end. On a phone it is one button, Filters, with the number of choices made.
+- What the page already lets you pick (a player's card, the map in the sidebar) is not a filter too.
 
 ## Maps
 

@@ -7,7 +7,6 @@ import { useCarriedSearch } from '@/components/app/sidebar-context'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import type { Choice, Field } from '@/components/filters/filter-panel'
 import { PageFilters } from '@/components/filters/page-filters'
 import type { FilterKey } from '@/components/filters/page-filters'
 import { Heading } from './heading'
@@ -26,8 +25,6 @@ type PageHeadProps = {
   side?: Side
   children?: ReactNode
   filters?: FilterKey[]
-  abilities?: Choice[]
-  extra?: Field[]
   title?: string
   sub?: ReactNode
   art?: boolean
@@ -43,8 +40,6 @@ export function PageHead({
   side,
   children,
   filters,
-  abilities,
-  extra,
   title,
   sub,
   art = true,
@@ -118,15 +113,7 @@ export function PageHead({
         </Card>
         <HeadWinter />
       </div>
-      {filters && (
-        <PageFilters
-          keys={filters}
-          abilities={abilities}
-          extra={extra}
-          scope={scope}
-          actions={children}
-        />
-      )}
+      {filters && <PageFilters keys={filters} scope={scope} actions={children} />}
       {children && !filters && (
         <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
       )}

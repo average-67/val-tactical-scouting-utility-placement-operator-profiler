@@ -1,9 +1,7 @@
-import { SIDE_OPTIONS } from '@/components/map/side-options'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { mapTitle } from '@/lib/text/format'
 import { hasWeaponImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
-import { Seg } from '@/components/shared/layout'
 import { AbilityIcon, CastIcon, GunFace, WeaponImage } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapFloor, MapNames, MAP_PANEL } from './map-floor'
@@ -19,7 +17,6 @@ type MapViewProps = {
   max?: number
   unit: string
   side?: MapSide
-  onSide?: (s: MapSide) => void
   hover?: string
   lit?: string
   onHover?: (id?: string) => void
@@ -41,7 +38,6 @@ export function MapView({
   max,
   unit,
   side,
-  onSide,
   hover,
   lit,
   onHover,
@@ -61,11 +57,6 @@ export function MapView({
   const lighted = drawn.some((p) => isLit(p, lit))
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
-      {onSide && view.hasSides && (
-        <div className="mb-3">
-          <Seg label="Side" value={side ?? MapSide.both} options={SIDE_OPTIONS} onChange={onSide} />
-        </div>
-      )}
       <div
         role="group"
         aria-label={`${mapTitle(map)} marks`}

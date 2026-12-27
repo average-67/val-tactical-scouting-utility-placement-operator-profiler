@@ -1,16 +1,15 @@
-import { Map as MapIcon } from 'lucide-react'
-import { MapImage } from '@/components/shared/map-image'
-import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useContext, useRef, useState } from 'react'
+import { Seg } from '@/components/shared/layout'
+import { useMedia } from '@/hooks/use-media'
 import { useStuck } from '@/hooks/use-stuck'
 import { FOLD, leave } from '@/lib/app/leave'
-import { cn } from '@/lib/utils'
-import { useMedia } from '@/hooks/use-media'
+import { WindowKind, windowLabel } from '@/lib/nav/window'
 import { FilterChip } from './filter-chip'
 import { AllFilters, ClearAll, FilterDialog } from './filter-panel-parts'
 import { Portal, chip } from './filter-portal'
-import { splitFields, windowCount } from './filter-split'
-import { WindowChips, WindowControls } from './window-fields'
-import { windowChanges } from './window-parts'
+import { listed, namesOf, windowCount } from './filter-split'
+import { WindowControls } from './window-fields'
+import { windowNames } from './window-parts'
 import {
   Dropdown as SelectDropdown,
   Options,
@@ -18,7 +17,6 @@ import {
   Select as SelectControl,
   type SelectProps,
 } from './select'
-import type { WindowKind } from '@/lib/nav/window'
 
 export type Choice = {
   value: string
@@ -29,7 +27,12 @@ export type Choice = {
   icon?: ReactNode
   off?: string
   hint?: string
+  // picks every other choice of its row
+  whole?: boolean
 }
+
+// the fields that share one button: which games, and who
+export type Group = 'games' | 'who'
 
 type FilterAnswer = { value: string; games: number }
 export type WindowChoice = Choice & { kind: WindowKind }
@@ -43,7 +46,7 @@ export type Field = {
   multi?: boolean
   segmented?: boolean
   required?: boolean
-  pin?: boolean
+  group?: Group
 }
 export type PanelProps = {
   windows: WindowChoice[]
@@ -55,7 +58,7 @@ export type PanelProps = {
   answer?: FilterAnswer | null
   total?: number
   unit: string
-  onClear: () => void
+  onClear: (group?: Group) => void
   loading?: boolean
   actions?: ReactNode
 }
@@ -84,137 +87,119 @@ export function Control({ f }: ControlProps) {
   )
 }
 
-function MapLead({ map }: { map?: string }) {
-  return map ? (
-    <MapImage map={map} width={40} height={22} />
-  ) : (
-    <span className="grid h-[22px] w-10 place-items-center rounded-sm bg-secondary">
-      <MapIcon aria-hidden className="size-3.5 text-faint" />
-    </span>
-  )
-}
+type RowsProps = { p?: PanelProps; fields: Field[] }
 
-type FieldBodyProps = { f: Field; done: () => void }
+const Rows = ({ p, fields }: RowsProps) => (
+  <div className="grid max-w-[42rem] grid-cols-[auto_1fr] items-center justify-items-start gap-3 [&>div]:contents">
+    {p && <WindowControls p={p} />}
+    {fields.map((f) => (
+      <Control key={f.key} f={f} />
+    ))}
+  </div>
+)
 
-function FieldBody({ f, done }: FieldBodyProps) {
-  if (!f.segmented) return <Options f={f} done={done} />
-  const id = `chip-${f.key}`
-  return <SelectSegmented f={f} id={id} chipStyle={chip} />
-}
-
-type ActiveChipsProps = {
-  pinned: Field[]
-  active: Field[]
-  loading?: boolean
-  drop: (run: () => void) => (li: HTMLElement | null) => void
-}
-
-function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
-  return (
-    <>
-      {!loading &&
-        pinned.map((f) => (
-          <FilterChip
-            key={f.key}
-            label={f.label.toLowerCase()}
-            text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}${f.values.length > 1 ? ` +${f.values.length - 1}` : ''}`}
-            lead={f.key === 'map' ? <MapLead map={f.values[0]} /> : undefined}
-            rank={f.key}
-            idle={f.values.length === 0 || f.required}
-            remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
-            removeLabel={`Reset ${f.label.toLowerCase()}`}
-          >
-            <FieldBody f={f} done={() => {}} />
-          </FilterChip>
-        ))}
-      {active.flatMap((f) =>
-        f.values.map((v) => (
-          <FilterChip
-            key={`${f.key}:${v}`}
-            leaves
-            rank={f.key}
-            label={f.label.toLowerCase()}
-            text={`${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`}
-            remove={drop(() => f.onChange(f.values.filter((x) => x !== v)))}
-          >
-            <FieldBody f={f} done={() => {}} />
-          </FilterChip>
-        )),
-      )}
-    </>
-  )
-}
-
-type LiveSummaryProps = { p: PanelProps; winText?: string; count: number }
-
-function LiveSummary({ p, winText, count }: LiveSummaryProps) {
-  return (
-    <span className="sr-only" aria-live="polite">
-      {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
-      {winText !== undefined && `${winText}, `}
-      {count} {count === 1 ? 'filter' : 'filters'}
-    </span>
-  )
-}
-
-type RowControlsProps = { rows: Field[]; loading?: boolean }
-
-function RowControls({ rows, loading }: RowControlsProps) {
-  if (rows.length === 0) return null
-  return (
-    <div
-      key={loading ? 'wait' : 'ready'}
-      className={cn('mt-3 flex flex-wrap items-center gap-x-6 gap-y-3', loading && 'invisible')}
-    >
-      {rows.map((f) => (
-        <Control key={f.key} f={f} />
-      ))}
-    </div>
-  )
-}
-
-type ChipRowProps = {
-  list: RefObject<HTMLUListElement | null>
-  p: PanelProps
-  all: ReactNode
-  clear: ReactNode
+type GroupChipProps = {
+  label: string
+  any: string
+  names: string[]
+  reset: () => void
   children: ReactNode
 }
 
-function ChipRow({ list, p, all, clear, children }: ChipRowProps) {
+const GroupChip = ({ label, any, names, reset, children }: GroupChipProps) => (
+  <FilterChip
+    label={label}
+    text={listed(names, any)}
+    idle={names.length === 0}
+    remove={names.length > 0 ? reset : undefined}
+    wide
+  >
+    {children}
+  </FilterChip>
+)
+
+const OwnChip = ({ f }: ControlProps) => (
+  <FilterChip
+    label={f.label.toLowerCase()}
+    text={`${f.label}: ${listed(namesOf(f), f.any)}`}
+    idle={f.values.length === 0 || f.required}
+    remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
+  >
+    <Options f={f} done={() => {}} />
+  </FilterChip>
+)
+
+const Switch = ({ f }: ControlProps) => (
+  <li className="shrink-0">
+    <Seg
+      label={f.label}
+      value={f.values[0] ?? ''}
+      options={[
+        ['', f.any],
+        ...f.choices.map(
+          (c) =>
+            [
+              c.value,
+              <span key={c.value} className="flex items-center gap-1.5">
+                {c.icon}
+                {c.label}
+              </span>,
+            ] as const,
+        ),
+      ]}
+      onChange={(v) => f.onChange(v ? [v] : [])}
+    />
+  </li>
+)
+
+const inGroup = (p: PanelProps, group?: Group) => p.fields.filter((f) => f.group === group)
+
+const gameNames = (p: PanelProps) => [
+  ...(p.window ? windowNames(p) : []),
+  ...inGroup(p, 'games').flatMap(namesOf),
+]
+
+const countOf = (p: PanelProps) =>
+  gameNames(p).length +
+  inGroup(p, 'who').flatMap(namesOf).length +
+  inGroup(p).flatMap((f) => (f.required ? [] : f.values)).length
+
+function ChipRow({ p }: { p: PanelProps }) {
+  const [who, own] = [inGroup(p, 'who'), inGroup(p)]
   return (
-    <ul
-      ref={list}
-      aria-label="Active filters"
-      className={cn('flex min-w-0 flex-1 flex-wrap items-center gap-2', p.loading && 'min-h-6.5')}
-    >
-      {all && <li className="shrink-0">{all}</li>}
-      {p.window && <WindowChips p={p} />}
-      {children}
-      {clear && <li className="order-[90] shrink-0">{clear}</li>}
-      {p.actions && (
-        <li className="order-[99] ml-auto flex flex-wrap items-center gap-2">{p.actions}</li>
+    <ul aria-label="Active filters" className="flex min-w-0 flex-wrap items-center gap-2">
+      {p.window && (
+        <GroupChip
+          label="games"
+          any={windowLabel(WindowKind.all)}
+          names={gameNames(p)}
+          reset={() => p.onClear('games')}
+        >
+          <Rows p={p} fields={inGroup(p, 'games')} />
+        </GroupChip>
       )}
+      {own
+        .filter((f) => !f.segmented)
+        .map((f) => (
+          <OwnChip key={f.key} f={f} />
+        ))}
+      {who.length > 0 && (
+        <GroupChip
+          label="who"
+          any={who[0].any}
+          names={who.flatMap(namesOf)}
+          reset={() => p.onClear('who')}
+        >
+          <Rows fields={who} />
+        </GroupChip>
+      )}
+      {own
+        .filter((f) => f.segmented)
+        .map((f) => (
+          <Switch key={f.key} f={f} />
+        ))}
     </ul>
   )
-}
-
-function useChipFocus(count: number) {
-  const list = useRef<HTMLUListElement>(null)
-  const focusAt = useRef<number | null>(null)
-  useEffect(() => {
-    if (focusAt.current === null) return
-    const at = [...(list.current?.querySelectorAll<HTMLElement>('[data-chip]') ?? [])]
-    at[Math.min(focusAt.current, at.length - 1)]?.focus()
-    focusAt.current = null
-  }, [count])
-  const drop = (run: () => void) => (li: HTMLElement | null) => {
-    const at = [...(list.current?.querySelectorAll('[data-chip]') ?? [])]
-    const chipEl = li?.querySelector('[data-chip]')
-    focusAt.current = Math.max(0, chipEl ? at.indexOf(chipEl) : -1)
-    run()
-  }
-  return { list, drop }
 }
 
 export function FilterPanel(p: PanelProps) {
@@ -223,11 +208,8 @@ export function FilterPanel(p: PanelProps) {
   const bar = useRef<HTMLElement>(null)
   const stuck = useStuck(bar)
   const { winCount, winText } = windowCount(p)
-  const { pinned, rows, optional, active, count, clearable } = splitFields(p, !narrow)
-  const { list, drop } = useChipFocus(count)
   const timed = !!p.window
-  const shownCount = timed ? count + windowChanges(p) : count
-  const hasBody = optional.length > 0 || timed || pinned.length > 0
+  const count = countOf(p)
   const shut = () =>
     dialog &&
     leave(
@@ -238,24 +220,7 @@ export function FilterPanel(p: PanelProps) {
       },
       FOLD,
     )
-  const body = (
-    <div className="grid grid-cols-[auto_1fr] items-center justify-items-start gap-x-3 gap-y-3 [&>div]:contents">
-      {timed && <WindowControls p={p} />}
-      {pinned.map((f) => (
-        <Control key={f.key} f={f} />
-      ))}
-      {optional.map((f) => (
-        <Control key={f.key} f={f} />
-      ))}
-    </div>
-  )
-  const clear = clearable && <ClearAll list={list} onClear={p.onClear} />
-  const all =
-    p.loading || !hasBody ? null : (
-      <AllFilters narrow={narrow} count={shownCount} onOpenDialog={() => dialog?.showModal()}>
-        {body}
-      </AllFilters>
-    )
+  const shown = !p.loading && (timed || p.fields.length > 0)
   return (
     <section
       ref={bar}
@@ -264,23 +229,21 @@ export function FilterPanel(p: PanelProps) {
       data-stuck={stuck || undefined}
       className="pin no-print mt-(--g)"
     >
-      <div className="flex flex-wrap items-center gap-2 max-sm:min-h-7.5">
-        <LiveSummary p={p} winText={timed ? winText : undefined} count={shownCount} />
-        {narrow ? (
-          <>
-            {all}
-            {clear}
-            {p.actions && (
-              <div className="ml-auto flex flex-wrap items-center gap-2">{p.actions}</div>
-            )}
-          </>
-        ) : (
-          <ChipRow list={list} p={p} all={all} clear={clear}>
-            <ActiveChips pinned={pinned} active={active} loading={p.loading} drop={drop} />
-          </ChipRow>
-        )}
+      <div className="flex min-h-8 flex-wrap items-center gap-2">
+        <span className="sr-only" aria-live="polite">
+          {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
+          {timed && `${winText}, `}
+          {count} {count === 1 ? 'filter' : 'filters'}
+        </span>
+        {shown &&
+          (narrow ? (
+            <AllFilters count={count} onOpenDialog={() => dialog?.showModal()} />
+          ) : (
+            <ChipRow p={p} />
+          ))}
+        {shown && count > 0 && <ClearAll onClear={() => p.onClear()} />}
+        {p.actions && <div className="ml-auto flex flex-wrap items-center gap-2">{p.actions}</div>}
       </div>
-      <RowControls rows={rows} loading={p.loading} />
       {narrow && (
         <FilterDialog
           dialog={dialog}
@@ -288,7 +251,7 @@ export function FilterPanel(p: PanelProps) {
           shut={shut}
           doneText={timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}
         >
-          {body}
+          <Rows p={timed ? p : undefined} fields={p.fields} />
         </FilterDialog>
       )}
     </section>

@@ -1,5 +1,4 @@
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
-import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { type Player, usePlayers } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -23,14 +22,13 @@ export const Route = createFileRoute('/teams/$team/players')({
 
 function Players() {
   const { team } = Route.useParams()
-  const { window, map, player: playerParam, agent: agentParam } = Route.useSearch()
-  const [player, agent] = [splitCsv(playerParam), splitCsv(agentParam)]
+  const { window, map, player, agent: agentParam } = Route.useSearch()
+  const agent = splitCsv(agentParam)
   const q = usePlayers(team, { window, map })
   const p = ok(q.data)
   const roster = fought(p?.players ?? [])
   const matching = <T extends Player>(players: T[]) =>
     players
-      .filter((pl) => !player.length || player.includes(pl.name))
       .map((pl) => ({ ...pl, agents: pl.agents.filter((x) => matchesAgent(x.agent, agent)) }))
       .filter((pl) => !agent.length || pl.agents.length > 0)
   const inside = roster.length > 0
@@ -38,7 +36,7 @@ function Players() {
     <>
       <PageHead
         scope={scopeOf(q.data)}
-        filters={['player', 'agent']}
+        filters={['agent']}
         sub={
           p && !inside
             ? 'Who plays which agent, and how often.'
@@ -47,7 +45,14 @@ function Players() {
       />
       <Status pending={q.isPending} res={q.data} />
       {p && inside && (
-        <Body roster={roster} players={matching(roster)} team={team} window={window} map={map} />
+        <Body
+          roster={roster}
+          players={matching(roster)}
+          team={team}
+          window={window}
+          map={map}
+          asked={splitCsv(player)[0]}
+        />
       )}
       {p && !inside && <AgentPools players={matching(p.players)} />}
     </>
@@ -60,11 +65,14 @@ type BodyProps = {
   team: string
   window?: string
   map?: string
+  asked?: string
 }
 
-function Body({ roster, players, team, window, map }: BodyProps) {
+function Body({ roster, players, team, window, map, asked }: BodyProps) {
   const style = styles(roster)
-  const [asked, setOpen] = useState<string>()
+  const navigate = Route.useNavigate()
+  const setOpen = (player: string) =>
+    navigate({ search: (s) => ({ ...s, player }), replace: true, resetScroll: false })
   const open = players.find((x) => x.name === asked) ?? players[0]
   return (
     <>

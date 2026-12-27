@@ -29,7 +29,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   const [places, setPlaces] = useState<string[]>([])
   const region: Field = {
     key: 'region',
-    pin: true,
     label: 'Region',
     any: 'All regions',
     multi: true,
@@ -52,7 +51,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   inRegion.forEach((t) => perLeague.set(t.group, (perLeague.get(t.group) ?? 0) + 1))
   const league: Field = {
     key: 'league',
-    pin: true,
     label: 'League',
     any: 'All leagues',
     multi: true,
@@ -73,7 +71,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   if (listed.length !== places.length) setPlaces(listed)
   const from: Field = {
     key: 'country',
-    pin: true,
     label: 'Country',
     any: 'All countries',
     multi: true,

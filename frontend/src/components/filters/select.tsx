@@ -105,7 +105,7 @@ export function Segmented({ f, id, labelledBy, chipStyle }: SegmentedProps) {
       aria-labelledby={labelledBy}
       className="flex flex-wrap items-center gap-2"
     >
-      {!f.required && (
+      {!f.required && !f.multi && (
         <Pick
           c={{ value: '', label: f.any }}
           on={f.values.length === 0}
@@ -116,16 +116,22 @@ export function Segmented({ f, id, labelledBy, chipStyle }: SegmentedProps) {
       {f.choices.map((c) => (
         <Pick
           key={c.value}
-          c={c}
+          c={c.count === undefined ? c : { ...c, note: undefined }}
           on={f.values.includes(c.value)}
           describedBy={`${id}-why`}
-          onPick={() => f.onChange(f.values.includes(c.value) && !f.required ? [] : [c.value])}
+          onPick={() => f.onChange(toggled(f, c.value))}
           chipStyle={chipStyle}
         />
       ))}
       {!f.choices.some((c) => c.wait) && <Reasons id={`${id}-why`} choices={f.choices} />}
     </ToggleGroup>
   )
+}
+
+const toggled = (f: Field, v: string) => {
+  const has = f.values.includes(v)
+  if (f.multi) return has ? f.values.filter((x) => x !== v) : [...f.values, v]
+  return has && !f.required ? [] : [v]
 }
 
 type OptionsProps = { f: Field; done: () => void }
@@ -135,12 +141,8 @@ export function Options({ f, done }: OptionsProps) {
   const shown = f.choices.filter((c) => c.label.toLowerCase().includes(q.trim().toLowerCase()))
   const toggle = (c: Choice) => {
     if (c.off) return
-    const has = f.values.includes(c.value)
-    if (f.multi) f.onChange(has ? f.values.filter((v) => v !== c.value) : [...f.values, c.value])
-    else {
-      f.onChange(has && !f.required ? [] : [c.value])
-      done()
-    }
+    f.onChange(toggled(f, c.value))
+    if (!f.multi) done()
   }
   const any = () => {
     f.onChange([])

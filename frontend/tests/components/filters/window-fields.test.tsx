@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { PanelProps } from '@/components/filters/filter-panel'
-import { WindowChips } from '@/components/filters/window-fields'
-import { windowParts } from '@/components/filters/window-parts'
+import { WindowControls } from '@/components/filters/window-fields'
+import { windowNames, windowParts } from '@/components/filters/window-parts'
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -53,26 +53,29 @@ const props = (window: string): PanelProps => ({
   onClear: vi.fn(),
 })
 
-const chips = (p: PanelProps) =>
-  render(
-    <ul>
-      <WindowChips p={p} />
-    </ul>,
-  )
-
-it('opens on Any everywhere, with nothing to reset', () => {
-  chips(props('all'))
-  for (const name of ['season: Season: Any', 'event: Event: Any', 'patch: Patch: Any'])
-    expect(screen.getByRole('button', { name: `Edit ${name}` })).toBeTruthy()
-  expect(screen.queryAllByRole('button', { name: /^Reset/ })).toHaveLength(0)
+it('names what is chosen, and nothing when every game counts', () => {
+  expect(windowNames(props('all'))).toEqual([])
+  expect(windowNames(props('spring'))).toEqual(['Spring'])
+  expect(windowNames(props('spring~patches-16.1-16.2'))).toEqual(['Spring', 'Patch 16.1–16.2'])
+  expect(windowNames(props('patches-16.3-16.3'))).toEqual(['Patch 16.3'])
 })
 
-it('resets one chip and keeps the other when the result is served', () => {
+it('names the seasons, not the patches that hold them', () => {
+  expect(windowNames(props('patches-15.1-16.4'))).toEqual(['Season 2025', 'Season 2026'])
+})
+
+it('picks a season with one press', () => {
+  const p = props('all')
+  render(<WindowControls p={p} />)
+  fireEvent.click(screen.getByRole('button', { name: /^Season 2026/ }))
+  expect(p.onWindow).toHaveBeenLastCalledWith('2026')
+})
+
+it('drops the event and keeps the patches when the result is served', () => {
   const p = props('spring~patches-16.1-16.2')
-  chips(p)
-  fireEvent.click(screen.getByRole('button', { name: 'Reset event' }))
+  windowParts(p).event.onChange([])
   expect(p.onWindow).toHaveBeenLastCalledWith('patches-16.1-16.2')
-  fireEvent.click(screen.getByRole('button', { name: 'Reset patch' }))
+  windowParts(p).from.onChange([])
   expect(p.onWindow).toHaveBeenLastCalledWith('spring')
 })
 

@@ -5,10 +5,8 @@ import { Share } from '@/components/shared/share'
 import { EmptyState } from '@/components/shared/section'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
-import { ROLE_OPTIONS } from '@/hooks/utility-view'
 import { headlineSpot, noCellWhy, utilityLines } from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
-import type { Field } from '@/components/filters/filter-panel'
 
 type ViewProps = { v: UtilityView }
 
@@ -53,23 +51,3 @@ export function UtilityVerdict({ v }: ViewProps) {
     />
   )
 }
-
-const pinned = <T extends string>(
-  key: string,
-  label: string,
-  options: readonly (readonly [T, string])[],
-  value: T,
-  set: (v: T) => void,
-): Field => ({
-  key,
-  label,
-  any: 'All',
-  pin: true,
-  choices: options.slice(1).map(([value, text]) => ({ value, label: text })),
-  values: value === options[0][0] ? [] : [value],
-  onChange: (v) => set((v[0] as T | undefined) ?? options[0][0]),
-})
-
-export const utilityFields = ({ role, setRole }: UtilityView): Field[] => [
-  pinned('role', 'Role', ROLE_OPTIONS, role, setRole),
-]

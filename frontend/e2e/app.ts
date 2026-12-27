@@ -12,11 +12,8 @@ const pickMap = async (p: Page) => {
 }
 
 const pickSeason = async (p: Page) => {
-  await p.getByRole('button', { name: /^Edit season: / }).click()
-  await p
-    .getByRole('listbox')
-    .getByRole('option', { name: /^Season 2025/ })
-    .click()
+  await p.getByRole('button', { name: /^Edit games: / }).click()
+  await p.getByRole('button', { name: /^Season 2025/ }).click()
 }
 
 const TEAM = '/teams/cloud9'
