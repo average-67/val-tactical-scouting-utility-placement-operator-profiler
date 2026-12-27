@@ -113,6 +113,7 @@ frontend/**/*.js        text eol=lf
 frontend/**/*.mjs       text eol=lf
 frontend/**/*.cjs       text eol=lf
 frontend/**/*.json      text eol=lf
+frontend/**/*.webmanifest text eol=lf
 frontend/**/*.html      text eol=lf
 frontend/**/*.css       text eol=lf
 frontend/**/*.md        text eol=lf
