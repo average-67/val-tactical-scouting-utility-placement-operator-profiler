@@ -5368,7 +5368,7 @@
         "properties": {
           "gone": {
             "default": [],
-            "description": "The maps asked as already out of the pool (`gone`), in the order given; no step names one.",
+            "description": "The maps taken in the veto so far (`gone`), in the order given; no step names one.",
             "items": {
               "type": "string"
             },
@@ -5381,7 +5381,7 @@
             "type": "string"
           },
           "order": {
-            "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. Empty when neither team has enough vetoes.",
+            "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when neither team has enough vetoes.",
             "items": {
               "$ref": "#/components/schemas/VetoStep"
             },
@@ -10133,7 +10133,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).",
         "operationId": "veto_plan",
         "parameters": [
           {
@@ -10152,7 +10152,7 @@
             }
           },
           {
-            "description": "Maps already out of the pool, repeated: `gone=bind&gone=haven`; the plan names none of them (the what-if of /veto `after[].gone`). Map names from /api/maps; unknown: 404 `map_not_found`.",
+            "description": "Maps taken in the veto so far, in order: `gone=bind&gone=haven`; the plan starts at the step after them and names none (the what-if of /veto `after[].gone`). Map names from /api/maps; unknown: 404 `map_not_found`.",
             "in": "query",
             "name": "gone",
             "required": false,
@@ -10169,7 +10169,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Maps already out of the pool, repeated: `gone=bind&gone=haven`; the plan names none of them (the what-if of /veto `after[].gone`). Map names from /api/maps; unknown: 404 `map_not_found`.",
+              "description": "Maps taken in the veto so far, in order: `gone=bind&gone=haven`; the plan starts at the step after them and names none (the what-if of /veto `after[].gone`). Map names from /api/maps; unknown: 404 `map_not_found`.",
               "examples": [
                 [
                   "bind"

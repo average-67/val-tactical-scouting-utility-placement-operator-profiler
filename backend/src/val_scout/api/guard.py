@@ -36,12 +36,16 @@ class Recent:
         self._times: OrderedDict[str, deque[float]] = OrderedDict()
 
     def full(self, client: str) -> bool:
+        now = time.monotonic()
+        # the longest silent client comes first: the privacy page says an address goes after 60 s
+        while self._times and now - next(iter(self._times.values()))[-1] > WINDOW_S:
+            self._times.popitem(last=False)
         times = self._times.get(client)
-        if times is None:
+        if times is None or now - times[-1] > WINDOW_S:
+            self._times.pop(client, None)
             return False
         self._times.move_to_end(client)
-        now = time.monotonic()
-        while times and now - times[0] > WINDOW_S:
+        while now - times[0] > WINDOW_S:
             times.popleft()
         return len(times) >= self.limit
 

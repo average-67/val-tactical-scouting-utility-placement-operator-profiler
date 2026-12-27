@@ -1,4 +1,5 @@
 import base64
+import http.client
 import json
 import string
 import sys
@@ -36,12 +37,14 @@ class ApiClient:
         if self.password:  # not sent on to the address of a redirect
             request.add_unredirected_header("Authorization", self.password)
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
-                body = self._body(response.status, response.read())
-                return body, not (isinstance(body, dict) and body.get("code") == "not_json")
-        except urllib.error.HTTPError as error:
-            return self._body(error.code, error.read()), False
-        except (urllib.error.URLError, TimeoutError) as error:
+            try:
+                with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
+                    body = self._body(response.status, response.read())
+                    return body, not (isinstance(body, dict) and body.get("code") == "not_json")
+            except urllib.error.HTTPError as error:
+                return self._body(error.code, error.read()), False
+        # an answer cut off half way is no OSError
+        except (OSError, http.client.HTTPException) as error:
             reason = error.reason if isinstance(error, urllib.error.URLError) else error
             return {
                 "code": "api_unreachable",

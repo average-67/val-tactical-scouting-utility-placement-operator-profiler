@@ -174,6 +174,8 @@ export function ScopeMark({
     const t0 = performance.now()
     let frame = 0
     const draw = (now: number) => {
+      frame = requestAnimationFrame(draw)
+      if (cv.checkVisibility?.() === false) return // the logo of the other layout
       const beam = (((now - t0) % TURN) / TURN) * Math.PI * 2
       ctx.clearRect(0, 0, cv.width, cv.height)
       ctx.fillStyle = getComputedStyle(cv).getPropertyValue(m.accent)
@@ -187,7 +189,6 @@ export function ScopeMark({
         const fade = 1 - behind(m.blips[i].a, beam) / (Math.PI * 2)
         ;(n as SVGRectElement).setAttribute('opacity', String(0.15 + 0.85 * fade ** 2))
       })
-      frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
     return () => {

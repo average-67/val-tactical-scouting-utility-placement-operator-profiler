@@ -56,17 +56,19 @@ export function GunMapBlock(props: GunMapProps) {
             image: <Gun weapon="vandal" width={76} />,
             note: fights && `${(total / Math.max(fights.games, 1)).toFixed(0)} kills a map`,
           },
-          ...kills.filter(shown).map((k) => ({
-            key: k.gun,
-            name: capitalise(k.gun),
-            image: <Gun weapon={k.gun} width={76} />,
-            share: { count: k.kills, total },
-            tip: tip(
-              `${capitalise(k.gun)}: share of their gun kills`,
-              gamesLine({ count: k.kills, total }, 'kills'),
-              k.by && `Most of the busiest places: ${k.by.player} on ${capitalise(k.by.agent)}`,
-            ),
-          })),
+          ...kills
+            .filter((k) => shown(k) || k.gun === gun)
+            .map((k) => ({
+              key: k.gun,
+              name: capitalise(k.gun),
+              image: <Gun weapon={k.gun} width={76} />,
+              share: { count: k.kills, total },
+              tip: tip(
+                `${capitalise(k.gun)}: share of their gun kills`,
+                gamesLine({ count: k.kills, total }, 'kills'),
+                k.by && `Most of the busiest places: ${k.by.player} on ${capitalise(k.by.agent)}`,
+              ),
+            })),
         ]}
       />
       {gun !== ALL && (

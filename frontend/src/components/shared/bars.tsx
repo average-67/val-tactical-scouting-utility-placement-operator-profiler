@@ -123,7 +123,7 @@ export function BarList({
         return (
           <li
             key={it.key}
-            data-tip={text}
+            data-tip={onPick ? undefined : text}
             onMouseEnter={() => onHover?.(it.key)}
             onMouseLeave={() => onHover?.(undefined)}
             className={onPick ? undefined : row}
@@ -131,6 +131,7 @@ export function BarList({
             {onPick ? (
               <button
                 type="button"
+                data-tip={text}
                 aria-pressed={hl === it.key}
                 onClick={() => onPick(it.key)}
                 className={cn(

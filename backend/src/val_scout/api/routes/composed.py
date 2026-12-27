@@ -128,8 +128,8 @@ def router() -> APIRouter:
         "ban, the opponent's, the team's pick, the opponent's pick, the decider: all "
         "history, none tested. `readiness` is the team's sheet lines per map that held "
         "(count of total lines, /review). A team without a stored veto has no step. "
-        "Opponent required; the team banning first is `team`. `gone` (repeated) names maps already "
-        "out of the pool: no step names them (the what-if of /veto `after`).",
+        "Opponent required; the team banning first is `team`. `gone` (repeated) names the "
+        "maps taken so far: the plan starts after them (the what-if of /veto `after`).",
         responses=PAIR_ERRORS,
     )
     def veto_plan(

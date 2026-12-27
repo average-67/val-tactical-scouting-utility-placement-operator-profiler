@@ -175,8 +175,22 @@ def test_a_map_already_gone_is_named_by_no_step() -> None:
     assert out.gone == ["bind", "split"]
     named = {s.map for s in out.order}
     assert not named & {"bind", "split"}
-    # the team's first ban falls to its next map; the decider is nobody's left
+    assert [s.step for s in out.order] == [3, 4]  # two maps gone: both first bans are over
     assert [s.map for s in out.order if s.action == VetoAction.decider] == []
+
+
+def test_a_step_that_is_over_keeps_no_map_from_the_next_one() -> None:
+    likes_bind = answer([vmap("bind", 3, 0, 3, n=4)], [])
+    before = veto_plan.compose(likes_bind, likes_bind, team_window=META, opponent_window=META)
+    assert [s.map for s in before.order[:2]] == ["bind", None]
+    after = veto_plan.compose(
+        likes_bind, likes_bind, team_window=META, opponent_window=META, gone=("haven",)
+    )
+    # the first team banned Haven, so Bind is still there for the second
+    assert [(s.step, s.who, s.map) for s in after.order[:2]] == [
+        (2, VetoWho.opponent, "bind"),
+        (3, VetoWho.team, None),
+    ]
 
 
 def _line(map_: str, *, held: bool) -> ReviewLine:

@@ -7,6 +7,7 @@ type Bubble = { text: string; x: number; y: number; below: boolean }
 const HALF = 160 // half of the widest bubble
 const ROOM = 96 // under this much space above the row the bubble goes below it
 const GAP = 8
+const ID = 'tip-bubble'
 
 /** The nearest element with a `data-tip`, unless something in between opens a bubble of its own. */
 export function tipOf(target: EventTarget | null) {
@@ -36,6 +37,7 @@ export function TipLayer() {
     let timer = 0
     const show = (at: Element | null, x: number, wait: number) => {
       if (at === on) return
+      if (on?.getAttribute('aria-describedby') === ID) on.removeAttribute('aria-describedby')
       on = at
       window.clearTimeout(timer)
       if (!at) return setTip(undefined)
@@ -48,6 +50,7 @@ export function TipLayer() {
       if (!at?.matches(':focus-visible')) return
       const box = at.getBoundingClientRect()
       show(at, box.left + box.width / 2, 0)
+      if (!at.hasAttribute('aria-describedby')) at.setAttribute('aria-describedby', ID)
     }
     const hide = () => show(null, 0, 0)
     const key = (e: KeyboardEvent) => e.key === 'Escape' && hide()
@@ -70,6 +73,7 @@ export function TipLayer() {
   if (!tip) return null
   return createPortal(
     <div
+      id={ID}
       role="tooltip"
       className={`${bubbleClass} no-print pointer-events-none fixed w-max whitespace-pre-line first-line:font-semibold`}
       style={{ left: tip.x, top: tip.y, translate: `-50% ${tip.below ? '0' : '-100%'}` }}

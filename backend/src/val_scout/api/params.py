@@ -109,8 +109,9 @@ GoneQuery = Annotated[
     list[str] | None,
     Query(
         max_length=20,
-        description="Maps already out of the pool, repeated: `gone=bind&gone=haven`; the plan "
-        "names none of them (the what-if of /veto `after[].gone`). Map names from /api/maps; "
+        description="Maps taken in the veto so far, in order: `gone=bind&gone=haven`; the plan "
+        "starts at the step after them and names none (the what-if of /veto `after[].gone`). "
+        "Map names from /api/maps; "
         "unknown: 404 `map_not_found`.",
         examples=[["bind"]],
     ),

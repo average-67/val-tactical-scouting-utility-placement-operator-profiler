@@ -46,7 +46,7 @@ function Operator() {
         detail
         filters={['map', 'against', ...(layered ? (['holder'] as const) : []), 'side']}
       />
-      <Status pending={q.isPending} res={q.data} />
+      <Status pending={q.isPending && !map} res={q.data} />
       {map && !held && g.fights && (
         <Verdict
           line={gunLine(g.kills, g.gun === ALL ? undefined : g.gun, map, g.fights.ranges)}

@@ -344,15 +344,13 @@ def test_veto_plan_stays_in_the_active_pool(app_db: Path, tmp_path: Path) -> Non
         ("opponent", "lotus"),
     ]
     assert (out["order"][0]["rate"]["count"], out["order"][0]["rate"]["total"]) == (1, 3)
-    # lotus already out: the opponent has no other map, the team's first ban stays
+    # lotus was the team's own ban: the opponent is next and has no other map
     got = client_of(copy).get(
         f"{T}/veto/plan", params={"opponent": "beta", "window": "cup", "gone": ["lotus"]}
     )
     assert got.json()["gone"] == ["lotus"]
-    assert [(s["who"], s["map"]) for s in got.json()["order"][:2]] == [
-        ("team", "haven"),
-        ("opponent", None),
-    ]
+    first = got.json()["order"][0]
+    assert (first["step"], first["who"], first["map"]) == (2, "opponent", None)
     refused = client_of(copy).get(
         f"{T}/veto/plan", params={"opponent": "beta", "window": "cup", "gone": ["atlantis"]}
     )
