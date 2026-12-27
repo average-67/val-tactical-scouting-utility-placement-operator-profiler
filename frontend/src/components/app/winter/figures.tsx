@@ -107,9 +107,10 @@ export function Pine({ young, live, boxed = false, className }: PineProps) {
       box,
       depth: () => white * CELL,
       land: () => setWhite((w) => w + FLAKE),
+      missing: () => (rows.length - white) * 3,
       gap: () => (0.3 + Math.random() * 0.4) * (box()?.width ?? 0),
     })
-  }, [full, live, boxed, white])
+  }, [full, live, boxed, white, rows])
   const shake = () => setWhite(0)
   const enter = () => {
     const at = el.current?.getBoundingClientRect()

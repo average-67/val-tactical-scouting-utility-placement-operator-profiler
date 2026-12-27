@@ -19,8 +19,8 @@ import { CELL } from '@/lib/app/winter-art'
 import { cn } from '@/lib/utils'
 
 // part of the snow that still has to fall when the app opens; the ground carries trees
-const FIRST = { drift: 0.65, ground: 0.3 }
-const SOFT = 0.9 // cells per second that fade in after a flake landed
+const FIRST = { drift: 0.85, ground: 0.3 }
+const SOFT = 4 // cells per second that fade in after a flake landed
 const SLIDE = 5 // columns the snow of one flake can slide to a side
 const BAND = 7 // rows that can be touched, so the card under the drift stays free
 
@@ -168,6 +168,7 @@ export function Pile({
         settle(pile.current, Math.floor(x / CELL), size * 2, SLIDE)
         fade.current()
       },
+      missing: () => pile.current.reduce((n, c) => n + c.gone, 0),
       gap: () => {
         const open = pile.current.flatMap((c, x) => (c.gone > 0 ? [x] : []))
         return open.length ? open[Math.floor(Math.random() * open.length)] * CELL : undefined

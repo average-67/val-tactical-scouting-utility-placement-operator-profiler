@@ -1,4 +1,4 @@
-/** Places where the falling snow of `components/app/snow.tsx` comes to rest. */
+/** Places where the falling snow of `lib/app/snowfall.ts` comes to rest. */
 export type Ledge = {
   /** under the sky of the sidebar, not under the sky of the page */
   boxed: boolean
@@ -6,10 +6,12 @@ export type Ledge = {
   /** px from the top of the box down to its snow at this x, if snow can lie there */
   depth: (x: number) => number | undefined
   land: (x: number, size: number) => void
-  /** an x of the box that still misses snow */
+  /** cells of snow it still misses */
+  missing: () => number
+  /** an x of the box that misses snow */
   gap: () => number | undefined
 }
-type Place = { ledge: Ledge; box: DOMRect }
+export type Place = { ledge: Ledge; box: DOMRect }
 
 const SLACK = 3 // px a page may scroll between two frames without a flake falling through
 
@@ -38,11 +40,11 @@ export function touch(places: Place[], x: number, before: number, after: number)
   }
 }
 
-/** The x of a place that misses snow, for the wind to carry the next flake to. */
+/** A spot that misses snow; a place that misses more is chosen more often. */
 export function aim(places: Place[]) {
-  const open = places.flatMap(({ ledge, box }) => {
-    const gap = ledge.gap()
-    return gap === undefined ? [] : [box.left + gap]
-  })
-  return open.length ? open[Math.floor(Math.random() * open.length)] : undefined
+  const open = places.filter((p) => p.ledge.missing() > 0)
+  let pick = Math.random() * open.reduce((n, p) => n + p.ledge.missing(), 0)
+  const place = open.find((p) => (pick -= p.ledge.missing()) <= 0)
+  const at = place?.ledge.gap()
+  return place && at !== undefined ? { ledge: place.ledge, at } : undefined
 }

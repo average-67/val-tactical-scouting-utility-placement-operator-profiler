@@ -10,6 +10,7 @@ const ledge = (top: number, over: Partial<Parameters<typeof addLedge>[0]> = {}) 
       box: () => new DOMRect(100, top, 50, 20),
       depth: (x) => (x < 30 ? 10 : undefined),
       land,
+      missing: () => 0,
       gap: () => undefined,
       ...over,
     }),
@@ -47,6 +48,6 @@ it('the page and the sidebar have their own snow, and places out of view get non
 it('the wind aims at a place that misses snow', () => {
   ledge(200)
   expect(aim(inView(false, 800))).toBeUndefined()
-  ledge(300, { gap: () => 7 })
-  expect(aim(inView(false, 800))).toBe(107)
+  ledge(300, { missing: () => 5, gap: () => 7 })
+  expect(aim(inView(false, 800))?.at).toBe(7)
 })
