@@ -157,7 +157,9 @@ class Player(Out):
         "player's last 20 maps (of any map, in the window) played on it, then most maps on it "
         "(ties by name); count and total are the maps on that map in the window, not the last 20."
     )
-    rounds: int = Field(description="Rounds the player played for the team in the slice.")
+    rounds: int = Field(
+        description="Rounds the player played for the team in the slice; 0 without round detail."
+    )
     opening: Share = Field(
         description="count = rounds he made the round's first kill (after the buy phase); total "
         "= `rounds`."

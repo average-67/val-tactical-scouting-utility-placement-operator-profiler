@@ -52,6 +52,7 @@ class TeamEntry(Out):
                     "season": 2026,
                     "all_games": 30,
                     "series": {"count": 7, "total": 9},
+                    "detail": True,
                 }
             ]
         }
@@ -65,6 +66,10 @@ class TeamEntry(Out):
     season: int | None = Field(description="that latest season (year) with maps, null if none")
     all_games: int = Field(description="the team's maps over all seasons")
     series: Share = Field(description="count = series won; total = series played, over all seasons")
+    detail: bool = Field(
+        description="whether any of its maps has round detail; false: results and line-ups only, "
+        "so /economy, /habits, /operator and /maps have nothing for it"
+    )
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us")
     region: str | None = Field(
         default=None, description='where the team is from, for filters, e.g. "Brazil", "Europe"'

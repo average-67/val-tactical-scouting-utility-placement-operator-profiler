@@ -3,6 +3,8 @@ import type { Place } from './team-info'
 export const REGIONS = ['Americas', 'EMEA', 'Pacific', 'China'] as const
 export type Region = (typeof REGIONS)[number]
 
+export const TOP_LEAGUES = ['VCT Americas', 'VCT EMEA', 'VCT Pacific', 'VCT CN'] as const
+
 const AMERICAS = new Set([
   'North America',
   'Brazil',
@@ -61,9 +63,9 @@ const PACIFIC = new Set([
 ])
 
 export function regionOf(league: string, { country, region }: Place): Region | undefined {
-  if (/Americas|NA$|BR$|LATAM/.test(league)) return 'Americas'
-  if (/EMEA/.test(league)) return 'EMEA'
-  if (/Pacific|JPN|SEA|KR|Oceania/.test(league)) return 'Pacific'
+  if (/Americas|\bNA$|\bBR$|LATAM|Latin America/.test(league)) return 'Americas'
+  if (/EMEA|MENA|Europe|North\/\/East|DACH|France|Spain|Türkiye/.test(league)) return 'EMEA'
+  if (/Pacific|JPN|Japan|SEA|KR|Korea|Oceania|South Asia/.test(league)) return 'Pacific'
   if (/China|CN$/.test(league)) return 'China'
   const place = region ?? country
   if (!place) return undefined

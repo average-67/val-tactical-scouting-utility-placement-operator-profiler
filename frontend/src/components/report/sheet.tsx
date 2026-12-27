@@ -3,7 +3,7 @@ import { APP } from '@/lib/game/app'
 import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
 import { roundsFact } from '@/lib/stats/totals'
-import { useTeamOption } from '@/hooks/use-teams'
+import { useDetail, useTeamOption } from '@/hooks/use-teams'
 import { type Meta, Cover, Paper, Tendencies } from './report'
 import { ReportEditor, Sections } from './report-editor'
 import type { SectionDef } from './dnd'
@@ -37,17 +37,22 @@ export function Sheet({
   window,
   draftWindow,
 }: SheetProps) {
+  const detail = useDetail(team)
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
   const picks = sheetPicks(maps)
   const { rounds, top } = picks
   const items = tendencyItems(picks, tag, forTag)
   const sections: SectionDef[] = [
-    {
-      id: 'tendencies',
-      title: 'Main calls',
-      render: () => <Tendencies items={items} />,
-    },
+    ...(detail
+      ? [
+          {
+            id: 'tendencies',
+            title: 'Main calls',
+            render: () => <Tendencies items={items} />,
+          },
+        ]
+      : []),
     { id: 'veto', title: 'Map bans', render: () => <VetoSection maps={maps} /> },
     ...[...maps]
       .sort((a, b) => Number(bare(a)) - Number(bare(b)))
@@ -83,10 +88,7 @@ export function Sheet({
             facts={[
               { label: 'Window', value: meta.window },
               { label: 'Maps in the pool', value: `${maps.length} maps` },
-              {
-                label: 'Rounds analysed',
-                value: roundsFact(rounds),
-              },
+              ...(detail ? [{ label: 'Rounds analysed', value: roundsFact(rounds) }] : []),
             ]}
           >
             <Sections />

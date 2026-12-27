@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cloud9First } from '@/lib/teams/team-option'
+import { cloud9First, topFirst } from '@/lib/teams/team-option'
 import { searchTeams } from '@/lib/teams/team-search'
 
 const team = (slug: string) => ({ slug, name: slug })
@@ -32,5 +32,18 @@ describe('cloud9First', () => {
     expect(
       slugs(cloud9First(['cloud9', 'g2'].map(team).filter((t) => t.slug !== scouted))),
     ).toEqual(['g2'])
+  })
+})
+
+describe('topFirst', () => {
+  it('lists the top leagues first, then the teams with most games', () => {
+    const entry = (name: string, group: string, games: number) => ({ name, group, games })
+    const teams = [
+      entry('Small', 'Some League', 12),
+      entry('Busy', 'Some League', 300),
+      entry('Top', 'VCT EMEA', 40),
+      entry('Alike', 'Some League', 12),
+    ]
+    expect(topFirst(teams).map((t) => t.name)).toEqual(['Top', 'Busy', 'Alike', 'Small'])
   })
 })

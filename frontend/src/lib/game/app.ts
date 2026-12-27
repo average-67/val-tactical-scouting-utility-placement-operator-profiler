@@ -5,6 +5,9 @@ export const APP = {
   capitals: /^(br|na|latam|emea|vct|gc)$/,
   /** What one played game is called. */
   unit: 'maps',
+  /** A team whose games came without detail. */
+  resultsOnly: 'Results and agents only',
+  noDetail: 'buys, utility or positions',
   tagline: 'VALORANT scouting for esports coaches.',
   darkPage: { paper: '#0b0b0d', text: '#a3aab4', line: '#3a3f48' },
   sibling: {

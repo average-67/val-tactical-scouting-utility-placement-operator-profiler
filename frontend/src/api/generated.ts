@@ -1734,7 +1734,7 @@ export interface Player {
   operator_survival: Share | null;
   /** count = the player's maps for the team; total = the team's maps. */
   played: Share;
-  /** Rounds the player played for the team in the slice. */
+  /** Rounds the player played for the team in the slice; 0 without round detail. */
   rounds: number;
   /** His fights per side, attack first. */
   sides: SideFights[];
@@ -2142,6 +2142,8 @@ export interface TeamEntry {
   competition: string;
   /** ISO 3166 code in lower case, e.g. us */
   country?: string | null;
+  /** whether any of its maps has round detail; false: results and line-ups only, so /economy, /habits, /operator and /maps have nothing for it */
+  detail: boolean;
   /** the team's maps in its latest season */
   games: number;
   /** text colour on the badge, #rrggbb */

@@ -62,6 +62,7 @@ class Catalog:
         query = select(catalog_teams).order_by(c.maps.desc(), c.name, c.team)
         with self.engine.connect() as db:
             found = db.execute(query).mappings().all()
+        detail = self.answers.teams_with(Feature.operator)
         out = []
         for r in found:
             profile = self.profiles.team(r["team"])
@@ -75,6 +76,7 @@ class Catalog:
                     season=r["season"],
                     all_games=r["maps"],
                     series=Share(count=r["series_won"], total=r["series"]),
+                    detail=r["team"] in detail,
                     **profile,
                 )
             )

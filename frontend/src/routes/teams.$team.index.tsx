@@ -10,7 +10,7 @@ import { GapList } from '@/components/start/start-blocks'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { ok } from '@/lib/query/api'
 import { scopeOf } from '@/lib/nav/scope'
-import { useTeamList } from '@/hooks/use-teams'
+import { useDetail, useTeamList } from '@/hooks/use-teams'
 import { useStart } from '@/hooks/use-start'
 
 export const Route = createFileRoute('/teams/$team/')({
@@ -23,6 +23,7 @@ function Start() {
   const ovq = useOverview(team, { window })
   const name = useTeamList().name(team)
   const o = ok(ovq.data)
+  const detail = useDetail(team)
   return (
     <>
       <PageHead
@@ -39,8 +40,12 @@ function Start() {
       ) : (
         <>
           <GapList>
-            <FlagsBlock team={team} window={window} bothSides={!!side} />
-            <Answers window={window} />
+            {detail && (
+              <>
+                <FlagsBlock team={team} window={window} bothSides={!!side} />
+                <Answers window={window} />
+              </>
+            )}
             {o && (
               <div className="mt-(--g)">
                 <MapsBlock maps={o.maps} bothSides={!!side} />

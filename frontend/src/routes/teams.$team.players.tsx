@@ -1,7 +1,7 @@
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { usePlayers } from '@/api/generated'
+import { type Player, usePlayers } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv } from '@/lib/text/format'
@@ -9,6 +9,7 @@ import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
 import { fought, styles, type Fought } from '@/components/players/fights-data'
 import { Note } from '@/components/shared/layout'
+import { AgentPools } from '@/components/players/agent-pools'
 import { BigRoundsBlock } from '@/components/players/big-rounds'
 import { PlayerCard } from '@/components/players/player-card'
 import { MapAgentsBlock, RecentBlock, ScoreboardBlock } from '@/components/players/players-fights'
@@ -27,19 +28,28 @@ function Players() {
   const q = usePlayers(team, { window, map })
   const p = ok(q.data)
   const roster = fought(p?.players ?? [])
-  const shown = roster
-    .filter((pl) => !player.length || player.includes(pl.name))
-    .map((pl) => ({ ...pl, agents: pl.agents.filter((x) => matchesAgent(x.agent, agent)) }))
-    .filter((pl) => !agent.length || pl.agents.length > 0)
+  const matching = <T extends Player>(players: T[]) =>
+    players
+      .filter((pl) => !player.length || player.includes(pl.name))
+      .map((pl) => ({ ...pl, agents: pl.agents.filter((x) => matchesAgent(x.agent, agent)) }))
+      .filter((pl) => !agent.length || pl.agents.length > 0)
+  const inside = roster.length > 0
   return (
     <>
       <PageHead
         scope={scopeOf(q.data)}
         filters={['player', 'agent']}
-        sub="Pick a player to see how they fight and what they play."
+        sub={
+          p && !inside
+            ? 'Who plays which agent, and how often.'
+            : 'Pick a player to see how they fight and what they play.'
+        }
       />
       <Status pending={q.isPending} res={q.data} />
-      {p && <Body roster={roster} players={shown} team={team} window={window} map={map} />}
+      {p && inside && (
+        <Body roster={roster} players={matching(roster)} team={team} window={window} map={map} />
+      )}
+      {p && !inside && <AgentPools players={matching(p.players)} />}
     </>
   )
 }

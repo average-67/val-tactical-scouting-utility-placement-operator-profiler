@@ -6,7 +6,7 @@ from sqlalchemy import Column, MetaData, String, Table, insert
 from support import build_db
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.build_reads.sources import detail, only
-from val_scout.dao.build_schema import games, team_round
+from val_scout.dao.build_schema import game_team, games, rosters, team_round
 from val_scout.schemas.enums import Weapon
 
 if TYPE_CHECKING:
@@ -33,11 +33,17 @@ def two_sources(
             OA | {"team_id": team, "round": r, "side": "attacker", "won": True}
             for r in (1, 2, 3, 4)
         ]
+    for player, agent in (("ace", "jett"), ("bee", "UNKNOWN")):
+        rows["rosters"].append(
+            OA | {"team_id": build_db.TANGO, "player_id": player, "character_name": agent}
+        )
     engine = build_db.write(tmp_path / "build.duckdb", rows)
     # the reads as `VAL_SCOUT_SOURCES=grid,open_access` sets them
     monkeypatch.setattr(round_reads, "team_round", only(team_round, BOTH, since=None))
     monkeypatch.setattr(round_reads, "detail_team_round", detail(team_round, BOTH, since=None))
     monkeypatch.setattr(round_reads, "detail_games", detail(games, BOTH, since=None))
+    monkeypatch.setattr(round_reads, "game_team", only(game_team, BOTH, since=None))
+    monkeypatch.setattr(round_reads, "rosters", only(rosters, BOTH, since=None))
     kept = Table(
         "kept",
         MetaData(),
@@ -73,3 +79,17 @@ def test_record_reads_keep_result_only_games(two_sources: tuple[Connection, Tabl
     conn, kept = two_sources
     (row,) = round_reads.round_records(conn, kept)
     assert row[-1] == 16
+
+
+# the line-up says who played on which agent; an agent nobody recorded stays open
+def test_players_of_result_only_games_come_from_the_line_up(
+    two_sources: tuple[Connection, Table],
+) -> None:
+    conn, kept = two_sources
+    rows = round_reads.player_maps(conn, kept, build_db.TANGO)
+    found = {(r.player_id, r.game_id): r.agent for r in rows}
+    assert {k: v for k, v in found.items() if k[1] == "oa1"} == {
+        ("ace", "oa1"): "jett",
+        ("bee", "oa1"): None,
+    }
+    assert {game for _, game in found} == {"g1", "g2", "g3", "oa1"}
