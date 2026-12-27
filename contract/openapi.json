@@ -3510,7 +3510,7 @@
             "description": "count = the player's maps for the team; total = the team's maps."
           },
           "rounds": {
-            "description": "Rounds the player played for the team in the slice.",
+            "description": "Rounds the player played for the team in the slice; 0 without round detail.",
             "title": "Rounds",
             "type": "integer"
           },
@@ -4755,6 +4755,7 @@
           {
             "all_games": 30,
             "competition": "VCT Americas",
+            "detail": true,
             "games": 21,
             "name": "Cloud9",
             "season": 2026,
@@ -4800,6 +4801,11 @@
             ],
             "description": "ISO 3166 code in lower case, e.g. us",
             "title": "Country"
+          },
+          "detail": {
+            "description": "whether any of its maps has round detail; false: results and line-ups only, so /economy, /habits, /operator and /maps have nothing for it",
+            "title": "Detail",
+            "type": "boolean"
           },
           "games": {
             "description": "the team's maps in its latest season",
@@ -4894,7 +4900,8 @@
           "games",
           "season",
           "all_games",
-          "series"
+          "series",
+          "detail"
         ],
         "title": "TeamEntry",
         "type": "object"

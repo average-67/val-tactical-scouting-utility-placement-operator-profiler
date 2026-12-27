@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { searchTeams } from '@/lib/teams/team-search'
-import { REGIONS, regionOf } from '@/lib/teams/team-region'
+import { REGIONS, regionOf, TOP_LEAGUES } from '@/lib/teams/team-region'
 import { type Field, FilterPanel } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
 import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
@@ -15,6 +15,11 @@ const STEP = 16
 
 const teamRegion = (t: TeamOption) => regionOf(t.group, t) ?? ''
 
+// the top leagues in their own order, then the leagues with most teams
+const leagueRank = (league: string) => {
+  const at = (TOP_LEAGUES as readonly string[]).indexOf(league)
+  return at < 0 ? TOP_LEAGUES.length : at
+}
 const placeOf = (t: TeamOption) => teamPlace(t)?.label ?? ''
 const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
 
@@ -53,7 +58,7 @@ function useLeagueFilter(teams: TeamOption[]) {
     multi: true,
     values: leagues,
     choices: [...perLeague]
-      .sort((a, b) => b[1] - a[1])
+      .sort((a, b) => leagueRank(a[0]) - leagueRank(b[0]) || b[1] - a[1])
       .map(([value, n]) => ({ value, label: value, note: teamCount(n) })),
     onChange: setLeagues,
   }
@@ -118,7 +123,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [])
-  const matches = cloud9First(searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t)]))
+  const matches = cloud9First(searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t), t.group]))
   const left = matches.length - shown
   return (
     <>
@@ -140,7 +145,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
             spellCheck={false}
             value={query}
             onChange={(e) => (setQuery(e.target.value), setShown(STEP))}
-            placeholder="Search teams, tags or countries"
+            placeholder="Search teams, countries or leagues"
             aria-label="Search teams"
             className="w-full min-w-0 bg-transparent outline-none"
           />
@@ -195,11 +200,10 @@ type TeamPlaceProps = { team: TeamOption }
 
 function TeamPlace({ team }: TeamPlaceProps) {
   const place = teamPlace(team)
-  if (!place) return null
   return (
     <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-      {place.flag && <Flag src={place.flag} />}
-      {place.label}
+      {place?.flag && <Flag src={place.flag} />}
+      {place?.label ?? team.group}
     </span>
   )
 }

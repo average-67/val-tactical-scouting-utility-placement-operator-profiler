@@ -2,6 +2,7 @@ import re
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
+from val_scout.core.game import INTERNATIONAL
 from val_scout.export import kept_rows
 from val_scout.schemas.enums import WindowKind
 
@@ -21,13 +22,14 @@ def league(event: str) -> str:
     return event.split(" - ", maxsplit=1)[0]
 
 
-INTERNATIONAL = frozenset({"VALORANT Masters", "VALORANT Champions", "Game Changers Championship"})
+CUPS = frozenset({*INTERNATIONAL, "Game Changers Championship"})
+QUALIFIER = re.compile(r"Qualifier|LCQ|Clash|Ascension")
 
 
-# A team's league is its latest home league; international events count only when it has none.
+# A team's league is its latest home league; cups and qualifiers count only when it has none.
 def home_league(events: list[str]) -> str:
-    leagues = [league(e) for e in events]
-    return next((x for x in leagues if x not in INTERNATIONAL), leagues[0])
+    home = (e for e in events if league(e) not in CUPS and not QUALIFIER.search(e))
+    return league(next(home, events[0]))
 
 
 def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:

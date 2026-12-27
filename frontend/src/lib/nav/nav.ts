@@ -109,6 +109,24 @@ export const NAV = [
     ],
   },
 ] as const
+// nothing to show for a team with results only
+const DETAIL_PAGES: readonly (PageName | 'start' | undefined)[] = [
+  'operator',
+  'utility',
+  'spots',
+  'habits',
+  'economy',
+]
+export const needsDetail = (to: string) => DETAIL_PAGES.includes(tabOf(to))
+
+/** The pages of a team, without those that need detail it does not have. */
+export const navOf = (detail: boolean) =>
+  detail
+    ? NAV
+    : NAV.map((g) => ({ ...g, items: g.items.filter((t) => !needsDetail(t.to)) })).filter(
+        (g) => g.items.length > 0,
+      )
+
 export const TABS: readonly { to: string; label: string }[] = NAV.flatMap((g) => [...g.items])
 export const UNSCOUTED = [
   {

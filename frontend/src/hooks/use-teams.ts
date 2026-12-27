@@ -4,25 +4,33 @@ import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { teamTag } from '@/lib/teams/team-tag'
-import type { TeamOption } from '@/lib/teams/team-option'
+import { topFirst, type TeamOption } from '@/lib/teams/team-option'
 import { unitCount } from '@/lib/text/units'
 
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []
-  const options: TeamOption[] = list.map((t) => ({
-    slug: t.slug,
-    name: t.name,
-    tag: t.tag || teamTag(t.name),
-    sub: `${unitCount(t.all_games)} · ${t.series.total} series`,
-    group: t.competition,
-    country: t.country,
-    region: t.region,
-    tags:
-      t.series.total === 0
-        ? [t.competition]
-        : [t.competition, `${t.series.count} of ${t.series.total} series won`],
-  }))
+  const options: TeamOption[] = topFirst(
+    list.map((t) => ({
+      slug: t.slug,
+      name: t.name,
+      tag: t.tag || teamTag(t.name),
+      sub: `${unitCount(t.all_games)} · ${t.series.total} series`,
+      group: t.competition,
+      games: t.all_games,
+      country: t.country,
+      region: t.region,
+      tags:
+        t.series.total === 0
+          ? [t.competition]
+          : [t.competition, `${t.series.count} of ${t.series.total} series won`],
+    })),
+  )
   return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
+}
+
+/** False for a team with results only: no page about its play inside a game has anything to show. */
+export function useDetail(slug?: string) {
+  return useTeamList().list.find((t) => t.slug === slug)?.detail ?? true
 }
 
 export function useRouteTeam() {

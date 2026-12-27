@@ -3,7 +3,7 @@ import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMatchup } from '@/api/generated'
 import { WindowKind } from '@/lib/nav/window'
 import type { MatchupOut } from '@/api/generated'
-import { useTeamList, usePageSearch } from '@/hooks/use-teams'
+import { useDetail, usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { NotInData, useVersus } from '@/components/teams/team-picker'
 import { rememberMyTeam } from '@/lib/nav/carry'
@@ -17,6 +17,7 @@ import { WinChance } from '@/components/matchup/win-chance'
 import { isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
 import { HabitsBlock, MapsFavourBlock, UtilityMaps } from '@/components/matchup/matchup-sections'
 import { ok } from '@/lib/query/api'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/teams/$team/matchup')({
   validateSearch: pageSearch(...PAGE_KEYS.matchup),
@@ -102,23 +103,27 @@ type BodyProps = {
 function Body({ m, team, opponent, window }: BodyProps) {
   const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
+  const chosen = usePageSearch().map
   const pairs = mapPairs(m)
+  const [mine, theirs] = [useDetail(team), useDetail(opponent)]
   return (
     <div className="mt-(--g) grid gap-(--g)">
-      <div className="grid gap-(--g) xl:grid-cols-2">
+      <div className={cn('grid gap-(--g)', mine && theirs && 'xl:grid-cols-2')}>
         <MapsFavourBlock m={m} pairs={pairs} them={them} us={us} />
-        <HabitsBlock habits={m.habits} them={them} us={us} />
+        {mine && theirs && <HabitsBlock habits={m.habits} them={them} us={us} />}
       </div>
-      <UtilityMaps
-        team={team}
-        opponent={opponent}
-        window={window}
-        counters={m.counters}
-        chosen={usePageSearch().map}
-        sideMaps={pairs.filter((x) => x.o).map((x) => x.map)}
-        them={them}
-        us={us}
-      />
+      {(mine || theirs) && (
+        <UtilityMaps
+          team={team}
+          opponent={opponent}
+          window={window}
+          counters={m.counters}
+          chosen={chosen}
+          sideMaps={pairs.filter((x) => x.o).map((x) => x.map)}
+          them={them}
+          us={us}
+        />
+      )}
     </div>
   )
 }

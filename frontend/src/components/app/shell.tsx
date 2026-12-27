@@ -4,7 +4,7 @@ import { ChevronsUpDown, Menu, X, type LucideIcon } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
-import { chooseTarget, NAV, pageOf, tabOf, UNSCOUTED, USES } from '@/lib/nav/nav'
+import { chooseTarget, NAV, navOf, pageOf, tabOf, UNSCOUTED, USES } from '@/lib/nav/nav'
 import { NavMarks } from './nav-marks'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/nav/carry'
@@ -33,7 +33,7 @@ import { LateFooter } from './late-footer'
 import { SidebarContext, useCarriedSearch } from './sidebar-context'
 import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
 import { APP } from '@/lib/game/app'
-import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { useDetail, usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined
@@ -67,6 +67,7 @@ type TeamCardProps = { team: string; rail?: boolean }
 
 function TeamCard({ team, rail = false }: TeamCardProps) {
   const { options } = useTeamList()
+  const detail = useDetail(team)
   const { window } = usePageSearch()
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const current = options.find((t) => t.slug === team)
@@ -96,6 +97,11 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
           )}
           {current && (
             <span className="block text-caption whitespace-nowrap text-faint">{current.sub}</span>
+          )}
+          {!detail && (
+            <span className="block text-caption whitespace-nowrap text-faint">
+              {APP.resultsOnly}
+            </span>
           )}
         </span>
         <ChevronsUpDown
@@ -184,6 +190,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
   const search = useCarriedSearch(team, true)
   const { pathname } = useLocation()
   const { name } = useTeamList()
+  const detail = useDetail(team)
   const { list, mark } = useActiveMark(`${pathname} ${team} ${rail}`)
   return (
     <SidebarContent ref={list} aria-label="Main" className="relative isolate bg-card/85">
@@ -193,7 +200,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
         hidden
         className="nav-mark pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-md bg-accent-tint"
       />
-      {(team ? NAV : UNSCOUTED).map((g) => (
+      {(team ? navOf(detail) : UNSCOUTED).map((g) => (
         <SidebarGroup key={g.group}>
           <GroupLabel note={team && missing(g.items[0].to, search)}>
             {team && g.group === 'Team' ? name(team) : g.group}

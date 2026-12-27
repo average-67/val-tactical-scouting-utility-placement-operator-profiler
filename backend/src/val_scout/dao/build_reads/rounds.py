@@ -1,6 +1,18 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, case, cast, distinct, exists, func, literal, or_, select
+from sqlalchemy import (
+    Integer,
+    and_,
+    case,
+    cast,
+    distinct,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+    union,
+)
 
 from val_scout.core.abilities import names_of
 from val_scout.core.rules import (
@@ -28,6 +40,7 @@ from val_scout.dao.build_reads.sources import (
     kills,
     loadouts,
     plants,
+    rosters,
     series_team,
     team_round,
     vetoes,
@@ -213,10 +226,10 @@ def map_counts(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-def map_records(conn: Connection, k: Table) -> CursorResult:
+def map_records(conn: Connection, k: Table, team: str | None = None) -> CursorResult:
     keys = (k.c.team_id, k.c.window, k.c.map)
     query = select(*keys, func.sum(cast(k.c.won, Integer)), func.count()).group_by(*keys)
-    return conn.execute(query)
+    return conn.execute(query if team is None else query.where(k.c.team_id == team))
 
 
 def round_records(conn: Connection, k: Table) -> CursorResult:
@@ -354,13 +367,20 @@ def series_records(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-def player_maps(conn: Connection, k: Table) -> CursorResult:
-    lo, gt = loadouts.c, game_team.c
+# from the loadouts, and from the line-up for a game with results only
+def player_maps(conn: Connection, k: Table, team: str) -> CursorResult:
+    lo, ro = loadouts.c, rosters.c
+    listed = select(
+        ro.team_id, ro.player_id, func.nullif(ro.character_name, "UNKNOWN"), ro.game_id
+    ).where(ro.game_id.not_in(select(detail_games.c.game_id)))
+    played = union(select(lo.team_id, lo.player_id, lo.agent, lo.game_id), listed).subquery()
+    p, gt = played.c, game_team.c
     query = (
-        select(lo.team_id, k.c.window, lo.player_id, lo.agent, lo.game_id, k.c.map, gt.started_at)
+        select(k.c.window, p.player_id, p.agent, p.game_id, k.c.map, gt.started_at)
         .distinct()
-        .join_from(loadouts, k, in_game(lo, k))
-        .join(game_team, and_(gt.game_id == lo.game_id, gt.team_id == lo.team_id))
+        .join_from(played, k, in_game(p, k))
+        .join(game_team, and_(gt.game_id == p.game_id, gt.team_id == p.team_id))
+        .where(p.team_id == team)
     )
     return conn.execute(query)
 
@@ -382,7 +402,7 @@ def player_survival(conn: Connection, k: Table, weapon: Weapon | None = None) ->
     return conn.execute(query)
 
 
-def player_openings(conn: Connection, k: Table) -> CursorResult:
+def player_openings(conn: Connection, k: Table, team: str) -> CursorResult:
     lo = loadouts.c
     first = first_kills()
     f = first.c
@@ -391,13 +411,13 @@ def player_openings(conn: Connection, k: Table) -> CursorResult:
         f.round == lo.round,
         f.killer_id == lo.player_id,
     )
-    keys = (lo.team_id, k.c.window, k.c.map, lo.player_id)
+    keys = (k.c.window, k.c.map, lo.player_id)
     query = (
         select(*keys, func.count(), _count(f.game_id.is_not(None)))
         .select_from(loadouts)
         .join(k, in_game(lo, k))
         .outerjoin(first, on)
-        .where(exists().where(in_round(lo)))
+        .where(lo.team_id == team, exists().where(in_round(lo)))
         .group_by(*keys)
     )
     return conn.execute(query)

@@ -8,6 +8,10 @@ describe('regionOf', () => {
     expect(regionOf('Game Changers EMEA', { country: 'us' })).toBe('EMEA')
     expect(regionOf('Game Changers JPN', {})).toBe('Pacific')
     expect(regionOf('Game Changers Oceania', {})).toBe('Pacific')
+    expect(regionOf('Challengers NA', {})).toBe('Americas')
+    expect(regionOf('Challengers MENA', {})).toBe('EMEA')
+    expect(regionOf('Challengers DACH', {})).toBe('EMEA')
+    expect(regionOf('Challengers South Asia', {})).toBe('Pacific')
   })
   it('places a team with only an international league by where it is from', () => {
     expect(regionOf('VALORANT Masters', { country: 'gb', region: 'Europe' })).toBe('EMEA')

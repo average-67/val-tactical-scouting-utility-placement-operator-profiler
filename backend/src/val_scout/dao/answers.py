@@ -185,6 +185,11 @@ class AnswerDao:
         with self.engine.connect() as db:
             return [(t, w, o, p) for t, w, o, p in db.execute(query)]
 
+    def teams_with(self, feature: Feature) -> frozenset[str]:
+        query = select(answers.c.team).where(answers.c.feature == feature).distinct()
+        with self.engine.connect() as db:
+            return frozenset(db.execute(query).scalars())
+
     def manifest(self, key: str) -> object:
         query = select(manifest.c.value).where(manifest.c.key == key)
         with self.engine.connect() as db:
