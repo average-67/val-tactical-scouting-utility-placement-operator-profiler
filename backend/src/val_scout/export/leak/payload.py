@@ -9,6 +9,7 @@ from val_scout.core.floor import FORBIDDEN_COLUMNS, GRID, GRID_CM
 from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.dao.build_store import grid_ids
 from val_scout.export import kept_rows
+from val_scout.export.catalog_rows import tag
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
@@ -47,7 +48,7 @@ class Finding:
 @dataclass(frozen=True)
 class Known:
     ids: set[str]
-    handles: frozenset[str]  # public player handles; some are all digits ("113")
+    names: frozenset[str]  # public player and team names; some are all digits ("113", "555")
 
     # `conn` has the kept reads cached; the claim check reuses them until `run_cache.clear`
     @classmethod
@@ -55,11 +56,12 @@ class Known:
         if conn is None:
             with build.connect() as fresh:
                 return cls.of(build, fresh)
-        handles = frozenset(r.player for r in kept_rows.team_rosters(conn))
-        return cls(grid_ids(build), handles)
+        players = (r.player for r in kept_rows.team_rosters(conn))
+        teams = {g.name for g in kept_rows.team_games(conn)}
+        return cls(grid_ids(build), frozenset({*players, *teams, *map(tag, teams)}))
 
 
-NOTHING = Known(ids=set(), handles=frozenset())
+NOTHING = Known(ids=set(), names=frozenset())
 
 
 def text_verdict(value: str, known: Known) -> str | None:
@@ -75,7 +77,7 @@ def text_verdict(value: str, known: Known) -> str | None:
         value[:1].isdecimal()
         and NUMBER.match(value)
         and not SEASON.match(value)
-        and value not in known.handles
+        and value not in known.names
     ):
         return "grid_id"
     return None

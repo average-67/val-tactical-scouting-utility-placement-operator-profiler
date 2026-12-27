@@ -4,17 +4,18 @@ from val_scout.core.floor import GRID
 from val_scout.export.leak.payload import Known, payload, text_verdict
 from val_scout.schemas.spots import Wall
 
-KNOWN = Known(ids={"79"}, handles=frozenset({"113"}))
+KNOWN = Known(ids={"79"}, names=frozenset({"113", "555", "79"}))
 
 
 def rules(value: object, known: Known = KNOWN) -> list[str]:
     return [f.rule for f in payload("answers", "x", value, known)]
 
 
-def test_number_like_strings_pass_only_as_season_years_or_known_handles() -> None:
+def test_number_like_strings_pass_only_as_season_years_or_public_names() -> None:
     assert rules({"a": "2025"}) == []
     assert rules({"a": "1130"}) == ["grid_id"]
     assert rules({"a": "113"}) == []
+    assert rules({"name": "555"}) == []
     assert rules({"a": "79"}) == ["grid_id"]
 
 
