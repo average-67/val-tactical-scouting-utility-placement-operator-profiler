@@ -95,6 +95,13 @@
 
 :root {
   --snow: var(--ink-12);
+  --snow-cap: #f3f7fa;
+  --snow-shade: #b5c5d3;
+  --snow-ink: #23272e;
+  --snow-twig: #8a6a4f;
+  --snow-nose: #e07b3c;
+  --snow-scarf: var(--brand);
+  --snow-line: transparent;
 
   --badge-1: #e0558f;
   --badge-2: #14a585;
@@ -258,6 +265,7 @@ html[data-game="val"][data-theme="light"] {
   --scroll: var(--input);
   --scroll-hover: var(--faint);
   --scroll-firefox: var(--input);
+  --snow-line: #a3b4c4;
   --snow: #9fb4c8;
   --ring: #2f6fd6;
   --positive: #187a47;

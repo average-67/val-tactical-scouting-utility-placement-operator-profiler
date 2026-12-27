@@ -114,6 +114,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Under `prefers-reduced-motion: reduce` everything is still.
 - The background is halftone too: dots shrink away from each contour line. It carries no other marks and stays at a few percent of the text colour.
 - Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
+- From December to February snow lies on the corners of the page head, with a small snowman on wide screens (`winter.tsx`). It stands still, covers no text or number, and goes away with the snow switch.
 - Cards and headings appear once, when they come into view, then their text rises after them. Nothing else starts from scrolling: no scroll-scrubbed motion, no parallax, no pinned sections.
 - A new filter changes the figures inside cards that stay in place. If the answer takes over 400 ms, the old figures fade out until it is in.
 - Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.

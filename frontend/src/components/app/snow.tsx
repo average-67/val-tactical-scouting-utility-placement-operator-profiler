@@ -6,15 +6,19 @@ const FPS = 15
 
 type Flake = { x: number; y: number; size: number; a: number; speed: number; sway: number }
 
+// A near flake is bigger, brighter and faster than a far one.
 const flakes = (W: number, H: number): Flake[] =>
-  Array.from({ length: Math.round((W * H) / 26000) }, () => ({
-    x: Math.random() * W,
-    y: Math.random() * H,
-    size: 3 + ((Math.random() * 3) | 0),
-    a: 0.2 + Math.random() * 0.35,
-    speed: 6 + Math.random() * 14,
-    sway: Math.random() * 6.28,
-  }))
+  Array.from({ length: Math.round((W * H) / 22000) }, () => {
+    const near = Math.random() ** 1.5
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      size: 2 + Math.round(near * 3),
+      a: 0.25 + near * 0.45,
+      speed: 6 + near * 14,
+      sway: Math.random() * 6.28,
+    }
+  })
 
 export function Snow() {
   const ref = useRef<HTMLCanvasElement>(null)
