@@ -1,4 +1,12 @@
+import pytest
+
+from val_scout.export import map_jobs
 from val_scout.export.map_jobs import _cost, _plan
+
+
+@pytest.fixture(autouse=True)
+def six_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(map_jobs, "RUNS", 6)
 
 
 def _groups() -> dict:
@@ -30,3 +38,8 @@ def test_a_window_of_many_games_is_cut_off_into_its_own_run() -> None:
     assert plan[("haven", 0)] == ["2024", "2025"]
     assert plan[("haven", 1)] == ["all"]
     assert _cost(groups, plan, games)[("haven", 1)] == 40
+
+
+# a run holds its windows in memory: with fewer workers it must not grow
+def test_a_run_is_as_big_with_two_workers_as_with_six() -> None:
+    assert _plan(_groups(), 2, {}) == _plan(_groups(), 6, {})
