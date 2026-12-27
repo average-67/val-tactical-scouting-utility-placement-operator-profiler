@@ -1,10 +1,5 @@
-import type { OverviewOut, Share } from '@/api/generated'
-import { solid, percentOf, sumShares } from '@/lib/stats/shapes'
-
-export const strongestMap = (maps: OverviewOut['maps']) =>
-  maps
-    .filter((m) => solid(m.rounds) && percentOf(m.rounds) >= 55)
-    .sort((a, b) => percentOf(b.rounds) - percentOf(a.rounds))[0]
+import type { Share } from '@/api/generated'
+import { sumShares } from '@/lib/stats/shapes'
 
 export const mapWithMost = <T extends { map: string }>(
   rows: readonly T[] | undefined,

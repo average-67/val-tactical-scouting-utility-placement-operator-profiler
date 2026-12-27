@@ -1,14 +1,28 @@
-import { useSearch } from '@tanstack/react-router'
+import { usePlayers } from '@/api/generated'
+import { ABILITIES, AGENTS, hasWeaponImage, MAPS } from '@/lib/game/val-assets'
 import { useCarry } from '@/lib/nav/carry'
+import { ok } from '@/lib/query/api'
 import { agentKey, splitCsv } from '@/lib/text/format'
-import { AGENTS, MAPS } from '@/lib/game/val-assets'
+import { useScouting } from './use-teams'
 
-/** What the banner is about: the map and the agent chosen on the page, else the map the page draws (`shown`). */
-export function useHeadPick(shown?: string) {
-  const search = useSearch({ strict: false }) as { map?: unknown; agent?: unknown }
+/** What the page is about: the map, agent, ability and gun picked on it. A picked player stands for the agent they play most. */
+export function useHeadPick() {
+  const { slug = '', window, search } = useScouting()
   const carried = useCarry((s) => s.map)
-  const map = [search.map, carried, shown].find((m) => typeof m === 'string' && MAPS.has(m))
-  const agent = typeof search.agent === 'string' ? agentKey(splitCsv(search.agent)[0] ?? '') : ''
-  const known = agent && AGENTS.has(agent) ? agent : ''
-  return map || known ? `${map ?? ''}|${known}` : undefined
+  const player = splitCsv(search.player)[0]
+  const roster = usePlayers(
+    slug,
+    { window, map: search.map },
+    { query: { enabled: !!slug && !!player } },
+  )
+  const own = ok(roster.data)?.players.find((p) => p.name === player)?.agents[0]?.agent
+  const agent = agentKey(splitCsv(search.agent)[0] ?? own ?? '')
+  const [ability] = splitCsv(search.ability)
+  const { weapon } = search
+  return {
+    map: [search.map, carried].find((m) => !!m && MAPS.has(m)),
+    agent: AGENTS.has(agent) ? agent : undefined,
+    ability: ability && ABILITIES.has(ability) ? ability : undefined,
+    weapon: weapon && hasWeaponImage(weapon) ? weapon : undefined,
+  }
 }

@@ -1,18 +1,22 @@
 /** The winter drawings: one letter is one pixel cell. */
 export const CELL = 3
+export const MAN_CELL = 4 // he is nearer than the trees
 
-type Ink = 'cap' | 'shade' | 'line' | 'ink' | 'twig' | 'nose' | 'scarf' | 'pine' | 'pine-dark'
-export type Part = { ink: Ink; d: string }
+export const LINE = '-'
 
-const INKS: Record<string, Ink> = {
-  w: 'cap',
-  s: 'shade',
-  k: 'ink',
-  o: 'nose',
-  t: 'twig',
-  b: 'scarf',
-  g: 'pine',
-  d: 'pine-dark',
+export type Fills = Record<string, string>
+export type Part = { ink: string; d: string }
+
+export const SNOW: Fills = {
+  w: 'var(--snow-cap)',
+  s: 'var(--snow-shade)',
+  k: 'var(--snow-ink)',
+  o: 'var(--snow-nose)',
+  t: 'var(--snow-twig)',
+  b: 'var(--snow-scarf)',
+  g: 'var(--snow-pine)',
+  d: 'var(--snow-pine-dark)',
+  [LINE]: 'var(--snow-line)',
 }
 
 export type Look = 'left' | 'ahead' | 'right'
@@ -23,14 +27,15 @@ const FACE: Record<Look, string[]> = {
   right: ['...wwkwk...', '...wwwooo..'],
 }
 
+/** Under a coat (`a`, its shade `e`, a belt and scarf in `b`) he is the same snowman. */
 export const snowman = (look: Look) => [
   '...wwwww...',
   ...FACE[look],
   '...wwwss...',
   '...bbbbb...',
-  't.wwbwwws.t',
-  '.twwbwwwst.',
-  '..wwwwwws..',
+  't.aabaaae.t',
+  '.taabaaaet.',
+  '..bbbbbbb..',
   '.wwwwkwwws.',
   '.wwwwwwwss.',
   '..wwwwwss..',
@@ -80,17 +85,17 @@ const NEAR = [
   [0, 1],
 ]
 
-/** One path per ink, with a line around the snow so that white shows on white. */
-export function parts(rows: string[]): Part[] {
-  const found = new Map<Ink, string>()
-  const add = (ink: Ink, x: number, y: number) =>
+/** One path per letter, with a line around the snow so that white shows on white. */
+export function parts(rows: readonly string[]): Part[] {
+  const found = new Map<string, string>()
+  const add = (ink: string, x: number, y: number) =>
     found.set(ink, `${found.get(ink) ?? ''}M${x} ${y}h1v1h-1z`)
   const at = (x: number, y: number) => rows[y]?.[x] ?? '.'
   for (let y = -1; y <= rows.length; y++)
     for (let x = -1; x <= rows[0].length; x++) {
       const c = at(x, y)
-      if (c !== '.') add(INKS[c], x, y)
-      else if (NEAR.some(([dx, dy]) => at(x + dx, y + dy) === 'w')) add('line', x, y)
+      if (c !== '.') add(c, x, y)
+      else if (NEAR.some(([dx, dy]) => at(x + dx, y + dy) === 'w')) add(LINE, x, y)
     }
   return [...found].map(([ink, d]) => ({ ink, d }))
 }

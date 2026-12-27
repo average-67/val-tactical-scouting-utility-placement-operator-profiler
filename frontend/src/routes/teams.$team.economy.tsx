@@ -11,7 +11,6 @@ import { EconomyVerdict } from '@/components/economy/economy-verdict'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
-import { strongestMap } from '@/lib/stats/totals'
 
 export const Route = createFileRoute('/teams/$team/economy')({
   validateSearch: pageSearch(...PAGE_KEYS.economy),
@@ -27,8 +26,6 @@ function Economy() {
     <>
       <PageHead
         sub="What they buy, and which buys win them rounds."
-        artMap={o && strongestMap(o.maps)?.map}
-        artWait={q.isPending}
         scope={scopeOf(q.data)}
         filters={[]}
         detail

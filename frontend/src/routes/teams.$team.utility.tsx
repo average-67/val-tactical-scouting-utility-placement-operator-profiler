@@ -37,7 +37,6 @@ function Utility() {
         sub="Pick an ability to see where they use it and how often."
         scope={map ? scopeOf(q.data) : playedScope(v.played, v.window)}
         side={side}
-        artMap={map}
         map={map}
         detail
         filters={['map', 'against', 'player', 'agent', 'side']}

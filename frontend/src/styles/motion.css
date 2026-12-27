@@ -28,6 +28,9 @@
   html:active-view-transition-type(text-size) :is(main :is(.bg-card.rounded-lg, h1, h2):not(.bg-card.rounded-lg *), aside, .pin, header.sticky, [data-radix-popper-content-wrapper]) { view-transition-name: match-element; }
   html:active-view-transition-type(text-size)::view-transition-group(*) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease); }
   html:active-view-transition-type(text-size)::view-transition-old(*), html:active-view-transition-type(text-size)::view-transition-new(*) { display: revert; animation: revert; }
+  html[data-change]::view-transition { pointer-events: none; }
+  html[data-change]::view-transition-group(root) { animation-duration: 320ms; }
+  html[data-change]::view-transition-old(root), html[data-change]::view-transition-new(root) { display: revert; animation: revert; }
   ::view-transition-new(report-editor) { animation: editor-in var(--dur-slow) var(--ease) backwards; }
   ::view-transition-old(report-editor) { animation: editor-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
   html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 600ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms)), border-color 150ms ease, background-color 150ms ease; }
@@ -41,6 +44,18 @@
   html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(2) { --t: 300ms; }
   html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(n+3) { --t: 420ms; }
 }
+/* below this width the menu lies over the page: there a new page fades like a pick */
+@media screen and (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  html[data-change=page] main { view-transition-name: page; }
+  html[data-change=page] main [data-page-head] { view-transition-name: page-head; }
+  html[data-change=page]::view-transition-old(root) { display: none; }
+  html[data-change=page]::view-transition-new(root), html[data-change=page]::view-transition-group(page) { animation: none; }
+  html[data-change=page]::view-transition-old(page) { translate: 0 var(--scrolled); animation: page-out 200ms ease-in forwards; }
+  html[data-change=page]::view-transition-new(page) { animation: page-in 460ms var(--ease) 60ms backwards; }
+  html[data-change=page]::view-transition-group(page-head) { animation-duration: 420ms; animation-timing-function: var(--ease); }
+}
+@keyframes page-out { to { opacity: 0; transform: translateX(-32px); } }
+@keyframes page-in { from { opacity: 0; transform: translateX(32px); } }
 @keyframes soft-in { from { opacity: 0; } }
 @keyframes menu-in { from { opacity: 0; translate: 0 -8px; } }
 @keyframes sub-up { from { opacity: 0; translate: 0 0.6em; } }
