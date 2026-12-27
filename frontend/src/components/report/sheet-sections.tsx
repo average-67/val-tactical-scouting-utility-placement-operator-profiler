@@ -1,4 +1,4 @@
-import type { SheetMap, Share as ShareValue } from '@/api/generated'
+import type { SheetMap } from '@/api/generated'
 import { useMapsOperator, Weapon } from '@/api/generated'
 import { MapFloor, MapNames } from '@/components/map/map-floor'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -9,6 +9,7 @@ import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
+import { type MeterRow, metersOf, setupKey } from '@/lib/report/sheet-rows'
 import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { Tile, Tiles } from './report'
@@ -42,8 +43,6 @@ export function VetoSection({ maps }: VetoSectionProps) {
 }
 
 type MapSectionProps = { m: SheetMap; team: string; window?: string }
-
-const setupKey = (d: SheetMap['defaults'][number]) => `${d.cell}${d.agent}${d.ability}${d.side}`
 
 export function MapSection({ m, team, window }: MapSectionProps) {
   // only a map with Operator rounds has a timing layer: other maps answer 404
@@ -125,21 +124,16 @@ export function MapSection({ m, team, window }: MapSectionProps) {
       </div>
       <ul className="rp-meters">
         <TileList>
-          <Meter
-            k="operator"
-            label={m.operator.main_holder ? `Operator, ${m.operator.main_holder}` : 'Operator'}
-            share={m.operator.hold}
-          />
-          <Meter k="pistol" label="Pistols won" share={m.pistol.rate} />
-          <Meter k="plant" label="Post-plant won" share={m.post_plant.rate} />
+          {metersOf(m).map((x) => (
+            <Meter key={x.k} {...x} />
+          ))}
         </TileList>
       </ul>
     </div>
   )
 }
 
-function Meter({ k, label, share }: { k: string; label: string; share?: ShareValue | null }) {
-  if (!live(share)) return null
+function Meter({ k, label, share }: MeterRow) {
   return (
     <KeptTile k={k} label={label} rate={share} className="rp-meter">
       <Ed k={`label:${k}`} text={label} className="rp-lab" />

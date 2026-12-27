@@ -104,7 +104,8 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
     const place = (glide: boolean) => {
       const on = box.current?.querySelector<HTMLElement>('[data-state=on]')
       const p = pill.current
-      if (!p || !on) return
+      if (!p) return
+      if (!on) return p.removeAttribute('style')
       p.style.transition = glide ? '' : 'none'
       p.style.translate = `${on.offsetLeft}px ${on.offsetTop}px`
       p.style.width = `${on.offsetWidth}px`

@@ -44,7 +44,7 @@
 .rp-glyph { flex: none; width: 5mm; height: 5mm; color: var(--brand); }
 
 .rp-grid { --art: 34mm; --min: 26mm; display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--min), 1fr)); gap: 2.5mm; margin-top: 3mm; }
-.rp-tall .rp-grid { --art: 54mm; }
+.rp-tall .rp-grid { --art: 46mm; }
 .rp-many .rp-grid { --min: 22mm; }
 .rp-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: .8mm; min-width: 0; padding: 2.5mm; border-radius: 4px; background: var(--raised); }
 .rp-lab { font-size: 9pt; line-height: 1.3; color: var(--faint); }
@@ -93,6 +93,11 @@
 .rp-meter { display: flex; flex-direction: column; gap: 1mm; min-width: 0; font-size: 9pt; line-height: 1.3; }
 .rp-bar { display: block; height: 1.6mm; border-radius: 1mm; background: var(--track); }
 .rp-bar i { display: block; height: 100%; border-radius: 1mm; background: var(--chart-1); }
+@container (max-width: 75mm) {
+  .rp-cardhead { min-height: 20mm; }
+  .rp-setup { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 3mm; }
+  .rp-setup > :first-child { grid-row: span 2; }
+}
 @container (min-width: 130mm) { .rp-mapbody { grid-template-columns: 80mm minmax(0, 1fr); gap: 5mm; align-items: center; } }
 .rp-agents { display: flex; flex-wrap: wrap; gap: 1.5mm; }
 
@@ -222,8 +227,9 @@ button.ed-pin { cursor: grab; touch-action: none; }
 @media print {
   .paper { width: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
   .rp-foot { display: none; }
-  .rp-floor { width: 100%; max-width: 62mm; justify-self: center; }
-  .ed-sec, .rp-tile, .ed-brow { break-inside: avoid; }
+  .rp-floor { width: 100%; max-width: 56mm; justify-self: center; }
+  .ed-sec, .rp-tile, .ed-brow, .rp-flow li { break-inside: avoid; }
+  .ed-sec:has(> .rp-flow) { break-inside: auto; }
   .ed-board { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
   .ed-off, .ed-pick, .ed-reset, .ed-panel, .ed-grab { display: none !important; }

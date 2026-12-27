@@ -1,5 +1,6 @@
 import type { SheetMap } from '@/api/generated'
 import { APP } from '@/lib/game/app'
+import type { BlockRow } from '@/lib/report/csv'
 import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
 import { roundsFact } from '@/lib/stats/totals'
@@ -7,9 +8,11 @@ import { useDetail, useTeamOption } from '@/hooks/use-teams'
 import { type Meta, Cover, Paper, Tendencies } from './report'
 import { ReportEditor, Sections } from './report-editor'
 import type { SectionDef } from './dnd'
+import { SheetActions } from './sheet-actions'
 import { agentPool, MapArt, mapChoices, sheetBoard, tendencyItems } from './sheet-model'
 import { MapSection, VetoSection } from './sheet-sections'
 import { SheetColours } from './sheet-theme'
+import { layoutsOf, mapRows, tendencyRows, vetoRows } from '@/lib/report/sheet-rows'
 import { COLS } from '@/lib/report/report-store'
 import { mapTitle } from '@/lib/text/format'
 
@@ -43,17 +46,23 @@ export function Sheet({
   const picks = sheetPicks(maps)
   const { rounds, top } = picks
   const items = tendencyItems(picks, tag, forTag)
-  const sections: SectionDef[] = [
+  const sections: (SectionDef & { rows: BlockRow[] })[] = [
     ...(detail
       ? [
           {
             id: 'tendencies',
             title: 'Main calls',
             render: () => <Tendencies items={items} />,
+            rows: tendencyRows(items),
           },
         ]
       : []),
-    { id: 'veto', title: 'Map bans', render: () => <VetoSection maps={maps} /> },
+    {
+      id: 'veto',
+      title: 'Map bans',
+      render: () => <VetoSection maps={maps} />,
+      rows: vetoRows(maps),
+    },
     ...[...maps]
       .sort((a, b) => Number(bare(a)) - Number(bare(b)))
       .map((m) => ({
@@ -61,6 +70,7 @@ export function Sheet({
         title: mapTitle(m.map),
         size: bare(m) ? COLS / 3 : COLS / 2,
         render: () => <MapSection m={m} team={team} window={window} />,
+        rows: mapRows(m),
       })),
   ]
   return (
@@ -76,6 +86,12 @@ export function Sheet({
       maps={mapChoices(maps)}
     >
       <SheetColours>
+        <SheetActions
+          known={Object.fromEntries(sections.map((x) => [x.id, x]))}
+          layouts={layoutsOf(sections.map((x) => x.id))}
+          team={team}
+          opponent={opponent}
+        />
         <Paper meta={meta} credit={CREDIT} app={APP.name} line={dataLine()}>
           <Cover
             team={meta.team}
