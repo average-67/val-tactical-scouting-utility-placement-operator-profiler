@@ -1,0 +1,211 @@
+import { useNavigate } from '@tanstack/react-router'
+import { useVeto, VetoAction, VetoWho } from '@/api/generated'
+import type { Share as ShareValue, VetoMap, VetoStep } from '@/api/generated'
+import { Seg } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
+import { MapImage } from '@/components/shared/map-image'
+import { TeamBadge } from '@/components/teams/team-badge'
+import { Button } from '@/components/ui/button'
+import { useTeamList } from '@/hooks/use-teams'
+import { ok } from '@/lib/query/api'
+import { mapTitle } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
+import { type First, habitAt, likelyAt, type Turn } from '@/lib/veto/room'
+import { VetoSteps } from './veto-steps'
+
+const { team: US, opponent: THEM, both: BOTH } = VetoWho
+
+const tagOf = ({ action, step }: Turn, by: string) =>
+  action === VetoAction.ban
+    ? `Banned by ${by}`
+    : action === VetoAction.pick
+      ? `Map ${step - 2}, picked by ${by}`
+      : 'Map 3, left over'
+
+const didAt = ({ action, step }: Turn) =>
+  action === VetoAction.pick ? 'picked' : step < 3 ? 'banned first' : 'banned'
+
+type RowProps = {
+  map: string
+  taken?: Turn
+  now?: Turn
+  likely: boolean
+  by: (who: VetoWho) => string
+  habits: readonly [ShareValue | undefined, ShareValue | undefined]
+  onTake: () => void
+}
+
+/** One map as in the game's veto: its picture to press, and beside it what each team did with it at this step. */
+function MapRow({ map, taken, now, likely, by, habits, onTake }: RowProps) {
+  const ban = taken?.action === VetoAction.ban
+  const word = now?.action === VetoAction.ban ? 'Ban' : 'Pick'
+  const side = (who: VetoWho, share?: ShareValue) => (
+    <span
+      className={cn(
+        'text-label transition-colors duration-300',
+        who === US ? 'text-right max-sm:text-left' : 'max-sm:text-right',
+        now?.who !== who && 'text-faint [&_*]:text-faint',
+      )}
+    >
+      {!taken && now && share && (
+        <>
+          <span className="sr-only">
+            {by(who)} {didAt(now)}{' '}
+          </span>
+          <Share share={share} unit="series" percent compact />
+        </>
+      )}
+    </span>
+  )
+  return (
+    <li className="grid grid-cols-[7rem_minmax(0,1fr)_7rem] items-center gap-3 max-sm:grid-cols-2 max-sm:gap-1">
+      {side(US, habits[0])}
+      <button
+        type="button"
+        aria-disabled={!!taken}
+        aria-label={taken ? undefined : `${word} ${mapTitle(map)}`}
+        onClick={taken ? undefined : onTake}
+        className={cn(
+          'group relative h-14 overflow-hidden rounded-md text-left max-sm:order-first max-sm:col-span-2',
+          'focus-visible:outline-2 focus-visible:outline-ring',
+          likely && 'ring-2 ring-brand',
+          taken && !ban && 'ring-1 ring-line-strong',
+        )}
+      >
+        <MapImage
+          map={map}
+          height={56}
+          className={cn(
+            'block !w-full transition-[filter,opacity,scale] duration-300',
+            ban ? 'opacity-30 grayscale' : !taken && 'group-hover:scale-[1.03]',
+          )}
+        />
+        <span className="absolute inset-0 flex items-center gap-3 bg-linear-to-r from-black/80 via-black/50 to-black/55 px-4 text-white">
+          <span className={cn('text-section font-semibold', ban && 'line-through')}>
+            {mapTitle(map)}
+          </span>
+          <span className="ml-auto text-label">
+            {taken ? (
+              tagOf(taken, by(taken.who))
+            ) : (
+              <>
+                {likely && <span className="group-hover:hidden">Most often</span>}
+                <span className="hidden font-semibold group-hover:inline">{word}</span>
+              </>
+            )}
+          </span>
+        </span>
+        {taken && <span aria-hidden className="lock-flash absolute inset-0 bg-white" />}
+      </button>
+      {side(THEM, habits[1])}
+    </li>
+  )
+}
+
+type VetoRoomProps = {
+  team: string
+  opponent: string
+  window?: string
+  pool: string[]
+  maps: VetoMap[]
+  turns: Turn[]
+  plan: VetoStep[]
+  gone: string[]
+  first: First
+}
+
+/** A best of three, step by step: press a map to ban or pick it, and the next step shows what is likely now. */
+export function VetoRoom({
+  team,
+  opponent,
+  window,
+  pool,
+  maps,
+  turns,
+  plan,
+  gone,
+  first,
+}: VetoRoomProps) {
+  const navigate = useNavigate()
+  const { name } = useTeamList()
+  const theirs = ok(useVeto(opponent, { window }).data)?.maps ?? []
+  const slugOf = (who: VetoWho) => (who === US ? team : opponent)
+  const nameOf = (who: VetoWho) => (who === BOTH ? '' : name(slugOf(who)))
+  const now = turns.find((t) => !t.map && t.who !== BOTH)
+  const likely = now && likelyAt(now, plan)
+  const set = (search: { gone?: string; first?: First }) =>
+    void navigate({ to: '.', replace: true, search: (s) => ({ ...s, ...search }) })
+  const take = (next: string[]) => set({ gone: next.join(',') || undefined })
+  const played = turns.flatMap((t) =>
+    t.action !== VetoAction.ban && t.map ? [mapTitle(t.map)] : [],
+  )
+  const at = (list: VetoMap[], map: string) =>
+    now && habitAt(now, list.find((m) => m.map === map) ?? EMPTY)
+  return (
+    <>
+      <VetoSteps turns={turns} now={now} plan={plan} slugOf={slugOf} nameOf={nameOf} />
+      <div className="my-4 flex min-h-11 flex-wrap items-center gap-3">
+        <p aria-live="polite" className="mr-auto text-section font-semibold">
+          {now
+            ? `${nameOf(now.who)} ${now.action === VetoAction.ban ? 'bans' : 'picks'} a map`
+            : `They play ${played.slice(0, -1).join(', ')} and ${played.at(-1)}`}
+        </p>
+        {gone.length > 0 && (
+          <>
+            <Button variant="ghost" size="touch" onClick={() => take(gone.slice(0, -1))}>
+              Undo
+            </Button>
+            <Button variant="ghost" size="touch" onClick={() => take([])}>
+              Start again
+            </Button>
+          </>
+        )}
+        <Seg
+          label="Bans first"
+          value={first}
+          options={[
+            [US, name(team)],
+            [THEM, name(opponent)],
+          ]}
+          onChange={(v) => set({ first: v === THEM ? THEM : undefined, gone: undefined })}
+        />
+      </div>
+      <div
+        aria-hidden
+        className="mb-2 grid grid-cols-[7rem_minmax(0,1fr)_7rem] items-center gap-3 text-label text-muted-foreground max-sm:grid-cols-2"
+      >
+        {[US, THEM].map((who) => (
+          <span
+            key={who}
+            className={cn(
+              'flex items-center gap-1.5',
+              who === US
+                ? 'justify-end max-sm:justify-start'
+                : 'col-start-3 max-sm:col-start-2 max-sm:justify-end',
+            )}
+          >
+            <TeamBadge slug={slugOf(who)} tag={nameOf(who)} className="size-5" />
+            {now && didAt(now)}
+          </span>
+        ))}
+      </div>
+      <ul className="grid gap-2">
+        {pool.map((map) => (
+          <MapRow
+            key={map}
+            map={map}
+            taken={turns.find((t) => t.map === map)}
+            now={now}
+            likely={map === likely}
+            by={nameOf}
+            habits={[at(maps, map), at(theirs, map)]}
+            onTake={() => take([...gone, map])}
+          />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+const NEVER = { count: 0, total: 0 }
+const EMPTY: VetoMap = { map: '', bans: NEVER, picks: NEVER, first_bans: NEVER, decider: NEVER }

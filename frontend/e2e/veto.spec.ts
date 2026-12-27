@@ -27,3 +27,27 @@ test('replays a past series against the veto order', async ({ page }) => {
   await expect(steps.getByText(/^(Right|Wrong|No call)$/).first()).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('plays a veto step by step, and the address keeps it', async ({ page }) => {
+  const errors = watch(page)
+  await open(page, `${APP.teamPath}/veto?vs=sentinels`)
+  const take = (map: string) =>
+    page.getByRole('button', { name: new RegExp(`^(Ban|Pick) ${map}$`) }).click()
+  await expect(page.getByText('Cloud9 bans a map')).toBeVisible()
+  await take('Ascent')
+  await expect(page.getByText('Sentinels bans a map')).toBeVisible()
+  await take('Breeze')
+  await expect(page.getByText('Cloud9 picks a map')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page).toHaveURL(/gone=ascent(&|$)/)
+  for (const map of ['Breeze', 'Split', 'Lotus', 'Haven', 'Summit']) await take(map)
+  await expect(page.getByText('They play Split, Lotus and Sunset.')).toBeVisible()
+  await page
+    .getByRole('radio', { name: 'Sentinels' })
+    .or(page.getByRole('button', { name: 'Sentinels', exact: true }))
+    .first()
+    .click()
+  await expect(page.getByText('Sentinels bans a map')).toBeVisible()
+  await expect(page).toHaveURL(/first=opponent/)
+  expect(errors).toEqual([])
+})

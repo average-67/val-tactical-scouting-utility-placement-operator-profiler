@@ -62,6 +62,8 @@
 @keyframes sheet-in { from { opacity: 0; translate: 0 28px; } }
 @keyframes editor-in { from { opacity: 0; translate: -32px 0; } }
 @keyframes editor-out { to { opacity: 0; translate: -32px 0; } }
+@keyframes lock-flash { from { opacity: 0.85; } }
+.lock-flash { opacity: 0; animation: lock-flash 700ms ease-out; }
 @keyframes chip-in { from { transform: scale(0.94); } }
 @keyframes pop-out { from { clip-path: inset(0 0 0 0 round 0); } to { clip-path: inset(0 100% 100% 0 round 8px); } }
 @keyframes pop-in { from { clip-path: inset(0 100% 100% 0 round 8px); } to { clip-path: inset(0 0 0 0 round 0); } }

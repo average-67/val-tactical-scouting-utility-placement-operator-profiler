@@ -1,0 +1,58 @@
+import { expect, it } from 'vitest'
+import { VetoAction, VetoWho } from '@/api/generated'
+import { habitAt, inOurWords, likelyAt, turnsOf } from '@/lib/veto/room'
+
+const POOL = ['ascent', 'breeze', 'haven', 'lotus', 'split', 'summit', 'sunset']
+const plan = [
+  { step: 1, who: VetoWho.team, action: VetoAction.ban, map: 'breeze' },
+  { step: 2, who: VetoWho.opponent, action: VetoAction.ban, map: 'ascent' },
+  { step: 3, who: VetoWho.team, action: VetoAction.pick, map: 'split' },
+  { step: 5, who: VetoWho.both, action: VetoAction.decider, map: 'haven' },
+]
+const share = (count: number) => ({ count, total: 10 })
+const lotus = {
+  map: 'lotus',
+  bans: share(5),
+  first_bans: share(3),
+  picks: share(2),
+  decider: share(1),
+}
+
+it('bans, bans, picks, picks, bans, bans, and the last map is left over', () => {
+  const turns = turnsOf(POOL, ['haven', 'unknown', 'ascent'], VetoWho.opponent)
+  expect(turns.map((t) => t.action).join(' ')).toBe('ban ban pick pick ban ban decider')
+  expect(turns.map((t) => t.who).join(' ')).toBe('opponent team opponent team opponent team both')
+  expect(turns.map((t) => t.map)).toEqual(['haven', 'ascent', ...Array(5).fill(undefined)])
+  expect(turnsOf(POOL, POOL.slice(0, 6), VetoWho.team)[6].map).toBe('sunset')
+  expect(turnsOf(POOL, POOL, VetoWho.team)[6].map).toBe('sunset')
+})
+
+it('shows what fits the step: first bans, picks, then all bans', () => {
+  const turns = turnsOf(POOL, [], VetoWho.team)
+  expect(turns.map((t) => habitAt(t, lotus)?.count)).toEqual([3, 3, 2, 2, 5, 5, 1])
+  expect(habitAt(turns[0])).toBeUndefined()
+})
+
+it('names a likely map from the plan, but none for the second bans', () => {
+  const turns = turnsOf(POOL, [], VetoWho.team)
+  expect(turns.map((t) => likelyAt(t, plan))).toEqual([
+    'breeze',
+    'ascent',
+    'split',
+    undefined,
+    undefined,
+    undefined,
+    'haven',
+  ])
+})
+
+it('turns the plan around when the opponent bans first', () => {
+  expect(inOurWords(plan, VetoWho.team)).toEqual(plan)
+  expect(inOurWords(plan, VetoWho.opponent).map((s) => s.who)).toEqual([
+    'opponent',
+    'team',
+    'opponent',
+    'both',
+  ])
+  expect(inOurWords(undefined, VetoWho.team)).toEqual([])
+})
