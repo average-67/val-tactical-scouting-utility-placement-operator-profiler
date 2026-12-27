@@ -30,3 +30,13 @@ test.describe('phone', () => {
     expect(errors).toEqual([])
   })
 })
+
+test('the keyboard can skip the menu', async ({ page }) => {
+  await open(page, APP.teamPath)
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'Skip to the page' })
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+})

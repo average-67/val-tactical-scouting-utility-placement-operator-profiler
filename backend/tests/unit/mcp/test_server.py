@@ -1,3 +1,4 @@
+import http.client
 import io
 import json
 import urllib.error
@@ -212,6 +213,18 @@ def test_a_body_that_is_not_json_answers_the_status_and_a_short_text(
     body, ok = ApiClient("http://x").get("/p", {})
     assert ok is False
     assert body["params"] == {"status": 200, "text": "<html>ok"}
+
+
+def test_an_answer_cut_off_half_way_does_not_stop_the_server(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def cut_off(_request: Any, **_: object) -> Reply:
+        half = b"[1,"
+        raise http.client.IncompleteRead(half)
+
+    monkeypatch.setattr("urllib.request.urlopen", cut_off)
+    body, ok = ApiClient("http://x").get("/p", {})
+    assert (ok, body["code"]) == (False, "api_unreachable")
 
 
 def test_a_read_timeout_is_an_unreachable_api_error(monkeypatch: pytest.MonkeyPatch) -> None:

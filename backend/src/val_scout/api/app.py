@@ -110,7 +110,7 @@ class _AppPages(StaticFiles):
                 raise
             return await super().get_response("index.html", scope)
         if PurePath(path).parts[:1] == ("assets",):  # the build puts a hash in these names
-            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
         return response
 
 

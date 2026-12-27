@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Spot } from '@/api/generated'
-import { inBand, pickSpots, TimeBand } from '@/components/utility/utility-map'
+import type { Spot, StackedRow } from '@/api/generated'
+import { MapSide } from '@/components/map/use-map-view'
+import { inBand, pickSpots, pickStacks, TimeBand } from '@/components/utility/utility-map'
 
 const spot = (ability: string, count: number, median_s: number | null) =>
   ({ ability, median_s, side: 'defender', rounds: { count, total: 20 } }) as unknown as Spot
@@ -25,4 +26,19 @@ describe('pickSpots', () => {
     const out = pickSpots(spots, new Set(['a', 'b']), TimeBand.early, 2)
     expect(out.map((s) => s.rounds.count)).toEqual([9, 5])
   })
+})
+
+it('shows only the stacks of the utility that is picked', () => {
+  const stack = (kind: string, ability: string) =>
+    ({
+      side: 'defender',
+      area: 'A',
+      kind,
+      rounds: { count: 4, total: 20 },
+      abilities: [ability],
+    }) as StackedRow
+  const rows = [stack('flash', 'curveball'), stack('smoke', 'dark_cover')]
+  expect(pickStacks(rows, MapSide.both, new Set(['dark_cover'])).map((s) => s.kind)).toEqual([
+    'smoke',
+  ])
 })

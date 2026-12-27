@@ -264,6 +264,12 @@ export function AppShell() {
   return (
     <>
       <div data-app className="flex min-h-svh">
+        <a
+          href="#main"
+          className="sr-only rounded-md bg-card font-medium ring-2 ring-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2"
+        >
+          Skip to the page
+        </a>
         <Intro name={APP.name} />
         <TipLayer />
         <Sidebar
@@ -299,9 +305,11 @@ export function AppShell() {
             </div>
           </header>
           <main
+            id="main"
+            tabIndex={-1}
             data-settling={settling || undefined}
             aria-busy={settling}
-            className="mx-auto min-h-[calc(100svh+60px)] w-full max-w-[1360px] flex-1 px-4 pt-(--g) pb-20 sm:px-6 lg:px-8 lg:pt-14 min-[90rem]:px-12 print:min-h-0"
+            className="mx-auto min-h-[calc(100svh+60px)] w-full outline-none max-w-[1360px] flex-1 px-4 pt-(--g) pb-20 sm:px-6 lg:px-8 lg:pt-14 min-[90rem]:px-12 print:min-h-0"
           >
             <ApiDownBanner />
             <Page />

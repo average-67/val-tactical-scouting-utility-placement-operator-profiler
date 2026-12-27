@@ -22,7 +22,9 @@ COPY backend/src backend/src
 RUN uv sync --package val-scout
 # the API serves the built React app at /
 COPY --from=web /web/dist frontend/dist
-# the time zone setting of DuckDB needs this extension: without it every start downloads it
+# the time zone setting of DuckDB needs this extension: without it every start downloads it;
+# it lies in HOME, where the server, which is not root, can read it
+ENV HOME=/app
 RUN python -c "import duckdb; duckdb.execute('INSTALL icu')"
 COPY deploy/start.sh deploy/
 

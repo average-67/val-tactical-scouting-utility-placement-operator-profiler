@@ -59,6 +59,13 @@ it('starts on the main gun of a map where the Operator is rare, else on the Oper
   expect(gun().gun).toBe('operator')
 })
 
+it('keeps a picked gun with few kills here, and never names its numbers after the Operator', () => {
+  state.search = { ...state.search, weapon: 'odin' }
+  state.held = 6
+  expect(gun()).toMatchObject({ gun: 'odin', held: 'odin' })
+  expect(state.asked).toBe('odin')
+})
+
 it('makes the picked gun the one the whole page is about, and drops a holder filter it cannot use', () => {
   state.search = { ...state.search, weapon: 'judge', player: 'neT' }
   expect(gun()).toMatchObject({ gun: 'judge', held: 'judge' })

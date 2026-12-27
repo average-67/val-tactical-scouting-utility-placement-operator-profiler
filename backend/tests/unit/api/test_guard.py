@@ -71,6 +71,18 @@ def test_every_answer_carries_the_security_headers() -> None:
         assert {name: answer.headers[name] for name in HEADERS} == HEADERS
 
 
+def test_an_address_is_forgotten_after_a_minute(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 0.0
+    monkeypatch.setattr(guard.time, "monotonic", lambda: now)
+    seen = guard.Recent(limit=2)
+    for client in ("a", "b", "a"):
+        assert not seen.full(client)
+        seen.add(client)
+        now += guard.WINDOW_S * 0.6
+    assert seen.full("c") is False  # any client's request drops the ones past their window
+    assert list(vars(seen)["_times"]) == ["a"]
+
+
 def test_the_table_of_clients_stays_small(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(guard, "MAX_CLIENTS", 2)
     client = client_of(rate_limit=1)

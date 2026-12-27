@@ -41,6 +41,16 @@ it('sweeps while live and stops when unmounted', () => {
   expect(frames.size).toBe(0)
 })
 
+it('draws nothing while the other layout hides it', () => {
+  const rect = vi.fn()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: rect } as never)
+  HTMLElement.prototype.checkVisibility = () => false
+  render(<ScopeMark live />)
+  ;[...frames.values()][0](performance.now() + 800)
+  expect(rect).not.toHaveBeenCalled()
+  Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility')
+})
+
 it('stays still under reduced motion', () => {
   reduce = true
   render(<ScopeMark live />)

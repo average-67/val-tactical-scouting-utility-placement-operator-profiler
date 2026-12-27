@@ -57,6 +57,7 @@ export function useGun(team: string) {
   const thin = !!o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD
   const known =
     weapon === ALL ||
+    heldGun(weapon) !== undefined || // a rare one says so, and is never shown as the Operator
     (fights ? kills.some((k) => k.gun === weapon && shown(k)) : GUNS[weapon ?? ''])
   const main = kills.find((k) => k.kills >= FEW && !heldGun(k.gun))?.gun
   const gun = map

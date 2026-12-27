@@ -64,3 +64,6 @@ export const staleUnlessOk = (ms: number) => (q: { state: { data: unknown } }) =
   const status = (q.state.data as { status?: unknown } | undefined)?.status
   return typeof status === 'number' && status !== 200 ? 0 : ms
 }
+
+/** For answers that never change while the page is open. A failed one is asked again. */
+export const once = { query: { staleTime: staleUnlessOk(Infinity) } }

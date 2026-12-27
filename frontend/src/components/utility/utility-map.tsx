@@ -69,9 +69,14 @@ export const pickSpots = (
 
 const stackId = (s: StackedRow) => `${s.side}|${s.area}|${s.kind}`
 
-const pickStacks = (rows: StackedRow[], side: MapSide) =>
+export const pickStacks = (rows: StackedRow[], side: MapSide, allowed: Set<string>) =>
   rows
-    .filter((s) => (side === MapSide.both || s.side === side) && s.rounds.count >= MIN_STACK)
+    .filter(
+      (s) =>
+        (side === MapSide.both || s.side === side) &&
+        s.rounds.count >= MIN_STACK &&
+        s.abilities.some((a) => allowed.has(a)),
+    )
     .sort((a, b) => b.rounds.count - a.rounds.count)
     .slice(0, LIST_LENGTH)
 
@@ -226,9 +231,9 @@ const agentOf = (abilities: AbilityRow[], a: string) =>
   capitalise(abilities.find((r) => r.ability === a)?.agent ?? '')
 
 function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
-  const list = pickStacks(layer.stacked ?? [], v.side ?? MapSide.both)
+  const list = pickStacks(layer.stacked ?? [], v.side ?? MapSide.both, v.allowed)
   if (list.length === 0)
-    return <Note>No area had 3 or more casts of one kind in 2 rounds or more.</Note>
+    return <Note>No area had 3 or more of these casts in 2 rounds or more.</Note>
   const points = list.flatMap((s) => {
     const at = calloutUv(map, s.area)
     return at

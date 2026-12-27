@@ -99,8 +99,7 @@ def _in(name: str, pool: set[str] | None) -> bool:
     return pool is None or name in pool
 
 
-# `gone`: maps already out of the pool (taken in the veto so far), as `VetoFollow.gone` names them;
-# no step names one
+# `gone`: the maps taken in the veto so far, in order: their steps are over, so none is called again
 # each team's habit or history is decided by the window its own answer was read in
 def compose(  # noqa: PLR0913 (one more keyword: the stored review)
     team: VetoOut | None,
@@ -122,14 +121,15 @@ def compose(  # noqa: PLR0913 (one more keyword: the stored review)
     pool = _pool(team, opponent)
     order: list[VetoStep] = []
     out_of_pool = set(gone)
-    for who, action, veto in wanted:
+    done = min(sum(_in(m, pool) for m in out_of_pool), len(wanted))
+    for who, action, veto in wanted[done:]:
         if veto is None:
             continue
         least = FIRST_BAN_LEAST if action == VetoAction.ban else PICK_LEAST
         found = _next(veto, action, out_of_pool | {s.map for s in order if s.map}, pool, least)
         order.append(
             VetoStep(
-                step=len(order) + 1,
+                step=done + len(order) + 1,
                 who=who,
                 action=action,
                 map=found[0] if found else None,
@@ -140,7 +140,7 @@ def compose(  # noqa: PLR0913 (one more keyword: the stored review)
     if found := _decider(team, opponent, used, pool, DECIDER_LEAST):
         order.append(
             VetoStep(
-                step=len(order) + 1,
+                step=done + len(order) + 1,
                 who=VetoWho.both,
                 action=VetoAction.decider,
                 map=found[0],

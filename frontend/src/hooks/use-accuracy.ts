@@ -1,9 +1,10 @@
+import { once } from '@/lib/query/query'
 import { useAccuracy } from '@/api/generated'
 import type { AccuracyKind, AccuracyResult, AccuracyRow, HabitKey, Side } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 
 export function useAccuracyRows() {
-  const q = useAccuracy({ query: { staleTime: Infinity } })
+  const q = useAccuracy(once)
   const out = ok(q.data)
   const rows = out?.rows ?? []
   const habit = (key: HabitKey, side?: Side | null): AccuracyResult | undefined =>

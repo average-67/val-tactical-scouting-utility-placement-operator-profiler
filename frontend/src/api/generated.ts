@@ -2310,11 +2310,11 @@ export interface VetoStep {
  * A suggested veto order for the team against the opponent, from what the teams did before.
  */
 export interface VetoPlanOut {
-  /** The maps asked as already out of the pool (`gone`), in the order given; no step names one. */
+  /** The maps taken in the veto so far (`gone`), in the order given; no step names one. */
   gone?: string[];
   /** As `team_window`, for the opponent. */
   opponent_window: string;
-  /** Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. Empty when neither team has enough vetoes. */
+  /** Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when neither team has enough vetoes. */
   order: VetoStep[];
   /** The team's sheet lines per map of the plan's pool (else per reviewed map), most lines first (ties by name): history, no claim. Empty without a stored review. */
   readiness?: MapReadiness[];
@@ -2484,7 +2484,7 @@ export type VetoParams = {
 };
 
 export type VetoPlanParams = {
-  /** Maps already out of the pool, repeated: `gone=bind&gone=haven`; the plan names none of them (the what-if of /veto `after[].gone`). Map names from /api/maps; unknown: 404 `map_not_found`. */
+  /** Maps taken in the veto so far, in order: `gone=bind&gone=haven`; the plan starts at the step after them and names none (the what-if of /veto `after[].gone`). Map names from /api/maps; unknown: 404 `map_not_found`. */
   gone?: string[] | null;
   /**
    * The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.
@@ -3352,7 +3352,7 @@ export const getCountersUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/counters?${stringifiedParams}` : `/api/teams/${team}/counters`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/counters?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/counters`
 }
 
 /**
@@ -3532,7 +3532,7 @@ export const getFilterValuesUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/filters?${stringifiedParams}` : `/api/teams/${team}/filters`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/filters?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/filters`
 }
 
 /**
@@ -3722,7 +3722,7 @@ export const getFlagsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/flags?${stringifiedParams}` : `/api/teams/${team}/flags`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/flags?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/flags`
 }
 
 /**
@@ -3902,7 +3902,7 @@ export const getHabitsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/habits?${stringifiedParams}` : `/api/teams/${team}/habits`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/habits?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/habits`
 }
 
 /**
@@ -4082,7 +4082,7 @@ export const getHistoryUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/history?${stringifiedParams}` : `/api/teams/${team}/history`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/history?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/history`
 }
 
 /**
@@ -4262,7 +4262,7 @@ export const getMapsFightsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/maps/fights?${stringifiedParams}` : `/api/teams/${team}/maps/fights`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/maps/fights?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/maps/fights`
 }
 
 /**
@@ -4442,7 +4442,7 @@ export const getMapsOperatorUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/maps/operator?${stringifiedParams}` : `/api/teams/${team}/maps/operator`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/maps/operator?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/maps/operator`
 }
 
 /**
@@ -4622,7 +4622,7 @@ export const getMapsUtilityUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/maps/utility?${stringifiedParams}` : `/api/teams/${team}/maps/utility`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/maps/utility?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/maps/utility`
 }
 
 /**
@@ -4802,7 +4802,7 @@ export const getMatchupUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/matchup?${stringifiedParams}` : `/api/teams/${team}/matchup`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/matchup?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/matchup`
 }
 
 /**
@@ -4982,7 +4982,7 @@ export const getOperatorUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/operator?${stringifiedParams}` : `/api/teams/${team}/operator`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/operator?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/operator`
 }
 
 /**
@@ -5162,7 +5162,7 @@ export const getOverviewUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/overview?${stringifiedParams}` : `/api/teams/${team}/overview`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/overview?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/overview`
 }
 
 /**
@@ -5342,7 +5342,7 @@ export const getPlayersUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/players?${stringifiedParams}` : `/api/teams/${team}/players`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/players?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/players`
 }
 
 /**
@@ -5515,7 +5515,7 @@ export const getReplayUrl = (team: string,
 
 
 
-  return `/api/teams/${team}/replay/${series}`
+  return `/api/teams/${encodeURIComponent(String(team))}/replay/${encodeURIComponent(String(series))}`
 }
 
 /**
@@ -5688,7 +5688,7 @@ export const getReviewUrl = (team: string,
 
 
 
-  return `/api/teams/${team}/review/${series}`
+  return `/api/teams/${encodeURIComponent(String(team))}/review/${encodeURIComponent(String(series))}`
 }
 
 /**
@@ -5868,7 +5868,7 @@ export const getSheetUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/sheet?${stringifiedParams}` : `/api/teams/${team}/sheet`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/sheet?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/sheet`
 }
 
 /**
@@ -6048,7 +6048,7 @@ export const getSpikeUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/spike?${stringifiedParams}` : `/api/teams/${team}/spike`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/spike?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/spike`
 }
 
 /**
@@ -6228,7 +6228,7 @@ export const getSpotsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/spots?${stringifiedParams}` : `/api/teams/${team}/spots`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/spots?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/spots`
 }
 
 /**
@@ -6408,7 +6408,7 @@ export const getVetoUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/veto?${stringifiedParams}` : `/api/teams/${team}/veto`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/veto?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/veto`
 }
 
 /**
@@ -6596,13 +6596,13 @@ export const getVetoPlanUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/veto/plan?${stringifiedParams}` : `/api/teams/${team}/veto/plan`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/veto/plan?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/veto/plan`
 }
 
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).
+ * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export const vetoPlan = async (team: string,
@@ -6662,7 +6662,7 @@ export type VetoPlanQueryError = ErrorOut
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).
+ * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -6679,7 +6679,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).
+ * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -6696,7 +6696,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).
+ * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -6707,7 +6707,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).
+ * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
