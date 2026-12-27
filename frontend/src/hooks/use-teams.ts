@@ -1,5 +1,6 @@
-import { useParams, useSearch } from '@tanstack/react-router'
+import { useMatches, useParams, useSearch } from '@tanstack/react-router'
 import { useTeams } from '@/api/generated'
+import { tabOf } from '@/lib/nav/nav'
 import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import type { PageSearch } from '@/lib/nav/page-search'
@@ -32,6 +33,9 @@ export function useTeamList() {
 export function useDetail(slug?: string) {
   return useTeamList().list.find((t) => t.slug === slug)?.detail ?? true
 }
+
+/** The open page, also outside of it, as at the foot of the app. */
+export const useTab = () => tabOf(useMatches({ select: (open) => open.at(-1)?.fullPath ?? '' }))
 
 export function useRouteTeam() {
   return useParams({ strict: false }).team

@@ -35,7 +35,7 @@ export function HeadWinter() {
         live={live}
         className={`${corner} right-0`}
       />
-      <Snowman live={live} className="absolute top-0 right-9 hidden lg:block" />
+      <Snowman live={live} className="absolute -top-[13px] right-9 hidden lg:block" />
     </div>
   )
 }

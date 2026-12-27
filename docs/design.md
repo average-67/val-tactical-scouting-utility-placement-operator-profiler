@@ -98,7 +98,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Under the title one line names the window the page counted and its maps, plus the side where the side filter cuts the figures (`ScopeLines`). A page that counts only maps with round detail says so there: "91 maps, 45 with round detail". The filter bar does not repeat that count.
 - A call with a row in `/accuracy` says "Tested" or "History only" (`HoldsUp`), a link to that test; nothing is drawn while the row is missing.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
-- The page head's picture follows the choice: the chosen map's splash and the chosen agent's portrait.
+- The page head's picture follows the choice: the chosen map's splash, the chosen agent's portrait (a player stands for the agent they play most). With nothing chosen it is cut into the team's own maps, the most played on the right; on Players, the agent of each player. A slice lights up under the pointer and tells its record, of both teams on a page about two (it does not grow: a zoom there was too much); a click picks it where the page can, and a click on the whole picture goes back. A new picture fades in only when it is loaded, so the head never blinks.
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
 - Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`), and the latest three behind a count (`GamesBoard`).
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
@@ -111,14 +111,15 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 ## Motion
 
 - Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (other entrances).
-- Page entrances are slower, so they can be seen: a card fades in over 600 ms and rises 28 px over 700 ms, 90 ms after the one before; headings and card contents follow it over 700 to 900 ms.
+- Only the first page of a visit rises card by card, slowly enough to be seen: a card fades in over 600 ms and rises 28 px over 700 ms, 90 ms after the one before; headings and card contents follow it over 700 to 900 ms.
 - A new text size blends in over 400 ms while cards slide to their new place (a view transition, one layout). Browsers without it change at once.
 - One easing: `--ease`, an ease-out curve. Pixel effects step (`steps()`), they do not glide.
 - Under `prefers-reduced-motion: reduce` everything is still.
 - The background is halftone too: dots shrink away from each contour line. It carries no other marks and stays at a few percent of the text colour.
 - Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
 - From December to February there is winter (`components/app/winter/`): snow on the page head and the team card, a snowman, and small pines at the foot of the sidebar and of the page. The falling background snow lands there and fills the drifts (`lib/app/snowfall.ts`, `snow-land.ts`): it snows harder while snow is missing and eases off when they are full. Nothing grows by itself, and the snow stays while the coach goes from page to page. The motion is slow and soft: long sways, a rare gust, air that moves with the pointer, brushed snow that sinks as powder. The pointer brushes snow off, a drag throws a snowball, and the snowman and the pines react to a click or a hit. It covers no text or number, the menu dims the flakes behind its words, it takes no keyboard focus, and goes away with the snow switch.
-- Cards and headings appear once, when they come into view, then their text rises after them. The title comes in only on the first page; after that it changes at once, and a page the coach comes back to is there at once. Nothing else starts from scrolling: no scroll-scrubbed motion, no parallax, no pinned sections.
+- The snowman (`lib/app/hats.ts`, `lib/app/things.ts`, `lib/game/outfit.ts`) dresses as the pick: every agent and map has its own hat or hair, coat, scarf and thing to hold, and a picked gun or ability goes into his hand; with nothing picked the page gives him something to hold. The one on the page head and the one at the foot always wear the same. Hover and he lifts it; a click or a snowball makes him use it (swing, shoot, raise), or gives him another outfit when nothing is picked. All are our own pixel drawings.
+- Nothing restarts (`lib/app/view-change.ts`): the old view stays until the new one has its answers, 0.7 s at most. Then another page slides in from the right in 460 ms while the head stays in its place, and after a choice on the same page only what is different fades over. The entrance of the cards ends with the first click. Nothing else starts from scrolling: no scroll-scrubbed motion, no parallax, no pinned sections.
 - A new filter changes the figures inside cards that stay in place. If the answer takes over 400 ms, the old figures fade out until it is in.
 - Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.
 

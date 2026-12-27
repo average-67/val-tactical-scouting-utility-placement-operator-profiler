@@ -9,6 +9,7 @@ import {
   Repeat2,
   Search,
   Users,
+  type LucideIcon,
 } from 'lucide-react'
 import type { PageSearch } from './page-search'
 
@@ -127,7 +128,9 @@ export const navOf = (detail: boolean) =>
         (g) => g.items.length > 0,
       )
 
-export const TABS: readonly { to: string; label: string }[] = NAV.flatMap((g) => [...g.items])
+export const TABS: readonly { to: string; label: string; icon: LucideIcon }[] = NAV.flatMap((g) => [
+  ...g.items,
+])
 export const UNSCOUTED = [
   {
     group: 'Scout',

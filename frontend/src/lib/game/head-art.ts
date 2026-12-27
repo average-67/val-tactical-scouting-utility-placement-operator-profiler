@@ -1,33 +1,12 @@
-import type { CSSProperties } from 'react'
+import type { Picture } from '@/lib/app/head-picture'
 import { portrait } from './val-assets'
 
-const splash = (map: string) => `url(/val/map/splash-${map}.webp)`
+export const splash = (map: string) => `/val/map/splash-${map}.webp`
 
-/** The banner with nothing chosen: one slice per map. */
-export const COLLAGE = ['haven', 'split', 'lotus', 'breeze', 'pearl', 'bind', 'fracture'].map(
-  splash,
-)
+/** The banner of a page without a team: one slice per map. */
+export const COLLAGE = ['haven', 'split', 'lotus', 'breeze', 'pearl', 'bind', 'fracture']
 
-export function picturesOf(pick: string): CSSProperties[] {
-  const [map, agent] = pick.split('|')
-  return [
-    ...(map
-      ? [
-          {
-            backgroundImage: splash(map),
-            backgroundSize: 'max(75%, 640px) auto',
-            backgroundPosition: 'right 30%',
-          },
-        ]
-      : []),
-    ...(agent
-      ? [
-          {
-            backgroundImage: `url(${portrait(agent)})`,
-            backgroundSize: 'auto 190%',
-            backgroundPosition: '88% 8%',
-          },
-        ]
-      : []),
-  ]
-}
+export const picturesOf = (map?: string, agent?: string): Picture[] => [
+  ...(map ? [{ image: splash(map), size: 'max(56%, 600px) auto', at: 'right 34%' }] : []),
+  ...(agent ? [{ image: portrait(agent), size: 'auto 150%', at: '86% 6%' }] : []),
+]

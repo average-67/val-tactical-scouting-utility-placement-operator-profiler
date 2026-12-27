@@ -166,8 +166,7 @@ describe('startReveal', () => {
     expect(a.className).toBe('bg-card rounded-lg picked in')
   })
 
-  it('shows the cards of a page at once when the user comes back to it', async () => {
-    history.replaceState(null, '', '/one')
+  it('lets the cards of the first page rise, and shows those of any other page at once', async () => {
     startReveal({ isFetching: () => 0, subscribe: () => {} })
     const show = async (path: string) => {
       history.replaceState(null, '', path)
@@ -176,15 +175,13 @@ describe('startReveal', () => {
       await tick()
       return a
     }
-    const first = await show('/one')
+    const first = await show(location.pathname)
+    expect(first.classList.contains('in')).toBe(false)
     const other = await show('/two')
-    expect(first.classList.contains('in') || other.classList.contains('in')).toBe(false)
-    const again = await show('/one')
-    expect(again.className).toBe('bg-card rounded-lg in')
-    expect(watched.has(again)).toBe(false)
+    expect(other.className).toBe('bg-card rounded-lg in')
+    expect(watched.has(other)).toBe(false)
     expect(document.documentElement.classList.contains('rv')).toBe(false)
-    await show('/three')
-    expect(document.documentElement.classList.contains('rv')).toBe(true)
+    history.replaceState(null, '', '/')
   })
 
   it('does nothing when the user asks for reduced motion', () => {

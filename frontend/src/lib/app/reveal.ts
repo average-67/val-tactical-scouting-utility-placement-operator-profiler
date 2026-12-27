@@ -9,12 +9,12 @@ type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
 
 export function startReveal(busy: Busy, root: HTMLElement = document.body) {
   if (stillMotion() || !('IntersectionObserver' in window)) return
-  document.documentElement.classList.add('rv')
+  const rising = document.documentElement.classList
+  rising.add('rv')
   const held = new Set<HTMLElement>()
   const heldOnce = new WeakSet<HTMLElement>()
   const shown = new WeakSet<HTMLElement>()
-  const left = new Set<string>()
-  let page = location.pathname
+  const page = location.pathname
   let holdTimer: number | undefined
   const release = () => {
     clearTimeout(holdTimer)
@@ -46,13 +46,15 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
     },
     { rootMargin: '0px 0px -8% 0px' },
   )
-  // a card that was shown before, or on a page the user comes back to, is there at once
   const watch = (card: HTMLElement) => {
-    if (shown.has(card) || left.has(page)) card.classList.add('in')
+    if (shown.has(card) || !rising.contains('rv')) card.classList.add('in')
     else io.observe(card)
   }
-  const stopRise = () =>
+  // cards rise only until the page is used: a card that a choice brings in is there at once
+  const stopRise = () => {
+    rising.remove('rv')
     document.querySelectorAll('.rise').forEach((card) => card.classList.remove('rise'))
+  }
   for (const type of ['pointerup', 'click', 'keydown'])
     document.addEventListener(type, stopRise, true)
   busy.subscribe(() => {
@@ -68,11 +70,7 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
     n instanceof HTMLElement ? [n, ...n.querySelectorAll<HTMLElement>(OBSERVABLE)] : []
   cardsIn(root).forEach((c) => io.observe(c))
   new MutationObserver((records) => {
-    if (location.pathname !== page) {
-      left.add(page)
-      page = location.pathname
-      document.documentElement.classList.toggle('rv', !left.has(page))
-    }
+    if (location.pathname !== page) rising.remove('rv') // another page slides in whole
     for (const r of records) {
       if (r.type === 'attributes') {
         if (r.target instanceof HTMLElement && r.target.matches(CARD) && !held.has(r.target))

@@ -7,7 +7,6 @@ import { usePageMap } from '@/hooks/page-scope'
 import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
-import { mapWithMost } from '@/lib/stats/totals'
 import { gunLine } from '@/components/operator/fights-data'
 import { timingLine } from '@/components/operator/operator-data'
 import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-extras'
@@ -29,7 +28,6 @@ function Operator() {
   const g = useGun(team)
   const { q, o, held, thin } = g
   const { played } = usePageMap(against)
-  const drawn = map ?? mapWithMost(o?.by_map, (m) => m.hold.count)
   const gun = capitalise(g.gun)
   const layered = layeredGun(g.gun)
   const spec = ok(
@@ -43,9 +41,7 @@ function Operator() {
     <>
       <PageHead
         sub="Pick a gun to see who holds it, where they aim and where it kills."
-        artMap={drawn}
         map={map}
-        artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
         detail
         filters={['map', 'against', ...(layered ? (['holder'] as const) : []), 'side']}
