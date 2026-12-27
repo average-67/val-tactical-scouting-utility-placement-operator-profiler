@@ -1,3 +1,4 @@
+import type { Feature } from './features'
 import type { Thing } from './things'
 
 /** Hats for the snowman, on his own grid of 11 cells: `a` main, `b` its shade, `c` trim. They hang behind him, and the last `on` rows go down beside his face. */
@@ -79,23 +80,29 @@ export const drawn = ([shape, main, trim]: Hat) => ({
   fills: { a: main, b: `color-mix(in oklab, ${main} 72%, black)`, c: trim },
 })
 
+/** What makes him that character and no other: features, and the colour of hair, skin and arms. */
+type Traits = { on?: readonly Feature[]; hair?: string; skin?: string; arms?: string }
+
 /** What he wears and holds, and why. */
-export type Outfit = { hat: Hat; thing: Thing; coat: string; scarf: string; tip?: string }
+export type Outfit = Traits & { hat: Hat; thing: Thing; coat: string; scarf: string; tip?: string }
 
 export type Style = readonly [
   hat: Hat[0],
   thing: Thing[0],
   main: string,
   trim: string,
-  hair?: string,
+  traits?: Traits,
 ]
 
-/** One look in two colours, and the colour of the hair where the hat is hair. */
-export const outfit = ([hat, held, main, trim, hair = main]: Style, tip?: string): Outfit => ({
-  hat: [hat, hair, trim],
+const HAIR: Hat[0][] = ['tuft', 'buns', 'mohawk', 'braids', 'ears']
+
+/** One look in two colours, with the traits of who he is. */
+export const outfit = ([hat, held, main, trim, traits]: Style, tip?: string): Outfit => ({
+  hat: [hat, (HAIR.includes(hat) && traits?.hair) || main, trim],
   thing: [held, main, trim],
   coat: main,
   scarf: trim,
+  ...traits,
   tip,
 })
 

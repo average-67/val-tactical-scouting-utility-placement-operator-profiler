@@ -1,5 +1,16 @@
 /** What the snowman holds, cell by cell: `a` main, `b` its shade, `c` trim, `w` and `s` metal, `k` dark, `t` wood. He grips the cell `at`. */
 export type Drawn = { rows: readonly string[]; at: readonly [x: number, y: number]; use: Use }
+/** A real picture, shrunk to pixels `cells` wide (half the size of his own). He grips it `at` this share of its width and height. */
+export type Picture = {
+  src: string
+  /** height over width */
+  tall: number
+  cells: number
+  at: readonly [x: number, y: number]
+  use: Use
+  /** the colour of a picture that is only a shape */
+  tint?: string
+}
 /** How he uses it when he is clicked. */
 export type Use = 'swing' | 'shoot' | 'lift'
 
@@ -166,20 +177,22 @@ export const THINGS = {
   gift: lift(5, 4, '.c..c.', '..cc..', 'aaccab', 'cccccc', 'aaccab', 'aaccab'),
 } as const satisfies Record<string, Drawn>
 
-/** A thing in its colours: shape, main, trim. */
-/** One of the drawings here, or one that only this game has. */
-export type Thing = readonly [shape: keyof typeof THINGS | Drawn, main: string, trim: string]
+/** A thing in its colours. The shape is a drawing here, one that only this game has, or a real picture. */
+export type Thing = readonly [
+  shape: keyof typeof THINGS | Drawn | Picture,
+  main: string,
+  trim: string,
+]
+
+const METAL = {
+  w: '#eef3f7',
+  s: '#9aa8b6',
+  k: '#39404d',
+  t: '#8a5f3c',
+  g: '#4c9a5b',
+}
 
 export const thing = ([shape, main, trim]: Thing) => ({
-  ...(typeof shape === 'string' ? (THINGS[shape] as Drawn) : shape),
-  fills: {
-    a: main,
-    b: `color-mix(in oklab, ${main} 68%, black)`,
-    c: trim,
-    w: '#eef3f7',
-    s: '#9aa8b6',
-    k: '#39404d',
-    t: '#8a5f3c',
-    g: '#4c9a5b',
-  },
+  shape: typeof shape === 'string' ? (THINGS[shape] as Drawn) : shape,
+  fills: { a: main, b: `color-mix(in oklab, ${main} 68%, black)`, c: trim, ...METAL },
 })

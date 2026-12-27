@@ -27,10 +27,14 @@ const FACE: Record<Look, string[]> = {
   right: ['...wwkwk...', '...wwwooo..'],
 }
 
+/** His nose is under a mask: no part of it beside the head, snow where the head is. */
+const noNose = (row: string) =>
+  [...row].map((c, x) => (c !== 'o' ? c : x > 2 && x < 8 ? 'w' : '.')).join('')
+
 /** Under a coat (`a`, its shade `e`, a belt and scarf in `b`) he is the same snowman. */
-export const snowman = (look: Look) => [
+export const snowman = (look: Look, masked = false) => [
   '...wwwww...',
-  ...FACE[look],
+  ...(masked ? FACE[look].map(noNose) : FACE[look]),
   '...wwwss...',
   '...bbbbb...',
   't.aabaaae.t',

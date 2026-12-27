@@ -2,47 +2,16 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { addTarget, toss } from '@/lib/app/snow-bits'
 import { addLedge } from '@/lib/app/snow-land'
-import { drawn, type Outfit, spare } from '@/lib/app/hats'
+import { spare } from '@/lib/app/hats'
 import { thing, type Use } from '@/lib/app/things'
-import {
-  bare,
-  CELL,
-  LINE,
-  type Look,
-  MAN_CELL,
-  parts,
-  PINE,
-  SNOW,
-  snowman,
-  YOUNG_PINE,
-} from '@/lib/app/winter-art'
-import type { Fills } from '@/lib/app/winter-art'
+import { bare, CELL, type Look, PINE, YOUNG_PINE } from '@/lib/app/winter-art'
 import { useOutfit } from '@/hooks/use-outfit'
 import { cn } from '@/lib/utils'
+import { Dressed } from './dressed'
+import { Sprite } from './sprite'
 
 const AHEAD = 60 // px beside the snowman that he looks straight at
 const FLAKE = 2 // rows of a tree that one flake covers
-
-type SpriteProps = { rows: readonly string[]; fills?: Fills; cell?: number; className?: string }
-
-const Sprite = ({ rows, fills, cell = CELL, className }: SpriteProps) => (
-  <svg
-    width={(rows[0].length + 2) * cell}
-    height={(rows.length + 2) * cell}
-    viewBox={`-1 -1 ${rows[0].length + 2} ${rows.length + 2}`}
-    shapeRendering="crispEdges"
-    className={className}
-  >
-    {parts(rows).map(({ ink, d }) => (
-      <path
-        key={ink}
-        d={d}
-        fill={{ ...SNOW, ...fills }[ink]}
-        className="motion-safe:transition-[fill] motion-safe:duration-500"
-      />
-    ))}
-  </svg>
-)
 
 type FigureProps = {
   children: ReactNode
@@ -89,11 +58,6 @@ const USING: Record<Use, string[]> = {
   shoot: ['none', 'translateX(7px)', 'none', 'translateX(4px)', 'none'],
   lift: ['none', 'translateY(-14px)', 'translateY(-14px)', 'none'],
 }
-const NO_LINE = { [LINE]: 'none' } // the hat lies between his outline and him
-const HAND = { x: -1, y: 5 }
-const LIFTS =
-  'motion-safe:transition-[translate] motion-safe:duration-500 motion-safe:ease-out group-hover:-translate-y-1'
-
 type LiveProps = { live: boolean; className?: string }
 
 let lastWorn = ''
@@ -120,7 +84,7 @@ function useWorn(live: boolean) {
   }, [now, live])
   const hit = () => {
     if (!own.tip) return useHits.setState({ id, count: count + 1 })
-    const { use } = thing(own.thing)
+    const { use } = thing(own.thing).shape
     held.current?.animate?.(
       USING[use].map((transform) => ({ transform })),
       { duration: 700, easing: 'ease-in-out' },
@@ -129,40 +93,6 @@ function useWorn(live: boolean) {
     if (at) toss(at.left, at.top + 6, 8, use === 'shoot' ? -260 : -40)
   }
   return { wear, hat, held, hit }
-}
-
-type DressedProps = Pick<ReturnType<typeof useWorn>, 'hat' | 'held'> & { wear: Outfit; look: Look }
-
-function Dressed({ wear, look, hat, held }: DressedProps) {
-  const top = drawn(wear.hat)
-  const { rows, at, fills } = thing(wear.thing)
-  const body = {
-    a: wear.coat,
-    e: `color-mix(in oklab, ${wear.coat} 68%, black)`,
-    b: wear.scarf,
-  }
-  const man = snowman(look)
-  const [x, y] = [at[0] + 1.5, at[1] + 1.5].map((cells) => cells * MAN_CELL)
-  return (
-    <>
-      <Sprite rows={man} fills={body} cell={MAN_CELL} className="absolute inset-0" />
-      <span ref={hat} className="absolute left-0" style={{ top: -top.rise * MAN_CELL }}>
-        <Sprite rows={top.rows} fills={top.fills} cell={MAN_CELL} className={LIFTS} />
-      </span>
-      <Sprite rows={man} fills={{ ...body, ...NO_LINE }} cell={MAN_CELL} className="relative" />
-      <span
-        ref={held}
-        className="absolute"
-        style={{
-          left: (HAND.x - at[0]) * MAN_CELL,
-          top: (HAND.y - at[1]) * MAN_CELL,
-          transformOrigin: `${x}px ${y}px`,
-        }}
-      >
-        <Sprite rows={rows} fills={fills} cell={MAN_CELL} className={LIFTS} />
-      </span>
-    </>
-  )
 }
 
 /** He looks at the pointer, dresses for what is picked, and uses what he holds when he is clicked or hit. */
