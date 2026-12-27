@@ -1,7 +1,7 @@
 import tempfile
 from typing import TYPE_CHECKING
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -14,6 +14,8 @@ if TYPE_CHECKING:
 # to 80% of the machine for each connection, so two workers and the parent would each take that),
 # and two threads per capped connection.
 BUILD_LIMIT = "1GB"
+# the server shares 1 GB with Python and the answer cache (.railway/railway.ts)
+SERVE_LIMIT = "256MB"
 
 
 def connect(path: Path, *, read_only: bool, limit: str | None = None) -> Engine:
@@ -25,3 +27,10 @@ def connect(path: Path, *, read_only: bool, limit: str | None = None) -> Engine:
     return create_engine(
         f"duckdb:///{path}", connect_args={"read_only": read_only, "config": config}
     )
+
+
+def serve(path: Path) -> Engine:
+    engine = connect(path, read_only=True)
+    # set after opening: DuckDB refuses a second connection to one file with another configuration
+    event.listen(engine, "connect", lambda db, _: db.execute(f"SET memory_limit='{SERVE_LIMIT}'"))
+    return engine
