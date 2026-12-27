@@ -4,12 +4,19 @@ import { NeedOpponent } from '@/components/teams/need-opponent'
 
 const state = vi.hoisted(() => ({
   navigate: vi.fn(),
+  from: undefined as string | undefined,
   status: 200,
   mine: 'g2' as string | undefined,
   team: 'c9',
 }))
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
+vi.mock('@tanstack/react-router', () => ({
+  useMatch: () => ({ fullPath: '/teams/$team/report' }),
+  useNavigate: (options?: { from?: string }) => {
+    state.from = options?.from
+    return state.navigate
+  },
+}))
 vi.mock('@/api/generated', () => ({ useFilterValues: () => ({ data: undefined }) }))
 vi.mock('@/lib/nav/carry', () => ({
   NOT_IN_DATA: 'none',
@@ -59,6 +66,11 @@ describe('NeedOpponent', () => {
     render(<NeedOpponent />)
     expect(screen.getByText('g2')).toBeTruthy()
     expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('keeps to its own page when another link was clicked just before', () => {
+    render(<NeedOpponent />)
+    expect(state.from).toBe('/teams/$team/report')
   })
 
   it('preselects Cloud9 as your team when none is remembered', () => {

@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useMatch, useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import { useOpponentMaps } from '@/hooks/page-scope'
@@ -13,7 +13,8 @@ type NeedOpponentProps = { missing?: string }
 export function NeedOpponent({ missing }: NeedOpponentProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
-  const navigate = useNavigate()
+  // '.' is the page this list is on, also when a link to another page was clicked just before.
+  const navigate = useNavigate({ from: useMatch({ strict: false }).fullPath })
   const teams = useTeamList().options
   const mine = useMyTeam() ?? CLOUD9
   const { verified, maps: met } = useOpponentMaps()
