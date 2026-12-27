@@ -17,7 +17,7 @@ from val_scout.api.routes import routers
 from val_scout.core.game import CACHED, NAME
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
-from val_scout.dao.engine import connect
+from val_scout.dao.engine import serve
 from val_scout.dao.profiles import LOGOS_URL, Profiles
 from val_scout.schemas.errors import ErrorOut
 
@@ -75,7 +75,7 @@ def _cors(app: FastAPI, origins: tuple[str, ...], *, local_pages: bool) -> None:
 
 
 def create_app(settings: Settings) -> FastAPI:
-    engine = connect(settings.app_db, read_only=True)
+    engine = serve(settings.app_db)
     catalog = Catalog(engine, Profiles(settings.logos_dir))
     catalog.check_export_version()
     app = _base()
