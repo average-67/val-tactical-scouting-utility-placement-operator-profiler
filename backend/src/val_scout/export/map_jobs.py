@@ -176,10 +176,14 @@ def _units(groups: dict, games: Games) -> dict[tuple[str, str], int]:
 
 
 # A window's teams are matched against each other, so a run is whole windows only; runs of about
-# equal weight so the biggest maps do not set the time.
+# equal weight so the biggest maps do not set the time. A run holds all its windows in memory, so
+# its size is set here and not by the number of workers: fewer workers need less memory.
+RUNS = 48
+
+
 def _plan(groups: dict, workers: int, games: Games) -> dict[Job, list[str]]:
     teams = _units(groups, games)
-    cap = max(1, sum(teams.values()) // (2 * workers)) if workers > 1 else sum(teams.values())
+    cap = max(1, sum(teams.values()) // RUNS) if workers > 1 else sum(teams.values())
     plan: dict[Job, list[str]] = {}
     for m in sorted({m for m, _ in teams}):
         runs: list[list[str]] = [[]]
