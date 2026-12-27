@@ -6,7 +6,7 @@ import { Block, Grid2 } from '@/components/shared/layout'
 import { MapCards } from '@/components/map/map-cards'
 import { usePickMap } from '@/hooks/use-pick'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { scopeOf } from '@/lib/nav/scope'
+import { playedScope, scopeOf } from '@/lib/nav/scope'
 import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
@@ -37,7 +37,7 @@ function Utility() {
     <>
       <PageHead
         sub="Pick an ability to see where they use it and how often."
-        scope={scopeOf(q.data)}
+        scope={map ? scopeOf(q.data) : playedScope(v.played, v.window)}
         side={side}
         artMap={map}
         map={map}

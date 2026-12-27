@@ -53,7 +53,7 @@ export function halftoneMask(el: HTMLElement) {
       ctx.globalAlpha = 0.45 + 0.55 * Math.max(0, Math.min(1, k))
       ctx.fillRect(Math.round(cx * px - side / 2), Math.round(cy * px - side / 2), side, side)
     }
-  const mask = `url(${canvas.toDataURL()}) 0 0 / ${width}px ${height}px no-repeat`
+  const mask = `url(${canvas.toDataURL()}) 0 0 / 100% 100% no-repeat`
   el.style.mask = mask
   el.style.setProperty('-webkit-mask', mask)
 }

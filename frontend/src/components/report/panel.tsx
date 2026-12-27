@@ -1,6 +1,7 @@
 import { useDraggable } from '@dnd-kit/core'
 import { useContext, useState } from 'react'
 import { capitalise } from '@/lib/text/format'
+import { COVER, toggleHidden } from '@/lib/report/draft-ops'
 import type { OwnBlock } from '@/lib/report/report-store'
 import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
@@ -82,6 +83,28 @@ function TrayItem({ e }: TrayItemProps) {
   )
 }
 
+function CoverParts() {
+  const { draft, update } = useContext(EditorCtx)!
+  return (
+    <section aria-label="Cover">
+      <h3 className="ed-h">On the cover</h3>
+      <div className="ed-btns">
+        {Object.values(COVER).map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            className="ed-btn ed-onoff"
+            aria-pressed={!draft.hidden.includes(id)}
+            onClick={() => update((d) => toggleHidden(d, id))}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 type PanelProps = {
   game: string
   sections: SectionDef[]
@@ -102,6 +125,7 @@ export function Panel({ game, sections, poolLabel, hasMaps, board, onAdd }: Pane
           before you leave.
         </p>
       )}
+      <CoverParts />
       <Palette
         sections={sections}
         poolLabel={poolLabel}

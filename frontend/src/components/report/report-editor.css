@@ -9,7 +9,7 @@
   border: 1px solid var(--border); border-radius: 6px;
   font-size: 10pt; line-height: 1.4;
 }
-[data-game="lol"] .paper { --brand: #8a6a2e; --brand-2: #007c8a; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #0397ab; --side-2: #d13650; --primary: #8a6a2e; }
+[data-game="lol"] .paper { --brand: #007c8a; --brand-2: #8a6a2e; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #0397ab; --side-2: #d13650; --primary: #007c8a; }
 [data-game="val"] .paper { --brand: #c32f3e; --brand-2: #0f1923; --chart-1: #d93445; --chart-2: #0e8c77; --chart-3: #8d98a5; --side-1: #c32f3e; --side-2: #0b7664; --primary: #c32f3e; }
 .paper * { animation: none !important; }
 .paper { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -20,23 +20,28 @@
 .rp-foot { margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--border); font-size: 9pt; line-height: 1.35; color: var(--faint); }
 .rp-foot p + p { margin-top: 1mm; }
 
+.rp-sign { display: flex; align-items: center; gap: 2.5mm; margin-bottom: 4mm; font-family: var(--font-label); }
+.rp-sign strong { font-size: 13pt; line-height: 1.2; }
+.rp-sign > :last-child { margin-left: auto; font-size: 8.5pt; color: var(--faint); }
 .rp-head { position: relative; min-height: 46mm; padding: 4mm 0; }
 .rp-hero { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; pointer-events: none; }
-.rp-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.rp-hero img { position: absolute; inset: 0 0 0 auto; width: 68%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .rp-hero img + img { object-fit: contain; object-position: 92% 100%; }
 .rp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--background) 28%, transparent 78%); }
 .rp-who { position: relative; display: flex; flex-direction: column; gap: 2mm; max-width: 66%; margin-top: 2mm; }
 .rp-who > div { display: flex; align-items: center; gap: 3mm; }
-.rp-title { font-size: 22pt; line-height: 1.1; font-weight: 650; letter-spacing: -.02em; }
+.rp-title { font-size: 22pt; line-height: 1.1; font-weight: 700; }
 .rp-vs { font-size: 10pt; color: var(--faint); }
-.rp-foe { font-size: 13pt; font-weight: 600; color: var(--foreground); }
+.rp-foe { font-family: var(--font-heading); font-size: 13pt; font-weight: 600; color: var(--foreground); }
 .rp-facts { position: relative; display: flex; flex-wrap: wrap; gap: 1mm 8mm; margin-top: 4mm; }
+.rp-facts :is(dt, dd) { width: fit-content; background: color-mix(in srgb, var(--background) 88%, transparent); }
 .rp-facts dt { font-size: 9pt; line-height: 1.3; color: var(--faint); }
 .rp-facts dd { margin: 0; font-size: 10pt; line-height: 1.3; font-weight: 600; }
 
 .rp-sheet { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; gap: 6mm 5mm; margin-top: 6mm; }
 .ed-sec { grid-column: span var(--w, 6); min-width: 0; container-type: inline-size; }
-.rp-h2 { padding-bottom: 1.5mm; border-bottom: 1px solid var(--line-strong); font-size: 10pt; line-height: 1.4; font-weight: 600; color: var(--foreground); }
+.rp-h2 { display: flex; align-items: center; gap: 2mm; font-size: 12pt; line-height: 1.35; font-weight: 700; color: var(--foreground); }
+.rp-glyph { flex: none; width: 5mm; height: 5mm; color: var(--brand); }
 
 .rp-grid { --art: 34mm; --min: 26mm; display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--min), 1fr)); gap: 2.5mm; margin-top: 3mm; }
 .rp-tall .rp-grid { --art: 54mm; }
@@ -139,6 +144,8 @@
   .ed-icon { flex: none; width: 24px; padding: 0; border-color: transparent; color: var(--muted-foreground); }
   .ed-btn:hover, .ed-icon:hover:not(:disabled) { background: var(--secondary); color: var(--foreground); }
   .ed-icon:disabled { opacity: .35; cursor: default; }
+  .ed-onoff[aria-pressed="false"] { border-style: dashed; color: var(--faint); }
+  .ed-onoff[aria-pressed="true"] { border-color: var(--primary); background: var(--secondary); }
   .ed-field { min-height: 24px; padding: 2px 6px; border: 1px solid var(--input); border-radius: 6px; background: var(--background); color: var(--foreground); font-size: 13px; line-height: 18px; }
   .ed-btn:focus-visible, .ed-icon:focus-visible, .ed-field:focus-visible, .ed-title input:focus-visible, .ed-pick input:focus-visible, .ed-reset:focus-visible, .ed-text:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 

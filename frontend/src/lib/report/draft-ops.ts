@@ -23,6 +23,13 @@ export const resetSection = (d: Draft, id: string): Draft => {
   }
 }
 
+/** The parts of the cover a coach can take off; they are kept in `hidden` next to the sections. */
+export const COVER = {
+  sign: { id: 'cover:sign', label: 'Our sign' },
+  picture: { id: 'cover:picture', label: 'Picture' },
+  facts: { id: 'cover:facts', label: 'Key numbers' },
+} as const
+
 export const toggleHidden = (d: Draft, id: string): Draft => ({
   ...d,
   hidden: d.hidden.includes(id) ? d.hidden.filter((x) => x !== id) : [...d.hidden, id],

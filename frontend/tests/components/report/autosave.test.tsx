@@ -22,3 +22,11 @@ it('saves typed text after a pause, when the tab is hidden and when the field go
   expect(onCommit).toHaveBeenLastCalledWith('pick Ezreal')
   vi.useRealTimers()
 })
+
+it('does not mark a name that ends with a space in the data as edited', () => {
+  const onCommit = vi.fn()
+  const { unmount } = render(<Editable value="Loki " label="Name" onCommit={onCommit} />)
+  fireEvent(document, new Event('visibilitychange'))
+  unmount()
+  expect(onCommit).not.toHaveBeenCalled()
+})

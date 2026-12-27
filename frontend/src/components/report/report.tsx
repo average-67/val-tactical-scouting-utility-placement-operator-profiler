@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useContext, useEffect, useRef } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import type { SlotKind } from '@/lib/report/report-store'
@@ -6,7 +6,11 @@ import { windowLabel } from '@/lib/nav/window'
 import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { useTeamList } from '@/hooks/use-teams'
-import { Ed, KeptTile, TileList } from './kept'
+import { ScopeMark } from '@/components/app/scope-mark'
+import { followMask } from '@/components/page-head/head-mask'
+import { COVER } from '@/lib/report/draft-ops'
+import { EditorCtx } from './dnd'
+import { Ed, KeptTile, SheetTitle, TileList } from './kept'
 import { EditToggle } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
 import { Button } from '@/components/ui/button'
@@ -33,6 +37,9 @@ export function useReportMeta(
 
 export type Meta = ReturnType<typeof useReportMeta>
 
+/** Buttons that need the edited sheet itself are drawn here, next to the others. */
+export const EXTRA_ACTIONS = 'report-extra-actions'
+
 type ReportActionsProps = { ready?: boolean }
 
 export function ReportActions({ ready = true }: ReportActionsProps) {
@@ -42,6 +49,7 @@ export function ReportActions({ ready = true }: ReportActionsProps) {
         Print
       </Button>
       <EditToggle />
+      <span id={EXTRA_ACTIONS} className="contents" />
     </div>
   )
 }
@@ -49,7 +57,7 @@ export function ReportActions({ ready = true }: ReportActionsProps) {
 const boxStyle = (box: string) =>
   `color: #586372; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid #d8dee5;` +
   (box.startsWith('top')
-    ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;'
+    ? ' font: 500 7.5pt "JetBrains Mono Variable", monospace; vertical-align: bottom; padding-bottom: 3mm;'
     : '')
 
 const pageBoxes = (meta: Meta, credit: string, app: string) => `@media print { @page {
@@ -60,6 +68,8 @@ const pageBoxes = (meta: Meta, credit: string, app: string) => `@media print { @
 ${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box)} }`).join('\n')}
 } }`
 
+const useOnCover = (part: string) => !useContext(EditorCtx)?.draft.hidden.includes(part)
+
 type PaperProps = {
   meta: Meta
   credit: string
@@ -69,9 +79,17 @@ type PaperProps = {
 }
 
 export function Paper({ meta, credit, app, line, children }: PaperProps) {
+  const sign = useOnCover(COVER.sign.id)
   return (
     <article className="paper" aria-label="Match report">
       <style>{pageBoxes(meta, line ? `${credit} ${line}.` : credit, app)}</style>
+      {sign && (
+        <div className="rp-sign">
+          <ScopeMark size={28} />
+          <strong>{app}</strong>
+          <span>Match report, {meta.date}</span>
+        </div>
+      )}
       {children}
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>
@@ -110,11 +128,15 @@ export function Cover({
   hero,
   children,
 }: CoverProps) {
+  const picture = useOnCover(COVER.picture.id)
+  const numbers = useOnCover(COVER.facts.id)
+  const art = useRef<HTMLDivElement>(null)
+  useEffect(() => (art.current ? followMask(art.current) : undefined), [picture])
   return (
     <section className="rp-cover">
       <header className="rp-head">
-        {hero && (
-          <div className="rp-hero" aria-hidden>
+        {hero && picture && (
+          <div ref={art} className="rp-hero" aria-hidden>
             {hero}
           </div>
         )}
@@ -134,14 +156,16 @@ export function Cover({
             </div>
           )}
         </div>
-        <dl className="rp-facts">
-          {facts.map((f) => (
-            <div key={f.label}>
-              <Ed k={`fact:${f.label}`} text={f.label} as="dt" />
-              <Ed k={`value:${f.label}`} text={f.value} as="dd" />
-            </div>
-          ))}
-        </dl>
+        {numbers && (
+          <dl className="rp-facts">
+            {facts.map((f) => (
+              <div key={f.label}>
+                <Ed k={`fact:${f.label}`} text={f.label} as="dt" />
+                <Ed k={`value:${f.label}`} text={f.value} as="dd" />
+              </div>
+            ))}
+          </dl>
+        )}
       </header>
       {children}
     </section>
@@ -246,7 +270,7 @@ export function Tendencies({ items }: TendenciesProps) {
   const shown = items.slice(0, 5)
   return (
     <div className="rp-block rp-tall">
-      <Ed k="title" text="Main calls" as="h2" className="rp-h2" />
+      <SheetTitle text="Main calls" />
       {items.length === 0 ? (
         <Ed k="none" text="No habit stands out." as="p" className="mt-3 text-muted-foreground" />
       ) : (
