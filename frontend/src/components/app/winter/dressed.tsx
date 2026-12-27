@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { RealPicture } from './real-picture'
 import { Sprite } from './sprite'
 
-const NO_LINE = { [LINE]: 'none' } // the hat lies between his outline and him
+const NO_LINE = { [LINE]: 'none' } // one line goes around all of him instead
 const HAND = { x: -1, y: 5 }
 const LIFTS =
   'motion-safe:transition-[translate] motion-safe:duration-500 motion-safe:ease-out group-hover:-translate-y-1'
@@ -15,16 +15,15 @@ const LIFTS =
 type HeldProps = { held: Thing; ref: Ref<HTMLSpanElement> }
 
 function Held({ held, ref }: HeldProps) {
-  const { shape, fills } = thing(held)
-  const real = 'src' in shape
-  const size = real && {
-    width: (shape.cells * MAN_CELL) / 2,
-    height: (Math.round(shape.cells * shape.tall) * MAN_CELL) / 2,
+  const picture = thing(held)
+  const { cells, tall, at } = picture
+  const size = {
+    width: (cells * MAN_CELL) / 2,
+    height: (Math.round(cells * tall) * MAN_CELL) / 2,
   }
-  // from its corner to the middle of the cell he grips
-  const [x, y] = size
-    ? [shape.at[0] * size.width, shape.at[1] * size.height]
-    : shape.at.map((cells) => (cells + 1.5) * MAN_CELL)
+  // from its corner to where he grips it
+  const x = at[0] * size.width
+  const y = at[1] * size.height
   return (
     <span
       ref={ref}
@@ -35,11 +34,7 @@ function Held({ held, ref }: HeldProps) {
         transformOrigin: `${x}px ${y}px`,
       }}
     >
-      {real && size ? (
-        <RealPicture of={shape} size={size} className={cn('real-thing max-w-none', LIFTS)} />
-      ) : (
-        !real && <Sprite rows={shape.rows} fills={fills} cell={MAN_CELL} className={LIFTS} />
-      )}
+      <RealPicture of={picture} size={size} className={cn('edged pixels max-w-none', LIFTS)} />
     </span>
   )
 }
@@ -53,11 +48,12 @@ type DressedProps = {
   held: Ref<HTMLSpanElement>
 }
 
-/** From back to front: what is behind him, his outline, the hat, himself, his face, what he holds. */
+/** From back to front: what is behind him, the hat, himself, his face, what he holds. One line goes around him, one around what he holds. */
 export function Dressed({ wear, look, hat, held }: DressedProps) {
   const top = drawn(wear.hat)
   const { coat, scarf, skin, arms, hair = coat } = wear
   const body = {
+    ...NO_LINE,
     a: coat,
     e: `color-mix(in oklab, ${coat} 68%, black)`,
     b: scarf,
@@ -88,13 +84,19 @@ export function Dressed({ wear, look, hat, held }: DressedProps) {
       ))
   return (
     <>
-      {layer(true)}
-      <Sprite rows={man} fills={body} cell={MAN_CELL} className="absolute inset-0" />
-      <span ref={hat} className="absolute left-0" style={{ top: -top.rise * MAN_CELL }}>
-        <Sprite rows={top.rows} fills={top.fills} cell={MAN_CELL} className={LIFTS} />
+      <span className="edged relative block">
+        {layer(true)}
+        <span ref={hat} className="absolute left-0" style={{ top: -top.rise * MAN_CELL }}>
+          <Sprite
+            rows={top.rows}
+            fills={{ ...top.fills, ...NO_LINE }}
+            cell={MAN_CELL}
+            className={LIFTS}
+          />
+        </span>
+        <Sprite rows={man} fills={body} cell={MAN_CELL} className="relative" />
+        {layer(false)}
       </span>
-      <Sprite rows={man} fills={{ ...body, ...NO_LINE }} cell={MAN_CELL} className="relative" />
-      {layer(false)}
       <Held ref={held} held={wear.thing} />
     </>
   )

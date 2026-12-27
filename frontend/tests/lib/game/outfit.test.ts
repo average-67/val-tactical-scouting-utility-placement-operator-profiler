@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Picture } from '@/lib/app/things'
-import { forPage, forPick } from '@/lib/game/outfit'
+import { forPick } from '@/lib/game/outfit'
 import { ABILITIES, AGENTS, hasWeaponImage, MAPS, WEAPON_H } from '@/lib/game/val-assets'
 
 it('every agent, map, gun and ability dresses him', () => {
@@ -21,8 +21,8 @@ it('holds the real gun or ability, as long as it is against the others', () => {
     ).toBe(true)
   }
   expect(held('operator').cells).toBeGreaterThan(held('vandal').cells)
+  expect(held('operator').cells).toBeLessThanOrEqual(30) // no wider than he is with his arms
   expect(held('vandal').cells).toBeGreaterThan(held('classic').cells)
-  expect(forPage('operator')?.thing[0]).toEqual(held('operator'))
 })
 
 it('comes as the agent, else as the one whose ability it is', () => {
@@ -39,8 +39,7 @@ it('comes as the agent, else as the one whose ability it is', () => {
   expect(forPick({ map: 'icebox' })?.hat[0]).toBe('fur')
 })
 
-it('a new agent wears what its role wears, and no pick leaves him to the page', () => {
+it('a new agent wears what its role wears, and no pick leaves him as he is', () => {
   expect(forPick({ agent: 'veto' })?.hat[0]).toBe('helmet')
   expect(forPick({})).toBeUndefined()
-  expect(forPage('economy')?.thing[0]).toBe('coin')
 })

@@ -337,8 +337,8 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 }
 
 @layer components {
-  .real-thing {
-    image-rendering: pixelated;
+  .pixels { image-rendering: pixelated; }
+  .edged {
     filter: drop-shadow(1px 0 var(--real-edge)) drop-shadow(-1px 0 var(--real-edge)) drop-shadow(0 1px var(--real-edge)) drop-shadow(0 -1px var(--real-edge));
   }
   .bar-fill { transition: width var(--dur-slow) var(--ease); }

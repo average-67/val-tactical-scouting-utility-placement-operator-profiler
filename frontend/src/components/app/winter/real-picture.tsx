@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Picture } from '@/lib/app/things'
 
-const SOLID = 110 // alpha from which a pixel is drawn, so that the edge has no blur
+const SOLID = 36 // alpha from which a pixel is drawn: no blur at the edge, and a thin barrel stays whole
 
 /** Draws the picture at one pixel per cell; the browser then shows it larger with hard edges. */
 async function pixels(canvas: HTMLCanvasElement, src: string, tint?: string) {
@@ -26,7 +26,7 @@ async function pixels(canvas: HTMLCanvasElement, src: string, tint?: string) {
 
 type Props = { of: Picture; size: { width: number; height: number }; className?: string }
 
-/** The real gun or ability in his hand, in pixels like the rest of him. */
+/** What he holds, in pixels like the rest of him. */
 export function RealPicture({ of: { src, cells, tall, tint }, size, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {

@@ -1,6 +1,5 @@
 import { type Outfit, outfit, type Style } from '@/lib/app/hats'
 import type { Picture } from '@/lib/app/things'
-import type { PageName } from '@/lib/nav/nav'
 import { agentKey, capitalise, mapTitle } from '@/lib/text/format'
 import { abilityIcon, hasWeaponImage, type Role, roleOf, WEAPON_H, weaponImage } from './val-assets'
 
@@ -132,47 +131,34 @@ const cast = (ability: string, tint: string): Picture => ({
   tint,
 })
 
-/** The real guns: how long each is in his hand, and where the grip is. */
+/** The real guns: how long each is in his hand, and where the grip is. None is longer than he is wide with his arms. */
 const GUNS: Record<string, [cells: number, x: number, y: number]> = {
-  classic: [18, 0.85, 0.35],
-  shorty: [28, 0.87, 0.35],
-  frenzy: [20, 0.8, 0.35],
-  ghost: [26, 0.92, 0.35],
-  bandit: [19, 0.8, 0.35],
-  sheriff: [22, 0.85, 0.35],
-  stinger: [30, 0.62, 0.35],
-  spectre: [34, 0.72, 0.35],
-  bucky: [40, 0.72, 0.35],
-  judge: [36, 0.72, 0.35],
-  bulldog: [36, 0.53, 0.35],
-  guardian: [42, 0.72, 0.35],
-  phantom: [40, 0.72, 0.35],
-  vandal: [40, 0.7, 0.35],
-  warden: [40, 0.72, 0.35],
-  marshal: [44, 0.65, 0.35],
-  outlaw: [44, 0.72, 0.35],
-  operator: [48, 0.72, 0.35],
-  ares: [44, 0.66, 0.35],
-  odin: [44, 0.85, 0.35],
+  classic: [14, 0.85, 0.6],
+  shorty: [18, 0.87, 0.6],
+  frenzy: [14, 0.8, 0.6],
+  ghost: [18, 0.92, 0.6],
+  bandit: [14, 0.8, 0.6],
+  sheriff: [17, 0.85, 0.6],
+  stinger: [20, 0.62, 0.6],
+  spectre: [22, 0.72, 0.6],
+  bucky: [25, 0.72, 0.6],
+  judge: [23, 0.72, 0.6],
+  bulldog: [23, 0.53, 0.6],
+  guardian: [26, 0.72, 0.6],
+  phantom: [25, 0.72, 0.6],
+  vandal: [25, 0.7, 0.6],
+  warden: [25, 0.72, 0.6],
+  marshal: [28, 0.65, 0.6],
+  outlaw: [28, 0.72, 0.6],
+  operator: [30, 0.72, 0.6],
+  ares: [28, 0.66, 0.6],
+  odin: [28, 0.85, 0.6],
 }
 const gun = (weapon: string): Picture | undefined => {
   if (!hasWeaponImage(weapon)) return undefined
-  const [cells, x, y] = GUNS[weapon] ?? [24, 0.9, 0.35] // the knife
+  const [cells, x, y] = GUNS[weapon] ?? [17, 0.9, 0.35] // the knife
   const use = weapon === 'melee' ? 'swing' : 'shoot'
   return { src: weaponImage(weapon), tall: WEAPON_H[weapon] / 512, cells, at: [x, y], use }
-}
-
-const PAGE: Record<PageName | 'start', Style | undefined> = {
-  start: undefined,
-  operator: ['headset', gun('operator') ?? 'sniper', '#4f6a8a', '#23c4b0'],
-  utility: ['beanie', 'smoke', '#6a5fc4', '#f3f7fa'],
-  spots: ['brim', 'map', '#8a6a3f', '#d9434e'],
-  players: ['cap', 'flag', '#2f8f9d', '#f0c24b'],
-  habits: ['wizard', 'eye', '#5a62d6', '#f0c24b'],
-  economy: ['top', 'coin', '#8a7a3a', '#f0c24b'],
-  veto: ['brim', 'map', '#8a6a3f', '#5fd08a'],
-  matchup: ['crown', 'shield', '#3f6fb8', '#f0c24b'],
-  report: ['wizard', 'book', '#5a62d6', '#f0c24b'],
 }
 
 const STEEL: Style = ['headset', 'rifle', '#5f6b80', '#ff5c66']
@@ -193,9 +179,4 @@ export function forPick({ map, agent, ability, weapon }: Picked): Outfit | undef
     .filter(Boolean)
     .join(', ')
   return outfit([hat, held || own, main, trim, traits], tip)
-}
-
-export const forPage = (page?: PageName | 'start'): Outfit | undefined => {
-  const style = page && PAGE[page]
-  return style && outfit(style)
 }

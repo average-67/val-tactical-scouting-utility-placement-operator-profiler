@@ -1,8 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { create } from 'zustand'
 import { addTarget, toss } from '@/lib/app/snow-bits'
 import { addLedge } from '@/lib/app/snow-land'
-import { spare } from '@/lib/app/hats'
 import { thing, type Use } from '@/lib/app/things'
 import { bare, CELL, type Look, PINE, YOUNG_PINE } from '@/lib/app/winter-art'
 import { useOutfit } from '@/hooks/use-outfit'
@@ -61,16 +59,11 @@ const USING: Record<Use, string[]> = {
 type LiveProps = { live: boolean; className?: string }
 
 let lastWorn = ''
-const useHits = create(() => ({ id: '', count: 0 })) // one for every snowman on the page
 
-/** What is picked on the page dresses him; with nothing picked, a click gives him the next outfit. */
+/** He wears what the page has picked, and uses what he holds when he is hit. */
 function useWorn(live: boolean) {
-  const own = useOutfit()
-  const id = JSON.stringify(own)
-  const hits = useHits()
-  const count = hits.id === id && !own.tip ? hits.count : 0
-  const wear = count ? spare(count) : own
-  const now = `${id}${count}`
+  const wear = useOutfit()
+  const now = JSON.stringify(wear)
   const hat = useRef<HTMLSpanElement>(null)
   const held = useRef<HTMLSpanElement>(null)
   const before = useRef(lastWorn)
@@ -83,8 +76,7 @@ function useWorn(live: boolean) {
     before.current = lastWorn = now
   }, [now, live])
   const hit = () => {
-    if (!own.tip) return useHits.setState({ id, count: count + 1 })
-    const { use } = thing(own.thing).shape
+    const { use } = thing(wear.thing)
     held.current?.animate?.(
       USING[use].map((transform) => ({ transform })),
       { duration: 700, easing: 'ease-in-out' },
