@@ -171,6 +171,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-27 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the line ending rule for the web manifest | No findings: the rule matches that one file, and every other type the format check reads has its own. Wrote no files | Nothing to change | `fix/manifest-line-endings` |
 | 2026-12-27 | bury7 | Junie CLI (Junie Lite, read-only) | Last review of security, speed and design on a clean copy without match data, beside separate reviews by Codex and Claude Code | 5 findings, all true: the container runs as root, no way past the menu for the keyboard, the flash duels named their count "rounds", 15 lookups for one head to head, and the unit of the paired bars only in the tip. The menu and the unit were found by Junie alone. Wrote no files | Claude Code fixed the first three, the menu in both apps. The lookups stay: a first answer takes 0.1 to 0.2 s and is then kept. The counts of the bars are on the page | `fix/final-review` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the changelog template and the changelog made from it | No findings after it compared all 155 commit titles with the file. Wrote no files | Kept as is | `build/changelog` |
+| 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the removal of the popup that listed maps behind a count | No findings. Wrote no files | Kept as is | `feat/no-match-popups` |
 
 ## Air review findings and their fixes
 
