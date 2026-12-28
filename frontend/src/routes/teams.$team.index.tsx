@@ -32,6 +32,7 @@ export const Route = createFileRoute('/teams/$team/')({
 
 function Start() {
   const { team, window, side } = useStart()
+  const { map } = Route.useSearch()
   const ovq = useOverview(team, { window })
   const matches = ok(useHistory(team, { window }).data)?.matches ?? []
   const [open, setOpen] = useState<string>()
@@ -45,7 +46,7 @@ function Start() {
     <>
       <header data-page-head className="flex flex-wrap items-center gap-4">
         <TeamBadge slug={team} tag={own?.tag ?? team.slice(0, 3)} className="size-14" />
-        <div className="min-w-0">
+        <div className="min-w-0 max-sm:flex-1">
           <h1 className="text-[length:calc(35px*var(--fs,1))] leading-none font-bold break-words">
             <Heading key={name} text={`Scouting ${name}`} />
           </h1>
@@ -82,10 +83,21 @@ function Start() {
               </div>
             )}
             {o && (
-              <Overview o={o} team={team} window={window} className="md:col-span-2 xl:col-span-6" />
+              <Overview
+                o={o}
+                team={team}
+                window={window}
+                cut={!!(map || side)}
+                className="md:col-span-2 xl:col-span-6"
+              />
             )}
             {detail && (
-              <TopRifle team={team} window={window} className="md:col-span-2 xl:col-span-3" />
+              <TopRifle
+                team={team}
+                window={window}
+                map={map}
+                className="md:col-span-2 xl:col-span-3"
+              />
             )}
             {series && (
               <Panel
@@ -97,12 +109,22 @@ function Start() {
               </Panel>
             )}
             {detail && (
-              <Players team={team} window={window} className="md:col-span-2 xl:col-span-7" />
+              <Players
+                team={team}
+                window={window}
+                map={map}
+                className="md:col-span-2 xl:col-span-7"
+              />
             )}
             {o && <Maps maps={o.maps} team={team} className="md:col-span-2 xl:col-span-5" />}
             <MapVeto team={team} window={window} className="md:col-span-2 xl:col-span-7" />
             {detail && (
-              <Openings team={team} window={window} className="md:col-span-2 xl:col-span-5" />
+              <Openings
+                team={team}
+                window={window}
+                map={map}
+                className="md:col-span-2 xl:col-span-5"
+              />
             )}
           </div>
           {detail && (

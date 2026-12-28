@@ -25,16 +25,28 @@ import { BAD, type Bar, Bars, COLUMN, GOOD, Legend, Panel, Ring, StatTile, UNDER
 const NONE: Share = { count: 0, total: 0 }
 const lost = (s: Share): Share => ({ count: s.total - s.count, total: s.total })
 
-type OverviewProps = { o: OverviewOut; team: string; window: string; className?: string }
+type OverviewProps = {
+  o: OverviewOut
+  team: string
+  window: string
+  /** a map or a side is picked, which these numbers do not follow */
+  cut?: boolean
+  className?: string
+}
+const WHOLE = 'All maps, both sides'
 
 /** How often they win: maps in the ring, rounds by side and by buy in the tiles. */
-export function Overview({ o, team, window, className }: OverviewProps) {
+export function Overview({ o, team, window, cut, className }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
   const { maps } = mapTotals(o.maps)
   const on = (side: Side) => o.sides.find((s) => s.side === side)?.rounds ?? NONE
   const full = o.economy.find((e) => e.buy === 'full')?.won ?? NONE
   return (
-    <Panel title="How often they win" aside={`${o.maps_played} maps`} className={className}>
+    <Panel
+      title="How often they win"
+      aside={cut ? WHOLE : `${o.maps_played} maps`}
+      className={className}
+    >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4 max-sm:justify-center">
         <Ring share={maps} label="Maps won" unit="maps" />
         <dl className="grid min-w-0 flex-1 basis-60 grid-cols-2 gap-2">
@@ -77,11 +89,11 @@ const FIGHTS: Bar[] = [
   ['Assists', 'bg-side-2'],
 ]
 
-type TeamProps = { team: string; window: string; className?: string }
+type TeamProps = { team: string; window: string; map?: string; className?: string }
 
 /** The five with the most maps, each on their agent: kills, deaths and assists an average map. */
-export function Players({ team, window, className }: TeamProps) {
-  const players = fought(ok(usePlayers(team, { window }).data)?.players ?? [])
+export function Players({ team, window, map, className }: TeamProps) {
+  const players = fought(ok(usePlayers(team, { window, map }).data)?.players ?? [])
     .toSorted((a, b) => detailMaps(b) - detailMaps(a))
     .slice(0, 5)
   if (players.length === 0) return null
@@ -123,8 +135,8 @@ export function Players({ team, window, className }: TeamProps) {
 }
 
 /** The rifle they carry most. */
-export function TopRifle({ team, window, className }: TeamProps) {
-  const players = ok(usePlayers(team, { window }).data)?.players ?? []
+export function TopRifle({ team, window, map, className }: TeamProps) {
+  const players = ok(usePlayers(team, { window, map }).data)?.players ?? []
   const rifles = players.map((p) => p.guns.filter((g) => g.kind === 'rifle'))
   const total = rifles.reduce((n, own) => n + Math.max(0, ...own.map((g) => g.rounds.total)), 0)
   const all = [...new Set(rifles.flat().map((g) => g.weapon))].map((weapon) => ({
@@ -266,9 +278,9 @@ const OPENING: Bar[] = [
 ]
 const part = (s: Share) => s.count / Math.max(1, s.total)
 
-/** Who opens the round: first deaths to the left, first kills to the right. */
-export function Openings({ team, window, className }: TeamProps) {
-  const players = fought(ok(usePlayers(team, { window }).data)?.players ?? [])
+/** Who opens the round: first deaths to the left, first kills to the right, each bar the share of their rounds. */
+export function Openings({ team, window, map, className }: TeamProps) {
+  const players = fought(ok(usePlayers(team, { window, map }).data)?.players ?? [])
     .toSorted((a, b) => detailMaps(b) - detailMaps(a))
     .slice(0, 5)
     .toSorted((a, b) => part(b.fights.first_kills) - part(a.fights.first_kills))
@@ -309,7 +321,7 @@ export function Openings({ team, window, className }: TeamProps) {
                       className={cn('h-2', OPENING[right][1])}
                       style={{ width: `${(65 * part(s)) / most}%` }}
                     />
-                    <span className="font-label text-label font-bold">{percentText(s)}</span>
+                    <span className="font-label text-label font-bold tabular-nums">{s.count}</span>
                   </span>
                 ))}
               </span>

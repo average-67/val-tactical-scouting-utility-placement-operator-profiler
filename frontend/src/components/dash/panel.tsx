@@ -117,7 +117,7 @@ export const StatTile = ({
     data-tip={tip(label, gamesLine(share, unit), againstLine(share, league, 'the league', unit))}
     className={cn('min-w-0 border-l-3 bg-linear-to-r to-transparent px-3 py-2', tone)}
   >
-    <dt className="truncate text-label text-muted-foreground">{label}</dt>
+    <dt className="text-label leading-4 text-muted-foreground">{label}</dt>
     <dd className="flex flex-wrap items-baseline gap-x-2">
       {!isSmall(share) && (
         <span className="font-label text-lg leading-6 font-bold">{percentText(share)}</span>
