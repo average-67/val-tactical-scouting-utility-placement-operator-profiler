@@ -9,21 +9,20 @@ import {
   VetoAction,
   VetoWho,
 } from '@/api/generated'
-import { numbers } from '@/components/habits/call-art'
-import { type Call, pictured } from '@/components/shared/call-cards'
+import { Hero, Waiting } from '@/components/dash/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useDetail, useTeamList } from '@/hooks/use-teams'
 import { hunts } from '@/lib/forecast/hunts'
 import { splash } from '@/lib/game/head-art'
+import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { xOfN } from '@/lib/stats/shapes'
+import { percentText, xOfN } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { AnswerBlock } from './answer-block'
 import { operatorCalls, utilityCalls } from './answer-calls'
 import { useUs } from './use-us'
 
@@ -89,16 +88,11 @@ function useNextMap(them: string, us: string, window: string) {
     count: maps.find((m) => m.map === map)?.maps.total ?? 0,
     total: mapTotals(maps).maps.total,
   }
-  const call: Call = {
-    id: 'map',
-    page: teamTarget(them, 'veto', { vs: us, window }),
-    ...pictured(splash(map)),
-    title: `${mapTitle(map)}, their ${picked ? 'likeliest pick' : 'most played map'}`,
-    note: first && `They ban ${first.map} first: ${xOfN(first.rate, 'series')}`,
-    ...(picked ? numbers(pick.rate!, 'series') : numbers(played, 'maps')),
-    test: picked && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />,
-  }
-  return { pending, map, call, first: first?.map, does: picked ? 'picks' : 'plays' }
+  const note = picked
+    ? `Their likeliest pick: ${percentText(pick.rate!)} (${xOfN(pick.rate!, 'series')})`
+    : `Their most played map: ${xOfN(played, 'maps')}`
+  const test = picked && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
+  return { pending, map, note, test, first: first?.map, does: picked ? 'picks' : 'plays' }
 }
 
 type PlanProps = { them: string; us: string; window: string }
@@ -106,26 +100,24 @@ type PlanProps = { them: string; us: string; window: string }
 function Plan({ them, us, window }: PlanProps) {
   const { name } = useTeamList()
   const next = useNextMap(them, us, window)
-  const { map, call, first, does } = next
+  const { map, note, test, first, does } = next
   const { pending, operator, forward, spot, trap } = useWaiting(them, map, window)
   if (next.pending || pending)
-    return <Skeleton role="status" aria-label="Loading" className="mt-(--g) h-272 md:h-130" />
-  if (!map || !call) return null
-  const calls = [{ name: 'Get ready', calls: [call] }]
-  if (operator) calls.push({ name: 'Expect', calls: [operator] })
-  if (trap) calls.push({ name: 'Clear', calls: [trap] })
+    return (
+      <Skeleton role="status" aria-label="Loading" className="h-120 md:col-span-2 xl:col-span-9" />
+    )
+  if (!map || !note) return null
   return (
-    <div className="mt-(--g)">
-      <AnswerBlock
-        mark="crosshair"
+    <>
+      <Hero
+        className="md:col-span-2 xl:col-span-6"
         title={`How should ${name(us)} prepare for ${name(them)}?`}
-        lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
-        sub="What to expect, not a promise: the badge on a card opens its test on later games."
-        calls={calls}
-        plan={{
-          label: `Plan the maps against ${name(them)}`,
-          to: teamTarget(them, 'veto', { vs: us }),
-        }}
+        name={mapTitle(map)}
+        note={note}
+        test={test}
+        ground={splash(map)}
+        figure={spot && portrait(spot.agent)}
+        plan={{ label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us }) }}
         forecast={teamTarget(them, 'forecast', { vs: us, map })}
       >
         Get {mapTitle(map)} ready: {name(them)} {does} it most{first && `, and bans ${first} first`}
@@ -142,7 +134,11 @@ function Plan({ them, us, window }: PlanProps) {
             .
           </>
         )}
-      </AnswerBlock>
-    </div>
+      </Hero>
+      <div className="grid gap-4 md:col-span-2 md:auto-cols-fr md:grid-flow-col xl:col-span-3 xl:grid-flow-row">
+        {operator && <Waiting name="Expect" call={operator} tint="gold" />}
+        {trap && <Waiting name="Clear" call={trap} tint="violet" />}
+      </div>
+    </>
   )
 }
