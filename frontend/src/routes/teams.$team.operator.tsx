@@ -81,7 +81,7 @@ function Operator() {
       </div>
       {o && (
         <Grid2>
-          {held && !thin && <AgentSelectBlock o={o} gun={gun} weapon={held} />}
+          {held && !thin && <AgentSelectBlock o={o} gun={gun} />}
           <TiersBlock o={o} />
         </Grid2>
       )}

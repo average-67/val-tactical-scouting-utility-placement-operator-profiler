@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
-import type { OperatorOut, Weapon } from '@/api/generated'
+import type { OperatorOut } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block } from '@/components/shared/layout'
@@ -10,7 +10,6 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { TIER_LABEL, holderOrder, topTicked } from './operator-data'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { HolderChain, TierImage } from './operator-visuals'
 
 export function TiersBlock({ o }: { o: OperatorOut }) {
@@ -73,9 +72,9 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
 
 const TIER_COLS = ['Bought', 'On attack', 'On defence', 'Rounds won']
 
-type AgentSelectProps = { o: OperatorOut; gun: string; weapon: Weapon }
+type AgentSelectProps = { o: OperatorOut; gun: string }
 
-export function AgentSelectBlock({ o, gun, weapon }: AgentSelectProps) {
+export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
   const { row } = useAccuracyRows()
   const [ticked, setTicked] = useState<string[]>([])
   const ranks = o.holder_agents ?? []
@@ -126,12 +125,7 @@ export function AgentSelectBlock({ o, gun, weapon }: AgentSelectProps) {
               <ArrowRight aria-hidden className="size-3.5 text-faint" />
               <span>
                 {h.player ?? 'no handle'} had it last. {capitalise(h.agent)} held it in{' '}
-                <HistoryPopover
-                  title={`Maps with the ${gun} on ${capitalise(h.agent)}`}
-                  extra={{ agent: h.agent, how: 'held', weapon }}
-                >
-                  <Share share={h.maps} unit="maps" />
-                </HistoryPopover>
+                <Share share={h.maps} unit="maps" />
                 {h.last_map_holder ? `, their latest map with the ${gun} too` : ''}
               </span>
             </li>

@@ -18,7 +18,6 @@ import { buyRows, handsChanged, holderLine, mapNumberRows } from './operator-dat
 import { capitalise } from '@/lib/text/format'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { HistoryPopover } from '@/components/shared/history-popover'
 
 type OperatorVerdictProps = {
   o: OperatorOut
@@ -87,15 +86,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
                 refName="none"
                 items={agents.map((a) => ({
                   key: a.agent,
-                  name: capitalise(a.agent),
-                  label: (
-                    <HistoryPopover
-                      title={`Maps played on ${capitalise(a.agent)}`}
-                      extra={{ agent: a.agent, how: 'played' }}
-                    >
-                      {capitalise(a.agent)}
-                    </HistoryPopover>
-                  ),
+                  label: capitalise(a.agent),
                   icon: <PickIcon kind="agent" name={a.agent} size={22} />,
                   share: a.held,
                 }))}

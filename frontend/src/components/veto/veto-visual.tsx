@@ -1,7 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import type { VetoFollow, VetoMap } from '@/api/generated'
 import { HeatCell } from '@/components/shared/heat-cell'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
@@ -44,12 +43,7 @@ export function MapRates({ maps }: { maps: VetoMap[] }) {
               <th scope="row" className="pr-3 text-left font-medium">
                 <span className="flex items-center gap-3">
                   <MapImage map={m.map} width={88} height={40} />
-                  <HistoryPopover
-                    title={`Maps played on ${mapTitle(m.map)}`}
-                    extra={{ map: m.map }}
-                  >
-                    {mapTitle(m.map)}
-                  </HistoryPopover>
+                  {mapTitle(m.map)}
                 </span>
               </th>
               {RATES.map(([name, f]) => (
