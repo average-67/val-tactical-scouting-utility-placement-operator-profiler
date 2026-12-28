@@ -6,6 +6,7 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note, Seg } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
+import { Table } from '@/components/ui/table'
 import { PlaceList } from '@/components/shared/place-list'
 import { Share, ShareStack } from '@/components/shared/share'
 import { heatCells } from '@/lib/map/heat'
@@ -140,93 +141,95 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
     .flatMap((m) => m.sides.filter((s) => s.side === side).map((s) => ({ map: m.map, s })))
     .filter((r) => live(r.s.planted))
   return (
-    <table className="mt-4 w-full border-separate border-spacing-y-1.5">
-      <caption className="sr-only">Plants by map and site</caption>
-      <thead className="text-label text-muted-foreground">
-        <tr>
-          <th scope="col" className="w-44 text-left font-normal">
-            Map
-          </th>
-          <th scope="col" className="text-left font-normal">
-            Plants by site, bright part:{' '}
-            {side === Side.attacker ? 'won after planting' : 'took it back'}
-          </th>
-          <th scope="col" className="w-52 text-right font-normal max-md:hidden">
-            Rounds with a plant
-          </th>
-          <th scope="col" className="w-48 text-right font-normal">
-            {side === Side.attacker ? 'Won after planting' : 'Took it back'}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ map, s }) => (
-          <tr
-            key={map}
-            data-tip={tip(
-              mapTitle(map),
-              `Plants: ${gamesLine(s.planted, 'rounds')}`,
-              againstLine(s.planted, s.league, undefined, 'rounds'),
-              `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
-              againstLine(s.won, s.league_won, undefined, 'rounds'),
-            )}
-            className="row-live"
-          >
-            <th scope="row" className="pr-4 text-left font-medium">
-              <button
-                type="button"
-                className="flex items-center gap-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                onClick={() => pickMap(map)}
-              >
-                <MapImage map={map} width={56} height={26} />
-                {mapTitle(map)}
-              </button>
+    <div className="mt-4">
+      <Table label="Plants by map and site">
+        <caption className="sr-only">Plants by map and site</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="w-44">
+              Map
             </th>
-            <td>
-              <span className="group/bar flex h-7 gap-0.5">
-                {[...s.sites]
-                  .sort((a, b) => a.site.localeCompare(b.site))
-                  .map((x) =>
-                    x.planted.count ? (
-                      <span
-                        key={x.site}
-                        tabIndex={0}
-                        data-tip={`${x.site}: ${shareText(x.planted, 'plants')}, league ${percentOf(x.league)}%\n${wonText(s)}: ${shareText(x.won, 'rounds')}`}
-                        className={cn(
-                          'relative isolate flex min-w-6 items-center justify-center overflow-hidden text-label font-medium whitespace-nowrap transition-[opacity,margin] duration-(--dur) ease-(--ease) group-has-[span:hover]/bar:not-[:hover]:opacity-40 hover:-my-[3px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                          x === s.sites[0]
-                            ? 'bg-primary text-primary-foreground [--lost:36%]'
-                            : 'bg-secondary [--lost:40%] in-data-[theme=light]:[--lost:12%]',
-                        )}
-                        style={{ flexGrow: x.planted.count, flexBasis: 0 }}
-                      >
-                        {live(x.won) && (
-                          <span
-                            aria-hidden
-                            className="absolute inset-y-0 right-0 -z-1 bg-black opacity-(--lost)"
-                            style={{ width: `${100 - percentOf(x.won)}%` }}
-                          />
-                        )}
-                        {letter(x.site)}
-                        <span className="ml-1.5 max-sm:hidden">
-                          {isSmall(x.planted)
-                            ? `${x.planted.count}/${x.planted.total}`
-                            : `${percentOf(x.planted)}%`}
-                        </span>
-                      </span>
-                    ) : null,
-                  )}
-              </span>
-            </td>
-            <td className="text-right max-md:hidden">
-              <Share share={s.planted} unit="rounds" percent />
-            </td>
-            <td className="text-right">
-              <Share share={s.won} unit="rounds" percent />
-            </td>
+            <th scope="col" className="text-left">
+              Plants by site, bright part:{' '}
+              {side === Side.attacker ? 'won after planting' : 'took it back'}
+            </th>
+            <th scope="col" className="w-52 max-md:hidden">
+              Rounds with a plant
+            </th>
+            <th scope="col" className="w-48">
+              {side === Side.attacker ? 'Won after planting' : 'Took it back'}
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map(({ map, s }) => (
+            <tr
+              key={map}
+              data-tip={tip(
+                mapTitle(map),
+                `Plants: ${gamesLine(s.planted, 'rounds')}`,
+                againstLine(s.planted, s.league, undefined, 'rounds'),
+                `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
+                againstLine(s.won, s.league_won, undefined, 'rounds'),
+              )}
+              className="row-live"
+            >
+              <th scope="row" className="font-medium">
+                <button
+                  type="button"
+                  className="flex items-center gap-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  onClick={() => pickMap(map)}
+                >
+                  <MapImage map={map} width={56} height={26} />
+                  {mapTitle(map)}
+                </button>
+              </th>
+              <td>
+                <span className="group/bar flex h-7 gap-0.5">
+                  {[...s.sites]
+                    .sort((a, b) => a.site.localeCompare(b.site))
+                    .map((x) =>
+                      x.planted.count ? (
+                        <span
+                          key={x.site}
+                          tabIndex={0}
+                          data-tip={`${x.site}: ${shareText(x.planted, 'plants')}, league ${percentOf(x.league)}%\n${wonText(s)}: ${shareText(x.won, 'rounds')}`}
+                          className={cn(
+                            'relative isolate flex min-w-6 items-center justify-center overflow-hidden text-label font-medium whitespace-nowrap transition-[opacity,margin] duration-(--dur) ease-(--ease) group-has-[span:hover]/bar:not-[:hover]:opacity-40 hover:-my-[3px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                            x === s.sites[0]
+                              ? 'bg-primary text-primary-foreground [--lost:36%]'
+                              : 'bg-secondary [--lost:40%] in-data-[theme=light]:[--lost:12%]',
+                          )}
+                          style={{ flexGrow: x.planted.count, flexBasis: 0 }}
+                        >
+                          {live(x.won) && (
+                            <span
+                              aria-hidden
+                              className="absolute inset-y-0 right-0 -z-1 bg-black opacity-(--lost)"
+                              style={{ width: `${100 - percentOf(x.won)}%` }}
+                            />
+                          )}
+                          {letter(x.site)}
+                          <span className="ml-1.5 max-sm:hidden">
+                            {isSmall(x.planted)
+                              ? `${x.planted.count}/${x.planted.total}`
+                              : `${percentOf(x.planted)}%`}
+                          </span>
+                        </span>
+                      ) : null,
+                    )}
+                </span>
+              </td>
+              <td className="max-md:hidden">
+                <Share share={s.planted} unit="rounds" percent />
+              </td>
+              <td>
+                <Share share={s.won} unit="rounds" percent />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
   )
 }

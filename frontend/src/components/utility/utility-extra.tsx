@@ -1,9 +1,16 @@
-import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
+import type {
+  AbilityRow,
+  AccuracyKind,
+  ComboKind,
+  Share as ShareValue,
+  UtilityLayer,
+} from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import { chainAbilities, kindAbility } from './utility-data'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
-import { HeatCell } from '@/components/shared/heat-cell'
+import { CountTile } from '@/components/shared/count-tile'
+import { Table } from '@/components/ui/table'
 import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Share } from '@/components/shared/share'
@@ -59,6 +66,9 @@ function timeRows(times: Cast[]) {
     ])
 }
 
+const heat = (s: ShareValue, top: number) =>
+  `color-mix(in oklab, var(--chart-1) ${Math.round((50 * percentOf(s)) / top)}%, var(--track))`
+
 export function TimeBlock({ layer, rows }: LayerProps) {
   const { row: acc } = useAccuracyRows()
   const { by_time: times = [], smoke_by: smokes = [] } = layer
@@ -73,60 +83,53 @@ export function TimeBlock({ layer, rows }: LayerProps) {
     <Block
       mark="smoke"
       title="When do they use utility?"
-      sub="Seconds after the buy phase. Each cell: rounds with a cast of the kind, out of all their rounds on the map."
+      sub="Seconds after the buy phase. Each number: rounds with a cast of the kind at that time. Point at it to see out of how many rounds."
       lead="Redder: they cast it at that time in more rounds."
     >
       {times.length === 0 ? (
         <Note>No cast by time for this filter.</Note>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center">
-            <caption className="sr-only">Rounds with a cast, by kind and time</caption>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="sr-only">Kind</span>
+        <Table label="Utility by time" className="min-w-[640px]">
+          <caption className="sr-only">Rounds with a cast, by kind and time</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">Kind</span>
+              </th>
+              {windows.map((w) => (
+                <th key={w.start} scope="col">
+                  {span(w)}
                 </th>
-                {windows.map((w) => (
-                  <th
-                    key={w.start}
-                    scope="col"
-                    className="text-caption font-normal text-muted-foreground"
-                  >
-                    {span(w)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {timeRows(times).map((r) => (
-                <tr key={r.label}>
-                  <th scope="row" className="pr-3 text-left text-label font-medium">
-                    <span className="flex items-center gap-2 whitespace-nowrap">
-                      {kindAbility(rows, r.kind) && (
-                        <AbilityIcon ability={kindAbility(rows, r.kind)!} size={20} />
-                      )}
-                      {r.label}
-                    </span>
-                  </th>
-                  {windows.map((w) => {
-                    const s = r.cells.get(w.start)
-                    return (
-                      <HeatCell
-                        key={w.start}
-                        share={s}
-                        top={top}
-                        tip={s ? `${r.label}, ${span(w)}: ${s.count}/${s.total} rounds` : ''}
-                        empty
-                        percentOnly
-                      />
-                    )
-                  })}
-                </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </tr>
+          </thead>
+          <tbody>
+            {timeRows(times).map((r) => (
+              <tr key={r.label}>
+                <th scope="row" className="font-medium">
+                  <span className="flex items-center gap-2 whitespace-nowrap">
+                    {kindAbility(rows, r.kind) && (
+                      <AbilityIcon ability={kindAbility(rows, r.kind)!} size={20} />
+                    )}
+                    {r.label}
+                  </span>
+                </th>
+                {windows.map((w) => {
+                  const s = r.cells.get(w.start)
+                  return (
+                    <td key={w.start}>
+                      <CountTile
+                        share={s}
+                        what={`${r.label}, ${span(w)}`}
+                        colour={s && solid(s) ? heat(s, top) : undefined}
+                      />
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       )}
       {smokes.length > 0 && (
         <p className="mt-3 text-muted-foreground">
