@@ -1,6 +1,7 @@
 import type { SheetMap } from '@/api/generated'
 import { useMapsOperator, Weapon } from '@/api/generated'
 import { MapFloor, MapNames } from '@/components/map/map-floor'
+import { spread } from '@/components/map/mark-logic'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { CastIcon, SideDot } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
@@ -44,6 +45,14 @@ export function VetoSection({ maps }: VetoSectionProps) {
 
 type MapSectionProps = { m: SheetMap; team: string; window?: string }
 
+const PRINTED_FLOOR = 234
+const MARK = { w: 24, h: 24 }
+const OPERATOR_MARK = { w: 50, h: 20 }
+const placed = ({ x, y }: { x: number; y: number }) => ({
+  left: `${(100 * x) / PRINTED_FLOOR}%`,
+  top: `${(100 * y) / PRINTED_FLOOR}%`,
+})
+
 export function MapSection({ m, team, window }: MapSectionProps) {
   // only a map with Operator rounds has a timing layer: other maps answer 404
   const timing = useMapsOperator(
@@ -52,6 +61,13 @@ export function MapSection({ m, team, window }: MapSectionProps) {
     { query: { enabled: !!team && !!m.operator.hold?.count } },
   )
   const spot = operatorSpot(ok(timing.data)?.layer)
+  const places = spread(
+    [
+      ...m.defaults.map((d) => ({ ...cellToUv(d.cell), ...MARK })),
+      ...(spot ? [{ ...spot, ...OPERATOR_MARK }] : []),
+    ],
+    PRINTED_FLOOR,
+  )
   return (
     <div className="rp-block rp-card">
       <header className="rp-cardhead">
@@ -74,24 +90,18 @@ export function MapSection({ m, team, window }: MapSectionProps) {
           <div className="rp-floor">
             <MapFloor map={m.map} />
             <MapNames map={m.map} />
-            {m.defaults.map((d) => {
-              const at = cellToUv(d.cell)
-              return (
-                <span
-                  key={setupKey(d)}
-                  className="rp-mark"
-                  data-side={d.side}
-                  style={{ left: `${at.u * 100}%`, top: `${at.v * 100}%` }}
-                >
-                  <CastIcon agent={capitalise(d.agent)} ability={d.ability} size={20} />
-                </span>
-              )
-            })}
-            {spot && (
+            {m.defaults.map((d, i) => (
               <span
-                className="rp-opmark"
-                style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }}
+                key={setupKey(d)}
+                className="rp-mark"
+                data-side={d.side}
+                style={placed(places[i])}
               >
+                <CastIcon agent={capitalise(d.agent)} ability={d.ability} size={20} />
+              </span>
+            ))}
+            {spot && (
+              <span className="rp-opmark" style={placed(places[m.defaults.length])}>
                 <img src={weaponImage(Weapon.operator)} alt="Operator" />
               </span>
             )}

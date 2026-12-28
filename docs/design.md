@@ -86,7 +86,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 
 - One floor (`MapFloor`): Riot's minimap image, a little darker than in the game and with a thin outline (inverted on light and on the printed report).
 - The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records", each on a small plate beside its dot. A site is its letter, and the two spawns are underlined in the colour of their side. A name keeps clear of marks and other names: it moves a little up or down, or is left out. A map under 24 rem wide shows the letters only.
-- Marks are an agent with the ability or gun, the player's name under it where there is room. A bigger mark is a bigger number.
+- Marks are an agent with the ability or gun, the player's name under it where there is room. No mark or name covers another, in the app or in the report: the strongest mark keeps its exact place, each next one takes the nearest free place (`spread`). Their size differs only a little, so the numbers are in the tooltip and in the list.
 - What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, the dot is where it ends, dashed is an estimate.
 - Heatmaps (`HeatMap`) are a soft field in `heat-1` to `heat-4` with three contour lines and fine halftone over it, drawn from the 20 by 20 squares: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so walls and names show through. The six busiest places carry their number, the same number as in the list beside the map.
 - The list beside a map (`PlaceList`) has the same rows in the same order; hover one to find the other.

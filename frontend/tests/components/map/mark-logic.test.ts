@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markLabel, nextIndex } from '@/components/map/mark-logic'
+import { layOut, markBox, markLabel, nextIndex } from '@/components/map/mark-logic'
 import type { MapPoint } from '@/components/map/use-map-view'
 
 const point = (extra: Partial<MapPoint> = {}): MapPoint => ({
@@ -9,6 +9,52 @@ const point = (extra: Partial<MapPoint> = {}): MapPoint => ({
   weight: 1,
   label: 'A site',
   ...extra,
+})
+
+describe('layOut', () => {
+  const crowd = Array.from({ length: 10 }, (_, i) =>
+    point({
+      id: String(i),
+      u: 0.98,
+      v: i < 6 ? 0.5 : 0.55,
+      weight: 20 - i,
+      agent: 'Sova',
+      tag: 'Xeppaa',
+    }),
+  )
+  const meet = (a: number[], b: number[]) =>
+    Math.abs(a[0] - b[0]) < (a[2] + b[2]) / 2 && Math.abs(a[1] - b[1]) < (a[3] + b[3]) / 2
+
+  it.each([292, 500, 640])('lays no mark or name over another on a map %i px wide', (width) => {
+    const { marks, names } = layOut(crowd, 20, width)
+    const boxes = marks.map((p) => {
+      const { w, h } = markBox(p, 20)
+      return [p.u * width, p.v * width, w, h]
+    })
+    const all = [...boxes, ...[...names.values()].map((b) => [b.x, b.y, b.w, b.h])]
+    expect(all.flatMap((a, i) => all.slice(i + 1).filter((b) => meet(a, b)))).toEqual([])
+    expect(
+      all.every(
+        ([x, y, w, h]) => x >= w / 2 && x + w / 2 <= width && y >= h / 2 && y + h / 2 <= width,
+      ),
+    ).toBe(true)
+  })
+
+  it('finds room for ten of the widest marks in one corner', () => {
+    const guns = Array.from({ length: 10 }, (_, i) => point({ id: String(i), weapon: 'operator' }))
+    const boxes = layOut(guns, 1, 500).marks.map((p) => {
+      const { w, h } = markBox(p, 1)
+      return [p.u * 500, p.v * 500, w, h]
+    })
+    expect(boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => meet(a, b)))).toEqual([])
+  })
+
+  it('leaves the first mark on its place and moves the next one beside it', () => {
+    const two = [point({ u: 0.5, v: 0.5 }), point({ id: 'b', u: 0.5, v: 0.5 })]
+    const [a, b] = layOut(two, 1, 500).marks
+    expect([a.u, a.v]).toEqual([0.5, 0.5])
+    expect(Math.hypot(b.u - 0.5, b.v - 0.5) * 500).toBeCloseTo(33, 0)
+  })
 })
 
 describe('nextIndex', () => {

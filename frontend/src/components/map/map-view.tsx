@@ -6,7 +6,7 @@ import { AbilityIcon, CastIcon, GunFace, WeaponImage } from '@/components/shared
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapFloor, MapNames, MAP_PANEL } from './map-floor'
 import { ActiveTip } from './map-overlay'
-import { markLabel, markSize, nextIndex, sideColour, tagged, takenBy } from './mark-logic'
+import { markBox, markLabel, nextIndex, sideColour } from './mark-logic'
 import { MAP_LIMIT, MapSide, type MapPoint, isLit, useMapView } from './use-map-view'
 
 export type { MapPoint }
@@ -25,9 +25,7 @@ type MapViewProps = {
   limit?: number
   layer?: ReactNode
   quiet?: boolean
-  hint?: ReactNode
   counts?: Map<string, number>
-  // instead of the caption line; false: none
   caption?: ReactNode
   className?: string
 }
@@ -45,19 +43,18 @@ export function MapView({
   onSelect,
   limit = MAP_LIMIT,
   layer,
-  hint,
   counts,
   caption,
   quiet,
   className,
 }: MapViewProps) {
   const view = useMapView({ points, max, side, limit, hover, onHover, selected })
-  const { drawn, ordered, active, hovered } = view
-  const names = tagged(drawn)
+  const { drawn, ordered, active, hovered, names } = view
   const lighted = drawn.some((p) => isLit(p, lit))
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
       <div
+        ref={view.box}
         role="group"
         aria-label={`${mapTitle(map)} marks`}
         className={cn(
@@ -68,12 +65,13 @@ export function MapView({
       >
         <MapFloor map={map} />
         {layer}
-        <MapNames map={map} counts={counts} taken={takenBy(drawn, view.top, names)} />
+        <MapNames map={map} counts={counts} taken={view.taken} />
         {ordered.map((p, index) => {
           const on = hovered === p.id || selected === p.id || isLit(p, lit)
           const gun = p.weapon && hasWeaponImage(p.weapon) ? p.weapon : undefined
-          const icon = !!(p.ability || p.agent || gun)
-          const d = markSize(icon, Math.sqrt(p.weight / view.top)) + (on ? 4 : 0)
+          const { w, h } = markBox(p, view.top)
+          const grow = on ? 4 : 0
+          const d = h + grow
           const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
             if (e.altKey || e.ctrlKey || e.metaKey) return
             if (e.key === 'Escape' && selected) {
@@ -111,7 +109,7 @@ export function MapView({
               style={{
                 left: `${p.u * 100}%`,
                 top: `${p.v * 100}%`,
-                width: gun && !p.agent && !p.ability ? d * 1.7 : d,
+                width: w + grow,
                 height: d,
                 background: p.colour ?? (p.side ? sideColour(p.side) : 'var(--primary)'),
               }}
@@ -125,7 +123,7 @@ export function MapView({
               ) : p.agent ? (
                 <AgentIcon name={p.agent} size={d - 6} />
               ) : gun ? (
-                <WeaponImage weapon={gun} width={d * 1.7 - 8} className="bg-primary-foreground" />
+                <WeaponImage weapon={gun} width={w + grow - 8} className="bg-primary-foreground" />
               ) : null}
               {p.tag && (on || (names.has(p.id) && !hovered)) && (
                 <span
@@ -147,17 +145,7 @@ export function MapView({
           />
         )}
       </div>
-      <p className="mt-2 text-caption text-faint">
-        {caption ?? (
-          <>
-            {view.all > drawn.length
-              ? `Top ${drawn.length} of ${view.all} places`
-              : `${drawn.length} ${drawn.length === 1 ? 'place' : 'places'}`}
-            , bigger mark = more {unit}. Hover or focus for numbers
-            {onSelect ? ', click to pin' : ''}.{hint}
-          </>
-        )}
-      </p>
+      {caption && <p className="mt-2 text-caption text-faint">{caption}</p>}
     </div>
   )
 }
