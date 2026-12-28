@@ -14,6 +14,7 @@ import { ok } from '@/lib/query/api'
 import { isSmall, live, percentOf, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
 
 const SIDES = [
   [Side.attacker, 'They plant'],
@@ -33,7 +34,7 @@ export function SpikeBlock({ team, window, map }: SpikeBlockProps) {
   return (
     <Block
       mark="spike"
-      title={map ? `Where does the spike go on ${mapTitle(map)}?` : 'Where does the spike go?'}
+      title={map ? `Spike plants on ${mapTitle(map)}` : 'Spike plants'}
       sub="Rounds with a plant, the site it went down on, and the rounds this team won after it: on attack they held it, on defence they took the site back."
       lead="Which site, when, and who wins after it."
     >
@@ -133,10 +134,11 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
 
 function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
   const pickMap = usePickMap()
+  const planted = (m: SpikeMap) => m.sides.find((s) => s.side === Side.attacker)?.planted.count ?? 0
   const rows = maps
+    .toSorted((a, b) => planted(b) - planted(a))
     .flatMap((m) => m.sides.filter((s) => s.side === side).map((s) => ({ map: m.map, s })))
     .filter((r) => live(r.s.planted))
-    .sort((a, b) => b.s.planted.count - a.s.planted.count)
   return (
     <table className="mt-4 w-full border-separate border-spacing-y-1.5">
       <caption className="sr-only">Plants by map and site</caption>
@@ -146,7 +148,8 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
             Map
           </th>
           <th scope="col" className="text-left font-normal">
-            Plants by site
+            Plants by site, bright part:{' '}
+            {side === Side.attacker ? 'won after planting' : 'took it back'}
           </th>
           <th scope="col" className="w-52 text-right font-normal max-md:hidden">
             Rounds with a plant
@@ -180,17 +183,30 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
               </button>
             </th>
             <td>
-              <span className="flex h-7 gap-0.5">
+              <span className="group/bar flex h-7 gap-0.5">
                 {[...s.sites]
                   .sort((a, b) => a.site.localeCompare(b.site))
                   .map((x) =>
                     x.planted.count ? (
                       <span
                         key={x.site}
-                        data-tip={`${x.site}: ${shareText(x.planted, 'plants')}, league ${percentOf(x.league)}%. ${wonText(s)}: ${shareText(x.won, 'rounds')}`}
-                        className={`flex min-w-6 items-center justify-center overflow-hidden text-label font-medium whitespace-nowrap ${x === s.sites[0] ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}
+                        tabIndex={0}
+                        data-tip={`${x.site}: ${shareText(x.planted, 'plants')}, league ${percentOf(x.league)}%\n${wonText(s)}: ${shareText(x.won, 'rounds')}`}
+                        className={cn(
+                          'relative isolate flex min-w-6 items-center justify-center overflow-hidden text-label font-medium whitespace-nowrap transition-[opacity,margin] duration-(--dur) ease-(--ease) group-has-[span:hover]/bar:not-[:hover]:opacity-40 hover:-my-[3px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                          x === s.sites[0]
+                            ? 'bg-primary text-primary-foreground [--lost:36%]'
+                            : 'bg-secondary [--lost:40%] in-data-[theme=light]:[--lost:12%]',
+                        )}
                         style={{ flexGrow: x.planted.count, flexBasis: 0 }}
                       >
+                        {live(x.won) && (
+                          <span
+                            aria-hidden
+                            className="absolute inset-y-0 right-0 -z-1 bg-black opacity-(--lost)"
+                            style={{ width: `${100 - percentOf(x.won)}%` }}
+                          />
+                        )}
                         {letter(x.site)}
                         <span className="ml-1.5 max-sm:hidden">
                           {isSmall(x.planted)
