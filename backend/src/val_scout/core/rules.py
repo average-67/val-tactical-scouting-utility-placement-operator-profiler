@@ -6,7 +6,7 @@ from val_scout.schemas.enums import (
 )
 
 # raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 115
+EXPORT_VERSION = 116
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -26,6 +26,8 @@ REGULATION_ROUNDS = 24
 HALF_ROUNDS = 12
 LIGHT_LOADOUT = 4_000  # credits: from this loadout, the round after a lost pistol is a light buy
 GUN_BUYS = ("half", "full")
+MONEY_FROM, MONEY_TO = 4, 11
+MONEY_ERRORS = 2
 EARLY = 20.0  # s after the buy phase
 SEEN_MOST_MIN_TOTAL = 8  # rounds or maps
 PLANT_EARLY = 40.0  # s after the buy phase

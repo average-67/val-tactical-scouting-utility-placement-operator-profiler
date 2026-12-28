@@ -999,6 +999,43 @@
         "title": "CounterRule",
         "type": "string"
       },
+      "Credits": {
+        "description": "Credits of a whole team in one round, on average, by round of a half.",
+        "properties": {
+          "by_round": {
+            "description": "Rounds 1 to 12 of a half in order: the first is rounds 1 and 13 of a map; null without such a round.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "By Round",
+            "type": "array"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rounds 4 to 11 of a half together: past the pistol and the two rounds it decides, before the last one, where nobody saves; null without such a round.",
+            "title": "Middle"
+          }
+        },
+        "required": [
+          "by_round"
+        ],
+        "title": "Credits",
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "team_not_found",
@@ -1870,6 +1907,14 @@
             ],
             "description": "Attack rounds only: null with `side` defender or `comp`."
           },
+          "money": {
+            "description": "The team's gear and credits left after the buy by round of a half: both sides, attack, defence, in that order; a side without a recorded round is left out. A record. `side` keeps that side alone.",
+            "items": {
+              "$ref": "#/components/schemas/Money"
+            },
+            "title": "Money",
+            "type": "array"
+          },
           "seen_most": {
             "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample.",
             "items": {
@@ -2454,6 +2499,49 @@
         "title": "LastHolder",
         "type": "object"
       },
+      "LeagueCredits": {
+        "description": "The same for a league, each round weighted as often as the team played it.",
+        "properties": {
+          "by_round": {
+            "description": "Rounds 1 to 12 of a half in order: the first is rounds 1 and 13 of a map; null without such a round.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "By Round",
+            "type": "array"
+          },
+          "clear": {
+            "description": "The team's `middle` differs by more than chance: over twice the standard error, counted over maps, with 8 or more maps of the team and of the league.",
+            "title": "Clear",
+            "type": "boolean"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rounds 4 to 11 of a half together: past the pistol and the two rounds it decides, before the last one, where nobody saves; null without such a round.",
+            "title": "Middle"
+          }
+        },
+        "required": [
+          "by_round",
+          "clear"
+        ],
+        "title": "LeagueCredits",
+        "type": "object"
+      },
       "Lurk": {
         "description": "How often a player stands far from the rest of the attack, and where.",
         "properties": {
@@ -3013,6 +3101,103 @@
           "operator"
         ],
         "title": "MatchupSide",
+        "type": "object"
+      },
+      "Money": {
+        "description": "The team's gear and credits by round of a half, overtime left out, beside the league's.",
+        "properties": {
+          "gear": {
+            "$ref": "#/components/schemas/Credits",
+            "description": "What the weapons, armour and abilities of the five players are worth when the buy phase ends."
+          },
+          "leagues": {
+            "description": "Every game first, then the team's own competition when it is not all of the maps counted.",
+            "items": {
+              "$ref": "#/components/schemas/MoneyLeague"
+            },
+            "title": "Leagues",
+            "type": "array"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Credits",
+            "description": "Credits the five players still have when it ends."
+          },
+          "maps": {
+            "description": "The team's maps counted. Rounds are numbered as they were decided; a map whose feed mixes attack and defence in a half is left out, here and in the leagues.",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "maps_by_round": {
+            "description": "The team's maps behind each value of `by_round`.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Maps By Round",
+            "type": "array"
+          },
+          "rounds": {
+            "description": "The team's rounds behind `middle`.",
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the rounds were played on; null for both."
+          }
+        },
+        "required": [
+          "maps",
+          "rounds",
+          "maps_by_round",
+          "gear",
+          "left",
+          "leagues"
+        ],
+        "title": "Money",
+        "type": "object"
+      },
+      "MoneyLeague": {
+        "description": "The money of the games the team did not play.",
+        "properties": {
+          "gear": {
+            "$ref": "#/components/schemas/LeagueCredits",
+            "description": "As the team's `gear`."
+          },
+          "left": {
+            "$ref": "#/components/schemas/LeagueCredits",
+            "description": "As the team's `left`."
+          },
+          "maps": {
+            "description": "Maps counted.",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The competition the team played most of its maps of the window in, for example `VCT Americas`; null: every game of the window.",
+            "title": "Name"
+          }
+        },
+        "required": [
+          "maps",
+          "gear",
+          "left"
+        ],
+        "title": "MoneyLeague",
         "type": "object"
       },
       "Multikill": {
@@ -6902,7 +7087,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.",
         "operationId": "habits",
         "parameters": [
           {

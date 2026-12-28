@@ -9,6 +9,7 @@ import { BuyStyleBlock } from '@/components/economy/buy-style'
 import { BuyVsBlock } from '@/components/economy/buy-vs'
 import { BuySidesBlock } from '@/components/economy/buy-sides'
 import { EconomyVerdict } from '@/components/economy/economy-verdict'
+import { MoneyBlock } from '@/components/economy/money-block'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
@@ -45,6 +46,7 @@ function Body({ o, team, window }: BodyProps) {
   return (
     <>
       <EconomyVerdict mix={o.buy_mix} economy={o.economy} />
+      <MoneyBlock key={team} team={team} window={window} maps={o.maps} />
       <div className="mt-(--g)">
         <BuySidesBlock mix={o.buy_mix} />
       </div>

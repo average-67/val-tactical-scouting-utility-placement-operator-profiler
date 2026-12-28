@@ -16,6 +16,7 @@ from val_scout.schemas.maps import (
     TimeRow,
     UtilityLayer,
 )
+from val_scout.schemas.money import Credits, Money
 from val_scout.schemas.operator import (
     AgentHold,
     BySide,
@@ -189,7 +190,7 @@ def test_a_holder_cut_is_refused_where_it_is_not_stored_or_not_alone() -> None:
         cuts.operator(holders(), RowCut(player="nobody"))
 
 
-def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
+def test_a_habits_side_cut_drops_what_has_no_side_or_the_other_one() -> None:
     def habit(key: HabitKey, side: Side | None) -> Habit:
         zero = Share(count=0, total=0)
         return Habit(
@@ -200,15 +201,22 @@ def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
             comp=None,
         )
 
+    zero = Credits(by_round=[])
+    money = [
+        Money(side=side, maps=1, rounds=0, maps_by_round=[], gear=zero, left=zero, leagues=[])
+        for side in (None, *Side)
+    ]
     found = HabitsOut(
         habits=[
             habit(HabitKey.pace, Side.attacker),
             habit(HabitKey.pace, Side.defender),
             habit(HabitKey.pistol, None),
-        ]
+        ],
+        money=money,
     )
     got = cuts.habits(found, RowCut(side=Side.defender))
     assert [(h.key, h.side) for h in got.habits] == [(HabitKey.pace, Side.defender)]
+    assert [m.side for m in got.money] == [Side.defender]
     assert cuts.habits(found, RowCut()) == found
 
 

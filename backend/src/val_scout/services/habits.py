@@ -12,7 +12,7 @@ from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, HabitKey, Side
 from val_scout.schemas.habits import Bonus, Habit, HabitsOut, Macro, SeenMost
-from val_scout.services import rows
+from val_scout.services import money, rows
 from val_scout.services.spots.picks import is_setup
 
 if TYPE_CHECKING:
@@ -139,7 +139,10 @@ def build(
         plant_before_40=_rate(attack, "plant_early"),
     )
     return HabitsOut(
-        habits=sorted(out, key=lambda h: -gap(h)), bonus=_bonus(mine, league), macro=macro
+        habits=sorted(out, key=lambda h: -gap(h)),
+        bonus=_bonus(mine, league),
+        macro=macro,
+        money=money.build(conn, team, window, map_name),
     )
 
 
