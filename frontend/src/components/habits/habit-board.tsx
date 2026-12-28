@@ -1,6 +1,5 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { HoldsUp } from '@/components/shared/holds-up'
 import { Glyph } from '@/components/shared/glyph'
 import { Block } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -56,7 +55,7 @@ export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
             label: `${LABEL[x.key]}${sided(x) ? `, ${sideWord(x.side!)}` : ''}`,
             hint: HELP[x.key],
             share: x.rate,
-            note: live(x.rate) && <HoldsUp row={habitRow(x.key, x.side)} />,
+            test: live(x.rate) ? { row: habitRow(x.key, x.side) } : undefined,
             unit: habitUnit(x.key),
             ref: x.league ?? undefined,
           })),

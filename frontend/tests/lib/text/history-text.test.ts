@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest'
 import type { HistorySeries } from '@/api/generated'
-import { historyOptions, pickedWord, vetoSentence } from '@/lib/text/history-text'
+import {
+  dateTip,
+  historyOptions,
+  pickedWord,
+  shortDate,
+  vetoSentence,
+} from '@/lib/text/history-text'
 
 const series = (opponent: string, map: string, agents: string[]): HistorySeries => ({
   key: opponent,
@@ -44,4 +50,9 @@ it('words who picked and each veto step', () => {
 it('lists each opponent, map and agent once', () => {
   const o = historyOptions([series('nrg', 'haven', ['omen']), series('nrg', 'bind', ['omen'])])
   expect(o).toEqual({ opponents: ['nrg'], maps: ['bind', 'haven'], agents: ['omen', 'sova'] })
+})
+
+it('writes the day first and names the month in the tooltip', () => {
+  expect(shortDate('2026-10-03')).toBe('3/10/2026')
+  expect(dateTip('2026-10-03')).toBe('3 Oct 2026')
 })

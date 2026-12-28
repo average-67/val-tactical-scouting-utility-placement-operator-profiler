@@ -1,7 +1,6 @@
 import { AccuracyKind } from '@/api/generated'
 import type { Flag, NextMap } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { HoldsUp } from '@/components/shared/holds-up'
 import { Block } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { MapImage } from '@/components/shared/map-image'
@@ -60,7 +59,7 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
           label: `${mapTitle(f.subject ?? '')}, ${BAN_KIND[f.kind as keyof typeof BAN_KIND]}`,
           share: { count: f.count, total: f.total },
           ref: f.league ?? undefined,
-          note: <HoldsUp row={row(f.kind)} unit="series" />,
+          test: { row: row(f.kind), unit: 'series' },
         }))}
       />
     </Block>

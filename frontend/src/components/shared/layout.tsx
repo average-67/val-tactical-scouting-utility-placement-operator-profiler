@@ -38,7 +38,18 @@ export const Grid2 = ({ children }: Grid2Props) => (
   </div>
 )
 
-/** Every card reads the same: a mark, a question, one line on how to read it, the details behind (i). */
+type TitleTipProps = { tip?: ReactNode; children: ReactNode }
+
+export const TitleTip = ({ tip, children }: TitleTipProps) =>
+  tip ? (
+    <Hint side="right" tip={tip}>
+      {children}
+      <Info aria-hidden className="ml-2 inline size-3.5 shrink-0 text-faint" />
+    </Hint>
+  ) : (
+    children
+  )
+
 type BlockProps = {
   mark: GlyphName
   title: string
@@ -51,13 +62,19 @@ type BlockProps = {
 }
 
 export function Block({ mark, title, sub, lead, children, className, aside, busy }: BlockProps) {
+  const tip =
+    lead && sub ? (
+      <>
+        <span className="block pb-1">{lead}</span>
+        {sub}
+      </>
+    ) : (
+      lead || sub
+    )
   const heading = (
     <h2 className="flex gap-2.5 max-md:items-center text-lg leading-6 font-bold">
       <Glyph name={mark} className="size-[18px] shrink-0 md:mt-[3px] text-brand" />
-      <Hint side="right" tip={sub}>
-        {title}
-        <Info aria-hidden className="ml-2 inline size-3.5 text-faint" />
-      </Hint>
+      <TitleTip tip={tip}>{title}</TitleTip>
     </h2>
   )
   return (
@@ -72,14 +89,13 @@ export function Block({ mark, title, sub, lead, children, className, aside, busy
     >
       <section>
         {aside ? (
-          <div className="flex flex-wrap items-baseline gap-x-2">
+          <div className="flex flex-wrap items-center gap-x-2 max-sm:[&>h2]:grow max-sm:[&>h2]:basis-3/4">
             {heading}
             {aside}
           </div>
         ) : (
           heading
         )}
-        <p className="mt-1 max-w-[70ch] text-muted-foreground">{lead}</p>
         <div className="mt-3.5">{children}</div>
       </section>
     </Card>

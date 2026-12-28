@@ -75,7 +75,7 @@ export function TipLayer() {
     <div
       id={ID}
       role="tooltip"
-      className={`${bubbleClass} no-print pointer-events-none fixed w-max whitespace-pre-line first-line:font-semibold`}
+      className={`${bubbleClass} no-print pointer-events-none fixed w-max first-line:font-semibold`}
       style={{ left: tip.x, top: tip.y, translate: `-50% ${tip.below ? '0' : '-100%'}` }}
     >
       {tip.text}

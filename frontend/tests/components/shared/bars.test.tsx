@@ -1,6 +1,15 @@
-import { cleanup, render } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { BarList } from '@/components/shared/bars'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}))
 
 afterEach(cleanup)
 
@@ -9,6 +18,15 @@ it('accepts rate as an alias of share', () => {
     <BarList items={[{ key: 'a', label: 'A', rate: { count: 3, total: 10 } }]} />,
   )
   expect(container.textContent).toContain('3/10')
+})
+
+it('gives the test icon a tooltip of its own, beside the one of its row', async () => {
+  const test = { row: { kind: 'habit.pace', result: 'record_only' } } as const
+  render(<BarList items={[{ key: 'a', label: 'A', rate: { count: 3, total: 10 }, test }]} />)
+  expect(screen.getByRole('listitem').dataset.tip).toContain('3/10 rounds')
+  fireEvent.focus(screen.getByRole('link', { name: 'History only' }))
+  const tip = await screen.findByRole('tooltip')
+  expect(tip.textContent).toContain('History only')
 })
 
 it('puts the tip on the button, so the keyboard reaches it', () => {

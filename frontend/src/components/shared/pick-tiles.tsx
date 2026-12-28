@@ -19,23 +19,25 @@ type PickTilesProps = {
   value?: string
   onPick: (key: string) => void
   onHover?: (key?: string) => void
+  beside?: boolean
 }
 
-export function PickTiles({ label, tiles, value, onPick, onHover }: PickTilesProps) {
+export function PickTiles({ label, tiles, value, onPick, onHover, beside }: PickTilesProps) {
   return (
     <ul
       aria-label={label}
       className={cn(
-        'grid gap-2',
+        'grid gap-2 max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2',
         // a few tiles keep their size, a full row fills the card
-        tiles.length < 5
+        tiles.length < 5 && !beside
           ? 'grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]'
-          : 'grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))]',
-        'max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2',
+          : beside
+            ? 'grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]'
+            : 'grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))]',
       )}
     >
       {tiles.map((t) => (
-        <li key={t.key} className="max-sm:w-36 max-sm:shrink-0">
+        <li key={t.key} className={cn('max-sm:shrink-0', beside ? 'max-sm:w-52' : 'max-sm:w-36')}>
           <Tip tip={t.tip}>
             <button
               type="button"
@@ -45,9 +47,14 @@ export function PickTiles({ label, tiles, value, onPick, onHover }: PickTilesPro
               onMouseLeave={() => onHover?.(undefined)}
               onFocus={() => onHover?.(t.key)}
               onBlur={() => onHover?.(undefined)}
-              className="relative flex h-full w-full flex-col justify-between gap-1.5 press overflow-hidden rounded-md bg-raised px-3 pt-2.5 pb-3 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+              className={cn(
+                'relative flex h-full w-full press overflow-hidden rounded-md bg-raised text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
+                beside
+                  ? 'items-center gap-3 p-2.5'
+                  : 'flex-col justify-between gap-1.5 px-3 pt-2.5 pb-3',
+              )}
             >
-              <span className="flex h-9 items-center">{t.image}</span>
+              <span className={cn('flex shrink-0 items-center', !beside && 'h-9')}>{t.image}</span>
               <span className="min-w-0">
                 <span className="block truncate font-medium">{t.name}</span>
                 {(t.note || t.share) && (

@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { BadgeCheck, CircleDashed, History, type LucideIcon } from 'lucide-react'
 import type { AccuracyKind } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
 import { testLine } from '@/lib/game/test-line'
@@ -14,24 +15,40 @@ export type TestedCall = {
   sample_unit?: AccuracyRow['sample_unit']
 }
 
-type HoldsUpProps = {
-  row?: TestedCall
-  unit?: string
-  label?: string
+const ICON: Record<HoldsStatus, LucideIcon> = {
+  holds_up: BadgeCheck,
+  record_only: History,
+  too_few_games: CircleDashed,
 }
+
+type TestProps = { row?: TestedCall; unit?: string }
+
+const TestWords = ({ row, unit }: TestProps) =>
+  row && (
+    <>
+      <span className="block font-medium">{STATUS_WORDS[row.result]}</span>
+      {(row.result === 'holds_up' && testLine(row, unit)) || WHY[row.result]}
+    </>
+  )
+
+type HoldsUpProps = TestProps & { label?: string }
 
 export function HoldsUp({ row, unit, label }: HoldsUpProps) {
   if (!row) return null
-  const line = testLine(row, unit)
+  const word = STATUS_WORDS[row.result]
+  const Icon = ICON[row.result]
   return (
-    <Tip tip={row.result === 'holds_up' && line ? line : WHY[row.result]}>
+    <Tip tip={<TestWords row={row} unit={unit} />}>
       <Link
         to="/accuracy"
         hash={row.result === 'too_few_games' ? undefined : row.kind}
-        className="inline-flex min-h-6 items-center rounded-sm text-label text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11"
+        aria-label={label ? `${label}: ${word}` : word}
+        className="group/test relative ml-0.5 inline-flex items-center text-label text-muted-foreground outline-none before:content-['\200b'] hover:text-foreground max-md:-m-2.5 max-md:-ml-2 max-md:p-2.5"
       >
-        {label && `${label}: `}
-        {STATUS_WORDS[row.result]}
+        {label && <span className="pr-1.5">{label}</span>}
+        <span className="grid size-6 shrink-0 place-items-center rounded-md border border-input bg-foreground/10 transition group-hover/test:border-brand group-hover/test:bg-accent-tint group-focus-visible/test:outline-2 group-focus-visible/test:outline-ring group-active/test:scale-90">
+          <Icon aria-hidden className="size-4" />
+        </span>
       </Link>
     </Tip>
   )
