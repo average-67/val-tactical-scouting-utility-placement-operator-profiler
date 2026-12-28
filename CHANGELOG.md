@@ -114,6 +114,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - What the last review of security, speed and design found (#185) (with Claude Code)
 - **players:** Averages count only the maps with round detail (#187) (with Claude Code)
 - **deploy:** The server stays inside the memory Railway gives it (#188) (with Claude Code)
+- **map:** Marks and names never cover each other (#194) (with Junie (Junie Lite, read-only review))
 
 ### Docs
 

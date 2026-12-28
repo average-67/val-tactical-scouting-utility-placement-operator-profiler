@@ -1,5 +1,6 @@
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { type Share, Side } from '@/api/generated'
+import { layOut } from './mark-logic'
 
 export const MapSide = { both: 'both', ...Side } as const
 export type MapSide = (typeof MapSide)[keyof typeof MapSide]
@@ -48,18 +49,32 @@ type Options = {
 
 export function useMapView({ points, max, side, limit, hover, onHover, selected }: Options) {
   const [local, setLocal] = useState<string>()
-  const marks = useRef(new Map<string, HTMLButtonElement>())
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const read = () => setWidth((known) => el.clientWidth || known || 600)
+    read()
+    const sizes = new ResizeObserver(read)
+    sizes.observe(el)
+    return () => sizes.disconnect()
+  }, [])
+  const buttons = useRef(new Map<string, HTMLButtonElement>())
   const hovered = hover ?? local
   const inSide = points.filter((p) => !side || side === MapSide.both || !p.side || p.side === side)
-  const drawn = topMarks(inSide, limit)
-  const top = max ?? Math.max(1, ...drawn.map((p) => p.weight))
+  const kept = width ? topMarks(inSide, limit) : []
+  const top = max ?? Math.max(1, ...kept.map((p) => p.weight))
+  const { marks: drawn, names, taken } = layOut(kept, top, width)
   const ordered = [...drawn].sort((a, b) => a.v - b.v || a.u - b.u)
   const active = drawn.find((p) => p.id === hovered) ?? drawn.find((p) => p.id === selected)
   return {
+    box,
     hovered,
     hasSides: points.some((p) => p.side),
-    all: inSide.length,
     drawn,
+    names,
+    taken,
     top,
     ordered,
     active,
@@ -68,9 +83,9 @@ export function useMapView({ points, max, side, limit, hover, onHover, selected 
       onHover?.(id)
     },
     registerMark: (id: string, el: HTMLButtonElement | null) => {
-      if (el) marks.current.set(id, el)
-      else marks.current.delete(id)
+      if (el) buttons.current.set(id, el)
+      else buttons.current.delete(id)
     },
-    focusMark: (id: string) => marks.current.get(id)?.focus(),
+    focusMark: (id: string) => buttons.current.get(id)?.focus(),
   }
 }

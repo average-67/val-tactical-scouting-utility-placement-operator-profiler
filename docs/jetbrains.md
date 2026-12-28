@@ -175,6 +175,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the one format for counts, 12/20 right behind the percent | One finding, true: a label on the design page still had the old format. Wrote no files | Fixed in the same change | `feat/number-format` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the notes behind each title and the button of the tests | One finding: the full date in the tooltip of a short date can not be reached with the keyboard. Wrote no files | Screen readers now read the full date; no extra tab stop, a table would get dozens | `feat/title-notes` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the calmer page head and the cards that appear on every page | One finding, true: the note on round detail kept the old numbers in view while a new window loaded. Wrote no files | Fixed in the same change: the note fades until the new answer is there | `feat/page-head-motion` |
+| 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the layout of marks and names on the maps | Three findings: seven big marks in one corner did not fit (true), a mark can cover a site letter (true, as before), marks cover names in the report (not true, names are hidden at that size). Wrote no files | The search for a free place is wider, with a test for ten marks in one corner | `fix/map-marks` |
 
 ## Air review findings and their fixes
 
