@@ -1,6 +1,6 @@
 import { useWinter } from '@/hooks/use-winter'
 import { Snow } from '@/components/app/snow'
-import { Boombox, City, Penguin, Pine, Sign, Snowman } from './figures'
+import { Penguin, Pine, Snowman } from './figures'
 import { Pile } from './pile'
 
 const LEFT = { peak: 12, reach: 42, deep: 5, seed: 1 }
@@ -8,7 +8,7 @@ const RIGHT = { peak: 19, reach: 38, deep: 5, seed: 4 }
 const SMALL = { peak: 9, reach: 22, deep: 3.4, seed: 2 }
 const TINY = { peak: 2, reach: 4, deep: 2.2, seed: 1 } // beside the logo of the narrow sidebar
 
-/** On the page head: a drift on each corner, the snowman and his penguins. */
+/** On the page head: a drift on each corner, the snowman and a penguin. */
 export function HeadWinter() {
   const { on, live } = useWinter()
   if (!on) return null
@@ -36,7 +36,6 @@ export function HeadWinter() {
         className={`${corner} right-0`}
       />
       <Snowman live={live} className="absolute -top-[4px] right-9 hidden lg:block" />
-      <Penguin as="chick" live={live} className="absolute top-[8px] right-[9px] hidden lg:block" />
       <Penguin live={live} className="absolute -top-[4px] right-[108px] hidden lg:block" />
     </div>
   )
@@ -86,11 +85,8 @@ export function SidebarWinter({ rail = false }: { rail?: boolean }) {
           <Pine young live={live} boxed className="absolute bottom-0 left-4" />
         ) : (
           <>
-            <City className="absolute inset-x-0 bottom-0" />
             <Pine live={live} boxed className="absolute bottom-0 left-5" />
-            <Pine young live={live} boxed className="absolute bottom-[3px] left-[66px]" />
-            <Penguin as="chick" live={live} className="absolute bottom-[6px] left-[118px]" />
-            <Pine young live={live} boxed className="absolute right-7 bottom-[8px]" />
+            <Penguin as="cool" live={live} className="absolute right-9 bottom-[6px]" />
           </>
         )}
         <Pile
@@ -116,31 +112,21 @@ export function FooterWinter() {
       data-winter="footer"
       className="pointer-events-none absolute inset-x-0 bottom-full h-[60px] print:hidden"
     >
-      <City className="absolute inset-x-0 bottom-0" />
-      <Pine live={live} className="absolute bottom-0 left-[6%]" />
-      <Pine young live={live} className="absolute bottom-[5px] left-[calc(6%+42px)]" />
-      <Sign live={live} className="absolute bottom-[6px] left-[24%] hidden sm:block" />
-      <Pine young live={live} className="absolute right-[18%] bottom-[9px] hidden sm:block" />
-      <Pine live={live} className="absolute right-[calc(18%-48px)] bottom-0 hidden sm:block" />
+      <Pine live={live} className="absolute bottom-0 left-[7%]" />
+      <Pine young live={live} className="absolute bottom-[5px] left-[calc(7%+44px)]" />
       <Penguin
         as="cool"
         live={live}
-        className="absolute bottom-[10px] left-[34%] hidden sm:block"
+        className="absolute bottom-[9px] left-[calc(7%+92px)] hidden sm:block"
       />
-      <Boombox
-        live={live}
-        className="absolute bottom-[15px] left-[calc(34%+34px)] hidden sm:block"
-      />
+      <Pine young live={live} className="absolute bottom-[5px] left-[46%] hidden md:block" />
+      <Snowman own live={live} className="absolute right-[calc(9%+120px)] bottom-[10px]" />
       <Penguin
         as="rain"
         live={live}
-        className="absolute bottom-[10px] left-[48%] hidden sm:block"
+        className="absolute right-[calc(9%+52px)] bottom-[10px] hidden sm:block"
       />
-      <Snowman live={live} className="absolute bottom-[10px] left-[62%] hidden sm:block" />
-      <Penguin
-        live={live}
-        className="absolute bottom-[10px] left-[calc(62%+46px)] hidden sm:block"
-      />
+      <Pine live={live} className="absolute right-[9%] bottom-0 hidden sm:block" />
       <Pile
         place="footer"
         shape="ground"

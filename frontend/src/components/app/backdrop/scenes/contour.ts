@@ -1,11 +1,13 @@
 import type { Scene, SceneContext } from '../scene'
-import { DRIFT, LIT, PACE, RISE } from './contour-const'
+import { DRIFT, LIT, PACE, RING, RISE } from './contour-const'
 import {
   type Area,
+  type Ring,
   type Rise,
   addRises,
   baseField,
   coolHeat,
+  lightRing,
   makeGrid,
   makeRise,
 } from './contour-field'
@@ -19,6 +21,7 @@ export function contour(glyphs?: Glyphs): Scene {
   let t = 0
   let clock = 0
   let gliding = false
+  let rings: Ring[] = []
   const pointer = newPointer()
 
   const paint = (c: SceneContext, s: Surface, dt: number) => {
@@ -57,6 +60,10 @@ export function contour(glyphs?: Glyphs): Scene {
         glide(s.grid, pointer, dt / 1000)
       }
       gliding = on
+      rings = [...rings, ...c.clicks.splice(0).map((at) => ({ ...at, far: 0 }))]
+        .map((r) => ({ ...r, far: r.far + dt * RING.pace }))
+        .filter((r) => r.far < RING.reach)
+      for (const r of rings) lightRing(s.grid, r)
       paint(c, s, dt)
     },
   }

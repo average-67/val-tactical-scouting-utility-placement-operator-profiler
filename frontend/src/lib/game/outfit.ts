@@ -180,3 +180,12 @@ export function forPick({ map, agent, ability, weapon }: Picked): Outfit | undef
     .join(', ')
   return outfit([hat, held || own, main, trim, traits], tip)
 }
+
+const KIND = { agent: 'agent', portrait: 'agent', map: 'map', ability: 'ability', weapon: 'weapon' }
+
+/** The outfit for a picture on the page, by its address. */
+export function forImage(src: string, _name: string): Outfit | undefined {
+  const [, kind, name] = /\/val\/(\w+)\/([\w-]+)\.webp/.exec(src) ?? []
+  const of = KIND[kind as keyof typeof KIND]
+  return of ? forPick({ [of]: name.replace(/^list-/, '') }) : undefined
+}

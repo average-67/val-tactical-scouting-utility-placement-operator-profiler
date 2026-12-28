@@ -356,5 +356,8 @@ export const LOOKS: Style[] = [
   ['cap', 'hammer', '#8a5a3a', '#d8b35a', { on: ['patch'] }],
   ['beanie', 'noodles', '#6f7040', '#d2622e', { on: ['tache'], hair: '#6a4a34', cut: 'vest' }],
 ]
-/** One of them for the whole visit, the same on every snowman. */
-export const DEFAULT = outfit(LOOKS[Math.floor(Math.random() * LOOKS.length)])
+const first = Math.floor(Math.random() * LOOKS.length)
+/** One of them for the whole visit, and another for the snowman at the foot of the page, who takes the next one with every click. */
+export const DEFAULT = outfit(LOOKS[first])
+export const other = (turn: number) =>
+  outfit(LOOKS[(first + LOOKS.length / 2 + turn) % LOOKS.length])

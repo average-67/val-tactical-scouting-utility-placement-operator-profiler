@@ -33,7 +33,7 @@ function Held({ held, ref }: HeldProps) {
         transformOrigin: `${x}px ${y}px`,
       }}
     >
-      <RealPicture of={picture} size={size} className={cn('rim pixels max-w-none', LIFTS)} />
+      <RealPicture of={picture} size={size} className={cn('edged pixels max-w-none', LIFTS)} />
     </span>
   )
 }
@@ -86,7 +86,7 @@ export function Dressed({ wear, look, hat, held }: DressedProps) {
     })
   return (
     <>
-      <span className="rim relative block">
+      <span className="edged relative block">
         {layer(true)}
         <Sprite rows={snowman(look, wear.cut)} fills={body} className="relative" />
         <span ref={hat} className="absolute" style={{ left: HAT_X * FINE, top: -top.rise * FINE }}>

@@ -1,26 +1,22 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { addTarget, toss } from '@/lib/app/snow-bits'
 import { addLedge } from '@/lib/app/snow-land'
+import { other } from '@/lib/app/hats'
 import { thing, type Use } from '@/lib/app/things'
 import {
   bare,
-  BOOMBOX,
-  CHICK,
-  CITY,
   COOL_PENGUIN,
   type Fills,
   FINE,
   light,
   type Look,
-  parts,
   PENGUIN,
   PINE,
   RAIN_PENGUIN,
   shade,
-  SIGN,
-  SNOW,
   YOUNG_PINE,
 } from '@/lib/app/winter-art'
+import { useNotice } from '@/hooks/use-notice'
 import { useOutfit } from '@/hooks/use-outfit'
 import { cn } from '@/lib/utils'
 import { Dressed } from './dressed'
@@ -38,9 +34,11 @@ type FigureProps = {
   onEnter?: () => void
   jump: Keyframe[]
   bits: number
+  /** hops a little at every click on the page */
+  greets?: boolean
 }
 
-function Figure({ children, live, tip, onHit, onEnter, jump, bits }: FigureProps) {
+function Figure({ children, live, tip, onHit, onEnter, jump, bits, greets }: FigureProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const box = () => ref.current?.getBoundingClientRect()
   const hit = () => {
@@ -51,6 +49,13 @@ function Figure({ children, live, tip, onHit, onEnter, jump, bits }: FigureProps
     onHit?.()
   }
   useEffect(() => (live ? addTarget({ box, hit }) : undefined))
+  const clicks = useNotice((s) => s.clicks)
+  const seen = useRef(clicks)
+  useEffect(() => {
+    if (seen.current === clicks) return
+    seen.current = clicks
+    if (live && greets) ref.current?.animate?.(NOD, { duration: 420, easing: 'ease-out' })
+  }, [clicks, live, greets])
   return (
     <button
       ref={ref}
@@ -68,6 +73,7 @@ function Figure({ children, live, tip, onHit, onEnter, jump, bits }: FigureProps
 }
 
 const HOP = [0, -7, -9, -7, 0, -2, 0].map((y) => ({ transform: `translateY(${y}px)` }))
+const NOD = [0, -5, 0, -2, 0].map((y) => ({ transform: `translateY(${y}px)` }))
 const SWAY = [0, -2, 2, -1, 1, 0].map((x) => ({ transform: `translateX(${x}px)` }))
 // off its feet, over the snow on its belly, and back on foot
 const SLIDE = [
@@ -88,22 +94,22 @@ const USING: Record<Use, string[]> = {
 }
 type LiveProps = { live: boolean; className?: string }
 
-let lastWorn = ''
-
 /** He wears what the page has picked, and uses what he holds when he is hit. */
-function useWorn(live: boolean) {
-  const wear = useOutfit()
+function useWorn(live: boolean, own: boolean) {
+  const picked = useOutfit()
+  const clicks = useNotice((s) => s.clicks)
+  const wear = own ? other(clicks) : picked
   const now = JSON.stringify(wear)
   const hat = useRef<HTMLSpanElement>(null)
   const held = useRef<HTMLSpanElement>(null)
-  const before = useRef(lastWorn)
+  const before = useRef('')
   useEffect(() => {
     if (live && before.current && before.current !== now) {
       const on = (from: string) => [{ opacity: 0, transform: from }, { opacity: 1 }]
       hat.current?.animate?.(on('translateY(-20px)'), { duration: 600, easing: 'ease-out' })
       held.current?.animate?.(on('translateX(-16px)'), { duration: 700, easing: 'ease-out' })
     }
-    before.current = lastWorn = now
+    before.current = now
   }, [now, live])
   const hit = () => {
     const { use } = thing(wear.thing)
@@ -117,10 +123,9 @@ function useWorn(live: boolean) {
   return { wear, hat, held, hit }
 }
 
-/** He looks at the pointer, dresses for what is picked, and uses what he holds when he is clicked or hit. */
-export function Snowman({ live, className }: LiveProps) {
+/** Where the pointer is, seen from the figure. */
+function useLook(live: boolean) {
   const box = useRef<HTMLDivElement>(null)
-  const { hit, ...worn } = useWorn(live)
   const [look, setLook] = useState<Look>('left')
   useEffect(() => {
     if (!live) return
@@ -133,9 +138,21 @@ export function Snowman({ live, className }: LiveProps) {
     addEventListener('pointermove', watch, { passive: true })
     return () => removeEventListener('pointermove', watch)
   }, [live])
+  return { box, look }
+}
+
+type SnowmanProps = LiveProps & {
+  /** in a look of his own, whatever is picked */
+  own?: boolean
+}
+
+/** He looks at the pointer, dresses for what is picked, and uses what he holds when he is clicked or hit. */
+export function Snowman({ live, own = false, className }: SnowmanProps) {
+  const { hit, ...worn } = useWorn(live, own)
+  const { box, look } = useLook(live)
   return (
     <div ref={box} className={className}>
-      <Figure tip={worn.wear.tip} onHit={hit} live={live} jump={HOP} bits={10}>
+      <Figure greets tip={worn.wear.tip} onHit={hit} live={live} jump={HOP} bits={10}>
         <Dressed look={look} {...worn} />
       </Figure>
     </div>
@@ -143,77 +160,37 @@ export function Snowman({ live, className }: LiveProps) {
 }
 
 const cloth = (a: string): Fills => ({ a, l: light(a, 32), e: shade(a) })
-const PINK = '#ff5fa2'
 const BIRDS: Record<string, { rows: string[]; fills: Fills }> = {
-  detective: { rows: PENGUIN, fills: cloth('#b98a58') },
+  detective: { rows: PENGUIN, fills: {} },
   rain: {
     rows: RAIN_PENGUIN,
     fills: { y: '#c9f8ff', u: '#5ad6e8cc', x: '#3a86c8', n: 'var(--snow-navy)' },
   },
-  cool: { rows: COOL_PENGUIN, fills: { ...cloth('#4a4480'), b: '#ffe14d' } },
-  chick: { rows: CHICK, fills: { y: '#ffd84a', x: '#e08a3a' } },
+  cool: { rows: COOL_PENGUIN, fills: { b: '#ffe14d' } },
 }
-const TAPE: Fills = { ...cloth(PINK), b: '#ffd84a' }
 
-type PenguinProps = LiveProps & { as?: 'detective' | 'rain' | 'cool' | 'chick' }
+type PenguinProps = LiveProps & { as?: 'detective' | 'rain' | 'cool' }
 
-/** The detective has a scarf of the snowman's colour. It slides on its belly when it is clicked or hit; a chick only hops. */
+const CLOTHS = ['#b98a58', '#4a4480', '#1f9d94', '#c2557f', '#d08a2e', '#4a78c8']
+const TURN = { detective: 0, cool: 1, rain: 2 }
+
+/** The detective has a scarf of the snowman's colour. It turns to the pointer, takes another coat with every click on the page, and slides on its belly when it is hit. */
 export function Penguin({ as = 'detective', live, className }: PenguinProps) {
   const { scarf } = useOutfit()
-  const chick = as === 'chick'
   const { rows, fills } = BIRDS[as]
+  const { box, look } = useLook(live)
+  const turn = useNotice((s) => s.clicks) + TURN[as]
+  const coat = cloth(CLOTHS[turn % CLOTHS.length])
   return (
-    <div className={className}>
-      <Figure live={live} jump={chick ? HOP : SLIDE} bits={chick ? 3 : 7}>
-        <Sprite className="rim" rows={rows} fills={{ b: scarf, y: light(scarf), ...fills }} />
+    <div ref={box} className={className}>
+      <Figure greets live={live} jump={SLIDE} bits={7}>
+        <Sprite
+          className={cn('edged', look === 'right' && '-scale-x-100')}
+          rows={rows}
+          fills={{ b: scarf, y: light(scarf), ...coat, ...fills }}
+        />
       </Figure>
     </div>
-  )
-}
-
-/** It jumps to its own beat. */
-export const Boombox = ({ live, className }: LiveProps) => (
-  <div className={className}>
-    <Figure live={live} jump={[...HOP, ...HOP]} bits={0}>
-      <Sprite className="rim" rows={BOOMBOX} fills={TAPE} />
-    </Figure>
-  </div>
-)
-
-/** Knocked, it shakes. */
-export const Sign = ({ live, className }: LiveProps) => (
-  <div className={className}>
-    <Figure live={live} jump={SWAY} bits={3}>
-      <Sprite className="rim" rows={SIGN} />
-    </Figure>
-  </div>
-)
-
-/** The city behind the snow, the same street over and over. */
-export function City({ className }: { className?: string }) {
-  const id = useId()
-  const width = CITY[0].length
-  return (
-    <svg
-      aria-hidden
-      width="100%"
-      height={CITY.length * FINE}
-      shapeRendering="crispEdges"
-      className={className}
-    >
-      <pattern
-        id={id}
-        width={width}
-        height={CITY.length}
-        patternUnits="userSpaceOnUse"
-        patternTransform={`scale(${FINE})`}
-      >
-        {parts(CITY).map(({ ink, d }) => (
-          <path key={ink} d={d} fill={SNOW[ink]} />
-        ))}
-      </pattern>
-      <rect width="100%" height="100%" fill={`url(#${id})`} />
-    </svg>
   )
 }
 
@@ -252,7 +229,7 @@ export function Pine({ young, live, boxed = false, className }: PineProps) {
     <div ref={el} className={className}>
       <Figure live={live} onHit={shake} onEnter={enter} jump={SWAY} bits={young ? 5 : 9}>
         <Sprite
-          className="rim"
+          className="edged"
           rows={full ? rows : [...rows.slice(0, white), ...bare(rows.slice(white))]}
         />
       </Figure>

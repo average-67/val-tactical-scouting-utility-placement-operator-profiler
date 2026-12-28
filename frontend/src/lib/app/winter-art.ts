@@ -25,11 +25,8 @@ export const SNOW: Fills = {
   m: 'var(--snow-navy-light)',
   f: 'var(--snow-down)',
   c: '#ffd24a', // brass and gold
-  P: '#ff3d9a', // neon, in capitals
+  P: '#ff3d9a', // glowing, in capitals
   C: '#25e0ff',
-  Y: '#ffe14d',
-  x: 'var(--snow-wall)',
-  z: 'var(--snow-wall-light)',
 }
 
 export type Look = 'left' | 'ahead' | 'right'
@@ -40,7 +37,7 @@ const FACE: Record<Look, string[]> = {
   right: ['.wwkkkwwwkkk.', '.wwkiqwwwkiq.', '.wwkqqwowkqq.', '..wppwwwwpp..'],
 }
 
-/** Four ways to dress in a neon city, on his own grid: `a` coat, `l` its light, `e` its shade, `b` trim, `y` its light, `z` its shade. */
+/** Four ways to dress, on his own grid: `a` coat, `l` its light, `e` its shade, `b` trim, `y` its light, `z` its shade. */
 const COATS = {
   // a long coat, collar up, belted
   trench: [
@@ -154,87 +151,6 @@ export const COOL_PENGUIN = [
   '..ooo..ooo..',
 ]
 
-export const CHICK = [
-  '...yyy...',
-  '.yyyyyyy.',
-  '.ywwnwwy.',
-  '.ywkwkwy.',
-  '.ypwowpy.',
-  '.yyyyyyx.',
-  'yyvyyyyxx',
-  '.yyyyyxx.',
-  '..oo.oo..',
-]
-
-/** What the cool one listens to: `a` its case, `b` its trim. */
-export const BOOMBOX = [
-  '..kkkkkkkkk..',
-  '..k.......k..',
-  'lllllllllllll',
-  'laaaaaaaaaaae',
-  'lakkabbbakkae',
-  'lakCabbbakCae',
-  'lakkaaaaakkae',
-  'aeeeeeeeeeeee',
-]
-
-/** Our number in neon, over the street. */
-export const SIGN = [
-  'kkkkkkkkkkk',
-  'kPPPPPPPPPk',
-  'kPnnnnnnnPk',
-  'kPnCCCCCnPk',
-  'kPnCnnnnnPk',
-  'kPnCCCCCnPk',
-  'kPnCnnnCnPk',
-  'kPnCCCCCnPk',
-  'kPnnnnnnnPk',
-  'kPnCCCCCnPk',
-  'kPnnnnnCnPk',
-  'kPnnnnCnnPk',
-  'kPnnnCnnnPk',
-  'kPnnnCnnnPk',
-  'kPnnnnnnnPk',
-  'kPPPPPPPPPk',
-  'kkkkkkkkkkk',
-  ...Array<string>(9).fill('....kmk....'),
-]
-
-/** Towers of a street, each its width and height, and the neon on it. */
-const TOWERS: [width: number, height: number, neon?: 'P' | 'C'][] = [
-  [9, 12],
-  [7, 19, 'P'],
-  [12, 9],
-  [6, 15],
-  [10, 22, 'C'],
-  [8, 11],
-  [11, 16],
-  [5, 24, 'P'],
-  [13, 10],
-  [8, 18, 'C'],
-  [10, 13],
-  [6, 20],
-  [12, 8],
-  [9, 17, 'P'],
-]
-const SKY = 26 // rows, the mast of the highest tower is in them
-
-/** The city behind the snow: walls `x`, their lit edge `z`, windows and neon. */
-export const CITY = Array.from({ length: SKY }, (_, row) =>
-  TOWERS.map(([width, height, neon], n) => {
-    const up = SKY - row // cells over the ground
-    const mast = Math.floor(width / 2)
-    return Array.from({ length: width }, (_, x) => {
-      if (up > height)
-        return neon && x === mast && up <= height + 2 ? (up > height + 1 ? neon : 'x') : '.'
-      if (neon && x === 2 && up < height - 1 && up > height - 9) return neon
-      if (x === 0 || up === height) return 'z'
-      const pane = x % 2 === 0 && up % 3 !== 0 && x < width - 1
-      return pane && (x * 7 + Math.floor(up / 3) * 5 + n * 3) % 4 === 0 ? 'Y' : 'x'
-    }).join('')
-  }).join(''),
-)
-
 export const PINE = [
   '........w........',
   '.......wws.......',
@@ -243,18 +159,18 @@ export const PINE = [
   '.....wwgggds.....',
   '.....wwwggss.....',
   '....wwwwggsss....',
-  '......dPddC......',
+  '......ddddd......',
   '.....ddddddd.....',
-  '.....ggYggdd.....',
-  '....Cgggggddd....',
+  '.....gggggdd.....',
+  '....ggggggddd....',
   '...wwgggggddds...',
   '...wwwggggddss...',
   '..wwwwgggggdsss..',
   '.....ddddddd.....',
-  '....dCdddPddd....',
+  '....ddddddddd....',
   '....ggggggddd....',
-  '...ggggPggdddY...',
-  '..YgggggggggCdd..',
+  '...gggggggdddd...',
+  '..gggggggggdddd..',
   '.wwggggggggdddds.',
   '.wwwgggggggdddss.',
   'wwwwgggggggdddsss',
@@ -269,9 +185,9 @@ export const YOUNG_PINE = [
   '...wwggs...',
   '...wwwss...',
   '..wwwwsss..',
-  '....dPd....',
+  '....ddd....',
   '...ddddd...',
-  '..CgggYdd..',
+  '..gggggdd..',
   '..wwgggds..',
   '.wwwgggdss.',
   'wwwwgggdsss',

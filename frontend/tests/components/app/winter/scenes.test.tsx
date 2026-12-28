@@ -66,18 +66,18 @@ it('stays out of the way of the keyboard and of screen readers', () => {
 const wearing = (container: HTMLElement) => (colour: string) =>
   container.querySelector(`path[fill="${colour}"]`) !== null
 
-it('a click leaves him his clothes, and both snowmen wear the same', () => {
+it('a click leaves him his clothes, and the one at the foot keeps his own', () => {
   now.outfit = outfit(['wizard', 'staff', '#555555', '#222222'])
   show('2026-12-25T12:00')
   const head = render(<HeadWinter />).container
   const foot = render(<FooterWinter />).container
   fireEvent.click(head.querySelector('button')!)
-  expect([wearing(head)('#555555'), wearing(foot)('#555555')]).toEqual([true, true])
+  expect([wearing(head)('#555555'), wearing(foot)('#555555')]).toEqual([true, false])
 })
 
 it('his penguin has a scarf in his colour, and a hit on it knocks snow loose', () => {
   now.outfit = outfit(['wizard', 'staff', '#555555', '#222222'])
-  const [man, , penguin] = show('2026-12-25T12:00').querySelectorAll('button')
+  const [man, penguin] = show('2026-12-25T12:00').querySelectorAll('button')
   expect([man, penguin].map((b) => wearing(b)('#222222'))).toEqual([true, true])
   fireEvent.click(penguin)
   expect(loose.bits.length).toBeGreaterThan(0)

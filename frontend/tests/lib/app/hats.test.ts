@@ -1,16 +1,12 @@
 import { expect, it } from 'vitest'
 import { type Feature, feature, FEATURES } from '@/lib/app/features'
-import { drawn, DEFAULT, HATS, type Hat, LOOKS, outfit } from '@/lib/app/hats'
+import { drawn, DEFAULT, HATS, type Hat, LOOKS, other, outfit } from '@/lib/app/hats'
 import { type Drawn, thing, THINGS } from '@/lib/app/things'
 import {
-  BOOMBOX,
-  CHICK,
-  CITY,
   COOL_PENGUIN,
   PENGUIN,
   PINE,
   RAIN_PENGUIN,
-  SIGN,
   SNOW,
   snowman,
   YOUNG_PINE,
@@ -65,16 +61,12 @@ it('every figure is even and every ink in it is known', () => {
     right: snowman('right', 'fur'),
     vest: snowman('left', 'vest'),
     RAIN_PENGUIN,
-    SIGN,
-    CITY,
     PENGUIN,
     COOL_PENGUIN,
-    CHICK,
-    BOOMBOX,
     PINE,
     YOUNG_PINE,
   }
-  const known = new Set([...Object.keys(SNOW), ...'.abeluy']) // and the colours of what is worn
+  const known = new Set([...Object.keys(SNOW), ...'.abeluxyz']) // and the colours of what is worn
   for (const [name, rows] of Object.entries(figures)) {
     expect(
       rows.every((r) => r.length === rows[0].length),
@@ -87,8 +79,12 @@ it('every figure is even and every ink in it is known', () => {
   }
 })
 
-it('with nothing picked he comes in one of the looks', () => {
-  expect(LOOKS.map((look) => outfit(look))).toContainEqual(DEFAULT)
+it('with nothing picked the two snowmen come in two of the looks', () => {
+  const looks = LOOKS.map((look) => outfit(look))
+  expect(looks).toContainEqual(DEFAULT)
+  expect(looks).toContainEqual(other(0))
+  expect(other(0)).not.toEqual(DEFAULT)
+  expect(other(1)).not.toEqual(other(0)) // another one with every click
 })
 
 it('what he holds decides the cut of his coat, unless his hair is loud', () => {
