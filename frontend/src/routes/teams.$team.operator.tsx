@@ -18,6 +18,7 @@ import { timingLine } from '@/components/operator/operator-data'
 import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-extras'
 import { GunMapBlock, GunPickBlock } from '@/components/operator/gun-map'
 import { GunBoard } from '@/components/operator/gun-board'
+import { GunBuys } from '@/components/operator/gun-buys'
 import { ALL, layeredGun, useGun } from '@/components/operator/use-gun-map'
 import { Block, Grid2, Verdict } from '@/components/shared/layout'
 import { HolderBlock, OperatorVerdict } from '@/components/operator/operator-sections'
@@ -129,7 +130,7 @@ function Operator() {
         </Grid2>
       )}
       {open && (
-        <div className="mt-(--g)">
+        <div className="mt-(--g) grid gap-(--g)">
           <GunBoard
             key={`${who}${boardGun}`}
             team={team}
@@ -138,6 +139,7 @@ function Operator() {
             player={who}
             gun={boardGun}
           />
+          <GunBuys team={team} window={window} map={map} />
         </div>
       )}
     </>

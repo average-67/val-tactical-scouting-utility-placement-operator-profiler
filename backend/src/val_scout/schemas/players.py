@@ -194,8 +194,11 @@ class Player(Out):
 class GunWin(Out):
     """One gun the team's players held at the end of the buy, and how those rounds went."""
 
-    weapon: str = Field(description="The primary gun (full buys) or the sidearm (pistol rounds).")
-    buy: BuyKind = Field(description="full or pistol.")
+    weapon: str = Field(
+        description="The primary gun (full buys), the sidearm (pistol rounds), or the primary gun, "
+        "else the sidearm (half buys)."
+    )
+    buy: BuyKind = Field(description="full, half or pistol.")
     held: Share = Field(
         description="count = player-rounds holding it; total = the team's player-rounds with "
         "this buy."
@@ -210,6 +213,6 @@ class PlayersOut(Windowed):
 
     players: list[Player] = Field(description="Up to 7, most maps first (ties by name).")
     gun_wins: list[GunWin] = Field(
-        description="Full-buy guns then pistol-round sidearms, most held first (ties by name). "
-        "A record."
+        description="Full-buy guns, half-buy guns, then pistol-round sidearms, most held first "
+        "(ties by name). A record."
     )

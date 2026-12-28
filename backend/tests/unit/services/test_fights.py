@@ -1,4 +1,4 @@
-from val_scout.services.fight_rounds import Kill, Played, Round, _guns, opens
+from val_scout.services.fight_rounds import Kill, Played, Round, _guns, _held, opens
 
 # two players a side: Ace and Bee for A, Xan and Yul for B; A wins the round
 PLAYERS = [
@@ -48,6 +48,16 @@ def test_guns_count_one_rifle_the_best_pistol_and_a_sniper() -> None:
     assert _guns("melee,vandal,heavyshield", "full") == [("rifle", "vandal")]
     assert _guns("melee,classic,ghost", "pistol") == [("pistol", "ghost")]
     assert _guns("melee,operator,classic", "full") == [("sniper", "operator")]
+
+
+def test_the_buy_decides_which_gun_a_round_counts() -> None:
+    assert _held("melee,sheriff,vandal", "full") == "vandal"
+    assert _held("melee,sheriff", "full") is None
+    assert _held("melee,sheriff,spectre", "half") == "spectre"
+    assert _held("melee,classic,sheriff", "half") == "sheriff"
+    assert _held("melee,classic,ghost", "pistol") == "ghost"
+    assert _held("melee,sheriff", "eco") is None
+    assert _held(None, "half") is None
 
 
 def test_a_round_opens_with_the_first_enemy_kill_after_the_buy_phase() -> None:

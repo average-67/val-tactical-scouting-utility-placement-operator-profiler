@@ -943,7 +943,7 @@ export interface GunPick {
  * One gun the team's players held at the end of the buy, and how those rounds went.
  */
 export interface GunWin {
-  /** full or pistol. */
+  /** full, half or pistol. */
   buy: BuyKind;
   /** count = player-rounds holding it; total = the team's player-rounds with this buy. */
   held: Share;
@@ -951,7 +951,7 @@ export interface GunWin {
   league_held: Share;
   /** `won` over the games the team did not play. */
   league_won: Share;
-  /** The primary gun (full buys) or the sidearm (pistol rounds). */
+  /** The primary gun (full buys), the sidearm (pistol rounds), or the primary gun, else the sidearm (half buys). */
   weapon: string;
   /** count = of `held`, the rounds the team won; total = `held`. */
   won: Share;
@@ -1777,7 +1777,7 @@ export interface PlayerPlacesOut {
 export interface PlayersOut {
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
-  /** Full-buy guns then pistol-round sidearms, most held first (ties by name). A record. */
+  /** Full-buy guns, half-buy guns, then pistol-round sidearms, most held first (ties by name). A record. */
   gun_wins: GunWin[];
   /** Up to 7, most maps first (ties by name). */
   players: Player[];

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from support import build_db
 from support.build_db import TANGO
 from val_scout.export import answer_rows
+from val_scout.schemas.enums import BuyKind
 from val_scout.services import players
 
 if TYPE_CHECKING:
@@ -51,6 +52,26 @@ def test_fights_agree_with_rounds_and_first_kills(league: Connection) -> None:
         assert (p.fights.rounds, p.fights.first_kills.count) == (p.rounds, p.opening.count)
         assert sum(s.fights.rounds for s in p.sides) == p.rounds
         assert sum(m.won.total for m in p.maps) == p.played.count
+
+
+def test_a_half_buy_counts_the_primary_else_the_sidearm(tmp_path: Path) -> None:
+    tables = build_db.tables()
+    half_buy = next(r for r, (_, buy, *_) in build_db.ROUNDS.items() if buy == "half")
+    items = {build_db.ACE[0]: "melee,classic,spectre", build_db.BEE[0]: "melee,sheriff"}
+    for row in tables["loadouts"]:
+        if row["round"] == half_buy:
+            row["items"] = items.get(row["player_id"])
+    engine = build_db.write(tmp_path / "build.duckdb", tables)
+    try:
+        with engine.connect() as conn:
+            out = players.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert [(g.buy, g.weapon, g.held.count, g.held.total, g.won.count) for g in out.gun_wins] == [
+        (BuyKind.half, "spectre", 4, 7, 4),
+        (BuyKind.half, "sheriff", 3, 7, 3),
+    ]
 
 
 # with a map, agents are ranked by the player's last LAST_MAPS maps on it; the counts stay the

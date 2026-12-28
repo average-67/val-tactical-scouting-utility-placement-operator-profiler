@@ -301,7 +301,7 @@ def gun_wins(conn: Connection, team: str, window: str, map_name: str | None) -> 
     key, held_by = (team, window, map_name or ""), held_guns(conn)
     mine, rest = held_by.get(key, Counter()), rows.league(held_by, *key)
     out = []
-    for buy in ("full", "pistol"):
+    for buy in ("full", "half", "pistol"):
         _, n = _of(mine, buy)
         _, league_n = _of(rest, buy)
         guns: Counter[str] = Counter()
