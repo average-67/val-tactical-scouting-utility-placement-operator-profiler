@@ -2,11 +2,13 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { MapRecord } from '@/api/generated'
 
+vi.mock('@tanstack/react-router', () => ({ Link: () => null, useSearch: () => ({}) }))
 const flag = { kind: 'operator_agent', subject: 'jett', side: null, count: 9, total: 10 }
 vi.mock('@/api/generated', async (original) => ({
   ...(await original<object>()),
   useFlags: () => ({ data: { status: 200, data: { flags: [flag] } } }),
   useHabits: () => ({ data: undefined }),
+  useOperator: () => ({ data: undefined }),
 }))
 vi.mock('@/hooks/use-accuracy', () => ({
   useAccuracyRows: () => ({

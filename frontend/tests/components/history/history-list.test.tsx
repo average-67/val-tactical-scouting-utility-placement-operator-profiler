@@ -63,9 +63,9 @@ it('drops its own filters when the window changes', () => {
   expect(rows()).toEqual(['team c'])
 })
 
-it('says a side does not cut the list', () => {
-  render(<HistoryList team="a" window="all" title="Recent" bothSides />)
-  expect(screen.getByText('Won 1 of 2 series, both sides')).toBeTruthy()
+it('leaves the record out where the page does not want it', () => {
+  render(<HistoryList team="a" window="all" title="Recent" record={false} />)
+  expect(screen.queryByText(/^Won/)).toBeNull()
 })
 
 it('counts a series without a winner for neither team', () => {

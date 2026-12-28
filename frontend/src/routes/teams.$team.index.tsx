@@ -50,7 +50,7 @@ function Start() {
               </div>
             )}
           </GapList>
-          <HistoryList team={team} window={window} title="Recent matches" bothSides={!!side} />
+          <HistoryList team={team} window={window} title="Recent matches" record={false} />
         </>
       )}
     </>

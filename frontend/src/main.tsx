@@ -60,17 +60,17 @@ startReveal({
   subscribe: (fn) => queryClient.getQueryCache().subscribe(fn),
 })
 
-let renderedPath = window.location.pathname
+let rendered = { path: window.location.pathname, jump: 0 }
 
 const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
-  scrollRestoration: ({ location }) => {
-    const newPage = location.pathname !== renderedPath
-    renderedPath = location.pathname
-    return newPage
+  scrollRestoration: ({ location: { pathname, hash, state } }) => {
+    const { path, jump } = rendered
+    rendered = { path: pathname, jump: hash ? state.__TSR_index : 0 }
+    return pathname !== path || state.__TSR_index < jump
   },
   defaultNotFoundComponent: () => <NotFound tools={FEATURED} />,
   defaultErrorComponent: RouteError,
@@ -78,6 +78,9 @@ const router = createRouter({
   parseSearch: parseSearchWith((v) => v),
 })
 
+router.subscribe('onRendered', ({ pathChanged, toLocation: { hash } }) => {
+  if (!pathChanged && hash) document.getElementById(hash)?.scrollIntoView()
+})
 // the router's own way in: it calls this around every commit
 const change = viewChanger(() => queryClient.isFetching() > 0)
 router.startViewTransition = change as typeof router.startViewTransition
