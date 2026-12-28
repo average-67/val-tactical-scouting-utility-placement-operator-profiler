@@ -1,6 +1,8 @@
 export const APP = {
   name: 'Vantage',
   letter: 'v',
+  /** The opponent Cloud9 met most: the pair the app opens on. */
+  rival: 'g2-esports',
   /** Words of an event's name written in capitals. */
   capitals: /^(br|na|latam|emea|vct|gc)$/,
   /** What one played game is called. */

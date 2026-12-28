@@ -83,6 +83,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **maps:** Bans and picks as bars (#199) (with Junie (Junie Lite, read-only review))
 - **weapons:** Guns by buy, force buys included (#200) (with Junie (Junie Lite, read-only review))
 - **matchup:** Duel and trade tables, head to head, gun classes as bars (#201) (with Junie (Junie Lite, read-only review))
+- **start:** Open on the answer, and a page to beat our forecast
 
 ### Fixes
 

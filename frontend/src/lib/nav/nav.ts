@@ -8,6 +8,7 @@ import {
   MapPinned,
   Repeat2,
   Search,
+  Target,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -23,6 +24,7 @@ const PAGES = [
   'economy',
   'veto',
   'matchup',
+  'forecast',
   'report',
 ] as const
 export type PageName = (typeof PAGES)[number]
@@ -43,6 +45,7 @@ export const USES: Record<PageName | 'start', Uses> = {
   economy: {},
   veto: { vs: 'needs' },
   matchup: { vs: 'needs' },
+  forecast: {},
   report: { vs: 'needs' },
 }
 
@@ -107,6 +110,12 @@ export const NAV = [
         icon: ArrowLeftRight,
       },
       REPORT,
+      {
+        to: '/teams/$team/forecast',
+        label: 'Beat the forecast',
+        brief: 'Call their maps and traps',
+        icon: Target,
+      },
     ],
   },
 ] as const
