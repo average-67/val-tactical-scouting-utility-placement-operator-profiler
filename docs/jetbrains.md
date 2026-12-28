@@ -183,6 +183,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the bars of bans and picks | Two findings: the tooltip lacked the count of later bans (true), and the parts show a percent only (as meant, the counts are in the tooltip). Wrote no files | The tooltip has the count, and the bar has a name for screen readers on phones | `feat/veto-bars` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the guns by buy and the count of force buys | One finding, true: the league's percent in the tooltip had no sample size. Wrote no files | Fixed: the tooltip gives the league's rounds too | `feat/guns-by-buy` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the duel and trade tables and the new counts behind them | Three findings: trades that went only one way were missing (true), the counts stand without rounds, and a damage total under 8 would read "few games". Wrote no files | Fixed the trades, with a test. The other two stay: the number of maps stands under the table, and the smallest damage total of a pair is 282 | `feat/duel-tables` |
+| 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shared look of all tables | Three findings: "Recent matches" could not be scrolled by keyboard (true), a zero looks like an empty cell, and the totals stand only in the tooltip. Wrote no files | Fixed the scrolling. The other two stay: that is the chosen style | `feat/table-style` |
 
 ## Air review findings and their fixes
 

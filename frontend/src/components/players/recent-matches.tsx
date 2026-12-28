@@ -129,27 +129,20 @@ function MatchMaps({ s, players }: MatchMapsProps) {
     s.games.some((g) => g.players.some((x) => x.name === p.name)),
   )
   return (
-    <div
-      tabIndex={0}
-      role="region"
-      aria-label="Maps of the match"
-      className="soft-in mb-3 overflow-x-auto rounded-md bg-raised px-3 py-1 focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      <Table className="min-w-[760px]">
+    <div className="soft-in mb-3">
+      <Table label="Maps of the match" className="min-w-[760px]">
         <TableHeader>
           <TableRow>
             <TableHead>Map</TableHead>
             {lineup.map((p) => (
-              <TableHead key={p.name} className="text-center">
-                {p.name}
-              </TableHead>
+              <TableHead key={p.name}>{p.name}</TableHead>
             ))}
           </TableRow>
         </TableHeader>
         <TableBody>
           {s.games.map((m) => (
-            <TableRow key={`${m.game_number}-${m.map}`} className="last:border-b-0">
-              <TableCell className="py-2">
+            <TableRow key={`${m.game_number}-${m.map}`}>
+              <TableCell>
                 <span className="flex items-center gap-2.5">
                   <MapImage map={m.map} width={64} height={28} />
                   <span className="w-18 font-medium">{mapTitle(m.map)}</span>
@@ -167,7 +160,7 @@ function MatchMaps({ s, players }: MatchMapsProps) {
               {lineup.map((p) => {
                 const mine = m.players.find((x) => x.name === p.name)
                 return (
-                  <TableCell key={p.name} className="py-2 text-center">
+                  <TableCell key={p.name}>
                     {mine ? (
                       <span className="flex items-center justify-center gap-2 tabular-nums">
                         {mine.agent && <AgentIcon name={mine.agent} size={24} />}
