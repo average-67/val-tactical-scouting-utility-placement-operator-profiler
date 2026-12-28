@@ -54,6 +54,12 @@ The first ban is a flag: on later series it is named correctly more often than t
 
 The replay of a past series calls each step with the real bans and picks before it, as a coach has them during a veto. There one earlier series is enough to name a map. The plan before a series still needs two for a pick or the decider: with one it named more maps, but a smaller share of them were right.
 
+## Beat the forecast
+
+A coach believes a forecast after testing it. So the veto of a past series can be called step by step, against the one map our history names. Our map for each step comes from earlier series only (`/replay`). The forced second bans are not asked, because we make no call on them.
+
+A mark on the minimap counts within 10 m of one of the three most used spots of that ability on defence. Smokes and casts from the defender spawn are left out: the place they are cast from says nothing about where to be careful.
+
 ## Counters
 
 A counter appears only when its habit's test held up and the share is high enough (thresholds in `core/counters.py`). A spot must also stand out from the league: without that rule the list was nearly all Viper walls, which every team casts.

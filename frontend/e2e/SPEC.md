@@ -14,6 +14,7 @@ A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP
 - `veto.spec.ts`: Maps (season filter).
 - `matchup.spec.ts`: Head to head (picking a team).
 - `report.spec.ts`: Match report (opponent picker, print media renders without errors).
+- `forecast.spec.ts`: Beat the forecast (one map called against ours, the next one asked; a mark on the minimap checked; 390 px).
 - `accuracy.spec.ts`: Accuracy (how a call is checked, the games used, the tested calls; the page has no filter).
 - `info.spec.ts`: About, Terms of service and Privacy.
 - `not-found.spec.ts`: the 404 page.

@@ -3,6 +3,7 @@ import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
 import { MapsBlock } from '@/components/start/maps-block'
 import { HistoryList } from '@/components/history/history-list'
+import { Answer } from '@/components/start/answer'
 import { Answers } from '@/components/start/answers'
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
@@ -37,6 +38,7 @@ function Start() {
         <Status pending={false} res={ovq.data} />
       ) : (
         <>
+          <Answer team={team} window={window} />
           <GapList>
             {detail && (
               <>

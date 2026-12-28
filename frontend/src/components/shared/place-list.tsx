@@ -54,7 +54,7 @@ export function PlaceList({ rows, unit, active, pinned, onHover, onPick }: Place
               <span
                 className={cn(
                   'relative mt-1.5 block h-1.5 rounded-full bg-track',
-                  r.id === named && 'max-sm:mt-4',
+                  r.id === named && 'mt-4',
                 )}
               >
                 <span

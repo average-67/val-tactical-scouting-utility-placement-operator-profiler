@@ -1,10 +1,16 @@
 # Vantage
 
-VALORANT scouting for esports coaches. Pick a team, and Vantage shows where it places its utility, how it plays the Operator, and what to expect in the map veto.
+**Know where the trap is before you walk into it.** Vantage forecasts what the next VALORANT team will do, from that team's own earlier maps: which maps it bans and picks, where it sets its utility, and how it plays the Operator.
+
+- **It opens on the answer.** Cloud9 against G2 Esports: one sentence, three calls, and the rounds behind each of them.
+- **You can try to beat it.** Take a past series, call each map ban and pick before you see it, and compare your score with ours.
+- **You can look for their traps.** Mark the map where you expect one, then see the three spots they use most.
+
+On later series, our one map for a team's first ban was right in 50% of cases (392/788). The map all teams ban first most often got 15% (121/788).
+
+![Look for their traps: your mark, then the spots they use](docs/img/2026-12-28-vantage-forecast.png)
 
 Built for the Cloud9 x JetBrains Hackathon 2026, Category 1. Its sister app for League of Legends is [Lookout](https://github.com/average-67/lookout).
-
-![The report on one opponent](docs/img/2026-12-27-vantage-report.png)
 
 ## What it answers
 
@@ -15,6 +21,8 @@ Built for the Cloud9 x JetBrains Hackathon 2026, Category 1. Its sister app for 
 - **How much can I trust this?** Every number shows the rounds or maps behind it. The Accuracy page shows how often each call came true on later games, beside a plain guess.
 
 The last step is a one-page match report to print or share. An AI assistant can ask the same questions over [MCP](docs/architecture.md#mcp-server).
+
+![The report on one opponent](docs/img/2026-12-27-vantage-report.png)
 
 ## Run it
 

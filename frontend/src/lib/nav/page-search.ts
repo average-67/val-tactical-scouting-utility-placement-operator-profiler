@@ -16,6 +16,8 @@ export type PageSearch = {
   first?: First
   weapon?: string
   all?: true
+  /** the past series to call */
+  series?: string
 }
 
 export const parseSide = (v: unknown) =>
@@ -36,7 +38,8 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   gone: text,
   first: (v) => (v === VetoWho.opponent ? v : undefined),
   weapon: text,
-  all: (v) => (v === true ? true : undefined),
+  all: (v) => (v === true || v === 'true' ? true : undefined),
+  series: text,
 }
 
 export const pageSearch =
@@ -54,6 +57,7 @@ export const PAGE_KEYS = {
   economy: ['window'],
   veto: ['window', 'vs', 'gone', 'first'],
   matchup: ['window', 'vs'],
+  forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
