@@ -9,8 +9,8 @@ body = """
 {% if version %}## {{ version }} ({{ timestamp | date(format="%Y-%m-%d") }}){% else %}## Unreleased{% endif %}
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim }}
-{% for commit in commits %}
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}{% for footer in commit.footers %}{% if footer.token | lower in ["assisted-by", "co-authored-by"] %} (with {{ footer.value | split(pat=" <") | first }}){% endif %}{% endfor %}
+{% for commit in commits %}{% set_global tools = [] %}{% for footer in commit.footers %}{% if footer.token | lower in ["assisted-by", "co-authored-by"] %}{% set_global tools = tools | concat(with=footer.value | split(pat="\n") | first | split(pat=" <") | first | trim) %}{% endif %}{% endfor %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}{% for tool in tools | unique %} (with {{ tool }}){% endfor %}
 {%- endfor %}
 {% endfor %}
 """
