@@ -7,12 +7,12 @@ afterEach(cleanup)
 describe('Share', () => {
   it('prints the percent first, then x of n', () => {
     render(<Share share={{ count: 75, total: 100 }} unit="rounds" percent />)
-    expect(screen.getByText(/75 of 100 rounds/).textContent).toBe('(75 of 100 rounds)')
+    expect(screen.getByText(/75\/100 rounds/).textContent).toBe('(75/100 rounds)')
     expect(screen.getByText(/75%/)).toBeTruthy()
   })
   it('greys a small sample and drops the percent', () => {
     render(<Share share={{ count: 3, total: 7 }} unit="rounds" percent />)
-    const el = screen.getByText(/3 of 7 rounds/)
+    const el = screen.getByText(/3\/7 rounds/)
     expect(el.className).toContain('text-muted-foreground')
     expect(el.textContent).not.toContain('%')
   })

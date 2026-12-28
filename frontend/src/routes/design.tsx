@@ -29,7 +29,7 @@ const COLOURS = [
 ] as const
 const CHARTS = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const
 const TYPE = [
-  ['text-caption', 'caption 12, labels and x of n', 'font-label'],
+  ['text-caption', 'caption 12, labels and x/n', 'font-label'],
   ['text-body', 'body 14, sentences', 'font-sans'],
   ['text-section', 'section 16, card titles', 'font-heading'],
   ['text-kpi', 'KPI 28, one number', 'font-heading'],
@@ -113,7 +113,7 @@ function Design() {
           </p>
         ))}
         <p className="text-body">
-          Cloud9 won <b>21 of 41</b> pistol rounds <span className="xn">(51%)</span>.
+          Cloud9 won <b>51%</b> of pistol rounds <span className="xn">(21/41)</span>.
         </p>
       </Section>
       <Section title="Space (4 px grid), corners, elevation">
@@ -179,7 +179,7 @@ function Design() {
         <Card className="lift mt-5 max-w-sm p-4">
           <div className="text-caption font-label text-muted-foreground">Pistol rounds won</div>
           <div className="mt-1 text-kpi font-heading">51%</div>
-          <div className="xn">21 of 41 rounds</div>
+          <div className="xn">21/41 rounds</div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-track">
             <div className="h-full w-[51%] bg-brand" />
           </div>

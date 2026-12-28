@@ -28,7 +28,7 @@ it('links the word to its test and tells the numbers on focus', async () => {
   expect(link.getAttribute('href')).toBe('/accuracy#comp')
   fireEvent.focus(link)
   const tip = await screen.findByRole('tooltip')
-  expect(tip.textContent).toContain('right in 68% (68 of 100 maps), a plain guess in 53%')
+  expect(tip.textContent).toContain('right in 68% (68/100 maps), a plain guess in 53%')
 })
 
 it('says history only, and too few games only when the row says so', () => {

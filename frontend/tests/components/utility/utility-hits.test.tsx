@@ -47,7 +47,7 @@ it('counts hits, not rounds, when one round hits in two squares', () => {
     />,
   )
   const list = container.querySelector('ol')?.textContent
-  expect(list).toContain('20 of 20 hits')
+  expect(list).toContain('20/20 hits')
   expect(list).not.toContain('rounds')
   expect(container.textContent).toContain('once a round in each square')
 })

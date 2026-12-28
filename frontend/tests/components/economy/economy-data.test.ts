@@ -72,7 +72,7 @@ describe('buyGrid, vsTint, styleVerdict', () => {
         league_operator: { count: 10, total: 100 },
       }) as BuyStyle
     expect(styleVerdict([s('half', 70, 210)])).toBe(
-      'On force buys they take the first kill more than the league: 28% (70 of 249 rounds), the league 21%.',
+      'On force buys they take the first kill more than the league: 28% (70/249 rounds), the league 21%.',
     )
     expect(styleVerdict([s('half', 100, 400)])).toBeUndefined()
   })

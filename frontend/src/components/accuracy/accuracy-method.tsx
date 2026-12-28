@@ -137,7 +137,7 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
                 ))}
               </span>
               <span className="text-label text-muted-foreground">
-                {mine.good} of {mine.total}
+                {mine.good}/{mine.total}
               </span>
             </li>
           )

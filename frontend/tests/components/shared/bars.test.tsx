@@ -8,7 +8,7 @@ it('accepts rate as an alias of share', () => {
   const { container } = render(
     <BarList items={[{ key: 'a', label: 'A', rate: { count: 3, total: 10 } }]} />,
   )
-  expect(container.textContent).toContain('3 of 10')
+  expect(container.textContent).toContain('3/10')
 })
 
 it('puts the tip on the button, so the keyboard reaches it', () => {

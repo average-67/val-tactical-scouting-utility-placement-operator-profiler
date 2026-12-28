@@ -51,7 +51,7 @@ export function MapRates({ maps }: { maps: VetoMap[] }) {
                   key={name}
                   share={f(m)}
                   top={top}
-                  tip={`${mapTitle(m.map)}, ${name.toLowerCase()}: ${f(m).count} of ${f(m).total} series`}
+                  tip={`${mapTitle(m.map)}, ${name.toLowerCase()}: ${f(m).count}/${f(m).total} series`}
                 />
               ))}
             </tr>

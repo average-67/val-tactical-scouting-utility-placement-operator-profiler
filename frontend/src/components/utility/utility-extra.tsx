@@ -115,7 +115,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
                         key={w.start}
                         share={s}
                         top={top}
-                        tip={s ? `${r.label}, ${span(w)}: ${s.count} of ${s.total} rounds` : ''}
+                        tip={s ? `${r.label}, ${span(w)}: ${s.count}/${s.total} rounds` : ''}
                         empty
                       />
                     )

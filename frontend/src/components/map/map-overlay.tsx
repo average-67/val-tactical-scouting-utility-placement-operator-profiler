@@ -27,7 +27,7 @@ export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) 
           <>
             <span className="font-medium text-foreground">{percentText(p.rate)}</span>{' '}
             <span className="xn">
-              {p.rate.count} of {p.rate.total} {unit}
+              {p.rate.count}/{p.rate.total} {unit}
             </span>
             {isSmall(p.rate) && ', few games'}
           </>

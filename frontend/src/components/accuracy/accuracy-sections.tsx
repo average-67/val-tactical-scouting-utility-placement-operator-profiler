@@ -30,8 +30,7 @@ const Result = ({ who, share, ours }: ResultProps) => (
       />
     </span>
     <span className={ours ? undefined : 'text-muted-foreground'}>
-      <b className="font-medium">{percentOf(share)}%</b> {count(share.count)} of{' '}
-      {count(share.total)}
+      <b className="font-medium">{percentOf(share)}%</b> {count(share.count)}/{count(share.total)}
     </span>
   </span>
 )

@@ -8,9 +8,10 @@ type HeatCellProps = {
   top: number
   tip: string
   empty?: boolean
+  percentOnly?: boolean
 }
 
-export function HeatCell({ share, top, tip, empty }: HeatCellProps) {
+export function HeatCell({ share, top, tip, empty, percentOnly }: HeatCellProps) {
   if (!share || !live(share))
     return <td className="h-12 rounded-sm bg-track text-muted-foreground">{empty ? '' : '—'}</td>
   const small = isSmall(share)
@@ -34,9 +35,11 @@ export function HeatCell({ share, top, tip, empty }: HeatCellProps) {
         {!small && (
           <span className="block font-medium">{pct === 0 && share.count > 0 ? '<1' : pct}%</span>
         )}
-        <span className="block text-caption">
-          {share.count} of {share.total}
-        </span>
+        {(small || !percentOnly) && (
+          <span className="block text-caption">
+            {share.count}/{share.total}
+          </span>
+        )}
       </td>
     </Tip>
   )

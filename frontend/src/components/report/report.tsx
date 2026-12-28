@@ -184,7 +184,7 @@ function Rate({ share, unit, value }: RateProps) {
     <span className="rp-val">
       {big && <b>{big}</b>}
       <span className={big ? undefined : 'rp-few'}>
-        {count} of {total} {unit}
+        {count}/{total} {unit}
       </span>
       {value ? null : total <= PIPS_UP_TO ? (
         <span className="rp-pips" aria-hidden>

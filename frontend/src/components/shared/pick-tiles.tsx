@@ -58,7 +58,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover }: PickTilesPro
                           <span className="text-foreground">{percentOf(t.share)}%</span>
                         )}
                         <span>
-                          {t.share.count} of {t.share.total}
+                          {t.share.count}/{t.share.total}
                         </span>
                       </>
                     ) : (
