@@ -80,6 +80,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **weapons:** Pick the map first, and see the guns they use as bars (#196) (with Junie (Junie Lite, read-only review))
 - **players:** A bigger player card, one stats table and recent matches (#197) (with Junie (Junie Lite, read-only review))
 - **economy:** Simpler buy cards, and spike plants that show the wins (#198) (with Junie (Junie Lite, read-only review))
+- **maps:** Bans and picks as bars (#199) (with Junie (Junie Lite, read-only review))
 
 ### Fixes
 

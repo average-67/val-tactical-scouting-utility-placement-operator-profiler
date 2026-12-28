@@ -1,66 +1,11 @@
 import { ArrowRight } from 'lucide-react'
-import type { VetoFollow, VetoMap } from '@/api/generated'
-import { HeatCell } from '@/components/shared/heat-cell'
+import type { VetoFollow } from '@/api/generated'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
-import { isSmall, live, percent, solid } from '@/lib/stats/shapes'
+import { isSmall, live } from '@/lib/stats/shapes'
 import { shareTip } from '@/lib/stats/tip'
-import type { Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
-
-const RATES: readonly (readonly [string, (m: VetoMap) => ShareValue])[] = [
-  ['Banned', (m) => m.bans],
-  ['Banned first', (m) => m.first_bans],
-  ['Picked', (m) => m.picks],
-  ['Decider', (m) => m.decider],
-]
-
-export function MapRates({ maps }: { maps: VetoMap[] }) {
-  const top = Math.max(
-    1,
-    ...maps.flatMap((m) => RATES.map(([, f]) => (solid(f(m)) ? percent(f(m)) : 0))),
-  )
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[460px] border-separate border-spacing-1 text-center">
-        <caption className="sr-only">Bans and picks by map</caption>
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">Map</span>
-            </th>
-            {RATES.map(([name]) => (
-              <th key={name} scope="col" className="text-label font-normal text-muted-foreground">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {maps.map((m) => (
-            <tr key={m.map}>
-              <th scope="row" className="pr-3 text-left font-medium">
-                <span className="flex items-center gap-3">
-                  <MapImage map={m.map} width={88} height={40} />
-                  {mapTitle(m.map)}
-                </span>
-              </th>
-              {RATES.map(([name, f]) => (
-                <HeatCell
-                  key={name}
-                  share={f(m)}
-                  top={top}
-                  tip={`${mapTitle(m.map)}, ${name.toLowerCase()}: ${f(m).count}/${f(m).total} series`}
-                />
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
 
 export function AfterRows({ rows }: { rows: VetoFollow[] }) {
   return (
