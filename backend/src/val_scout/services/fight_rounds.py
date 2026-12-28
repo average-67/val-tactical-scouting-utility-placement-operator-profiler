@@ -101,6 +101,18 @@ def opens(t: float | None, killer_team: str, victim_team: str) -> bool:
     return t is not None and t >= 0 and killer_team != victim_team
 
 
+# a trade kill, `Round._trader` from the killer's side: his victim had just killed a teammate
+def avenges(kill: Kill, kills: list[Kill]) -> bool:
+    return kill.t is not None and any(
+        before.killer == kill.victim
+        and before.victim_team == kill.killer_team
+        and before.victim != kill.killer
+        and before.t is not None
+        and 0 <= kill.t - before.t <= TRADE_WINDOW
+        for before in kills
+    )
+
+
 class Round:
     def __init__(self, players: list[Played], found: list[Kill], damage: dict) -> None:
         self.players = players
@@ -228,6 +240,14 @@ def _objectives(conn: Connection, k: Table) -> dict[tuple[str, int], list[tuple[
     return out
 
 
+# (game, round) -> its kills in the order they happened
+def kills_by_round(conn: Connection, k: Table) -> dict[tuple[str, int], list[Kill]]:
+    out: dict[tuple[str, int], list[Kill]] = defaultdict(list)
+    for game, rnd, t, killer, kt, victim, vt, weapon in fight_reads.round_kills(conn, k):
+        out[game, rnd].append(Kill(t, killer, kt, victim, vt, weapon))
+    return out
+
+
 # (game, team, player) -> his map
 @per_run
 @cache
@@ -236,9 +256,7 @@ def player_games(conn: Connection) -> dict[tuple[str, str, str], PlayerGame]:
     players: defaultdict[tuple[str, int], list[Played]] = defaultdict(list)
     for game, rnd, team, player, side, agent, items, won, buy in fight_reads.player_rounds(conn, k):
         players[game, rnd].append(Played(team, player, side, agent, items, won, buy))
-    found: defaultdict[tuple[str, int], list[Kill]] = defaultdict(list)
-    for game, rnd, t, killer, kt, victim, vt, weapon in fight_reads.round_kills(conn, k):
-        found[game, rnd].append(Kill(t, killer, kt, victim, vt, weapon))
+    found = kills_by_round(conn, k)
     damage: dict[tuple[str, int], dict] = defaultdict(dict)
     for game, rnd, attacker, victim, amount, head, hits in fight_reads.round_damage(conn, k):
         damage[game, rnd][attacker, victim] = (int(amount or 0), int(head or 0), int(hits or 0))

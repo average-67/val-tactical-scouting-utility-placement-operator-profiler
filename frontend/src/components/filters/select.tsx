@@ -28,7 +28,7 @@ type PickProps = {
   describedBy?: string
   solo?: boolean
 }
-type SelectOption = { value: string; label: string }
+type SelectOption = Pick<Choice, 'value' | 'label' | 'note'>
 
 export type SelectProps = {
   label: string

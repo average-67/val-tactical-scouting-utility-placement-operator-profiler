@@ -1,4 +1,4 @@
-from val_scout.services.fight_rounds import Kill, Played, Round, _guns, _held, opens
+from val_scout.services.fight_rounds import Kill, Played, Round, _guns, _held, avenges, opens
 
 # two players a side: Ace and Bee for A, Xan and Yul for B; A wins the round
 PLAYERS = [
@@ -42,6 +42,18 @@ def test_a_round_counts_kills_trades_clutches_assists_and_kast() -> None:
     assert (ace["clutches"], ace["clutches_won"]) == (1, 1)
     assert (ace["clutch:2"], ace["clutch_won:2"], ace["multi:2"]) == (1, 1, 1)
     assert (ace["kast"], bee["kast"], xan["kast"], yul["kast"]) == (1, 1, 1, 0)
+
+
+def test_a_trade_kill_is_on_a_man_who_killed_a_teammate_in_the_last_5_s() -> None:
+    kills = [
+        Kill(10.0, "xan", "B", "bee", "A", "vandal"),
+        Kill(12.0, "ace", "A", "xan", "B", "vandal"),
+        Kill(16.9, "yul", "B", "ace", "A", "vandal"),
+        Kill(22.0, "cid", "A", "yul", "B", "vandal"),
+        Kill(30.0, "dot", "B", "cid", "A", "vandal"),
+        Kill(30.0, "cid", "A", "dot", "B", None),
+    ]
+    assert [avenges(k, kills) for k in kills] == [False, True, True, False, False, False]
 
 
 def test_guns_count_one_rifle_the_best_pistol_and_a_sniper() -> None:

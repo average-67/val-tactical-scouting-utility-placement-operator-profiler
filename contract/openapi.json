@@ -1986,7 +1986,7 @@
             "type": "string"
           },
           "duels": {
-            "description": "Each pair of the team's and the other team's players with a kill between them, by player then most kills; empty without round detail.",
+            "description": "Each pair of the team's and the other team's players with a kill or damage between them, by player then most kills; empty without round detail.",
             "items": {
               "$ref": "#/components/schemas/MapDuel"
             },
@@ -2454,12 +2454,22 @@
         "type": "object"
       },
       "MapDuel": {
-        "description": "One player of the team against one of the other team on one map: kills each way.",
+        "description": "One player of the team against one of the other team on one map: kills, damage each way.",
         "properties": {
           "against": {
             "description": "The other team's player.",
             "title": "Against",
             "type": "string"
+          },
+          "damage": {
+            "description": "Damage dealt to that player.",
+            "title": "Damage",
+            "type": "integer"
+          },
+          "damage_taken": {
+            "description": "Damage taken from that player.",
+            "title": "Damage Taken",
+            "type": "integer"
           },
           "deaths": {
             "description": "Times he was killed by him.",
@@ -2495,6 +2505,16 @@
             "description": "The team's player.",
             "title": "Player",
             "type": "string"
+          },
+          "trade_deaths": {
+            "description": "Of `deaths`, within 5 s after killing a teammate of that player.",
+            "title": "Trade Deaths",
+            "type": "integer"
+          },
+          "trade_kills": {
+            "description": "Of `kills`, made within 5 s after that player had killed a teammate.",
+            "title": "Trade Kills",
+            "type": "integer"
           }
         },
         "required": [
@@ -2505,7 +2525,11 @@
           "first_kills",
           "first_deaths",
           "operator_kills",
-          "operator_deaths"
+          "operator_deaths",
+          "trade_kills",
+          "trade_deaths",
+          "damage",
+          "damage_taken"
         ],
         "title": "MapDuel",
         "type": "object"

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from support import build_db
-from support.build_db import OSCAR, TANGO
+from support.build_db import ACE, DOT, OSCAR, TANGO
 from val_scout.schemas.common import GameRef
 from val_scout.schemas.enums import HistoryHow, VetoAction, VetoWho, Weapon
 from val_scout.schemas.spots import Spot, SpotsOut
@@ -97,6 +97,45 @@ def test_a_map_without_round_detail_has_its_agents(tmp_path: Path) -> None:
         games = _stored(conn)["tango"].matches[-1].games
     engine.dispose()
     assert games[1].agents == games[0].agents == ["astra", "jett", "omen", "sova", "viper"]
+
+
+def test_a_duel_has_its_kinds_of_kills_and_the_damage_each_way(tmp_path: Path) -> None:
+    found = build_db.tables()
+    ids = {"game_id": "g1", "damage_source": "vandal"}
+    ace = {"attacker_id": ACE[0], "attacker_team": TANGO, "victim_id": DOT[0], "victim_team": OSCAR}
+    dot = {"attacker_id": DOT[0], "attacker_team": OSCAR, "victim_id": ACE[0], "victim_team": TANGO}
+    found["damage_events"] = [
+        ids | ace | {"round": 1, "amount": 30},
+        ids | ace | {"round": 3, "amount": 150},
+        ids | dot | {"round": 1, "amount": 140},
+    ]
+    engine = build_db.write(tmp_path / "duels.duckdb", found)
+    try:
+        with engine.connect() as conn:
+            stored = _stored(conn)
+    finally:
+        engine.dispose()
+    mine, theirs = (
+        {
+            (d.player, d.against): d.model_dump(exclude={"player", "against"})
+            for d in stored[team].matches[-1].games[0].duels
+        }
+        for team in ("tango", "oscar")
+    )
+    assert mine["Ace", "Dot"] == {
+        "kills": 1,
+        "deaths": 1,
+        "first_kills": 1,
+        "first_deaths": 1,
+        "operator_kills": 0,
+        "operator_deaths": 0,
+        "trade_kills": 0,
+        "trade_deaths": 0,
+        "damage": 180,
+        "damage_taken": 140,
+    }
+    assert (mine["Bee", "Dot"]["trade_kills"], theirs["Dot", "Bee"]["trade_deaths"]) == (1, 1)
+    assert (theirs["Dot", "Ace"]["damage"], theirs["Dot", "Ace"]["damage_taken"]) == (140, 180)
 
 
 def test_a_series_with_a_replay_is_marked(league: Connection) -> None:

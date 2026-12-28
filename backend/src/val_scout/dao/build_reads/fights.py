@@ -88,6 +88,18 @@ def round_damage(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
+# each row: game, attacker, his team, victim, his team, amount; other team only
+def duel_damage(conn: Connection, k: Table) -> CursorResult:
+    d = damage_events.c
+    keys = (d.game_id, d.attacker_id, d.attacker_team, d.victim_id, d.victim_team)
+    query = (
+        select(*keys, func.sum(d.amount))
+        .where(d.game_id.in_(_games(k)), d.attacker_team != d.victim_team)
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
 # (team, window, map, player, cell, rounds), `STAND_SECONDS` into the round
 def defence_cells(conn: Connection, k: Table) -> CursorResult:
     dp, f = defender_positions.c, frame_table()

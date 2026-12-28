@@ -1,70 +1,44 @@
-import { HeatCell } from '@/components/shared/heat-cell'
 import { Block } from '@/components/shared/layout'
-import { PlayerFlag } from '@/components/shared/player-flag'
-import type { Player } from '@/api/generated'
-import { live, percentOf, shareText, solid } from '@/lib/stats/shapes'
-import { tradeGrid } from './fights-data'
+import { PairTable } from '@/components/shared/pair-table'
+import { shareText } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
+import { type Fought, tradeNames, tradePair } from './fights-data'
 
-type TradeGridBlockProps = { players: Player[] }
+type TradeGridBlockProps = { players: Fought[]; roster: Fought[] }
 
-// row player's deaths that the column player avenged within 5 s
-export function TradeGridBlock({ players }: TradeGridBlockProps) {
-  const { cols, rows } = tradeGrid(players)
-  const top = Math.max(
-    1,
-    ...rows.flatMap((r) => r.cells.flatMap((c) => (solid(c) ? percentOf(c) : 0))),
-  )
-  if (rows.every((r) => r.cells.every((c) => !live(c)))) return null
+export function TradeGridBlock({ players, roster }: TradeGridBlockProps) {
+  const cols = tradeNames(players, roster)
+  if (!players.some((p) => cols.some((mate) => tradePair(roster, p.name, mate)))) return null
+  const face = (name: string) => ({
+    name,
+    agent: roster.find((p) => p.name === name)?.agents[0]?.agent,
+  })
   return (
     <Block
       mark="skull"
       title="Trades"
-      sub="A trade: a teammate kills the killer within 5 s."
-      lead="Left: who died. Top: who traded them. Redder: more often."
+      lead="Left number: how often the player on the left traded the one on top. Right number: the other way. The bigger one is filled."
+      sub="A trade: a teammate kills the killer within 5 s. The percent is out of the other player's deaths."
     >
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] border-separate border-spacing-1 text-center">
-          <caption className="sr-only">Deaths traded, by who died and who traded</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="text-left text-label font-normal text-muted-foreground">
-                Died
-              </th>
-              {cols.map((c) => (
-                <th key={c} scope="col" className="text-label font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    <PlayerFlag handle={c} />
-                    {c}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.name}>
-                <th scope="row" className="pr-2 text-left font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    <PlayerFlag handle={r.name} />
-                    {r.name}
-                  </span>
-                </th>
-                {r.cells.map((c, i) => (
-                  <HeatCell
-                    key={cols[i]}
-                    share={c}
-                    top={top}
-                    empty={cols[i] === r.name}
-                    tip={
-                      c ? `${cols[i]} traded ${r.name}'s death in ${shareText(c, 'deaths')}` : ''
-                    }
-                  />
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PairTable
+        caption="How often the players trade each other's deaths"
+        corner={['Left', 'Top']}
+        rows={players.map((p) => face(p.name))}
+        cols={cols.map(face)}
+        pairOf={(row, col) => {
+          const pair = tradePair(roster, row, col)
+          return (
+            pair && {
+              ...pair,
+              tip: tip(
+                `${row} and ${col}`,
+                `${row} traded ${col}: ${shareText(pair.left, 'deaths')}`,
+                `${col} traded ${row}: ${shareText(pair.right, 'deaths')}`,
+              ),
+            }
+          )
+        }}
+      />
     </Block>
   )
 }

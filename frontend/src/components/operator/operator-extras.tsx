@@ -1,99 +1,126 @@
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
-import type { OperatorOut } from '@/api/generated'
+import { Side } from '@/api/generated'
+import type { OperatorOut, Share as ShareValue, TierHold } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
+import { SideDot } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
-import { HeatCell } from '@/components/shared/heat-cell'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { capitalise } from '@/lib/text/format'
+import { isSmall, live, pct, percentOf, percentText } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { SIDE_LABEL, capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { TIER_LABEL, holderOrder, topTicked } from './operator-data'
 import { HolderChain, TierImage } from './operator-visuals'
 
+const TIER_ROW =
+  'grid grid-cols-[calc(var(--label)*var(--fs,1))_minmax(0,1fr)_calc(3rem*var(--fs,1))] gap-x-3 [--label:4rem] sm:[--label:8.5rem]'
+const SIDE_FILL = [
+  [Side.attacker, 'bg-side-1'],
+  [Side.defender, 'bg-side-2'],
+] as const
+const LABEL_FITS = 50
+
 export function TiersBlock({ o }: { o: OperatorOut }) {
   const tiers = o.tiers ?? []
   if (tiers.length === 0) return null
-  const cols = tiers.map((t) => ({
-    tier: t.tier,
-    bought: [t.held, t.by_side.attacker, t.by_side.defender],
-    won: t.won,
-  }))
   return (
     <Block
       mark="credits"
       title="What do they buy?"
-      lead="Stronger colour: more of their rounds."
-      sub="Left: how often at least one player had a gun of this class at the end of the buy phase. Right: how many of those rounds they won."
+      lead="Bars: how often at least one player had a gun of this class after the buy."
+      sub="On the right: how many of those rounds they won, both sides together. Hover or tap a row for the counts."
     >
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[480px] border-separate border-spacing-1 text-center">
-          <caption className="sr-only">Rounds by class of gun</caption>
-          <thead>
-            <tr className="text-label">
-              <td />
-              <th scope="colgroup" colSpan={TIER_COLS.length} className="font-medium">
-                How often they buy it
-              </th>
-              <td className="w-6" />
-              <th scope="colgroup" className="font-medium">
-                When they buy it
-              </th>
-            </tr>
-            <tr className="text-label text-muted-foreground">
-              <th scope="col">
-                <span className="sr-only">Class</span>
-              </th>
-              {TIER_COLS.map((c) => (
-                <th key={c} scope="col" className="font-normal">
-                  {c}
-                </th>
-              ))}
-              <td />
-              <th scope="col" className="font-normal">
-                Rounds won
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {cols.map((r) => {
-              const name = TIER_LABEL[r.tier] ?? capitalise(r.tier)
-              return (
-                <tr key={r.tier}>
-                  <th scope="row" className="pr-3 text-left font-medium">
-                    <span className="flex items-center gap-2">
-                      <TierImage tier={r.tier} />
-                      {name}
-                    </span>
-                  </th>
-                  {r.bought.map((s, i) => (
-                    <HeatCell
-                      key={TIER_COLS[i]}
-                      share={s}
-                      top={100}
-                      percentOnly
-                      tip={`${name}, ${TIER_COLS[i].toLowerCase()}: ${s.count}/${s.total} rounds`}
-                    />
-                  ))}
-                  <td />
-                  <HeatCell
-                    share={r.won}
-                    top={Infinity}
-                    percentOnly
-                    tip={`${name}, rounds won: ${r.won.count}/${r.won.total} rounds`}
-                  />
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+      <p className={cn(TIER_ROW, 'mb-2 items-end text-label text-muted-foreground')}>
+        <span className="col-start-2 flex flex-wrap gap-x-3">
+          {SIDE_FILL.map(([side]) => (
+            <span key={side} className="flex items-center gap-1.5">
+              <SideDot side={side} />
+              {SIDE_LABEL[side]}
+            </span>
+          ))}
+        </span>
+        <span className="justify-self-end text-right sm:whitespace-nowrap">Rounds won</span>
+      </p>
+      <ul className="grid gap-3">
+        {tiers.map((t) => (
+          <li key={t.tier}>
+            <TierRow t={t} />
+          </li>
+        ))}
+      </ul>
     </Block>
   )
 }
 
-const TIER_COLS = ['Both sides', 'On attack', 'On defence']
+function TierRow({ t }: { t: TierHold }) {
+  const name = TIER_LABEL[t.tier] ?? capitalise(t.tier)
+  return (
+    <Hint
+      wide
+      tip={tip(
+        name,
+        ...SIDE_FILL.map(
+          ([side]) => `${SIDE_LABEL[side]}: ${gamesLine(t.by_side[side], 'rounds')}`,
+        ),
+        `Both sides: ${gamesLine(t.held, 'rounds')}`,
+        againstLine(t.held, t.league_held, 'the league', 'rounds'),
+        `Won: ${gamesLine(t.won, 'rounds')}`,
+      )}
+    >
+      <span className={cn(TIER_ROW, 'items-center')}>
+        <span className="flex flex-col gap-x-2 font-medium sm:flex-row sm:items-center">
+          <TierImage tier={t.tier} width={60} height={24} />
+          {name}
+        </span>
+        <span className="flex h-[calc(2.5rem*var(--fs,1))]">
+          <span className="flex flex-1 flex-col gap-0.5 transition-[margin] duration-(--dur) ease-(--ease) hover:-my-[3px]">
+            {SIDE_FILL.map(([side, fill]) => (
+              <SideBar key={side} share={t.by_side[side]} fill={fill} />
+            ))}
+          </span>
+        </span>
+        <span
+          className={cn(
+            'text-right tabular-nums',
+            isSmall(t.won) ? 'text-muted-foreground' : 'text-section font-semibold',
+          )}
+        >
+          {shortShare(t.won)}
+        </span>
+      </span>
+    </Hint>
+  )
+}
+
+const shortShare = (s: ShareValue) => {
+  if (live(s) && isSmall(s)) return `${s.count}/${s.total}`
+  return s.count > 0 && percentOf(s) === 0 ? '<1%' : percentText(s)
+}
+
+type SideBarProps = { share: ShareValue; fill: string }
+
+function SideBar({ share, fill }: SideBarProps) {
+  const inside = pct(share) >= LABEL_FITS
+  const label = <span className="pl-2">{shortShare(share)}</span>
+  return (
+    <span className="flex flex-1 items-center bg-raised text-label font-medium whitespace-nowrap tabular-nums">
+      <span
+        className={cn(
+          'bar-fill flex items-center self-stretch text-primary-foreground',
+          isSmall(share) ? 'bg-muted-foreground/50' : fill,
+        )}
+        style={{ width: `${pct(share)}%` }}
+      >
+        {inside && label}
+      </span>
+      {!inside && label}
+    </span>
+  )
+}
 
 type AgentSelectProps = { o: OperatorOut; gun: string }
 

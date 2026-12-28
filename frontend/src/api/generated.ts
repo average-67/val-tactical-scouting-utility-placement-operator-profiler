@@ -1058,11 +1058,15 @@ export const HistoryHow = {
 } as const;
 
 /**
- * One player of the team against one of the other team on one map: kills each way.
+ * One player of the team against one of the other team on one map: kills, damage each way.
  */
 export interface MapDuel {
   /** The other team's player. */
   against: string;
+  /** Damage dealt to that player. */
+  damage: number;
+  /** Damage taken from that player. */
+  damage_taken: number;
   /** Times he was killed by him. */
   deaths: number;
   /** Of `deaths`, the round's first kill. */
@@ -1077,6 +1081,10 @@ export interface MapDuel {
   operator_kills: number;
   /** The team's player. */
   player: string;
+  /** Of `deaths`, within 5 s after killing a teammate of that player. */
+  trade_deaths: number;
+  /** Of `kills`, made within 5 s after that player had killed a teammate. */
+  trade_kills: number;
 }
 
 export type VetoWho = typeof VetoWho[keyof typeof VetoWho];
@@ -1140,7 +1148,7 @@ export interface HistoryMap {
   agents: string[];
   /** Date of the map, YYYY-MM-DD; empty when unknown. */
   date: string;
-  /** Each pair of the team's and the other team's players with a kill between them, by player then most kills; empty without round detail. */
+  /** Each pair of the team's and the other team's players with a kill or damage between them, by player then most kills; empty without round detail. */
   duels: MapDuel[];
   /** Place in the series, 1-5; 0 when the data has none. */
   game_number: number;

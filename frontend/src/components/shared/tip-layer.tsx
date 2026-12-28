@@ -53,21 +53,23 @@ export function TipLayer() {
       if (!at.hasAttribute('aria-describedby')) at.setAttribute('aria-describedby', ID)
     }
     const hide = () => show(null, 0, 0)
+    const leave = (e: PointerEvent) => e.pointerType !== 'touch' && hide()
+    const blur = (e: FocusEvent) => tipOf(e.target) === on && hide()
     const key = (e: KeyboardEvent) => e.key === 'Escape' && hide()
     document.addEventListener('pointerover', over)
     document.addEventListener('focusin', focus)
-    document.addEventListener('focusout', hide)
+    document.addEventListener('focusout', blur)
     document.addEventListener('keydown', key)
     document.addEventListener('scroll', hide, { capture: true, passive: true })
-    document.documentElement.addEventListener('pointerleave', hide)
+    document.documentElement.addEventListener('pointerleave', leave)
     return () => {
       window.clearTimeout(timer)
       document.removeEventListener('pointerover', over)
       document.removeEventListener('focusin', focus)
-      document.removeEventListener('focusout', hide)
+      document.removeEventListener('focusout', blur)
       document.removeEventListener('keydown', key)
       document.removeEventListener('scroll', hide, { capture: true })
-      document.documentElement.removeEventListener('pointerleave', hide)
+      document.documentElement.removeEventListener('pointerleave', leave)
     }
   }, [])
   if (!tip) return null

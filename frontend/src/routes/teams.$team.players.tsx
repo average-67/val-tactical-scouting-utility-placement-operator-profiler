@@ -93,7 +93,7 @@ function Body({ roster, players, team, window, map, asked }: BodyProps) {
       </div>
       <MapAgentsBlock players={players} />
       <div className="mt-(--g)">
-        <TradeGridBlock players={players} />
+        <TradeGridBlock players={players} roster={roster} />
       </div>
       <RecentMatchesBlock players={players} team={team} window={window} map={map} />
     </>

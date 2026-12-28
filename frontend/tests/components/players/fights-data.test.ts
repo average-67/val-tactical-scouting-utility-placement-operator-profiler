@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { Fights, MapFights, Player } from '@/api/generated'
+import type { Fights, MapFights } from '@/api/generated'
 import {
   bestWorst,
   kdText,
   perRound,
   snipersFirst,
   styles,
-  tradeGrid,
+  tradeNames,
+  tradePair,
 } from '@/components/players/fights-data'
 import type { Fought } from '@/components/players/fights-data'
 
@@ -56,15 +57,31 @@ describe('fights data', () => {
   })
 })
 
-describe('tradeGrid', () => {
-  const p = (
-    name: string,
-    trades: { teammate: string; traded: { count: number; total: number } }[],
-  ) => ({ name, trades }) as unknown as Player
-  it('leaves the diagonal empty and reads each pair from the row player', () => {
-    const g = tradeGrid([p('a', [{ teammate: 'b', traded: { count: 5, total: 50 } }]), p('b', [])])
-    expect(g.cols).toEqual(['a', 'b'])
-    expect(g.rows[0].cells).toEqual([undefined, { count: 5, total: 50 }])
-    expect(g.rows[1].cells).toEqual([undefined, undefined])
+describe('trades', () => {
+  const p = (name: string, deaths: number, trades: Record<string, number>) => ({
+    ...player(name, fights(0, deaths, 0)),
+    trades: Object.entries(trades).map(([teammate, n]) => ({ teammate, traded: s(n, deaths) })),
+  })
+  const roster = [
+    p('a', 50, { b: 5 }),
+    p('b', 40, { a: 2, c: 1 }),
+    p('c', 30, { gone: 3 }),
+    p('d', 20, {}),
+  ]
+  it('sets the trades of the left player beside those of the other', () => {
+    expect(tradePair(roster, 'a', 'b')).toEqual({ left: s(2, 40), right: s(5, 50) })
+  })
+  it('counts none of the deaths when the trades went only one way', () => {
+    expect(tradePair(roster, 'c', 'b')).toEqual({ left: s(1, 40), right: s(0, 30) })
+    expect(tradePair(roster, 'b', 'c')).toEqual({ left: s(0, 30), right: s(1, 40) })
+  })
+  it('has no pair with oneself or without a trade', () => {
+    expect(tradePair(roster, 'a', 'a')).toBeUndefined()
+    expect(tradePair(roster, 'a', 'd')).toBeUndefined()
+  })
+  it('names the players first, then every teammate they have a pair with', () => {
+    expect(tradeNames(roster, roster)).toEqual(['a', 'b', 'c', 'd'])
+    expect(tradeNames([roster[2]], roster)).toEqual(['c', 'b'])
+    expect(tradeNames([roster[1]], roster)).toEqual(['b', 'a', 'c'])
   })
 })

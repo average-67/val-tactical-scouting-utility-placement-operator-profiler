@@ -52,7 +52,7 @@ class MapPlayer(Out):
 
 
 class MapDuel(Out):
-    """One player of the team against one of the other team on one map: kills each way."""
+    """One player of the team against one of the other team on one map: kills, damage each way."""
 
     player: str = Field(description="The team's player.")
     against: str = Field(description="The other team's player.")
@@ -62,6 +62,14 @@ class MapDuel(Out):
     first_deaths: int = Field(description="Of `deaths`, the round's first kill.")
     operator_kills: int = Field(description="Of `kills`, made with an Operator.")
     operator_deaths: int = Field(description="Of `deaths`, made with an Operator.")
+    trade_kills: int = Field(
+        description="Of `kills`, made within 5 s after that player had killed a teammate."
+    )
+    trade_deaths: int = Field(
+        description="Of `deaths`, within 5 s after killing a teammate of that player."
+    )
+    damage: int = Field(description="Damage dealt to that player.")
+    damage_taken: int = Field(description="Damage taken from that player.")
 
 
 class HistoryMap(Out):
@@ -88,8 +96,8 @@ class HistoryMap(Out):
         "without round detail.",
     )
     duels: list[MapDuel] = Field(
-        description="Each pair of the team's and the other team's players with a kill between "
-        "them, by player then most kills; empty without round detail.",
+        description="Each pair of the team's and the other team's players with a kill or damage "
+        "between them, by player then most kills; empty without round detail.",
     )
 
 
