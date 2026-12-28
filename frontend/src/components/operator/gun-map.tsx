@@ -4,9 +4,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Gun } from '@/components/shared/icons'
 import { Block, Seg } from '@/components/shared/layout'
 import { PickTiles } from '@/components/shared/pick-tiles'
-import { Share } from '@/components/shared/share'
-import { MapCards } from '@/components/map/map-cards'
-import { usePickMap } from '@/hooks/use-pick'
 import { MIN_HELD } from '@/lib/game/weapons'
 import { gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { ok } from '@/lib/query/api'
@@ -102,26 +99,22 @@ export function GunMapBlock(props: GunMapProps) {
   )
 }
 
-type GunMapsBlockProps = { g: PickedGun; played: Map<string, number | null> }
-
-export function GunMapsBlock({ g, played }: GunMapsBlockProps) {
-  const pickMap = usePickMap()
-  const held = new Map((g.o?.by_map ?? []).map((m) => [m.map, m.hold]))
+export function GunPickBlock({ g }: { g: PickedGun }) {
+  const held = (g.o?.weapons ?? []).filter((w) => w.held.count >= MIN_HELD || w.weapon === g.gun)
   return (
     <Block
-      mark="pin"
-      title="Which map do you want to see?"
-      lead="Pick a gun, then a map."
-      sub={`Rounds with the ${capitalise(g.gun)} held at the end of the buy phase. Most played map first.`}
+      mark="crosshair"
+      title="Which gun do you want to see?"
+      lead="The cards below follow the gun."
+      sub="Share of their rounds with the gun held at the end of the buy phase."
     >
       <PickTiles
         label="Guns"
         value={g.gun}
         onPick={g.pick}
-        tiles={(g.o?.weapons ?? [])
-          .filter((w) => w.held.count >= MIN_HELD || w.weapon === g.gun)
-          .map((w) => ({
-            key: w.weapon,
+        tiles={[
+          ...held.map((w) => ({
+            key: w.weapon as string,
             name: capitalise(w.weapon),
             image: <Gun weapon={w.weapon} width={76} />,
             share: w.held,
@@ -131,19 +124,12 @@ export function GunMapsBlock({ g, played }: GunMapsBlockProps) {
               w.league,
               'rounds',
             ),
-          }))}
+          })),
+          ...(g.held
+            ? []
+            : [{ key: g.gun, name: capitalise(g.gun), image: <Gun weapon={g.gun} width={76} /> }]),
+        ]}
       />
-      <div className="mt-4">
-        <MapCards
-          maps={[...played].filter(([, n]) => n).map(([m]) => m)}
-          played={played}
-          onPick={pickMap}
-          note={(m) => {
-            const share = held.get(m)
-            return share && <Share share={share} unit="rounds" percent />
-          }}
-        />
-      </div>
     </Block>
   )
 }

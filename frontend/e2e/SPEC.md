@@ -6,7 +6,7 @@ A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP
 
 - `teams.spec.ts`: team list (Cloud9 first, search, region filter, a card opens Start; 390 px).
 - `start.spec.ts`: Start (season filter in the URL; 390 px).
-- `operator.spec.ts`: Weapons (the Operator route) (season and map filters).
+- `operator.spec.ts`: Weapons (the Operator route) (asks for a map, all maps at once, season and map filters).
 - `utility.spec.ts`: Utility (asks for a map, then shows round detail; season and map filters).
 - `economy.spec.ts`: Economy (season filter).
 - `players.spec.ts`: Players (season and map filters).

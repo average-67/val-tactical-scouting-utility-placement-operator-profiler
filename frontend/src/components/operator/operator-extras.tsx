@@ -17,28 +17,43 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
   if (tiers.length === 0) return null
   const cols = tiers.map((t) => ({
     tier: t.tier,
-    cells: [t.held, t.by_side.attacker, t.by_side.defender, t.won],
+    bought: [t.held, t.by_side.attacker, t.by_side.defender],
+    won: t.won,
   }))
   return (
     <Block
       mark="credits"
       title="What do they buy?"
       lead="Stronger colour: more of their rounds."
-      sub="Rounds where at least one player had a weapon of the class at the end of the buy phase, then the rounds won with it."
+      sub="Left: how often at least one player had a gun of this class at the end of the buy phase. Right: how many of those rounds they won."
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] border-separate border-spacing-1 text-center">
           <caption className="sr-only">Rounds by class of gun</caption>
           <thead>
-            <tr>
+            <tr className="text-label">
+              <td />
+              <th scope="colgroup" colSpan={TIER_COLS.length} className="font-medium">
+                How often they buy it
+              </th>
+              <td className="w-6" />
+              <th scope="colgroup" className="font-medium">
+                When they buy it
+              </th>
+            </tr>
+            <tr className="text-label text-muted-foreground">
               <th scope="col">
                 <span className="sr-only">Class</span>
               </th>
               {TIER_COLS.map((c) => (
-                <th key={c} scope="col" className="text-label font-normal text-muted-foreground">
+                <th key={c} scope="col" className="font-normal">
                   {c}
                 </th>
               ))}
+              <td />
+              <th scope="col" className="font-normal">
+                Rounds won
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -52,14 +67,22 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
                       {name}
                     </span>
                   </th>
-                  {r.cells.map((s, i) => (
+                  {r.bought.map((s, i) => (
                     <HeatCell
                       key={TIER_COLS[i]}
                       share={s}
                       top={100}
-                      tip={`${name}, ${TIER_COLS[i].toLowerCase()}: ${s.count} of ${s.total} rounds`}
+                      percentOnly
+                      tip={`${name}, ${TIER_COLS[i].toLowerCase()}: ${s.count}/${s.total} rounds`}
                     />
                   ))}
+                  <td />
+                  <HeatCell
+                    share={r.won}
+                    top={Infinity}
+                    percentOnly
+                    tip={`${name}, rounds won: ${r.won.count}/${r.won.total} rounds`}
+                  />
                 </tr>
               )
             })}
@@ -70,7 +93,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
   )
 }
 
-const TIER_COLS = ['Bought', 'On attack', 'On defence', 'Rounds won']
+const TIER_COLS = ['Both sides', 'On attack', 'On defence']
 
 type AgentSelectProps = { o: OperatorOut; gun: string }
 
@@ -87,8 +110,9 @@ export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
     <Block
       mark="scope"
       title={`Who will hold the ${gun}?`}
+      aside={<HoldsUp row={row('operator_holder_at_agent_select')} unit="maps" />}
       sub="By the league's rounds per map with each agent. The list under it is who held it on each agent last."
-      lead={`Tap the 5 agents they picked (${ticked.length} of 5).`}
+      lead="Tap the 5 agents they picked."
     >
       <div role="group" aria-label="Lineup agents" className="flex flex-wrap gap-1">
         {ranks.map((r) => (
@@ -105,6 +129,9 @@ export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
             <AgentIcon name={capitalise(r.agent)} size={18} /> {capitalise(r.agent)}
           </button>
         ))}
+        <span className="self-center px-1 text-label text-muted-foreground">
+          {ticked.length} of 5 picked
+        </span>
       </div>
       {pick && (
         <p className="mt-3">
@@ -113,7 +140,6 @@ export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
         </p>
       )}
       {pick && <HolderChain agents={holderOrder(ranks, ticked)} />}
-      <HoldsUp row={row('operator_holder_at_agent_select')} unit="maps" />
       {last.length > 0 && (
         <h3 className="mt-5 text-label text-muted-foreground">Who had it last on each agent</h3>
       )}

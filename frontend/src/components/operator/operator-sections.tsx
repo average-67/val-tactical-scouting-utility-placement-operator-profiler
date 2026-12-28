@@ -39,6 +39,8 @@ export const OperatorVerdict = ({ o, gun, lead, agent, player }: OperatorVerdict
   )
 }
 
+const TOP_AGENTS = 5
+
 type HolderBlockProps = { o: OperatorOut; gun: string; weapon: Weapon; side?: Side }
 
 export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
@@ -46,7 +48,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
   const navigate = useNavigate()
   const { pick } = usePick('agent')
   const players = o.by_player ?? []
-  const agents = o.by_agent ?? []
+  const agents = (o.by_agent ?? []).slice(0, TOP_AGENTS)
   const passed = handsChanged(o)
   return (
     <Block

@@ -5,8 +5,13 @@ import { APP, sidebarMap } from './app'
 
 desktopDark()
 
-test('loads for Cloud9', async ({ page }) => {
+test('asks for a map, then shows who holds the gun', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/operator`, 'Weapons')
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /^Haven/ })
+    .click()
+  await expect(page).toHaveURL(/map=haven/)
   await expect(page.getByText('Rounds won with', { exact: true })).toBeVisible()
   await expect(
     page
@@ -15,6 +20,10 @@ test('loads for Cloud9', async ({ page }) => {
       .first(),
   ).toBeVisible()
   expect(errors).toEqual([])
+})
+
+test('all maps at once pass the same scans', async ({ page }) => {
+  expect(await smoke(page, `${APP.teamPath}/operator?all=true`, 'Weapons')).toEqual([])
 })
 
 test('season filter updates the URL and the page', async ({ page }) => {

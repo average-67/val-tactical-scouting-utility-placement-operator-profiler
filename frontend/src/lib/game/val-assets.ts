@@ -78,4 +78,6 @@ export const WEAPON_H = {
   melee: 215,
 } as const
 
-export const hasWeaponImage = (w: string): w is keyof typeof WEAPON_H => w in WEAPON_H
+export type GunName = keyof typeof WEAPON_H
+
+export const hasWeaponImage = (w: string): w is GunName => Object.hasOwn(WEAPON_H, w)
