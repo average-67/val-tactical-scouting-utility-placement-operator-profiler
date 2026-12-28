@@ -6,7 +6,6 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block } from '@/components/shared/layout'
 import { RoleIcon } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { EmptyState } from '@/components/shared/section'
@@ -119,14 +118,7 @@ function Body({ h, team, window, map }: BodyProps) {
               ))}
             </ul>
             <p className="text-muted-foreground">
-              Played in{' '}
-              <HistoryPopover
-                comp={comp.comp}
-                extra={{ window: h.window.key }}
-                title="Maps behind this comp"
-              >
-                <Share share={comp.rate} unit="maps" percent />
-              </HistoryPopover>
+              Played in <Share share={comp.rate} unit="maps" percent />
             </p>
           </div>
         </Block>

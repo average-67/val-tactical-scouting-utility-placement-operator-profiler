@@ -72,6 +72,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **frontend:** The snowman is the agent, with the real gun and the real ability (#183) (with Claude Code)
 - **veto:** Play the veto as in the game (#184) (with Claude Code)
 - **frontend:** A snowman with one look per visit and smaller guns (#186) (with Claude Code)
+- **frontend:** Counts no longer open a list of maps (#190) (with Junie (Junie Lite, read-only review))
 
 ### Fixes
 

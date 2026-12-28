@@ -25,9 +25,9 @@ Every number shows its rounds or maps. Under 8 it is greyed and gets no verdict.
 
 A league line beside a team's figure counts the games the team did not play, both sides. Its opponents' rows stay out too: their pistol rounds in those games are the team's own turned round. In a patch range the league is the teams that played on both its end patches, so it can hold fewer games than the patches have.
 
-## The maps behind a number
+## The history filter
 
-A count opens exactly the maps it counts. `/history` takes `how` (what the team did with the agent: played it, or held a gun on it) beside the window, map and opponent of the page; the League app has the same filter for champions.
+`/history` takes `how` (what the team did with the agent: played it, or held a gun on it) beside the window, map and opponent of the page; the League app has the same filter for champions.
 
 ## Default window
 

@@ -1,12 +1,10 @@
 import type { AbilityRow, Spot } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
-import { GamesPopover } from '@/components/shared/games-popover'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { Share } from '@/components/shared/share'
 import { abilityTitle } from '@/lib/map/layer'
-import { refItems } from '@/lib/text/game-items'
 import { BUY, capitalise, sideWord } from '@/lib/text/format'
 
 const BUY_ORDER = ['pistol', 'eco', 'half', 'full'] as const
@@ -29,16 +27,7 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
       <div className="grid gap-4 text-sm">
         <div>
           Rounds with this cast: <Share share={s.rounds} unit="rounds" percent />. Maps:{' '}
-          {s.games?.length ? (
-            <GamesPopover
-              items={refItems(s.games)}
-              title={`Maps behind ${s.maps.count} of ${s.maps.total}`}
-            >
-              <Share share={s.maps} unit="maps" />
-            </GamesPopover>
-          ) : (
-            <Share share={s.maps} unit="maps" />
-          )}
+          <Share share={s.maps} unit="maps" />
         </div>
         {s.by_buy && <BarList items={buyRows(s.by_buy)} />}
         {s.aim && (
@@ -66,12 +55,7 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
         {ability?.games?.length ? (
           <div>
             Every {abilityTitle(ability.ability).toLowerCase()} cast on this map:{' '}
-            <GamesPopover
-              items={refItems(ability.games)}
-              title={`Maps behind ${ability.rounds.count} of ${ability.rounds.total} rounds`}
-            >
-              <Share share={ability.rounds} unit="rounds" />
-            </GamesPopover>
+            <Share share={ability.rounds} unit="rounds" />
           </div>
         ) : null}
       </div>
