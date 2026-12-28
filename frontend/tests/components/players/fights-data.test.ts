@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Fights, MapFights, Player } from '@/api/generated'
-import { bestWorst, kdText, perRound, styles, tradeGrid } from '@/components/players/fights-data'
+import {
+  bestWorst,
+  kdText,
+  perRound,
+  snipersFirst,
+  styles,
+  tradeGrid,
+} from '@/components/players/fights-data'
 import type { Fought } from '@/components/players/fights-data'
 
 const s = (count: number, total: number) => ({ count, total })
@@ -38,6 +45,14 @@ describe('fights data', () => {
     ])
     expect(out.get('a')?.map((x) => x.key)).toEqual(['entry', 'clutch', 'survivor'])
     expect(out.get('b')).toEqual([])
+  })
+  it('puts the player with the most sniper rounds first, from 10% of their rounds', () => {
+    const gun = (name: string, count: number, rounds = 100) => ({
+      ...player(name, { ...fights(1, 1, 0), rounds }),
+      guns: [{ kind: 'sniper', weapon: 'operator', rounds: s(count, rounds) }],
+    })
+    const order = snipersFirst([gun('a', 9), gun('b', 5, 10), gun('c', 10), gun('d', 0)])
+    expect(order.map((p) => p.name)).toEqual(['c', 'b', 'a', 'd'])
   })
 })
 

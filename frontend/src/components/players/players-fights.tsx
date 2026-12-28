@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { useHistory } from '@/api/generated'
-import type { Fights, Share as ShareValue } from '@/api/generated'
+import type { Fights, MapFights, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { Tip } from '@/components/shared/hint'
+import { Hint, Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
-import { TeamBadge } from '@/components/teams/team-badge'
 import {
   Table,
   TableBody,
@@ -17,28 +15,29 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useTeamList } from '@/hooks/use-teams'
-import { ok } from '@/lib/query/api'
 import { percentOf, solid, rankOf } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 import { detailMaps, kd, kdText, mapRows, perMap, perRound } from './fights-data'
 import type { Fought } from './fights-data'
+import { SiteBadge, siteOf } from './site-badge'
 
-const num = 'text-right tabular-nums'
+const num = 'text-center tabular-nums'
 
 function Pct({ share }: { share: ShareValue }) {
   if (!solid(share)) return <Share share={share} unit="rounds" compact />
-  return (
-    <span className="inline-flex flex-col items-end leading-tight">
-      <span>{percentOf(share)}%</span>
-      <span className="text-caption text-faint">
-        {share.count} of {share.total}
-      </span>
-    </span>
-  )
+  return <Hint tip={`${share.count}/${share.total}`}>{percentOf(share)}%</Hint>
 }
+
+type AverageProps = { fights: Fights; maps: number }
+
+const Average = ({ fights, maps }: AverageProps) => (
+  <Hint
+    tip={`${fights.kills} / ${fights.deaths} / ${fights.assists} in ${maps} ${maps === 1 ? 'map' : 'maps'}`}
+  >
+    {perMap(fights, maps).join(' / ')}
+  </Hint>
+)
 
 type Col = {
   key: string
@@ -58,16 +57,16 @@ const COLS: Col[] = [
   },
   {
     key: 'kda',
-    label: 'K / D / A a map',
-    tip: 'Average kills, deaths and damage assists (hit a player a teammate then killed) a map',
+    label: 'K / D / A',
+    tip: 'Kills, deaths and damage assists (hit a player a teammate then killed), average a map',
     sort: (f, maps) => f.kills / Math.max(maps, 1),
-    cell: (f, maps) => <span className="whitespace-nowrap">{perMap(f, maps).join(' / ')}</span>,
+    cell: (f, maps) => <Average fights={f} maps={maps} />,
   },
   { key: 'kd', label: 'K/D', tip: 'Kills for each death', sort: kd, cell: kdText },
   {
     key: 'adr',
-    label: 'Damage',
-    tip: 'Damage to the other team per round',
+    label: 'ADR',
+    tip: 'Average damage to the other team a round',
     sort: perRound,
     cell: perRound,
   },
@@ -119,9 +118,9 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
   return (
     <Block
       mark="crosshair"
-      title="How does each player fight?"
+      title="Player stats"
       sub="Every round of the window."
-      lead="Tap a column to sort, a name to see only that player."
+      lead="Tap a column to sort, a name to see only that player, a percent or an average to see its count."
       className="mt-(--g)"
     >
       <div
@@ -195,14 +194,18 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
   )
 }
 
+const countText = (m: MapFights) => `${m.agent_maps}/${m.won.total}`
+
+const countWidth = (p: Fought) => `${Math.max(...p.maps.map((m) => countText(m).length)) - 0.4}ch`
+
 export function MapAgentsBlock({ players }: { players: Fought[] }) {
   const maps = mapRows(players)
   return (
     <Block
       mark="pin"
-      title="Who plays what on each map?"
-      lead="Under each agent: the site they hold on defence."
-      sub="Each player's most played agent on the map, and the site they stand nearest 20 s into their defence rounds."
+      title="Agents by map"
+      lead="Under each player: their agent on the map, on how many of their maps there, and the site they hold on defence."
+      sub="The agent is the one they played most there. The site is the one they stand nearest 20 s into their defence rounds."
       className="mt-(--g)"
     >
       <div
@@ -216,7 +219,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
             <TableRow>
               <TableHead>Map</TableHead>
               {players.map((p) => (
-                <TableHead key={p.name}>
+                <TableHead key={p.name} className="text-center">
                   <PlayerFlag handle={p.name} />
                   {p.name}
                 </TableHead>
@@ -229,139 +232,35 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                 <TableCell className="py-2">
                   <span className="flex items-center gap-2.5 font-medium">
                     <MapImage map={m} width={64} height={28} />
-                    {mapTitle(m)}
+                    <span className="text-section">{mapTitle(m)}</span>
                   </span>
                 </TableCell>
                 {players.map((p) => {
                   const line = p.maps.find((x) => x.map === m)
                   if (!line?.agent)
                     return (
-                      <TableCell key={p.name} className="text-faint">
+                      <TableCell key={p.name} className="text-center text-faint">
                         —
                       </TableCell>
                     )
-                  const site = line.site?.replace(/ Site$/, '')
+                  const site = siteOf(line.site)
                   return (
                     <TableCell key={p.name} className="py-2">
                       <Tip
-                        tip={`${capitalise(line.agent)} on ${line.agent_maps} of ${line.won.total} maps; won ${line.won.count} of ${line.won.total}; ${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map${line.site_rounds ? `; nearest ${line.site} in ${line.site_rounds.count} of ${line.site_rounds.total} defence rounds` : ''}`}
+                        tip={`${capitalise(line.agent)} on ${line.agent_maps}/${line.won.total} maps; won ${line.won.count}/${line.won.total}; ${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map${line.site_rounds ? `; nearest ${line.site} in ${line.site_rounds.count}/${line.site_rounds.total} defence rounds` : ''}`}
                       >
-                        <span className="flex items-center gap-2" tabIndex={0}>
+                        <span className="flex items-center justify-center gap-1.5" tabIndex={0}>
                           <AgentIcon name={line.agent} size={30} />
-                          <span className="flex flex-col leading-tight">
-                            <span className="tabular-nums">
-                              {line.agent_maps} of {line.won.total}
-                            </span>
-                            {site && (
-                              <span className="text-caption text-muted-foreground">
-                                defends {site}
-                              </span>
-                            )}
+                          <span className="tabular-nums" style={{ minWidth: countWidth(p) }}>
+                            {countText(line)}
                           </span>
+                          {site ? (
+                            <SiteBadge site={site} said="defends" />
+                          ) : (
+                            <span className="size-6.5 shrink-0" />
+                          )}
                         </span>
                       </Tip>
-                    </TableCell>
-                  )
-                })}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </Block>
-  )
-}
-
-type RecentProps = { players: Fought[]; team: string; window?: string; map?: string }
-
-export function RecentBlock({ players, team, window, map }: RecentProps) {
-  const q = useHistory(team, { window, map })
-  const h = ok(q.data)
-  const tag = useTeamList().options
-  const rows = (h?.matches ?? [])
-    .flatMap((s) => [...s.games].reverse().map((m) => ({ s, m })))
-    .filter(({ m }) => m.players.length > 0)
-    .slice(0, 8)
-  if (!rows.length) return null
-  return (
-    <Block
-      mark="pin"
-      busy={q.isPlaceholderData}
-      title="How did they play their last maps?"
-      sub="The team's latest maps, newest first."
-      lead="Kills / deaths / assists."
-      className="mt-(--g)"
-    >
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label="Last maps"
-        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Table className="min-w-[820px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Map</TableHead>
-              {players.map((p) => (
-                <TableHead key={p.name}>{p.name}</TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell className="py-2 font-medium">Average of these maps</TableCell>
-              {players.map((p) => {
-                const lines = rows.flatMap(({ m }) => m.players.filter((x) => x.name === p.name))
-                const sum = (k: 'kills' | 'deaths' | 'assists') =>
-                  lines.reduce((n, x) => n + x[k], 0)
-                return (
-                  <TableCell key={p.name} className="py-2 font-medium tabular-nums">
-                    {lines.length > 0
-                      ? perMap(
-                          { kills: sum('kills'), deaths: sum('deaths'), assists: sum('assists') },
-                          lines.length,
-                        ).join(' / ')
-                      : '—'}
-                  </TableCell>
-                )
-              })}
-            </TableRow>
-            {rows.map(({ s, m }) => (
-              <TableRow key={`${s.key}-${m.game_number}-${m.map}`}>
-                <TableCell className="py-2">
-                  <span className="flex items-center gap-2.5">
-                    <span className="w-[4.75rem] shrink-0 text-caption text-muted-foreground">
-                      {shortDate(m.date || s.date)}
-                    </span>
-                    <TeamBadge
-                      slug={s.opponent}
-                      tag={tag.find((t) => t.slug === s.opponent)?.tag ?? s.opponent}
-                      className="size-6"
-                    />
-                    <MapImage map={m.map} width={48} height={22} />
-                    <span
-                      className={cn(
-                        'tabular-nums',
-                        m.won ? 'font-semibold' : 'text-muted-foreground',
-                      )}
-                    >
-                      {m.won === null ? '?' : m.won ? 'W' : 'L'} {m.score.count}:
-                      {m.score.total - m.score.count}
-                    </span>
-                  </span>
-                </TableCell>
-                {players.map((p) => {
-                  const mine = m.players.find((x) => x.name === p.name)
-                  return (
-                    <TableCell key={p.name} className="py-2">
-                      {mine ? (
-                        <span className="flex items-center gap-2 tabular-nums">
-                          {mine.agent && <AgentIcon name={mine.agent} size={24} />}
-                          {mine.kills} / {mine.deaths} / {mine.assists}
-                        </span>
-                      ) : (
-                        <span className="text-faint">—</span>
-                      )}
                     </TableCell>
                   )
                 })}

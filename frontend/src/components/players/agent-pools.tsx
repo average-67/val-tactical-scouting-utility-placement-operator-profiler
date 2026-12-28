@@ -2,7 +2,6 @@ import type { Player } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { RoleIcon } from '@/components/shared/icons'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { Share } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
 import { portrait } from '@/lib/game/val-assets'
 import { percentOf } from '@/lib/stats/shapes'
@@ -43,7 +42,7 @@ function Pool({ p }: { p: Player }) {
       </h2>
       <p className="relative mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
         {main && <RoleIcon agent={main} size={14} />}
-        <Share share={p.played} unit="maps" compact /> maps
+        {p.played.count}/{p.played.total} maps
       </p>
       <ul className="relative mt-4 space-y-2 pr-24">
         {p.agents.slice(0, SHOWN).map((a) => (
@@ -58,7 +57,7 @@ function Pool({ p }: { p: Player }) {
                 />
               </span>
               <span className="mt-0.5 block text-caption">
-                <Share share={a.games} unit="maps" compact />
+                {a.games.count}/{a.games.total}
               </span>
             </span>
           </li>

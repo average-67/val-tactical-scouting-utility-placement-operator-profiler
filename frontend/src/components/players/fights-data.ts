@@ -35,11 +35,35 @@ export function strongSide(p: Player): Side | undefined {
 
 export const gunsOf = (p: Player, kind: GunPick['kind']) => p.guns.filter((g) => g.kind === kind)
 
+export const snipersOf = (p: Player): GunPick[] => {
+  const guns = gunsOf(p, 'sniper')
+  const total = guns.reduce((n, g) => n + g.rounds.count, 0)
+  return guns.map((g) => ({ ...g, rounds: { count: g.rounds.count, total } }))
+}
+
+const STANDARD_PISTOLS = ['classic', 'ghost']
+const PISTOL_SHARE = 5
+
+export const specialPistols = (p: Player) =>
+  gunsOf(p, 'pistol').filter(
+    (g) => !STANDARD_PISTOLS.includes(g.weapon) && percentOf(g.rounds) >= PISTOL_SHARE,
+  )
+
 export type Style = { key: string; label: string; why: string }
 
 const SNIPER_SHARE = 10 // % of his rounds with a sniper rifle
 const ALONE_SHARE = 25 // % of attack rounds
 const CLUTCH_MIN = 10
+
+const sniperRounds = (p: Player) => snipersOf(p)[0]?.rounds.total ?? 0
+
+const sniperShare = (p: Fought) =>
+  p.fights.rounds ? Math.round((100 * sniperRounds(p)) / p.fights.rounds) : 0
+
+export function snipersFirst(players: Fought[]): Fought[] {
+  const place = (p: Fought) => (sniperShare(p) >= SNIPER_SHARE ? sniperRounds(p) : 0)
+  return players.toSorted((a, b) => place(b) - place(a))
+}
 
 export function styles(players: Fought[]): Map<string, Style[]> {
   const out = new Map<string, Style[]>(players.map((p) => [p.name, []]))
@@ -58,8 +82,8 @@ export function styles(players: Fought[]): Map<string, Style[]> {
       why: `First kill of the round in ${entry.p.fights.first_kills.count} of ${entry.p.fights.first_kills.total} rounds, the most on the team`,
     })
   players.forEach((p) => {
-    const rounds = gunsOf(p, 'sniper').reduce((n, g) => n + g.rounds.count, 0)
-    if (p.fights.rounds && (100 * rounds) / p.fights.rounds >= SNIPER_SHARE)
+    const rounds = sniperRounds(p)
+    if (sniperShare(p) >= SNIPER_SHARE)
       out.get(p.name)!.push({
         key: 'sniper',
         label: 'Sniper',
