@@ -33,7 +33,7 @@ function Held({ held, ref }: HeldProps) {
         transformOrigin: `${x}px ${y}px`,
       }}
     >
-      <RealPicture of={picture} size={size} className={cn('edged pixels max-w-none', LIFTS)} />
+      <RealPicture of={picture} size={size} className={cn('rim pixels max-w-none', LIFTS)} />
     </span>
   )
 }
@@ -47,7 +47,7 @@ type DressedProps = {
   held: Ref<HTMLSpanElement>
 }
 
-/** From back to front: what is behind him, himself, the hat, his face, what he holds. One line goes around him, one around what he holds. */
+/** From back to front: what is behind him, himself in his coat, the hat, his face, what he holds. One line goes around him, one around what he holds. */
 export function Dressed({ wear, look, hat, held }: DressedProps) {
   const top = drawn(wear.hat)
   const { coat, scarf, skin, arms, hair = coat } = wear
@@ -56,6 +56,8 @@ export function Dressed({ wear, look, hat, held }: DressedProps) {
     l: light(coat),
     e: shade(coat),
     b: scarf,
+    y: light(scarf),
+    z: shade(scarf),
     ...(skin && { w: tinted(skin, '--snow-cap'), s: tinted(skin, '--snow-shade') }),
     ...(arms && { t: arms }),
   }
@@ -84,9 +86,9 @@ export function Dressed({ wear, look, hat, held }: DressedProps) {
     })
   return (
     <>
-      <span className="edged relative block">
+      <span className="rim relative block">
         {layer(true)}
-        <Sprite rows={snowman(look)} fills={body} className="relative" />
+        <Sprite rows={snowman(look, wear.cut)} fills={body} className="relative" />
         <span ref={hat} className="absolute" style={{ left: HAT_X * FINE, top: -top.rise * FINE }}>
           <Sprite rows={top.rows} fills={top.fills} className={LIFTS} />
         </span>

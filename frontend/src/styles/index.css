@@ -109,6 +109,10 @@
   --snow-navy-light: #6672d8;
   --snow-down: #c3c6ea;
   --snow-line: transparent;
+  --snow-wall: #141733;
+  --snow-wall-light: #2c3170;
+  --rim-left: #25e0ff;
+  --rim-right: #ff3d9a;
   --real-edge: #7d78c8;
 
   --badge-1: #e0558f;
@@ -274,6 +278,10 @@ html[data-game="val"][data-theme="light"] {
   --scroll-hover: var(--faint);
   --scroll-firefox: var(--input);
   --snow-line: #a3b4c4;
+  --snow-wall: #a9b8ce;
+  --snow-wall-light: #c1cde0;
+  --rim-left: #1a5fa8;
+  --rim-right: #a11d72;
   --real-edge: #2a1f5c;
   --snow: #9fb4c8;
   --ring: #2f6fd6;
@@ -346,6 +354,14 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   .edged {
     filter: drop-shadow(1px 0 var(--real-edge)) drop-shadow(-1px 0 var(--real-edge)) drop-shadow(0 1px var(--real-edge)) drop-shadow(0 -1px var(--real-edge));
   }
+  /* neon from both sides */
+  .rim {
+    filter: drop-shadow(1px 0 var(--rim-right)) drop-shadow(-1px 0 var(--rim-left)) drop-shadow(0 1px var(--real-edge)) drop-shadow(0 -1px var(--real-edge));
+  }
+  .hum { animation: hum 7s steps(1) infinite; }
+  .hum-late { animation-delay: -2.6s; }
+  .hum-slow { animation-duration: 11s; }
+  @keyframes hum { 0%, 92%, 95% { opacity: 1; } 91%, 94%, 96% { opacity: 0.35; } 97% { opacity: 1; } }
   .bar-fill { transition: width var(--dur-slow) var(--ease); }
   .glide { transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease), fill-opacity var(--dur-slow) var(--ease), opacity var(--dur) var(--ease); }
   .seg-pill { transition: translate var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }

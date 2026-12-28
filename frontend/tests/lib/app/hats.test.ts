@@ -5,15 +5,18 @@ import { type Drawn, thing, THINGS } from '@/lib/app/things'
 import {
   BOOMBOX,
   CHICK,
+  CITY,
   COOL_PENGUIN,
   PENGUIN,
   PINE,
+  RAIN_PENGUIN,
+  SIGN,
   SNOW,
   snowman,
   YOUNG_PINE,
 } from '@/lib/app/winter-art'
 
-const WIDE = snowman('left')[0].length + 4 // two cells more on each side of him
+const WIDE = snowman('left', 'trench')[0].length + 4 // two cells more on each side of him
 
 it('every hat fits the snowman and stands on his head', () => {
   for (const shape of Object.keys(HATS) as Hat[0][]) {
@@ -57,9 +60,13 @@ it('every feature is even, and one on his face turns with his eyes', () => {
 
 it('every figure is even and every ink in it is known', () => {
   const figures = {
-    left: snowman('left'),
-    ahead: snowman('ahead'),
-    right: snowman('right'),
+    left: snowman('left', 'trench'),
+    ahead: snowman('ahead', 'vinyl'),
+    right: snowman('right', 'fur'),
+    vest: snowman('left', 'vest'),
+    RAIN_PENGUIN,
+    SIGN,
+    CITY,
     PENGUIN,
     COOL_PENGUIN,
     CHICK,
@@ -67,7 +74,7 @@ it('every figure is even and every ink in it is known', () => {
     PINE,
     YOUNG_PINE,
   }
-  const known = new Set([...Object.keys(SNOW), ...'.abcel']) // and the colours of what is worn
+  const known = new Set([...Object.keys(SNOW), ...'.abeluy']) // and the colours of what is worn
   for (const [name, rows] of Object.entries(figures)) {
     expect(
       rows.every((r) => r.length === rows[0].length),
@@ -82,4 +89,13 @@ it('every figure is even and every ink in it is known', () => {
 
 it('with nothing picked he comes in one of the looks', () => {
   expect(LOOKS.map((look) => outfit(look))).toContainEqual(DEFAULT)
+})
+
+it('what he holds decides the cut of his coat, unless his hair is loud', () => {
+  const cut = (hat: Hat[0], held: keyof typeof THINGS) =>
+    outfit([hat, held, '#123456', '#ffffff']).cut
+  expect(cut('brim', 'rifle')).toBe('trench')
+  expect(cut('cap', 'axe')).toBe('vest')
+  expect(cut('wizard', 'orb')).toBe('fur')
+  expect(cut('mohawk', 'rifle')).toBe('vinyl')
 })

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { addTarget, toss } from '@/lib/app/snow-bits'
 import { addLedge } from '@/lib/app/snow-land'
 import { thing, type Use } from '@/lib/app/things'
@@ -6,14 +6,19 @@ import {
   bare,
   BOOMBOX,
   CHICK,
+  CITY,
   COOL_PENGUIN,
   type Fills,
   FINE,
   light,
   type Look,
+  parts,
   PENGUIN,
   PINE,
+  RAIN_PENGUIN,
   shade,
+  SIGN,
+  SNOW,
   YOUNG_PINE,
 } from '@/lib/app/winter-art'
 import { useOutfit } from '@/hooks/use-outfit'
@@ -137,20 +142,30 @@ export function Snowman({ live, className }: LiveProps) {
   )
 }
 
-const BIRDS = { penguin: PENGUIN, cool: COOL_PENGUIN, chick: CHICK }
+const cloth = (a: string): Fills => ({ a, l: light(a, 32), e: shade(a) })
 const PINK = '#ff5fa2'
-const TAPE: Fills = { a: PINK, l: light(PINK), e: shade(PINK), c: '#ffd84a' }
+const BIRDS: Record<string, { rows: string[]; fills: Fills }> = {
+  detective: { rows: PENGUIN, fills: cloth('#b98a58') },
+  rain: {
+    rows: RAIN_PENGUIN,
+    fills: { y: '#c9f8ff', u: '#5ad6e8cc', x: '#3a86c8', n: 'var(--snow-navy)' },
+  },
+  cool: { rows: COOL_PENGUIN, fills: { ...cloth('#4a4480'), b: '#ffe14d' } },
+  chick: { rows: CHICK, fills: { y: '#ffd84a', x: '#e08a3a' } },
+}
+const TAPE: Fills = { ...cloth(PINK), b: '#ffd84a' }
 
-type PenguinProps = LiveProps & { as?: keyof typeof BIRDS }
+type PenguinProps = LiveProps & { as?: 'detective' | 'rain' | 'cool' | 'chick' }
 
-/** In a scarf of the snowman's colour. It slides on its belly when it is clicked or hit; a chick only hops. */
-export function Penguin({ as = 'penguin', live, className }: PenguinProps) {
+/** The detective has a scarf of the snowman's colour. It slides on its belly when it is clicked or hit; a chick only hops. */
+export function Penguin({ as = 'detective', live, className }: PenguinProps) {
   const { scarf } = useOutfit()
   const chick = as === 'chick'
+  const { rows, fills } = BIRDS[as]
   return (
     <div className={className}>
       <Figure live={live} jump={chick ? HOP : SLIDE} bits={chick ? 3 : 7}>
-        <Sprite className="edged" rows={BIRDS[as]} fills={{ b: scarf }} />
+        <Sprite className="rim" rows={rows} fills={{ b: scarf, y: light(scarf), ...fills }} />
       </Figure>
     </div>
   )
@@ -160,10 +175,47 @@ export function Penguin({ as = 'penguin', live, className }: PenguinProps) {
 export const Boombox = ({ live, className }: LiveProps) => (
   <div className={className}>
     <Figure live={live} jump={[...HOP, ...HOP]} bits={0}>
-      <Sprite className="edged" rows={BOOMBOX} fills={TAPE} />
+      <Sprite className="rim" rows={BOOMBOX} fills={TAPE} />
     </Figure>
   </div>
 )
+
+/** Knocked, it shakes. */
+export const Sign = ({ live, className }: LiveProps) => (
+  <div className={className}>
+    <Figure live={live} jump={SWAY} bits={3}>
+      <Sprite className="rim" rows={SIGN} />
+    </Figure>
+  </div>
+)
+
+/** The city behind the snow, the same street over and over. */
+export function City({ className }: { className?: string }) {
+  const id = useId()
+  const width = CITY[0].length
+  return (
+    <svg
+      aria-hidden
+      width="100%"
+      height={CITY.length * FINE}
+      shapeRendering="crispEdges"
+      className={className}
+    >
+      <pattern
+        id={id}
+        width={width}
+        height={CITY.length}
+        patternUnits="userSpaceOnUse"
+        patternTransform={`scale(${FINE})`}
+      >
+        {parts(CITY).map(({ ink, d }) => (
+          <path key={ink} d={d} fill={SNOW[ink]} />
+        ))}
+      </pattern>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
+  )
+}
 
 type PineProps = LiveProps & {
   young?: boolean
@@ -200,7 +252,7 @@ export function Pine({ young, live, boxed = false, className }: PineProps) {
     <div ref={el} className={className}>
       <Figure live={live} onHit={shake} onEnter={enter} jump={SWAY} bits={young ? 5 : 9}>
         <Sprite
-          className="edged"
+          className="rim"
           rows={full ? rows : [...rows.slice(0, white), ...bare(rows.slice(white))]}
         />
       </Figure>

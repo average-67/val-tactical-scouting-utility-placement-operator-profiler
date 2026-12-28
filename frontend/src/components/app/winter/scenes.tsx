@@ -1,6 +1,6 @@
 import { useWinter } from '@/hooks/use-winter'
 import { Snow } from '@/components/app/snow'
-import { Boombox, Penguin, Pine, Snowman } from './figures'
+import { Boombox, City, Penguin, Pine, Sign, Snowman } from './figures'
 import { Pile } from './pile'
 
 const LEFT = { peak: 12, reach: 42, deep: 5, seed: 1 }
@@ -35,9 +35,9 @@ export function HeadWinter() {
         live={live}
         className={`${corner} right-0`}
       />
-      <Snowman live={live} className="absolute -top-[2px] right-9 hidden lg:block" />
+      <Snowman live={live} className="absolute -top-[4px] right-9 hidden lg:block" />
       <Penguin as="chick" live={live} className="absolute top-[8px] right-[9px] hidden lg:block" />
-      <Penguin live={live} className="absolute top-0 right-[108px] hidden lg:block" />
+      <Penguin live={live} className="absolute -top-[4px] right-[108px] hidden lg:block" />
     </div>
   )
 }
@@ -86,6 +86,7 @@ export function SidebarWinter({ rail = false }: { rail?: boolean }) {
           <Pine young live={live} boxed className="absolute bottom-0 left-4" />
         ) : (
           <>
+            <City className="absolute inset-x-0 bottom-0" />
             <Pine live={live} boxed className="absolute bottom-0 left-5" />
             <Pine young live={live} boxed className="absolute bottom-[3px] left-[66px]" />
             <Penguin as="chick" live={live} className="absolute bottom-[6px] left-[118px]" />
@@ -115,8 +116,10 @@ export function FooterWinter() {
       data-winter="footer"
       className="pointer-events-none absolute inset-x-0 bottom-full h-[60px] print:hidden"
     >
+      <City className="absolute inset-x-0 bottom-0" />
       <Pine live={live} className="absolute bottom-0 left-[6%]" />
       <Pine young live={live} className="absolute bottom-[5px] left-[calc(6%+42px)]" />
+      <Sign live={live} className="absolute bottom-[6px] left-[24%] hidden sm:block" />
       <Pine young live={live} className="absolute right-[18%] bottom-[9px] hidden sm:block" />
       <Pine live={live} className="absolute right-[calc(18%-48px)] bottom-0 hidden sm:block" />
       <Penguin
@@ -127,6 +130,11 @@ export function FooterWinter() {
       <Boombox
         live={live}
         className="absolute bottom-[15px] left-[calc(34%+34px)] hidden sm:block"
+      />
+      <Penguin
+        as="rain"
+        live={live}
+        className="absolute bottom-[10px] left-[48%] hidden sm:block"
       />
       <Snowman live={live} className="absolute bottom-[10px] left-[62%] hidden sm:block" />
       <Penguin
