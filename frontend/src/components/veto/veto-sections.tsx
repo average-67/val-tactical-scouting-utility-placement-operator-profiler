@@ -11,8 +11,9 @@ import { mapTitle } from '@/lib/text/format'
 import { windowLabel } from '@/lib/nav/window'
 import { often } from './veto-top'
 import { type First, likelyAt, type Turn } from '@/lib/veto/room'
+import { MapRates } from './map-rates'
 import { VetoRoom } from './veto-room'
-import { AfterRows, MapRates } from './veto-visual'
+import { AfterRows } from './veto-visual'
 
 /** The maps of the series: played in the veto on this page, else the likely ones. */
 const expected = (turns: Turn[], plan: VetoStep[]) => {
@@ -72,8 +73,8 @@ export const MapsBlock = ({ maps }: { maps: VetoMap[] }) => (
   <Block
     mark="ban"
     title="Which maps do they ban and pick?"
-    sub="Out of the series where the map was in the veto. Grey: under 8 series."
-    lead="Redder: it happens in more of their series."
+    sub="Out of the series where the map was in the veto. Hover or tap a bar for the counts. Faded: under 8 series."
+    lead="Red: maps they avoid. Blue: maps they want. Most often banned, picked or left as decider first."
   >
     <MapRates maps={maps} />
   </Block>
