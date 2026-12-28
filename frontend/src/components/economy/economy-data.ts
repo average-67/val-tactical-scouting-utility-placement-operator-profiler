@@ -1,11 +1,17 @@
 import type { BuyKind, BuyShare, BuyStyle, BuyVs } from '@/api/generated'
-import { live, pct, percentOf, shareText, solid } from '@/lib/stats/shapes'
+import { live, pct, percentOf, solid } from '@/lib/stats/shapes'
 
 export const BUY_FILL: Record<BuyKind, string> = {
   pistol: 'bg-chart-1',
-  eco: 'bg-chart-2',
+  eco: 'bg-chart-5',
   half: 'bg-chart-3',
-  full: 'bg-chart-4',
+  full: 'bg-chart-2 in-data-[theme=light]:bg-chart-4',
+}
+
+export const BUY_LIMIT: Record<Exclude<BuyKind, 'pistol'>, string> = {
+  eco: 'Team loadout under 10,000 credits',
+  half: 'Team loadout of 10,000 to 19,999 credits',
+  full: 'Team loadout of 20,000 credits or more',
 }
 
 export const BUY_VERB: Record<string, string> = {
@@ -14,7 +20,7 @@ export const BUY_VERB: Record<string, string> = {
   full: 'full-buy',
 }
 
-const MIN_GAP = 5 // percentage points
+export const MIN_GAP = 5 // percentage points
 
 export function biggestGap(mix: BuyShare[]): BuyShare | undefined {
   const gap = (b: BuyShare) => Math.abs(percentOf(b.rounds) - percentOf(b.league))
@@ -31,9 +37,8 @@ export const sideMix = (mix: BuyShare[], side: BuyShare['side']): BuyShare[] =>
   )
 
 export const BUYS = ['eco', 'half', 'full'] as const
-export type Buy = (typeof BUYS)[number]
 
-const BUY_PLACE: Record<Buy, string> = { eco: 'save rounds', half: 'force buys', full: 'full buys' }
+export const BUY_GUN = { eco: 'classic', half: 'spectre', full: 'vandal' } as const
 
 // rows: the team's buy, columns: the opponent's; a missing pair is undefined
 export const buyGrid = (vs: BuyVs[]): (BuyVs | undefined)[][] =>
@@ -55,30 +60,27 @@ export function vsTint(
 }
 
 export const STYLE_ROWS = [
-  { key: 'won', label: 'Rounds won', verb: 'win rounds', unit: 'rounds' },
-  { key: 'first_kill', label: 'First kill', verb: 'take the first kill', unit: 'rounds' },
-  {
-    key: 'early_plant',
-    label: 'Plant in the first 40 s',
-    verb: 'plant in the first 40 s',
-    unit: 'attack rounds',
-  },
-  { key: 'operator', label: 'Operator bought', verb: 'buy an Operator', unit: 'rounds' },
+  { key: 'won', label: 'Rounds won', unit: 'rounds' },
+  { key: 'first_kill', label: 'First kill', unit: 'rounds' },
+  { key: 'early_plant', label: 'Plant in the first 40 s', unit: 'attack rounds' },
+  { key: 'operator', label: 'Operator bought', unit: 'rounds' },
 ] as const
 
-type StyleKey = (typeof STYLE_ROWS)[number]['key']
+const STYLE_GAP = 1
 
-export function styleVerdict(style: BuyStyle[]): string | undefined {
-  const found = style
+export function styleEnds(style: BuyStyle[]) {
+  const gaps = style
     .flatMap((s) =>
-      STYLE_ROWS.flatMap((r) => {
-        const [mine, league] = [s[r.key as StyleKey], s[`league_${r.key}` as const]]
-        if (!solid(mine) || !solid(league)) return []
-        return [{ s, r, mine, league, gap: pct(mine) - pct(league) }]
+      STYLE_ROWS.flatMap(({ key }) => {
+        const [mine, league] = [s[key], s[`league_${key}` as const]]
+        if (key === 'operator' || !solid(mine) || !solid(league)) return []
+        return [{ buy: s.buy, key, gap: pct(mine) - pct(league) }]
       }),
     )
-    .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))[0]
-  if (!found || Math.abs(found.gap) < MIN_GAP) return undefined
-  const { s, r, mine, league, gap } = found
-  return `On ${BUY_PLACE[s.buy as Buy]} they ${r.verb} ${gap > 0 ? 'more' : 'less'} than the league: ${shareText(mine, 'rounds')}, the league ${percentOf(league)}%.`
+    .sort((a, b) => b.gap - a.gap)
+  const [best, worst] = [gaps[0], gaps.at(-1)]
+  return {
+    best: best && best.gap >= STYLE_GAP ? best : undefined,
+    worst: worst && worst.gap <= -STYLE_GAP ? worst : undefined,
+  }
 }

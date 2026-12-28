@@ -5,7 +5,7 @@ import {
   buyGrid,
   moreThanLeague,
   sideMix,
-  styleVerdict,
+  styleEnds,
   vsTint,
 } from '@/components/economy/economy-data'
 
@@ -39,7 +39,7 @@ it('orders one side eco, half, full', () => {
   expect(sideMix(mix, 'attacker').map((b) => b.buy)).toEqual(['eco', 'full'])
 })
 
-describe('buyGrid, vsTint, styleVerdict', () => {
+describe('buyGrid, vsTint, styleEnds', () => {
   const vs = (buy: string, against: string, c: number, n: number, lc: number, ln: number) =>
     ({ buy, against, won: { count: c, total: n }, league: { count: lc, total: ln } }) as BuyVs
   it('puts each pair in its place', () => {
@@ -58,7 +58,7 @@ describe('buyGrid, vsTint, styleVerdict', () => {
     })
     expect(vsTint(vs('full', 'full', 0, 0, 5, 10))).toBeNull()
   })
-  it('names the biggest gap in a sentence', () => {
+  it('finds the best and the worst against the league', () => {
     const s = (buy: string, fk: number, lfk: number) =>
       ({
         buy,
@@ -71,9 +71,10 @@ describe('buyGrid, vsTint, styleVerdict', () => {
         operator: { count: 10, total: 100 },
         league_operator: { count: 10, total: 100 },
       }) as BuyStyle
-    expect(styleVerdict([s('half', 70, 210)])).toBe(
-      'On force buys they take the first kill more than the league: 28% (70/249 rounds), the league 21%.',
-    )
-    expect(styleVerdict([s('half', 100, 400)])).toBeUndefined()
+    expect(styleEnds([s('half', 70, 210), s('full', 25, 210)])).toMatchObject({
+      best: { buy: 'half', key: 'first_kill' },
+      worst: { buy: 'full', key: 'first_kill' },
+    })
+    expect(styleEnds([s('half', 100, 400)])).toEqual({})
   })
 })

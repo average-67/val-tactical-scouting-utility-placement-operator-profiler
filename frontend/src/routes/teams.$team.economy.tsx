@@ -47,18 +47,14 @@ function Body({ o, team, window }: BodyProps) {
         <BuySidesBlock mix={o.buy_mix} />
       </div>
       <div className="mt-(--g)">
-        <BuyVsBlock vs={o.buy_vs} />
+        <BuyStyleBlock style={o.buy_style} />
       </div>
       <div className="mt-(--g)">
-        <BuyStyleBlock style={o.buy_style} />
+        <BuyVsBlock vs={o.buy_vs} pistol={o.pistol} />
       </div>
       {h && (
         <div className="mt-(--g)">
-          <BonusBlock
-            h={h}
-            pistol={o.pistol}
-            lightBuy={h.habits.find((x) => x.key === HabitKey.light_buy)}
-          />
+          <BonusBlock h={h} lightBuy={h.habits.find((x) => x.key === HabitKey.light_buy)} />
         </div>
       )}
     </>
