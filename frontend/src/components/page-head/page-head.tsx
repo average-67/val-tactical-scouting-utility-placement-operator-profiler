@@ -1,6 +1,5 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { Side } from '@/api/generated'
 import type { Scope } from '@/lib/nav/scope'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
 import { useCarriedSearch } from '@/components/app/sidebar-context'
@@ -12,19 +11,18 @@ import type { FilterKey } from '@/components/filters/page-filters'
 import { Heading } from './heading'
 import { HeadArt } from './head-art'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
+import { ScopeLines } from './scope-lines'
 import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
 import { Card } from '@/components/ui/card'
 import { HeadWinter } from '@/components/app/winter/scenes'
-import { ScopeLines } from './scope-lines'
 
 type PageHeadProps = {
   scope?: Scope
   /** The page counts only maps with round detail: say how many of the played ones have it. */
   detail?: boolean
-  side?: Side
   children?: ReactNode
   filters?: FilterKey[]
   title?: string
@@ -36,7 +34,6 @@ type PageHeadProps = {
 export function PageHead({
   scope,
   detail,
-  side,
   children,
   filters,
   title,
@@ -61,47 +58,45 @@ export function PageHead({
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g) lg:min-h-[188px]`}
+          className={`${shownBefore ? 'in ' : ''}dark-panel relative flex overflow-hidden p-(--g) lg:min-h-[188px]`}
         >
           <HeadArt />
           <div
             className={
               scrim
-                ? 'relative w-fit max-w-full rounded-md bg-card/85 p-3 -m-3'
-                : 'pointer-events-none relative [&_:is(span,dl)]:pointer-events-auto'
+                ? 'relative w-fit max-w-full self-start rounded-md bg-card/85 p-3 -m-3'
+                : 'pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto'
             }
           >
-            <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
-              <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
-            </h1>
-            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-              <div className="min-w-0 flex-[1_1_20rem]">
-                {scouted && (
-                  <p
-                    className={`${teamIn}mt-2.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
-                  >
-                    <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-                      <span className="text-brand">{'{'}</span> {name}
-                      {team?.competition && `, ${team.competition}`}
-                      {map && ` · ${mapTitle(map)}`}
-                      {tabUses.vs && vs && ` · vs ${vsName(vs)}`}{' '}
-                      <span className="text-brand">{'}'}</span>
-                    </span>
-                  </p>
-                )}
-                {sub && (
-                  <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
-                    <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-                      {sub}
-                    </span>
-                  </p>
-                )}
-                {scope && <ScopeLines scope={scope} side={side} map={map} detail={detail} />}
-              </div>
-              {slug && !scrim && (
-                <TeamKpis team={slug} window={scope?.window ?? window} map={map} still={sameTeam} />
+            <div className="min-w-0 flex-[1_1_22rem] self-start">
+              {scouted && (
+                <p
+                  className={`${teamIn}mb-2.5 ml-1.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
+                >
+                  <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
+                    <span className="text-brand">{'{'}</span> {name}
+                    {team?.competition && `, ${team.competition}`}
+                    {map && ` · ${mapTitle(map)}`}
+                    {tabUses.vs && vs && ` · vs ${vsName(vs)}`}{' '}
+                    <span className="text-brand">{'}'}</span>
+                  </span>
+                </p>
               )}
+              <h1 className="text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
+                <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
+              </h1>
+              {sub && (
+                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
+                  <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
+                    {sub}
+                  </span>
+                </p>
+              )}
+              {detail && <ScopeLines window={scope?.window ?? window} map={map} />}
             </div>
+            {slug && !scrim && (
+              <TeamKpis team={slug} window={scope?.window ?? window} map={map} still={sameTeam} />
+            )}
           </div>
         </Card>
         <HeadWinter />

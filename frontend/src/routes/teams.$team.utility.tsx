@@ -5,7 +5,7 @@ import { Block, Grid2 } from '@/components/shared/layout'
 import { MapCards } from '@/components/map/map-cards'
 import { usePickMap } from '@/hooks/use-pick'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { playedScope, scopeOf } from '@/lib/nav/scope'
+import { scopeOf } from '@/lib/nav/scope'
 import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
@@ -25,7 +25,7 @@ export const Route = createFileRoute('/teams/$team/utility')({
 function Utility() {
   const v = useUtilityView()
   const pickMap = usePickMap()
-  const { map, side, q, sp, layer, rowsAll, noMap, navigate, base } = v
+  const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
   const clear = (k: SearchKey) => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
@@ -35,8 +35,7 @@ function Utility() {
     <>
       <PageHead
         sub="Pick an ability to see where they use it and how often."
-        scope={map ? scopeOf(q.data) : playedScope(v.played, v.window)}
-        side={side}
+        scope={scopeOf(q.data)}
         map={map}
         detail
         filters={['map', 'against', 'player', 'agent', 'side']}

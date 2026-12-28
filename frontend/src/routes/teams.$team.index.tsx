@@ -29,7 +29,6 @@ function Start() {
       <PageHead
         sub="Start here: what to plan for, where they set up, which maps they win."
         map={map}
-        side={side}
         title={`Scouting ${name}`}
         scope={scopeOf(ovq.data)}
       />

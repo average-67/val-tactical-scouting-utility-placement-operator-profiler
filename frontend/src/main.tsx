@@ -55,7 +55,8 @@ document.addEventListener('dragstart', (e) => {
 })
 
 startReveal({
-  isFetching: () => queryClient.isFetching(),
+  isFetching: () =>
+    queryClient.isFetching({ type: 'active', predicate: (q) => q.state.data === undefined }),
   subscribe: (fn) => queryClient.getQueryCache().subscribe(fn),
 })
 
