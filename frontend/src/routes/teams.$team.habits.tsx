@@ -35,7 +35,6 @@ function Habits() {
       <PageHead
         sub="What they repeat, and where they differ from other teams."
         scope={scopeOf(q.data)}
-        side={side}
         filters={['map', 'side']}
         detail
         map={map}

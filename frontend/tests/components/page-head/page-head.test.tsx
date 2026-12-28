@@ -30,27 +30,23 @@ vi.mock('@/api/generated', async (real) => ({
 
 import { PageHead } from '@/components/page-head/page-head'
 
-it('shows the team figures for the window that answered, on every team page', () => {
-  const { rerender } = render(<PageHead />)
+it('shows the team figures after the text, for the window that answered, on every team page', () => {
+  const { container, rerender } = render(<PageHead />)
   expect(screen.getByText('figures of all')).toBeTruthy()
-  rerender(<PageHead scope={{ window: '2025', games: 5 }} />)
-  expect(screen.getByText('figures of 2025')).toBeTruthy()
-  expect(screen.getByText('Season 2025, 5 maps')).toBeTruthy()
-  rerender(<PageHead scope={{ window: 'all', games: 1 }} side="defender" />)
-  expect(screen.getByText('All games, Defence only, 1 map')).toBeTruthy()
+  rerender(<PageHead scope={{ window: '2025' }} sub="Start here" />)
+  expect(container.querySelector('[data-head]')?.textContent).toBe('{ A }Start herefigures of 2025')
   rerender(<PageHead scrim />)
   expect(screen.queryByText(/figures of/)).toBeNull()
 })
 
 it('says how many of the played maps have round detail, on a page that counts only those', () => {
-  const scope = { window: 'all', games: 21 }
-  const { rerender } = render(<PageHead detail scope={scope} />)
-  expect(screen.getByText('All games, 27 maps, 21 with round detail')).toBeTruthy()
-  rerender(<PageHead detail map="haven" scope={{ window: 'all', games: 8 }} />)
-  expect(screen.getByText('All games, 14 maps, 8 with round detail')).toBeTruthy()
-  rerender(<PageHead detail map="lotus" scope={{ window: 'all', games: 13 }} />)
-  expect(screen.getByText('All games, 13 maps')).toBeTruthy()
+  const { rerender } = render(<PageHead detail />)
+  expect(screen.getByText('21 of 27 maps have round detail')).toBeTruthy()
+  rerender(<PageHead detail map="haven" />)
+  expect(screen.getByText('8 of 14 maps have round detail')).toBeTruthy()
+  rerender(<PageHead detail map="lotus" />)
+  expect(screen.queryByText(/round detail/)).toBeNull()
   state.search = { against: 'nrg' }
-  rerender(<PageHead detail scope={{ window: 'all', games: 3 }} />)
-  expect(screen.getByText('All games, 3 maps')).toBeTruthy()
+  rerender(<PageHead detail />)
+  expect(screen.queryByText(/round detail/)).toBeNull()
 })

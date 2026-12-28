@@ -166,7 +166,7 @@ describe('startReveal', () => {
     expect(a.className).toBe('bg-card rounded-lg picked in')
   })
 
-  it('lets the cards of the first page rise, and shows those of any other page at once', async () => {
+  it('plays the cards again when the user comes back to a page', async () => {
     startReveal({ isFetching: () => 0, subscribe: () => {} })
     const show = async (path: string) => {
       history.replaceState(null, '', path)
@@ -175,12 +175,12 @@ describe('startReveal', () => {
       await tick()
       return a
     }
-    const first = await show(location.pathname)
-    expect(first.classList.contains('in')).toBe(false)
-    const other = await show('/two')
-    expect(other.className).toBe('bg-card rounded-lg in')
-    expect(watched.has(other)).toBe(false)
-    expect(document.documentElement.classList.contains('rv')).toBe(false)
+    await show('/one')
+    await show('/two')
+    const again = await show('/one')
+    expect(watched.has(again)).toBe(true)
+    expect(again.classList.contains('in')).toBe(false)
+    expect(document.documentElement.classList.contains('rv')).toBe(true)
     history.replaceState(null, '', '/')
   })
 
