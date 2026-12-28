@@ -10,13 +10,14 @@ type FaceRowProps = { players: Fought[]; open: string; onOpen: (name: string) =>
 
 export const FaceRow = ({ players, open, onOpen }: FaceRowProps) => (
   <PickTiles
+    beside
     label="Players"
     value={open}
     onPick={onOpen}
     tiles={players.map((p) => ({
       key: p.name,
       name: p.name,
-      image: p.agents[0] && <AgentIcon name={p.agents[0].agent} size={36} />,
+      image: p.agents[0] && <AgentIcon name={p.agents[0].agent} size={72} />,
       note: `K/D ${kdText(p.fights)}`,
     }))}
   />

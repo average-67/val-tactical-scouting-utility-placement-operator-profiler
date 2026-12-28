@@ -18,7 +18,7 @@ export function TradeGridBlock({ players }: TradeGridBlockProps) {
   return (
     <Block
       mark="skull"
-      title="Who trades for whom?"
+      title="Trades"
       sub="A trade: a teammate kills the killer within 5 s."
       lead="Left: who died. Top: who traded them. Redder: more often."
     >

@@ -6,12 +6,13 @@ import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
-import { fought, styles, type Fought } from '@/components/players/fights-data'
+import { fought, snipersFirst, styles, type Fought } from '@/components/players/fights-data'
 import { Note } from '@/components/shared/layout'
 import { AgentPools } from '@/components/players/agent-pools'
 import { BigRoundsBlock } from '@/components/players/big-rounds'
 import { PlayerCard } from '@/components/players/player-card'
-import { MapAgentsBlock, RecentBlock, ScoreboardBlock } from '@/components/players/players-fights'
+import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/players-fights'
+import { RecentMatchesBlock } from '@/components/players/recent-matches'
 import { TradeGridBlock } from '@/components/players/trade-grid'
 import { FaceRow, PlayersVerdict } from '@/components/players/players-sections'
 
@@ -49,7 +50,7 @@ function Players() {
       {p && inside && (
         <Body
           roster={roster}
-          players={matching(roster)}
+          players={snipersFirst(matching(roster))}
           team={team}
           window={window}
           map={map}
@@ -94,7 +95,7 @@ function Body({ roster, players, team, window, map, asked }: BodyProps) {
       <div className="mt-(--g)">
         <TradeGridBlock players={players} />
       </div>
-      <RecentBlock players={players} team={team} window={window} map={map} />
+      <RecentMatchesBlock players={players} team={team} window={window} map={map} />
     </>
   )
 }

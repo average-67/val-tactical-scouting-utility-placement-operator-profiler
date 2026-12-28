@@ -41,7 +41,7 @@ it('shows how often each player played each agent, with the maps behind it', () 
     />,
   )
   expect(screen.getByRole('heading', { name: 'MaKo' })).toBeTruthy()
-  expect(screen.getAllByText('121/130')).toHaveLength(2)
+  expect(screen.getAllByText('121/130 maps')).toHaveLength(2)
   expect(screen.getByText('80/121')).toBeTruthy()
   expect(screen.getByText('Brimstone')).toBeTruthy()
 })
