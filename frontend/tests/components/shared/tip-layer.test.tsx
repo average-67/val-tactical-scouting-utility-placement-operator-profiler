@@ -49,3 +49,24 @@ it('leaves the pointer to a button in the row that opens a list of its own', () 
   hover(screen.getByRole('button'))
   expect(screen.queryByRole('tooltip')).toBeNull()
 })
+
+it('stays open after a tap, also when the row tapped before loses the focus', () => {
+  render(
+    <>
+      <TipLayer />
+      <p data-tip="Row one">one</p>
+      <p data-tip="Row two">two</p>
+    </>,
+  )
+  const pointerLeavesPage = (pointerType: string) =>
+    fireEvent(document.documentElement, Object.assign(new Event('pointerleave'), { pointerType }))
+  hover(screen.getByText('two'))
+  pointerLeavesPage('touch')
+  fireEvent.focusOut(screen.getByText('one'))
+  expect(screen.getByRole('tooltip').textContent).toBe('Row two')
+  pointerLeavesPage('mouse')
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  hover(screen.getByText('two'))
+  fireEvent.focusOut(screen.getByText('two'))
+  expect(screen.queryByRole('tooltip')).toBeNull()
+})
