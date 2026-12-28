@@ -11,7 +11,7 @@ import { HeadArt } from '@/components/page-head/head-art'
 const onPick = vi.fn()
 const SLICES: HeadPicture = {
   id: 'a,b',
-  slices: ['a', 'b'].map((id) => ({ id, image: `/${id}.webp`, tip: `${id}, won 3 of 4 games` })),
+  slices: ['a', 'b'].map((id) => ({ id, image: `/${id}.webp`, tip: `${id}, won 3/4 games` })),
   onPick,
 }
 const PICKED: HeadPicture = { id: 'a', pictures: [{ image: '/a-big.webp' }], onPick }

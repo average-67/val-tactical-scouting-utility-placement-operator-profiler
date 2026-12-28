@@ -44,8 +44,8 @@ beforeEach(() => {
 
 it('cuts the banner into the maps of the team, the most played on the right', () => {
   expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Bind, won 50% (5 of 10 maps)',
-    'Lotus, won 50% (15 of 30 maps)',
+    'Bind, won 50% (5/10 maps)',
+    'Lotus, won 50% (15/30 maps)',
   ])
   art().onPick?.('lotus')
   expect(search()).toEqual({ window: 'all', map: 'lotus' })
@@ -53,7 +53,7 @@ it('cuts the banner into the maps of the team, the most played on the right', ()
 
 it('shows the agent of each player on Players, and picks the player', () => {
   at.page = 'players'
-  expect(art().slices?.map((s) => s.tip)).toEqual(['P: Jett, won 50% (6 of 12 maps)'])
+  expect(art().slices?.map((s) => s.tip)).toEqual(['P: Jett, won 50% (6/12 maps)'])
   art().onPick?.('P')
   expect(search()).toEqual({ window: 'all', map: 'bind', player: 'P' })
 })
@@ -69,8 +69,8 @@ it('tells the record of both teams where a page is about both', () => {
   at.page = 'veto'
   at.vs = 'b'
   expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Bind: A won 50% (5 of 10 maps), B won 50% (4 of 8 maps)',
-    'Lotus: A won 50% (15 of 30 maps), B has not played it',
+    'Bind: A won 50% (5/10 maps), B won 50% (4/8 maps)',
+    'Lotus: A won 50% (15/30 maps), B has not played it',
   ])
 })
 

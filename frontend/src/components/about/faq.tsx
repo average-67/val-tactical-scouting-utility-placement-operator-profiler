@@ -19,7 +19,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       a: <>Official pro matches recorded by GRID for the Cloud9 × JetBrains hackathon. {cut}</>,
     },
     {
-      q: 'What does “12 of 21” mean?',
+      q: 'What does “12/21” mean?',
       a: 'It happened in 12 of the 21 games we have. A habit seen in 2 games is a hint; one seen in 15 of 20 is a pattern.',
     },
     {

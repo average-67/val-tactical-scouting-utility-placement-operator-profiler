@@ -23,6 +23,6 @@ describe('veto extra blocks', () => {
     ]
     expect(banFlags(flags)).toHaveLength(1)
     render(<OpponentBansBlock flags={flags} />)
-    expect(screen.getByText(/2 of 13/)).toBeTruthy()
+    expect(screen.getByText(/2\/13/)).toBeTruthy()
   })
 })

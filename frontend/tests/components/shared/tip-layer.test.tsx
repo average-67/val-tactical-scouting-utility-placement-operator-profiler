@@ -16,14 +16,14 @@ it('shows the text of the row under the pointer, and hides it on leaving, Escape
       <TipLayer />
       <p>outside</p>
       <ul>
-        <li data-tip={'Eclipse\n12 of 52 games'}>
+        <li data-tip={'Eclipse\n12/52 games'}>
           <span>icon</span>
         </li>
       </ul>
     </>,
   )
   hover(screen.getByText('icon'))
-  expect(screen.getByRole('tooltip').textContent).toBe('Eclipse\n12 of 52 games')
+  expect(screen.getByRole('tooltip').textContent).toBe('Eclipse\n12/52 games')
   hover(screen.getByText('outside'))
   expect(screen.queryByRole('tooltip')).toBeNull()
   for (const leave of [
@@ -42,7 +42,7 @@ it('leaves the pointer to a button in the row that opens a list of its own', () 
     <>
       <TipLayer />
       <div data-tip="the row">
-        <button data-state="closed">12 of 52</button>
+        <button data-state="closed">12/52</button>
       </div>
     </>,
   )

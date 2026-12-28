@@ -40,7 +40,7 @@ export function HeadKpis({ items = [], pending, stale, still }: HeadKpisProps) {
                   : 'text-label font-medium text-faint'
               }
             >
-              {k.share.count} of {k.share.total}
+              {k.share.count}/{k.share.total}
             </span>
           </dd>
         </div>

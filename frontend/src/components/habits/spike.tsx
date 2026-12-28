@@ -194,7 +194,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
                         {letter(x.site)}
                         <span className="ml-1.5 max-sm:hidden">
                           {isSmall(x.planted)
-                            ? `${x.planted.count} of ${x.planted.total}`
+                            ? `${x.planted.count}/${x.planted.total}`
                             : `${percentOf(x.planted)}%`}
                         </span>
                       </span>

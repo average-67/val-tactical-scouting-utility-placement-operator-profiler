@@ -42,10 +42,10 @@ it('leaves out a bar without rounds', () => {
 
 it('writes every number of the sheet with its sample', () => {
   const lines = sheetCsv(emptyDraft(), ['veto', 'map:haven'], known).split('\r\n')
-  expect(lines).toContain('Map bans,Haven,,9,32,9 of 32 series')
+  expect(lines).toContain('Map bans,Haven,,9,32,9/32 series')
   expect(lines).toContain('Haven,Agents,"Jett, Omen",,,')
-  expect(lines.some((l) => /^Haven,B Site,"Viper, .*",34,63,34 of 63 rounds$/.test(l))).toBe(true)
-  expect(lines).toContain('Haven,"Operator, OXY",,30,172,30 of 172 rounds')
+  expect(lines.some((l) => /^Haven,B Site,"Viper, .*",34,63,34\/63 rounds$/.test(l))).toBe(true)
+  expect(lines).toContain('Haven,"Operator, OXY",,30,172,30/172 rounds')
 })
 
 it("uses the coach's texts and leaves out what was taken off", () => {
@@ -68,7 +68,7 @@ it('writes the main calls with their label', () => {
     { label: 'C9 ban most', name: 'Ascent', rate: x(12, 32), unit: 'series' },
   ])
   expect(sheetCsv(emptyDraft(), ['t'], { t: { title: 'Main calls', rows } })).toContain(
-    'Main calls,Ascent,C9 ban most,12,32,12 of 32 series',
+    'Main calls,Ascent,C9 ban most,12,32,12/32 series',
   )
 })
 

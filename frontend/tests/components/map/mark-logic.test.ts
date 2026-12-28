@@ -43,6 +43,6 @@ describe('markLabel', () => {
       side: 'attacker',
       rate: { count: 3, total: 8 },
     })
-    expect(markLabel(p, 'rounds')).toBe('A site, attack, 3 of 8 rounds')
+    expect(markLabel(p, 'rounds')).toBe('A site, attack, 3/8 rounds')
   })
 })

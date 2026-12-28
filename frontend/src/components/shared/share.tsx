@@ -23,13 +23,13 @@ export function Share({ share, unit, percent, compact, className }: ShareProps) 
         <>
           {percentOf(share)}%{' '}
           <span className="xn">
-            ({share.count} of {share.total}
+            ({share.count}/{share.total}
             {!compact && ` ${unit}`})
           </span>
         </>
       ) : (
         <>
-          {share.count} of {share.total}
+          {share.count}/{share.total}
           {!compact && ` ${unit}`}
         </>
       )}
@@ -42,7 +42,7 @@ export const ShareStack = ({ share, className }: { share: ShareValue; className?
   <span className={cn('grid justify-items-center tabular-nums', className)}>
     {!isSmall(share) && <span className="text-body font-medium">{percentOf(share)}%</span>}
     <span className="text-caption text-muted-foreground">
-      {share.count} of {share.total}
+      {share.count}/{share.total}
     </span>
   </span>
 )

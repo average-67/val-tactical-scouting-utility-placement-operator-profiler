@@ -50,7 +50,7 @@ function Cell({ share, tip }: CellProps) {
       >
         {!small && <span className="block font-medium">{percentOf(share)}%</span>}
         <span className="block text-caption">
-          {share.count} of {share.total}
+          {share.count}/{share.total}
         </span>
       </td>
     </Tip>

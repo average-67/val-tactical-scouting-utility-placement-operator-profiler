@@ -24,15 +24,15 @@ const figure = (label: string) => screen.getByText(label).parentElement?.textCon
 
 it('gives percent and sample for all maps, and for each side', () => {
   render(<TeamKpis team="a" window="all" />)
-  expect(figure('Maps won')).toBe('Maps won40%4 of 10')
-  expect(figure('Attack rounds won')).toBe('Attack rounds won40%24 of 60')
-  expect(figure('Defence rounds won')).toBe('Defence rounds won60%30 of 50')
+  expect(figure('Maps won')).toBe('Maps won40%4/10')
+  expect(figure('Attack rounds won')).toBe('Attack rounds won40%24/60')
+  expect(figure('Defence rounds won')).toBe('Defence rounds won60%30/50')
 })
 
 it('counts on the chosen map, and gives no percent under 8 maps', () => {
   render(<TeamKpis team="a" window="all" map="bind" />)
-  expect(figure('Maps won')).toBe('Maps won1 of 2')
-  expect(figure('Rounds won')).toBe('Rounds won47%14 of 30')
+  expect(figure('Maps won')).toBe('Maps won1/2')
+  expect(figure('Rounds won')).toBe('Rounds won47%14/30')
   expect(screen.queryByText('Attack rounds won')).toBeNull()
 })
 
