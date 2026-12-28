@@ -7,6 +7,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { teamTarget } from '@/lib/nav/nav'
+import { cn } from '@/lib/utils'
 
 type Target = ReturnType<typeof teamTarget>
 
@@ -57,7 +58,10 @@ export const Hero = ({
           <img
             src={ground}
             alt=""
-            className="absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent,black_85%)] object-cover opacity-45 max-sm:opacity-20"
+            className={cn(
+              'absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent_15%,black_85%)] object-cover max-sm:opacity-20',
+              figure ? 'opacity-45' : 'opacity-85',
+            )}
           />
         </div>
         {figure && (
