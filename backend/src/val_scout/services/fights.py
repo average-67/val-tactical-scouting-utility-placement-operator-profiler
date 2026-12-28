@@ -22,10 +22,19 @@ from val_scout.schemas.players import (
     WeaponKills,
 )
 from val_scout.services import rows
-from val_scout.services.fight_rounds import PlayerGame, Tally, opens, player_games
+from val_scout.services.fight_rounds import (
+    PlayerGame,
+    Tally,
+    avenges,
+    kills_by_round,
+    opens,
+    player_games,
+)
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
+
+    from val_scout.services.fight_rounds import Kill
 
 
 class Line:
@@ -218,31 +227,42 @@ def map_players(conn: Connection) -> dict[tuple[str, str], list[MapPlayer]]:
     return out
 
 
-# (team, game) -> the team's duels on the map: kills, first kills and Operator kills each way
+type Duels = dict[tuple[str, str], Counter[tuple[str, str, str]]]
+
+
+def _duel_kills(
+    names: dict[str, str], found: dict[tuple[str, int], list[Kill]], out: Duels
+) -> None:
+    for (game, _), kills in found.items():
+        opened = False
+        for kill in kills:
+            t, killer, kt, victim, vt, weapon = kill
+            if kt == vt or killer not in names or victim not in names:
+                continue
+            kinds = [""]
+            if not opened and opens(t, kt, vt):
+                opened = True
+                kinds.append("first_")
+            if weapon == "operator":
+                kinds.append("operator_")
+            if avenges(kill, kills):
+                kinds.append("trade_")
+            for kind in kinds:
+                out[kt, game][killer, victim, f"{kind}kills"] += 1
+                out[vt, game][victim, killer, f"{kind}deaths"] += 1
+
+
+# (team, game) -> the team's duels on the map: kills of each kind and damage, each way
 @per_run
 @cache
 def map_duels(conn: Connection) -> dict[tuple[str, str], list[MapDuel]]:
-    names = rows.handles(conn)
-    tally: dict[tuple[str, str], Counter[tuple[str, str, str]]] = defaultdict(Counter)
-    seen: set[tuple[str, int]] = set()
-    for game, rnd, t, killer, kt, victim, vt, weapon in fight_reads.round_kills(
-        conn, rows.kept(conn)
-    ):
-        if kt == vt or killer not in names or victim not in names:
-            continue
-        first = opens(t, kt, vt) and (game, rnd) not in seen
-        if first:
-            seen.add((game, rnd))
-        for team, mine, theirs, way in (
-            (kt, killer, victim, "kills"),
-            (vt, victim, killer, "deaths"),
-        ):
-            c = tally[team, game]
-            c[mine, theirs, way] += 1
-            if first:
-                c[mine, theirs, f"first_{way}"] += 1
-            if weapon == "operator":
-                c[mine, theirs, f"operator_{way}"] += 1
+    names, k = rows.handles(conn), rows.kept(conn)
+    tally: Duels = defaultdict(Counter)
+    _duel_kills(names, kills_by_round(conn, k), tally)
+    for game, hitter, ht, victim, vt, amount in fight_reads.duel_damage(conn, k):
+        if hitter in names and victim in names:
+            tally[ht, game][hitter, victim, "damage"] += int(amount)
+            tally[vt, game][victim, hitter, "damage_taken"] += int(amount)
     out: dict[tuple[str, str], list[MapDuel]] = {}
     for key, c in tally.items():
         pairs = sorted(
@@ -261,6 +281,10 @@ def map_duels(conn: Connection) -> dict[tuple[str, str], list[MapDuel]]:
                         "first_deaths",
                         "operator_kills",
                         "operator_deaths",
+                        "trade_kills",
+                        "trade_deaths",
+                        "damage",
+                        "damage_taken",
                     )
                 },
             )

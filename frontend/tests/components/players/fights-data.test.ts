@@ -6,7 +6,8 @@ import {
   perRound,
   snipersFirst,
   styles,
-  tradeGrid,
+  tradeNames,
+  tradePair,
 } from '@/components/players/fights-data'
 import type { Fought } from '@/components/players/fights-data'
 
@@ -56,15 +57,27 @@ describe('fights data', () => {
   })
 })
 
-describe('tradeGrid', () => {
-  const p = (
-    name: string,
-    trades: { teammate: string; traded: { count: number; total: number } }[],
-  ) => ({ name, trades }) as unknown as Player
-  it('leaves the diagonal empty and reads each pair from the row player', () => {
-    const g = tradeGrid([p('a', [{ teammate: 'b', traded: { count: 5, total: 50 } }]), p('b', [])])
-    expect(g.cols).toEqual(['a', 'b'])
-    expect(g.rows[0].cells).toEqual([undefined, { count: 5, total: 50 }])
-    expect(g.rows[1].cells).toEqual([undefined, undefined])
+describe('trades', () => {
+  const p = (name: string, trades: Record<string, [number, number]>) =>
+    ({
+      name,
+      trades: Object.entries(trades).map(([teammate, [count, total]]) => ({
+        teammate,
+        traded: { count, total },
+      })),
+    }) as unknown as Player
+  const roster = [p('a', { b: [5, 50] }), p('b', { a: [2, 40], c: [1, 40] })]
+  it('sets the trades of the left player beside those of the other', () => {
+    expect(tradePair(roster, 'a', 'b')).toEqual({
+      left: { count: 2, total: 40 },
+      right: { count: 5, total: 50 },
+    })
+  })
+  it('has no pair with oneself or with a player out of the roster', () => {
+    expect(tradePair(roster, 'a', 'a')).toBeUndefined()
+    expect(tradePair(roster, 'b', 'c')).toBeUndefined()
+  })
+  it('names the players and every teammate who traded them once', () => {
+    expect(tradeNames(roster)).toEqual(['a', 'b', 'c'])
   })
 })

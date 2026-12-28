@@ -54,7 +54,7 @@ Numbers are tabular. Every number shown to coaches carries its sample (`51% (21/
 ## Space, corners, borders
 
 - Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8). The space between blocks and inside cards is `--g`: 16 px on a phone, 24 px from 1024 px, 32 px from 1440 px. Blocks sit in one column or two equal ones (`Grid2`); a block left alone on its row takes the whole row, and two on a row end at the same height.
-- Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars and dots.
+- Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars, dots and the pills that switch a table's numbers.
 - Borders 1 px, `border` colour.
 
 ## Elevation

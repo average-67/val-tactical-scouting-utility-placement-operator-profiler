@@ -1,0 +1,73 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { PairTable } from '@/components/shared/pair-table'
+
+vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const pair = (left: number, right: number) => ({
+  left: { count: left, total: left + right },
+  right: { count: right, total: left + right },
+  tip: `${left} to ${right}`,
+})
+const PAIRS: Record<string, ReturnType<typeof pair>> = {
+  'Ace Xan': pair(20, 13),
+  'Ace Yul': pair(1, 2),
+  'Bee Xan': pair(9, 9),
+}
+
+const show = (roomBeside: boolean) => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: roomBeside,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  render(
+    <PairTable
+      caption="Kills"
+      corner={['Left', 'Top']}
+      rows={[{ name: 'Ace' }, { name: 'Bee' }]}
+      cols={[{ name: 'Xan' }, { name: 'Yul' }]}
+      pairOf={(row, col) => PAIRS[`${row} ${col}`]}
+    />,
+  )
+  return screen.getAllByRole('cell').slice(1)
+}
+
+it('shows both counts, and the rest in the tooltip where there is no room beside them', () => {
+  const cells = show(false)
+  expect(cells.map((c) => c.textContent)).toEqual(['20×13', '1×2', '9×9', '—'])
+  expect(cells.map((c) => c.dataset.tip)).toEqual(['20 to 13', '1 to 2', '9 to 9', undefined])
+})
+
+it('fills the bigger count, lighter for a few cases, and neither in a tie', () => {
+  show(false)
+  const fill = (count: string) =>
+    screen.getAllByText(count).map((c) => /bg-chart-\S+/.exec(c.className)?.[0])
+  expect(fill('20')).toEqual(['bg-chart-1/50'])
+  expect(fill('13')).toEqual([undefined])
+  expect(fill('2')).toEqual(['bg-chart-2/25'])
+  expect(fill('9')).toEqual([undefined, undefined])
+})
+
+it('shows the gap and the percent beside the counts of the row or column under the pointer', () => {
+  const cells = show(true)
+  expect(cells.map((c) => c.textContent)).toEqual([
+    '20+761%×13-739%',
+    '1-1×2+1',
+    '9050%×9050%',
+    '—',
+  ])
+  expect(cells.map((c) => c.dataset.tip)).toEqual(Array(4).fill(undefined))
+  const lit = () => cells.map((c) => c.dataset.lit === 'true')
+  fireEvent.pointerEnter(screen.getByRole('rowheader', { name: /Ace/ }))
+  expect(lit()).toEqual([true, true, false, false])
+  fireEvent.pointerLeave(screen.getByRole('rowheader', { name: /Ace/ }))
+  expect(lit()).toEqual(Array(4).fill(false))
+  fireEvent.pointerEnter(screen.getByRole('columnheader', { name: /Yul/ }))
+  expect(lit()).toEqual([false, true, false, true])
+})

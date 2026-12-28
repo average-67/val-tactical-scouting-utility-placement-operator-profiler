@@ -1,39 +1,64 @@
 import { expect, it } from 'vitest'
-import type { HistoryMap, MapDuel } from '@/api/generated'
-import { DuelMode, duelGrid } from '@/components/matchup/duels-data'
+import type { MapDuel } from '@/api/generated'
+import { busiest, DuelMode, duelPair, DuelSide, tally } from '@/components/matchup/duels-data'
 
-const duel = (player: string, against: string, kills: number, deaths: number, fk = 0, ok = 0) =>
+const duel = (player: string, against: string, kills: number, deaths: number, more = {}) =>
   ({
     player,
     against,
     kills,
     deaths,
-    first_kills: fk,
+    first_kills: 0,
     first_deaths: 0,
-    operator_kills: ok,
+    trade_kills: 0,
+    trade_deaths: 0,
+    operator_kills: 0,
     operator_deaths: 0,
+    damage: 0,
+    damage_taken: 0,
+    ...more,
   }) as MapDuel
-const map = (...duels: MapDuel[]) => ({ duels }) as HistoryMap
 
-it('sums duels over maps into the share the player won', () => {
-  const g = duelGrid(
-    [map(duel('a', 'x', 3, 1)), map(duel('a', 'x', 2, 4), duel('a', 'y', 1, 0))],
-    DuelMode.all,
-  )
-  expect(g.rows).toEqual(['a'])
-  expect(g.cols).toEqual(['x', 'y'])
-  expect(g.cells[0][0]).toEqual({ count: 5, total: 10 })
-  expect(g.cells[0][1]).toEqual({ count: 1, total: 1 })
+it('sums the duels of a pair over the maps, each side out of both', () => {
+  const duels = [duel('a', 'x', 3, 1), duel('a', 'x', 2, 4), duel('a', 'y', 1, 0)]
+  expect(duelPair(duels, 'a', 'x', DuelMode.all)).toEqual({
+    left: { count: 5, total: 10 },
+    right: { count: 5, total: 10 },
+  })
 })
 
-it('keeps the grid shape and blanks pairs without a kill in the mode', () => {
-  const g = duelGrid([map(duel('a', 'x', 3, 1, 2), duel('a', 'y', 5, 0))], DuelMode.first)
-  expect(g.cols).toEqual(['y', 'x'])
-  expect(g.cells[0][0]).toBeNull()
-  expect(g.cells[0][1]).toMatchObject({ count: 2 })
+it('counts zero for a pair without a case, and nothing for a pair that never met', () => {
+  const duels = [duel('a', 'x', 3, 1)]
+  expect(duelPair(duels, 'a', 'x', DuelMode.first)?.left).toEqual({ count: 0, total: 0 })
+  expect(duelPair(duels, 'a', 'z', DuelMode.all)).toBeUndefined()
 })
 
-it('keeps the 5 busiest players', () => {
-  const ds = ['a', 'b', 'c', 'd', 'e', 'f'].map((p, i) => duel(p, 'x', 10 - i, 0))
-  expect(duelGrid([map(...ds)], DuelMode.all).rows).toEqual(['a', 'b', 'c', 'd', 'e'])
+it('reads each kind from its own fields, from either side', () => {
+  const duels = [
+    duel('a', 'x', 9, 8, {
+      first_kills: 2,
+      first_deaths: 1,
+      trade_kills: 4,
+      trade_deaths: 3,
+      operator_kills: 6,
+      operator_deaths: 5,
+      damage: 1500,
+      damage_taken: 1200,
+    }),
+  ]
+  const modes = Object.values(DuelMode)
+  expect(modes.map((mode) => tally(duels, mode))).toEqual([
+    [9, 8],
+    [2, 1],
+    [4, 3],
+    [1500, 1200],
+    [6, 5],
+  ])
+  expect(tally(duels, DuelMode.damage, DuelSide.theirs)).toEqual([1200, 1500])
+})
+
+it('puts the players who met most first', () => {
+  const duels = [duel('a', 'x', 1, 1), duel('b', 'x', 5, 0), duel('c', 'y', 0, 2)]
+  expect(busiest(duels, DuelSide.ours)).toEqual(['b', 'a', 'c'])
+  expect(busiest(duels, DuelSide.theirs)).toEqual(['x', 'y'])
 })

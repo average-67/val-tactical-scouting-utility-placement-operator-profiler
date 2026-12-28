@@ -1,5 +1,6 @@
-import type { Fights, GunPick, MapFights, Player, Share } from '@/api/generated'
+import type { Fights, GunPick, MapFights, Player } from '@/api/generated'
 import { Side } from '@/api/generated'
+import type { Pair } from '@/components/shared/pair-table'
 import { percentOf, solid } from '@/lib/stats/shapes'
 
 export type Fought = Player & { fights: Fights }
@@ -122,21 +123,16 @@ export function mapRows(players: Fought[]): string[] {
   return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m]) => m)
 }
 
-type TradeRow = { name: string; cells: (Share | undefined)[] }
+export const tradeNames = (players: Player[]): string[] => [
+  ...new Set([
+    ...players.map((p) => p.name),
+    ...players.flatMap((p) => p.trades.map((t) => t.teammate)),
+  ]),
+]
 
-// rows: the player who died, columns: the teammate who traded him
-export function tradeGrid(players: Player[]): { cols: string[]; rows: TradeRow[] } {
-  const cols = [
-    ...new Set([
-      ...players.map((p) => p.name),
-      ...players.flatMap((p) => p.trades.map((t) => t.teammate)),
-    ]),
-  ]
-  const rows = players.map((p) => ({
-    name: p.name,
-    cells: cols.map((c) =>
-      c === p.name ? undefined : p.trades.find((t) => t.teammate === c)?.traded,
-    ),
-  }))
-  return { cols, rows }
+export function tradePair(roster: Player[], player: string, mate: string): Pair | undefined {
+  const traded = (died: string, by: string) =>
+    roster.find((p) => p.name === died)?.trades.find((t) => t.teammate === by)?.traded
+  const [left, right] = [traded(mate, player), traded(player, mate)]
+  return player !== mate && left && right ? { left, right } : undefined
 }
