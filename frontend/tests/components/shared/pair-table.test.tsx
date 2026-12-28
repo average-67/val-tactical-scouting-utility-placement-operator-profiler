@@ -20,7 +20,7 @@ const PAIRS: Record<string, ReturnType<typeof pair>> = {
   'Bee Xan': pair(9, 9),
 }
 
-const show = (roomBeside: boolean) => {
+const show = (roomBeside: boolean, cols = ['Xan', 'Yul']) => {
   vi.stubGlobal('matchMedia', () => ({
     matches: roomBeside,
     addEventListener() {},
@@ -31,7 +31,7 @@ const show = (roomBeside: boolean) => {
       caption="Kills"
       corner={['Left', 'Top']}
       rows={[{ name: 'Ace' }, { name: 'Bee' }]}
-      cols={[{ name: 'Xan' }, { name: 'Yul' }]}
+      cols={cols.map((name) => ({ name }))}
       pairOf={(row, col) => PAIRS[`${row} ${col}`]}
     />,
   )
@@ -70,4 +70,9 @@ it('shows the gap and the percent beside the counts of the row or column under t
   expect(lit()).toEqual(Array(4).fill(false))
   fireEvent.pointerEnter(screen.getByRole('columnheader', { name: /Yul/ }))
   expect(lit()).toEqual([false, true, false, true])
+})
+
+it('keeps to the tooltip with more than five players on top', () => {
+  const [first] = show(true, ['Xan', 'Yul', 'Zed', 'Uma', 'Vic', 'Wyn'])
+  expect([first.textContent, first.dataset.tip]).toEqual(['20×13', '20 to 13'])
 })

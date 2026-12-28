@@ -21,6 +21,7 @@ type PairTableProps = {
 type Lit = { row?: string; col?: string }
 
 const ROOM_BESIDE = '(min-width: 1536px) and (hover: hover)'
+const MOST_COLS_BESIDE = 5
 
 export const NAME_CELL =
   'sticky left-0 z-10 border-r bg-[color-mix(in_oklab,var(--raised)_50%,var(--card))] px-3 font-semibold sm:w-48 sm:px-4'
@@ -28,7 +29,7 @@ export const NAME_CELL =
 export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProps) {
   const roomy = useMedia(ROOM_BESIDE)
   const normalText = useAccess((a) => a.size === 'normal')
-  const beside = roomy && normalText
+  const beside = roomy && normalText && cols.length <= MOST_COLS_BESIDE
   const [lit, setLit] = useState<Lit>({})
   const light = (at: Lit) => ({
     onPointerEnter: () => setLit(at),
