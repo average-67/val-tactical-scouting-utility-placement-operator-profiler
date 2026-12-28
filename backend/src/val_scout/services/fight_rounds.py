@@ -44,6 +44,8 @@ PISTOLS = (
     "shorty",
     "classic",
 )  # best first: the one counted
+PRIMARIES = tuple(w for tier in PRIMARY_TIERS for w in tier_weapons(tier))
+COUNTED = {"full": PRIMARIES, "half": PRIMARIES + PISTOLS, "pistol": PISTOLS}
 
 
 class Tally:
@@ -203,15 +205,10 @@ class Round:
 
 
 # the gun a player-round counts in the gun record: the best primary on a full buy, the best
-# sidearm on a pistol round, nothing on other buys
+# sidearm on a pistol round, on a half buy the best primary, else the best sidearm
 def _held(items: str | None, buy: str | None) -> str | None:
     held = set((items or "").split(","))
-    if buy == "full":
-        found = [w for tier in PRIMARY_TIERS for w in tier_weapons(tier) if w in held]
-        return found[0] if found else None
-    if buy == "pistol":
-        return next((w for w in PISTOLS if w in held), None)
-    return None
+    return next((w for w in COUNTED.get(buy or "", ()) if w in held), None)
 
 
 def _guns(items: str | None, buy: str | None) -> list[tuple[str, str]]:

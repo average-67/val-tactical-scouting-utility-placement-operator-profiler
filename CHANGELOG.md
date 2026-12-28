@@ -81,6 +81,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **players:** A bigger player card, one stats table and recent matches (#197) (with Junie (Junie Lite, read-only review))
 - **economy:** Simpler buy cards, and spike plants that show the wins (#198) (with Junie (Junie Lite, read-only review))
 - **maps:** Bans and picks as bars (#199) (with Junie (Junie Lite, read-only review))
+- **weapons:** Guns by buy, force buys included (#200) (with Junie (Junie Lite, read-only review))
 
 ### Fixes
 

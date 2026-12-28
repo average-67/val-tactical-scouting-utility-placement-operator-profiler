@@ -1687,7 +1687,7 @@
         "properties": {
           "buy": {
             "$ref": "#/components/schemas/BuyKind",
-            "description": "full or pistol."
+            "description": "full, half or pistol."
           },
           "held": {
             "$ref": "#/components/schemas/Share",
@@ -1702,7 +1702,7 @@
             "description": "`won` over the games the team did not play."
           },
           "weapon": {
-            "description": "The primary gun (full buys) or the sidearm (pistol rounds).",
+            "description": "The primary gun (full buys), the sidearm (pistol rounds), or the primary gun, else the sidearm (half buys).",
             "title": "Weapon",
             "type": "string"
           },
@@ -3674,7 +3674,7 @@
             "type": "integer"
           },
           "gun_wins": {
-            "description": "Full-buy guns then pistol-round sidearms, most held first (ties by name). A record.",
+            "description": "Full-buy guns, half-buy guns, then pistol-round sidearms, most held first (ties by name). A record.",
             "items": {
               "$ref": "#/components/schemas/GunWin"
             },
