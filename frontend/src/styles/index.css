@@ -65,6 +65,14 @@
   --color-positive: var(--positive);
   --color-negative: var(--negative);
   --color-track: var(--track);
+  --color-tone: var(--tone);
+  --color-gold-tone: var(--tone-gold);
+  --color-orange-tone: var(--tone-orange);
+  --color-pink-tone: var(--tone-pink);
+  --color-violet-tone: var(--tone-violet);
+  --color-blue-tone: var(--tone-blue);
+  --color-cyan-tone: var(--tone-cyan);
+  --color-green-tone: var(--tone-green);
 
   --radius-chip: 8px;
   --radius-xs: 4px;
@@ -103,6 +111,7 @@
   --snow-blush: #ff9cc0;
   --snow-nose: #ff8a3c;
   --snow-twig: #8a5f6e;
+  --snow-wire: #2b5560;
   --snow-pine: #1fa08c;
   --snow-pine-dark: #1c6a83;
   --snow-navy: #2f3580;
@@ -110,6 +119,14 @@
   --snow-down: #c3c6ea;
   --snow-line: transparent;
   --real-edge: #7d78c8;
+
+  --tone-gold: #f0c95c;
+  --tone-orange: #ff9f4d;
+  --tone-pink: #ff7ab8;
+  --tone-violet: #b195ff;
+  --tone-blue: #74aaff;
+  --tone-cyan: #4fd8e8;
+  --tone-green: #62db90;
 
   --badge-1: #e0558f;
   --badge-2: #14a585;
@@ -269,6 +286,13 @@ html[data-game="val"][data-theme="light"] {
 }
 
 [data-theme="light"] {
+  --tone-gold: #7a5600;
+  --tone-orange: #a84a08;
+  --tone-pink: #ab2468;
+  --tone-violet: #6536bd;
+  --tone-blue: #1f55ad;
+  --tone-cyan: #0a6675;
+  --tone-green: #17683c;
   --grain-strength: 0.1;
   --scroll: var(--input);
   --scroll-hover: var(--faint);
@@ -360,6 +384,39 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .press { border: 1px solid var(--border); }
 .press:hover { border-color: var(--brand); }
 .press[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); background-color: var(--accent-tint); }
+
+/* One colour per subject (lib/game/tones.ts): the glyph of a tile and the light at its edge take the colour of what it is about. */
+[data-tone] { --tone: var(--brand); }
+[data-tone="gold"] { --tone: var(--tone-gold); }
+[data-tone="orange"] { --tone: var(--tone-orange); }
+[data-tone="pink"] { --tone: var(--tone-pink); }
+[data-tone="violet"] { --tone: var(--tone-violet); }
+[data-tone="blue"] { --tone: var(--tone-blue); }
+[data-tone="cyan"] { --tone: var(--tone-cyan); }
+[data-tone="green"] { --tone: var(--tone-green); }
+
+.tile { position: relative; }
+/* the light at its edge follows the pointer */
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0), var(--tone), transparent 85%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+  pointer-events: none;
+}
+@media (hover: hover) { .tile:hover::before { opacity: 1; } }
+.tile:focus-within::before { opacity: 1; }
+[data-lifted] { z-index: 30; }
+[data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
+[data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 12px; pointer-events: none; }
+::view-transition-group(*) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }

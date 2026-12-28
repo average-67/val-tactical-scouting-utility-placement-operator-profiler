@@ -20,7 +20,7 @@ import { fightId, fightMarks, fightPoint, gunsAt } from './fights-data'
 import { windowLayers } from './operator-data'
 import { ALL, View } from './use-gun-map'
 
-const PAIR = 'mt-4 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+const PAIR = 'mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
 
 type GunViewProps = {
   view: View

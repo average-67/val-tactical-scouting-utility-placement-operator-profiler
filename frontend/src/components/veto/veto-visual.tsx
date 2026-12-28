@@ -19,7 +19,7 @@ export function AfterRows({ rows }: { rows: VetoFollow[] }) {
             undefined,
             'series',
           )}
-          className="row-live grid grid-cols-[minmax(0,9rem)_1rem_minmax(0,9rem)_1fr_auto] items-center gap-3 max-sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1fr)]"
+          className="row-live grid grid-cols-[minmax(0,9rem)_1rem_minmax(0,9rem)_1fr_auto] items-center gap-3 @max-md:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1fr)]"
         >
           <span className="flex min-w-0 items-center gap-2">
             <MapImage map={a.gone} width={44} height={22} />
@@ -30,7 +30,7 @@ export function AfterRows({ rows }: { rows: VetoFollow[] }) {
             <MapImage map={a.then} width={44} height={22} />
             <span className="truncate">{mapTitle(a.then)}</span>
           </span>
-          <span className="relative h-2 rounded-full bg-track max-sm:col-span-2">
+          <span className="relative h-2 rounded-full bg-track @max-md:col-span-2">
             {live(a.rate) && (
               <span
                 className={cn(
@@ -41,7 +41,7 @@ export function AfterRows({ rows }: { rows: VetoFollow[] }) {
               />
             )}
           </span>
-          <Share share={a.rate} unit="series" percent className="text-right max-sm:col-span-1" />
+          <Share share={a.rate} unit="series" percent className="text-right @max-md:col-span-1" />
         </li>
       ))}
     </ul>

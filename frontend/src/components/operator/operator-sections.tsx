@@ -57,7 +57,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
       sub="Rounds held at the end of the buy phase."
       lead="Tap a player to see only their rounds."
     >
-      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-6 @3xl:grid-cols-2">
         <div>
           <WeaponImage weapon={weapon} width={170} className="mb-4" />
           <BarList

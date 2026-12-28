@@ -1,3 +1,4 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMapsOperator } from '@/api/generated'
@@ -11,9 +12,9 @@ import { timingLine } from '@/components/operator/operator-data'
 import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-extras'
 import { GunMapBlock, GunPickBlock } from '@/components/operator/gun-map'
 import { GunBoard } from '@/components/operator/gun-board'
-import { GunBuys } from '@/components/operator/gun-buys'
 import { ALL, layeredGun, useGun } from '@/components/operator/use-gun-map'
-import { Grid2, Verdict } from '@/components/shared/layout'
+import { Verdict } from '@/components/shared/layout'
+import { OperatorSurvival } from '@/components/operator/operator-survival'
 import { HolderBlock, OperatorVerdict } from '@/components/operator/operator-sections'
 
 export const Route = createFileRoute('/teams/$team/operator')({
@@ -68,9 +69,9 @@ function Operator() {
         />
       )}
       {(o || map) && (
-        <div className="mt-(--g) grid gap-(--g)">
+        <Bento page="weapons">
           {map && (o || q.isPending) && (
-            <div data-attn="operator-map" className="min-w-0">
+            <Tile id="map" span={12}>
               <GunMapBlock
                 g={g}
                 team={team}
@@ -79,30 +80,39 @@ function Operator() {
                 against={against}
                 side={side}
               />
-            </div>
+            </Tile>
           )}
-          {o && !map && <GunPickBlock g={g} />}
-          {o && held && !thin && <HolderBlock o={o} gun={gun} weapon={held} side={side} />}
-        </div>
-      )}
-      {o && !boardGun && (
-        <Grid2>
-          {held && !thin && <AgentSelectBlock o={o} gun={gun} />}
-          <TiersBlock o={o} />
-        </Grid2>
-      )}
-      {o && (
-        <div className="mt-(--g) grid gap-(--g)">
-          <GunBoard
-            key={`${who}${boardGun}`}
-            team={team}
-            window={window}
-            map={map}
-            player={who}
-            gun={boardGun}
-          />
-          <GunBuys team={team} window={window} map={map} />
-        </div>
+          {o && !map && (
+            <Tile id="guns" span={12}>
+              <GunPickBlock g={g} />
+            </Tile>
+          )}
+          {o && held && !thin && (
+            <Tile id="holder" span={7} tall>
+              <HolderBlock o={o} gun={gun} weapon={held} side={side} />
+            </Tile>
+          )}
+          {o && !boardGun && held && !thin && (
+            <Tile id="agents" span={5}>
+              <AgentSelectBlock o={o} gun={gun} />
+            </Tile>
+          )}
+          {o && !boardGun && (
+            <Tile id="classes" span={5}>
+              <TiersBlock o={o} />
+            </Tile>
+          )}
+          {o && held === 'operator' && !thin && (
+            <Tile id="survival" span={4}>
+              <OperatorSurvival team={team} window={window} map={map} />
+            </Tile>
+          )}
+          {o && (
+            <Tile id="board" span={held === 'operator' && !thin ? 8 : 12}>
+              <GunBoard team={team} window={window} map={map} player={who} gun={boardGun} />
+            </Tile>
+          )}
+        </Bento>
       )}
     </>
   )

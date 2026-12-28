@@ -12,7 +12,7 @@ export function ScoreLine({ you, us, unit, left }: ScoreLineProps) {
     [APP.name, us, 'bg-bar'],
   ] as const
   return (
-    <div role="status" className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+    <div role="status" className="grid gap-x-8 gap-y-2 @md:grid-cols-2">
       {rows.map(([who, share, fill]) => (
         <div key={who} className="grid grid-cols-[5rem_1fr_auto] items-center gap-3">
           <span className="font-semibold">{who}</span>

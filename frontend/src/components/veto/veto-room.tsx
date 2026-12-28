@@ -43,7 +43,7 @@ function MapRow({ map, taken, now, likely, by, habits, onTake }: RowProps) {
     <span
       className={cn(
         'text-label transition-colors duration-300',
-        who === US ? 'text-right max-sm:text-left' : 'max-sm:text-right',
+        who === US ? 'text-right @max-md:text-left' : '@max-md:text-right',
         now?.who !== who && 'text-faint [&_*]:text-faint',
       )}
     >
@@ -58,7 +58,7 @@ function MapRow({ map, taken, now, likely, by, habits, onTake }: RowProps) {
     </span>
   )
   return (
-    <li className="grid grid-cols-[7rem_minmax(0,1fr)_7rem] items-center gap-3 max-sm:grid-cols-2 max-sm:gap-1">
+    <li className="grid grid-cols-[7rem_minmax(0,1fr)_7rem] items-center gap-3 @max-md:grid-cols-2 @max-md:gap-1">
       {side(US, habits[0])}
       <button
         type="button"
@@ -66,7 +66,7 @@ function MapRow({ map, taken, now, likely, by, habits, onTake }: RowProps) {
         aria-label={taken ? undefined : `${word} ${mapTitle(map)}`}
         onClick={taken ? undefined : onTake}
         className={cn(
-          'group relative h-14 overflow-hidden rounded-md text-left max-sm:order-first max-sm:col-span-2',
+          'group relative h-14 overflow-hidden rounded-md text-left @max-md:order-first @max-md:col-span-2',
           'focus-visible:outline-2 focus-visible:outline-ring',
           likely && 'ring-2 ring-brand',
           taken && !ban && 'ring-1 ring-line-strong',
@@ -172,7 +172,7 @@ export function VetoRoom({
       </div>
       <div
         aria-hidden
-        className="mb-2 grid grid-cols-[7rem_minmax(0,1fr)_7rem] items-center gap-3 text-label text-muted-foreground max-sm:grid-cols-2"
+        className="mb-2 grid grid-cols-[7rem_minmax(0,1fr)_7rem] items-center gap-3 text-label text-muted-foreground @max-md:grid-cols-2"
       >
         {[US, THEM].map((who) => (
           <span
@@ -180,8 +180,8 @@ export function VetoRoom({
             className={cn(
               'flex items-center gap-1.5',
               who === US
-                ? 'justify-end max-sm:justify-start'
-                : 'col-start-3 max-sm:col-start-2 max-sm:justify-end',
+                ? 'justify-end @max-md:justify-start'
+                : 'col-start-3 @max-md:col-start-2 @max-md:justify-end',
             )}
           >
             <TeamBadge slug={slugOf(who)} tag={nameOf(who)} className="size-5" />

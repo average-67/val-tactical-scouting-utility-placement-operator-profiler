@@ -108,7 +108,7 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
       sub="Rounds on that side, split by buy. Pistol rounds are not counted."
       lead="Thick bar: this team. Thin bar: the league."
     >
-      <ul className="space-y-5">
+      <ul className="grid gap-5 @3xl:grid-cols-2">
         {sides.map(({ side, rows }) => (
           <SideRow key={side} side={side} rows={rows} />
         ))}

@@ -1,7 +1,9 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Info } from 'lucide-react'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
+import { TileTools } from './bento'
 import { Glyph } from './glyph'
 import { Hint } from './hint'
 import { Card } from '@/components/ui/card'
@@ -53,15 +55,28 @@ export const TitleTip = ({ tip, children }: TitleTipProps) =>
 type BlockProps = {
   mark: GlyphName
   title: string
-  lead: ReactNode
-  sub: ReactNode
+  /** behind the title, on hover: what the block says, and how it is counted */
+  lead?: ReactNode
+  sub?: ReactNode
   children: ReactNode
   className?: string
   aside?: ReactNode
   busy?: boolean
+  /** a picture behind all of it */
+  art?: ReactNode
 }
 
-export function Block({ mark, title, sub, lead, children, className, aside, busy }: BlockProps) {
+export function Block({
+  mark,
+  title,
+  sub,
+  lead,
+  children,
+  className,
+  aside,
+  busy,
+  art,
+}: BlockProps) {
   const tip =
     lead && sub ? (
       <>
@@ -72,35 +87,51 @@ export function Block({ mark, title, sub, lead, children, className, aside, busy
       lead || sub
     )
   const heading = (
-    <h2 className="flex gap-2.5 max-md:items-center text-lg leading-6 font-bold">
-      <Glyph name={mark} className="size-[18px] shrink-0 md:mt-[3px] text-brand" />
+    <h2 className="flex min-w-0 gap-2.5 text-lg leading-6 font-bold max-md:items-center">
+      <Glyph name={mark} className="size-[18px] shrink-0 text-tone md:mt-[3px]" />
       <TitleTip tip={tip}>{title}</TitleTip>
     </h2>
   )
   return (
     <Card
       asChild
+      data-tone={TONE[mark]}
       data-settling={busy || undefined}
       aria-busy={busy}
       className={cn(
-        'min-w-0 p-(--g) not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
+        'group/tile tile flex min-w-0 flex-col p-(--g) not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
         className,
       )}
     >
       <section>
-        {aside ? (
-          <div className="flex flex-wrap items-center gap-x-2 max-sm:[&>h2]:grow max-sm:[&>h2]:basis-3/4">
-            {heading}
-            {aside}
+        {art && (
+          <div aria-hidden className="absolute inset-0 -z-10">
+            {art}
           </div>
-        ) : (
-          heading
         )}
-        <div className="mt-3.5">{children}</div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:in-data-tile:pr-10 pointer-coarse:in-data-tile:pr-18">
+          {heading}
+          {aside}
+          <TileTools title={title} />
+        </div>
+        <div className="@container mt-3.5 grow">{children}</div>
       </section>
     </Card>
   )
 }
+
+type PartProps = { title: ReactNode; note?: ReactNode; children: ReactNode; className?: string }
+
+/** One of several things in a block, under its own small heading. */
+export const Part = ({ title, note, children, className }: PartProps) => (
+  <section className={cn('min-w-0', className)}>
+    <h3 className="mb-2 text-label font-medium text-muted-foreground">
+      {title}
+      {note && <span className="font-normal text-faint">, {note}</span>}
+    </h3>
+    {children}
+  </section>
+)
 
 type NoteProps = { children: ReactNode }
 

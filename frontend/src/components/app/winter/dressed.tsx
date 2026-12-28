@@ -1,13 +1,12 @@
 import type { Ref } from 'react'
-import { feature } from '@/lib/app/features'
-import { drawn, type Outfit } from '@/lib/app/hats'
+import { drawn, type Hat, type Outfit } from '@/lib/app/hats'
 import { type Thing, thing } from '@/lib/app/things'
-import { FINE, light, type Look, shade, snowman } from '@/lib/app/winter-art'
+import { type Fills, FINE, light, type Look, shade, snowman } from '@/lib/app/winter-art'
 import { cn } from '@/lib/utils'
 import { RealPicture } from './real-picture'
 import { Sprite } from './sprite'
 
-const HAND = { x: -2, y: 9 } // held away from his face
+const HAND = { x: -1, y: 9 } // held away from his face
 const HAT_X = -2 // a hat is drawn wider than he is
 const IN_HAND = 0.6 // of the size it is drawn at: he is small
 const LIFTS =
@@ -38,63 +37,40 @@ function Held({ held, ref }: HeldProps) {
   )
 }
 
-const tinted = (skin: string, snow: string) => `color-mix(in oklab, ${skin} 60%, var(${snow}))`
+export const scarfOf = (of: string): Fills => ({ b: of, y: light(of), z: shade(of) })
 
-type DressedProps = {
-  wear: Outfit
-  look: Look
-  hat: Ref<HTMLSpanElement>
-  held: Ref<HTMLSpanElement>
+type WornProps = {
+  hat?: Hat
+  scarf: string
+  rows: readonly string[]
+  /** cells from the top of the figure to the top of its head */
+  low?: number
 }
 
-/** From back to front: what is behind him, himself in his coat, the hat, his face, what he holds. One line goes around him, one around what he holds. */
-export function Dressed({ wear, look, hat, held }: DressedProps) {
-  const top = drawn(wear.hat)
-  const { coat, scarf, skin, arms, hair = coat } = wear
-  const body = {
-    a: coat,
-    l: light(coat),
-    e: shade(coat),
-    b: scarf,
-    y: light(scarf),
-    z: shade(scarf),
-    ...(skin && { w: tinted(skin, '--snow-cap'), s: tinted(skin, '--snow-shade') }),
-    ...(arms && { t: arms }),
-  }
-  const worn = {
-    a: coat,
-    l: light(coat),
-    b: shade(coat),
-    c: scarf,
-    h: hair,
-    j: shade(hair),
-  }
-  const layer = (behind: boolean) =>
-    (wear.on ?? []).map((name) => {
-      const piece = feature(name, look)
-      if (!!piece.behind !== behind) return null
-      return (
-        <span
-          key={name}
-          className="absolute"
-          style={{ left: piece.x * FINE, top: piece.y * FINE }}
-          data-feature={name}
-        >
-          <Sprite rows={piece.rows} fills={worn} />
-        </span>
-      )
-    })
+/** A figure in a hat and a scarf, with one line around it. */
+export function Worn({ hat, scarf, rows, low = 0 }: WornProps) {
+  const top = hat && drawn(hat)
   return (
-    <>
-      <span className="edged relative block">
-        {layer(true)}
-        <Sprite rows={snowman(look, wear.cut)} fills={body} className="relative" />
-        <span ref={hat} className="absolute" style={{ left: HAT_X * FINE, top: -top.rise * FINE }}>
+    <span className="edged relative block">
+      <Sprite rows={rows} fills={scarfOf(scarf)} className="relative" />
+      {top && (
+        <span
+          className="absolute"
+          style={{ left: HAT_X * FINE, top: (low - top.rise) * FINE }}
+          data-hat={hat[0]}
+        >
           <Sprite rows={top.rows} fills={top.fills} className={LIFTS} />
         </span>
-        {layer(false)}
-      </span>
-      <Held ref={held} held={wear.thing} />
-    </>
+      )}
+    </span>
   )
 }
+
+type DressedProps = { wear: Outfit; look: Look; held: Ref<HTMLSpanElement> }
+
+export const Dressed = ({ wear, look, held }: DressedProps) => (
+  <>
+    <Worn hat={wear.hat} scarf={wear.scarf} rows={snowman(look)} />
+    {wear.thing && <Held ref={held} held={wear.thing} />}
+  </>
+)

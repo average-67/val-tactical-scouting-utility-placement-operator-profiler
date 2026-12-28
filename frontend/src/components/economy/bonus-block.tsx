@@ -66,7 +66,7 @@ export function BonusBlock({ h, lightBuy }: BonusBlockProps) {
       sub="Pistol: the first round of each half, so the next round is 2 or 14. Light buy: 4,000 credits or more after a lost pistol. A buy nobody makes there is left out."
       lead="The white line is the league."
     >
-      <ul className="grid gap-3 md:auto-cols-fr md:grid-flow-col">
+      <ul className="grid gap-3 @xl:auto-cols-fr @xl:grid-flow-col">
         {BUYS.flatMap((k) => {
           const [share, league] = [b.buys[k], b.league_buys[k]]
           if (!live(share) || (share.count === 0 && !(live(league) && percentOf(league) > 0)))

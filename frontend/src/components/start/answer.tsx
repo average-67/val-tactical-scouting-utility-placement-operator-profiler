@@ -9,7 +9,6 @@ import {
   VetoAction,
   VetoWho,
 } from '@/api/generated'
-import { Hero, Waiting } from '@/components/dash/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -24,6 +23,7 @@ import { percentText, xOfN } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
+import { Hero } from './hero'
 import { useUs } from './use-us'
 
 type AnswerProps = { team: string; window: string }
@@ -95,6 +95,18 @@ function useNextMap(them: string, us: string, window: string) {
   return { pending, map, note, test, first: first?.map, does: picked ? 'picks' : 'plays' }
 }
 
+/** What waits on the map to get ready, up to two calls; undefined while they load. */
+export function useWaits(team: string, window: string) {
+  const us = useUs(team)
+  const next = useNextMap(team, us ?? '', window)
+  const { pending, operator, trap } = useWaiting(team, next.map, window)
+  if (next.pending || pending) return undefined
+  return [
+    ...(operator ? [{ name: 'Expect', call: operator }] : []),
+    ...(trap ? [{ name: 'Clear', call: trap }] : []),
+  ]
+}
+
 type PlanProps = { them: string; us: string; window: string }
 
 function Plan({ them, us, window }: PlanProps) {
@@ -103,42 +115,35 @@ function Plan({ them, us, window }: PlanProps) {
   const { map, note, test, first, does } = next
   const { pending, operator, forward, spot, trap } = useWaiting(them, map, window)
   if (next.pending || pending)
-    return (
-      <Skeleton role="status" aria-label="Loading" className="h-120 md:col-span-2 xl:col-span-9" />
-    )
+    return <Skeleton role="status" aria-label="Loading" className="h-105" />
   if (!map || !note) return null
   return (
-    <>
-      <Hero
-        className="md:col-span-2 xl:col-span-6"
-        title={`How should ${name(us)} prepare for ${name(them)}?`}
-        name={mapTitle(map)}
-        note={note}
-        test={test}
-        ground={splash(map)}
-        figure={spot && portrait(spot.agent)}
-        plan={{ label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us }) }}
-        forecast={teamTarget(them, 'forecast', { vs: us, map })}
-      >
-        Get {mapTitle(map)} ready: {name(them)} {does} it most{first && `, and bans ${first} first`}
-        .
-        {(operator || trap) && (
-          <>
-            {' '}
-            When you attack,{' '}
-            {operator && `expect their Operator ${forward ? 'up front' : 'far back'}`}
-            {operator && trap && ', and '}
-            {trap &&
-              spot &&
-              `clear ${spot.callout ?? 'their spot'} for ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()}`}
-            .
-          </>
-        )}
-      </Hero>
-      <div className="grid gap-4 md:col-span-2 md:auto-cols-fr md:grid-flow-col xl:col-span-3 xl:grid-flow-row">
-        {operator && <Waiting name="Expect" call={operator} tint="gold" />}
-        {trap && <Waiting name="Clear" call={trap} tint="violet" />}
-      </div>
-    </>
+    <Hero
+      mark="crosshair"
+      title={`How should ${name(us)} prepare for ${name(them)}?`}
+      lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
+      sub="What to expect, not a promise: the badge opens its test on later games."
+      name={mapTitle(map)}
+      note={note}
+      test={test}
+      ground={splash(map)}
+      figure={spot && portrait(spot.agent)}
+      plan={{ label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us }) }}
+      forecast={teamTarget(them, 'forecast', { vs: us, map })}
+    >
+      {name(them)} {does} it most{first && `, and bans ${first} first`}.
+      {(operator || trap) && (
+        <>
+          {' '}
+          When you attack,{' '}
+          {operator && `expect their Operator ${forward ? 'up front' : 'far back'}`}
+          {operator && trap && ', and '}
+          {trap &&
+            spot &&
+            `clear ${spot.callout ?? 'their spot'} for ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()}`}
+          .
+        </>
+      )}
+    </Hero>
   )
 }

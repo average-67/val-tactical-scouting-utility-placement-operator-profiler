@@ -28,7 +28,7 @@ export function HeatCell({ share, top, tip, empty, percentOnly }: HeatCellProps)
           small
             ? undefined
             : {
-                background: `color-mix(in oklab, var(--chart-1) ${Math.round((50 * pct) / Math.max(top, 1))}%, var(--track))`,
+                background: `color-mix(in oklab, var(--tone, var(--brand)) ${Math.round((50 * pct) / Math.max(top, 1))}%, var(--track))`,
               }
         }
       >

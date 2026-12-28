@@ -1,3 +1,4 @@
+import { Table } from '@/components/ui/table'
 import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import { chainAbilities, kindAbility } from './utility-data'
@@ -80,7 +81,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
         <Note>No cast by time for this filter.</Note>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center">
+          <Table className="w-full min-w-[640px] border-separate border-spacing-1 text-center">
             <caption className="sr-only">Rounds with a cast, by kind and time</caption>
             <thead>
               <tr>
@@ -125,7 +126,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </div>
       )}
       {smokes.length > 0 && (

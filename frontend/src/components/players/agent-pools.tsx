@@ -14,7 +14,7 @@ export function AgentPools({ players }: { players: Player[] }) {
   return (
     <ul
       aria-label="Agents of each player"
-      className="mt-(--g) grid gap-(--g) sm:grid-cols-2 xl:grid-cols-3"
+      className="mt-(--g) grid gap-(--g) @md:grid-cols-2 @[54rem]:grid-cols-3"
     >
       {players.map((p) => (
         <li key={p.name}>

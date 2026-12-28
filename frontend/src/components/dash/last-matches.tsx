@@ -2,13 +2,15 @@ import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { HistorySeries } from '@/api/generated'
 import { DateText } from '@/components/shared/date-text'
+import { Block } from '@/components/shared/layout'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/use-teams'
+import type { GlyphName } from '@/lib/game/glyphs'
 import { cn } from '@/lib/utils'
-import { Panel } from './panel'
 
-const SERIES = 9
+const SERIES = 5
+const FORM = 10
 const month = (date: string) =>
   new Date(`${date}T12:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
@@ -16,20 +18,26 @@ type LastMatchesProps = {
   matches: HistorySeries[]
   open?: string
   onOpen: (key?: string) => void
-  className?: string
+  mark: GlyphName
 }
 
 /** The latest series, newest first; the colour of a row is its result. */
-export function LastMatches({ matches, open, onOpen, className }: LastMatchesProps) {
+export function LastMatches({ matches, open, onOpen, mark }: LastMatchesProps) {
   const { name, options } = useTeamList()
   const [from, setFrom] = useState(0)
   const shown = matches.slice(from, from + SERIES)
+  const latest = matches.filter((s) => s.won !== null).slice(0, FORM)
   return (
-    <Panel
-      title="Last matches"
-      className={className}
-      aside={
-        matches.length > SERIES && (
+    <Block mark={mark} title="Last matches" lead="Pick one to see its maps and picks below.">
+      <p className="-mt-1 mb-2 flex items-center justify-between gap-2 text-label text-muted-foreground">
+        <span>
+          Won{' '}
+          <b className="font-label text-foreground">
+            {latest.filter((s) => s.won).length}/{latest.length}
+          </b>{' '}
+          of the latest
+        </span>
+        {matches.length > SERIES && (
           <span className="-my-1.5 flex">
             <Turn
               label="Newer matches"
@@ -44,9 +52,8 @@ export function LastMatches({ matches, open, onOpen, className }: LastMatchesPro
               onClick={() => setFrom(from + SERIES)}
             />
           </span>
-        )
-      }
-    >
+        )}
+      </p>
       <ul className="grid gap-1.5">
         {shown.map((s, i) => {
           const first = i === 0 || month(shown[i - 1].date) !== month(s.date)
@@ -96,7 +103,7 @@ export function LastMatches({ matches, open, onOpen, className }: LastMatchesPro
           )
         })}
       </ul>
-    </Panel>
+    </Block>
   )
 }
 

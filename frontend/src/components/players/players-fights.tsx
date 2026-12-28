@@ -98,13 +98,6 @@ const COLS: Col[] = [
     sort: (f) => rankOf(f.first_deaths),
     cell: (f) => <Pct share={f.first_deaths} />,
   },
-  {
-    key: 'clutch',
-    label: 'Clutches',
-    tip: 'Rounds won after the player was the last of the team alive, of all such rounds',
-    sort: (f) => rankOf(f.clutches),
-    cell: (f) => <Pct share={f.clutches} />,
-  },
 ]
 
 type PickPlayer = (name: string) => void
@@ -121,7 +114,6 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
       title="Player stats"
       sub="Every round of the window."
       lead="Tap a column to sort, a name to see only that player, a percent or an average to see its count."
-      className="mt-(--g)"
     >
       <div
         tabIndex={0}
@@ -206,7 +198,6 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
       title="Agents by map"
       lead="Under each player: their agent on the map, on how many of their maps there, and the site they hold on defence."
       sub="The agent is the one they played most there. The site is the one they stand nearest 20 s into their defence rounds."
-      className="mt-(--g)"
     >
       <div
         tabIndex={0}
@@ -214,7 +205,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
         aria-label="Agents by map"
         className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <Table className="min-w-[640px]">
+        <Table className="min-w-[560px]">
           <TableHeader>
             <TableRow>
               <TableHead>Map</TableHead>
@@ -230,9 +221,10 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
             {maps.map((m) => (
               <TableRow key={m}>
                 <TableCell className="py-2">
-                  <span className="flex items-center gap-2.5 font-medium">
-                    <MapImage map={m} width={64} height={28} />
-                    <span className="text-section">{mapTitle(m)}</span>
+                  <span className="relative isolate flex h-8 w-24 items-end overflow-hidden rounded-sm px-1.5 pb-0.5 font-semibold text-white">
+                    <MapImage map={m} width={96} height={32} className="absolute inset-0 -z-10" />
+                    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/80 to-black/10" />
+                    {mapTitle(m)}
                   </span>
                 </TableCell>
                 {players.map((p) => {
@@ -249,15 +241,15 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                       <Tip
                         tip={`${capitalise(line.agent)} on ${line.agent_maps}/${line.won.total} maps; won ${line.won.count}/${line.won.total}; ${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map${line.site_rounds ? `; nearest ${line.site} in ${line.site_rounds.count}/${line.site_rounds.total} defence rounds` : ''}`}
                       >
-                        <span className="flex items-center justify-center gap-1.5" tabIndex={0}>
-                          <AgentIcon name={line.agent} size={30} />
+                        <span className="flex items-center justify-center gap-1" tabIndex={0}>
+                          <AgentIcon name={line.agent} size={26} />
                           <span className="tabular-nums" style={{ minWidth: countWidth(p) }}>
                             {countText(line)}
                           </span>
                           {site ? (
                             <SiteBadge site={site} said="defends" />
                           ) : (
-                            <span className="size-6.5 shrink-0" />
+                            <span className="size-5.5 shrink-0" />
                           )}
                         </span>
                       </Tip>

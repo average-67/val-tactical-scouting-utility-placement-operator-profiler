@@ -79,7 +79,7 @@ export function CallVeto({ replay, series, teams }: CallVetoProps) {
   return (
     <>
       <ScoreLine {...calls.score} unit="maps" left={turns.length} />
-      <div className="mt-4 flex min-h-96 flex-col gap-4 rounded-lg border border-border p-4 lg:p-6">
+      <div className="mt-4 flex min-h-96 flex-col gap-4 rounded-lg border border-border p-4 @3xl:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
             {asks(turn, nameOf)}
@@ -89,7 +89,7 @@ export function CallVeto({ replay, series, teams }: CallVetoProps) {
           </p>
         </div>
         {open ? (
-          <ul aria-label="Maps" className="my-auto grid grid-cols-2 gap-2 md:grid-cols-4">
+          <ul aria-label="Maps" className="my-auto grid grid-cols-2 gap-2 @xl:grid-cols-4">
             {poolOf(series).map((map) => (
               <li key={map}>
                 <MapTile

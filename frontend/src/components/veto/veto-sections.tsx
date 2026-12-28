@@ -160,7 +160,7 @@ export function AfterCard({ rows }: AfterCardProps) {
   const after = useTop(rows, 10)
   return (
     <Block
-      className="mt-(--g) overflow-x-auto"
+      className="overflow-x-auto"
       mark="pin"
       title="What do they pick when a map is gone?"
       lead="Left: the map that left the pool. Right: their next choice."

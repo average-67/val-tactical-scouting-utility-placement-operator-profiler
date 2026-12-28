@@ -12,13 +12,13 @@ import { chosenFirst, playerGuns } from './guns-data'
 
 const KINDS = [
   [BuyKind.full, 'Full buys'],
+  [BuyKind.half, 'Force buys'],
   [BuyKind.pistol, 'Pistol rounds'],
 ] as const
 const PLAYER_KINDS = [
   [BuyKind.full, 'Kills'],
   [BuyKind.pistol, 'Pistol rounds'],
 ] as const
-const TEAM = 'team'
 const SHOWN = 8
 
 const SCALE =
@@ -54,15 +54,15 @@ type GunBoardProps = {
 }
 
 export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProps) {
-  const [who, setWho] = useState<string>(asked ?? TEAM)
-  const [picked, setBuy] = useState<typeof BuyKind.full | typeof BuyKind.pistol>()
+  const [picked, setBuy] = useState<(typeof KINDS)[number][0]>()
   const data = ok(usePlayers(team, { window, map }).data)
   const rows = data?.gun_wins ?? []
   const players = data?.players.filter((p) => p.guns.length > 0 || p.weapon_kills.length > 0) ?? []
   if (rows.length === 0 && players.length === 0) return null
   const isPistol = players.some((p) => p.guns.some((g) => g.kind === 'pistol' && g.weapon === gun))
-  const buy = picked ?? (isPistol ? BuyKind.pistol : BuyKind.full)
-  const player = players.find((p) => p.name === who)
+  const player = players.find((p) => p.name === asked)
+  const asBefore = player && picked === BuyKind.half ? undefined : picked
+  const buy = asBefore ?? (isPistol ? BuyKind.pistol : BuyKind.full)
   const guns = chosenFirst(boardOf(rows, buy), gun)
   const own = player ? chosenFirst(playerGuns(player, buy), gun).slice(0, SHOWN) : []
   const [first] = player ? own : guns
@@ -72,14 +72,12 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
   const word = buy === BuyKind.pistol ? 'Held' : 'Kills'
   const few = player ? own.some((g) => !solid(g.share)) : guns.some((g) => !solid(g.won))
   return (
-    <Block mark="crosshair" title="Guns they use" {...TEXT[player ? buy : 'team']}>
+    <Block
+      mark="crosshair"
+      title={player ? `Guns ${player.name} uses` : 'Guns they use'}
+      {...TEXT[player ? (buy === BuyKind.pistol ? 'pistol' : 'full') : 'team']}
+    >
       <div className="flex flex-wrap gap-2">
-        <Seg
-          label="Who"
-          value={player?.name ?? TEAM}
-          options={[[TEAM, 'Team'], ...players.map((p) => [p.name, p.name] as const)]}
-          onChange={setWho}
-        />
         <Seg
           label={player ? 'Show' : 'Buy'}
           value={buy}
@@ -88,7 +86,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
         />
       </div>
       {none && <p className="mt-4 text-muted-foreground">{none}</p>}
-      <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 @3xl:grid-cols-4">
         {player
           ? own.map((g) => (
               <GunCard key={g.weapon} weapon={g.weapon} chosen={g.weapon === gun}>
@@ -189,7 +187,7 @@ function GunBar({ word, share, won, tip }: GunBarProps) {
   const inside = length >= LABEL_FITS
   const label = (
     <span className="pl-2">
-      <span className="max-sm:hidden">{word} </span>
+      <span className="@max-md:hidden">{word} </span>
       {isSmall(share) ? `${share.count}/${share.total}` : `${held}%`}
     </span>
   )

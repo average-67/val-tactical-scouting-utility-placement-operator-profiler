@@ -88,7 +88,7 @@ export function BuyVsBlock({ vs, pistol }: BuyVsBlockProps) {
       sub="Each cell is their buy against the enemy's buy. Overtime is left out."
       lead="Blue: they win at least 5 points more than the league. Red: at least 5 less. Pistol cells have no league number."
     >
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid gap-3 @md:grid-cols-2 @[54rem]:grid-cols-4">
         <Group
           title="Pistol"
           gun="ghost"

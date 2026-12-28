@@ -107,7 +107,7 @@ const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
 
 const MapName = ({ map }: { map: string }) => (
   <span className="flex items-center gap-2">
-    <MapImage map={map} width={40} height={18} className="max-sm:hidden" />
+    <MapImage map={map} width={40} height={18} className="@max-md:hidden" />
     {mapTitle(map)}
   </span>
 )

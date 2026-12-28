@@ -128,7 +128,7 @@ export function UtilityMapBlock(props: Props) {
   )
 }
 
-const PAIR = 'mt-4 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+const PAIR = 'mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
 
 function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }: Props) {
   const active = list.find((s) => spotId(s) === (hover ?? pin))

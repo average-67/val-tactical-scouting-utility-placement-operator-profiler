@@ -15,7 +15,8 @@ const o = {
 
 it('counts the maps for the agent, not for the player who had it last', () => {
   const { container } = render(<AgentSelectBlock o={o} gun="Odin" />)
-  const line = container.querySelector('ul.space-y-1 li')?.textContent
-  expect(line).toContain('Ace had it last. Jett held it in')
-  expect(line).toContain('their latest map with the Odin too')
+  const line = container.querySelector<HTMLElement>('ul li[data-tip]')
+  expect(line?.textContent).toMatch(/Ace.*3\/9 maps/)
+  expect(line?.dataset.tip).toContain('Jett held it in 33% (3/9 maps)')
+  expect(line?.dataset.tip).toContain('Also on their latest map with the Odin')
 })

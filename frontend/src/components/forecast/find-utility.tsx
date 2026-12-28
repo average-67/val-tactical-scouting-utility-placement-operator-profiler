@@ -89,7 +89,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
   }
   const idOf = (cell: number, i: number) => `${hunt.id} ${cell} ${i}`
   return (
-    <div className="grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <MapView
         map={map}
         unit="rounds"

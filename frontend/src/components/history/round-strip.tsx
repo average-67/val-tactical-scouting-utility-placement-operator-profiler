@@ -21,7 +21,7 @@ export function RoundStrip({ rounds, team }: RoundStripProps) {
   const turning = rounds.filter((r) => r.turning)
   const sel = rounds.find((r) => r.number === open)
   return (
-    <div className="mt-1.5 sm:col-span-2">
+    <div className="mt-1.5 @md:col-span-2">
       <ol
         className="flex flex-wrap gap-0.5"
         aria-label={`Rounds of the map, filled where ${team} won, ringed where the odds were against the winner`}

@@ -1,6 +1,7 @@
 import type { VetoMap } from '@/api/generated'
 import { Hint } from '@/components/shared/hint'
 import { MapImage } from '@/components/shared/map-image'
+import { useTop } from '@/hooks/use-top'
 import { isSmall, percentOf, xOfN } from '@/lib/stats/shapes'
 import type { Share } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
@@ -31,34 +32,40 @@ export const mostOften = (maps: VetoMap[]) =>
 const line = (name: string, s: Share) =>
   `${name} ${xOfN(s, 'series')}${isSmall(s) ? '' : ` (${percentOf(s)}%)`}`
 
-export const MapRates = ({ maps }: { maps: VetoMap[] }) => (
-  <>
-    <ul className="grid gap-2">
-      {mostOften(maps).map((m) => (
-        <li
-          key={m.map}
-          className="grid grid-cols-[calc(5rem+6rem*var(--fs,1))_1fr] items-center gap-3 max-sm:grid-cols-1 max-sm:gap-y-1"
-        >
-          <span className="flex items-center gap-2 text-lg font-semibold">
-            <MapImage map={m.map} width={72} height={36} />
-            {mapTitle(m.map)}
+const POOL = 7
+
+export function MapRates({ maps }: { maps: VetoMap[] }) {
+  const shown = useTop(mostOften(maps), POOL)
+  return (
+    <>
+      <ul className="grid gap-2">
+        {shown.rows.map((m) => (
+          <li
+            key={m.map}
+            className="grid grid-cols-[calc(5rem+6rem*var(--fs,1))_1fr] items-center gap-3 @max-md:grid-cols-1 @max-md:gap-y-1"
+          >
+            <span className="flex items-center gap-2 text-lg font-semibold">
+              <MapImage map={m.map} width={72} height={36} />
+              {mapTitle(m.map)}
+            </span>
+            <MapBar m={m} />
+          </li>
+        ))}
+      </ul>
+      {shown.toggle}
+      <p className="mt-4 flex flex-wrap items-center gap-3 text-caption text-faint">
+        {KEYS.map(({ label, fill, dark }) => (
+          <span key={label}>
+            <span aria-hidden className={cn('relative mr-1 inline-block size-2', fill)}>
+              {dark && <span className="absolute inset-0 bg-black opacity-36" />}
+            </span>
+            {label}
           </span>
-          <MapBar m={m} />
-        </li>
-      ))}
-    </ul>
-    <p className="mt-4 flex flex-wrap items-center gap-3 text-caption text-faint">
-      {KEYS.map(({ label, fill, dark }) => (
-        <span key={label}>
-          <span aria-hidden className={cn('relative mr-1 inline-block size-2', fill)}>
-            {dark && <span className="absolute inset-0 bg-black opacity-36" />}
-          </span>
-          {label}
-        </span>
-      ))}
-    </p>
-  </>
-)
+        ))}
+      </p>
+    </>
+  )
+}
 
 function PartLabel({ share }: { share: Share }) {
   const text = isSmall(share) ? `${share.count}/${share.total}` : `${percentOf(share)}%`

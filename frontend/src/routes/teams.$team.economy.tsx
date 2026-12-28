@@ -1,3 +1,4 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useHabits, useOverview } from '@/api/generated'
@@ -43,20 +44,22 @@ function Body({ o, team, window }: BodyProps) {
   return (
     <>
       <EconomyVerdict mix={o.buy_mix} economy={o.economy} />
-      <div className="mt-(--g)">
-        <BuySidesBlock mix={o.buy_mix} />
-      </div>
-      <div className="mt-(--g)">
-        <BuyStyleBlock style={o.buy_style} />
-      </div>
-      <div className="mt-(--g)">
-        <BuyVsBlock vs={o.buy_vs} pistol={o.pistol} />
-      </div>
-      {h && (
-        <div className="mt-(--g)">
-          <BonusBlock h={h} lightBuy={h.habits.find((x) => x.key === HabitKey.light_buy)} />
-        </div>
-      )}
+      <Bento page="economy">
+        <Tile id="sides" span={12}>
+          <BuySidesBlock mix={o.buy_mix} />
+        </Tile>
+        <Tile id="style" span={12}>
+          <BuyStyleBlock style={o.buy_style} />
+        </Tile>
+        <Tile id="versus" span={7}>
+          <BuyVsBlock vs={o.buy_vs} pistol={o.pistol} />
+        </Tile>
+        {h && (
+          <Tile id="pistols" span={5}>
+            <BonusBlock h={h} lightBuy={h.habits.find((x) => x.key === HabitKey.light_buy)} />
+          </Tile>
+        )}
+      </Bento>
     </>
   )
 }

@@ -1,4 +1,13 @@
 :is([data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]), .bg-card[data-settling] > *) { opacity: 0 !important; transition-delay: 400ms !important; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-lights=twinkle] { animation: light calc(2.6s + var(--of, 0) * 0.9s) ease-in-out infinite alternate; }
+  [data-lights=chase] { animation: light-turn 2.7s steps(1) calc(var(--of, 0) * -0.9s) infinite; }
+  :is([data-garland], button):hover > [data-lights], button:hover [data-lights] { animation: none; }
+}
+[data-string="1"] { --of: 1; }
+[data-string="2"] { --of: 2; }
+@keyframes light { from { opacity: 1; } 60% { opacity: 0.85; } to { opacity: 0.25; } }
+@keyframes light-turn { 0% { opacity: 1; } 50% { opacity: 0.3; } }
 @media (hover: hover) and (pointer: fine) {
   :is(button[data-slot], .press, .nav-item, .ed-btn, .tap):not(:is(:disabled, [aria-disabled=true])):hover { filter: brightness(1.08); }
 }

@@ -1,10 +1,10 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
 import { VetoWho } from '@/api/generated'
 import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
-import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
@@ -12,7 +12,7 @@ import { type First, inOurWords, turnsOf } from '@/lib/veto/room'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
-import { AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
+import { NotesHeldBlock, AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
 import { top } from '@/components/veto/veto-top'
 import { AfterCard, MapsBlock, OrderBlock, VetoVerdict } from '@/components/veto/veto-sections'
 
@@ -92,31 +92,40 @@ function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, wind
           (m) => m.picks,
         )}
       />
-      <div className="mt-(--g) grid gap-(--g)">
-        <OrderBlock
-          p={p}
-          planFailed={planFailed}
-          opponent={opponent}
-          team={team}
-          window={window}
-          veto={v}
-          turns={turns}
-          plan={order}
-          gone={gone}
-          first={first}
-        />
-        <MapsBlock maps={v.maps} />
-      </div>
-      <Grid2>
-        <OpponentBansBlock flags={flags} />
-        <AfterLostMapBlock picks={lost} />
-      </Grid2>
-      <div className="mt-(--g)">
-        <AfterCard rows={v.after.filter((a) => live(a.rate))} />
-      </div>
-      <div className="mt-(--g)">
-        <Replay team={team} window={window} />
-      </div>
+      <Bento page="maps">
+        <Tile id="room" span={opponent ? 7 : 12}>
+          <OrderBlock
+            p={p}
+            planFailed={planFailed}
+            opponent={opponent}
+            team={team}
+            window={window}
+            veto={v}
+            turns={turns}
+            plan={order}
+            gone={gone}
+            first={first}
+          />
+        </Tile>
+        <Tile id="rates" span={opponent ? 5 : 6} tall={!opponent}>
+          <MapsBlock maps={v.maps} />
+        </Tile>
+        <Tile id="notes" span={6}>
+          <NotesHeldBlock maps={p?.readiness ?? []} />
+        </Tile>
+        <Tile id="against" span={6}>
+          <OpponentBansBlock flags={flags} />
+        </Tile>
+        <Tile id="lost" span={6}>
+          <AfterLostMapBlock picks={lost} />
+        </Tile>
+        <Tile id="gone" span={opponent ? 6 : 12}>
+          <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+        </Tile>
+        <Tile id="replay" span={12}>
+          <Replay team={team} window={window} />
+        </Tile>
+      </Bento>
     </>
   )
 }

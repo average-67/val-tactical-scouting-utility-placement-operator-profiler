@@ -63,7 +63,13 @@ export function BarList({
         : undefined
   const named = items.find((it) => lineOf(it) !== undefined)?.key
   return (
-    <ul className={cn('space-y-1', named && 'pt-3')}>
+    <ul
+      className={cn(
+        'grid gap-1',
+        items.length > 3 && 'only:h-full only:content-between',
+        named && 'pt-3',
+      )}
+    >
       {items.map((it) => {
         const r = (it.share ?? it.rate) as ShareValue
         const has = live(r)
@@ -78,9 +84,9 @@ export function BarList({
           it.hint,
         )
         const row = cn(
-          'row-live grid w-full grid-cols-[minmax(0,var(--label,10rem))_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
+          'row-live grid w-full grid-cols-[minmax(0,var(--label,10rem))_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left @max-md:grid-cols-[1fr_7.75rem] @max-md:gap-x-2 @max-md:gap-y-0.5 @max-md:*:first:col-span-2',
           wide && 'grid-cols-[minmax(0,18rem)_1fr_8.5rem]',
-          it.key === named && 'max-sm:gap-y-3.5',
+          it.key === named && '@max-md:gap-y-3.5',
           hl === it.key && 'bg-accent-tint',
         )
         const inner = (
@@ -183,7 +189,7 @@ export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBar
   }
   const faded = items.some((it) => [it.a, it.b].some((s) => live(s) && isSmall(s)))
   return (
-    <>
+    <div className="flex flex-col only:h-full">
       <p className="mb-3 flex flex-wrap items-center gap-4 text-label text-muted-foreground">
         <span>
           <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-1" />
@@ -195,7 +201,7 @@ export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBar
         </span>
         {faded && <span className="text-faint">faded: fewer than 8</span>}
       </p>
-      <ul className="space-y-2">
+      <ul className="grid grow content-between gap-2">
         {items.map((it) => (
           <li
             key={it.key}
@@ -207,7 +213,7 @@ export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBar
             onMouseEnter={() => onHover?.(it.key)}
             onMouseLeave={() => onHover?.(undefined)}
             className={cn(
-              'row-live grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
+              'row-live grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 @max-md:grid-cols-[1fr_7.75rem] @max-md:gap-x-2 @max-md:gap-y-0.5 @max-md:*:first:col-span-2',
               hl === it.key && 'bg-secondary',
             )}
           >
@@ -226,6 +232,6 @@ export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBar
           </li>
         ))}
       </ul>
-    </>
+    </div>
   )
 }

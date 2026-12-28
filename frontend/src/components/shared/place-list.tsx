@@ -43,7 +43,7 @@ export function PlaceList({ rows, unit, active, pinned, onHover, onPick }: Place
                   {r.side && <SideDot side={r.side} />}
                   <span className="truncate font-medium">{r.name}</span>
                   {r.player && (
-                    <span className="truncate text-label text-muted-foreground max-sm:hidden">
+                    <span className="truncate text-label text-muted-foreground @max-md:hidden">
                       <PlayerFlag handle={r.player} />
                       {r.player}
                     </span>
@@ -81,12 +81,12 @@ export function PlaceList({ rows, unit, active, pinned, onHover, onPick }: Place
                 <span
                   className={cn(
                     'mt-1 flex justify-between gap-3 text-caption text-muted-foreground',
-                    !r.what && !r.note && 'sm:hidden',
+                    !r.what && !r.note && '@md:hidden',
                   )}
                 >
                   <span className="min-w-0 truncate">
                     {r.player && (
-                      <span className="sm:hidden">
+                      <span className="@md:hidden">
                         {r.player}
                         {r.what ? ', ' : ''}
                       </span>

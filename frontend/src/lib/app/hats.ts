@@ -1,6 +1,5 @@
-import type { Feature } from './features'
-import { type Thing, thing, type Use } from './things'
-import { type Coat, light, shade } from './winter-art'
+import type { Thing } from './things'
+import { light, shade } from './winter-art'
 
 /** Hats and hair for the snowman, on a grid two cells wider than he is on each side: `a` main, `l` its light, `b` its shade, `c` trim, `d` its shade. The last `on` rows lie over his head and leave his face open. */
 export const HATS = {
@@ -221,6 +220,18 @@ export const HATS = {
       '..aaa............',
     ],
   },
+  muffs: {
+    on: 6,
+    rows: [
+      '.....aaaaaaa.....',
+      '....l.......b....',
+      '...l.........b...',
+      '..l...........b..',
+      '.lcc.........cdb.',
+      '.ccc.........cdd.',
+      '.lcc.........cdb.',
+    ],
+  },
   tuft: {
     on: 6,
     rows: [
@@ -294,22 +305,12 @@ export const drawn = ([shape, main, trim]: Hat) => ({
   fills: { a: main, l: light(main), b: shade(main), c: trim, d: shade(trim) },
 })
 
-/** What makes him that character and no other: features, the colour of hair, skin and arms, and the cut of the coat. */
-type Traits = {
-  on?: readonly Feature[]
-  hair?: string
-  skin?: string
-  arms?: string
-  cut?: Coat
-}
-
 /** What he wears and holds, and why. */
-export type Outfit = Traits & {
+export type Outfit = {
   hat: Hat
-  thing: Thing
-  coat: string
+  /** in his hand when something is picked on the page */
+  thing?: Thing
   scarf: string
-  cut: Coat
   tip?: string
 }
 
@@ -318,46 +319,25 @@ export type Style = readonly [
   thing: Thing[0],
   main: string,
   trim: string,
-  traits?: Traits,
+  hair?: string,
 ]
 
-const HAIR: Hat[0][] = ['tuft', 'buns', 'mohawk', 'braids', 'ears', 'bob']
-const LOUD: Hat[0][] = ['buns', 'mohawk', 'ears', 'headset']
-const CUT: Record<Use, Coat> = { shoot: 'trench', swing: 'vest', lift: 'fur' }
-/** Loud hair goes with vinyl. Else a gun wants a trench coat, a blade a vest, magic a fur collar. */
-const cutOf = (hat: Hat[0], held: Thing[0]) =>
-  LOUD.includes(hat) ? 'vinyl' : CUT[thing([held, '', '']).use]
-
-/** One look in two colours, with the traits of who he is. */
-export const outfit = ([hat, held, main, trim, traits]: Style, tip?: string): Outfit => ({
-  hat: [hat, (HAIR.includes(hat) && traits?.hair) || main, trim],
+/** One look in two colours: a hat or a head of hair, a scarf, and what he holds. */
+export const outfit = ([hat, held, main, trim, hair]: Style, tip?: string): Outfit => ({
+  hat: [hat, hair ?? main, trim],
   thing: [held, main, trim],
-  coat: main,
   scarf: trim,
-  cut: cutOf(hat, held),
-  ...traits,
   tip,
 })
 
 /** What he may come in when nothing is picked. */
-export const LOOKS: Style[] = [
-  // black, dark red and glass
-  ['fedora', 'umbrella', '#8a6a4c', '#25e0ff', { cut: 'trench' }],
-  ['tuft', 'case', '#33334d', '#c22f45', { on: ['visor'], hair: '#d6d3e6', cut: 'trench' }],
-  ['headset', 'katana', '#4a3f78', '#ff3d9a', { on: ['glow'], cut: 'trench' }],
-  // vinyl and hair spray
-  ['buns', 'keytar', '#19b8b0', '#ffd23e', { on: ['paint'], hair: '#ff5fa2' }],
-  ['mohawk', 'keytar', '#ff8a2e', '#ff3d9a', { on: ['shades'], hair: '#8dee4a' }],
-  ['hood', 'lantern', '#ffd23e', '#25e0ff', { on: ['filters'], cut: 'vinyl' }],
-  // fur and gold
-  ['bob', 'orb', '#7a3fc4', '#ffd24a', { on: ['glow'], hair: '#e9dcff' }],
-  ['top', 'card', '#4a3590', '#ffd24a', { on: ['odd'] }],
-  // worn and patched
-  ['cap', 'hammer', '#8a5a3a', '#d8b35a', { on: ['patch'] }],
-  ['beanie', 'noodles', '#6f7040', '#d2622e', { on: ['tache'], hair: '#6a4a34', cut: 'vest' }],
+export const LOOKS: Outfit[] = [
+  { hat: ['santa', '#e0384f', '#ffffff'], scarf: '#1fa08c' },
+  { hat: ['beanie', '#2f9d94', '#f3e6d0'], scarf: '#e0384f' },
+  { hat: ['muffs', '#4a4480', '#ff5fa2'], scarf: '#ffc23e' },
+  { hat: ['top', '#33334d', '#e0384f'], scarf: '#e0384f' },
 ]
 const first = Math.floor(Math.random() * LOOKS.length)
-/** One of them for the whole visit, and another for the snowman at the foot of the page, who takes the next one with every click. */
-export const DEFAULT = outfit(LOOKS[first])
-export const other = (turn: number) =>
-  outfit(LOOKS[(first + LOOKS.length / 2 + turn) % LOOKS.length])
+/** One of them for the whole visit, and another for the snowman at the foot of the page, beside a penguin in the first hat. */
+export const DEFAULT = LOOKS[first]
+export const OTHER = LOOKS[1 + ((first + 1) % (LOOKS.length - 1))]

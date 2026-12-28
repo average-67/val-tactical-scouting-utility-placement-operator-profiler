@@ -1,3 +1,4 @@
+import { Table } from '@/components/ui/table'
 import { useState } from 'react'
 import { Side, useSpike } from '@/api/generated'
 import type { SpikeMap, SpikeSide } from '@/api/generated'
@@ -65,7 +66,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
     ),
   )
   return (
-    <div className="mt-4 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <HeatMap map={map} cells={cells} unit="plants" active={hover} onHover={setHover} />
       <div className="grid min-w-0 gap-6">
         <PlaceList
@@ -140,7 +141,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
     .flatMap((m) => m.sides.filter((s) => s.side === side).map((s) => ({ map: m.map, s })))
     .filter((r) => live(r.s.planted))
   return (
-    <table className="mt-4 w-full border-separate border-spacing-y-1.5">
+    <Table className="mt-4 w-full border-separate border-spacing-y-1.5">
       <caption className="sr-only">Plants by map and site</caption>
       <thead className="text-label text-muted-foreground">
         <tr>
@@ -151,7 +152,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
             Plants by site, bright part:{' '}
             {side === Side.attacker ? 'won after planting' : 'took it back'}
           </th>
-          <th scope="col" className="w-52 text-right font-normal max-md:hidden">
+          <th scope="col" className="w-52 text-right font-normal @max-xl:hidden">
             Rounds with a plant
           </th>
           <th scope="col" className="w-48 text-right font-normal">
@@ -208,7 +209,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
                           />
                         )}
                         {letter(x.site)}
-                        <span className="ml-1.5 max-sm:hidden">
+                        <span className="ml-1.5 @max-md:hidden">
                           {isSmall(x.planted)
                             ? `${x.planted.count}/${x.planted.total}`
                             : `${percentOf(x.planted)}%`}
@@ -218,7 +219,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
                   )}
               </span>
             </td>
-            <td className="text-right max-md:hidden">
+            <td className="text-right @max-xl:hidden">
               <Share share={s.planted} unit="rounds" percent />
             </td>
             <td className="text-right">
@@ -227,6 +228,6 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </Table>
   )
 }

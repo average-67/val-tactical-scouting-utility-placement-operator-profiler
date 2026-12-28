@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import type { MatchupOut } from '@/api/generated'
 import { Block, Seg } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
 import { mapTitle } from '@/lib/text/format'
-import { Holders } from './holders'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { Meetings } from './meetings'
@@ -36,9 +34,9 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
   )
 }
 
-type MapsFavourProps = Names & { m: MatchupOut; pairs: MapPair[] }
+type MapsFavourProps = Names & { pairs: MapPair[] }
 
-export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
+export function MapsFavourBlock({ pairs, them, us }: MapsFavourProps) {
   return (
     <Block
       mark="pin"
@@ -56,9 +54,6 @@ export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
           b: o?.rounds ?? { count: 0, total: 0 },
         }))}
       />
-      {(m.team.operator?.main_holder || m.opponent.operator?.main_holder) && (
-        <Holders m={m} names={[them, us]} />
-      )}
     </Block>
   )
 }

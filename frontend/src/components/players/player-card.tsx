@@ -81,18 +81,18 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
     <Card asChild className="min-w-0 p-(--g)">
       <section
         aria-label={p.name}
-        className="grid gap-x-10 gap-y-5 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
+        className="grid gap-x-10 gap-y-5 @3xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
       >
         {main && (
           <img
             src={portrait(main)}
             alt=""
-            className="h-77.5 w-58 self-end object-cover max-lg:hidden"
+            className="h-77.5 w-58 self-end object-cover @max-3xl:hidden"
           />
         )}
         <div className="min-w-0">
           <header className="flex items-start gap-3">
-            {main && <AgentIcon name={main} size={44} className="lg:hidden" />}
+            {main && <AgentIcon name={main} size={44} className="@3xl:hidden" />}
             <div className="min-w-0 flex-1">
               <h3 className="flex items-center gap-1 text-section font-semibold">
                 <PlayerFlag handle={p.name} />
@@ -151,7 +151,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
           {map && (
             <HoldsUp row={row('agent_pool_last20_on_map')} unit="picks" label="First agent" />
           )}
-          <div className="mt-4 max-sm:overflow-x-auto">
+          <div className="mt-4 @max-md:overflow-x-auto">
             <HabitsTable p={p} oneMap={!!map} />
           </div>
           <SidesLine p={p} />

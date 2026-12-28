@@ -65,7 +65,6 @@ function FilteredHistory({
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
     <Block
-      className="mt-(--g)"
       mark="crosshair"
       busy={q.isPlaceholderData}
       title={title}

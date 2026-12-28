@@ -1,9 +1,10 @@
 import { AccuracyKind } from '@/api/generated'
-import type { Flag, NextMap } from '@/api/generated'
+import type { Flag, MapReadiness, NextMap } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { MapImage } from '@/components/shared/map-image'
+import { live } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 
 type AfterLostProps = { picks: NextMap[] }
@@ -24,6 +25,33 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
           label: mapTitle(p.map),
           icon: <MapImage map={p.map} width={44} height={20} />,
           share: p.rate,
+        }))}
+      />
+    </Block>
+  )
+}
+
+type NotesHeldProps = { maps: MapReadiness[] }
+
+/** How far the notes for a map can be trusted: how many of them came true in the series after. */
+export function NotesHeldBlock({ maps }: NotesHeldProps) {
+  const tried = maps.filter((m) => live(m.lines_held))
+  if (tried.length === 0) return null
+  return (
+    <Block
+      mark="pin"
+      title="Do our notes on a map hold?"
+      lead="Longer bar: more of what we noted came true."
+      sub="The notes of past match reports on the map, checked in the series that followed."
+    >
+      <BarList
+        unit="notes"
+        refName="none"
+        items={tried.map((m) => ({
+          key: m.map,
+          label: mapTitle(m.map),
+          icon: <MapImage map={m.map} width={44} height={20} />,
+          share: m.lines_held,
         }))}
       />
     </Block>

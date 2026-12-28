@@ -37,118 +37,56 @@ const FACE: Record<Look, string[]> = {
   right: ['.wwkkkwwwkkk.', '.wwkiqwwwkiq.', '.wwkqqwowkqq.', '..wppwwwwpp..'],
 }
 
-/** Four ways to dress, on his own grid: `a` coat, `l` its light, `e` its shade, `b` trim, `y` its light, `z` its shade. */
-const COATS = {
-  // a long coat, collar up, belted
-  trench: [
-    '.la.bbbbb.ae.',
-    '.laabbbbbaee.',
-    'llaaebybeaaee',
-    'tlaaaebeaaaet',
-    '.kkkkkckkkkk.',
-    '.laaaaeaaaee.',
-    'llaaae.eaaaee',
-  ],
-  // a shiny PVC jacket over bright trousers
-  vinyl: [
-    '..bvaaaaaeb..',
-    '.bllaakaaaeb.',
-    'llvaaakaavaee',
-    'tlvaaakaavaet',
-    '.bbbbbbbbbbb.',
-    '..yybz.ybbz..',
-    '..kkkk.kkkk..',
-  ],
-  // a coat with a big fur collar and gold buttons
-  fur: [
-    '.ffvfffffvff.',
-    'fvffffsffffvf',
-    '.ffffaeaffff.',
-    'tlaaacecaaaet',
-    '.laaaeeeaaae.',
-    '.laaacecaaae.',
-    'llaaaeeeaaaee',
-  ],
-  // a worn vest with patches
-  vest: [
-    '..fffffffff..',
-    '.laffskffaae.',
-    'tlaaaakaabbet',
-    '.lybaakaabbe.',
-    '.lbbaakaaaae.',
-    '.fffffffffff.',
-    '..wwwwwwwss..',
-  ],
-}
-export type Coat = keyof typeof COATS
-
-/** A big head with big eyes over a small body in a coat. */
-export const snowman = (look: Look, coat: Coat) => [
+/** A big head with big eyes over a round body: a scarf, two buttons and twigs for arms. `b` scarf, `y` its light, `z` its shade. */
+export const snowman = (look: Look) => [
   '...wwwwwww...',
   '..wwwwwwwww..',
   '.wwwwwwwwwww.',
   '.wwwwwwwwwww.',
   ...FACE[look],
-  ...COATS[coat],
+  '..ybbbbbbbz..',
+  't.wwwwwwbbz.t',
+  '.twwwkwwybzt.',
+  '.wwwwwwwwbzs.',
+  '.wwwwkwwwwss.',
+  '.wwwwwwwwwss.',
+  '..wwwwwwsss..',
 ]
 
-/** On a case: a hat and a trench coat. */
+/** As tall as he is, in the same scarf. */
 export const PENGUIN = [
-  '....llaaa....',
-  '...llaaaae...',
-  '...bbbbbbb...',
-  '.llaaaaaaaee.',
+  '....nnnnn....',
+  '...mnnnnnn...',
+  '..mnnnnnnnn..',
   '..nwwwnwwwn..',
   '..nwkwwwkwn..',
   '..nwkwowkwn..',
   '..nppwowppn..',
-  '.la.bbbbb.ae.',
-  '.laabbbbbaee.',
-  'nlaaaebeaaaen',
-  'nkkkkkckkkkkn',
-  '.laaaaeaaaee.',
-  '.laaae.eaaee.',
-  '..ooo...ooo..',
+  '..ybbbbbbbz..',
+  '.mnwwwwbbznn.',
+  'mnwwwwwybzwnn',
+  'n.wwwwwwwbs.n',
+  '..nwwwwwwsn..',
+  '..nnwwwwsnn..',
+  '...ooo.ooo...',
 ]
 
-/** In a clear raincoat, under an umbrella with a lit pole. */
-export const RAIN_PENGUIN = [
-  '.........C..........',
-  '.....yyyyyyyyy......',
-  '..yyyuuvuuuuuuyyy...',
-  '.yuuuuvuuuuuuuuuuy..',
-  'yuuuuvuuuuuuuuuuuuy.',
-  'y..y...y..C.y...y..y',
-  '....yyyyyyC.........',
-  '...ymmnnnnyC........',
-  '..ymnnnnnnnC........',
-  '..ywwwnnwwwyC.......',
-  '..ywkwwwwkwyC.......',
-  '..ywkwoowkwyC.......',
-  '..yppwoowppy.C......',
-  '...yyyyyyyy..C......',
-  '..uvuuyyuuuxxC......',
-  '.uuvuuyyuuuxxkk.....',
-  '.u.vuuyyuuux.k......',
-  '..uvuuyyuuux..k.....',
-  '...ooo..ooo.........',
-]
+/** The only neon in the snow: glasses that glow. */
+export const COOL_PENGUIN = PENGUIN.with(3, '..nnnnnnnnn..')
+  .with(4, '.kkCCCkPPPkk.')
+  .with(5, '..kCCkokPPk..')
 
-/** On a night off. */
-export const COOL_PENGUIN = [
-  '.....PP.P...',
-  '...PPPPPP...',
-  '..PPPPPPnn..',
-  '.nPPPnnnnnn.',
-  '.kkkkkkkkkk.',
-  '.kCCvkPPvPk.',
-  '.nkkkookkkn.',
-  '..nwwoowwn..',
-  '..bvaaaaeb..',
-  '.llvakkaaee.',
-  'nlvaakkavaen',
-  'n.bbbbbbbb.n',
-  '..ooo..ooo..',
+/** On top of a tree. */
+export const STAR = ['..c..', 'ccvcc', '.ccc.', '.c.c.']
+
+/** Two presents under a tree: `a` and `x` the paper, `y` and `u` the ribbons. */
+export const GIFTS = [
+  '...y.y.......',
+  '....y....u.u.',
+  '.aaayaaa..u..',
+  '.yyyyyyyxxuxx',
+  '.aaayaaaxxuxx',
+  '.aaayaaaxxuxx',
 ]
 
 export const PINE = [

@@ -18,7 +18,7 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
   const open = shown.find((s) => s.key === asked)
   return (
     <>
-      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+      <ul className="mt-3 grid grid-cols-2 gap-2 @md:grid-cols-3 @[54rem]:grid-cols-5">
         {shown.map((s) => (
           <li key={s.key}>
             <button

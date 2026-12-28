@@ -1,4 +1,4 @@
-import type { HistoryMap, HistorySeries } from '@/api/generated'
+import type { HistoryMap, HistorySeries, MapPlayer } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapImage } from '@/components/shared/map-image'
 import { useTeamList } from '@/hooks/use-teams'
@@ -28,12 +28,27 @@ function Agents({ names, label }: AgentsProps) {
   )
 }
 
+/** What each of them did on the map, where the round detail has it. */
+const Lines = ({ players }: { players: MapPlayer[] }) => (
+  <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
+    {players.map((p) => (
+      <li key={p.name} className="flex items-center gap-1.5">
+        {p.agent && <AgentIcon name={p.agent} size={20} />}
+        <span className="font-medium">{p.name}</span>
+        <span className="xn">
+          {p.kills} / {p.deaths} / {p.assists}
+        </span>
+      </li>
+    ))}
+  </ul>
+)
+
 type MapLineProps = { m: HistoryMap; team: string; opponent: string }
 
 function MapLine({ m, team, opponent }: MapLineProps) {
   const picked = pickedWord(m.picked_by, team, opponent)
   return (
-    <li className="grid gap-x-3 gap-y-1.5 py-2 sm:grid-cols-[minmax(0,12rem)_1fr]">
+    <li className="grid gap-x-3 gap-y-1.5 py-2 @md:grid-cols-[minmax(0,12rem)_1fr]">
       <div className="flex min-w-0 items-center gap-2">
         <MapImage map={m.map} width={40} height={20} />
         <span className="min-w-0">
@@ -46,7 +61,11 @@ function MapLine({ m, team, opponent }: MapLineProps) {
         <span className="xn">
           {m.score.count}/{m.score.total} rounds
         </span>
-        <Agents names={m.agents} label={`${team} agents`} />
+        {m.players.length > 0 ? (
+          <Lines players={m.players} />
+        ) : (
+          <Agents names={m.agents} label={`${team} agents`} />
+        )}
         <span className="text-caption text-faint">against</span>
         <Agents names={m.their_agents} label={`${opponent} agents`} />
       </div>

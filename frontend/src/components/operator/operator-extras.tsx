@@ -17,7 +17,7 @@ import { TIER_LABEL, holderOrder, topTicked } from './operator-data'
 import { HolderChain, TierImage } from './operator-visuals'
 
 const TIER_ROW =
-  'grid grid-cols-[calc(var(--label)*var(--fs,1))_minmax(0,1fr)_calc(3rem*var(--fs,1))] gap-x-3 [--label:4rem] sm:[--label:8.5rem]'
+  'grid grid-cols-[calc(var(--label)*var(--fs,1))_minmax(0,1fr)_calc(3rem*var(--fs,1))] gap-x-3 [--label:4rem] @md:[--label:8.5rem]'
 const SIDE_FILL = [
   [Side.attacker, 'bg-side-1'],
   [Side.defender, 'bg-side-2'],
@@ -43,7 +43,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
             </span>
           ))}
         </span>
-        <span className="justify-self-end text-right sm:whitespace-nowrap">Rounds won</span>
+        <span className="justify-self-end text-right @md:whitespace-nowrap">Rounds won</span>
       </p>
       <ul className="grid gap-3">
         {tiers.map((t) => (
@@ -72,7 +72,7 @@ function TierRow({ t }: { t: TierHold }) {
       )}
     >
       <span className={cn(TIER_ROW, 'items-center')}>
-        <span className="flex flex-col gap-x-2 font-medium sm:flex-row sm:items-center">
+        <span className="flex flex-col gap-x-2 font-medium @md:flex-row @md:items-center">
           <TierImage tier={t.tier} width={60} height={24} />
           {name}
         </span>
@@ -171,16 +171,26 @@ export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
         <h3 className="mt-5 text-label text-muted-foreground">Who had it last on each agent</h3>
       )}
       {last.length > 0 && (
-        <ul className="mt-2 space-y-1">
+        <ul className="mt-2 grid gap-1">
           {last.map((h) => (
-            <li key={h.agent} className="flex flex-wrap items-center gap-x-2">
-              <AgentIcon name={capitalise(h.agent)} size={18} />
+            <li
+              key={h.agent}
+              data-tip={tip(
+                `${h.player ?? 'No handle'} had it last on ${capitalise(h.agent)}`,
+                `${capitalise(h.agent)} held it in ${gamesLine(h.maps, 'maps')}`,
+                h.last_map_holder && `Also on their latest map with the ${gun}`,
+              )}
+              className="row-live flex items-center gap-2 rounded-sm px-1.5 py-1"
+            >
+              <AgentIcon name={capitalise(h.agent)} size={24} />
               <ArrowRight aria-hidden className="size-3.5 text-faint" />
-              <span>
-                {h.player ?? 'no handle'} had it last. {capitalise(h.agent)} held it in{' '}
-                <Share share={h.maps} unit="maps" />
-                {h.last_map_holder ? `, their latest map with the ${gun} too` : ''}
-              </span>
+              <span className="font-medium">{h.player ?? 'No handle'}</span>
+              {h.last_map_holder && (
+                <span className="rounded-sm bg-tone/14 px-1.5 text-caption text-tone">
+                  latest map
+                </span>
+              )}
+              <Share share={h.maps} unit="maps" className="ml-auto" />
             </li>
           ))}
         </ul>

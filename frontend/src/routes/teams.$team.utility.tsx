@@ -1,7 +1,7 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
-import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { useUtilityView } from '@/hooks/utility-view'
@@ -48,50 +48,56 @@ function Utility() {
       {layer && v.spotsOut && map && base.length > 0 && (
         <>
           <UtilityVerdict v={v} />
-          <div className="mt-(--g)">
-            <UtilityMapBlock
-              v={v}
-              map={map}
-              spots={spots.list}
-              show={spots.show}
-              onShow={spots.setShow}
-              band={spots.band}
-              onBand={spots.setBand}
-              layer={layer}
-              metre={v.spotsOut?.metre ?? 0.008}
-              abilities={rowsAll}
-              grid={v.spotsOut?.grid}
-              hover={spots.hover}
-              onHover={spots.setHover}
-              pin={spots.pin}
-              onPin={spots.setPin}
-            />
-          </div>
-          {spots.pinned && (
-            <div className="mt-(--g)">
-              <SpotDetail
-                s={spots.pinned}
-                ability={v.spotsOut?.abilities.find(
-                  (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
-                )}
-              />
-              <HistoryList
-                team={v.team}
-                window={v.window}
-                opponent={v.against}
+          <Bento page="utility">
+            <Tile id="map" span={12}>
+              <UtilityMapBlock
+                v={v}
                 map={map}
-                games={spots.pinned.games ?? []}
-                title="Maps with this cast"
+                spots={spots.list}
+                show={spots.show}
+                onShow={spots.setShow}
+                band={spots.band}
+                onBand={spots.setBand}
+                layer={layer}
+                metre={v.spotsOut?.metre ?? 0.008}
+                abilities={rowsAll}
+                grid={v.spotsOut?.grid}
+                hover={spots.hover}
+                onHover={spots.setHover}
+                pin={spots.pin}
+                onPin={spots.setPin}
               />
-            </div>
-          )}
-          <div className="mt-(--g)">
-            <TimeBlock layer={layer} rows={rowsAll} />
-          </div>
-          <Grid2>
-            <CombosBlock layer={layer} rows={rowsAll} />
-            <FlashDuelsBlock team={v.team} window={v.window} />
-          </Grid2>
+            </Tile>
+            {spots.pinned && (
+              <Tile id="spot" span={12}>
+                <div className="grid gap-4">
+                  <SpotDetail
+                    s={spots.pinned}
+                    ability={v.spotsOut?.abilities.find(
+                      (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
+                    )}
+                  />
+                  <HistoryList
+                    team={v.team}
+                    window={v.window}
+                    opponent={v.against}
+                    map={map}
+                    games={spots.pinned.games ?? []}
+                    title="Maps with this cast"
+                  />
+                </div>
+              </Tile>
+            )}
+            <Tile id="time" span={8} tall>
+              <TimeBlock layer={layer} rows={rowsAll} />
+            </Tile>
+            <Tile id="combos" span={4}>
+              <CombosBlock layer={layer} rows={rowsAll} />
+            </Tile>
+            <Tile id="flashes" span={4}>
+              <FlashDuelsBlock team={v.team} window={v.window} />
+            </Tile>
+          </Bento>
         </>
       )}
     </>

@@ -68,9 +68,9 @@ function Row({ label, unit, mine, league, buy, end, dim }: RowProps) {
           )}
           {solid(league) && <LeagueLine at={percentOf(league)} />}
         </div>
-        <div aria-hidden className="mt-1 text-caption">
-          &nbsp;
-        </div>
+        <p className="xn mt-1">
+          {mine.count}/{mine.total} {unit}
+        </p>
       </Hint>
     </li>
   )
@@ -84,11 +84,11 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
     <Block
       mark="credits"
       title="Stats by buy"
-      sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s, rounds with an Operator. The test icon is for rounds won only."
-      lead="The white line is the league. Arrow up: their best against it. Arrow down: their worst. Operators are not judged."
+      sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s. The test icon is for rounds won only."
+      lead="The white line is the league. Arrow up: their best against it. Arrow down: their worst."
       aside={<HoldsUp row={row('overview_economy_across_events')} unit="rounds" />}
     >
-      <div className="grid gap-x-6 gap-y-6 md:grid-cols-3">
+      <div className="grid gap-x-6 gap-y-6 @xl:grid-cols-3">
         {BUYS.map((b) => {
           const s = style.find((x) => x.buy === b)
           return (

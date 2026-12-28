@@ -7,7 +7,6 @@ vi.mock('@/hooks/use-teams', () => ({
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 
-import { Form } from '@/components/dash/form'
 import { LastMatches } from '@/components/dash/last-matches'
 
 const turn = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
@@ -22,22 +21,20 @@ const matches = Array.from({ length: 12 }, (_, i) => ({
   score: { count: i % 3 ? 2 : 1, total: 3 },
 })) as HistorySeries[]
 
-it('shows the last ten series, the newest on the right, and opens one', () => {
+it('counts the latest ten and opens the one you pick', () => {
   const open = vi.fn()
-  render(<Form matches={matches} onOpen={open} />)
-  const squares = screen.getAllByRole('button')
-  expect(squares).toHaveLength(10)
-  expect(squares.at(-1)?.getAttribute('aria-label')).toBe('Team 0, lost 1:2')
+  render(<LastMatches mark="crosshair" matches={matches} onOpen={open} />)
   expect(screen.queryByText('6/10')).not.toBeNull()
-  fireEvent.click(squares.at(-1)!)
+  fireEvent.click(screen.getByRole('button', { name: /Team 0/ }))
   expect(open).toHaveBeenCalledWith('s0')
 })
 
 it('turns to older matches and back', () => {
-  render(<LastMatches matches={matches} onOpen={vi.fn()} />)
+  render(<LastMatches mark="crosshair" matches={matches} onOpen={vi.fn()} />)
   expect(turn('Newer matches').disabled).toBe(true)
-  expect(screen.queryByText('Team 9')).toBeNull()
+  expect(screen.queryByText('Team 5')).toBeNull()
   fireEvent.click(turn('Older matches'))
-  expect(screen.queryByText('Team 9')).not.toBeNull()
+  expect(screen.queryByText('Team 5')).not.toBeNull()
+  fireEvent.click(turn('Older matches'))
   expect(turn('Older matches').disabled).toBe(true)
 })

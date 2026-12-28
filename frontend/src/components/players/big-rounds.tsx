@@ -1,3 +1,4 @@
+import { Table } from '@/components/ui/table'
 import { Fragment } from 'react'
 import type { Player } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -43,7 +44,7 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
       sub="How often each player gets several kills, wins as the last alive, plants and defuses."
     >
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] border-separate border-spacing-1 text-center">
+        <Table className="w-full min-w-[860px] border-separate border-spacing-1 text-center">
           <caption className="sr-only">Key rounds by player</caption>
           <thead>
             <tr>
@@ -101,7 +102,7 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </Block>
   )

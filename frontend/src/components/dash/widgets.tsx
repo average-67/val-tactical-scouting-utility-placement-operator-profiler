@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import {
   type MapRecord,
   type OverviewOut,
   type Share,
-  Side,
   useOperator,
   usePlayers,
   useVeto,
@@ -11,19 +11,18 @@ import {
 } from '@/api/generated'
 import { detailMaps, fought, perMap } from '@/components/players/fights-data'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { Block } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
+import { type Bar, Bars, COLUMN, Legend, StatTile, UNDER } from '@/components/shared/plots'
 import { mapImage, MapImageKind, weaponImage } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { live, percentText } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { mapTotals } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { BAD, type Bar, Bars, COLUMN, GOOD, Legend, Panel, Ring, StatTile, UNDER } from './panel'
 
 const NONE: Share = { count: 0, total: 0 }
-const lost = (s: Share): Share => ({ count: s.total - s.count, total: s.total })
 
 type OverviewProps = {
   o: OverviewOut
@@ -31,55 +30,47 @@ type OverviewProps = {
   window: string
   /** a map or a side is picked, which these numbers do not follow */
   cut?: boolean
-  className?: string
 }
+const Aside = ({ children }: { children: ReactNode }) => (
+  <span className="ml-auto text-label text-muted-foreground">{children}</span>
+)
 const WHOLE = 'All maps, both sides'
 
-/** How often they win: maps in the ring, rounds by side and by buy in the tiles. */
-export function Overview({ o, team, window, cut, className }: OverviewProps) {
+/** The rounds they win by what they bought, each a way into its page; how often they win at all stands in the page head. */
+export function Rounds({ o, team, window, cut }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
-  const { maps } = mapTotals(o.maps)
-  const on = (side: Side) => o.sides.find((s) => s.side === side)?.rounds ?? NONE
-  const full = o.economy.find((e) => e.buy === 'full')?.won ?? NONE
+  const tiles = [
+    { mark: 'crosshair' as const, label: 'Pistols won', share: o.pistol.pistol },
+    { mark: 'credits' as const, label: 'After a won pistol', share: o.pistol.conversion },
+    {
+      mark: 'shield' as const,
+      label: 'Full buys won',
+      share: o.economy.find((e) => e.buy === 'full')?.won ?? NONE,
+    },
+  ]
   return (
-    <Panel
-      title="How often they win"
-      aside={cut ? WHOLE : `${o.maps_played} maps`}
-      className={className}
+    <Block
+      mark="credits"
+      title="Which rounds do they win?"
+      lead="Pick a number to open its page."
+      aside={cut && <Aside>{WHOLE}</Aside>}
     >
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-4 max-sm:justify-center">
-        <Ring share={maps} label="Maps won" unit="maps" />
-        <dl className="grid min-w-0 flex-1 basis-60 grid-cols-2 gap-2">
-          <StatTile label="Won" share={maps} unit="maps" tone={GOOD} />
-          <StatTile label="Lost" share={lost(maps)} unit="maps" tone={BAD} />
-          <StatTile
-            label="Attack rounds"
-            share={on(Side.attacker)}
-            unit="rounds"
-            tone="border-side-1 from-side-1/20"
-          />
-          <StatTile
-            label="Defence rounds"
-            share={on(Side.defender)}
-            unit="rounds"
-            tone="border-side-2 from-side-2/20"
-          />
-        </dl>
-      </div>
-      <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <StatTile label="Pistols" share={o.pistol.pistol} unit="rounds" />
-        <StatTile label="After a pistol" share={o.pistol.conversion} unit="rounds" />
-        <StatTile label="Full buys" share={full} unit="rounds" />
+      <ul className="grid h-full auto-rows-fr grid-cols-2 gap-2">
+        {tiles.map((t) => (
+          <StatTile key={t.label} {...t} unit="rounds" to={teamTarget(team, 'economy')} />
+        ))}
         {held && live(held.won_with) && (
           <StatTile
-            label="With Operator"
+            mark="scope"
+            label="Won with the Operator"
             share={held.won_with}
             league={held.league_won_with}
             unit="rounds"
+            to={teamTarget(team, 'operator')}
           />
         )}
-      </dl>
-    </Panel>
+      </ul>
+    </Block>
   )
 }
 
@@ -89,18 +80,26 @@ const FIGHTS: Bar[] = [
   ['Assists', 'bg-side-2'],
 ]
 
-type TeamProps = { team: string; window: string; map?: string; className?: string }
+type TeamProps = { team: string; window: string; map?: string }
 
 /** The five with the most maps, each on their agent: kills, deaths and assists an average map. */
-export function Players({ team, window, map, className }: TeamProps) {
+export function Players({ team, window, map }: TeamProps) {
   const players = fought(ok(usePlayers(team, { window, map }).data)?.players ?? [])
     .toSorted((a, b) => detailMaps(b) - detailMaps(a))
     .slice(0, 5)
   if (players.length === 0) return null
   const most = Math.max(...players.flatMap((p) => perMap(p.fights, detailMaps(p)).map(Number)))
   return (
-    <Panel title="Fights in an average map" className={className} aside={<Legend bars={FIGHTS} />}>
-      <ul className="grid grid-cols-5 gap-1 sm:gap-2">
+    <Block
+      mark="skull"
+      title="Fights in an average map"
+      aside={
+        <Aside>
+          <Legend bars={FIGHTS} />
+        </Aside>
+      }
+    >
+      <ul className="grid h-full grid-cols-5 gap-1 @md:gap-2">
         {players.map((p) => {
           const maps = detailMaps(p)
           const each = perMap(p.fights, maps).map(Number)
@@ -120,7 +119,7 @@ export function Players({ team, window, map, className }: TeamProps) {
                 <span className={UNDER}>
                   {agent && <AgentIcon name={agent} size={40} className="rounded-full" />}
                   <span className="flex max-w-full items-center gap-1.5 font-semibold">
-                    <PlayerFlag handle={p.name} className="max-sm:hidden" />
+                    <PlayerFlag handle={p.name} className="@max-md:hidden" />
                     <span className="truncate">{p.name}</span>
                   </span>
                   <span className="xn">{maps} maps</span>
@@ -130,12 +129,12 @@ export function Players({ team, window, map, className }: TeamProps) {
           )
         })}
       </ul>
-    </Panel>
+    </Block>
   )
 }
 
 /** The rifle they carry most. */
-export function TopRifle({ team, window, map, className }: TeamProps) {
+export function TopRifle({ team, window, map }: TeamProps) {
   const players = ok(usePlayers(team, { window, map }).data)?.players ?? []
   const rifles = players.map((p) => p.guns.filter((g) => g.kind === 'rifle'))
   const total = rifles.reduce((n, own) => n + Math.max(0, ...own.map((g) => g.rounds.total)), 0)
@@ -147,38 +146,39 @@ export function TopRifle({ team, window, map, className }: TeamProps) {
   const [top, next] = all.toSorted((a, b) => b.count - a.count)
   const share = { count: top.count, total }
   return (
-    <Panel
-      title="Their rifle"
-      className={cn(
-        'isolate flex flex-col border-[#8a6a2e]/40 bg-linear-to-br from-card to-[#6b5320]/35',
-        className,
-      )}
-    >
-      <img
-        src={weaponImage(top.weapon)}
-        alt=""
-        className="mx-auto my-auto w-full max-w-60 -rotate-6 py-3 drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)]"
-      />
-      <p className="flex items-baseline justify-between gap-2">
-        <span className="font-heading text-2xl leading-7 font-bold">{capitalise(top.weapon)}</span>
-        <span className="font-label text-lg font-bold">{percentText(share)}</span>
-      </p>
-      <p className="text-caption text-muted-foreground">
-        {share.count}/{share.total} rifle rounds
-        {next && `, then ${capitalise(next.weapon)} ${next.count}/${total}`}
-      </p>
-    </Panel>
+    <Block mark="crosshair" title="Their rifle">
+      <Link
+        {...teamTarget(team, 'operator', { weapon: top.weapon })}
+        className="group flex h-full flex-col no-underline! focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <img
+          src={weaponImage(top.weapon)}
+          alt=""
+          className="mx-auto my-auto w-full max-w-60 -rotate-6 py-3 drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)] transition-transform duration-(--dur-slow) group-hover:-rotate-2 group-hover:scale-105"
+        />
+        <p className="flex items-baseline justify-between gap-2">
+          <span className="font-heading text-2xl leading-7 font-bold">
+            {capitalise(top.weapon)}
+          </span>
+          <span className="font-label text-lg font-bold">{percentText(share)}</span>
+        </p>
+        <p className="text-caption text-muted-foreground">
+          {share.count}/{share.total} rifle rounds
+          {next && `, then ${capitalise(next.weapon)} ${next.count}/${total}`}
+        </p>
+      </Link>
+    </Block>
   )
 }
 
 const MAPS = 6
 
-type MapsProps = { maps: MapRecord[]; team: string; className?: string }
+type MapsProps = { maps: MapRecord[]; team: string }
 
 /** Their maps as pictures, most played first. */
-export const Maps = ({ maps, team, className }: MapsProps) => (
-  <Panel title="Rounds won on each map" className={className}>
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+export const Maps = ({ maps, team }: MapsProps) => (
+  <Block mark="pin" title="Rounds won on each map">
+    <ul className="grid grid-cols-2 gap-2 @md:grid-cols-3">
       {maps.slice(0, MAPS).map((m) => (
         <li key={m.map}>
           <Link
@@ -215,7 +215,7 @@ export const Maps = ({ maps, team, className }: MapsProps) => (
         </li>
       ))}
     </ul>
-  </Panel>
+  </Block>
 )
 
 const VETO: Bar[] = [
@@ -226,7 +226,7 @@ const VETO: Bar[] = [
 const VETO_MAPS = 8
 
 /** What they do with each map in the veto, in series. */
-export function MapVeto({ team, window, className }: TeamProps) {
+export function MapVeto({ team, window }: TeamProps) {
   const maps = ok(useVeto(team, { window }).data)?.maps ?? []
   if (maps.length === 0) return null
   const counts = (m: VetoMap) => [m.bans, m.picks, m.decider].map((s) => s.count)
@@ -235,14 +235,18 @@ export function MapVeto({ team, window, className }: TeamProps) {
     .toSorted((a, b) => b.bans.count + b.picks.count - a.bans.count - a.picks.count)
     .slice(0, VETO_MAPS)
   return (
-    <Panel
+    <Block
+      mark="ban"
       title={`Map veto, ${maps[0].bans.total} series`}
-      className={className}
-      aside={<Legend bars={VETO} />}
+      aside={
+        <Aside>
+          <Legend bars={VETO} />
+        </Aside>
+      }
     >
-      <ul className="grid auto-cols-fr grid-flow-col gap-1 sm:gap-2">
+      <ul className="grid h-full auto-cols-fr grid-flow-col gap-1 @md:gap-2">
         {shown.map((m, i) => (
-          <li key={m.map} className={cn('min-w-0', i > 4 && 'max-sm:hidden')}>
+          <li key={m.map} className={cn('min-w-0', i > 4 && '@max-md:hidden')}>
             <Link
               {...teamTarget(team, 'veto')}
               data-tip={tip(
@@ -268,7 +272,7 @@ export function MapVeto({ team, window, className }: TeamProps) {
           </li>
         ))}
       </ul>
-    </Panel>
+    </Block>
   )
 }
 
@@ -279,7 +283,7 @@ const OPENING: Bar[] = [
 const part = (s: Share) => s.count / Math.max(1, s.total)
 
 /** Who opens the round: first deaths to the left, first kills to the right, each bar the share of their rounds. */
-export function Openings({ team, window, map, className }: TeamProps) {
+export function Openings({ team, window, map }: TeamProps) {
   const players = fought(ok(usePlayers(team, { window, map }).data)?.players ?? [])
     .toSorted((a, b) => detailMaps(b) - detailMaps(a))
     .slice(0, 5)
@@ -289,8 +293,16 @@ export function Openings({ team, window, map, className }: TeamProps) {
     ...players.flatMap(({ fights: f }) => [part(f.first_kills), part(f.first_deaths)]),
   )
   return (
-    <Panel title="Who opens the round" aside={<Legend bars={OPENING} />} className={className}>
-      <ul className="grid h-[calc(100%-36px)] content-between gap-2.5">
+    <Block
+      mark="crosshair"
+      title="Who opens the round"
+      aside={
+        <Aside>
+          <Legend bars={OPENING} />
+        </Aside>
+      }
+    >
+      <ul className="grid h-full content-between gap-2.5">
         {players.map(({ name, agents, fights: f }) => (
           <li key={name}>
             <Link
@@ -329,6 +341,6 @@ export function Openings({ team, window, map, className }: TeamProps) {
           </li>
         ))}
       </ul>
-    </Panel>
+    </Block>
   )
 }

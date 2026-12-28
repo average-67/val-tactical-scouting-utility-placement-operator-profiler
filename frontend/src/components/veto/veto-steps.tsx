@@ -20,7 +20,7 @@ type VetoStepsProps = {
 export const VetoSteps = ({ turns, now, plan, slugOf, nameOf }: VetoStepsProps) => (
   <ol
     data-testid="veto-order"
-    className="grid grid-cols-7 gap-2 max-sm:flex max-sm:overflow-x-auto max-sm:pb-2"
+    className="grid grid-cols-7 gap-2 @max-md:flex @max-md:overflow-x-auto @max-md:pb-2"
   >
     {turns.map((t) => {
       const map = t.map ?? likelyAt(t, plan)
@@ -30,7 +30,7 @@ export const VetoSteps = ({ turns, now, plan, slugOf, nameOf }: VetoStepsProps) 
           key={t.step}
           aria-current={t === now ? 'step' : undefined}
           className={cn(
-            'min-w-0 rounded-md border border-border p-2 max-sm:w-28 max-sm:shrink-0',
+            'min-w-0 rounded-md border border-border p-2 @max-md:w-28 @max-md:shrink-0',
             t === now && 'border-brand bg-accent-tint',
           )}
         >
