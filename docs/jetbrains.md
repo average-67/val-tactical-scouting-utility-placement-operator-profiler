@@ -180,6 +180,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Weapons with the map first and the gun bars | Two findings, both true: a map picked after all maps left a word in the address, and the browser scans ran only before a map was picked. Wrote no files | Both fixed: the address is clean, and the scans also run on all maps | `feat/weapons-map-first` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the new Players page | Three findings: K/D did not say its rounds (true), sniper shares count sniper rounds only (as meant), a match does not open its rounds (never promised). Wrote no files | The tooltips of K/D now give the rounds | `feat/players-page` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the buy cards and the spike bars | One finding, true: a site with fewer than 8 plants looked fully won. Wrote no files | Fixed: every bar shows its real split | `feat/economy-habits` |
+| 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the bars of bans and picks | Two findings: the tooltip lacked the count of later bans (true), and the parts show a percent only (as meant, the counts are in the tooltip). Wrote no files | The tooltip has the count, and the bar has a name for screen readers on phones | `feat/veto-bars` |
 
 ## Air review findings and their fixes
 
