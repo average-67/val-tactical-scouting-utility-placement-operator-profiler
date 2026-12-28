@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Side, useMapsFights, useMapsOperator, useOperator, Weapon } from '@/api/generated'
 import { usePageSearch } from '@/hooks/use-teams'
 import { GUNS } from '@/lib/game/guns'
+import { hasWeaponImage } from '@/lib/game/val-assets'
 import { LAYERED, MIN_HELD } from '@/lib/game/weapons'
 import { ok } from '@/lib/query/api'
 import { splitCsv } from '@/lib/text/format'
@@ -62,7 +63,9 @@ export function useGun(team: string) {
   const main = kills.find((k) => k.kills >= FEW && !heldGun(k.gun))?.gun
   const gun = map
     ? (known && weapon) || (thin && !agent && !player && main) || Weapon.operator
-    : (heldGun(weapon) ?? Weapon.operator)
+    : weapon && hasWeaponImage(weapon)
+      ? weapon
+      : Weapon.operator
   const pick = (g: string) =>
     navigate({
       to: '.',

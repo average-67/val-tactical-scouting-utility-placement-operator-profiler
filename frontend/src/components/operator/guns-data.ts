@@ -1,26 +1,17 @@
-import type { GunPick, Player, Share } from '@/api/generated'
+import { BuyKind } from '@/api/generated'
+import type { Player } from '@/api/generated'
 
-const KILL_COLUMNS = 6
-
-const pick = (p: Player, kind: string, weapon?: string): GunPick | undefined =>
-  p.guns.find((g) => g.kind === kind && (!weapon || g.weapon === weapon))
-
-export function rifleSplit(p: Player): { vandal: Share; phantom: Share } | undefined {
-  const total = pick(p, 'rifle')?.rounds.total ?? 0
-  if (total === 0) return undefined
-  const of = (w: string): Share => ({ count: pick(p, 'rifle', w)?.rounds.count ?? 0, total })
-  return { vandal: of('vandal'), phantom: of('phantom') }
-}
-
-export const pistolOf = (p: Player) => pick(p, 'pistol')
-
-export function killColumns(players: Player[], limit = KILL_COLUMNS): string[] {
-  const n = new Map<string, number>()
-  players.forEach((p) =>
-    p.weapon_kills.forEach((k) => n.set(k.weapon, (n.get(k.weapon) ?? 0) + k.kills.count)),
+export const playerGuns = (p: Player, buy: BuyKind) =>
+  (buy === BuyKind.pistol
+    ? p.guns
+        .filter((g) => g.kind === 'pistol')
+        .map(({ weapon, rounds }) => ({ weapon, share: rounds }))
+    : p.weapon_kills
+        .filter((k) => k.weapon !== 'ability')
+        .map(({ weapon, kills }) => ({ weapon, share: kills }))
   )
-  return [...n.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, limit)
-    .map(([w]) => w)
-}
+    .filter((g) => g.share.count > 0)
+    .toSorted((a, b) => b.share.count - a.share.count || a.weapon.localeCompare(b.weapon))
+
+export const chosenFirst = <T extends { weapon: string }>(guns: T[], chosen?: string) =>
+  guns.toSorted((a, b) => Number(b.weapon === chosen) - Number(a.weapon === chosen))

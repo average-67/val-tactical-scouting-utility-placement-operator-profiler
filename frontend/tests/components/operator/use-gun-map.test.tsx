@@ -66,6 +66,13 @@ it('keeps a picked gun with few kills here, and never names its numbers after th
   expect(state.asked).toBe('odin')
 })
 
+it('takes any gun with a picture on all maps, and the Operator for anything else', () => {
+  state.search = { window: 'all', weapon: 'vandal', player: 'OXY' }
+  expect(gun()).toMatchObject({ gun: 'vandal', held: undefined })
+  state.search = { window: 'all', weapon: 'toString' }
+  expect(gun().gun).toBe('operator')
+})
+
 it('makes the picked gun the one the whole page is about, and drops a holder filter it cannot use', () => {
   state.search = { ...state.search, weapon: 'judge', player: 'neT' }
   expect(gun()).toMatchObject({ gun: 'judge', held: 'judge' })

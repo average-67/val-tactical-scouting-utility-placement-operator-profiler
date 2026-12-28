@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Player } from '@/api/generated'
-import { killColumns, rifleSplit } from '@/components/operator/guns-data'
+import { chosenFirst, playerGuns } from '@/components/operator/guns-data'
 import { timingLine } from '@/components/operator/operator-data'
 import type { OperatorTimingOut } from '@/api/generated'
 
@@ -8,25 +8,23 @@ const kills = (weapon: string, count: number) => ({ weapon, kills: { count, tota
 const player = (guns: Player['guns'], weapon_kills: Player['weapon_kills']) =>
   ({ name: 'a', guns, weapon_kills }) as Player
 
-describe('rifleSplit', () => {
-  it('counts a rifle he never held as zero over the same rounds', () => {
-    const p = player([{ kind: 'rifle', weapon: 'vandal', rounds: { count: 30, total: 40 } }], [])
-    expect(rifleSplit(p)).toEqual({
-      vandal: { count: 30, total: 40 },
-      phantom: { count: 0, total: 40 },
-    })
-  })
-  it('is empty without a rifle round', () => {
-    expect(rifleSplit(player([], []))).toBeUndefined()
-  })
+it("lists a player's guns by kills, without abilities, and their pistols apart", () => {
+  const p = player(
+    [
+      { kind: 'rifle', weapon: 'vandal', rounds: { count: 30, total: 40 } },
+      { kind: 'pistol', weapon: 'ghost', rounds: { count: 9, total: 12 } },
+    ],
+    [kills('ability', 20), kills('phantom', 10), kills('vandal', 40), kills('ares', 0)],
+  )
+  expect(playerGuns(p, 'full').map((g) => g.weapon)).toEqual(['vandal', 'phantom'])
+  expect(playerGuns(p, 'pistol')).toEqual([{ weapon: 'ghost', share: { count: 9, total: 12 } }])
 })
 
-it('names the weapons the team kills with most, six at most', () => {
-  const p = player(
-    [],
-    ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((w, i) => kills(w, 10 - i)),
-  )
-  expect(killColumns([p])).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+it('puts the chosen gun first and keeps the order of the others', () => {
+  const guns = ['vandal', 'phantom', 'marshal'].map((weapon) => ({ weapon }))
+  const order = (chosen?: string) => chosenFirst(guns, chosen).map((g) => g.weapon)
+  expect(order('marshal')).toEqual(['marshal', 'vandal', 'phantom'])
+  expect(order()).toEqual(['vandal', 'phantom', 'marshal'])
 })
 
 describe('timingLine', () => {

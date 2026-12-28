@@ -77,6 +77,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **frontend:** Notes wait behind each title, and tests get their own button (#192) (with Junie (Junie Lite, read-only review))
 - **frontend:** A calmer page head, and cards that appear on every page (#193) (with Junie (Junie Lite, read-only review))
 - **start:** The plan and each map as picture cards (#195) (with Junie (Junie Lite, read-only review))
+- **weapons:** Pick the map first, and see the guns they use as bars (#196) (with Junie (Junie Lite, read-only review))
 
 ### Fixes
 

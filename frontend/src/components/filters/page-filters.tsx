@@ -17,7 +17,7 @@ import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { carry, useCarry } from '@/lib/nav/carry'
 import { unitCount } from '@/lib/text/units'
 
-export type FilterKey = 'map' | 'against' | 'side' | 'player' | 'agent' | 'holder'
+export type FilterKey = 'map' | 'against' | 'side' | 'player' | 'agent' | 'holder' | 'onePlayer'
 
 type TeamOption = { slug: string; name: string }
 
@@ -205,6 +205,7 @@ function useFilterFields({ keys, scope }: FilterProps) {
     player: () => [playerField(ctx, false)],
     agent: () => agentFields(ctx, false),
     holder: () => [playerField(ctx, true), ...agentFields(ctx, true)],
+    onePlayer: () => [playerField(ctx, true)],
   }
   return {
     windows: windowChoices(base),
@@ -221,7 +222,11 @@ function useFilterFields({ keys, scope }: FilterProps) {
       if (keys.includes('map')) carry('map', undefined)
       void navigate({
         to: '.',
-        search: { map: keys.includes('map') ? undefined : search.map, vs: search.vs },
+        search: {
+          map: keys.includes('map') ? undefined : search.map,
+          vs: search.vs,
+          all: search.all,
+        },
       })
     },
   }

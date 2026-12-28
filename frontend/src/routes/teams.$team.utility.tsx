@@ -2,6 +2,7 @@ import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
 import { Block, Grid2 } from '@/components/shared/layout'
+import { MapSwitch } from '@/components/map/map-switch'
 import { MapCards } from '@/components/map/map-cards'
 import { usePickMap } from '@/hooks/use-pick'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -38,8 +39,16 @@ function Utility() {
         scope={scopeOf(q.data)}
         map={map}
         detail
-        filters={['map', 'against', 'player', 'agent', 'side']}
+        filters={['against', 'player', 'agent', 'side']}
       />
+      {map && v.ready && (
+        <MapSwitch
+          played={v.played}
+          map={map}
+          onPick={pickMap}
+          noAll="Utility is drawn as spots on a map, and a spot only makes sense on one map."
+        />
+      )}
       <Status
         pending={map ? q.isPending || sp.isPending : !v.ready}
         res={q.data?.status === 200 ? sp.data : q.data}

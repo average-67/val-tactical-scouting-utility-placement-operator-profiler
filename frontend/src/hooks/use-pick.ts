@@ -17,6 +17,6 @@ export function usePickMap() {
   const navigate = useNavigate()
   return (map?: string) => {
     carry('map', map)
-    void navigate({ to: '.', search: (s) => ({ ...s, map }) })
+    void navigate({ to: '.', search: (s) => ({ ...s, map, all: undefined }) })
   }
 }
