@@ -1,0 +1,78 @@
+import type { ReactNode } from 'react'
+import {
+  AccuracyKind,
+  type Flag,
+  type Habit,
+  HabitKey,
+  type Share as ShareValue,
+  Side,
+} from '@/api/generated'
+import { type Picture, pictured } from '@/components/shared/call-cards'
+import { Glyph } from '@/components/shared/glyph'
+import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/game/val-assets'
+import { isSmall, live, percentOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { agentKey } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
+
+export const numbers = (share: ShareValue, unit: string, league?: ShareValue | null) => ({
+  share,
+  value: isSmall(share) ? `${share.count}/${share.total}` : percentText(share),
+  sample: isSmall(share) ? unit : xOfN(share, unit),
+  ...(live(league) && {
+    league: `League ${percentText(league)}`,
+    versus: isSmall(share)
+      ? undefined
+      : { own: percentOf(share), league: percentOf(league), percent: true },
+  }),
+})
+
+const onSide = (side: Side | null, art: ReactNode) => ({
+  ground: (
+    <span
+      className={cn(
+        'absolute inset-0 in-data-[theme=dark]:brightness-75',
+        side === Side.attacker
+          ? 'bg-side-1 in-data-[theme=light]:bg-chart-3'
+          : 'bg-side-2 in-data-[theme=light]:bg-chart-4',
+      )}
+    />
+  ),
+  art,
+})
+
+export const gunArt = (side: Side | null, name: string) =>
+  onSide(
+    side,
+    <img
+      src={weaponImage(name)}
+      alt=""
+      className="absolute inset-y-0 left-[10%] my-auto w-4/5 -rotate-12"
+    />,
+  )
+
+const holderArt = (agent: string): Picture =>
+  AGENTS.has(agentKey(agent))
+    ? pictured(
+        portrait(agent),
+        '-top-8 left-1/2 h-[250%] -translate-x-1/2 @3xs:-top-11',
+        'scale-300 brightness-200 saturate-150',
+      )
+    : gunArt(null, 'operator')
+
+export function flagArt({ kind, subject, side }: Flag): Picture {
+  if (kind === AccuracyKind.operator_hold) return gunArt(side, 'operator')
+  const name = subject ?? ''
+  if (AGENTS.has(agentKey(name))) return holderArt(name)
+  return MAPS.has(name) ? pictured(`/val/map/splash-${name}.webp`) : {}
+}
+
+export const habitArt = ({ key, side }: Habit) =>
+  key === HabitKey.pace
+    ? gunArt(side, side === Side.attacker ? 'vandal' : 'phantom')
+    : onSide(
+        side,
+        <Glyph
+          name="spike"
+          className="absolute inset-0 m-auto size-36 text-white/85 drop-shadow-[6px_6px_0_rgb(0_0_0/0.35)]"
+        />,
+      )

@@ -1,6 +1,5 @@
 import type { Habit, HabitKey } from '@/api/generated'
 import { percentOf, solid } from '@/lib/stats/shapes'
-import { sideWord } from '@/lib/text/format'
 
 export const LABEL: Record<HabitKey, string> = {
   pace: 'Early first kill',
@@ -19,7 +18,7 @@ export const HELP: Record<HabitKey, string> = {
   trade: 'Their deaths avenged by a teammate within 5 s',
   operator_gun_buys: 'Half and full buys where they held an Operator',
   post_plant: 'Rounds won after the plant, on attack',
-  spacing: 'Attackers far from the group when the spike goes down',
+  spacing: 'Attackers more than 15 m from the spike at the plant',
   pistol: 'First round of each half',
   utility_5: 'Share of their casts in the first 5 s after the buy phase',
   light_buy: 'Rounds after a lost pistol bought light, with 4,000 credits or more',
@@ -29,11 +28,23 @@ export const HELP: Record<HabitKey, string> = {
 export const habitUnit = (k: HabitKey) =>
   k === 'trade' ? 'deaths' : k === 'spacing' ? 'attackers' : k === 'utility_5' ? 'casts' : 'rounds'
 
-const SAID: Partial<Record<HabitKey, readonly [string, string]>> = {
-  pace: ['More early first kills', 'Fewer early first kills'],
-  operator_gun_buys: ['More buys with an Operator', 'Fewer buys with an Operator'],
+const SAID: Partial<Record<HabitKey, readonly [string, string, note?: string]>> = {
+  pace: [
+    'More early first kills',
+    'Fewer early first kills',
+    'By either team, in the first 20\u00a0s after the buy phase',
+  ],
+  operator_gun_buys: [
+    'More buys with an Operator',
+    'Fewer buys with an Operator',
+    'Of their half and full buys',
+  ],
   post_plant: ['More rounds won after the plant', 'Fewer rounds won after the plant'],
-  spacing: ['More spread out at the plant', 'Fewer spread out at the plant'],
+  spacing: [
+    'More spread out at the plant',
+    'Fewer spread out at the plant',
+    'More than 15\u00a0m from the spike',
+  ],
 }
 
 export const SHORT: Record<HabitKey, string> = {
@@ -48,7 +59,7 @@ export const SHORT: Record<HabitKey, string> = {
   comp: 'Top comp',
 }
 
-const GAP = 3
+export const GAP = 3
 
 export const outstanding = (rows: Habit[]) =>
   rows
@@ -57,7 +68,6 @@ export const outstanding = (rows: Habit[]) =>
       if (!said || !h.league || !solid(h.rate) || !solid(h.league)) return []
       const gap = percentOf(h.rate) - percentOf(h.league)
       if (Math.abs(gap) < GAP) return []
-      const side = h.side && h.key === 'pace' ? ` on ${sideWord(h.side)}` : ''
-      return [{ h, gap, text: `${said[gap > 0 ? 0 : 1]}${side}` }]
+      return [{ h, gap, text: said[gap > 0 ? 0 : 1], note: said[2] }]
     })
     .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))

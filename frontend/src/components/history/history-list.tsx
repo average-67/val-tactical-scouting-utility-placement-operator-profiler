@@ -23,7 +23,7 @@ type HistoryListProps = {
   title: string
   map?: string
   games?: GameRef[]
-  bothSides?: boolean
+  record?: boolean
   filters?: boolean
 }
 
@@ -38,7 +38,7 @@ function FilteredHistory({
   title,
   map,
   games,
-  bothSides,
+  record = true,
   filters = true,
 }: HistoryListProps) {
   const scope = JSON.stringify([window, map, games])
@@ -70,9 +70,10 @@ function FilteredHistory({
       busy={q.isPlaceholderData}
       title={title}
       aside={
+        record &&
         won.total > 0 && (
           <span className="font-label text-caption text-faint">
-            Won {won.count} of {won.total} series{bothSides && ', both sides'}
+            Won {won.count} of {won.total} series
           </span>
         )
       }

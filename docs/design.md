@@ -99,6 +99,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A call with a row in `/accuracy` has a small button that links to that test (`HoldsUp`): a 24 px tile with an `input` border and a light fill (its tap area on phones is 44 px), in it a badge with a check for tested, a clock turning back for history only, a dashed circle for too few games. Its tooltip says the word and the numbers. Nothing is drawn while the row is missing.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - The page head's picture follows the choice: the chosen map's splash, the chosen agent's portrait (a player stands for the agent they play most). With nothing chosen it is cut into the team's own maps, the most played on the right; on Players, the agent of each player. A slice lights up under the pointer and tells its record, of both teams on a page about two (it does not grow: a zoom there was too much); a click picks it where the page can, and a click on the whole picture goes back. A new picture fades in only when it is loaded, so the head never blinks.
+- "Plan against these first" on Start is a row of up to three picture cards 300 px high, one per category: agents and maps, on attack, on defence (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it; the gap and a line on the bar come with it when the sample is big enough. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade, like the map cards. In the light theme the side has its lighter colour (`chart-3`, `chart-4`).
+- "What do they do most on ...?" on Start uses the same cards, two of them, 380 px high: utility and Operator on one map, up to four calls each, the highest share first. Their picture is a piece of the minimap round the spot (`MapCrop`), with the same marks, walls and areas as on the Utility page, on plain `raised` grey (`tone` on a call).
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
 - Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`).
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
@@ -123,7 +125,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Nothing restarts (`lib/app/view-change.ts`): the old view stays until the new one has its answers, 0.7 s at most. Then another page slides in from the right in 460 ms while the head stays in its place, and after a choice on the same page only what is different fades over.
 - Every time another page opens, also when the coach comes back to it, its cards and headings appear once, as they come into view, then their text rises after them; after a choice on the same page they are there at once. The title comes in only on the first page. Nothing else starts from scrolling: no scroll-scrubbed motion, no parallax, no pinned sections.
 - A new filter changes the figures inside cards that stay in place. If the answer takes over 400 ms, the old figures fade out until it is in.
-- Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.
+- Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops or moves on by itself, apart from the background, the logo sweep and the `CallCards` on Start.
 
 ## Logo
 
@@ -154,8 +156,8 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 
 ## Decoration
 
-- One splash or key-art image per screen; the others stay at data size.
-- No gradients as decoration, no glass or blur, no neon glow, no purple accent, no sparkle icons.
+- One splash or key-art image per screen, apart from the `CallCards` on Start; the others stay at data size.
+- No gradients as decoration, no glass or blur (the blurred copy behind the picture of `CallCards` only fills its empty space), no neon glow, no purple accent, no sparkle icons.
 - An icon earns its place: it replaces a word or helps find one. An icon without text has a label for screen readers.
 
 ## Words in the app
