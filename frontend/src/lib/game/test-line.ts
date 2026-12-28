@@ -5,5 +5,5 @@ export const testLine = (
   unit: string = 'maps',
 ) =>
   row.ours && row.guess
-    ? `Tested on later games: right in ${shareText(row.ours, unit)}, a plain guess in ${percentOf(row.guess)}%.`
+    ? `On later games right in ${shareText(row.ours, unit)}, a plain guess in ${percentOf(row.guess)}%.`
     : ''

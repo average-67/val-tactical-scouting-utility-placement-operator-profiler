@@ -3,6 +3,7 @@ import type { Share as ShareValue } from '@/api/generated'
 import { isSmall, live } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+import { HoldsUp, type TestedCall } from './holds-up'
 import { Share } from './share'
 
 export const LineName = ({ at, children }: { at: number; children: ReactNode }) => (
@@ -29,6 +30,7 @@ type BarItem = {
   name?: string
   hint?: string
   unit?: string
+  test?: { row?: TestedCall; unit?: string }
   note?: ReactNode
   /** Replaces the share on the right, for a share of something nobody counts by hand. */
   text?: ReactNode
@@ -76,8 +78,8 @@ export function BarList({
           it.hint,
         )
         const row = cn(
-          'row-live grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
-          wide && 'grid-cols-[minmax(0,17rem)_1fr_8.5rem]',
+          'row-live grid w-full grid-cols-[minmax(0,var(--label,10rem))_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
+          wide && 'grid-cols-[minmax(0,18rem)_1fr_8.5rem]',
           it.key === named && 'max-sm:gap-y-3.5',
           hl === it.key && 'bg-accent-tint',
         )
@@ -88,6 +90,7 @@ export function BarList({
                 {onPick && <span className="sr-only">Filter by </span>}
                 {it.icon}
                 <span className="line-clamp-3">{it.label}</span>
+                <HoldsUp {...it.test} />
               </span>
               {it.note}
             </span>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { HistorySeries } from '@/api/generated'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useTeamList } from '@/hooks/use-teams'
-import { shortDate } from '@/lib/text/history-text'
+import { DateText } from '@/components/shared/date-text'
 import { cn } from '@/lib/utils'
 import { SeriesArt, SeriesDetail } from './series-row'
 
@@ -47,7 +47,9 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
                   {s.score.count} : {s.score.total - s.score.count}
                 </span>
                 <span className="block truncate font-medium">{name(s.opponent)}</span>
-                <span className="block text-caption text-white/80">{shortDate(s.date)}</span>
+                <span className="block text-caption text-white/80">
+                  <DateText date={s.date} />
+                </span>
               </span>
               <span
                 className={cn(

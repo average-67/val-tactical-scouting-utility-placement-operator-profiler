@@ -9,12 +9,13 @@ import {
   useRef,
   useState,
 } from 'react'
+import { cn } from '@/lib/utils'
 
 export const OPEN_DELAY_MS = 300
-export const CLOSE_DELAY_MS = 150
+const CLOSE_DELAY_MS = 150
 
 export const bubbleClass =
-  'z-50 max-w-[min(320px,calc(100vw-24px))] rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground shadow-3 animate-in fade-in-0'
+  'z-50 max-w-[min(320px,calc(100vw-24px))] rounded-md border border-border bg-popover px-3 py-2 text-label whitespace-pre-line text-popover-foreground shadow-3 animate-in fade-in-0'
 
 const place = { align: 'center', sideOffset: 6, collisionPadding: 12 } as const
 
@@ -22,9 +23,10 @@ type HintProps = {
   tip: ReactNode
   children: ReactNode
   side?: 'top' | 'right'
+  wide?: boolean
 }
 
-export function Hint({ tip, children, side = 'top' }: HintProps) {
+export function Hint({ tip, children, side = 'top', wide }: HintProps) {
   const narrow = !!globalThis.matchMedia?.('(max-width: 639px)').matches
   const [open, setOpen] = useState(false)
   const tipId = useId()
@@ -39,20 +41,29 @@ export function Hint({ tip, children, side = 'top' }: HintProps) {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button
-          type="button"
+        <span
+          role="button"
+          tabIndex={0}
           aria-describedby={tipId}
           onClick={(e) => hovered.current && e.preventDefault()}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return
+            e.preventDefault()
+            e.currentTarget.click()
+          }}
           onPointerEnter={hover(true)}
           onPointerLeave={hover(false)}
           onFocus={(e) => e.currentTarget.matches(':focus-visible') && setOpen(true)}
           onBlur={() => setOpen(false)}
-          className="rounded-sm text-left max-md:inline-flex max-md:min-h-11 max-md:items-center focus-visible:outline-2 focus-visible:outline-ring"
+          className={cn(
+            'rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring',
+            wide ? 'block' : 'inline-block max-md:inline-flex max-md:min-h-11 max-md:items-center',
+          )}
         >
           {children}
-        </button>
+        </span>
       </Popover.Trigger>
-      <span id={tipId} className="sr-only">
+      <span id={tipId} hidden>
         {tip}
       </span>
       <Popover.Portal>
@@ -79,9 +90,9 @@ const nearText = (el: HTMLElement | null) => {
   return (near?.innerText ?? near?.textContent ?? '').toLowerCase()
 }
 
-type TipProps = { tip?: ReactNode; children: ReactElement }
+type TipProps = { tip?: ReactNode; children: ReactElement; side?: 'top' | 'bottom' }
 
-export function Tip({ tip, children }: TipProps) {
+export function Tip({ tip, children, side = 'top' }: TipProps) {
   const nested = useContext(InTip)
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -97,7 +108,7 @@ export function Tip({ tip, children }: TipProps) {
           </Tooltip.Trigger>
         </InTip.Provider>
         <Tooltip.Portal>
-          <Tooltip.Content side="top" {...place} className={bubbleClass}>
+          <Tooltip.Content side={side} {...place} className={bubbleClass}>
             {tip}
           </Tooltip.Content>
         </Tooltip.Portal>

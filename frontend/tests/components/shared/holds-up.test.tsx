@@ -22,20 +22,26 @@ const row = {
   result: 'holds_up' as const,
 }
 
-it('links the word to its test and tells the numbers on focus', async () => {
+it('links the icon to its test and tells the word and the numbers on focus', async () => {
   render(<HoldsUp row={row} />)
   const link = screen.getByRole('link', { name: 'Tested' })
   expect(link.getAttribute('href')).toBe('/accuracy#comp')
   fireEvent.focus(link)
   const tip = await screen.findByRole('tooltip')
+  expect(tip.textContent).toContain('Tested')
   expect(tip.textContent).toContain('right in 68% (68/100 maps), a plain guess in 53%')
 })
 
 it('says history only, and too few games only when the row says so', () => {
   render(<HoldsUp row={{ ...row, result: 'record_only' }} />)
-  expect(screen.getByText('History only')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'History only' })).toBeTruthy()
   render(<HoldsUp row={{ ...row, result: 'too_few_games' }} />)
   expect(screen.getByRole('link', { name: 'Too few games' }).getAttribute('href')).toBe('/accuracy')
+})
+
+it('keeps what the test is about beside the icon', () => {
+  render(<HoldsUp row={row} label="First ban" />)
+  expect(screen.getByRole('link', { name: 'First ban: Tested' }).textContent).toBe('First ban')
 })
 
 it('draws nothing while the accuracy row is missing', () => {

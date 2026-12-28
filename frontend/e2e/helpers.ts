@@ -34,7 +34,8 @@ export function percentsWithoutSample(page: Page, allow: string[]) {
       const el = n.parentElement!
       if (!el.checkVisibility() || el.closest('[aria-hidden=true]')) continue
       let box: HTMLElement | null = el
-      let ok = false
+      const tooltip = el.closest('[aria-describedby]')?.getAttribute('aria-describedby') ?? ''
+      let ok = /\d+(\/| of )\d+/.test(document.getElementById(tooltip)?.textContent ?? '')
       for (let i = 0; i < 3 && box && !ok; i += 1, box = box.parentElement)
         ok =
           /\d+(\/| of )\d+/.test(box.textContent ?? '') ||

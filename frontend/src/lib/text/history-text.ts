@@ -54,7 +54,14 @@ export const historyOptions = (matches: HistorySeries[]): HistoryOptions => {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+const partsOf = (iso: string) => iso.split('-').map(Number)
+
 export const shortDate = (iso: string) => {
-  const [year, month, day] = iso.split('-').map(Number)
+  const [year, month, day] = partsOf(iso)
+  return `${day}/${month}/${year}`
+}
+
+export const dateTip = (iso: string) => {
+  const [year, month, day] = partsOf(iso)
   return `${day} ${MONTHS[month - 1]} ${year}`
 }
