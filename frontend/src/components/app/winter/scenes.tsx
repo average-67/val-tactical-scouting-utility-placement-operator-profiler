@@ -1,6 +1,6 @@
 import { useWinter } from '@/hooks/use-winter'
 import { Snow } from '@/components/app/snow'
-import { Pine, Snowman } from './figures'
+import { Boombox, Penguin, Pine, Snowman } from './figures'
 import { Pile } from './pile'
 
 const LEFT = { peak: 12, reach: 42, deep: 5, seed: 1 }
@@ -8,7 +8,7 @@ const RIGHT = { peak: 19, reach: 38, deep: 5, seed: 4 }
 const SMALL = { peak: 9, reach: 22, deep: 3.4, seed: 2 }
 const TINY = { peak: 2, reach: 4, deep: 2.2, seed: 1 } // beside the logo of the narrow sidebar
 
-/** On the page head: a drift on each corner, and the snowman. */
+/** On the page head: a drift on each corner, the snowman and his penguins. */
 export function HeadWinter() {
   const { on, live } = useWinter()
   if (!on) return null
@@ -35,7 +35,9 @@ export function HeadWinter() {
         live={live}
         className={`${corner} right-0`}
       />
-      <Snowman live={live} className="absolute -top-[13px] right-9 hidden lg:block" />
+      <Snowman live={live} className="absolute -top-[2px] right-9 hidden lg:block" />
+      <Penguin as="chick" live={live} className="absolute top-[8px] right-[9px] hidden lg:block" />
+      <Penguin live={live} className="absolute top-0 right-[108px] hidden lg:block" />
     </div>
   )
 }
@@ -85,8 +87,9 @@ export function SidebarWinter({ rail = false }: { rail?: boolean }) {
         ) : (
           <>
             <Pine live={live} boxed className="absolute bottom-0 left-5" />
-            <Pine young live={live} boxed className="absolute bottom-0 left-[66px]" />
-            <Pine young live={live} boxed className="absolute right-7 bottom-0" />
+            <Pine young live={live} boxed className="absolute bottom-[3px] left-[66px]" />
+            <Penguin as="chick" live={live} className="absolute bottom-[6px] left-[118px]" />
+            <Pine young live={live} boxed className="absolute right-7 bottom-[8px]" />
           </>
         )}
         <Pile
@@ -113,10 +116,23 @@ export function FooterWinter() {
       className="pointer-events-none absolute inset-x-0 bottom-full h-[60px] print:hidden"
     >
       <Pine live={live} className="absolute bottom-0 left-[6%]" />
-      <Pine young live={live} className="absolute bottom-0 left-[calc(6%+42px)]" />
-      <Pine young live={live} className="absolute right-[18%] bottom-0 hidden sm:block" />
+      <Pine young live={live} className="absolute bottom-[5px] left-[calc(6%+42px)]" />
+      <Pine young live={live} className="absolute right-[18%] bottom-[9px] hidden sm:block" />
       <Pine live={live} className="absolute right-[calc(18%-48px)] bottom-0 hidden sm:block" />
-      <Snowman live={live} className="absolute bottom-[6px] left-[62%] hidden sm:block" />
+      <Penguin
+        as="cool"
+        live={live}
+        className="absolute bottom-[10px] left-[34%] hidden sm:block"
+      />
+      <Boombox
+        live={live}
+        className="absolute bottom-[15px] left-[calc(34%+34px)] hidden sm:block"
+      />
+      <Snowman live={live} className="absolute bottom-[10px] left-[62%] hidden sm:block" />
+      <Penguin
+        live={live}
+        className="absolute bottom-[10px] left-[calc(62%+46px)] hidden sm:block"
+      />
       <Pile
         place="footer"
         shape="ground"

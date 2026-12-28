@@ -2,7 +2,20 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { addTarget, toss } from '@/lib/app/snow-bits'
 import { addLedge } from '@/lib/app/snow-land'
 import { thing, type Use } from '@/lib/app/things'
-import { bare, CELL, type Look, PINE, YOUNG_PINE } from '@/lib/app/winter-art'
+import {
+  bare,
+  BOOMBOX,
+  CHICK,
+  COOL_PENGUIN,
+  type Fills,
+  FINE,
+  light,
+  type Look,
+  PENGUIN,
+  PINE,
+  shade,
+  YOUNG_PINE,
+} from '@/lib/app/winter-art'
 import { useOutfit } from '@/hooks/use-outfit'
 import { cn } from '@/lib/utils'
 import { Dressed } from './dressed'
@@ -51,6 +64,18 @@ function Figure({ children, live, tip, onHit, onEnter, jump, bits }: FigureProps
 
 const HOP = [0, -7, -9, -7, 0, -2, 0].map((y) => ({ transform: `translateY(${y}px)` }))
 const SWAY = [0, -2, 2, -1, 1, 0].map((x) => ({ transform: `translateX(${x}px)` }))
+// off its feet, over the snow on its belly, and back on foot
+const SLIDE = [
+  'none',
+  'translate(-4px,-9px)',
+  'translate(-14px,3px) rotate(-90deg)',
+  'translate(-40px,3px) rotate(-90deg)',
+  'translate(-44px,3px) rotate(-90deg)',
+  'translate(-42px,-3px)',
+  'translate(-28px)',
+  'translate(-14px,-2px)',
+  'none',
+].map((transform) => ({ transform }))
 const USING: Record<Use, string[]> = {
   swing: ['none', 'rotate(24deg)', 'rotate(-62deg)', 'none'],
   shoot: ['none', 'translateX(7px)', 'none', 'translateX(4px)', 'none'],
@@ -112,6 +137,34 @@ export function Snowman({ live, className }: LiveProps) {
   )
 }
 
+const BIRDS = { penguin: PENGUIN, cool: COOL_PENGUIN, chick: CHICK }
+const PINK = '#ff5fa2'
+const TAPE: Fills = { a: PINK, l: light(PINK), e: shade(PINK), c: '#ffd84a' }
+
+type PenguinProps = LiveProps & { as?: keyof typeof BIRDS }
+
+/** In a scarf of the snowman's colour. It slides on its belly when it is clicked or hit; a chick only hops. */
+export function Penguin({ as = 'penguin', live, className }: PenguinProps) {
+  const { scarf } = useOutfit()
+  const chick = as === 'chick'
+  return (
+    <div className={className}>
+      <Figure live={live} jump={chick ? HOP : SLIDE} bits={chick ? 3 : 7}>
+        <Sprite className="edged" rows={BIRDS[as]} fills={{ b: scarf }} />
+      </Figure>
+    </div>
+  )
+}
+
+/** It jumps to its own beat. */
+export const Boombox = ({ live, className }: LiveProps) => (
+  <div className={className}>
+    <Figure live={live} jump={[...HOP, ...HOP]} bits={0}>
+      <Sprite className="edged" rows={BOOMBOX} fills={TAPE} />
+    </Figure>
+  </div>
+)
+
 type PineProps = LiveProps & {
   young?: boolean
   /** stands under the snow of the sidebar */
@@ -130,7 +183,7 @@ export function Pine({ young, live, boxed = false, className }: PineProps) {
     return addLedge({
       boxed,
       box,
-      depth: () => white * CELL,
+      depth: () => white * FINE,
       land: () => setWhite((w) => w + FLAKE),
       missing: () => (rows.length - white) * 3,
       gap: () => (0.3 + Math.random() * 0.4) * (box()?.width ?? 0),
@@ -146,7 +199,10 @@ export function Pine({ young, live, boxed = false, className }: PineProps) {
   return (
     <div ref={el} className={className}>
       <Figure live={live} onHit={shake} onEnter={enter} jump={SWAY} bits={young ? 5 : 9}>
-        <Sprite rows={full ? rows : [...rows.slice(0, white), ...bare(rows.slice(white))]} />
+        <Sprite
+          className="edged"
+          rows={full ? rows : [...rows.slice(0, white), ...bare(rows.slice(white))]}
+        />
       </Figure>
     </div>
   )

@@ -75,6 +75,14 @@ it('a click leaves him his clothes, and both snowmen wear the same', () => {
   expect([wearing(head)('#555555'), wearing(foot)('#555555')]).toEqual([true, true])
 })
 
+it('his penguin has a scarf in his colour, and a hit on it knocks snow loose', () => {
+  now.outfit = outfit(['wizard', 'staff', '#555555', '#222222'])
+  const [man, , penguin] = show('2026-12-25T12:00').querySelectorAll('button')
+  expect([man, penguin].map((b) => wearing(b)('#222222'))).toEqual([true, true])
+  fireEvent.click(penguin)
+  expect(loose.bits.length).toBeGreaterThan(0)
+})
+
 it('dressed for a pick he says so, and a click uses what he holds', () => {
   now.outfit = outfit(['wizard', 'staff', '#111111', '#222222'], 'Dressed as Lulu')
   show('2026-12-25T12:00')

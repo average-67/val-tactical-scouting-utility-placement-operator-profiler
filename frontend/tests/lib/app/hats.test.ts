@@ -2,18 +2,27 @@ import { expect, it } from 'vitest'
 import { type Feature, feature, FEATURES } from '@/lib/app/features'
 import { drawn, DEFAULT, HATS, type Hat, LOOKS, outfit } from '@/lib/app/hats'
 import { type Drawn, thing, THINGS } from '@/lib/app/things'
-import { snowman } from '@/lib/app/winter-art'
+import {
+  BOOMBOX,
+  CHICK,
+  COOL_PENGUIN,
+  PENGUIN,
+  PINE,
+  SNOW,
+  snowman,
+  YOUNG_PINE,
+} from '@/lib/app/winter-art'
 
-const WIDE = snowman('left')[0].length
+const WIDE = snowman('left')[0].length + 4 // two cells more on each side of him
 
 it('every hat fits the snowman and stands on his head', () => {
   for (const shape of Object.keys(HATS) as Hat[0][]) {
     const { rows, rise } = drawn([shape, '#000000', '#ffffff'])
     expect(
-      rows.every((r) => r.length === WIDE && /^[abcw.]+$/.test(r)),
+      rows.every((r) => r.length === WIDE && /^[abcdlwsg.]+$/.test(r)),
       shape,
     ).toBe(true)
-    expect(rise, shape).toBeGreaterThan(0)
+    expect(rise, shape).toBeGreaterThanOrEqual(1)
   }
 })
 
@@ -38,7 +47,7 @@ it('every feature is even, and one on his face turns with his eyes', () => {
   for (const name of Object.keys(FEATURES) as Feature[]) {
     const { rows } = feature(name, 'ahead')
     expect(
-      rows.every((r) => r.length === rows[0].length && /^[abchkwstg.]+$/.test(r)),
+      rows.every((r) => r.length === rows[0].length && /^[abchjlikvwstg.]+$/.test(r)),
       name,
     ).toBe(true)
   }
@@ -46,10 +55,29 @@ it('every feature is even, and one on his face turns with his eyes', () => {
   expect(feature('cape', 'left')).toEqual(feature('cape', 'right'))
 })
 
-it('a mask covers his nose', () => {
-  expect(snowman('left').join('')).toContain('o')
-  expect(snowman('left', true).join('')).not.toContain('o')
-  expect(snowman('left', true).every((r) => r.length === WIDE)).toBe(true)
+it('every figure is even and every ink in it is known', () => {
+  const figures = {
+    left: snowman('left'),
+    ahead: snowman('ahead'),
+    right: snowman('right'),
+    PENGUIN,
+    COOL_PENGUIN,
+    CHICK,
+    BOOMBOX,
+    PINE,
+    YOUNG_PINE,
+  }
+  const known = new Set([...Object.keys(SNOW), ...'.abcel']) // and the colours of what is worn
+  for (const [name, rows] of Object.entries(figures)) {
+    expect(
+      rows.every((r) => r.length === rows[0].length),
+      name,
+    ).toBe(true)
+    expect(
+      [...rows.join('')].filter((ink) => !known.has(ink)),
+      name,
+    ).toEqual([])
+  }
 })
 
 it('with nothing picked he comes in one of the looks', () => {

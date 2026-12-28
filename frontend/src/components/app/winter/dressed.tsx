@@ -2,25 +2,24 @@ import type { Ref } from 'react'
 import { feature } from '@/lib/app/features'
 import { drawn, type Outfit } from '@/lib/app/hats'
 import { type Thing, thing } from '@/lib/app/things'
-import { LINE, type Look, MAN_CELL, snowman } from '@/lib/app/winter-art'
+import { FINE, light, type Look, shade, snowman } from '@/lib/app/winter-art'
 import { cn } from '@/lib/utils'
 import { RealPicture } from './real-picture'
 import { Sprite } from './sprite'
 
-const NO_LINE = { [LINE]: 'none' } // one line goes around all of him instead
-const HAND = { x: -1, y: 5 }
+const HAND = { x: -2, y: 9 } // held away from his face
+const HAT_X = -2 // a hat is drawn wider than he is
+const IN_HAND = 0.6 // of the size it is drawn at: he is small
 const LIFTS =
   'motion-safe:transition-[translate] motion-safe:duration-500 motion-safe:ease-out group-hover:-translate-y-1'
 
 type HeldProps = { held: Thing; ref: Ref<HTMLSpanElement> }
 
 function Held({ held, ref }: HeldProps) {
-  const picture = thing(held)
+  const full = thing(held)
+  const picture = { ...full, cells: Math.round(full.cells * IN_HAND) }
   const { cells, tall, at } = picture
-  const size = {
-    width: (cells * MAN_CELL) / 2,
-    height: (Math.round(cells * tall) * MAN_CELL) / 2,
-  }
+  const size = { width: cells * FINE, height: Math.round(cells * tall) * FINE }
   // from its corner to where he grips it
   const x = at[0] * size.width
   const y = at[1] * size.height
@@ -29,8 +28,8 @@ function Held({ held, ref }: HeldProps) {
       ref={ref}
       className="absolute"
       style={{
-        left: (HAND.x + 1.5) * MAN_CELL - x,
-        top: (HAND.y + 1.5) * MAN_CELL - y,
+        left: HAND.x * FINE - x,
+        top: (HAND.y + 1) * FINE - y,
         transformOrigin: `${x}px ${y}px`,
       }}
     >
@@ -48,53 +47,49 @@ type DressedProps = {
   held: Ref<HTMLSpanElement>
 }
 
-/** From back to front: what is behind him, the hat, himself, his face, what he holds. One line goes around him, one around what he holds. */
+/** From back to front: what is behind him, himself, the hat, his face, what he holds. One line goes around him, one around what he holds. */
 export function Dressed({ wear, look, hat, held }: DressedProps) {
   const top = drawn(wear.hat)
   const { coat, scarf, skin, arms, hair = coat } = wear
   const body = {
-    ...NO_LINE,
     a: coat,
-    e: `color-mix(in oklab, ${coat} 68%, black)`,
+    l: light(coat),
+    e: shade(coat),
     b: scarf,
     ...(skin && { w: tinted(skin, '--snow-cap'), s: tinted(skin, '--snow-shade') }),
     ...(arms && { t: arms }),
   }
-  const extras = (wear.on ?? []).map((name) => ({ name, ...feature(name, look) }))
-  const man = snowman(
-    look,
-    extras.some((e) => e.covers),
-  )
+  const worn = {
+    a: coat,
+    l: light(coat),
+    b: shade(coat),
+    c: scarf,
+    h: hair,
+    j: shade(hair),
+  }
   const layer = (behind: boolean) =>
-    extras
-      .filter((e) => !!e.behind === behind)
-      .map(({ name, x, y, rows }) => (
+    (wear.on ?? []).map((name) => {
+      const piece = feature(name, look)
+      if (!!piece.behind !== behind) return null
+      return (
         <span
           key={name}
           className="absolute"
-          style={{ left: x * MAN_CELL, top: y * MAN_CELL }}
+          style={{ left: piece.x * FINE, top: piece.y * FINE }}
           data-feature={name}
         >
-          <Sprite
-            rows={rows}
-            fills={{ ...NO_LINE, a: coat, b: body.e, c: scarf, h: hair }}
-            cell={MAN_CELL}
-          />
+          <Sprite rows={piece.rows} fills={worn} />
         </span>
-      ))
+      )
+    })
   return (
     <>
       <span className="edged relative block">
         {layer(true)}
-        <span ref={hat} className="absolute left-0" style={{ top: -top.rise * MAN_CELL }}>
-          <Sprite
-            rows={top.rows}
-            fills={{ ...top.fills, ...NO_LINE }}
-            cell={MAN_CELL}
-            className={LIFTS}
-          />
+        <Sprite rows={snowman(look)} fills={body} className="relative" />
+        <span ref={hat} className="absolute" style={{ left: HAT_X * FINE, top: -top.rise * FINE }}>
+          <Sprite rows={top.rows} fills={top.fills} className={LIFTS} />
         </span>
-        <Sprite rows={man} fills={body} cell={MAN_CELL} className="relative" />
         {layer(false)}
       </span>
       <Held ref={held} held={wear.thing} />

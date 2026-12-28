@@ -1,12 +1,12 @@
-import { CELL, type Fills, parts, SNOW } from '@/lib/app/winter-art'
+import { FINE, type Fills, parts, SNOW } from '@/lib/app/winter-art'
 
-type SpriteProps = { rows: readonly string[]; fills?: Fills; cell?: number; className?: string }
+type SpriteProps = { rows: readonly string[]; fills?: Fills; className?: string }
 
-export const Sprite = ({ rows, fills, cell = CELL, className }: SpriteProps) => (
+export const Sprite = ({ rows, fills, className }: SpriteProps) => (
   <svg
-    width={(rows[0].length + 2) * cell}
-    height={(rows.length + 2) * cell}
-    viewBox={`-1 -1 ${rows[0].length + 2} ${rows.length + 2}`}
+    width={rows[0].length * FINE}
+    height={rows.length * FINE}
+    viewBox={`0 0 ${rows[0].length} ${rows.length}`}
     shapeRendering="crispEdges"
     className={className}
   >

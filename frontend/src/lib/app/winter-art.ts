@@ -1,105 +1,152 @@
 /** The winter drawings: one letter is one pixel cell. */
 export const CELL = 3
-export const MAN_CELL = 4 // he is nearer than the trees
-
-export const LINE = '-'
+export const FINE = 2 // the figures have more detail than the drifts
 
 export type Fills = Record<string, string>
 export type Part = { ink: string; d: string }
+
+/** Cel shading: the shade of every colour leans to indigo, its light to white. */
+export const shade = (of: string, by = 38) => `color-mix(in oklab, ${of} ${100 - by}%, #2a1f5c)`
+export const light = (of: string, by = 48) => `color-mix(in oklab, ${of} ${100 - by}%, white)`
 
 export const SNOW: Fills = {
   w: 'var(--snow-cap)',
   s: 'var(--snow-shade)',
   k: 'var(--snow-ink)',
+  q: 'var(--snow-iris)',
+  i: 'var(--snow-shine)',
+  v: '#ffffff',
+  p: 'var(--snow-blush)',
   o: 'var(--snow-nose)',
   t: 'var(--snow-twig)',
-  b: 'var(--snow-scarf)',
   g: 'var(--snow-pine)',
   d: 'var(--snow-pine-dark)',
-  [LINE]: 'var(--snow-line)',
+  n: 'var(--snow-navy)',
+  m: 'var(--snow-navy-light)',
+  f: 'var(--snow-down)',
 }
 
 export type Look = 'left' | 'ahead' | 'right'
 
 const FACE: Record<Look, string[]> = {
-  left: ['..kwkwws...', '.ooowwss...'],
-  ahead: ['...kwkws...', '...wooss...'],
-  right: ['...wwkwk...', '...wwwooo..'],
+  left: ['.kkkwwwkkkww.', '.kiqwwwkiqws.', '.kqqwowkqqws.', '..ppwwwppss..'],
+  ahead: ['.wkkkwwwkkkw.', '.wkiqwwwkiqs.', '.wkqqwowkqqs.', '..ppwwwwspp..'],
+  right: ['.wwkkkwwwkkk.', '.wwkiqwwwkiq.', '.wwkqqwowkqq.', '..wppwwwwpp..'],
 }
 
-/** His nose is under a mask: no part of it beside the head, snow where the head is. */
-const noNose = (row: string) =>
-  [...row].map((c, x) => (c !== 'o' ? c : x > 2 && x < 8 ? 'w' : '.')).join('')
+/** A big head with big eyes over a small round body. Under a coat (`a`, its light `l` and shade `e`, a scarf and buttons in `b`) he is the same snowman. */
+export const snowman = (look: Look) => [
+  '...wwwwwww...',
+  '..wwwwwwwww..',
+  '.wwwwwwwwwww.',
+  '.wwwwwwwwwww.',
+  ...FACE[look],
+  '...bbbbbbb...',
+  't.llaabaaee.t',
+  '.tlaaabaaaet.',
+  '..laaabaaee..',
+  '..wwwwwwwss..',
+  '...wwwwsss...',
+]
 
-/** Under a coat (`a`, its shade `e`, a belt and scarf in `b`) he is the same snowman. */
-export const snowman = (look: Look, masked = false) => [
-  '...wwwww...',
-  ...(masked ? FACE[look].map(noNose) : FACE[look]),
-  '...wwwss...',
-  '...bbbbb...',
-  't.aabaaae.t',
-  '.taabaaaet.',
-  '..bbbbbbb..',
-  '.wwwwkwwws.',
-  '.wwwwwwwss.',
-  '..wwwwwss..',
+/** The scarf is `b`. */
+export const PENGUIN = [
+  '...mmnnnn...',
+  '..mmnnnnnn..',
+  '.mnnnnnnnnn.',
+  '.nwwwnnwwwn.',
+  '.nwkwwwwkwn.',
+  '.nwkwoowkwn.',
+  '.nppwoowppn.',
+  '..bbbbbbbb..',
+  '.nnwwwwwwnn.',
+  'nnwwwwwwwsnn',
+  'n.wwwwwwss.n',
+  '..nwwwwssn..',
+  '..ooo..ooo..',
+]
+
+/** The same one on a day off. */
+export const COOL_PENGUIN = PENGUIN.with(4, '.kkkkkkkkkk.').with(5, '.nkikookikn.')
+
+export const CHICK = [
+  '...nnn...',
+  '.nnnnnnn.',
+  '.nwwnwwn.',
+  '.nwkwkwn.',
+  '.npwowpn.',
+  '.ffffffs.',
+  'ffffffffs',
+  '.fffffss.',
+  '..oo.oo..',
+]
+
+/** What the cool one listens to: `a` its case, `c` its trim. */
+export const BOOMBOX = [
+  '..kkkkkkkkk..',
+  '..k.......k..',
+  'lllllllllllll',
+  'laaaaaaaaaaae',
+  'lakkacccakkae',
+  'lakiacccakiae',
+  'lakkaaaaakkae',
+  'aeeeeeeeeeeee',
 ]
 
 export const PINE = [
-  '......w......',
-  '.....wgs.....',
-  '.....ggd.....',
-  '....wwggd....',
-  '....ggggd....',
-  '...wgggddd...',
-  '..wwwggggdd..',
-  '....gggdd....',
-  '...wwggggd...',
-  '..wgggggddd..',
-  '.wwwwgggggdd.',
-  '...ggggddd...',
-  '..wwgggggdd..',
-  '.wggggggdddd.',
-  'wwwwgggggwwdd',
-  '......t......',
-  '......t......',
+  '........w........',
+  '.......wws.......',
+  '.......wws.......',
+  '......ggggd......',
+  '.....wwgggds.....',
+  '.....wwwggss.....',
+  '....wwwwggsss....',
+  '......ddddd......',
+  '.....ddddddd.....',
+  '.....gggggdd.....',
+  '....ggggggddd....',
+  '...wwgggggddds...',
+  '...wwwggggddss...',
+  '..wwwwgggggdsss..',
+  '.....ddddddd.....',
+  '....ddddddddd....',
+  '....ggggggddd....',
+  '...gggggggdddd...',
+  '..gggggggggdddd..',
+  '.wwggggggggdddds.',
+  '.wwwgggggggdddss.',
+  'wwwwgggggggdddsss',
+  '.......ttt.......',
+  '.......ttt.......',
 ]
 
 export const YOUNG_PINE = [
-  '....w....',
-  '...wgd...',
-  '...ggd...',
-  '..wwggd..',
-  '..ggggd..',
-  '.wwgggdd.',
-  '...ggd...',
-  '..wgggd..',
-  '.wwggggd.',
-  'wwwgggddd',
-  '....t....',
+  '.....w.....',
+  '....wws....',
+  '....wws....',
+  '...wwggs...',
+  '...wwwss...',
+  '..wwwwsss..',
+  '....ddd....',
+  '...ddddd...',
+  '..gggggdd..',
+  '..wwgggds..',
+  '.wwwgggdss.',
+  'wwwwgggdsss',
+  '.....t.....',
+  '.....t.....',
 ]
 
 /** A tree whose snow has fallen off. */
 export const bare = (rows: string[]) => rows.map((r) => r.replace(/w/g, 'g').replace(/s/g, 'd'))
 
-const NEAR = [
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [0, 1],
-]
-
-/** One path per letter, with a line around the snow so that white shows on white. */
+/** One path per letter. */
 export function parts(rows: readonly string[]): Part[] {
   const found = new Map<string, string>()
-  const add = (ink: string, x: number, y: number) =>
-    found.set(ink, `${found.get(ink) ?? ''}M${x} ${y}h1v1h-1z`)
-  const at = (x: number, y: number) => rows[y]?.[x] ?? '.'
-  for (let y = -1; y <= rows.length; y++)
-    for (let x = -1; x <= rows[0].length; x++) {
-      const c = at(x, y)
-      if (c !== '.') add(c, x, y)
-      else if (NEAR.some(([dx, dy]) => at(x + dx, y + dy) === 'w')) add(LINE, x, y)
-    }
+  rows.forEach((row, y) =>
+    [...row].forEach((ink, x) => {
+      if (ink !== '.') found.set(ink, `${found.get(ink) ?? ''}M${x} ${y}h1v1h-1z`)
+    }),
+  )
   return [...found].map(([ink, d]) => ({ ink, d }))
 }
