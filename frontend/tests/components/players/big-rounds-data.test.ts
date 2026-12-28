@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Player } from '@/api/generated'
-import { bigRoundsGrid, columnTops } from '@/components/players/big-rounds-data'
+import { bigRoundsGrid } from '@/components/players/big-rounds-data'
 
 const sh = (count: number, total: number) => ({ count, total })
 const player = (name: string, threeK: number, c12: [number, number] | null) =>
@@ -23,7 +23,6 @@ it('gives shares, leaves what never happened empty and keeps lost clutches', () 
   expect(rows[0].cells[5]?.share).toEqual(sh(4, 11))
   expect(rows[1].cells[5]?.share).toEqual(sh(0, 9))
   expect(rows[0].cells[9]).toBeNull()
-  expect(columnTops(rows).slice(0, 2)).toEqual([1, 10])
 })
 
 it('skips players without big rounds', () => {

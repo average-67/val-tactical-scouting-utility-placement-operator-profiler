@@ -1,5 +1,5 @@
 import type { Player, Share } from '@/api/generated'
-import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { live } from '@/lib/stats/shapes'
 
 type BigCell = { share: Share; what: string }
 type BigRow = { name: string; agent?: string; cells: (BigCell | null)[] }
@@ -11,6 +11,14 @@ export const BIG_COLUMNS = [
   ...CLUTCHES.map((a) => `1v${a}`),
   'Plants',
   'Defuses',
+]
+
+const shade = (colour: string, step: number) =>
+  `color-mix(in oklab, var(${colour}) ${20 + 10 * step}%, var(--track))`
+
+export const COLUMN_COLOURS = [
+  ...MULTIKILLS.map((_, i) => shade('--chart-1', i)),
+  ...CLUTCHES.map((_, i) => shade('--chart-2', i)),
 ]
 
 export function bigRoundsGrid(players: Player[]): BigRow[] {
@@ -38,15 +46,3 @@ export function bigRoundsGrid(players: Player[]): BigRow[] {
     }
   })
 }
-
-/** Each column's best percent, so its strongest cell has the full colour. */
-export const columnTops = (rows: BigRow[]) =>
-  BIG_COLUMNS.map((_, i) =>
-    Math.max(
-      1,
-      ...rows.map(({ cells }) => {
-        const share = cells[i]?.share
-        return share && !isSmall(share) ? percentOf(share) : 0
-      }),
-    ),
-  )

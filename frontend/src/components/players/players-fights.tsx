@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Fights, MapFights, Share as ShareValue } from '@/api/generated'
+import type { Fights, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Hint, Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
@@ -22,7 +22,7 @@ import { detailMaps, kd, kdText, mapRows, perMap, perRound } from './fights-data
 import type { Fought } from './fights-data'
 import { SiteBadge, siteOf } from './site-badge'
 
-const num = 'text-center tabular-nums'
+const num = 'tabular-nums whitespace-nowrap'
 
 function Pct({ share }: { share: ShareValue }) {
   if (!solid(share)) return <Share share={share} unit="rounds" compact />
@@ -123,80 +123,74 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
       lead="Tap a column to sort, a name to see only that player, a percent or an average to see its count."
       className="mt-(--g)"
     >
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label="Player stats"
-        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Table className="min-w-[880px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Player</TableHead>
-              {COLS.map((c) => (
-                <TableHead
-                  key={c.key}
-                  className={num}
-                  aria-sort={c.key === by ? 'descending' : undefined}
-                >
-                  <Tip tip={c.tip}>
-                    <button
-                      type="button"
-                      onClick={() => setBy(c.key)}
-                      className={cn(
-                        'cursor-pointer hover:text-foreground',
-                        c.key === by && 'font-semibold text-foreground',
-                      )}
-                    >
-                      {c.label}
-                      {c.key === by && ' ↓'}
-                    </button>
-                  </Tip>
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((p) => (
-              <TableRow key={p.name} className="row-live">
-                <TableCell className="py-2">
+      <Table label="Player stats" className="min-w-[920px]">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Player</TableHead>
+            {COLS.map((c) => (
+              <TableHead
+                key={c.key}
+                className={num}
+                aria-sort={c.key === by ? 'descending' : undefined}
+              >
+                <Tip tip={c.tip}>
                   <button
                     type="button"
-                    onClick={() => onPick(p.name)}
-                    aria-label={`Filter by ${p.name}`}
-                    className="flex cursor-pointer items-center gap-2 font-medium hover:text-accent-text"
+                    onClick={() => setBy(c.key)}
+                    className={cn(
+                      'cursor-pointer hover:text-foreground',
+                      c.key === by && 'text-accent-text',
+                    )}
                   >
-                    <span className="flex -space-x-1.5">
-                      {p.agents.slice(0, 3).map((a) => (
-                        <AgentIcon
-                          key={a.agent}
-                          name={a.agent}
-                          size={24}
-                          className="ring-2 ring-card"
-                        />
-                      ))}
-                    </span>
-                    <PlayerFlag handle={p.name} />
-                    {p.name}
+                    {c.label}
+                    {c.key === by && ' ↓'}
                   </button>
-                </TableCell>
-                {COLS.map((c) => (
-                  <TableCell key={c.key} className={cn(num, 'py-2')}>
-                    {c.cell(p.fights, detailMaps(p))}
-                  </TableCell>
-                ))}
-              </TableRow>
+                </Tip>
+              </TableHead>
             ))}
-          </TableBody>
-        </Table>
-      </div>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((p) => (
+            <TableRow key={p.name} className="row-live">
+              <TableCell>
+                <button
+                  type="button"
+                  onClick={() => onPick(p.name)}
+                  aria-label={`Filter by ${p.name}`}
+                  className="flex cursor-pointer items-center gap-2 font-medium hover:text-accent-text"
+                >
+                  <span className="flex -space-x-1.5">
+                    {p.agents.slice(0, 3).map((a) => (
+                      <AgentIcon
+                        key={a.agent}
+                        name={a.agent}
+                        size={24}
+                        className="ring-2 ring-card"
+                      />
+                    ))}
+                  </span>
+                  <PlayerFlag handle={p.name} />
+                  {p.name}
+                </button>
+              </TableCell>
+              {COLS.map((c) => (
+                <TableCell key={c.key} className={num}>
+                  {c.cell(p.fights, detailMaps(p))}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </Block>
   )
 }
 
-const countText = (m: MapFights) => `${m.agent_maps}/${m.won.total}`
-
-const countWidth = (p: Fought) => `${Math.max(...p.maps.map((m) => countText(m).length)) - 0.4}ch`
+const mapsPlayed = (players: Fought[], map: string) => {
+  const n = Math.max(...players.map((p) => p.maps.find((m) => m.map === map)?.won.total ?? 0))
+  return `${n} ${n === 1 ? 'map' : 'maps'}`
+}
 
 export function MapAgentsBlock({ players }: { players: Fought[] }) {
   const maps = mapRows(players)
@@ -204,71 +198,67 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
     <Block
       mark="pin"
       title="Agents by map"
-      lead="Under each player: their agent on the map, on how many of their maps there, and the site they hold on defence."
-      sub="The agent is the one they played most there. The site is the one they stand nearest 20 s into their defence rounds."
+      lead="Under each player: the site they hold on defence, then how many maps they played there on their usual agent. Point at a cell to see the agent."
+      sub="The site is the one they stand nearest 20 s into their defence rounds. The agent is the one they played most on the map."
       className="mt-(--g)"
     >
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label="Agents by map"
-        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Table className="min-w-[640px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Map</TableHead>
-              {players.map((p) => (
-                <TableHead key={p.name} className="text-center">
-                  <PlayerFlag handle={p.name} />
-                  {p.name}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {maps.map((m) => (
-              <TableRow key={m}>
-                <TableCell className="py-2">
-                  <span className="flex items-center gap-2.5 font-medium">
-                    <MapImage map={m} width={64} height={28} />
-                    <span className="text-section">{mapTitle(m)}</span>
+      <Table label="Agents by map" className="min-w-[640px]">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Map</TableHead>
+            {players.map((p) => (
+              <TableHead key={p.name}>
+                <PlayerFlag handle={p.name} />
+                {p.name}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {maps.map((m) => (
+            <TableRow key={m}>
+              <TableCell>
+                <span className="flex items-center gap-2.5 font-medium">
+                  <MapImage map={m} width={64} height={28} />
+                  <span className="text-section">{mapTitle(m)}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {mapsPlayed(players, m)}
                   </span>
-                </TableCell>
-                {players.map((p) => {
-                  const line = p.maps.find((x) => x.map === m)
-                  if (!line?.agent)
-                    return (
-                      <TableCell key={p.name} className="text-center text-faint">
-                        —
-                      </TableCell>
-                    )
-                  const site = siteOf(line.site)
+                </span>
+              </TableCell>
+              {players.map((p) => {
+                const line = p.maps.find((x) => x.map === m)
+                if (!line?.agent)
                   return (
-                    <TableCell key={p.name} className="py-2">
-                      <Tip
-                        tip={`${capitalise(line.agent)} on ${line.agent_maps}/${line.won.total} maps; won ${line.won.count}/${line.won.total}; ${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map${line.site_rounds ? `; nearest ${line.site} in ${line.site_rounds.count}/${line.site_rounds.total} defence rounds` : ''}`}
-                      >
-                        <span className="flex items-center justify-center gap-1.5" tabIndex={0}>
-                          <AgentIcon name={line.agent} size={30} />
-                          <span className="tabular-nums" style={{ minWidth: countWidth(p) }}>
-                            {countText(line)}
-                          </span>
-                          {site ? (
-                            <SiteBadge site={site} said="defends" />
-                          ) : (
-                            <span className="size-6.5 shrink-0" />
-                          )}
-                        </span>
-                      </Tip>
+                    <TableCell key={p.name} className="text-faint">
+                      —
                     </TableCell>
                   )
-                })}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                const site = siteOf(line.site)
+                return (
+                  <TableCell key={p.name}>
+                    <Tip
+                      tip={`${capitalise(line.agent)} on ${line.agent_maps}/${line.won.total} maps; won ${line.won.count}/${line.won.total}; ${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map${line.site_rounds ? `; nearest ${line.site} in ${line.site_rounds.count}/${line.site_rounds.total} defence rounds` : ''}`}
+                    >
+                      <span className="flex items-center justify-center gap-1.5" tabIndex={0}>
+                        {site ? (
+                          <SiteBadge site={site} said="defends" />
+                        ) : (
+                          <span className="size-6.5 shrink-0" />
+                        )}
+                        <SiteBadge
+                          site={String(line.agent_maps)}
+                          said={`maps on ${capitalise(line.agent)}`}
+                        />
+                      </span>
+                    </Tip>
+                  </TableCell>
+                )
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </Block>
   )
 }
