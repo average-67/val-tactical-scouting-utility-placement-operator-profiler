@@ -1,14 +1,14 @@
-import type { Player } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { PairTable } from '@/components/shared/pair-table'
-import { live, shareText } from '@/lib/stats/shapes'
+import { shareText } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
-import { tradeNames, tradePair } from './fights-data'
+import { type Fought, tradeNames, tradePair } from './fights-data'
 
-type TradeGridBlockProps = { players: Player[]; roster: Player[] }
+type TradeGridBlockProps = { players: Fought[]; roster: Fought[] }
 
 export function TradeGridBlock({ players, roster }: TradeGridBlockProps) {
-  if (!players.some((p) => p.trades.some((t) => live(t.traded)))) return null
+  const cols = tradeNames(players, roster)
+  if (!players.some((p) => cols.some((mate) => tradePair(roster, p.name, mate)))) return null
   const face = (name: string) => ({
     name,
     agent: roster.find((p) => p.name === name)?.agents[0]?.agent,
@@ -24,7 +24,7 @@ export function TradeGridBlock({ players, roster }: TradeGridBlockProps) {
         caption="How often the players trade each other's deaths"
         corner={['Left', 'Top']}
         rows={players.map((p) => face(p.name))}
-        cols={tradeNames(players).map(face)}
+        cols={cols.map(face)}
         pairOf={(row, col) => {
           const pair = tradePair(roster, row, col)
           return (
