@@ -3,13 +3,6 @@ import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMapsOperator } from '@/api/generated'
 import type { OperatorOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { MapSwitch } from '@/components/map/map-switch'
-import { MapCards } from '@/components/map/map-cards'
-import { EmptyState } from '@/components/shared/section'
-import { carry } from '@/lib/nav/carry'
-import { usePageMap } from '@/hooks/page-scope'
-import { useNoMap } from '@/hooks/use-no-map'
-import { usePickMap } from '@/hooks/use-pick'
 import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
@@ -20,7 +13,7 @@ import { GunMapBlock, GunPickBlock } from '@/components/operator/gun-map'
 import { GunBoard } from '@/components/operator/gun-board'
 import { GunBuys } from '@/components/operator/gun-buys'
 import { ALL, layeredGun, useGun } from '@/components/operator/use-gun-map'
-import { Block, Grid2, Verdict } from '@/components/shared/layout'
+import { Grid2, Verdict } from '@/components/shared/layout'
 import { HolderBlock, OperatorVerdict } from '@/components/operator/operator-sections'
 
 export const Route = createFileRoute('/teams/$team/operator')({
@@ -30,19 +23,9 @@ export const Route = createFileRoute('/teams/$team/operator')({
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against, agent, player, all } = Route.useSearch()
-  const navigate = Route.useNavigate()
-  const open = !!map || !!all
+  const { window, map, side, against, agent, player } = Route.useSearch()
   const g = useGun(team)
-  const { q, held, thin } = g
-  const o = open ? g.o : undefined
-  const { played, ready } = usePageMap(against)
-  const noMap = useNoMap('Weapons', team, window, against, map)
-  const pickMap = usePickMap()
-  const pickAll = () => {
-    carry('map')
-    void navigate({ search: (s) => ({ ...s, map: undefined, all: true }) })
-  }
+  const { q, held, thin, o } = g
   const [who] = splitCsv(player)
   const gun = capitalise(g.gun)
   const layered = layeredGun(g.gun)
@@ -62,33 +45,12 @@ function Operator() {
         scope={scopeOf(q.data)}
         detail
         filters={
-          !open
-            ? ['against']
-            : boardGun
-              ? ['onePlayer']
-              : ['against', ...(layered ? (['holder'] as const) : []), 'side']
+          boardGun
+            ? ['map', 'onePlayer']
+            : ['map', 'against', ...(layered ? (['holder'] as const) : []), 'side']
         }
       />
-      {open && ready && <MapSwitch played={played} map={map} onPick={pickMap} onAll={pickAll} />}
-      <Status pending={open ? q.isPending && !map : !ready} res={open ? q.data : undefined} />
-      {noMap && !open && <EmptyState {...noMap} />}
-      {!open && !noMap && ready && (
-        <Block
-          mark="pin"
-          title="Which map do you want to see?"
-          lead="Most played first."
-          sub="One map also shows where they aim, wait and kill."
-          className="mt-(--g)"
-        >
-          <MapCards
-            maps={[...played].filter(([, n]) => n).map(([m]) => m)}
-            played={played}
-            selected="none"
-            all={[...played.values()].reduce<number>((sum, n) => sum + (n ?? 0), 0)}
-            onPick={(m) => (m ? pickMap(m) : pickAll())}
-          />
-        </Block>
-      )}
+      <Status pending={q.isPending && !map} res={q.data} />
       {map && !held && g.fights && (
         <Verdict
           line={gunLine(g.kills, g.gun === ALL ? undefined : g.gun, map, g.fights.ranges)}
@@ -105,7 +67,7 @@ function Operator() {
           lead={map && spec && !agent && !player ? timingLine(spec, o.main_holder, gun) : undefined}
         />
       )}
-      {open && (
+      {(o || map) && (
         <div className="mt-(--g) grid gap-(--g)">
           {map && (o || q.isPending) && (
             <div data-attn="operator-map" className="min-w-0">
@@ -129,7 +91,7 @@ function Operator() {
           <TiersBlock o={o} />
         </Grid2>
       )}
-      {open && (
+      {o && (
         <div className="mt-(--g) grid gap-(--g)">
           <GunBoard
             key={`${who}${boardGun}`}

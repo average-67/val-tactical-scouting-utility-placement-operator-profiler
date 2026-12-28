@@ -1,10 +1,7 @@
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
-import { Block, Grid2 } from '@/components/shared/layout'
-import { MapSwitch } from '@/components/map/map-switch'
-import { MapCards } from '@/components/map/map-cards'
-import { usePickMap } from '@/hooks/use-pick'
+import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { useUtilityView } from '@/hooks/utility-view'
@@ -25,7 +22,6 @@ export const Route = createFileRoute('/teams/$team/utility')({
 
 function Utility() {
   const v = useUtilityView()
-  const pickMap = usePickMap()
   const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
   const clear = (k: SearchKey) => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
@@ -39,36 +35,13 @@ function Utility() {
         scope={scopeOf(q.data)}
         map={map}
         detail
-        filters={['against', 'player', 'agent', 'side']}
+        filters={['oneMap', 'against', 'player', 'agent', 'side']}
       />
-      {map && v.ready && (
-        <MapSwitch
-          played={v.played}
-          map={map}
-          onPick={pickMap}
-          noAll="Utility is drawn as spots on a map, and a spot only makes sense on one map."
-        />
-      )}
       <Status
         pending={map ? q.isPending || sp.isPending : !v.ready}
         res={q.data?.status === 200 ? sp.data : q.data}
       />
       {noMap && <EmptyState {...noMap} />}
-      {!map && !noMap && v.ready && (
-        <Block
-          mark="pin"
-          title="Which map do you want to see?"
-          lead="Most played first."
-          sub="Where utility lands only makes sense on one map."
-          className="mt-(--g)"
-        >
-          <MapCards
-            maps={[...v.played].filter(([, n]) => n).map(([m]) => m)}
-            played={v.played}
-            onPick={pickMap}
-          />
-        </Block>
-      )}
       {layer && v.spotsOut && map && base.length === 0 && (
         <NoAbility v={v} map={map} remove={remove} />
       )}

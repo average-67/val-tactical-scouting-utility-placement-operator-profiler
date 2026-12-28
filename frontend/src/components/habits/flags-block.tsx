@@ -33,8 +33,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   if (q.isPending || h.isPending || op.isPending || pending) return <Pending />
   if (err) return <ErrorNotice code={err.code} params={err.params} />
   if (!d) return null
-  const pageTo = (page: PageName) =>
-    teamTarget(team, page, { window, vs, all: page === 'operator' || undefined })
+  const pageTo = (page: PageName) => teamTarget(team, page, { window, vs })
   const flags = d.flags.map((f) => ({ ...f, league: leagueOf(f, ok(op.data)) })).filter(standsOut)
   const habits = ok(h.data)?.habits ?? []
   const calls: SidedCall[] = [

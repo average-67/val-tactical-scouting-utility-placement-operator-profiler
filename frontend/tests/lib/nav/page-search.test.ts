@@ -11,14 +11,6 @@ it('keeps only the keys a page names and reads an empty window as all games', ()
   expect(read({ window: 3, side: 'both' })).toEqual({ window: '3', side: undefined })
 })
 
-it('keeps the choice of all maps only when it is true', () => {
-  const read = pageSearch('all')
-  expect(read({ all: true })).toEqual({ all: true })
-  // as the address gives it back after a reload
-  expect(read({ all: 'true' })).toEqual({ all: true })
-  expect(read({ all: 'yes' })).toEqual({ all: undefined })
-})
-
 it('drops team from an old query', () => {
   expect(dropTeam({ team: 'a', window: 'all' })).toEqual({ window: 'all' })
 })

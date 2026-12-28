@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 
 vi.mock('@tanstack/react-router', () => ({ useMatch: () => ({ fullPath: '/teams/$team/' }) }))
-vi.mock('@/components/app/sidebar-context', () => ({ useCarriedSearch: () => ({}) }))
+vi.mock('@/components/app/sidebar-context', () => ({ useOpponent: () => undefined }))
 vi.mock('@/components/errors/error-notice', () => ({ ErrorNotice: () => null }))
 vi.mock('@/components/filters/page-filters', () => ({ PageFilters: () => null }))
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useHistory, useReplay, VetoAction, VetoWho } from '@/api/generated'
 import type { HistorySeries, ReplayOut, ReplayStep } from '@/api/generated'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block, Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'

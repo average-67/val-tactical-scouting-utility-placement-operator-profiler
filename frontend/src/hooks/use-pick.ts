@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import { usePageSearch } from '@/hooks/use-teams'
-import { carry } from '@/lib/nav/carry'
 
 type PickKey = 'agent' | 'ability'
 
@@ -15,8 +14,5 @@ export function usePick(key: PickKey = 'agent') {
 
 export function usePickMap() {
   const navigate = useNavigate()
-  return (map?: string) => {
-    carry('map', map)
-    void navigate({ to: '.', search: (s) => ({ ...s, map, all: undefined }) })
-  }
+  return (map?: string) => void navigate({ to: '.', search: (s) => ({ ...s, map }) })
 }

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useHistory, useOverview, useReplay, useSpots } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import { CallVeto } from '@/components/forecast/call-veto'
 import { FindUtility } from '@/components/forecast/find-utility'
 import { PageHead, Status } from '@/components/page-head/page-head'

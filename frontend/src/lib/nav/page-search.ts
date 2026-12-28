@@ -15,7 +15,6 @@ export type PageSearch = {
   /** who bans first in the veto, when it is not the team itself */
   first?: First
   weapon?: string
-  all?: true
   /** the past series to call */
   series?: string
 }
@@ -38,7 +37,6 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   gone: text,
   first: (v) => (v === VetoWho.opponent ? v : undefined),
   weapon: text,
-  all: (v) => (v === true || v === 'true' ? true : undefined),
   series: text,
 }
 
@@ -49,7 +47,7 @@ export const pageSearch =
 
 export const PAGE_KEYS = {
   start: ['window', 'map', 'side', 'vs'],
-  operator: ['window', 'map', 'side', 'against', 'weapon', 'agent', 'player', 'all'],
+  operator: ['window', 'map', 'side', 'against', 'weapon', 'agent', 'player'],
   utility: ['window', 'map', 'side', 'against', 'agent', 'player', 'ability'],
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
   players: ['window', 'map', 'player', 'agent'],

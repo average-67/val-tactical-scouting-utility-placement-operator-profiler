@@ -48,7 +48,7 @@ function Gun({ g, player }: GunProps) {
   return (
     <li>
       <Link
-        {...teamTarget(team, 'operator', { window, all: true, weapon: g.weapon, player })}
+        {...teamTarget(team, 'operator', { window, weapon: g.weapon, player })}
         className="-mx-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm p-1 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11"
       >
         <span className="flex w-16 shrink-0 justify-center">

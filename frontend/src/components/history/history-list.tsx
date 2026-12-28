@@ -2,7 +2,8 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type GameRef, type HistorySeries, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import { Select } from '@/components/filters/filter-panel'
+import { ClearAll } from '@/components/filters/filter-panel-parts'
+import { Select } from '@/components/filters/select'
 import { Block } from '@/components/shared/layout'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
@@ -10,7 +11,6 @@ import { historyOptions, onlyGames, seriesRecord } from '@/lib/text/history-text
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { SeriesCards } from './series-cards'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Button } from '@/components/ui/button'
 
 type Cut = { opponent: string; map: string; agent: string }
 const NO_CUT: Cut = { opponent: '', map: '', agent: '' }
@@ -119,7 +119,6 @@ function HistoryFilters({ cut, setCut, options, fixedMap }: HistoryFiltersProps)
       {options.opponents.length > 1 && (
         <Select
           label="Opponent"
-          any="Any opponent"
           value={cut.opponent}
           options={options.opponents.map((o) => ({ value: o, label: name(o) }))}
           onChange={(v) => setCut({ ...cut, opponent: v })}
@@ -128,7 +127,6 @@ function HistoryFilters({ cut, setCut, options, fixedMap }: HistoryFiltersProps)
       {!fixedMap && (
         <Select
           label="Map"
-          any="Any map"
           value={cut.map}
           options={options.maps.map((m) => ({ value: m, label: mapTitle(m) }))}
           onChange={(v) => setCut({ ...cut, map: v })}
@@ -136,20 +134,11 @@ function HistoryFilters({ cut, setCut, options, fixedMap }: HistoryFiltersProps)
       )}
       <Select
         label="Agent"
-        any="Any agent"
         value={cut.agent}
         options={options.agents.map((a) => ({ value: a, label: capitalise(a) }))}
         onChange={(v) => setCut({ ...cut, agent: v })}
       />
-      {cuts && (
-        <Button
-          onClick={() => setCut(NO_CUT)}
-          variant="link"
-          className="text-label max-md:min-h-11 max-md:px-2"
-        >
-          Clear
-        </Button>
-      )}
+      {cuts && <ClearAll onClear={() => setCut(NO_CUT)} />}
     </div>
   )
 }

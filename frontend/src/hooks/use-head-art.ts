@@ -3,7 +3,6 @@ import { type OverviewOut, useOverview, usePlayers } from '@/api/generated'
 import type { HeadPicture, Slice } from '@/lib/app/head-picture'
 import { COLLAGE, picturesOf, splash } from '@/lib/game/head-art'
 import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
-import { carry } from '@/lib/nav/carry'
 import { USES } from '@/lib/nav/nav'
 import { PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
@@ -38,7 +37,6 @@ export function useHeadArt(): HeadPicture | undefined {
   )
   const here = !!page && (PAGE_KEYS[page] as readonly string[]).includes('map')
   const choose = (next: { map?: string; player?: string; agent?: string }) => {
-    if ('map' in next) carry('map', next.map)
     void navigate({ to: '.', replace: true, search: (s) => ({ ...s, ...next }) })
   }
   if (map || agent)

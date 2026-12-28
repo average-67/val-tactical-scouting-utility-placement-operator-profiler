@@ -1,31 +1,36 @@
-import { render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { expect, it, vi } from 'vitest'
-import { SidebarContext } from '@/components/app/sidebar-context'
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { useOpponent } from '@/components/app/sidebar-context'
+import { carryOpponent } from '@/lib/nav/carry'
 
-const filters = vi.hoisted(() => ({ value: undefined as unknown }))
+const page = vi.hoisted(() => ({ search: {} as { vs?: string; map?: string } }))
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
-  useLocation: () => undefined,
-  useMatches: () => [],
+  useMatches: ({ select }: { select: (m: object[]) => unknown }) => select([page]),
 }))
-vi.mock('@/api/generated', async (original) => ({
-  ...(await original<typeof import('@/api/generated')>()),
-  useFilterValues: () => ({ data: filters.value }),
-}))
-vi.mock('@/hooks/use-teams', () => ({
-  usePageSearch: () => ({}),
-  useTeamList: () => ({ options: [] }),
-}))
-vi.mock('@/components/ui/sidebar', () => ({
-  SidebarGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}))
+vi.mock('@/hooks/use-teams', () => ({ usePageSearch: () => page.search }))
 
-it('counts maps only once the filters answer is in', () => {
-  const { rerender } = render(<SidebarContext team="a" />)
-  expect(screen.queryByText(/maps played/)).toBeNull()
-  filters.value = { status: 200, data: { games: 12, maps: [], opponents: [] } }
-  rerender(<SidebarContext team="a" />)
-  expect(screen.getByText('12 maps played')).toBeTruthy()
+const opponent = (shown = false) => renderHook(() => useOpponent('g2', shown)).result.current
+
+beforeEach(() => {
+  page.search = {}
+  act(() => carryOpponent('cloud9'))
+})
+
+it('keeps the opponent on a page that does not name one', () => {
+  expect(opponent()).toBe('cloud9')
+  page.search = { map: 'haven' }
+  expect(opponent()).toBe('cloud9')
+})
+
+it('shows what the page itself names, also when that is nobody', () => {
+  page.search = { vs: 'nrg' }
+  expect(opponent(true)).toBe('nrg')
+  page.search = { vs: undefined }
+  expect(opponent(true)).toBeUndefined()
+})
+
+it('never sets a team against itself', () => {
+  act(() => carryOpponent('g2'))
+  expect(opponent()).toBeUndefined()
 })

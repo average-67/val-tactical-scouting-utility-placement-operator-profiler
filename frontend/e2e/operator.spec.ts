@@ -1,16 +1,14 @@
 import { test, expect } from './fixtures'
 import { open, watch } from './helpers'
 import { smoke, desktopDark } from './smoke'
-import { APP, sidebarMap } from './app'
+import { APP, mapFilter } from './app'
 
 desktopDark()
 
-test('asks for a map, then shows who holds the gun', async ({ page }) => {
+test('opens on every map, then shows who holds the gun on one', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/operator`, 'Weapons')
-  await page
-    .getByRole('main')
-    .getByRole('button', { name: /^Haven/ })
-    .click()
+  await expect(mapFilter(page)).toContainText('All')
+  await APP.filters[1].act(page)
   await expect(page).toHaveURL(/map=haven/)
   await expect(page.getByText('Rounds won with', { exact: true })).toBeVisible()
   await expect(
@@ -22,8 +20,13 @@ test('asks for a map, then shows who holds the gun', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('all maps at once pass the same scans', async ({ page }) => {
-  expect(await smoke(page, `${APP.teamPath}/operator?all=true`, 'Weapons')).toEqual([])
+test('another page starts without the filters of this one', async ({ page }) => {
+  await open(page, `${APP.teamPath}/operator?map=haven&side=attacker&window=2025`)
+  await expect(mapFilter(page)).toContainText('Haven')
+  await page.getByRole('link', { name: /^Players/ }).click()
+  await expect(page.getByRole('heading', { name: 'Players', exact: true })).toBeVisible()
+  await expect(mapFilter(page)).toContainText('All')
+  expect(new URL(page.url()).search).not.toMatch(/map|side|window=2025/)
 })
 
 test('season filter updates the URL and the page', async ({ page }) => {
@@ -40,6 +43,6 @@ test('map filter updates the URL and the page', async ({ page }) => {
   await open(page, `${APP.teamPath}/operator`)
   await APP.filters[1].act(page)
   await expect(page).toHaveURL(/map=haven/)
-  await expect(sidebarMap(page)).toContainText('on Haven')
+  await expect(mapFilter(page)).toContainText('Haven')
   expect(errors).toEqual([])
 })

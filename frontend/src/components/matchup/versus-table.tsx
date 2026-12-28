@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { MapDuel } from '@/api/generated'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import { Dot, Gap, NAME_CELL, NameTag, type PairPlayer } from '@/components/shared/pair-table'
 import { cn } from '@/lib/utils'
 import { busiest, DuelMode, DuelSide, tally } from './duels-data'
@@ -57,7 +57,6 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
                   value={chosen.value}
                   options={options}
                   onChange={setPicked}
-                  className="min-h-0 grow justify-between border-0 bg-transparent bg-none p-0 font-sans text-body font-semibold after:absolute after:inset-0"
                 />
               </NameTag>
             </td>

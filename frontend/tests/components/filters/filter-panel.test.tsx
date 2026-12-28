@@ -15,6 +15,8 @@ const screenIs = (narrow: boolean) =>
     removeEventListener: () => {},
   }))
 
+Element.prototype.scrollIntoView ??= () => {}
+
 beforeEach(() => {
   screenIs(false)
   vi.stubGlobal(
@@ -40,7 +42,6 @@ const side = (more: Partial<Field> = {}) =>
   field('side', {
     label: 'Side',
     any: 'Both sides',
-    segmented: true,
     choices: [
       { value: 'one', label: 'One' },
       { value: 'two', label: 'Two' },
@@ -73,19 +74,13 @@ const props = (more: Partial<PanelProps> = {}): PanelProps => ({
 })
 
 const names = () =>
-  within(screen.getByRole('list', { name: 'Active filters' }))
+  within(screen.getByRole('list', { name: 'Filters in use' }))
     .getAllByRole('button')
     .map((b) => b.getAttribute('aria-label') ?? b.textContent)
 
-it('puts the games in one button, the people in one, and the side in an open switch', () => {
-  render(<FilterPanel {...props({ fields: [side(), people([])] })} />)
-  expect(names()).toEqual([
-    'Edit games: All games',
-    'Edit who: Everyone',
-    'Both sides',
-    'One',
-    'Two',
-  ])
+it('gives every filter the same button, games first and people last', () => {
+  render(<FilterPanel {...props({ fields: [people([]), side()] })} />)
+  expect(names()).toEqual(['Edit games: All', 'Edit side: All', 'Edit players: All'])
   expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
 })
 
@@ -101,39 +96,41 @@ it('names what is chosen, and gives each button its own reset', () => {
   expect(names()).toEqual([
     'Edit games: Season 2026, Game 2',
     'Reset games',
-    'Edit who: OXY, neT',
-    'Reset who',
+    'Edit players: OXY, neT',
+    'Reset players',
   ])
   fireEvent.click(screen.getByRole('button', { name: 'Reset games' }))
   expect(p.onClear).toHaveBeenLastCalledWith('games')
-  fireEvent.click(screen.getByRole('button', { name: 'Reset who' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reset players' }))
   expect(p.onClear).toHaveBeenLastCalledWith('who')
 })
 
 it('adds and drops people one press at a time', () => {
   const who = people(['OXY'])
   render(<FilterPanel {...props({ fields: [who] })} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Edit who: OXY' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit players: OXY' }))
   fireEvent.click(screen.getByRole('button', { name: 'neT' }))
   expect(who.onChange).toHaveBeenLastCalledWith(['OXY', 'neT'])
   fireEvent.click(screen.getByRole('button', { name: 'OXY' }))
   expect(who.onChange).toHaveBeenLastCalledWith([])
 })
 
-it('switches the side, and back to both', () => {
+it('closes after one choice, and resets it from the button', () => {
   const f = side({ values: ['one'] })
   render(<FilterPanel {...props({ fields: [f] })} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Two' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit side: One' }))
+  fireEvent.click(screen.getByRole('option', { name: 'Two' }))
   expect(f.onChange).toHaveBeenLastCalledWith(['two'])
-  fireEvent.click(screen.getByRole('button', { name: 'Both sides' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Reset side' }))
   expect(f.onChange).toHaveBeenLastCalledWith([])
 })
 
 it('shows no games button on a page without a window, and nothing while it loads', () => {
   const { rerender } = render(<FilterPanel {...props({ window: '', fields: [side()] })} />)
-  expect(names()).toEqual(['Both sides', 'One', 'Two'])
+  expect(names()).toEqual(['Edit side: All'])
   rerender(<FilterPanel {...props({ fields: [side()], loading: true })} />)
-  expect(screen.queryByRole('list', { name: 'Active filters' })).toBeNull()
+  expect(screen.queryByRole('list', { name: 'Filters in use' })).toBeNull()
 })
 
 it('keeps one button on a phone, with the number of choices made', () => {
@@ -142,5 +139,5 @@ it('keeps one button on a phone, with the number of choices made', () => {
     <FilterPanel {...props({ window: '2026', fields: [side({ values: ['one'] }), people([])] })} />,
   )
   expect(screen.getByRole('button', { name: 'Filters 2' })).toBeTruthy()
-  expect(screen.queryByRole('list', { name: 'Active filters' })).toBeNull()
+  expect(screen.queryByRole('list', { name: 'Filters in use' })).toBeNull()
 })
