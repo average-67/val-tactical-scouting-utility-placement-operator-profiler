@@ -62,6 +62,19 @@ import { HistoryList } from '@/components/history/history-list'
 
 const jump = vi.fn()
 Element.prototype.scrollIntoView = jump
+let resize = () => {}
+globalThis.ResizeObserver = class {
+  constructor(seen: ResizeObserverCallback) {
+    resize = () => seen([], this)
+  }
+  observe() {
+    resize()
+  }
+  unobserve() {}
+  disconnect() {
+    resize = () => {}
+  }
+}
 
 beforeEach(() => url.setState({}, true))
 afterEach(() => {
@@ -101,6 +114,17 @@ it('opens a shared address on its match', async () => {
   expect(screen.getByRole('button', { name: /team c/ }).getAttribute('aria-expanded')).toBe('true')
   await tick()
   expect(jump).toHaveBeenCalledOnce()
+})
+
+it('holds that match in place while the page above it grows, until the reader moves', async () => {
+  url.setState({ match: 'c' }, true)
+  render(<HistoryList team="a" window="all" title="Recent" />)
+  await tick()
+  resize()
+  expect(jump).toHaveBeenCalledTimes(2)
+  fireEvent.wheel(window)
+  resize()
+  expect(jump).toHaveBeenCalledTimes(2)
 })
 
 it('keeps the place a reader came back to', async () => {

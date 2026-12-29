@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { SeriesArt, SeriesDetail } from './series-row'
 
 const LATEST = 5
+const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
 type SeriesCardsProps = { matches: HistorySeries[]; team: string }
 
@@ -22,10 +23,17 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
   const linked = useRef(!!open)
   useEffect(() => {
     if (!linked.current) return
+    const pageHeight = new ResizeObserver(() => list.current?.scrollIntoView())
     const afterRouterScroll = setTimeout(() => {
-      if (window.scrollY === 0) list.current?.scrollIntoView()
+      if (window.scrollY === 0) pageHeight.observe(document.body)
     })
-    return () => clearTimeout(afterRouterScroll)
+    const letGo = () => {
+      clearTimeout(afterRouterScroll)
+      pageHeight.disconnect()
+      INPUTS.forEach((input) => window.removeEventListener(input, letGo))
+    }
+    INPUTS.forEach((input) => window.addEventListener(input, letGo, { passive: true }))
+    return letGo
   }, [])
   const show = (key?: string) =>
     void navigate({
