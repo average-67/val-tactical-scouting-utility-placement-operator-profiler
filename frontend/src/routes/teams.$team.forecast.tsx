@@ -149,7 +149,7 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
       {missing && (
         <EmptyState
           what={`${name(team)} did not play ${mapTitle(map)}`}
-          why="Pick another map to look for their traps."
+          why="Choose another map to look for their traps."
         />
       )}
       {!missing && spots.isPending && (
