@@ -7,6 +7,7 @@ import { GapList } from '@/components/shared/gap-list'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { IconShares } from '@/components/shared/icon-shares'
 import { Block } from '@/components/shared/layout'
+import { SplitRing } from '@/components/shared/plots'
 import { Stack } from '@/components/shared/stack'
 import { Stat } from '@/components/shared/stat'
 import { TimeDots } from '@/components/shared/time-dots'
@@ -136,6 +137,29 @@ it('draws no track for a measure without a league to compare with', () => {
   )
   const tracks = screen.getAllByRole('listitem').map((li) => li.querySelector('.bg-track'))
   expect(tracks.map(Boolean)).toEqual([true, false])
+})
+
+it('gives every part of a ring its share of the ticks, and marks where the parts of the league end', () => {
+  const part = (key: string, count: number, league: number) => ({
+    key,
+    name: key,
+    share: { count, total: 40 },
+    league: { count: league, total: 100 },
+    look: `look-${key}`,
+  })
+  const { container } = render(
+    <SplitRing
+      label="Attack"
+      unit="rounds"
+      parts={[part('save', 10, 50), part('force', 10, 25), part('full', 20, 25)]}
+    />,
+  )
+  const ticks = [...container.querySelectorAll('rect')]
+  const drawn = (look: string) => ticks.filter((t) => t.classList.contains(look)).length
+  expect(['look-save', 'look-force', 'look-full'].map(drawn)).toEqual([11, 11, 20])
+  const long = ticks.flatMap((t, i) => (t.classList.contains('fill-foreground') ? [i] : []))
+  expect(long).toEqual([22, 33])
+  expect(screen.getAllByRole('listitem')[1].textContent).toBe('force25%10/40league 25%')
 })
 
 it('draws no part for a count of zero', () => {

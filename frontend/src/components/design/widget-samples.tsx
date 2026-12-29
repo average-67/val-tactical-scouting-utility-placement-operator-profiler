@@ -14,7 +14,7 @@ import { Block, Note, Seg, SubHead } from '@/components/shared/layout'
 import { MatchRow } from '@/components/history/match-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PhotoTile } from '@/components/shared/photo-tile'
-import { Mirror, Plot, Ring } from '@/components/shared/plots'
+import { Mirror, Plot, Ring, SplitRing } from '@/components/shared/plots'
 import { Stack } from '@/components/shared/stack'
 import { Stat, Stats } from '@/components/shared/stat'
 import { TimeDots } from '@/components/shared/time-dots'
@@ -67,7 +67,8 @@ const PARTS = [
   { key: 'c', count: 8, fill: 'bg-chart-5 text-background', text: '20%' },
 ]
 
-const LEAGUE_PARTS = PARTS.map((p, i) => ({ ...p, count: [160, 160, 100][i] }))
+const PART_NAMES = ['Part one', 'Part two', 'The rest']
+const PART_LOOKS = ['text-chart-1', 'text-chart-2', 'text-chart-5']
 
 const ICONS = [CircleDot, Clock, Shield]
 
@@ -314,17 +315,25 @@ function Steps() {
   const total = few ? 5 : 40
   return (
     <>
-      <Sample title="Parts of a whole" needs>
-        <Legend
-          items={PARTS.map((p, i) => ({
-            name: ['Part one', 'Part two', 'The rest'][i],
-            look: p.fill,
+      <Sample title="The parts of one whole" needs>
+        <SplitRing
+          label="All"
+          unit="games"
+          parts={parts.map(({ key, count }, i) => ({
+            key,
+            name: PART_NAMES[i]!,
+            share: { count, total },
+            league: { count: [160, 160, 100][i]!, total: 420 },
+            look: PART_LOOKS[i]!,
           }))}
         />
+      </Sample>
+      <Sample title="Parts of a whole, in a row" needs>
+        <Legend items={PARTS.map((p, i) => ({ name: PART_NAMES[i], look: p.fill }))} />
         <Stack
           parts={parts.map((p) => ({ ...p, tip: tip(p.text, `${p.count}/${total} games`) }))}
           total={total}
-          league={{ parts: LEAGUE_PARTS, total: 420 }}
+          few={few}
         />
       </Sample>
       <Sample title="Amount per step" needs>

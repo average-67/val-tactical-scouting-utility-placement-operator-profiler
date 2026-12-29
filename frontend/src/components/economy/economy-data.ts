@@ -1,14 +1,15 @@
 import type { BuyKind, BuyShare, BuyStyle, BuyVs } from '@/api/generated'
 import { live, pct, percentOf, solid } from '@/lib/stats/shapes'
 
-export const BUY_FILL: Record<BuyKind, string> = {
-  pistol: 'bg-chart-1',
-  eco: 'bg-chart-5',
-  half: 'bg-chart-3',
-  full: 'bg-chart-2 in-data-[theme=light]:bg-chart-4',
+type Buy = Exclude<BuyKind, 'pistol'>
+
+export const BUY_LOOK: Record<Buy, string> = {
+  eco: 'text-chart-5',
+  half: 'text-chart-3',
+  full: 'text-chart-2 in-data-[theme=light]:text-chart-4',
 }
 
-export const BUY_LIMIT: Record<Exclude<BuyKind, 'pistol'>, string> = {
+export const BUY_LIMIT: Record<Buy, string> = {
   eco: 'Team loadout under 10,000 credits',
   half: 'Team loadout of 10,000 to 19,999 credits',
   full: 'Team loadout of 20,000 credits or more',
@@ -31,12 +32,13 @@ export function biggestGap(mix: BuyShare[]): BuyShare | undefined {
 
 export const moreThanLeague = (b: BuyShare) => percentOf(b.rounds) > percentOf(b.league)
 
-export const sideMix = (mix: BuyShare[], side: BuyShare['side']): BuyShare[] =>
-  (['eco', 'half', 'full'] as const).flatMap(
-    (k) => mix.find((b) => b.side === side && b.buy === k) ?? [],
-  )
-
 export const BUYS = ['eco', 'half', 'full'] as const
+
+export const sideMix = (mix: BuyShare[], side: BuyShare['side']) =>
+  BUYS.flatMap((buy) => {
+    const found = mix.find((b) => b.side === side && b.buy === buy)
+    return found ? [{ ...found, buy }] : []
+  })
 
 export const BUY_GUN = { eco: 'classic', half: 'spectre', full: 'vandal' } as const
 
