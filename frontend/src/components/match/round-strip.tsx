@@ -163,7 +163,7 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
                 <div className={cn('grid shrink-0 content-start gap-0.5', i > 0 && '@2xl:hidden')}>
                   {slugs.map((slug) => (
                     <span key={slug} className="grid h-6 place-items-center sm:h-7 sm:px-0.5">
-                      <TeamPicture slug={slug} className="size-5" />
+                      <TeamPicture slug={slug} className="size-4.5 sm:size-5" />
                     </span>
                   ))}
                 </div>

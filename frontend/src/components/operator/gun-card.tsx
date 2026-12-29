@@ -78,7 +78,7 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
             <p className="mb-2 text-label text-muted-foreground">
               How far their{side ? ` ${sideWord(side)}` : ''} kills are
             </p>
-            <div className="relative h-14">
+            <div className="relative h-14 max-sm:h-18">
               {SPANS.map(([k, a, b]) => (
                 <div
                   key={k}
@@ -88,7 +88,8 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
                     undefined,
                     'kills',
                   )}
-                  className="absolute bottom-0 flex h-full flex-col justify-end text-center"
+                  tabIndex={0}
+                  className="absolute bottom-0 flex h-full flex-col justify-end text-center focus-visible:outline-2 focus-visible:outline-ring"
                   style={span(a, b)}
                 >
                   <Share
@@ -96,7 +97,7 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
                     unit="kills"
                     percent
                     compact
-                    className="text-label max-sm:[&_.xn]:hidden"
+                    className="text-label max-sm:[&_.xn]:block"
                   />
                   <span
                     className={`mt-1 block rounded-t-[2px] ${side ? (side === 'attacker' ? 'bg-side-1' : 'bg-side-2') : 'bg-bar'}`}
@@ -111,7 +112,8 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
           {facts.bands.map(([from, head, body], i) => (
             <div
               key={from}
-              className="absolute inset-y-0 grid place-items-center overflow-hidden rounded-sm bg-secondary text-caption whitespace-nowrap"
+              tabIndex={0}
+              className="absolute inset-y-0 grid place-items-center overflow-hidden rounded-sm bg-secondary text-caption whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring"
               style={span(from, facts.bands[i + 1]?.[0] ?? END)}
               data-tip={tip(`From ${from} m`, `Head ${head} damage`, `Body ${body} damage`)}
             >

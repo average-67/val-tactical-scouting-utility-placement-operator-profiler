@@ -83,7 +83,7 @@ function MapRow({ map, taken, now, likely, by, habits, onTake }: RowProps) {
         <span className="absolute inset-0 flex items-center gap-3 bg-linear-to-r from-black/80 via-black/50 to-black/55 px-4 text-white">
           <span className={cn('text-section font-semibold', ban && 'line-through')}>
             {mapTitle(map)}
-          </span>
+          </span>{' '}
           <span className="ml-auto text-label">
             {taken ? (
               didWhat(taken, by(taken.who))
