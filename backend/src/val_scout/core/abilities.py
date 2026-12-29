@@ -29,6 +29,13 @@ MOVEMENT = frozenset(
 )
 NOT_UTILITY = MOVEMENT | {"stars", "headhunter", "dismiss"}
 CLASS_OF = {a: c for c, names in _BY_CLASS.items() for a in names.split()}
+_ULTIMATES = (
+    "annihilation armageddon bassquake blade-storm convergent-paths cosmic-divide "
+    "dimensional-drift empress evolution from-the-shadows hunter's-fury kill-contract lockdown "
+    "neural-theft nightfall not-dead-yet null-cmd orbital-strike overdrive reckoning resurrection "
+    "rolling-thunder run-it-back seekers showstopper steel-garden thrash tour-de-force viper's-pit"
+)
+ULTIMATES = frozenset(_ULTIMATES.split())
 
 
 def utility_class(ability: str | None, slot: str | None) -> str:

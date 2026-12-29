@@ -70,6 +70,8 @@ Every layer is counted in cells of a 20 by 20 grid over Riot's minimap image: `c
 - An event type reads `actor-action-target`. A `!` before the action reverses an earlier event, as in `series-!started-game`.
 - Count only games with `session_valid = True`. IDs are strings; positions are in centimetres.
 - Loadouts (`inventory.items`) are reliable in the full state at `round-ended-freezetime`.
+- The full state at `game-ended-round` tells the charges each player had left (`loadouts.unused`).
+- Seven ultimates never or hardly ever show as a cast (Astra, Chamber, Jett, Neon, Phoenix, Reyna, Veto). A used ultimate (`loadouts.ult`) is read from `ultimatePoints`, which falls when one is used. One that is still up when the round ends (half of all Viper's Pits, some of the ultimates without a cast) costs its points only at the next round start, where the supplement logs such a Pit too. It stays unseen in the last round of a map, and at half time and in overtime, where everyone's points start again.
 - `val-ability-supplements/` has the exact position and aim of each cast; join `grid_event_id` to the event `id`.
 - VCT Americas 2025 positions come once per second, not five times.
 

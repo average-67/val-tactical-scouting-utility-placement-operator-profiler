@@ -97,6 +97,8 @@ loadouts = _table(
     Column("items", String),
     Column("sniper", String),
     Column("op_source", String),
+    Column("unused", String),
+    Column("ult", Boolean),
 )
 
 kills = _table(

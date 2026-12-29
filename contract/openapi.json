@@ -2388,6 +2388,33 @@
         "title": "Kind",
         "type": "string"
       },
+      "KindUse": {
+        "description": "One kind of utility: what was used and what was left.",
+        "properties": {
+          "kind": {
+            "description": "Utility class: placeable | recon | smoke | wall | stall | flash | ultimate | other.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "unused": {
+            "description": "Charges still in hand when a round ended, of players alive or dead, added up over the rounds: a charge kept for the next round counts again there.",
+            "title": "Unused",
+            "type": "integer"
+          },
+          "used": {
+            "description": "Casts, buy phase included; for `ultimate`, the rounds one was used in.",
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "used",
+          "unused"
+        ],
+        "title": "KindUse",
+        "type": "object"
+      },
       "LastHolder": {
         "description": "Who held the weapon on one agent the last time the team did.",
         "properties": {
@@ -3619,6 +3646,17 @@
             "title": "Trades",
             "type": "array"
           },
+          "utility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtilityUse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without round detail."
+          },
           "weapon_kills": {
             "description": "His kills by weapon, most first (ties by name).",
             "items": {
@@ -3643,7 +3681,8 @@
           "weapon_kills",
           "trades",
           "guns",
-          "big_rounds"
+          "big_rounds",
+          "utility"
         ],
         "title": "Player",
         "type": "object"
@@ -3778,6 +3817,17 @@
             "title": "Players",
             "type": "array"
           },
+          "utility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtilityUse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of everyone who played for the team in the slice, listed in `players` or not; null without round detail."
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
@@ -3786,6 +3836,7 @@
         "required": [
           "players",
           "gun_wins",
+          "utility",
           "window",
           "games"
         ],
@@ -5281,6 +5332,30 @@
           "games"
         ],
         "title": "UtilityLayer",
+        "type": "object"
+      },
+      "UtilityUse": {
+        "description": "Utility used and left over, by kind. A record, not a forecast.",
+        "properties": {
+          "kinds": {
+            "description": "In class order; a kind neither used nor left is absent. Movement abilities, Astra's stars, Chamber's pistol and Reyna's Dismiss are not counted.",
+            "items": {
+              "$ref": "#/components/schemas/KindUse"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "maps": {
+            "description": "Maps with round detail these numbers were counted on.",
+            "title": "Maps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "maps",
+          "kinds"
+        ],
+        "title": "UtilityUse",
         "type": "object"
       },
       "ValueGames": {
@@ -8863,7 +8938,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which agents each player played on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds).",
+        "description": "Decision: which agents each player played on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.",
         "operationId": "players",
         "parameters": [
           {
