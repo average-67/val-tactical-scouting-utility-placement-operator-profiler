@@ -194,7 +194,11 @@ export function useUtilityView() {
       void navigate({
         to: '.',
         replace: true,
-        search: (s) => ({ ...s, kind, ability: undefined }),
+        search: (s) => ({
+          ...s,
+          kind: kind === UtilityClass.placeable ? undefined : kind,
+          ability: undefined,
+        }),
       }),
     spotsOut: ok(sp.data),
     setHover,
