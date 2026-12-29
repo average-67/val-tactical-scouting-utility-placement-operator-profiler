@@ -1,10 +1,10 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Glyph } from '@/components/shared/glyph'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { habitName, habitUnit, HELP } from '@/lib/stats/habits'
+import { habitId, habitName, habitUnit, HELP } from '@/lib/stats/habits'
 import { live, percentOf, solid } from '@/lib/stats/shapes'
 
 const gapOf = (h: Habit) =>
@@ -34,7 +34,9 @@ const markFor = (name: GlyphName = 'pin') => (
   <Glyph name={name} className="size-[18px] shrink-0 text-brand" />
 )
 
-export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
+type HabitBoardProps = { rows: Habit[]; extra: Extra[]; chosen?: string }
+
+export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
   const { habitRow } = useAccuracyRows()
   return (
     <Block
@@ -43,11 +45,15 @@ export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
       sub="The league is all other teams on the same maps and dates."
       lead="Biggest difference first: bar far from the line, plan for it."
     >
+      {chosen && !rows.some((x) => habitId(x) === chosen) && (
+        <Note>The chosen habit is not in the data.</Note>
+      )}
       <BarList
         wide
+        chosen={chosen}
         items={[
           ...byGap(rows).map((x) => ({
-            key: `${x.key}${x.side}`,
+            key: habitId(x),
             icon: markFor(MARKS[x.key]),
             label: habitName(x),
             hint: HELP[x.key],

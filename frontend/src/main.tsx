@@ -16,6 +16,7 @@ import { PageScrollbar } from './components/app/page-scrollbar'
 import { ScrollCues } from './components/app/scroll-cues'
 import { startReveal } from './lib/app/reveal'
 import { viewChanger } from './lib/app/view-change'
+import { keepPlaces } from './lib/app/hold-place'
 import { hideFocusAfterPointer } from './lib/app/pointer-focus'
 import { isApi, ScoutClient, staleUnlessOk } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
@@ -78,9 +79,7 @@ const router = createRouter({
   parseSearch: parseSearchWith((v) => v),
 })
 
-router.subscribe('onRendered', ({ pathChanged, toLocation: { hash } }) => {
-  if (!pathChanged && hash) document.getElementById(hash)?.scrollIntoView()
-})
+keepPlaces(router)
 // the router's own way in: it calls this around every commit
 const change = viewChanger(() => queryClient.isFetching() > 0)
 router.startViewTransition = change as typeof router.startViewTransition

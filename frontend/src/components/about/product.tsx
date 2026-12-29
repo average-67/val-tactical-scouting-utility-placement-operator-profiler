@@ -1,6 +1,10 @@
-import { FEATURED } from '@/lib/nav/nav'
+import { GoLink, GoSign } from '@/components/shared/go'
 import { Card } from '@/components/ui/card'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { APP } from '@/lib/game/app'
+import { getSavedTeam } from '@/lib/nav/carry'
+import { FEATURED } from '@/lib/nav/nav'
+import { CLOUD9 } from '@/lib/teams/team-option'
 
 const STEPS = [
   {
@@ -20,6 +24,8 @@ const STEPS = [
 export const SECTION = 'mb-2 text-label font-medium text-muted-foreground'
 
 export function AboutProduct() {
+  const team = getSavedTeam() ?? CLOUD9
+  const search = useCarriedSearch(team, true)
   return (
     <section className="mt-(--g)">
       <h2 className={SECTION}>What {APP.name} is</h2>
@@ -34,10 +40,15 @@ export function AboutProduct() {
           {FEATURED.map(({ to, label, sub, icon: Icon }) => (
             <li
               key={to}
-              className="col-span-12 rounded-md bg-raised p-3 sm:col-span-6 lg:col-span-3"
+              className="relative col-span-12 rounded-md border border-transparent bg-raised p-3 hover:border-brand hover:bg-accent-tint sm:col-span-6 lg:col-span-3"
             >
               <Icon aria-hidden className="size-5 text-brand" />
-              <p className="mt-2 font-semibold">{label}</p>
+              <p className="mt-2 font-semibold">
+                <GoLink go={{ to, params: { team }, search }} whole className="no-underline">
+                  {label}
+                  <GoSign />
+                </GoLink>
+              </p>
               <p className="text-label text-muted-foreground">{sub}</p>
             </li>
           ))}

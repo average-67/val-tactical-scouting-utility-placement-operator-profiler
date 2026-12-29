@@ -31,6 +31,8 @@ vi.mock('@/hooks/use-teams', () => ({
   }),
   usePageSearch: () => ({ window: 'all' }),
   useRouteTeam: () => 'c9',
+  useTab: () => 'match',
+  useTeamOption: () => ({}),
 }))
 vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'g2' }) }))
 vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => data.theirs }))

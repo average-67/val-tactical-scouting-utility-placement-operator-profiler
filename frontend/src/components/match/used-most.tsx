@@ -2,23 +2,21 @@ import type { HistoryMap } from '@/api/generated'
 import { GoLink, GoSign } from '@/components/shared/go'
 import { CastIcon } from '@/components/shared/icons'
 import { Note, SubHead } from '@/components/shared/layout'
+import { MapName, TeamName } from '@/components/shared/names'
 import { Share } from '@/components/shared/share'
 import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
 import { abilityTitle } from '@/lib/map/layer'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise, mapTitle } from '@/lib/text/format'
+import { capitalise } from '@/lib/text/format'
 
 type UsedMostProps = { m: HistoryMap; team: string; opponent: string }
 
 export function UsedMost({ m, team, opponent }: UsedMostProps) {
-  const { name } = useTeamList()
   const links = useLinks()
   return (
     <section className="@container">
       <SubHead>
-        Utility <GoLink go={links.team(team)}>{name(team)}</GoLink> used most on{' '}
-        <GoLink go={links.map(m.map)}>{mapTitle(m.map)}</GoLink>
+        Utility <TeamName slug={team} /> used most on <MapName map={m.map} />
       </SubHead>
       {m.utility.length === 0 && <Note>The utility of this map is not in the data.</Note>}
       <ul className="grid gap-2 @lg:grid-cols-3 @[52rem]:grid-cols-5">

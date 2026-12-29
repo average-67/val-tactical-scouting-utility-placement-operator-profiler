@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { useArrival } from '@/hooks/use-arrival'
 import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 import { GoLink } from './go'
@@ -54,6 +55,7 @@ type RowProps = {
   onHover?: (on: boolean) => void
   onPick?: () => void
   link?: Go
+  chosen?: boolean
   badge?: ReactNode
 }
 
@@ -74,9 +76,11 @@ export function Row({
   onHover,
   onPick,
   link,
+  chosen = false,
   badge,
 }: RowProps) {
-  const look = cn(LINE, !stacked && LINE_WIDE, on && 'bg-accent-tint')
+  const at = useArrival<HTMLLIElement>(chosen)
+  const look = cn(LINE, !stacked && LINE_WIDE, on && 'bg-accent-tint', chosen && 'chosen')
   const cells = (
     <>
       <span className="flex min-w-0 items-center gap-2">
@@ -108,6 +112,8 @@ export function Row({
   )
   return (
     <li
+      ref={at}
+      aria-current={chosen || undefined}
       data-tip={onPick ? undefined : tip}
       tabIndex={tip && !onPick && !link ? 0 : undefined}
       onMouseEnter={onHover && (() => onHover(true))}

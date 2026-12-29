@@ -1,11 +1,12 @@
 import type { HistoryMap } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { GoLink, GoPicture } from '@/components/shared/go'
+import { GoPicture } from '@/components/shared/go'
 import { Note, SubHead } from '@/components/shared/layout'
+import { MapName, TeamName } from '@/components/shared/names'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { useTheirMatch } from '@/hooks/use-their-match'
-import { capitalise, mapTitle } from '@/lib/text/format'
+import { capitalise } from '@/lib/text/format'
 import { KdaTable } from './kda-table'
 import type { MatchPartProps } from './part'
 import { UsedMost } from './used-most'
@@ -14,12 +15,11 @@ type TeamTableProps = { games: HistoryMap[]; team: string; shown: string }
 
 function TeamTable({ games, team, shown }: TeamTableProps) {
   const { name } = useTeamList()
-  const links = useLinks()
   const recorded = games.some((m) => m.players.length > 0)
   return (
     <section className="min-w-0">
       <SubHead>
-        <GoLink go={links.team(team)}>{name(team)}</GoLink>
+        <TeamName slug={team} />
       </SubHead>
       {recorded ? (
         <KdaTable
@@ -38,12 +38,11 @@ function TeamTable({ games, team, shown }: TeamTableProps) {
 type AgentsProps = { agents: string[]; team: string; map: string }
 
 function Agents({ agents, team, map }: AgentsProps) {
-  const { name } = useTeamList()
   const links = useLinks(team)
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="w-20 sm:w-32">
-        <GoLink go={links.team(team)}>{name(team)}</GoLink>
+        <TeamName slug={team} />
       </span>
       {agents.length === 0 && <Note>The agents are not in the data.</Note>}
       {agents.map((a) => (
@@ -57,7 +56,6 @@ function Agents({ agents, team, map }: AgentsProps) {
 
 export function Players({ s, game, team }: MatchPartProps) {
   const { name } = useTeamList()
-  const links = useLinks()
   const theirs = useTheirMatch(s, team)
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
@@ -70,7 +68,7 @@ export function Players({ s, game, team }: MatchPartProps) {
       )}
       <section>
         <SubHead>
-          Agents on <GoLink go={links.map(game.map)}>{mapTitle(game.map)}</GoLink>
+          Agents on <MapName map={game.map} />
         </SubHead>
         <div className="grid gap-2">
           <Agents agents={game.agents} team={team} map={game.map} />

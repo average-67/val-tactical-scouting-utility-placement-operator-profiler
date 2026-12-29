@@ -14,9 +14,11 @@ import {
 import { ordered, reorderIn } from '@/lib/report/report-store'
 import type { Share } from '@/api/generated'
 import { fraction, live } from '@/lib/stats/shapes'
+import { GoLink } from '@/components/shared/go'
 import { Tip } from '@/components/shared/hint'
 import { Glyph } from '@/components/shared/glyph'
 import { SHEET_MARKS } from '@/lib/game/glyphs'
+import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 import { EditorCtx, ListCtx, SectionCtx, type Api, type Kind, type Spot } from './dnd'
 import { Editable } from './own-blocks'
@@ -31,16 +33,22 @@ type EdProps = {
   k: string
   text: string
   as?: ElementType
+  go?: Go
   className?: string
 }
 
-export function Ed({ k, text, as = 'span', className }: EdProps) {
+export function Ed({ k, text, as = 'span', go, className }: EdProps) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   const id = `${sec}/${k}`
   const value = ed?.draft.text[id] ?? text
   const Tag = as
-  if (!ed?.editing) return <Tag className={className}>{value}</Tag>
+  if (!ed?.editing)
+    return (
+      <Tag className={className}>
+        <GoLink go={go}>{value}</GoLink>
+      </Tag>
+    )
   const edited = id in ed.draft.text
   return (
     <>

@@ -2,15 +2,27 @@ import type { Go } from '@/lib/nav/go'
 import { type PageName, pickTarget, teamTarget } from '@/lib/nav/nav'
 import { type PageSearch, searchFor } from '@/lib/nav/page-search'
 import { useCarriedSearch } from './use-carried-search'
-import { usePageSearch, useRouteTeam } from './use-teams'
+import { usePageSearch, useRouteTeam, useTab } from './use-teams'
+
+const given = (picked: PageSearch) =>
+  Object.fromEntries(Object.entries(picked).filter(([, v]) => v !== undefined))
 
 export function useLinks(of?: string) {
   const here = useRouteTeam() ?? ''
   const team = of ?? here
-  const { window } = usePageSearch()
+  const search = usePageSearch()
+  const tab = useTab()
+  const { window } = search
   const { vs } = useCarriedSearch(team, true)
   const to = (page: PageName, picked: PageSearch): Go =>
-    teamTarget(team, page, searchFor(page, { window, vs, ...picked }))
+    teamTarget(
+      team,
+      page,
+      searchFor(page, {
+        ...(page === tab && team === here ? search : { window, vs }),
+        ...given(picked),
+      }),
+    )
   return {
     team: (slug: string): Go => pickTarget(slug, undefined, { vs }),
     map: (chosen: string) => to('veto', { chosen }),

@@ -25,7 +25,7 @@ export const Route = createFileRoute('/teams/$team/habits')({
 
 function Habits() {
   const { team } = Route.useParams()
-  const { window, map, side } = Route.useSearch()
+  const { window, map, side, chosen } = Route.useSearch()
   const q = useHabits(team, { window, map, side })
   const h = ok(q.data)
   const navigate = useNavigate()
@@ -56,14 +56,14 @@ function Habits() {
           }
         />
       )}
-      {h && !empty && <Body h={h} team={team} window={window} map={map} />}
+      {h && !empty && <Body h={h} team={team} window={window} map={map} chosen={chosen} />}
     </>
   )
 }
 
-type BodyProps = { h: HabitsOut; team: string; window?: string; map?: string }
+type BodyProps = { h: HabitsOut; team: string; window?: string; map?: string; chosen?: string }
 
-function Body({ h, team, window, map }: BodyProps) {
+function Body({ h, team, window, map, chosen }: BodyProps) {
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
   const { row } = useAccuracyRows()
@@ -72,6 +72,7 @@ function Body({ h, team, window, map }: BodyProps) {
     <div className="mt-(--g) grid gap-(--g)">
       <HabitBoard
         rows={rows}
+        chosen={chosen}
         extra={[
           ...(h.macro
             ? [

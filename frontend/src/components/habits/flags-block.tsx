@@ -9,9 +9,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { usePageSearch } from '@/hooks/use-teams'
 import { type PageName, teamTarget } from '@/lib/nav/nav'
+import { type PageSearch, searchFor } from '@/lib/nav/page-search'
 import { errorOf, ok } from '@/lib/query/api'
 import { flagNote, flagText, flagUnit, leagueOf, saidTwice, standsOut } from '@/lib/stats/flags'
-import { habitUnit, outstanding } from '@/lib/stats/habits'
+import { habitId, habitUnit, outstanding } from '@/lib/stats/habits'
 import { rankOf } from '@/lib/stats/shapes'
 
 const Pending = () => (
@@ -33,8 +34,8 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   if (q.isPending || h.isPending || op.isPending || pending) return <Pending />
   if (err) return <ErrorNotice code={err.code} params={err.params} />
   if (!d) return null
-  const pageTo = (page: PageName) =>
-    teamTarget(team, page, { window, vs, all: page === 'operator' || undefined })
+  const pageTo = (page: PageName, picked: PageSearch) =>
+    teamTarget(team, page, searchFor(page, { window, vs, ...picked }))
   const flags = d.flags.map((f) => ({ ...f, league: leagueOf(f, ok(op.data)) })).filter(standsOut)
   const habits = ok(h.data)?.habits ?? []
   const calls: SidedCall[] = [
@@ -43,7 +44,9 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
       .map((f) => ({
         id: `${f.kind}${f.subject}${f.side}`,
         side: f.side,
-        page: pageTo(f.kind.startsWith('operator') ? 'operator' : 'veto'),
+        page: f.kind.startsWith('operator')
+          ? pageTo('operator', { all: true })
+          : pageTo('veto', { chosen: f.subject ?? undefined }),
         ...flagArt(f),
         title: flagText(f),
         note: flagNote(f, flags),
@@ -52,9 +55,9 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
       })),
     ...outstanding(habits.filter((x) => habit(x.key, x.side) === AccuracyResult.holds_up)).map(
       ({ h: x, text, note }) => ({
-        id: `${x.key}${x.side}`,
+        id: habitId(x),
         side: x.side,
-        page: pageTo('habits'),
+        page: pageTo('habits', { chosen: habitId(x) }),
         ...habitArt(x),
         title: text,
         note,

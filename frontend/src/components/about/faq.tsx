@@ -85,7 +85,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
 export function AboutFaq() {
   const questions = useQuestions()
   return (
-    <section id="faq" className="mt-(--g) scroll-mt-6">
+    <section id="faq" className="mt-(--g) scroll-mt-20 lg:scroll-mt-6">
       <h2 className={SECTION}>Questions</h2>
       <div className="border-t border-dashed border-border">
         {questions.map(({ q, a }) => (

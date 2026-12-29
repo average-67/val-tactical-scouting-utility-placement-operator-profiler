@@ -3,6 +3,7 @@ import type { Flag, NextMap } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useLinks } from '@/hooks/use-links'
 import { MapImage } from '@/components/shared/map-image'
 import { mapTitle } from '@/lib/text/format'
 
@@ -16,6 +17,7 @@ const mapRow = (map: string) => ({
 type AfterLostProps = { picks: NextMap[] }
 
 export function AfterLostMapBlock({ picks }: AfterLostProps) {
+  const links = useLinks()
   if (!picks.some((p) => p.rate.count > 1)) return null
   return (
     <Block
@@ -31,6 +33,7 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
             key: p.map,
             name: mapTitle(p.map),
             ...mapRow(p.map),
+            link: links.map(p.map),
             share: p.rate,
           }))}
         />
@@ -50,6 +53,7 @@ type OppBansProps = { flags: Flag[] }
 
 export function OpponentBansBlock({ flags }: OppBansProps) {
   const { row } = useAccuracyRows()
+  const links = useLinks()
   const rows = banFlags(flags)
   if (rows.length === 0) return null
   return (
@@ -67,6 +71,7 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
             key: `${f.kind}${f.subject}`,
             name: `${mapTitle(f.subject ?? '')}, ${BAN_KIND[f.kind as keyof typeof BAN_KIND]}`,
             ...mapRow(f.subject ?? ''),
+            link: f.subject ? links.map(f.subject) : undefined,
             note: BAN_KIND[f.kind as keyof typeof BAN_KIND],
             share: { count: f.count, total: f.total },
             ref: f.league ?? undefined,

@@ -1,11 +1,14 @@
 import type { VetoMap } from '@/api/generated'
+import { Note } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { MapImage } from '@/components/shared/map-image'
 import { Stack } from '@/components/shared/stack'
+import { useArrival } from '@/hooks/use-arrival'
 import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import type { Share } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
 
 const FILL = {
   ban: 'bg-chart-1 text-primary-foreground',
@@ -33,18 +36,29 @@ const line = (name: string, s: Share) => `${name}: ${gamesLine(s, 'series')}`
 
 const textOf = (s: Share) => (isSmall(s) ? fraction(s) : percentText(s))
 
-export const MapRates = ({ maps }: { maps: VetoMap[] }) => (
-  <>
-    <Legend items={KEYS} few={maps.some((m) => isSmall(m.bans)) && 'series'} />
-    <ul className="grid gap-2">
-      {mostOften(maps).map((m) => (
-        <MapRow key={m.map} m={m} />
-      ))}
-    </ul>
-  </>
-)
+type MapRatesProps = { maps: VetoMap[]; chosen?: string }
 
-function MapRow({ m }: { m: VetoMap }) {
+export function MapRates({ maps, chosen }: MapRatesProps) {
+  const rows = mostOften(maps)
+  return (
+    <>
+      {chosen && !rows.some((m) => m.map === chosen) && (
+        <Note>{mapTitle(chosen)} was in no veto of this window.</Note>
+      )}
+      <Legend items={KEYS} few={maps.some((m) => isSmall(m.bans)) && 'series'} />
+      <ul className="grid gap-1">
+        {rows.map((m) => (
+          <MapRow key={m.map} m={m} chosen={m.map === chosen} />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+type MapRowProps = { m: VetoMap; chosen: boolean }
+
+function MapRow({ m, chosen }: MapRowProps) {
+  const at = useArrival<HTMLLIElement>(chosen)
   const { bans, first_bans: first, picks, decider } = m
   const parts = [
     {
@@ -66,10 +80,14 @@ function MapRow({ m }: { m: VetoMap }) {
   ]
   return (
     <li
-      id={m.map}
+      ref={at}
+      aria-current={chosen || undefined}
       tabIndex={0}
       data-tip={tip(mapTitle(m.map), ...counts)}
-      className="relative row-live grid grid-cols-[calc(5rem+6rem*var(--fs,1))_minmax(0,1fr)] items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:grid-cols-[minmax(0,1fr)] max-sm:gap-y-1"
+      className={cn(
+        '-mx-1.5 grid grid-cols-[calc(5rem+6rem*var(--fs,1))_minmax(0,1fr)] items-center gap-3 rounded-sm px-1.5 py-0.5 focus-visible:outline-2 focus-visible:outline-ring max-sm:grid-cols-[minmax(0,1fr)] max-sm:gap-y-1',
+        chosen && 'chosen',
+      )}
     >
       <span className="flex items-center gap-2 text-lg font-semibold">
         <MapImage map={m.map} width={72} height={36} />

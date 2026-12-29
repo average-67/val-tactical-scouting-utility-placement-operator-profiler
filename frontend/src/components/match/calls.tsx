@@ -2,15 +2,13 @@ import { useHistory, useReplay, VetoAction, VetoWho } from '@/api/generated'
 import type { ReplayOut, ReplayStep } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { GoLink } from '@/components/shared/go'
 import { Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
+import { AgentName, MapName, PlayerName, TeamName } from '@/components/shared/names'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
 import { type FirstAgent, firstAgents, firstMapPicks } from '@/lib/stats/first-times'
 import { ok } from '@/lib/query/api'
-import { capitalise, mapTitle } from '@/lib/text/format'
+import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import type { MatchPartProps } from './part'
 
@@ -21,18 +19,9 @@ const NO_CALL: Record<VetoAction, string> = {
   decider: 'No open map left over before',
 }
 
-type MapLinkProps = { map: string }
-
-function MapLink({ map }: MapLinkProps) {
-  const links = useLinks()
-  return <GoLink go={links.map(map)}>{mapTitle(map)}</GoLink>
-}
-
 type StepProps = { s: ReplayStep; team: string; first: boolean }
 
 function Step({ s, team, first }: StepProps) {
-  const { name } = useTeamList()
-  const links = useLinks()
   const missed = s.hit === false
   return (
     <li className="grid grid-cols-[7rem_1fr_auto] items-start gap-3 py-2">
@@ -41,7 +30,7 @@ function Step({ s, team, first }: StepProps) {
           'Decider'
         ) : (
           <>
-            <GoLink go={links.team(team)}>{name(team)}</GoLink> {s.kind}
+            <TeamName slug={team} /> {s.kind}
           </>
         )}
       </span>
@@ -51,7 +40,7 @@ function Step({ s, team, first }: StepProps) {
             {s.shown.map((m) => (
               <span key={m} className="flex min-w-0 items-center gap-2">
                 <MapImage map={m} width={44} height={20} />
-                <MapLink map={m} />
+                <MapName map={m} />
               </span>
             ))}
           </span>
@@ -64,7 +53,7 @@ function Step({ s, team, first }: StepProps) {
             {s.played.map((m, i) => (
               <span key={m}>
                 {i > 0 && ', '}
-                {s.shown.includes(m) ? mapTitle(m) : <MapLink map={m} />}
+                {s.shown.includes(m) ? mapTitle(m) : <MapName map={m} />}
               </span>
             ))}
           </span>
@@ -93,7 +82,6 @@ function Step({ s, team, first }: StepProps) {
 type FirstAgentsProps = { rows: FirstAgent[] }
 
 function FirstAgents({ rows }: FirstAgentsProps) {
-  const links = useLinks()
   if (rows.length === 0) return null
   return (
     <ul
@@ -105,11 +93,10 @@ function FirstAgents({ rows }: FirstAgentsProps) {
           <AgentIcon name={f.agent} size={34} className="rounded-md outline-2 outline-gold" />
           <span>
             <span className="block font-medium">
-              <GoLink go={links.player(f.player)}>{f.player}</GoLink>, first{' '}
-              <GoLink go={links.agent(f.agent, f.map)}>{capitalise(f.agent)}</GoLink>
+              <PlayerName name={f.player} />, first <AgentName name={f.agent} map={f.map} />
             </span>
             <span className="block text-label text-muted-foreground">
-              on <MapLink map={f.map} />, after {f.before} maps here
+              on <MapName map={f.map} />, after {f.before} maps here
             </span>
           </span>
         </li>
@@ -121,12 +108,10 @@ function FirstAgents({ rows }: FirstAgentsProps) {
 type StepsProps = { r: ReplayOut; team: string }
 
 function Steps({ r, team }: StepsProps) {
-  const { name } = useTeamList()
-  const links = useLinks()
   // a first time counts every game here, not only the page's window
   const all = ok(useHistory(team, { window: 'all' }).data)?.matches ?? []
   const maps = firstMapPicks(all, r.key)
-  const opponent = <GoLink go={links.team(r.opponent)}>{name(r.opponent)}</GoLink>
+  const opponent = <TeamName slug={r.opponent} />
   return (
     <div>
       <p className="font-medium">

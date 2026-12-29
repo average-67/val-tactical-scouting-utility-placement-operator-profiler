@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { type HistoryRound, RoundEnd, RoundWinner, Side } from '@/api/generated'
 import { Glyph } from '@/components/shared/glyph'
-import { GoLink, GoPicture } from '@/components/shared/go'
+import { GoPicture } from '@/components/shared/go'
 import { SideDot } from '@/components/shared/icons'
 import { SubHead } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
+import { TeamName } from '@/components/shared/names'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
@@ -196,8 +197,7 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
       </div>
       {open && (
         <p className="mt-2 text-label" role="status">
-          Round {open.number}: <GoLink go={links.team(team)}>{name(team)}</GoLink> {resultOf(open)}.{' '}
-          {facts(open).join('. ')}.
+          Round {open.number}: <TeamName slug={team} /> {resultOf(open)}. {facts(open).join('. ')}.
         </p>
       )}
     </div>

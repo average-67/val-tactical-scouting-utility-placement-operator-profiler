@@ -4,6 +4,7 @@ import type { HistoryRound } from '@/api/generated'
 
 vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
+  useTeamOption: () => ({}),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))

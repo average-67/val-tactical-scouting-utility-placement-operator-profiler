@@ -117,7 +117,7 @@ export const PAGE_KEYS = {
   ],
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
   players: ['window', 'map', 'player', 'agent', 'use'],
-  habits: ['window', 'map', 'side', 'spike'],
+  habits: ['window', 'map', 'side', 'spike', 'chosen'],
   economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague'],
   veto: ['window', 'vs', 'chosen', 'gone', 'first'],
   matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use', ...MATCHES],

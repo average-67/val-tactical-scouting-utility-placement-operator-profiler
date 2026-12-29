@@ -91,7 +91,7 @@ function useNextMap(them: string, us: string, window: string) {
   }
   const call: Call = {
     id: 'map',
-    page: teamTarget(them, 'veto', { vs: us, window }),
+    page: teamTarget(them, 'veto', { vs: us, window, chosen: map }),
     ...pictured(splash(map)),
     title: `${mapTitle(map)}, their ${picked ? 'likeliest pick' : 'most played map'}`,
     note: first && `They ban ${first.map} first: ${xOfN(first.rate, 'series')}`,
