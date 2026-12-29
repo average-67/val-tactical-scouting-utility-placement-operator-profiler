@@ -47,8 +47,8 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
                 'bg-[linear-gradient(61deg,transparent_50%,var(--raised)_50%)] font-normal',
               )}
             >
-              <Dot className="top-0 left-1/4 bg-chart-1" />
-              <Dot className="top-0 left-3/4 bg-chart-2" />
+              <Dot className="top-5 left-1/4 bg-chart-1" />
+              <Dot className="top-5 left-3/4 bg-chart-2" />
               <span className="-mx-3 grid grid-cols-2 place-items-center sm:-mx-4">
                 <span>{corner[0]}</span>
                 <span>{corner[1]}</span>

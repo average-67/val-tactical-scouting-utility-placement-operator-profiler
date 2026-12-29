@@ -4,6 +4,7 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { cn } from '@/lib/utils'
 import { Glyph } from './glyph'
 import { Hint } from './hint'
+import { fewKey } from './legend'
 import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
@@ -115,7 +116,9 @@ export function Block({
           heading
         )}
         {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}
-        <div className={controls ? 'mt-4' : 'mt-3.5'}>{children}</div>
+        <div data-few={fewKey()} className={controls ? 'mt-4' : 'mt-3.5'}>
+          {children}
+        </div>
       </section>
     </Card>
   )
@@ -126,7 +129,9 @@ type NoteProps = { children: ReactNode }
 export const Note = ({ children }: NoteProps) => <p className="text-muted-foreground">{children}</p>
 
 export const SubHead = ({ children }: NoteProps) => (
-  <h3 className="mb-2 text-label font-medium text-muted-foreground">{children}</h3>
+  <h3 className="mb-2 text-label font-medium text-muted-foreground max-md:[&>a]:-my-[13px] md:[&>a]:-my-[3px]">
+    {children}
+  </h3>
 )
 
 type SegProps<T extends string> = {

@@ -4,9 +4,8 @@ import { Glyph } from '@/components/shared/glyph'
 import { Block } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { habitUnit, HELP, LABEL } from '@/lib/stats/habits'
+import { habitName, habitUnit, HELP } from '@/lib/stats/habits'
 import { live, percentOf, solid } from '@/lib/stats/shapes'
-import { sideWord } from '@/lib/text/format'
 
 const gapOf = (h: Habit) =>
   solid(h.rate) && h.league && live(h.league) ? percentOf(h.rate) - percentOf(h.league) : 0
@@ -35,8 +34,6 @@ const markFor = (name: GlyphName = 'pin') => (
   <Glyph name={name} className="size-[18px] shrink-0 text-brand" />
 )
 
-const sided = (x: Habit) => (x.key === 'pace' || x.key === 'trade') && x.side
-
 export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
   const { habitRow } = useAccuracyRows()
   return (
@@ -52,7 +49,7 @@ export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
           ...byGap(rows).map((x) => ({
             key: `${x.key}${x.side}`,
             icon: markFor(MARKS[x.key]),
-            label: `${LABEL[x.key]}${sided(x) ? `, ${sideWord(x.side!)}` : ''}`,
+            label: habitName(x),
             hint: HELP[x.key],
             share: x.rate,
             test: live(x.rate) ? { row: habitRow(x.key, x.side) } : undefined,

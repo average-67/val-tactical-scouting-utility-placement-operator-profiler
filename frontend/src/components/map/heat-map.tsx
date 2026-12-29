@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { placeAt } from '@/lib/game/callouts'
-import { percentOf } from '@/lib/stats/shapes'
+import { countText, percentOf } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { heatPlaces, type HeatSpot } from '@/lib/map/heat'
 import { HeatLayer } from './heat-layer'
@@ -50,7 +50,7 @@ export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
                 return (
                   <rect
                     key={`${c.u}|${c.v}`}
-                    data-tip={tip(name, `${c.count} ${unit}`)}
+                    data-tip={tip(name, `${countText(c.count)} ${unit}`)}
                     x={c.u * 100 - SIZE / 2}
                     y={c.v * 100 - SIZE / 2}
                     width={SIZE}

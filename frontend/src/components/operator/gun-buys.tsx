@@ -4,6 +4,7 @@ import { BarList } from '@/components/shared/bars'
 import { Hint } from '@/components/shared/hint'
 import { Gun } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
+import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
 import { ok } from '@/lib/query/api'
 import { solid } from '@/lib/stats/shapes'
@@ -26,6 +27,7 @@ export function GunBuys({ team, window, map }: GunBuysProps) {
       sub="All five players together: how often one of them had the gun after the buy, out of all their rounds with that buy. On a force buy a pistol counts only when the player had no bigger gun."
       lead="The white line is the league."
     >
+      <Legend items={[LEAGUE_LINE]} />
       <ul className="grid gap-3 md:grid-cols-3">
         {BUYS.filter((buy) => boardOf(rows, buy).length > 0).map((buy) => (
           <li key={buy} className="rounded-md bg-raised p-3">
@@ -35,6 +37,7 @@ export function GunBuys({ team, window, map }: GunBuysProps) {
             <div className="mt-3">
               <BarList
                 stacked
+                nameLine={false}
                 unit="player rounds"
                 items={boardOf(rows, buy)
                   .slice(0, TOP)

@@ -60,7 +60,7 @@ it("uses the coach's texts and leaves out what was taken off", () => {
     known,
   )
   expect(csv).toContain('Haven,Default smoke')
-  expect(csv).not.toContain('Post-plant')
+  expect(csv).not.toContain('Won after planting')
 })
 
 it('writes the main calls with their label', () => {

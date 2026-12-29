@@ -44,6 +44,7 @@ type RowProps = {
   tip?: string
   icon?: ReactNode
   note?: ReactNode
+  more?: ReactNode
   stacked?: boolean
   named?: boolean
   on?: boolean
@@ -59,6 +60,7 @@ export function Row({
   tip,
   icon,
   note,
+  more,
   stacked,
   named,
   on,
@@ -86,6 +88,9 @@ export function Row({
         {children}
       </span>
       <span className="text-right whitespace-nowrap">{value}</span>
+      {more && (
+        <span className="order-1 col-span-full text-caption text-muted-foreground">{more}</span>
+      )}
     </>
   )
   return (
@@ -104,7 +109,11 @@ export function Row({
           onClick={onPick}
           onFocus={onHover && (() => onHover(true))}
           onBlur={onHover && (() => onHover(false))}
-          className={cn(look, 'min-h-11 cursor-pointer sm:min-h-0')}
+          className={cn(
+            look,
+            'min-h-11 cursor-pointer sm:min-h-0',
+            pressed && 'inset-ring-1 inset-ring-brand',
+          )}
         >
           {cells}
         </button>

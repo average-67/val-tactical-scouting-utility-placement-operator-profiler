@@ -2,9 +2,9 @@ import type { VetoMap } from '@/api/generated'
 import { Legend } from '@/components/shared/legend'
 import { MapImage } from '@/components/shared/map-image'
 import { Stack } from '@/components/shared/stack'
-import { fraction, isSmall, percentText, xOfN } from '@/lib/stats/shapes'
+import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import type { Share } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
 
 const FILL = {
@@ -29,8 +29,7 @@ export const mostOften = (maps: VetoMap[]) =>
     .filter((m) => m.bans.total > 0)
     .toSorted((a, b) => partOf(b) - partOf(a) || b.bans.count - a.bans.count)
 
-const line = (name: string, s: Share) =>
-  `${name} ${xOfN(s, 'series')}${isSmall(s) ? '' : ` (${percentText(s)})`}`
+const line = (name: string, s: Share) => `${name}: ${gamesLine(s, 'series')}`
 
 const textOf = (s: Share) => (isSmall(s) ? fraction(s) : percentText(s))
 

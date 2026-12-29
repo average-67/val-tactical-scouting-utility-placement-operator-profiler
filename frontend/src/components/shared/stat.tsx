@@ -82,6 +82,26 @@ function Versus({ share, league, name }: VersusProps) {
   )
 }
 
+type UnderProps = {
+  share?: ShareValue
+  league?: number
+  name: string
+  unit: string
+  note?: ReactNode
+}
+
+function underOf({ share, league, name, unit, note }: UnderProps) {
+  if (!live(share)) return note
+  if (!isSmall(share) && league !== undefined)
+    return <Versus share={share} league={league} name={name} />
+  if (!isSmall(share) || note != null) return note
+  return (
+    <span className="few-said">
+      Fewer than {GREY_UNDER} {unit}
+    </span>
+  )
+}
+
 type StatProps = {
   label: ReactNode
   share?: ShareValue
@@ -113,13 +133,7 @@ export function Stat({
 }: StatProps) {
   const other = leagueOf(league)
   const counted = share && live(share)
-  const few = counted && isSmall(share)
-  const under =
-    counted && !few && other !== undefined ? (
-      <Versus share={share} league={other} name={name} />
-    ) : (
-      (note ?? (few && `Fewer than ${GREY_UNDER} ${unit}`))
-    )
+  const under = underOf({ share, league: other, name, unit, note })
   const about =
     text ??
     (share && tip(title, gamesLine(share, unit), againstLine(share, league, name, unit), hint))
@@ -127,7 +141,10 @@ export function Stat({
     <div
       data-tip={about}
       tabIndex={about ? 0 : undefined}
-      className="row-live grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
+      className={cn(
+        'grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring',
+        about && 'row-live hover:bg-accent-tint',
+      )}
     >
       <dt className="row-start-2 mt-1.5 text-label text-muted-foreground max-md:[&>a]:-my-[13px] md:[&>a]:-my-[3px]">
         {label}

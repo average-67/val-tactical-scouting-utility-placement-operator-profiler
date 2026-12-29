@@ -224,7 +224,7 @@ function Bars({ open, players, use, scale }: BarsProps) {
             <>
               <span
                 className={cn(
-                  'mt-1 min-w-9 rounded-sm bg-foreground/8 px-1.5 py-1 text-center font-semibold',
+                  'mt-1 grid h-7 min-w-9 place-items-center rounded-xs bg-foreground/8 px-1 font-semibold',
                   maps < GREY_UNDER && 'text-muted-foreground',
                 )}
               >

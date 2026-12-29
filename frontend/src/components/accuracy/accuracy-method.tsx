@@ -115,7 +115,7 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
       lead="One square is one call. Filled: it beat a guess. Empty: History only."
       sub="Filled calls carry the Tested mark in the app. The others are shown just as what happened."
     >
-      <ul className="grid gap-x-10 gap-y-3 xl:grid-cols-2">
+      <ul className="grid gap-x-8 gap-y-3 xl:grid-cols-2">
         {TABS.map((t) => {
           const calls = callsOf(rows.filter((r) => tabOfKind(r.kind) === t.key))
           if (calls.length === 0) return null

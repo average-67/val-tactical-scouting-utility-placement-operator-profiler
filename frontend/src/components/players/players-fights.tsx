@@ -15,9 +15,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { fraction, percentText, solid, rankOf } from '@/lib/stats/shapes'
+import { countText, fraction, percentText, solid, rankOf } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { detailMaps, kd, kdText, mapRows, perMap, perRound } from './fights-data'
 import type { Fought } from './fights-data'
@@ -34,7 +35,7 @@ type AverageProps = { fights: Fights; maps: number }
 
 const Average = ({ fights, maps }: AverageProps) => (
   <Hint
-    tip={`${fights.kills} / ${fights.deaths} / ${fights.assists} in ${maps} ${maps === 1 ? 'map' : 'maps'}`}
+    tip={`${[fights.kills, fights.deaths, fights.assists].map(countText).join(' / ')} in ${unitCount(maps)}`}
   >
     {perMap(fights, maps).join(' / ')}
   </Hint>

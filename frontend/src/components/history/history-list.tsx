@@ -83,7 +83,7 @@ export function HistoryList({
       aside={
         record &&
         won.total > 0 && (
-          <span className="font-label text-caption text-faint">
+          <span className="xn ml-auto">
             Won {won.count} of {won.total} series
           </span>
         )

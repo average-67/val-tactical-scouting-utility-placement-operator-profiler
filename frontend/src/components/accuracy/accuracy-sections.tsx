@@ -52,7 +52,7 @@ function Call({ rows, test }: CallProps) {
       className="grid scroll-mt-6 gap-x-8 gap-y-2 py-4 first:pt-0 last:pb-0 lg:grid-cols-2"
     >
       <div>
-        <h3 className="font-medium">{test.name}</h3>
+        <h3 className="font-sans font-medium tracking-normal">{test.name}</h3>
         <p>{test.right}</p>
         <p className="mt-1 text-label text-muted-foreground">{tested(rows, test)}</p>
       </div>
@@ -117,7 +117,7 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         lead="Each call beside a plain guess on the same later games."
         sub="Every call was made from earlier games and checked on later ones it had not seen."
         aside={
-          <span className="text-label text-muted-foreground">
+          <span className="ml-auto text-label text-muted-foreground">
             {total > 0 && `${good} of ${total} better than a guess · `}
             <Link
               to={tab.to}

@@ -9,6 +9,7 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { RoleIcon, WeaponImage } from '@/components/shared/icons'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
+import { Share } from '@/components/shared/share'
 import { Figure } from '@/components/shared/stat'
 import { Card } from '@/components/ui/card'
 import { hasWeaponImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
@@ -104,7 +105,10 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
               </h3>
               <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
                 {main && <RoleIcon agent={main} size={14} />}
-                {role ? ROLE_NAME[role] : 'No main role'} · {p.played.count}/{p.played.total} maps
+                <span>
+                  {role ? ROLE_NAME[role] : 'No main role'}. Played{' '}
+                  <Share share={p.played} unit="maps" percent />
+                </span>
               </p>
             </div>
           </header>
@@ -124,7 +128,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
               ))}
             </ul>
           )}
-          <div className="mt-4 grid grid-cols-3 gap-3 border-t pt-3">
+          <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t pt-3">
             <Stat
               label="K/D"
               value={kdText(f)}

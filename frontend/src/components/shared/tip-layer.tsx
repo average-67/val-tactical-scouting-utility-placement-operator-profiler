@@ -34,10 +34,13 @@ export function TipLayer() {
   const [tip, setTip] = useState<Bubble>()
   useEffect(() => {
     let on: Element | null = null
+    let described: Element | null = null
     let timer = 0
     const show = (at: Element | null, x: number, wait: number) => {
       if (at === on) return
-      if (on?.getAttribute('aria-describedby') === ID) on.removeAttribute('aria-describedby')
+      if (described?.getAttribute('aria-describedby') === ID)
+        described.removeAttribute('aria-describedby')
+      described = null
       on = at
       window.clearTimeout(timer)
       if (!at) return setTip(undefined)
@@ -47,10 +50,12 @@ export function TipLayer() {
       show(tipOf(e.target), e.clientX, e.pointerType === 'mouse' ? OPEN_DELAY_MS : 0)
     const focus = (e: FocusEvent) => {
       const at = tipOf(e.target)
-      if (!at?.matches(':focus-visible')) return
+      const focused = e.target as Element
+      if (!at || !focused.matches(':focus-visible')) return
       const box = at.getBoundingClientRect()
       show(at, box.left + box.width / 2, 0)
-      if (!at.hasAttribute('aria-describedby')) at.setAttribute('aria-describedby', ID)
+      described = focused
+      if (!focused.hasAttribute('aria-describedby')) focused.setAttribute('aria-describedby', ID)
     }
     const hide = () => show(null, 0, 0)
     const leave = (e: PointerEvent) => e.pointerType !== 'touch' && hide()

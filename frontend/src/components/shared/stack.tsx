@@ -39,9 +39,12 @@ type LineProps = Pick<StackProps, 'parts' | 'total' | 'sm'> & {
 }
 
 const roomFor = (text: string, short?: string) => {
-  if (short) return '@min-[3.5rem]:inline'
-  return text.length < 3 ? '@min-[1.625rem]:inline' : '@min-[2.25rem]:inline'
+  if (short) return 'pl-1 @min-[2.75rem]:inline'
+  return text.length < 3 ? '@min-[1.125rem]:inline' : '@min-[1.75rem]:inline'
 }
+
+const labelAt = (bright = 100) =>
+  bright < 50 ? { right: 0, width: `${100 - bright}%` } : { left: 0, width: `${bright}%` }
 
 const Line = ({ parts, total, sm, chosen, onChoose }: LineProps) => (
   <div className={cn('flex gap-0.5 rounded-[2px] bg-track', sm ? 'h-bar' : 'h-stack')}>
@@ -55,9 +58,8 @@ const Line = ({ parts, total, sm, chosen, onChoose }: LineProps) => (
             onPointerEnter={() => onChoose(key)}
             onPointerLeave={() => onChoose()}
             className={cn(
-              '@container relative isolate flex min-w-1 items-center justify-center overflow-hidden rounded-[2px] text-label font-medium whitespace-nowrap transition-[opacity,margin] duration-(--dur) ease-(--ease) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+              'relative min-w-1 overflow-hidden rounded-[2px] text-label font-medium whitespace-nowrap transition-[opacity,margin] duration-(--dur) ease-(--ease) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
               fill,
-              bright !== undefined && bright < 50 && 'text-white',
               chosen === key && (sm ? '-my-0.5' : '-my-[3px]'),
               chosen && chosen !== key && 'opacity-40',
             )}
@@ -66,12 +68,22 @@ const Line = ({ parts, total, sm, chosen, onChoose }: LineProps) => (
             {bright !== undefined && bright < 100 && (
               <span
                 aria-hidden
-                className="absolute inset-y-0 right-0 -z-1 bg-black opacity-36"
+                className="absolute inset-y-0 right-0 bg-black opacity-40"
                 style={{ width: `${100 - bright}%` }}
               />
             )}
-            {!sm && short}
-            {!sm && text && <span className={cn('hidden px-1', roomFor(text, short))}>{text}</span>}
+            {!sm && (
+              <span
+                className={cn(
+                  '@container absolute inset-y-0 flex items-center justify-center',
+                  bright !== undefined && bright < 50 && 'text-white',
+                )}
+                style={labelAt(bright)}
+              >
+                {short}
+                {text && <span className={cn('hidden', roomFor(text, short))}>{text}</span>}
+              </span>
+            )}
           </span>
         ),
     )}

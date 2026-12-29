@@ -16,3 +16,13 @@
     --spacing-plot: 240px;
   }
 }
+
+[data-few]:has(.opacity-few):not(:has(.few-said))::before {
+  content: attr(data-few);
+  display: block;
+  grid-column: 1 / -1;
+  margin-bottom: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+}

@@ -3,12 +3,13 @@ import { Block, Seg } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
 import { useChoice, usePickMap } from '@/hooks/use-pick'
+import { habitName, habitUnit } from '@/lib/stats/habits'
 import { mapTitle } from '@/lib/text/format'
 import { Holders } from './holders'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { Meetings } from './meetings'
-import { habitLabel, sideMapOf, SIDES } from './matchup-data'
+import { sideMapOf, SIDES } from './matchup-data'
 import type { MapPair, MatchupCounter, MatchupHabit } from './matchup-data'
 
 type Names = { them: string; us: string }
@@ -27,7 +28,8 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
         names={[them, us]}
         items={habits.map((h) => ({
           key: `${h.key}${h.side}`,
-          label: habitLabel(h),
+          label: habitName(h),
+          unit: habitUnit(h.key),
           a: h.team,
           b: h.opponent,
         }))}

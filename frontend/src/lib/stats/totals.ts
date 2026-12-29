@@ -1,5 +1,5 @@
 import type { Share } from '@/api/generated'
-import { sumShares } from '@/lib/stats/shapes'
+import { countText, sumShares } from '@/lib/stats/shapes'
 
 export const mapWithMost = <T extends { map: string }>(
   rows: readonly T[] | undefined,
@@ -13,4 +13,4 @@ export const mapTotals = (rows: Row[]) => ({
   rounds: sumShares(rows.map((m) => m.rounds)),
 })
 
-export const roundsFact = (rounds: Share) => `${rounds.total} rounds`
+export const roundsFact = (rounds: Share) => `${countText(rounds.total)} rounds`

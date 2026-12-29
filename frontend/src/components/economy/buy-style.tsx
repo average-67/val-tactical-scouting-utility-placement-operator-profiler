@@ -3,6 +3,7 @@ import type { BuyStyle } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
+import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { solid } from '@/lib/stats/shapes'
@@ -22,6 +23,7 @@ function Tile({ s, ends }: TileProps) {
   return (
     <BarList
       stacked
+      nameLine={false}
       items={STYLE_ROWS.map((r) => {
         const is = (x?: { buy: string; key: string }) => x?.buy === s.buy && x.key === r.key
         const mark = is(ends.best) ? END.best : is(ends.worst) ? END.worst : undefined
@@ -64,6 +66,7 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
       lead="The white line is the league. Arrow up: their best against it. Arrow down: their worst. Operators are not judged."
       aside={<HoldsUp row={row('overview_economy_across_events')} unit="rounds" />}
     >
+      <Legend items={[LEAGUE_LINE]} />
       <div className="grid gap-3 md:grid-cols-3">
         {BUYS.map((b) => {
           const s = style.find((x) => x.buy === b)

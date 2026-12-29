@@ -89,6 +89,7 @@ export type BarItem = {
   unit?: string
   test?: { row?: TestedCall; unit?: string }
   note?: ReactNode
+  more?: ReactNode
   /** Replaces the share on the right, for a share of something nobody counts by hand. */
   text?: ReactNode
   fill?: string
@@ -101,6 +102,7 @@ type BarListProps = {
   onHover?: (k?: string) => void
   onPick?: (k: string) => void
   refName?: string
+  nameLine?: boolean
   unit?: string
   wide?: boolean
   stacked?: boolean
@@ -116,12 +118,13 @@ export function BarList({
   onHover,
   onPick,
   refName = 'league',
+  nameLine = true,
   unit = 'rounds',
   wide,
   stacked,
   label,
 }: BarListProps) {
-  const named = items.find((it) => placeOf(it.ref) !== undefined)?.key
+  const named = nameLine ? items.find((it) => placeOf(it.ref) !== undefined)?.key : undefined
   return (
     <Rows
       label={label}
@@ -144,6 +147,7 @@ export function BarList({
             }
             icon={it.icon}
             note={it.note}
+            more={it.more}
             value={it.text ?? <Share share={share} unit={counted} percent compact={!stacked} />}
             tip={tip(
               it.name ?? (typeof it.label === 'string' ? it.label : it.key),
@@ -180,6 +184,7 @@ export type PairItem = {
   b: ShareValue
   name?: string
   hint?: string
+  unit?: string
   note?: ReactNode
 }
 
@@ -247,8 +252,8 @@ export function PairBars({
             value={<PairValues a={it.a} b={it.b} unit={unit} />}
             tip={tip(
               it.name ?? (typeof it.label === 'string' ? it.label : it.key),
-              `${names[0]}: ${gamesLine(it.a, unit)}`,
-              `${names[1]}: ${gamesLine(it.b, unit)}`,
+              `${names[0]}: ${gamesLine(it.a, it.unit ?? unit)}`,
+              `${names[1]}: ${gamesLine(it.b, it.unit ?? unit)}`,
               it.hint,
             )}
             stacked={stacked}

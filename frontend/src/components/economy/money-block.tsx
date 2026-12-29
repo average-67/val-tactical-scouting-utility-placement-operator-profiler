@@ -9,18 +9,8 @@ import { useChoice, usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
 import { SIDE_LABEL, mapTitle } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
-import {
-  MoneyKind,
-  amountText,
-  gapAt,
-  gapText,
-  halfOf,
-  isThin,
-  moneyAnswer,
-  moneyCaption,
-  roundTip,
-} from './money-data'
+import { gapInThousands, inThousands, unitCount } from '@/lib/text/units'
+import { MoneyKind, gapAt, halfOf, isThin, moneyAnswer, moneyCaption, roundTip } from './money-data'
 
 const SIDES = [
   ['', 'Both'],
@@ -118,8 +108,8 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
               key: String(i),
               label: i + 1,
               gap,
-              text: gap === null ? '' : gapText(gap),
-              amount: amount === null ? undefined : amountText(amount),
+              text: gap === null ? '' : gapInThousands(gap),
+              amount: amount === null ? undefined : inThousands(amount),
               few: isThin(money, league, i),
               tip: roundTip(money, league, kind, i),
             }

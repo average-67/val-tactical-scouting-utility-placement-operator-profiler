@@ -22,7 +22,8 @@ export function HeadKpis({ items = [], pending, stale, still }: HeadKpisProps) {
         <div
           key={k.label}
           data-tip={shareTip(k.label, k.share, k.league, k.unit)}
-          className="flex flex-col-reverse justify-end border-l border-border px-3 first:border-0 max-sm:flex-1 md:px-5"
+          tabIndex={0}
+          className="flex flex-col-reverse justify-end rounded-sm border-l border-border px-3 first:border-0 focus-visible:outline-2 focus-visible:outline-ring max-sm:flex-1 md:px-5"
         >
           <dt className="mt-1.5 font-label text-label font-medium text-muted-foreground">
             {k.label}

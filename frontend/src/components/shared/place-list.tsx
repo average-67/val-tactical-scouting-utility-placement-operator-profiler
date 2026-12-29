@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { type Share, Side } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
+import { SideDot } from '@/components/shared/icons'
 import { PlayerFlag } from '@/components/shared/player-flag'
 
 type PlaceRow = {
@@ -36,7 +37,12 @@ export const PlaceList = ({ rows, unit, active, pinned = '', ...on }: PlaceListP
     items={rows.map(({ id, name, share, side, icon, player, league, what, note }) => ({
       key: id,
       name,
-      label: <span className="font-medium">{name}</span>,
+      label: (
+        <span className="inline-flex items-center gap-2 font-medium">
+          {side && <SideDot side={side} />}
+          {name}
+        </span>
+      ),
       icon,
       share,
       ref: league,

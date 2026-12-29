@@ -29,7 +29,7 @@ const row = (name: string) => screen.getByText(name).closest('li')!
 
 it('shows a class on each side and its rounds won, with the counts in the tooltip', () => {
   render(<TiersBlock o={o} />)
-  expect(row('Sniper').textContent).toBe('SniperRounds won 57% (27/47)9% (8/92)49% (39/80)')
+  expect(row('Sniper').textContent).toBe('SniperWon 57% (27/47)9% (8/92)49% (39/80)')
   expect(row('Sniper').dataset.tip).toBe(
     [
       'Sniper',
@@ -44,5 +44,5 @@ it('shows a class on each side and its rounds won, with the counts in the toolti
 
 it('keeps the count of a rare class, and shows few rounds as a count', () => {
   render(<TiersBlock o={o} />)
-  expect(row('Heavy').textContent).toBe('HeavyRounds won 2/51% (3/475)<1% (2/486)')
+  expect(row('Heavy').textContent).toBe('HeavyWon 2/51% (3/475)<1% (2/486)')
 })

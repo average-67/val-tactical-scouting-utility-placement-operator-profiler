@@ -3,7 +3,7 @@ import { BuyKind, usePlayers } from '@/api/generated'
 import type { GunWin, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note, Seg } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
+import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
 import { Gun } from '@/components/shared/icons'
 import { useChoice, usePick } from '@/hooks/use-pick'
@@ -74,6 +74,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
   const few = player
     ? own.some((g) => isSmall(g.share))
     : guns.some((g) => isSmall(g.held) || isSmall(g.won))
+  const compared = !player && guns.some((g) => solid(g.league_held) || solid(g.league_won))
   return (
     <Block
       mark="crosshair"
@@ -97,7 +98,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
       }
     >
       {none && <Note>{none}</Note>}
-      {few && <Legend items={[]} few={unit} />}
+      {(few || compared) && <Legend items={compared ? [LEAGUE_LINE] : []} few={few && unit} />}
       <ul className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
         {player
           ? own.map((g) => (
@@ -156,6 +157,7 @@ const GunBars = ({ weapon, unit, rows }: GunBarsProps) => (
   <div className="mt-1.5">
     <BarList
       stacked
+      nameLine={false}
       unit={unit}
       items={rows.map(([label, share, league]) => ({
         key: label,

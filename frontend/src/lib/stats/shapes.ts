@@ -29,7 +29,7 @@ export const xOfN = (s: Share, unit: string = APP.unit) =>
 export const NONE = 'none in this window'
 
 export const percentText = (s: Share) => {
-  if (s.total === 0) return '–'
+  if (s.total === 0) return '—'
   return s.count > 0 && percentOf(s) === 0 ? '<1%' : `${percentOf(s)}%`
 }
 

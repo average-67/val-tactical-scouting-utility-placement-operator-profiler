@@ -15,6 +15,10 @@ export const LEAGUE_DOT = 'border-2 border-chart-5 bg-card'
 
 export type LegendItem = { name: ReactNode; look: string; mark?: Mark; tip?: string }
 
+export const fewKey = (unit = 'cases') => `Faded: fewer than ${GREY_UNDER} ${unit}`
+
+export const LEAGUE_LINE: LegendItem = { name: 'League', look: 'bg-foreground', mark: Mark.line }
+
 type LegendProps = { items: LegendItem[]; few?: string | false; children?: ReactNode }
 
 export const Legend = ({ items, few, children }: LegendProps) => (
@@ -30,11 +34,7 @@ export const Legend = ({ items, few, children }: LegendProps) => (
         <span>{name}</span>
       </span>
     ))}
-    {few && (
-      <span>
-        Faded: fewer than {GREY_UNDER} {few}
-      </span>
-    )}
+    {few && <span className="few-said">{fewKey(few)}</span>}
     {children}
   </div>
 )

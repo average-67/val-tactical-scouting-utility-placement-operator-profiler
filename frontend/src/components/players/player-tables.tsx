@@ -12,7 +12,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { fraction, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import { Share as ShareText } from '@/components/shared/share'
+import { countText, xOfN } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { bestWorst, kdText, strongSide } from './fights-data'
 import type { Fought } from './fights-data'
@@ -24,15 +25,18 @@ type RoundsProps = { share: Share; unit: string }
 
 export const Rounds = ({ share, unit }: RoundsProps) => (
   <Tip tip={xOfN(share, unit)}>
-    <span className="whitespace-nowrap tabular-nums">
-      {fraction(share)}
-      {solid(share) && <span className="xn"> ({percentText(share)})</span>}
+    <span>
+      <ShareText share={share} unit={unit} percent compact />
     </span>
   </Tip>
 )
 
+const MapShare = ({ share }: { share: Share }) => (
+  <ShareText share={share} unit="maps" percent compact className="max-sm:whitespace-normal" />
+)
+
 export const AgentsTable = ({ agents }: Pick<Fought, 'agents'>) => (
-  <Table>
+  <Table className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5">
     <TableHeader>
       <TableRow>
         <TableHead>Agent</TableHead>
@@ -51,9 +55,9 @@ export const AgentsTable = ({ agents }: Pick<Fought, 'agents'>) => (
             </span>
           </TableCell>
           <TableCell className={num}>
-            {a.games.count}/{a.games.total}
+            <MapShare share={a.games} />
           </TableCell>
-          <TableCell className={num}>{a.won ? `${a.won.count}/${a.won.total}` : '—'}</TableCell>
+          <TableCell className={num}>{a.won ? <MapShare share={a.won} /> : '—'}</TableCell>
           <TableCell className={num}>{a.fights ? kdText(a.fights) : '—'}</TableCell>
         </TableRow>
       ))}
@@ -85,9 +89,7 @@ const Line = ({ label, tip, what, figure, rest }: LineProps) => (
     </TableHead>
     <TableCell className="px-2 text-left font-medium max-sm:px-1">{what}</TableCell>
     <TableCell className="px-2 tabular-nums max-sm:px-1">{figure}</TableCell>
-    <TableCell className="px-2 whitespace-nowrap text-muted-foreground tabular-nums max-sm:px-1">
-      {rest}
-    </TableCell>
+    <TableCell className="px-2 text-muted-foreground tabular-nums max-sm:px-1">{rest}</TableCell>
   </TableRow>
 )
 
@@ -100,7 +102,7 @@ const SideIcon = ({ side }: { side: Side }) =>
 
 const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   <Tip
-    tip={`On ${sideWord(side)}: ${fights.kills} kills, ${fights.deaths} deaths, ${fights.rounds} rounds`}
+    tip={`On ${sideWord(side)}: ${countText(fights.kills)} kills, ${countText(fights.deaths)} deaths, ${countText(fights.rounds)} rounds`}
   >
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <SideIcon side={side} />
@@ -122,7 +124,11 @@ const mapLine = (label: string, m: MapFights) => (
     label={label}
     what={<MapName map={m.map} />}
     figure={<span className="whitespace-nowrap">K/D {kdText(m.fights)}</span>}
-    rest={`won ${m.won.count}/${m.won.total}`}
+    rest={
+      <>
+        won <ShareText share={m.won} unit="maps" percent compact />
+      </>
+    }
   />
 )
 

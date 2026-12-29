@@ -9,7 +9,7 @@ import { BUY } from '@/lib/text/format'
 import { BUYS, BUY_GUN } from './economy-data'
 
 const Art = ({ gun }: { gun: string }) => (
-  <span aria-hidden className="opacity-60 max-sm:[&_img]:w-16">
+  <span aria-hidden className="opacity-60 max-sm:[zoom:0.7]">
     <Gun weapon={gun} width={88} />
   </span>
 )

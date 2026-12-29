@@ -4,7 +4,7 @@ import { Gun } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
 import type { GunUse } from './fights-data'
 import { GUNS } from '@/lib/game/guns'
-import { live, percentOf } from '@/lib/stats/shapes'
+import { countText, live, percentOf } from '@/lib/stats/shapes'
 import { shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, sideWord } from '@/lib/text/format'
 
@@ -54,9 +54,9 @@ export function GunCard({ gun, side, ranges, by }: GunCardProps) {
         </div>
         <div>
           <p className="flex items-baseline justify-between gap-3">
-            <span className="text-section font-semibold">{capitalise(gun)}</span>
+            <span className="font-label text-section font-semibold">{capitalise(gun)}</span>
             <span className="text-muted-foreground">
-              {facts.price ? `${facts.price.toLocaleString('en')} credits` : 'free'}
+              {facts.price ? `${countText(facts.price)} credits` : 'free'}
             </span>
           </p>
           <p className="text-label text-muted-foreground">

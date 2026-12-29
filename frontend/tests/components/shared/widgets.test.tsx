@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { BarList, PairBars } from '@/components/shared/bars'
 import { Columns } from '@/components/shared/columns'
 import { GapChart, widestGap } from '@/components/shared/gap-chart'
+import { GapList } from '@/components/shared/gap-list'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { IconShares } from '@/components/shared/icon-shares'
 import { Block, Verdict } from '@/components/shared/layout'
@@ -97,6 +98,36 @@ describe('GapChart', () => {
     render(<GapChart names={['Team', 'League']} least={10} axis="Step" steps={[step('1', 100)]} />)
     expect(screen.getByLabelText('Step 1. 100')).toBeTruthy()
   })
+
+  it('writes every number while they fit on a phone, and only clear ones when they do not', () => {
+    const draw = (n: number) => {
+      cleanup()
+      const steps = Array.from({ length: n }, (_, i) => step(String(i), 100 + i, i === 0))
+      render(<GapChart names={['Team', 'League']} least={10} axis="Step" steps={steps} />)
+      return steps.map(({ text }) => screen.queryByText(text)?.className)
+    }
+    const roomy = draw(12)
+    expect(roomy[0]).toContain('text-muted-foreground')
+    expect(roomy.join(' ')).not.toContain('max-sm:hidden')
+    const [thin, plain, widest] = [0, 1, 12].map((i) => draw(13)[i])
+    expect(thin).toBeUndefined()
+    expect(plain).toContain('max-sm:hidden')
+    expect(widest).not.toContain('max-sm:hidden')
+  })
+})
+
+it('draws no track for a measure without a league to compare with', () => {
+  const row = { value: 1.5, text: '1.5', games: '142 games', tip: 'Wards' }
+  render(
+    <GapList
+      items={[
+        { ...row, key: 'a', label: 'With', league: 1 },
+        { ...row, key: 'b', label: 'Without', league: null },
+      ]}
+    />,
+  )
+  const tracks = screen.getAllByRole('listitem').map((li) => li.querySelector('.bg-track'))
+  expect(tracks.map(Boolean)).toEqual([true, false])
 })
 
 it('draws no part for a count of zero', () => {

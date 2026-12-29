@@ -3,7 +3,10 @@ import { cn } from '@/lib/utils'
 import { LEAGUE_DOT, Legend, Mark } from './legend'
 
 const TEAM_DOT = 'bg-bar'
-const ROOM_ON_PHONES = 6
+const CHARS_ON_PHONES = 36
+
+const fitsPhones = (texts: (string | undefined)[]) =>
+  texts.length * Math.max(0, ...texts.map((t) => t?.length ?? 0)) <= CHARS_ON_PHONES
 
 export type GapStep = {
   key: string
@@ -35,8 +38,9 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
   const top = Math.max(0, ...gaps)
   const unit = 100 / Math.max(least, top - Math.min(0, ...gaps))
   const widest = widestGap(steps)
+  const roomy = fitsPhones(steps.map((s) => s.text))
   const amounts = steps.some((s) => s.amount !== undefined)
-  const roomy = steps.length <= ROOM_ON_PHONES
+  const amountsFit = fitsPhones(steps.map((s) => s.amount))
   return (
     <>
       <Legend
@@ -55,9 +59,10 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
             {...step}
             zero={top * unit}
             unit={unit}
-            onPhones={roomy || i === widest}
-            amounts={amounts}
             roomy={roomy}
+            widest={i === widest}
+            amounts={amounts}
+            amountsFit={amountsFit}
           />
         ))}
       </div>
@@ -69,9 +74,10 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
 type StepProps = Omit<GapStep, 'key'> & {
   zero: number
   unit: number
-  onPhones: boolean
-  amounts: boolean
   roomy: boolean
+  widest: boolean
+  amounts: boolean
+  amountsFit: boolean
 }
 
 function Step({
@@ -83,9 +89,10 @@ function Step({
   tip,
   zero,
   unit,
-  onPhones,
-  amounts,
   roomy,
+  widest,
+  amounts,
+  amountsFit,
 }: StepProps) {
   const less = gap != null && gap < 0
   const end = zero - (gap ?? 0) * unit
@@ -111,23 +118,24 @@ function Step({
           )}
           <Dot at={zero} look={cn('size-2 sm:size-mark', LEAGUE_DOT)} />
           {gap != null && <Dot at={end} look={cn('size-3 sm:size-4', TEAM_DOT)} />}
-          {gap != null && !few && (
-            <span
-              className={cn(
-                'glide absolute left-1/2 -translate-x-1/2 font-label font-bold text-foreground',
-                less ? 'translate-y-2.5' : '-translate-y-[calc(100%+10px)]',
-                !onPhones && 'max-sm:hidden',
-              )}
-              style={{ top: `${end}%` }}
-            >
-              {text}
-            </span>
-          )}
         </span>
+        {gap != null && (roomy || !few) && (
+          <span
+            className={cn(
+              'glide absolute left-1/2 -translate-x-1/2 font-label font-bold',
+              few ? 'text-muted-foreground' : 'text-foreground',
+              less ? 'translate-y-2.5' : '-translate-y-[calc(100%+10px)]',
+              !roomy && !widest && 'max-sm:hidden',
+            )}
+            style={{ top: `${end}%` }}
+          >
+            {text}
+          </span>
+        )}
       </span>
       {label}
       {amounts && (
-        <span className={cn('h-lh text-muted-foreground', !roomy && 'max-sm:hidden')}>
+        <span className={cn('h-lh text-muted-foreground', !amountsFit && 'max-sm:hidden')}>
           {amount}
         </span>
       )}

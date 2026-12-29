@@ -16,16 +16,17 @@ export type IconShare = {
   tip: string
 }
 
-type IconSharesProps = { items: IconShare[]; label: string; fill?: string }
+type IconSharesProps = { items: IconShare[]; label: string; fill?: string; picks?: boolean }
 
-export const IconShares = ({ items, label, fill }: IconSharesProps) => (
+export const IconShares = ({ items, label, fill, picks }: IconSharesProps) => (
   <ul aria-label={label} className="flex flex-wrap gap-y-4">
     {items.map(({ key, icon, name, share, league, tip }) => (
       <li
         key={key}
         data-tip={tip}
+        tabIndex={picks ? undefined : 0}
         className={cn(
-          'row-live -my-1 grid w-[4.5rem] content-start justify-items-center gap-1 rounded-sm py-1',
+          'row-live -my-1 grid w-[4.5rem] content-start justify-items-center gap-1 rounded-sm py-1 focus-visible:outline-2 focus-visible:outline-ring',
           isSmall(share) && 'text-muted-foreground',
         )}
       >

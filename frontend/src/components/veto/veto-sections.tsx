@@ -12,7 +12,7 @@ import { windowLabel } from '@/lib/nav/window'
 import { often } from './veto-top'
 import { type First, likelyAt, type Turn } from '@/lib/veto/room'
 import { MapRates } from './map-rates'
-import { VetoRoom } from './veto-room'
+import { BansFirst, VetoRoom } from './veto-room'
 import { AfterRows } from './veto-visual'
 
 /** The maps of the series: played in the veto on this page, else the likely ones. */
@@ -123,6 +123,10 @@ export function OrderBlock({
         opponent &&
         p?.order[0]?.map && <HoldsUp row={row('veto_first_ban')} unit="bans" label="First ban" />
       }
+      controls={
+        opponent &&
+        pool.length === POOL && <BansFirst team={team} opponent={opponent} first={first} />
+      }
     >
       {!opponent ? (
         <Note>
@@ -142,7 +146,6 @@ export function OrderBlock({
           turns={turns}
           plan={plan}
           gone={gone}
-          first={first}
         />
       ) : (
         <Note>Their latest series does not name all seven maps.</Note>

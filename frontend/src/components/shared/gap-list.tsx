@@ -8,9 +8,7 @@ export type GapItem = {
   label: ReactNode
   icon?: ReactNode
   value: number
-  /** null: nothing to compare with, so no line and no bar. */
   league: number | null
-  /** The value in words, the league's beside it, and the games under both. */
   text: string
   leagueText?: string
   games: string
@@ -18,10 +16,12 @@ export type GapItem = {
   small?: boolean
 }
 
-const LEAST = 0.1 // half a track is at least 10% of the league, so a tiny gap never looks big
+const LEAST_PART_OF_LEAGUE = 0.1
 
-/** Half-track widths in %, one scale for the list: gaps in % of the league, or as they are when the league is 0. */
-export function gapWidths(items: Pick<GapItem, 'value' | 'league'>[], least = LEAST) {
+export function gapWidths(
+  items: Pick<GapItem, 'value' | 'league'>[],
+  least = LEAST_PART_OF_LEAGUE,
+) {
   const part = items.every((x) => x.league !== 0)
   const gaps = items.map(({ value, league }) =>
     league === null ? 0 : Math.abs(value - league) / (part ? Math.abs(league) : 1),
@@ -30,9 +30,9 @@ export function gapWidths(items: Pick<GapItem, 'value' | 'league'>[], least = LE
   return gaps.map((g) => (50 * g) / full)
 }
 
-type GapBarProps = { width: number; more: boolean; small?: boolean; line?: boolean; name?: string }
+type GapBarProps = { width: number; more: boolean; small?: boolean; name?: string }
 
-export const GapBar = ({ width, more, small, line = true, name }: GapBarProps) => (
+export const GapBar = ({ width, more, small, name }: GapBarProps) => (
   <span aria-hidden className="relative block h-bar rounded-full bg-track">
     <span
       className={cn(
@@ -42,21 +42,18 @@ export const GapBar = ({ width, more, small, line = true, name }: GapBarProps) =
       )}
       style={{ width: `${width}%` }}
     />
-    {line && <LeagueLine at={50}>{name && <LineName at={50}>{name}</LineName>}</LeagueLine>}
+    <LeagueLine at={50}>{name && <LineName at={50}>{name}</LineName>}</LeagueLine>
   </span>
 )
 
 type GapListProps = {
   items: GapItem[]
-  /** What the line in the middle is. */
   name?: string
-  /** The smallest gap that may fill half the track, in the measure's own unit when the league is 0. */
   least?: number
   label?: string
   stacked?: boolean
 }
 
-/** Measures that are not a share of games: the line in the middle is the league, the bar goes right for more and left for less. */
 export function GapList({ items, name = 'league', least, label, stacked }: GapListProps) {
   const widths = gapWidths(items, least)
   const named = items.find((it) => it.league !== null)?.key
@@ -72,13 +69,14 @@ export function GapList({ items, name = 'league', least, label, stacked }: GapLi
           stacked={stacked}
           named={it.key === named}
         >
-          <GapBar
-            width={widths[i]}
-            more={it.league !== null && it.value >= it.league}
-            small={it.small}
-            line={it.league !== null}
-            name={it.key === named ? name : undefined}
-          />
+          {it.league !== null && (
+            <GapBar
+              width={widths[i]}
+              more={it.value >= it.league}
+              small={it.small}
+              name={it.key === named ? name : undefined}
+            />
+          )}
         </Row>
       ))}
     </Rows>

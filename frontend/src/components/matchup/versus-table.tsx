@@ -49,7 +49,7 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
         <thead>
           <tr className="h-16 bg-raised font-semibold [&>td]:border-t-0">
             <td className={cn(NAME_CELL, 'bg-raised')}>
-              <Dot className={cn('top-1/2 left-0', DOT[side])} />
+              <Dot className={cn('top-1/2 left-1.5', DOT[side])} />
               <NameTag {...teams[side].faceOf(name)}>
                 <Select
                   label="Player"
@@ -83,7 +83,7 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
           {busiest(own, foe).map((rival) => (
             <tr key={rival} className="h-14">
               <th scope="row" className={cn(NAME_CELL, 'border-t')}>
-                <Dot className={cn('top-1/2 left-0', DOT[foe])} />
+                <Dot className={cn('top-1/2 left-1.5', DOT[foe])} />
                 <NameTag {...teams[foe].faceOf(rival)} />
               </th>
               <DuelCells duels={own.filter((d) => d[foe] === rival)} side={side} />

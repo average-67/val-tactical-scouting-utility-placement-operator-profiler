@@ -1,22 +1,15 @@
 import type { Money, MoneyLeague } from '@/api/generated'
-import { GREY_UNDER } from '@/lib/stats/shapes'
+import { countText, GREY_UNDER } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
+import { toHundred, unitCount } from '@/lib/text/units'
 
 export const MoneyKind = { gear: 'gear', left: 'left' } as const
 export type MoneyKind = (typeof MoneyKind)[keyof typeof MoneyKind]
 
 const MIDDLE = 'rounds 4 to 11'
 
-const toHundred = (v: number) => Math.round(v / 100) * 100
-
-const inThousands = (v: number, options?: Intl.NumberFormatOptions) =>
-  `${(toHundred(v) / 1000).toLocaleString('en-US', { minimumFractionDigits: 1, ...options })}k`
-
-export const amountText = (amount: number) => inThousands(amount)
-
-const creditsText = (v: number) => toHundred(v).toLocaleString('en-US')
+const creditsText = (v: number) => countText(toHundred(v))
 
 const leagueMaps = (league: MoneyLeague) =>
   `, ${league.name ?? 'the league'} ${unitCount(league.maps)}`
@@ -28,8 +21,6 @@ export function gapAt(money: Money, league: MoneyLeague, kind: MoneyKind, round:
   const [mine, rest] = [money[kind].by_round[round], league[kind].by_round[round]]
   return mine == null || rest == null ? null : toHundred(mine) - toHundred(rest)
 }
-
-export const gapText = (gap: number) => (gap ? inThousands(gap, { signDisplay: 'always' }) : '0')
 
 export function moneyCaption(money: Money, league: MoneyLeague, kind: MoneyKind) {
   const [mine, rest] = [money[kind].middle, league[kind].middle]
@@ -63,7 +54,7 @@ export function moneyAnswer(money: Money, league: MoneyLeague, kind: MoneyKind, 
     return { lead: `Only ${unitCount(money.maps)} here: too few to compare.` }
   if (league.maps < GREY_UNDER)
     return { lead: `Only ${unitCount(league.maps)} of ${beside} here: too few to compare.` }
-  const sub = `${unitCount(money.maps)}, ${money.rounds} rounds${leagueMaps(league)}`
+  const sub = `${unitCount(money.maps)}, ${countText(money.rounds)} rounds${leagueMaps(league)}`
   const gap = toHundred(mine.middle ?? 0) - toHundred(rest.middle ?? 0)
   const when = `In ${MIDDLE} of ${halfOf(money)}${map && ` on ${mapTitle(map)}`}`
   if (!rest.clear || !gap) return { lead: `${when} there is no clear gap to ${beside}.`, sub }

@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Money, MoneyLeague } from '@/api/generated'
 import {
   MoneyKind,
-  amountText,
   gapAt,
-  gapText,
   isThin,
   moneyAnswer,
   moneyCaption,
@@ -147,10 +145,6 @@ describe('gapAt', () => {
     const mine = team({ gear: credits(null, 20_128, null, 20_000) })
     const at = (round: number) => gapAt(mine, rest, MoneyKind.gear, round)
     expect([0, 1, 2].map(at)).toEqual([-2_700, null, null])
-  })
-  it('is written short, with its sign', () => {
-    expect([-2_700, 1_000, 0].map(gapText)).toEqual(['-2.7k', '+1.0k', '0'])
-    expect([20_128, 11_955, 240].map(amountText)).toEqual(['20.1k', '12.0k', '0.2k'])
   })
 })
 

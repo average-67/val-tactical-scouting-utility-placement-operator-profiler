@@ -20,7 +20,7 @@ it('prints x of n, with a comma over 999', () => {
 it('never rounds something that happened down to zero', () => {
   expect(percentText(s(2, 486))).toBe('<1%')
   expect(percentText(s(0, 486))).toBe('0%')
-  expect(percentText(s(0, 0))).toBe('–')
+  expect(percentText(s(0, 0))).toBe('—')
 })
 
 it('flags a small sample', () => {

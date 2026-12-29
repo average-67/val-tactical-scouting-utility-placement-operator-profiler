@@ -7,6 +7,7 @@ import { PairBars } from '@/components/shared/bars'
 import { Block, SubHead } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { countText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine } from '@/lib/stats/tip'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,9 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
       lead="Bars: how often at least one player had a gun of this class after the buy."
       sub="Under each class: how many of those rounds they won, both sides together. Hover or tap a row for the counts."
     >
-      <PairBars names={[SIDE_LABEL.attacker, SIDE_LABEL.defender]} items={tiers.map(tierItem)} />
+      <div className="[--label:12.5rem]">
+        <PairBars names={[SIDE_LABEL.attacker, SIDE_LABEL.defender]} items={tiers.map(tierItem)} />
+      </div>
     </Block>
   )
 }
@@ -36,7 +39,7 @@ const tierItem = (t: TierHold) => ({
   b: t.by_side.defender,
   note: (
     <>
-      Rounds won <Share share={t.won} unit="rounds" percent compact />
+      Won <Share share={t.won} unit="rounds" percent compact />
     </>
   ),
   hint: [
@@ -88,8 +91,8 @@ export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
       </div>
       {pick && (
         <p className="mt-3">
-          The player on {capitalise(pick.agent)} holds it most ({pick.rounds} league rounds in{' '}
-          {pick.maps} maps).
+          The player on {capitalise(pick.agent)} holds it most ({countText(pick.rounds)} league
+          rounds in {countText(pick.maps)} maps).
         </p>
       )}
       {pick && <HolderChain agents={holderOrder(ranks, ticked)} />}

@@ -186,7 +186,10 @@ function Holds({ map, t, gun, side }: LayerProps) {
           }))}
         />
         <div className="mt-4">
-          <SubHead>Where they stand, {part.label}, of all defence rounds</SubHead>
+          <SubHead>
+            Where they stand, <span className="whitespace-nowrap">{part.label}</span>, of all
+            defence rounds
+          </SubHead>
         </div>
         <PlaceList
           unit="rounds"

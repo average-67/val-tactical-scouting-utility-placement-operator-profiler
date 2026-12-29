@@ -15,7 +15,7 @@ import { Stack } from '@/components/shared/stack'
 import { heatCells } from '@/lib/map/heat'
 import { useChoice, usePickMap } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { isSmall, live, percentOf, shareText } from '@/lib/stats/shapes'
+import { GREY_UNDER, isSmall, live, percentOf, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
@@ -151,12 +151,16 @@ const siteParts = (s: SpikeSide) =>
         : `${percentOf(x.planted)}%`,
       bright: live(x.won) ? percentOf(x.won) : undefined,
       tip: tip(
-        `${x.site}: ${shareText(x.planted, 'plants')}, league ${percentOf(x.league)}%`,
-        `${wonText(s)}: ${shareText(x.won, 'rounds')}`,
+        x.site,
+        gamesLine(x.planted, 'plants'),
+        againstLine(x.planted, x.league, undefined, 'plants'),
+        `${wonText(s)}: ${gamesLine(x.won, 'rounds')}`,
       ),
     }))
 
 const plantsOf = (s: SpikeSide) => s.sites.reduce((sum, x) => sum + x.planted.count, 0)
+
+const isFew = (s: SpikeSide) => plantsOf(s) < GREY_UNDER
 
 function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
   const pickMap = usePickMap()
@@ -166,25 +170,28 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
     .flatMap((m) => m.sides.filter((s) => s.side === side).map((s) => ({ map: m.map, s })))
     .filter((r) => live(r.s.planted))
   const sites = [...new Set(rows.flatMap((r) => r.s.sites.map((x) => letter(x.site))))].sort()
+  const won = side === Side.attacker ? 'Won after planting' : 'Took the site back'
   return (
     <>
-      <Legend items={sites.map((site) => ({ name: `${site} site`, look: SITE_MARK[site] }))} />
-      <Table label="Plants by map and site">
+      <Legend
+        items={sites.map((site) => ({ name: `${site} site`, look: SITE_MARK[site] }))}
+        few={rows.some((r) => isFew(r.s)) && 'plants'}
+      />
+      <Table label="Plants by map and site" className="max-md:[&_td]:px-2 max-md:[&_th]:px-2">
         <caption className="sr-only">Plants by map and site</caption>
         <thead>
           <tr>
-            <th scope="col" className="md:w-44">
+            <th scope="col" className="w-20 md:w-44">
               Map
             </th>
             <th scope="col" className="text-left">
-              Plants by site, bright part:{' '}
-              {side === Side.attacker ? 'won after planting' : 'took it back'}
+              Plants by site, bright part: {won.toLowerCase()}
             </th>
             <th scope="col" className="w-52 max-md:hidden">
               Rounds with a plant
             </th>
-            <th scope="col" className="md:w-48">
-              {side === Side.attacker ? 'Won after planting' : 'Took it back'}
+            <th scope="col" className="w-22 max-md:whitespace-normal md:w-48">
+              {won}
             </th>
           </tr>
         </thead>
@@ -212,7 +219,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
                 </button>
               </th>
               <td>
-                <Stack parts={siteParts(s)} total={plantsOf(s)} />
+                <Stack parts={siteParts(s)} total={plantsOf(s)} few={isFew(s)} />
               </td>
               <td className="max-md:hidden">
                 <Share share={s.planted} unit="rounds" percent />

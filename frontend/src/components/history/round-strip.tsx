@@ -96,17 +96,14 @@ function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
   )
 }
 
-const SIDE_MARK = { [Side.attacker]: 'bg-side-1', [Side.defender]: 'bg-side-2' }
-
 type StripLegendProps = { rounds: HistoryRound[] }
 
 function StripLegend({ rounds }: StripLegendProps) {
-  const sides = Object.values(Side).filter((side) => rounds.some((r) => r.side === side))
   const ends = Object.values(RoundEnd).filter((end) => rounds.some((r) => r.ended === end))
   const turned = rounds.some((r) => r.turning)
-  if (!sides.length && !ends.length && !turned) return null
+  if (!ends.length && !turned) return null
   return (
-    <Legend items={sides.map((side) => ({ name: SIDE_LABEL[side], look: SIDE_MARK[side] }))}>
+    <Legend items={[]}>
       <ul className="contents">
         {ends.map((end) => (
           <li key={end} className="flex items-center gap-1.5">

@@ -36,7 +36,7 @@ it('shows the most held guns of a force buy, a pistol among them', () => {
     .getAllByRole('listitem')
     .map((row) => row.textContent ?? '')
   expect(lines.map((line) => line.split('%')[0])).toEqual([
-    'Bulldogleague30',
+    'Bulldog30',
     'Stinger29',
     'Sheriff28',
     'Guardian27',

@@ -82,8 +82,10 @@ afterEach(cleanup)
 const show = () => render(<MoneyBlock team="cloud9" window="all" maps={maps} />)
 const caption = () => screen.getByText(/^Rounds 4 to 11: /).textContent
 const round = (n: number) => screen.getByRole('img', { name: new RegExp(`^Round ${n}: `) })
-const marks = (n: number) =>
-  [...(round(n).firstElementChild?.lastElementChild?.children ?? [])] as HTMLElement[]
+const marks = (n: number) => {
+  const [, drawn, ...number] = round(n).firstElementChild?.children ?? []
+  return [...(drawn?.children ?? []), ...number] as HTMLElement[]
+}
 const press = (group: string, name: string) =>
   fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }))
 
