@@ -133,7 +133,7 @@ export function OrderBlock({
       {!opponent ? (
         <Note>
           No opponent chosen.{' '}
-          <Link to="/teams/$team/opponent" params={{ team }} className="underline">
+          <Link to="/teams/$team/opponent" params={{ team }} className="go">
             Choose the next opponent
           </Link>{' '}
           to play it.

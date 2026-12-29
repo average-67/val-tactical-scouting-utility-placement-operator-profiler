@@ -175,7 +175,7 @@ export function CombosBlock({ layer, rows, map }: LayerProps) {
               label: <span className="whitespace-normal">{text}</span>,
               icon: <Chain icons={chainAbilities(c.combo, rows)} map={map} />,
               share: c.rounds,
-              note: test && <HoldsUp row={acc(test)} unit="rounds" />,
+              test: { row: test && acc(test), unit: 'rounds' },
             }
           })}
         />

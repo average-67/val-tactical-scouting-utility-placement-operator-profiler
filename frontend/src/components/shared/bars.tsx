@@ -145,7 +145,7 @@ export function BarList({
             label={
               <>
                 {onPick && <span className="sr-only">Filter by </span>}
-                <span className="line-clamp-3">{it.label}</span>
+                <span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>
               </>
             }
             badge={it.test?.row && <HoldsUp {...it.test} />}
@@ -249,7 +249,7 @@ export function PairBars({
         {items.map((it) => (
           <Row
             key={it.key}
-            label={<span className="line-clamp-3">{it.label}</span>}
+            label={<span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>}
             link={it.link}
             icon={it.icon}
             note={it.note}

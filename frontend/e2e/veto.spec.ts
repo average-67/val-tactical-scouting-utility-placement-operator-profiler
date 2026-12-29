@@ -40,7 +40,7 @@ test('plays a veto step by step, and the address keeps it', async ({ page }) => 
   const errors = watch(page)
   await open(page, `${APP.teamPath}/veto?vs=sentinels`)
   const take = (map: string) =>
-    page.getByRole('button', { name: new RegExp(`^(Ban|Pick) ${map}$`) }).click()
+    page.getByRole('button', { name: new RegExp(`^(Ban|Pick) ${map}(,|$)`) }).click()
   await expect(page.getByText('Cloud9 bans a map')).toBeVisible()
   await take('Ascent')
   await expect(page.getByText('Sentinels bans a map')).toBeVisible()

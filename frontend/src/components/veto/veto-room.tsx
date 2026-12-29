@@ -63,7 +63,7 @@ function MapRow({ map, taken, now, likely, by, habits, onTake }: RowProps) {
       <button
         type="button"
         aria-disabled={!!taken}
-        aria-label={taken ? undefined : `${word} ${mapTitle(map)}`}
+        aria-label={taken ? undefined : `${word} ${mapTitle(map)}${likely ? ', most often' : ''}`}
         onClick={taken ? undefined : onTake}
         className={cn(
           'group relative h-14 overflow-hidden rounded-md text-left max-sm:order-first max-sm:col-span-2',

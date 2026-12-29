@@ -46,7 +46,7 @@ export function TimeDots({ rows, marks, format, label, few }: TimeDotsProps) {
         {rows.map((r) => (
           <Row
             key={r.key}
-            label={<span className="line-clamp-3">{r.label}</span>}
+            label={<span className="-my-0.5 line-clamp-3 py-0.5">{r.label}</span>}
             link={r.link}
             icon={r.icon}
             note={r.note}

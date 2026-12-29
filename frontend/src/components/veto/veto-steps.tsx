@@ -21,7 +21,9 @@ type VetoStepsProps = {
 export const VetoSteps = ({ turns, now, plan, slugOf, nameOf, tagOf }: VetoStepsProps) => (
   <ol
     data-testid="veto-order"
-    className="grid grid-cols-7 gap-2 max-sm:flex max-sm:overflow-x-auto max-sm:pb-2"
+    aria-label="Steps of the veto"
+    tabIndex={0}
+    className="grid grid-cols-7 gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:flex max-sm:overflow-x-auto max-sm:pb-2"
   >
     {turns.map((t) => {
       const map = t.map ?? likelyAt(t, plan)
