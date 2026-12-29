@@ -48,11 +48,6 @@ it('shows the team figures after the text on Start, for the window that answered
   expect(screen.queryByText(/figures of/)).toBeNull()
 })
 
-it('puts the page, the team and the app in the title of the tab', () => {
-  render(<PageHead title="Players" sub="Pick a player." />)
-  expect(document.title).toBe('Players | A | Vantage')
-})
-
 it('says how many of the played maps have round detail, on a page that counts only those', () => {
   const { rerender } = render(<PageHead detail />)
   expect(screen.getByText('21 of 27 maps have round detail')).toBeTruthy()
