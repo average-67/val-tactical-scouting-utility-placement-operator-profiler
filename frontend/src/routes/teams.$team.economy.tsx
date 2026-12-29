@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { withoutMap } from '@/lib/nav/without-map'
 import { useHabits, useOverview } from '@/api/generated'
 import type { OverviewOut } from '@/api/generated'
 import { HabitKey } from '@/api/generated'
@@ -14,6 +15,7 @@ import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/economy')({
   validateSearch: pageSearch(...PAGE_KEYS.economy),
+  search: withoutMap,
   component: Economy,
 })
 

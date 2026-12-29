@@ -34,7 +34,7 @@ import { LateFooter } from './late-footer'
 import { SidebarContext, useCarriedSearch } from './sidebar-context'
 import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
 import { APP } from '@/lib/game/app'
-import { useDetail, usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { useDetail, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined
@@ -42,7 +42,7 @@ function useNavTeam() {
 
 function Brand() {
   const team = useNavTeam()
-  const search = usePageSearch()
+  const search = useCarriedSearch(team, true)
   const className = cn(
     'flex max-w-full items-center gap-2.5 overflow-hidden text-[length:calc(18px*var(--fs,1))] font-semibold',
     'pl-0.5',
@@ -69,7 +69,7 @@ type TeamCardProps = { team: string; rail?: boolean }
 function TeamCard({ team, rail = false }: TeamCardProps) {
   const { options } = useTeamList()
   const detail = useDetail(team)
-  const { window } = usePageSearch()
+  const search = useCarriedSearch(team, true)
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const current = options.find((t) => t.slug === team)
   const place = current && teamPlace(current)
@@ -77,7 +77,7 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
     <SidebarGroup className="relative">
       <CardWinter rail={rail} />
       <Link
-        {...chooseTarget(page, { window })}
+        {...chooseTarget(page, search)}
         className={cn(
           'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
           'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',

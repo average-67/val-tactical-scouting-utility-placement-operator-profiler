@@ -21,11 +21,11 @@ it('is pressed when picked and toggles off on click, keeping other keys', () => 
   fireEvent.click(b)
   const arg = navigate.mock.calls[0][0]
   expect(arg.replace).toBe(true)
-  expect(arg.search).toEqual({ window: '2025', agent: undefined })
+  expect(arg.search(search)).toEqual({ window: '2025', agent: undefined })
 })
 
 it('ability writes the ability key', () => {
   render(<PickIcon kind="ability" name="recon-bolt" />)
   fireEvent.click(screen.getByRole('button', { name: 'Filter by recon-bolt' }))
-  expect(navigate.mock.calls[0][0].search.ability).toBe('recon-bolt')
+  expect(navigate.mock.calls[0][0].search(search).ability).toBe('recon-bolt')
 })

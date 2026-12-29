@@ -63,6 +63,18 @@ describe('utility view', () => {
     ])
   })
 
+  it('shows every kind when the map has none of the asked one', () => {
+    const v = shapeUtility({ ...input, cls: UtilityClass.wall })
+    expect(v.shown).toBe(UtilityClass.all)
+    expect(v.rows).toHaveLength(3)
+  })
+
+  it('keeps an asked kind the other filters leave empty', () => {
+    const v = shapeUtility({ ...input, cls: UtilityClass.smoke, agent: ['cypher'] })
+    expect(v.shown).toBe(UtilityClass.smoke)
+    expect(v.rows).toEqual([])
+  })
+
   it('names a favourite line per placed ability', () => {
     const v = shapeUtility(input)
     expect(v.lines[0].lead).toBe("Killjoy's trap b goes down in 75% of rounds.")

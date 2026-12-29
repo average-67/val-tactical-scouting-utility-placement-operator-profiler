@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { useHistory, useReplay, VetoAction, VetoWho } from '@/api/generated'
 import type { HistorySeries, ReplayOut, ReplayStep } from '@/api/generated'
 import { Select } from '@/components/filters/filter-panel'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block, Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
+import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { stepLabel } from '@/lib/stats/veto'
@@ -153,7 +153,7 @@ function SeriesSelect({ matches, value, onPick }: SeriesSelectProps) {
 type ReplayProps = { team: string; window?: string }
 
 export function Replay({ team, window }: ReplayProps) {
-  const [picked, setPicked] = useState<string>()
+  const { pick: picked, setPick: setPicked } = usePick('replay')
   const index = useHistory(team, { window })
   const matches = ok(index.data)
   const list = matches?.matches.filter((m) => m.replay) ?? []

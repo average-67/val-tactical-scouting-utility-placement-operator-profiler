@@ -10,6 +10,7 @@ import { splitCsv, capitalise } from '@/lib/text/format'
 import { abilityTitle, type Cell, cells, drawnLine } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/shapes'
 import { useNoMap } from '@/hooks/use-no-map'
+import { useChoice } from '@/hooks/use-pick'
 
 export const UtilityClass = {
   all: 'all',
@@ -89,10 +90,11 @@ export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability
   )
   const base = pickable.filter((r) => !ability || r.ability === ability)
   const own = pickable.find((r) => r.ability === ability)?.cls as UtilityClass | undefined
+  const none = (list: AbilityRow[]) => !list.some((r) => r.cls === cls)
   const shown =
     own && cls !== UtilityClass.all
       ? own
-      : cls === UtilityClass.placeable && !pickable.some((r) => r.cls === cls)
+      : none(cls === UtilityClass.placeable ? pickable : rowsAll)
         ? UtilityClass.all
         : cls
   const visible = pickable
@@ -146,7 +148,7 @@ export function useUtilityView() {
   const layer = ok(q.data)
   const rowsAll = ok(sp.data)?.abilities ?? []
   const noMap = useNoMap('Utility', team, window, against, map)
-  const [cls, setCls] = useState<UtilityClass>(UtilityClass.placeable)
+  const [cls] = useChoice('kind', CLS_OPTIONS)
   const [hover, setHover] = useState<string>()
 
   const all = layer ? cells(layer) : []
@@ -188,7 +190,16 @@ export function useUtilityView() {
     played,
     ready,
     cls,
-    setCls,
+    pickKind: (kind: UtilityClass) =>
+      void navigate({
+        to: '.',
+        replace: true,
+        search: (s) => ({
+          ...s,
+          kind: kind === UtilityClass.placeable ? undefined : kind,
+          ability: undefined,
+        }),
+      }),
     spotsOut: ok(sp.data),
     setHover,
     all,

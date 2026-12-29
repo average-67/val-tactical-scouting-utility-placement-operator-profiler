@@ -23,7 +23,6 @@ export function useCarriedSearch(team?: string, shown = false) {
   const own = (key: 'map' | 'vs') => shown && takes.includes(key)
   const opponent = own('vs') ? search.vs : (search.vs ?? vs)
   return {
-    ...search,
     map: own('map') ? search.map : (search.map ?? map),
     vs: opponent === team ? undefined : opponent,
   }
@@ -108,7 +107,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const use = tab && USES[tab]
   const { options } = useTeamList()
   const f = ok(useFilterValues(team, { window: search.window }).data)
-  const back = { ...links, ...(page ? { from: `/${page}` } : {}) }
+  const back = { ...search, ...links, ...(page ? { from: `/${page}` } : {}) }
   const opp = options.find((t) => t.slug === carried.vs)
   const met = f?.opponents.find((o) => o.value === carried.vs)?.games ?? 0
   const place = opp && teamPlace(opp)

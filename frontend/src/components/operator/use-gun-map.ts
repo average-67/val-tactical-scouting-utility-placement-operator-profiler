@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Side, useMapsFights, useMapsOperator, useOperator, Weapon } from '@/api/generated'
+import { useChoice } from '@/hooks/use-pick'
 import { usePageSearch } from '@/hooks/use-teams'
 import { GUNS } from '@/lib/game/guns'
 import { hasWeaponImage } from '@/lib/game/val-assets'
@@ -90,7 +90,6 @@ type GunMapInput = {
 }
 
 export function useGunMap({ g, team, map, window, against, side }: GunMapInput) {
-  const [asked, setView] = useState<View>()
   const on = <T extends { side: Side }>(x: T) => !side || x.side === side
   const layered = layeredGun(g.gun)
   const tq = useMapsOperator(
@@ -101,7 +100,7 @@ export function useGunMap({ g, team, map, window, against, side }: GunMapInput) 
   const timing = ok(tq.data)
   const lines = (g.fights?.sight_lines ?? []).filter((l) => l.weapon === g.gun && on(l))
   const views = [...(lines.length ? [AIM] : []), ...(layered ? HOLD : []), ...FIGHTS]
-  const view = views.find(([v]) => v === asked)?.[0] ?? views[0][0]
+  const [view, setView] = useChoice('show', views)
   const source = view === View.hold || view === View.heat ? tq : g.fq
   return { timing, lines, views, view, setView, source, on }
 }

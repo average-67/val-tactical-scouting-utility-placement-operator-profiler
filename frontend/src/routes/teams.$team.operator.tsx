@@ -1,5 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { createFileRoute, type SearchMiddleware } from '@tanstack/react-router'
+import { type PageSearch, pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMapsOperator } from '@/api/generated'
 import type { OperatorOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -23,8 +23,17 @@ import { ALL, layeredGun, useGun } from '@/components/operator/use-gun-map'
 import { Block, Grid2, Verdict } from '@/components/shared/layout'
 import { HolderBlock, OperatorVerdict } from '@/components/operator/operator-sections'
 
+type BoardSearch = Pick<PageSearch, 'player' | 'weapon' | 'who' | 'buy'>
+
+const freshBoard: SearchMiddleware<BoardSearch> = ({ search, next }) => {
+  const then = next(search)
+  const same = then.player === search.player && then.weapon === search.weapon
+  return same ? then : { ...then, who: undefined, buy: undefined }
+}
+
 export const Route = createFileRoute('/teams/$team/operator')({
   validateSearch: pageSearch(...PAGE_KEYS.operator),
+  search: { middlewares: [freshBoard] },
   component: Operator,
 })
 
@@ -131,14 +140,7 @@ function Operator() {
       )}
       {open && (
         <div className="mt-(--g) grid gap-(--g)">
-          <GunBoard
-            key={`${who}${boardGun}`}
-            team={team}
-            window={window}
-            map={map}
-            player={who}
-            gun={boardGun}
-          />
+          <GunBoard team={team} window={window} map={map} player={who} gun={boardGun} />
           <GunBuys team={team} window={window} map={map} />
         </div>
       )}
