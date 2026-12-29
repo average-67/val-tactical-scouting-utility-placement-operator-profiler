@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import { useHistory, usePlayers } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { gamesLine, tip } from '@/lib/stats/tip'
@@ -33,7 +33,7 @@ const SIDE_SIZE = 5
 type DuelsBlockProps = { team: string; opponent: string; window?: string }
 
 export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
-  const [mode, setMode] = useState<DuelMode>(DuelMode.all)
+  const [mode, setMode] = useChoice('duels', MODES)
   const { options, name } = useTeamList()
   const q = useHistory(team, { window, opponent })
   const faces = {

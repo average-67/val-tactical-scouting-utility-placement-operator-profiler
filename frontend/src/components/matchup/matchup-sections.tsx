@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import type { MatchupOut } from '@/api/generated'
 import { Block, Seg } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
+import { useChoice, usePickMap } from '@/hooks/use-pick'
 import { mapTitle } from '@/lib/text/format'
 import { Holders } from './holders'
 import { DifferenceMap } from './difference-map'
@@ -64,7 +64,11 @@ export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
 }
 
 const Layer = { both: 'both', gap: 'gap', meet: 'meet' } as const
-type Layer = (typeof Layer)[keyof typeof Layer]
+const LAYERS = [
+  [Layer.both, 'Side by side'],
+  [Layer.gap, 'Who casts more'],
+  [Layer.meet, 'Where they meet'],
+] as const
 
 type UtilityMapsProps = Names & {
   team: string
@@ -87,9 +91,9 @@ export function UtilityMaps({
 }: UtilityMapsProps) {
   const hits = counters.filter((c) => c.clear_with.length > 0)
   const hitMaps = [...new Set(hits.map((c) => c.map))]
-  const [picked, setPicked] = useState<string>()
-  const [layer, setLayer] = useState<Layer>(Layer.both)
-  const map = sideMapOf(picked ?? chosen, sideMaps, hitMaps)
+  const pickMap = usePickMap()
+  const [layer, setLayer] = useChoice('show', LAYERS)
+  const map = sideMapOf(chosen, sideMaps, hitMaps)
   if (!map) return null
   const pair = { team, opponent, map, window, names: [them, us] as [string, string] }
   return (
@@ -105,19 +109,10 @@ export function UtilityMaps({
             label="Map"
             value={map}
             options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
-            onChange={setPicked}
+            onChange={pickMap}
           />
         )}
-        <Seg
-          label="Show"
-          value={layer}
-          options={[
-            [Layer.both, 'Side by side'],
-            [Layer.gap, 'Who casts more'],
-            [Layer.meet, 'Where they meet'],
-          ]}
-          onChange={setLayer}
-        />
+        <Seg label="Show" value={layer} options={LAYERS} onChange={setLayer} />
       </div>
       <div className="mt-4">
         {layer === Layer.both && <SideBySide {...pair} />}

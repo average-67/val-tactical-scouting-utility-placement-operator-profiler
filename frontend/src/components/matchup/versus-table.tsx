@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import type { MapDuel } from '@/api/generated'
 import { Select } from '@/components/filters/filter-panel'
 import { Dot, Gap, NAME_CELL, NameTag, type PairPlayer } from '@/components/shared/pair-table'
+import { usePick } from '@/hooks/use-pick'
 import { cn } from '@/lib/utils'
 import { busiest, DuelMode, DuelSide, tally } from './duels-data'
 
@@ -23,7 +23,7 @@ type DuelTeam = { tag: string; faceOf: (name: string) => PairPlayer }
 type VersusTableProps = { duels: MapDuel[]; teams: Record<DuelSide, DuelTeam> }
 
 export function VersusTable({ duels, teams }: VersusTableProps) {
-  const [picked, setPicked] = useState<string>()
+  const { pick: picked, setPick: setPicked } = usePick('who')
   const options = Object.values(DuelSide).flatMap((side) =>
     busiest(duels, side).map((name) => ({
       side,

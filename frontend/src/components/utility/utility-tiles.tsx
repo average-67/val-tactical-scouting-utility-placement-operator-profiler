@@ -21,17 +21,13 @@ const about = (r: AbilityRow) =>
     .join(', ')
 
 export function AbilityPicker({ v }: { v: UtilityView }) {
-  const { toggle, setPick } = usePick('ability')
-  const onKind = (k: UtilityClass) => {
-    v.setCls(k)
-    if (v.ability) void setPick(undefined)
-  }
+  const { toggle } = usePick('ability')
   const kinds = CLS_OPTIONS.filter(
     ([k]) => k === UtilityClass.all || v.rowsAll.some((r) => r.cls === k),
   )
   return (
     <>
-      <Seg label="Kind" value={v.shown} options={kinds} onChange={onKind} />
+      <Seg label="Kind" value={v.shown} options={kinds} onChange={v.pickKind} />
       <div className="mt-3">
         <PickTiles
           label="Abilities"

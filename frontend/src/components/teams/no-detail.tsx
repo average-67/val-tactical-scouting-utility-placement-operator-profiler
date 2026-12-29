@@ -1,7 +1,8 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useCarriedSearch } from '@/components/app/sidebar-context'
 import { PageHead } from '@/components/page-head/page-head'
 import { EmptyState } from '@/components/shared/section'
-import { usePageSearch, useTeamList } from '@/hooks/use-teams'
+import { useTeamList } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
 import { TABS, tabOf, teamTarget } from '@/lib/nav/nav'
 
@@ -9,7 +10,7 @@ import { TABS, tabOf, teamTarget } from '@/lib/nav/nav'
 export function NoDetail({ team }: { team: string }) {
   const { name } = useTeamList()
   const navigate = useNavigate()
-  const { window, vs } = usePageSearch()
+  const search = useCarriedSearch(team, true)
   const page = useLocation({ select: (l) => tabOf(l.pathname) })
   return (
     <>
@@ -20,7 +21,7 @@ export function NoDetail({ team }: { team: string }) {
         remove={[
           {
             label: 'Go to Start',
-            run: () => navigate(teamTarget(team, undefined, { window, vs })),
+            run: () => navigate(teamTarget(team, undefined, search)),
           },
         ]}
       />

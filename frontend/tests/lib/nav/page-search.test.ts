@@ -11,6 +11,13 @@ it('keeps only the keys a page names and reads an empty window as all games', ()
   expect(read({ window: 3, side: 'both' })).toEqual({ window: '3', side: undefined })
 })
 
+it('reads a number in the address as text', () => {
+  expect(pageSearch('when', 'player')({ when: 2, player: 1989 })).toEqual({
+    when: '2',
+    player: '1989',
+  })
+})
+
 it('keeps the choice of all maps only when it is true', () => {
   const read = pageSearch('all')
   expect(read({ all: true })).toEqual({ all: true })

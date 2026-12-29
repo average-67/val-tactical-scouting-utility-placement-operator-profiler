@@ -18,16 +18,24 @@ export type PageSearch = {
   all?: true
   /** the past series to call */
   series?: string
+  show?: string
+  when?: string
+  kind?: string
+  who?: string
+  buy?: string
+  spike?: string
+  duels?: string
+  replay?: string
 }
 
 export const parseSide = (v: unknown) =>
   typeof v === 'string' && Object.hasOwn(Side, v) ? (v as Side) : undefined
 
-const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
+const text = (v: unknown) =>
+  typeof v === 'string' || typeof v === 'number' ? String(v) : undefined
 
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
-  window: (v) =>
-    (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : 'all',
+  window: (v) => text(v) || 'all',
   vs: text,
   against: text,
   map: text,
@@ -40,6 +48,14 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   weapon: text,
   all: (v) => (v === true || v === 'true' ? true : undefined),
   series: text,
+  show: text,
+  when: text,
+  kind: text,
+  who: text,
+  buy: text,
+  spike: text,
+  duels: text,
+  replay: text,
 }
 
 export const pageSearch =
@@ -49,14 +65,38 @@ export const pageSearch =
 
 export const PAGE_KEYS = {
   start: ['window', 'map', 'side', 'vs'],
-  operator: ['window', 'map', 'side', 'against', 'weapon', 'agent', 'player', 'all'],
-  utility: ['window', 'map', 'side', 'against', 'agent', 'player', 'ability'],
+  operator: [
+    'window',
+    'map',
+    'side',
+    'against',
+    'weapon',
+    'agent',
+    'player',
+    'all',
+    'show',
+    'when',
+    'who',
+    'buy',
+  ],
+  utility: [
+    'window',
+    'map',
+    'side',
+    'against',
+    'agent',
+    'player',
+    'ability',
+    'show',
+    'when',
+    'kind',
+  ],
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
   players: ['window', 'map', 'player', 'agent'],
-  habits: ['window', 'map', 'side'],
+  habits: ['window', 'map', 'side', 'spike'],
   economy: ['window'],
-  veto: ['window', 'vs', 'gone', 'first'],
-  matchup: ['window', 'vs'],
+  veto: ['window', 'vs', 'gone', 'first', 'replay'],
+  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who'],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>

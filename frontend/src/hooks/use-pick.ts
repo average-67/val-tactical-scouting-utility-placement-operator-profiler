@@ -1,16 +1,28 @@
 import { useNavigate } from '@tanstack/react-router'
 import { usePageSearch } from '@/hooks/use-teams'
 import { carry } from '@/lib/nav/carry'
+import type { PageSearch } from '@/lib/nav/page-search'
 
-type PickKey = 'agent' | 'ability'
+type PickKey = Exclude<keyof PageSearch, 'all' | 'first'>
 
 export function usePick(key: PickKey = 'agent') {
   const navigate = useNavigate()
-  const search = usePageSearch()
-  const pick = search[key]
+  const pick = usePageSearch()[key]
   const setPick = (v?: string) =>
-    navigate({ to: '.', search: { ...search, [key]: v || undefined }, replace: true })
+    navigate({ to: '.', search: (s) => ({ ...s, [key]: v || undefined }), replace: true })
   return { pick, setPick, toggle: (v: string) => setPick(pick === v ? undefined : v) }
+}
+
+type Options<T extends string> = readonly (readonly [T, string])[]
+
+export function useChoice<T extends string>(
+  key: PickKey,
+  options: Options<T>,
+  usual: T = options[0][0],
+) {
+  const { pick, setPick } = usePick(key)
+  const value = options.find(([v]) => v === pick)?.[0] ?? usual
+  return [value, (v: T) => void setPick(v === usual ? undefined : v)] as const
 }
 
 export function usePickMap() {
