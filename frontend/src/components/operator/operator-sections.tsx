@@ -64,6 +64,7 @@ export function HolderBlock({ o, gun, weapon, side, map }: HolderBlockProps) {
       title={`Who holds the ${gun}?`}
       sub="Rounds held at the end of the buy phase."
       lead="A player opens their page."
+      few="rounds"
     >
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
         <div>
@@ -117,6 +118,7 @@ export function HolderBlock({ o, gun, weapon, side, map }: HolderBlockProps) {
           </Rates>
           <Rates title="Does it win them rounds?">
             <BarList
+              nameLine={false}
               items={[
                 {
                   key: 'with',

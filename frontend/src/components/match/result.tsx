@@ -21,7 +21,10 @@ function TeamSide({ slug }: TeamSideProps) {
   return (
     <div className="grid justify-items-center gap-2 text-center">
       <TeamBadge slug={slug} tag={team?.tag ?? slug.slice(0, 3)} className="size-14" />
-      <GoLink go={team && links.team(slug)} className="text-section font-semibold break-words">
+      <GoLink
+        go={team && links.team(slug)}
+        className="font-label text-section font-semibold break-words"
+      >
         {team?.name ?? slug}
       </GoLink>
     </div>

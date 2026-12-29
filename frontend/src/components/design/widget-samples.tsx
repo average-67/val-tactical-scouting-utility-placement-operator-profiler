@@ -34,9 +34,9 @@ const BARS = [
 ]
 
 const PARTS = [
-  { key: 'a', count: 18, fill: 'bg-primary text-primary-foreground', text: '45%' },
-  { key: 'b', count: 14, fill: 'bg-foreground text-background', text: '35%' },
-  { key: 'c', count: 8, fill: 'bg-accent text-foreground', text: '20%' },
+  { key: 'a', count: 18, fill: 'bg-chart-1 text-primary-foreground', text: '45%' },
+  { key: 'b', count: 14, fill: 'bg-chart-2 text-background', text: '35%' },
+  { key: 'c', count: 8, fill: 'bg-chart-5 text-background', text: '20%' },
 ]
 
 const LEAGUE_PARTS = PARTS.map((p, i) => ({ ...p, count: [160, 160, 100][i] }))

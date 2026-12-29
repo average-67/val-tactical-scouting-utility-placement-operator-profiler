@@ -276,6 +276,7 @@ function Angles({ map, metre, own, gun }: AnglesProps) {
       <div className="min-w-0">
         <PlaceList
           unit="kills"
+          map={map}
           active={active}
           pinned={pin}
           onHover={setHover}

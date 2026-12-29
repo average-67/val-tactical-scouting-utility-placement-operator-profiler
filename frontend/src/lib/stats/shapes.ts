@@ -7,6 +7,8 @@ export const GREY_UNDER = 8
 
 export const isSmall = (s: Share) => s.total < GREY_UNDER
 
+export const isFaded = (s: Share) => s.count > 0 && isSmall(s)
+
 export const percentOf = (s: Share) => Math.round((100 * s.count) / s.total)
 
 export const rankOf = (s: Share) => (isSmall(s) ? -1 : percentOf(s))
@@ -32,6 +34,13 @@ export const percentText = (s: Share) => {
   if (s.total === 0) return '—'
   return s.count > 0 && percentOf(s) === 0 ? '<1%' : `${percentOf(s)}%`
 }
+
+export const rateText = (s: Share) => (live(s) && isSmall(s) ? fraction(s) : percentText(s))
+
+export const mainNumber = (s: Share, unit: string = APP.unit) => ({
+  value: rateText(s),
+  sample: isSmall(s) ? `Fewer than ${GREY_UNDER} ${unit}` : xOfN(s, unit),
+})
 
 /** "47% (146/310 kills)"; under 8 only the count. */
 export const shareText = (s: Share, unit?: string) =>

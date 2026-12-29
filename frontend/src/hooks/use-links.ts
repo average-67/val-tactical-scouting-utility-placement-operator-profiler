@@ -1,3 +1,4 @@
+import { GUNS } from '@/lib/game/guns'
 import type { Go } from '@/lib/nav/go'
 import { type PageName, pickTarget, teamTarget } from '@/lib/nav/nav'
 import { type PageSearch, searchFor } from '@/lib/nav/page-search'
@@ -29,7 +30,7 @@ export function useLinks(of?: string) {
     agent: (agent: string, map?: string) => to('players', { agent, map }),
     player: (player: string, map?: string) => to('players', { player, map }),
     gun: (weapon: string, map?: string) =>
-      to('operator', { weapon, map, all: map ? undefined : true }),
+      GUNS[weapon] && to('operator', { weapon, map, all: map ? undefined : true }),
     ability: (ability: string, map?: string, against?: string) =>
       to('utility', { ability, map, against }),
     kind: (kind: string, map?: string) => to('utility', { kind, map }),

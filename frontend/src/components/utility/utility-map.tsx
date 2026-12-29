@@ -101,6 +101,9 @@ type Props = {
   missing?: boolean
 }
 
+const countedIn = (show: Show) =>
+  show === Show.hits ? 'hits' : show === Show.spots || show === Show.stacks ? 'rounds' : 'casts'
+
 export function UtilityMapBlock(props: Props) {
   const { v, map, show, onShow, band, onBand, missing } = props
   return (
@@ -110,6 +113,7 @@ export function UtilityMapBlock(props: Props) {
         title={`Where does their utility go on ${mapTitle(map)}?`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate (the first wall on its line). Smokes placed on the tactical map have no drawing: their landing is not recorded."
         lead="Pick what to show and an ability."
+        few={countedIn(show)}
         controls={
           !missing && (
             <>
@@ -147,6 +151,7 @@ function Shown(props: Props) {
 const PAIR = 'mt-4 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
 
 function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }: Props) {
+  const links = useLinks()
   const active = list.find((s) => spotId(s) === (hover ?? pin))
   const floor = useFloor(map)
   const reaches = list.map((s) => castReach(spotId(s), s, { floor, metre, grid }))
@@ -188,6 +193,7 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
       />
       <PlaceList
         unit="rounds"
+        map={map}
         active={active && spotId(active)}
         pinned={pin}
         onHover={onHover}
@@ -200,7 +206,12 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
           league: s.league,
           icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={36} />,
           player: s.owner ?? s.players[0],
-          what: `${abilityTitle(s.ability)}${s.concentration?.warn ? ', mostly one series' : ''}`,
+          what: (
+            <>
+              <GoLink go={links.ability(s.ability, map)}>{abilityTitle(s.ability)}</GoLink>
+              {s.concentration?.warn && ', mostly one series'}
+            </>
+          ),
           note: s.median_s !== null && `usually at ${Math.round(s.median_s)} s`,
         }))}
       />

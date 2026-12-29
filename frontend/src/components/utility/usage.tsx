@@ -234,7 +234,7 @@ function Bars({ open, players, use, scale }: BarsProps) {
                 {amountText(total / maps)}
               </span>
               <Face name={name} agent={agent} />
-              <span className="max-w-full text-center text-label font-semibold wrap-anywhere in-aria-[current=page]:text-accent-text sm:truncate">
+              <span className="max-w-full text-center text-label font-semibold wrap-anywhere underline underline-offset-3 in-aria-[current=page]:text-accent-text sm:truncate">
                 {name}
               </span>
             </>

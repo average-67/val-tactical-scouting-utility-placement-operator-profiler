@@ -21,6 +21,15 @@ const READ: Record<View, string> = {
   [View.kill]: 'Where they stood when they got the kill.',
   [View.death]: 'Where they stood when they were killed.',
 }
+
+const COUNTED: Record<View, string> = {
+  [View.hold]: 'rounds',
+  [View.heat]: 'seconds',
+  [View.aim]: 'kills',
+  [View.kill]: 'kills',
+  [View.death]: 'deaths',
+}
+
 type GunMapProps = {
   g: PickedGun
   team: string
@@ -42,6 +51,7 @@ export function GunMapBlock(props: GunMapProps) {
       title={`Where do they fight on ${mapTitle(map)}?`}
       sub="A spot is drawn after 3 kills from it. The view stops where a wall stops the eye."
       lead="Pick what to show and a gun."
+      few={COUNTED[view]}
       controls={!g.missing && <Seg label="Show" value={view} options={views} onChange={setView} />}
     >
       <PickTiles

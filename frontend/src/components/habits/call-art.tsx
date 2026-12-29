@@ -10,14 +10,13 @@ import {
 import { type Picture, pictured } from '@/components/shared/call-cards'
 import { Glyph } from '@/components/shared/glyph'
 import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/game/val-assets'
-import { isSmall, live, percentOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { isSmall, live, mainNumber, percentOf, percentText } from '@/lib/stats/shapes'
 import { agentKey } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 export const numbers = (share: ShareValue, unit: string, league?: ShareValue | null) => ({
   share,
-  value: isSmall(share) ? `${share.count}/${share.total}` : percentText(share),
-  sample: isSmall(share) ? unit : xOfN(share, unit),
+  ...mainNumber(share, unit),
   ...(live(league) && {
     league: `League ${percentText(league)}`,
     versus: isSmall(share)

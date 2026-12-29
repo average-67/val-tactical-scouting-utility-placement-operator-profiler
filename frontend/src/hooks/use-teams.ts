@@ -15,7 +15,7 @@ export function useTeamList() {
       slug: t.slug,
       name: t.name,
       tag: t.tag || teamTag(t.name),
-      sub: `${unitCount(t.all_games)} · ${t.series.total} series`,
+      sub: `${unitCount(t.all_games)} · ${t.series.total}\u00a0series`,
       group: t.competition,
       games: t.all_games,
       country: t.country,

@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table'
 import { useKept } from '@/hooks/use-kept'
 import { countText, fraction, percentText, solid, rankOf } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -27,21 +27,26 @@ import { SiteBadge, siteOf } from './site-badge'
 
 const num = 'tabular-nums whitespace-nowrap'
 
-function Pct({ share }: { share: ShareValue }) {
-  if (!solid(share)) return <Share share={share} unit="rounds" compact />
+type PctProps = { title: string; share: ShareValue; unit?: string }
+
+function Pct({ title, share, unit = 'rounds' }: PctProps) {
+  if (!solid(share)) return <Share share={share} unit={unit} compact />
   return (
-    <span tabIndex={0} data-tip={fraction(share)}>
+    <span tabIndex={0} data-tip={tip(title, gamesLine(share, unit))}>
       {percentText(share)}
     </span>
   )
 }
 
-type AverageProps = { fights: Fights; maps: number }
+type AverageProps = { title: string; fights: Fights; maps: number }
 
-const Average = ({ fights, maps }: AverageProps) => (
+const Average = ({ title, fights, maps }: AverageProps) => (
   <span
     tabIndex={0}
-    data-tip={`${[fights.kills, fights.deaths, fights.assists].map(countText).join(' / ')} in ${unitCount(maps)}`}
+    data-tip={tip(
+      title,
+      `${[fights.kills, fights.deaths, fights.assists].map(countText).join(' / ')} in ${unitCount(maps)}`,
+    )}
   >
     {perMap(fights, maps).join(' / ')}
   </span>
@@ -52,7 +57,7 @@ type Col = {
   label: string
   tip: string
   sort: (f: Fights, maps: number) => number
-  cell: (f: Fights, maps: number) => ReactNode
+  cell: (f: Fights, maps: number, title: string) => ReactNode
 }
 
 const COLS: Col[] = [
@@ -68,7 +73,7 @@ const COLS: Col[] = [
     label: 'K / D / A',
     tip: 'Kills, deaths and damage assists (hit a player a teammate then killed), average a map',
     sort: (f, maps) => f.kills / Math.max(maps, 1),
-    cell: (f, maps) => <Average fights={f} maps={maps} />,
+    cell: (f, maps, title) => <Average title={title} fights={f} maps={maps} />,
   },
   { key: 'kd', label: 'K/D', tip: 'Kills for each death', sort: kd, cell: kdText },
   {
@@ -83,35 +88,35 @@ const COLS: Col[] = [
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
     sort: (f) => rankOf(f.kast),
-    cell: (f) => <Pct share={f.kast} />,
+    cell: (f, _, title) => <Pct title={title} share={f.kast} />,
   },
   {
     key: 'head',
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
     sort: (f) => rankOf(f.head),
-    cell: (f) => <Pct share={f.head} />,
+    cell: (f, _, title) => <Pct title={title} share={f.head} unit="hits" />,
   },
   {
     key: 'fk',
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
     sort: (f) => rankOf(f.first_kills),
-    cell: (f) => <Pct share={f.first_kills} />,
+    cell: (f, _, title) => <Pct title={title} share={f.first_kills} />,
   },
   {
     key: 'fd',
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
     sort: (f) => rankOf(f.first_deaths),
-    cell: (f) => <Pct share={f.first_deaths} />,
+    cell: (f, _, title) => <Pct title={title} share={f.first_deaths} />,
   },
   {
     key: 'clutch',
     label: 'Clutches',
     tip: 'Rounds won after the player was the last of the team alive, of all such rounds',
     sort: (f) => rankOf(f.clutches),
-    cell: (f) => <Pct share={f.clutches} />,
+    cell: (f, _, title) => <Pct title={title} share={f.clutches} />,
   },
 ]
 
@@ -178,7 +183,7 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
               </TableCell>
               {COLS.map((c) => (
                 <TableCell key={c.key} className={num}>
-                  {c.cell(p.fights, detailMaps(p))}
+                  {c.cell(p.fights, detailMaps(p), `${p.name}: ${c.label}`)}
                 </TableCell>
               ))}
             </TableRow>

@@ -39,7 +39,7 @@ function Step({ s, team, first }: StepProps) {
           <span className="flex flex-wrap items-center gap-2">
             {s.shown.map((m) => (
               <span key={m} className="flex min-w-0 items-center gap-2">
-                <MapImage map={m} width={44} height={20} />
+                <MapImage map={m} width={44} height={22} />
                 <MapName map={m} />
               </span>
             ))}
@@ -62,7 +62,7 @@ function Step({ s, team, first }: StepProps) {
               <MapImage
                 map={s.played[0]}
                 width={44}
-                height={20}
+                height={22}
                 className="outline-2 outline-gold"
               />
               first time they picked it

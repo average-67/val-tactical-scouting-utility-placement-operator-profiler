@@ -68,6 +68,7 @@ type BlockProps = {
   aside?: ReactNode
   controls?: ReactNode
   busy?: boolean
+  few?: string
 }
 
 export function Block({
@@ -80,6 +81,7 @@ export function Block({
   aside,
   controls,
   busy,
+  few,
 }: BlockProps) {
   const tip =
     lead && sub ? (
@@ -116,7 +118,7 @@ export function Block({
           heading
         )}
         {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}
-        <div data-few={fewKey()} className={controls ? 'mt-4' : 'mt-3.5'}>
+        <div data-few={fewKey(few)} className={controls ? 'mt-4' : 'mt-3.5'}>
           {children}
         </div>
       </section>

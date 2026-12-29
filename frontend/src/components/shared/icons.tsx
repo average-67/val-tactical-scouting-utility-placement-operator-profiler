@@ -1,6 +1,6 @@
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Tip } from '@/components/shared/hint'
-import { capitalise } from '@/lib/text/format'
+import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { cn } from '@/lib/utils'
 import {
@@ -24,6 +24,15 @@ export const SideDot = ({ side }: SideDotProps) => (
       side === Side.attacker ? 'bg-side-1' : 'bg-side-2',
     )}
   />
+)
+
+type SideNameProps = { side: Side }
+
+export const SideName = ({ side }: SideNameProps) => (
+  <span className="flex items-center gap-1.5">
+    <SideDot side={side} />
+    {SIDE_LABEL[side]}
+  </span>
 )
 
 type GlyphProps = {

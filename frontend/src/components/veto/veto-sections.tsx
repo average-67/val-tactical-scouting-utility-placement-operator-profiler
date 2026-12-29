@@ -169,7 +169,8 @@ export function AfterCard({ rows }: AfterCardProps) {
       mark="pin"
       title="What do they pick when a map is gone?"
       lead="Left: the map that left the pool. Right: their next choice."
-      sub="Small counts are greyed."
+      sub="Series with that choice, out of the series where the map on the left was gone."
+      few="series"
     >
       {after.rows.length === 0 ? (
         <Note>No repeated follow-up choice in this window.</Note>

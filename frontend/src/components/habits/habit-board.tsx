@@ -30,8 +30,10 @@ const MARKS: Partial<Record<HabitKey, GlyphName>> = {
   comp: 'shield',
 }
 
-const markFor = (name: GlyphName = 'pin') => (
-  <Glyph name={name} className="size-[18px] shrink-0 text-brand" />
+type HabitMarkProps = { of?: HabitKey }
+
+export const HabitMark = ({ of }: HabitMarkProps) => (
+  <Glyph name={(of && MARKS[of]) ?? 'pin'} className="size-[18px] shrink-0 text-brand" />
 )
 
 type HabitBoardProps = { rows: Habit[]; extra: Extra[]; chosen?: string }
@@ -54,7 +56,7 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
         items={[
           ...byGap(rows).map((x) => ({
             key: habitId(x),
-            icon: markFor(MARKS[x.key]),
+            icon: <HabitMark of={x.key} />,
             label: habitName(x),
             hint: HELP[x.key],
             share: x.rate,
@@ -64,7 +66,7 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
           })),
           ...extra.map((x) => ({
             key: x.label,
-            icon: markFor(),
+            icon: <HabitMark />,
             label: x.label,
             hint: x.help,
             share: x.share,

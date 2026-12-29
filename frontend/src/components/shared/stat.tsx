@@ -76,8 +76,10 @@ function Versus({ share, league, name }: VersusProps) {
   return (
     <>
       <span className="font-medium text-foreground">{gap === 'same' ? 'Same as' : gap}</span>{' '}
-      {gap !== 'same' && 'vs '}
-      {name} {Math.round(league)}%
+      <span className="whitespace-nowrap">
+        {gap !== 'same' && 'vs '}
+        {name} {Math.round(league)}%
+      </span>
     </>
   )
 }

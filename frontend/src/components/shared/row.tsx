@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { type CSSProperties, type ReactNode, useId } from 'react'
 import { useArrival } from '@/hooks/use-arrival'
 import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
@@ -8,6 +8,7 @@ const LINE =
   'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-sm px-1.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring'
 const LINE_WIDE =
   '@md:grid-cols-[minmax(0,var(--label,10rem))_minmax(0,1fr)_8.5rem] @md:gap-y-1 @md:py-1'
+const LINE_NOTED = 'grid-cols-[auto_minmax(0,1fr)_auto]'
 
 type RowsProps = {
   children: ReactNode
@@ -52,25 +53,48 @@ type CellsProps = {
   link?: Go
 }
 
-function Cells(props: CellsProps) {
+const noteUnder = ({ stacked, icon, note }: CellsProps) => !!(stacked && icon && note)
+
+function Cells({ id, ...props }: CellsProps & { id?: string }) {
   const { label, value, children, icon, note, more, badge, stacked, named, link } = props
+  const under = noteUnder(props)
+  const name = (
+    <span className="flex min-w-0 items-center gap-2">
+      <GoLink go={link} whole>
+        {label}
+      </GoLink>
+      {badge && <span className="relative z-2">{badge}</span>}
+    </span>
+  )
+  const said = note && (
+    <span
+      className={cn(
+        'block text-caption text-muted-foreground [&_a]:z-2',
+        under && 'col-span-2 col-start-2 -mt-1.5',
+      )}
+    >
+      {note}
+    </span>
+  )
   return (
-    <>
-      <span className="flex min-w-0 items-center gap-2">
-        {icon}
-        <span className="min-w-0">
-          <span className="flex min-w-0 items-center gap-2">
-            <GoLink go={link} whole>
-              {label}
-            </GoLink>
-            {badge && <span className="relative z-2">{badge}</span>}
+    <span id={id} className="contents">
+      {under ? (
+        <>
+          <span className="row-span-2 -mr-1 inline-flex">{icon}</span>
+          {name}
+        </>
+      ) : (
+        <span className="flex min-w-0 items-center gap-2">
+          {icon}
+          <span className="min-w-0">
+            {name}
+            {said}
           </span>
-          {note && <span className="block text-caption text-muted-foreground">{note}</span>}
         </span>
-      </span>
+      )}
       <span
         className={cn(
-          'order-last col-span-2 min-w-0',
+          'order-last col-span-full min-w-0',
           named && 'mt-3.5',
           !stacked && '@md:order-none @md:col-span-1 @md:mt-0',
         )}
@@ -78,10 +102,11 @@ function Cells(props: CellsProps) {
         {children}
       </span>
       <span className="text-right whitespace-nowrap">{value}</span>
+      {under && said}
       {more && (
         <span className="order-1 col-span-full text-caption text-muted-foreground">{more}</span>
       )}
-    </>
+    </span>
   )
 }
 
@@ -106,8 +131,8 @@ export function Row({
   ...cells
 }: RowProps) {
   const at = useArrival<HTMLLIElement>(chosen)
+  const id = useId()
   const { stacked, link } = cells
-  const look = cn(LINE, !stacked && LINE_WIDE, on && 'bg-accent-tint', chosen && 'chosen')
   const enter = onHover && (() => onHover(true))
   const leave = onHover && (() => onHover(false))
   return (
@@ -118,28 +143,31 @@ export function Row({
       tabIndex={tip && !onPick && !link ? 0 : undefined}
       onMouseEnter={enter}
       onMouseLeave={leave}
-      className={onPick ? undefined : cn(look, link && ['relative', LIVE])}
+      className={cn(
+        LINE,
+        noteUnder(cells) && LINE_NOTED,
+        !stacked && LINE_WIDE,
+        on && 'bg-accent-tint',
+        chosen && 'chosen',
+        (link || onPick) && ['relative', LIVE],
+      )}
     >
-      {onPick ? (
+      {onPick && (
         <button
           type="button"
+          aria-labelledby={id}
           data-tip={tip}
           aria-pressed={pressed}
           onClick={onPick}
           onFocus={enter}
           onBlur={leave}
           className={cn(
-            look,
-            LIVE,
-            'inset-ring-1',
+            'absolute inset-0 z-1 rounded-sm inset-ring-1 focus-visible:outline-2 focus-visible:outline-ring',
             pressed ? 'inset-ring-brand' : 'inset-ring-border',
           )}
-        >
-          <Cells {...cells} />
-        </button>
-      ) : (
-        <Cells {...cells} />
+        />
       )}
+      <Cells {...cells} id={onPick && id} />
     </li>
   )
 }

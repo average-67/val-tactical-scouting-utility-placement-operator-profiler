@@ -1,4 +1,6 @@
 import type { MatchupOut } from '@/api/generated'
+import { HabitMark } from '@/components/habits/habit-board'
+import { SideName } from '@/components/shared/icons'
 import { Block, Seg } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
@@ -31,6 +33,7 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
         items={habits.map((h) => ({
           key: `${h.key}${h.side}`,
           label: habitName(h),
+          icon: <HabitMark of={h.key} />,
           unit: habitUnit(h.key),
           a: h.team,
           b: h.opponent,
@@ -130,7 +133,12 @@ export function UtilityMaps({
           )}
           <Seg label="Show" value={layer} options={LAYERS} onChange={setLayer} />
           {!missing && layer === Layer.gap && (
-            <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
+            <Seg
+              label="Side"
+              value={side}
+              options={SIDES.map(([v]) => [v, <SideName key={v} side={v} />] as const)}
+              onChange={setSide}
+            />
           )}
         </>
       }

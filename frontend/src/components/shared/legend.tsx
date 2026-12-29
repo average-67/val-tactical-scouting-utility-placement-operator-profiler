@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { APP } from '@/lib/game/app'
 import { GREY_UNDER } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
@@ -15,7 +16,7 @@ export const LEAGUE_DOT = 'border-2 border-chart-5 bg-card'
 
 export type LegendItem = { name: ReactNode; look: string; mark?: Mark; tip?: string }
 
-export const fewKey = (unit = 'cases') => `Faded: fewer than ${GREY_UNDER} ${unit}`
+export const fewKey = (unit: string = APP.cases) => `Faded: fewer than ${GREY_UNDER} ${unit}`
 
 export const LEAGUE_LINE: LegendItem = { name: 'League', look: 'bg-foreground', mark: Mark.line }
 

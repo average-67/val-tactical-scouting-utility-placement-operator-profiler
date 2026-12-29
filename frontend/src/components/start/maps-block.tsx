@@ -19,6 +19,7 @@ export function MapsBlock({ maps, bothSides }: MapsBlockProps) {
       title="Which maps win rounds?"
       sub="Share of rounds won per map, most played first. Maps won are in the tooltip of each row. The league average is always 50%, because every round has one winner and one loser."
       lead={`Bar past the line: they win more rounds there than the league average.${bothSides ? ' Both sides.' : ''}`}
+      few="rounds"
     >
       <div className="[--label:calc(5rem+6rem*var(--fs,1))]">
         <BarList

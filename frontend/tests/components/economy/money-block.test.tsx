@@ -203,7 +203,7 @@ it('keeps its choices in the address and leaves the usual ones out', () => {
     moneySide: 'attacker',
     moneyLeague: 'own',
   })
-  press('Side', 'Both')
+  press('Side', 'Both sides')
   press('Show', 'Gear value')
   press('League', 'All matches')
   expect(Object.values(url.getState()).filter(Boolean)).toEqual(['all'])

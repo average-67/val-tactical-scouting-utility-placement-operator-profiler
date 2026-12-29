@@ -42,10 +42,10 @@ const CHARTS = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const
 const TYPE = [
   ['text-caption', 'caption 13, labels and x/n', 'font-label'],
   ['text-body', 'body 14, sentences', 'font-sans'],
-  ['text-section', 'section 16, tile titles', 'font-heading'],
-  ['text-lg', 'card title 18', 'font-heading'],
-  ['text-kpi', 'KPI 28, one number', 'font-heading'],
-  ['text-page', 'page 40, the title of a page without a head', 'font-heading'],
+  ['text-section', 'section 16, tile titles', 'font-heading font-semibold'],
+  ['text-lg', 'card title 18', 'font-heading font-bold'],
+  ['text-kpi', 'KPI 28, one number', 'font-heading font-bold'],
+  ['text-page', 'page 40, the title of a page without a head', 'font-heading font-bold'],
 ] as const
 const SPACE = [1, 2, 3, 4, 6, 8] as const
 const SHADOWS = ['shadow-1', 'shadow-2', 'shadow-3'] as const

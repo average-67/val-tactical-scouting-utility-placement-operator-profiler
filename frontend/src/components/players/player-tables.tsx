@@ -126,11 +126,13 @@ const mapLine = (label: string, m: MapFights) => (
   <Line
     label={label}
     what={<PlacedMap map={m.map} />}
-    figure={<span className="whitespace-nowrap">K/D {kdText(m.fights)}</span>}
-    rest={
-      <>
-        won <ShareText share={m.won} unit="maps" percent compact />
-      </>
+    figure={
+      <span className="whitespace-nowrap">
+        K/D {kdText(m.fights)}
+        <span className="block text-muted-foreground">
+          won <ShareText share={m.won} unit="maps" percent compact />
+        </span>
+      </span>
     }
   />
 )
