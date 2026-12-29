@@ -116,13 +116,14 @@ def _record_routes(api: APIRouter) -> None:
     @api.get(
         "/replay/{series}",
         response_model=ReplayOut,
-        summary="Replay one series' veto against the plan",
+        summary="Replay one series' veto and agents against our calls",
         description="Decision: would their history have named what was played, step by step?\n\n"
-        "`series` is a `key` of /history with `replay` true: the plan's five steps, each "
+        "`series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each "
         "called from the two teams' earlier series and the real bans and picks before it: the "
         "map named, the map played, whether it was a hit and the running hit count "
         "count/total. Counted from the record; the first ban in the meta window is tested "
-        "(`verdict` habit), the rest is history. A series without a replay: 404.",
+        "(`verdict` habit), the rest is history. `maps`: the team's agents on each map, called "
+        "player by player from its last five there. A series without a replay: 404.",
         responses=ERRORS,
     )
     def replay(team: Team, series: SeriesKey, policy: Policy, answers: Answers) -> Response:

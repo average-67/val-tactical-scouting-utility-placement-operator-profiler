@@ -16,11 +16,11 @@ const verdict = (you: Share, us: Share) =>
           ? 'Level with our forecast.'
           : 'Our forecast reads them better.'
 
-type ScoreTileProps = { team: string; mark: GlyphName }
+type ScoreTileProps = { team: string; mark: GlyphName; anyOrder: string }
 
 /** You against our forecast, one name each, over every series called so far. */
-export function ScoreTile({ team, mark }: ScoreTileProps) {
-  const { you, us } = scoreOf(
+export function ScoreTile({ team, mark, anyOrder }: ScoreTileProps) {
+  const { you, us, any } = scoreOf(
     useTally((s) => s.calls),
     `${team}|`,
   )
@@ -29,15 +29,15 @@ export function ScoreTile({ team, mark }: ScoreTileProps) {
       mark={mark}
       title={`You against ${APP.name}`}
       lead="One name each for every step."
-      sub="Our name comes from earlier series only. The score grows from series to series until you close the page."
+      sub={`Our name comes from earlier series only. ${anyOrder} The score grows from series to series until you close the page.`}
     >
       <div role="status" className="grid gap-4">
         {(
           [
-            ['You', you, 'bg-chart-1'],
-            [APP.name, us, 'bg-chart-2'],
+            ['You', you, any?.you, 'bg-chart-1'],
+            [APP.name, us, any?.us, 'bg-chart-2'],
           ] as const
-        ).map(([who, share, fill]) => (
+        ).map(([who, share, loose, fill]) => (
           <div key={who}>
             <p className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">{who}</span>
@@ -46,6 +46,11 @@ export function ScoreTile({ team, mark }: ScoreTileProps) {
               </span>
             </p>
             <ShareBar share={share} fill={fill} className="mt-1.5" />
+            {loose && (
+              <p className="mt-1 text-label text-muted-foreground">
+                {loose.count}/{loose.total} in any order
+              </p>
+            )}
           </div>
         ))}
         <p className="text-muted-foreground">{verdict(you, us)}</p>

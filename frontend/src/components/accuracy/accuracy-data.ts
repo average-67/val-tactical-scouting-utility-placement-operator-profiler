@@ -41,6 +41,8 @@ const TAB_OF: Record<string, TabKey> = {
   first_ban_in_event: 'maps',
   comp: 'maps',
   agent_pool_last20_on_map: 'maps',
+  next_agent: 'maps',
+  next_five: 'maps',
   protect_best_win_rate: 'maps',
   protect_most_played: 'maps',
   map_record_vs_overall: 'maps',

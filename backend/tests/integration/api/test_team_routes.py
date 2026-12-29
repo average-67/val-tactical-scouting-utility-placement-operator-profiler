@@ -208,7 +208,7 @@ def test_matchup_needs_another_team(local: TestClient, params: dict, code: str) 
 
 def test_accuracy_has_rows_habits_and_the_history_list(local: TestClient) -> None:
     out = local.get("/api/accuracy").json()
-    assert set(out) == {"rows", "habits", "history_only"}
+    assert set(out) == {"rows", "agents_by_last", "habits", "history_only"}
     assert out["history_only"]
     habits = [(h["habit"], h["side"]) for h in out["habits"]]
     assert habits[:2] == [("pace", "attacker"), ("pace", "defender")]

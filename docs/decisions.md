@@ -70,6 +70,10 @@ Once the bans and picks are known, three maps are open for the decider, and our 
 
 A coach believes a forecast after testing it. So the veto of a past series can be called step by step, against the first map our history names. Each answer is shown with the count behind it, and it is the only page that replays a past series: "Just show me" gives the steps without a call. Our map for each step comes from earlier series only (`/replay`). The forced second bans are not asked, because we make no call on them.
 
+The agents are called too, player by player, and a series without a recorded veto is called by its agents alone. Our call is the five of the team's last time on the map. A model with weights for the player, the team and the league was tried and was right less often (at best 819 of 1,299 whole fives in 2025, against 834), so there is none. Nor did the player's most played agent on the map, his agents of late or the league's shares help where the last time is old or was lost. There the page says how sure the call is, and names a second agent when it is over 21 days old. The 21 days were chosen on the maps of 2025 and 2026, so the split describes our calls and is no forecast of its own.
+
+The score also counts names in any order: an agent another of the five played. It counts only among the calls already made on that map, so it never gives away a later answer.
+
 A mark on the minimap counts within 10 m of one of the three most used spots of that ability on defence. Smokes and casts from the defender spawn are left out: the place they are cast from says nothing about where to be careful.
 
 ## Counters

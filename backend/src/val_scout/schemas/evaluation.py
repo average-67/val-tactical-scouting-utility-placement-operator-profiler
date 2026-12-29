@@ -1,6 +1,7 @@
 from pydantic import Field
 
 from val_scout.core.evidence import Evidence, Share
+from val_scout.schemas.accuracy import AgentsByLast
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import (
     HabitKey,
@@ -11,6 +12,7 @@ from val_scout.schemas.enums import (
     VetoWho,
 )
 from val_scout.schemas.rating import WinBand
+from val_scout.schemas.replay import ReplayMap
 
 
 class RepeatNote(Out):
@@ -124,6 +126,14 @@ class ReplayRecord(Out):
     verdict: VetoVerdict = Field(description="habit or too_few.")
 
 
+class AgentsRecord(ReplayMap):
+    """A team's agents on one map called player by player, for the replay. Not in the API."""
+
+    key: str = Field(description="The series, `date-team-team`.")
+    team: str = Field(description="The team's slug.")
+    opponent: str = Field(description="The slug of the other team.")
+
+
 class Evaluation(Out):
     """Every repeat test, as `val-scout evaluate` caches it beside the build database."""
 
@@ -135,6 +145,12 @@ class Evaluation(Out):
     )
     replay: list[ReplayRecord] = Field(
         default=[], description="Every scored veto step with the plan's map, for /replay."
+    )
+    agents: list[AgentsRecord] = Field(
+        default=[], description="Every scored line-up with the agents called, for /replay."
+    )
+    agents_by_last: list[AgentsByLast] = Field(
+        default=[], description="The calls by the team's last time on the map, for /accuracy."
     )
 
     habit_notes: list[HabitNote] = Field(description="The habit tests.")

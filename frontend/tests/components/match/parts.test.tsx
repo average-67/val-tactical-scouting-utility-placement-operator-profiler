@@ -226,3 +226,24 @@ it('shows our calls only for a match that has a replay, each name a link once', 
   expect(screen.getAllByRole('link', { name: 'Bind' })).toHaveLength(1)
   expect(href('Lotus')).toContain('chosen=lotus')
 })
+
+it('shows the agents we called for a match without a recorded veto', () => {
+  data.replay = {
+    key: 'k',
+    date: '2025-01-01',
+    opponent: 'nrg',
+    hit: { count: 0, total: 0 },
+    steps: [],
+    maps: [
+      {
+        game_number: 1,
+        map: 'haven',
+        agents: [{ player: 'OXY', played: 'jett', shown: ['raze'], hit: false }],
+      },
+    ],
+  } satisfies ReplayOut
+  render(<OurCalls s={match({ replay: true })} game={match().games[0]} team="c9" />)
+  expect(screen.getByAltText('raze')).toBeTruthy()
+  expect(screen.queryByTestId('replay-steps')).toBeNull()
+  expect(screen.queryByText('First name')).toBeNull()
+})

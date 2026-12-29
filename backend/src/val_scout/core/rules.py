@@ -8,11 +8,13 @@ from val_scout.schemas.enums import (
 )
 
 # raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 118
+EXPORT_VERSION = 120
 
 # The settings and weights of the veto plan were chosen on series before this day;
 # `evaluate` scores them only on the series from it on.
 FORECAST_FROM = datetime(2026, 7, 1, tzinfo=UTC)
+# The same for the agents of a line-up: chosen on the maps before it, scored from it on.
+AGENTS_FROM = datetime(2026, 1, 1, tzinfo=UTC)
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
@@ -72,6 +74,8 @@ def shrink_of(key: HabitKey, side: Side | None = None) -> int:
 
 
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
+NEXT_AGENT_TEST = "next_agent"
+NEXT_FIVE_TEST = "next_five"
 
 AIM_TEST = "aim_direction"
 ANGLE_TEST = "operator_kill_angle"
