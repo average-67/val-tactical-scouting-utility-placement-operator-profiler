@@ -37,6 +37,8 @@ const SITE = { w: 0.03, h: 0.032 }
 const NEAR = [0.027, -0.027]
 const FAR = [0.055, -0.055]
 const BESIDE = 0.012
+const CORNER = 0.9
+const DOT = 0.006
 const SPAWN_SIGN = 2
 
 const touch = (a: Taken, b: Taken) =>
@@ -53,10 +55,14 @@ function spots(l: Placing, size: Pick<Taken, 'w' | 'h'>): Taken[] {
   const u = Math.min(Math.max(l.u, size.w), 1 - size.w)
   if (l.site) return [{ ...size, u, v: l.v }]
   const over = (d: number) => ({ ...size, u, v: l.v + d })
-  const beside = [0, LINE, -LINE].flatMap((d) =>
-    [1, -1].map((side) => ({ ...size, u: l.u + side * (size.w + BESIDE), v: l.v + d })),
-  )
-  return [...NEAR.map(over), ...beside, ...FAR.map(over)].filter(inside)
+  const sides = (shift: number, rows: number[]) =>
+    rows.flatMap((d) => [shift, -shift].map((x) => ({ ...size, u: l.u + x, v: l.v + d })))
+  return [
+    ...NEAR.map(over),
+    ...sides(size.w * CORNER, NEAR),
+    ...sides(size.w + BESIDE, [0, LINE, -LINE]),
+    ...FAR.map(over),
+  ].filter(inside)
 }
 
 export function mapLabels(
@@ -73,7 +79,7 @@ export function mapLabels(
   })
   const rank = (l: Placing) => (l.site ? Infinity : (l.count ?? 0))
   const placed: MapLabel[] = []
-  const first = (a: Placing, b: Placing) => rank(b) - rank(a) || b.text.length - a.text.length
+  const first = (a: Placing, b: Placing) => rank(b) - rank(a) || b.u - a.u
   for (const l of labels.sort(first)) {
     const size = l.site
       ? SITE
@@ -82,10 +88,11 @@ export function mapLabels(
           h: LINE,
         }
     const near = spots(l, size)
-    const free = near.find((box) =>
-      [...placed.map((p) => p.box), ...(l.site ? [] : taken)].every((b) => !touch(box, b)),
-    )
-    const box = free ?? (l.site ? near[0] : undefined)
+    const busy = [...placed.map((p) => p.box), ...(l.site ? [] : taken)]
+    const free = near.filter((box) => busy.every((b) => !touch(box, b)))
+    const dots = labels.filter((o) => !o.site && o !== l).map((o) => ({ ...o.at, w: DOT, h: DOT }))
+    const clear = free.find((box) => dots.every((d) => !touch(box, d)))
+    const box = clear ?? free[0] ?? (l.site ? near[0] : undefined)
     if (box) placed.push({ ...l, u: box.u, v: box.v, box })
   }
   return placed

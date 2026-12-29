@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { calloutUv, mapLabels, placeAt } from '@/lib/game/callouts'
+import { calloutUv, mapLabels, placeAt, type Taken } from '@/lib/game/callouts'
 import copy from '@/lib/game/callouts.json'
 import { MAPS } from '@/lib/game/val-assets'
 
@@ -17,6 +17,17 @@ it('names the sites of every map by their letter and never drops one', () => {
       .map((l) => l.text)
       .sort(),
   ).toEqual(['A', 'B', 'C'])
+})
+
+const over = (box: Taken, at: { u: number; v: number }) =>
+  Math.abs(box.u - at.u) < box.w && Math.abs(box.v - at.v) < box.h
+
+it('hides no dot under the name of another place', () => {
+  const hidden = [...MAPS].flatMap((m) => {
+    const places = mapLabels(m).filter((l) => !l.site)
+    return places.filter((l) => places.some((o) => o !== l && over(o.box, l.at)))
+  })
+  expect(hidden.map((l) => l.text)).toEqual([])
 })
 
 it('names every place of every map: none is cut and no two touch', () => {
