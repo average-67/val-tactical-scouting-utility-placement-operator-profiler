@@ -3,17 +3,20 @@ import { ChevronRight } from 'lucide-react'
 import type { GunPick } from '@/api/generated'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
-import { Tip } from '@/components/shared/hint'
-import { Gun, RoleIcon } from '@/components/shared/icons'
+import { Hint } from '@/components/shared/hint'
+import { Gun } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
-import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
+import { PlayerFlag } from '@/components/shared/player-flag'
+import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { numberOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import { countText, numberOf, xOfN } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import {
   bestWorst,
   detailMaps,
@@ -25,7 +28,7 @@ import {
   specialPistols,
 } from './fights-data'
 import type { Fought, Style } from './fights-data'
-import { Places, Rounds, SidesLine } from './player-tables'
+import { Places, SidesLine } from './player-tables'
 
 const NONE = { count: 0, total: 0 }
 const KIND_WORD: Record<string, string> = {
@@ -53,14 +56,12 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
           {p.name}
           <span className="flex items-center text-section tracking-normal">
             <PlayerFlag handle={p.name} />
-            <PlayerRegion handle={p.name} />
           </span>
         </span>
       }
       note={
         main && (
           <>
-            <RoleIcon agent={main.agent} size={14} />
             {capitalise(main.agent)} on {xOfN(main.games, 'maps')}
             {main.won && `, won ${xOfN(main.won, 'of them')}`}
           </>
@@ -75,35 +76,41 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
         {
           label: 'K/D',
           value: kdText(f),
-          sample: `${detailMaps(p)} maps`,
-          tip: `${f.kills} kills, ${f.deaths} deaths, ${f.assists} assists: ${perMap(f, detailMaps(p)).join(' / ')} a map`,
+          sample: unitCount(detailMaps(p), 'maps'),
+          tip: tip(
+            'K/D',
+            `Kills: ${countText(f.kills)}`,
+            `Deaths: ${countText(f.deaths)}`,
+            `Assists: ${countText(f.assists)}`,
+            `Kills, deaths and assists a map: ${perMap(f, detailMaps(p)).join(' / ')}`,
+          ),
         },
         {
           label: 'ADR',
           value: perRound(f),
-          sample: `${f.rounds} rounds`,
-          tip: `Average damage to the other team a round, ${f.rounds} rounds`,
+          sample: unitCount(f.rounds, 'rounds'),
+          tip: tip(
+            'ADR',
+            'Average damage to the other team a round',
+            `Rounds: ${countText(f.rounds)}`,
+          ),
         },
         {
           label: 'KAST',
-          value: solid(f.kast) ? percentText(f.kast) : '—',
-          sample: xOfN(f.kast, 'rounds'),
-          tip: 'KAST: rounds with a kill, an assist, survived, or traded within 5 s',
+          ...numberOf(f.kast, 'rounds'),
+          tip: tip(
+            'KAST',
+            'Rounds with a kill, an assist, survived, or traded within 5 s',
+            `KAST: ${gamesLine(f.kast, 'rounds')}`,
+          ),
         },
       ]}
     >
       {styles.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
           {styles.map((s) => (
-            <li key={s.key}>
-              <Tip tip={s.why}>
-                <span
-                  tabIndex={0}
-                  className="inline-block rounded-sm bg-foreground/12 px-2.5 py-1 text-label font-medium"
-                >
-                  {s.label}
-                </span>
-              </Tip>
+            <li key={s.key} className="text-label font-medium">
+              <Hint tip={s.why}>{s.label}</Hint>
             </li>
           ))}
         </ul>
@@ -143,17 +150,21 @@ type GunProps = { g: GunPick; player: string; map?: string }
 function GunRow({ g, player, map }: GunProps) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
+  const unit = KIND_WORD[g.kind] ?? 'rounds'
   return (
     <li>
       <Link
         {...teamTarget(team, 'operator', { window, map, weapon: g.weapon, player })}
-        className="press grid min-h-16 grid-cols-[7rem_1fr_auto_auto] items-center gap-4 rounded-md bg-foreground/4 px-3 py-2 no-underline! hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring"
+        data-tip={tip(capitalise(g.weapon), `${capitalise(unit)}: ${gamesLine(g.rounds, unit)}`)}
+        className="flex min-h-16 items-center gap-3 rounded-md bg-foreground/4 px-3 py-2 no-underline! hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring @sm:gap-4"
       >
-        <span className="flex justify-center">
+        <span className="flex w-16 shrink-0 justify-center @sm:w-28 [&>*]:max-w-full">
           <Gun weapon={g.weapon} width={104} />
         </span>
-        <span className="font-semibold">{capitalise(g.weapon)}</span>
-        <Rounds share={g.rounds} unit={KIND_WORD[g.kind] ?? 'rounds'} />
+        <span className="flex min-w-0 grow flex-wrap items-baseline justify-between gap-x-4 tabular-nums">
+          <span className="font-semibold">{capitalise(g.weapon)}</span>
+          <Share share={g.rounds} unit={unit} percent compact />
+        </span>
         <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </li>
@@ -173,7 +184,7 @@ export function PlayerGuns({ p, styles, map }: PlayerGunsProps) {
     <Block
       mark="crosshair"
       title={`Guns of ${p.name}`}
-      lead="Pick one to see where they use it."
+      lead="Press one to see where they use it."
       sub="Out of their rounds with a gun of that kind."
     >
       <ul className="grid gap-2">

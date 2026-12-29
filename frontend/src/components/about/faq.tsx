@@ -62,7 +62,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
           <a href={`${REPO}/issues/new/choose`} target="_blank" rel="noreferrer" className="go">
             GitHub
           </a>{' '}
-          and pick a form: bug, data problem, player request or idea. Labels such as data,
+          and choose a form: bug, data problem, player request or idea. Labels such as data,
           accessibility or design sort them for us.
         </>
       ),

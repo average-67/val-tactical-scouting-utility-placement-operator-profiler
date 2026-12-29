@@ -4,7 +4,7 @@ import { mapTitle } from '@/lib/text/format'
 
 export const vetoSentence = (step: HistoryVeto, team: string, opponent: string) => {
   const map = mapTitle(step.map)
-  if (step.kind === VetoAction.decider) return `${map} left over`
+  if (step.kind === VetoAction.decider) return `Decider: ${map}`
   const who = step.who === VetoWho.team ? team : opponent
   return `${who} ${step.kind === VetoAction.ban ? 'banned' : 'picked'} ${map}`
 }

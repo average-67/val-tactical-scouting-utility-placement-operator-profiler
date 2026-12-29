@@ -1,3 +1,4 @@
+import { Select } from '@/components/filters/select'
 import { HabitMark } from '@/components/habits/habit-board'
 import { SideName } from '@/components/shared/icons'
 import { Block, Seg } from '@/components/shared/layout'
@@ -54,17 +55,19 @@ export function MapsFavourBlock({ pairs, them, us }: MapsFavourProps) {
       lead="Longer bar: they win more of their rounds there."
       sub="Rounds won out of rounds played on the map, most played first."
     >
-      <PairBars
-        names={[them, us]}
-        items={pairs.map(({ map, t, o }) => ({
-          key: map,
-          label: mapTitle(map),
-          icon: <MapImage map={map} width={44} height={20} />,
-          link: links.map(map),
-          a: t.rounds,
-          b: o?.rounds ?? { count: 0, total: 0 },
-        }))}
-      />
+      <div>
+        <PairBars
+          names={[them, us]}
+          items={pairs.map(({ map, t, o }) => ({
+            key: map,
+            label: mapTitle(map),
+            icon: <MapImage map={map} width={44} height={20} />,
+            link: links.map(map),
+            a: t.rounds,
+            b: o?.rounds ?? { count: 0, total: 0 },
+          }))}
+        />
+      </div>
     </Block>
   )
 }
@@ -108,16 +111,17 @@ export function UtilityMaps({
     <Block
       mark="smoke"
       title={`Where does utility go on ${mapTitle(map)}?`}
-      lead="Pick a map, then what to compare."
+      lead="Choose a map, then what to compare."
       sub={`Side by side: the most repeated spots of each team, on one size scale. Who casts more: the gap between the two teams, any ability. Where they meet: ${them}'s most used defence spots with ${us}'s attack casts within 8 m.`}
       controls={
         <>
           {(missing || sideMaps.length > 1) && (
-            <Seg
+            <Select
               label="Map"
               value={map}
-              options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
+              options={sideMaps.map((x) => ({ value: x, label: mapTitle(x) }))}
               onChange={pickMap}
+              required
             />
           )}
           <Seg label="Show" value={layer} options={LAYERS} onChange={setLayer} />

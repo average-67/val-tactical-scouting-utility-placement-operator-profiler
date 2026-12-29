@@ -16,7 +16,10 @@ export function TeamLayoutError(props: ErrorComponentProps) {
 function TeamListDown() {
   const queryClient = useQueryClient()
   const router = useRouter()
-  useEffect(() => setApiDown(false), [])
+  useEffect(() => {
+    cover(true)
+    return () => cover(false)
+  }, [])
   return (
     <Card role="alert" className="mt-(--g) p-(--g)">
       <h1 className="text-lg leading-6 font-bold">{API_DOWN_TITLE}</h1>
@@ -37,17 +40,23 @@ function TeamListDown() {
 }
 
 let down = false
+let covered = false
 const listeners = new Set<() => void>()
+const tell = () => listeners.forEach((l) => l())
+function cover(value: boolean) {
+  covered = value
+  tell()
+}
 export function setApiDown(value: boolean) {
   if (down === value) return
   down = value
-  listeners.forEach((l) => l())
+  tell()
 }
 
 export function ApiDownBanner() {
   const isDown = useSyncExternalStore(
     (cb) => (listeners.add(cb), () => void listeners.delete(cb)),
-    () => down,
+    () => down && !covered,
   )
   const queryClient = useQueryClient()
   if (!isDown) return null

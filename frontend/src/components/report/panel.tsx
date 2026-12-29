@@ -73,7 +73,7 @@ function TrayItem({ e }: TrayItemProps) {
           {...d.listeners}
           onClick={() => {
             ed.pick(on ? '' : e.name)
-            ed.say(on ? `${e.name} put back.` : `${e.name} picked: press a map to place it.`)
+            ed.say(on ? `${e.name} put back.` : `${e.name} chosen: press a map to place it.`)
           }}
         >
           {e.icon}

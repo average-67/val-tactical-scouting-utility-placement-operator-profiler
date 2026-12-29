@@ -3,7 +3,7 @@ import { APP } from '@/lib/game/app'
 import type { BlockRow } from '@/lib/report/csv'
 import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
-import { roundsFact } from '@/lib/stats/totals'
+import { countText } from '@/lib/stats/shapes'
 import { useLinks } from '@/hooks/use-links'
 import { useDetail, useTeamOption } from '@/hooks/use-teams'
 import { type Meta, Cover, Paper, Tendencies } from './report'
@@ -111,8 +111,8 @@ export function Sheet({
             hero={top && <MapArt map={top.map} agent={top.agent} />}
             facts={[
               { label: 'Window', value: meta.window },
-              { label: 'Maps in the pool', value: `${maps.length} maps` },
-              ...(detail ? [{ label: 'Rounds analysed', value: roundsFact(rounds) }] : []),
+              { label: 'Maps in the pool', value: `${maps.length}` },
+              ...(detail ? [{ label: 'Rounds analysed', value: countText(rounds.total) }] : []),
             ]}
           >
             <Sections />

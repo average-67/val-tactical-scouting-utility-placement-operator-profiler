@@ -30,7 +30,7 @@ export function SpotDetail({ s, ability, map }: SpotDetailProps) {
       <div className="grid gap-4 text-sm">
         <div>
           Rounds with this cast: <Share share={s.rounds} unit="rounds" percent />. Maps:{' '}
-          <Share share={s.maps} unit="maps" />
+          <Share share={s.maps} unit="maps" percent />
         </div>
         {s.by_buy && <BarList items={buyRows(s.by_buy)} />}
         {s.aim && (
@@ -43,7 +43,7 @@ export function SpotDetail({ s, ability, map }: SpotDetailProps) {
                 {' '}
                 The dashed line is an estimated wall, {s.aim.wall.length_m} m along that aim: it is
                 not where the wall landed. Rounds with this cast:{' '}
-                <Share share={s.rounds} unit="rounds" />.
+                <Share share={s.rounds} unit="rounds" percent />.
               </>
             )}
           </div>
@@ -61,7 +61,7 @@ export function SpotDetail({ s, ability, map }: SpotDetailProps) {
             <GoLink go={links.ability(ability.ability, map)}>
               {abilityTitle(ability.ability).toLowerCase()}
             </GoLink>{' '}
-            cast on this map: <Share share={ability.rounds} unit="rounds" />
+            cast on this map: <Share share={ability.rounds} unit="rounds" percent />
           </div>
         ) : null}
       </div>

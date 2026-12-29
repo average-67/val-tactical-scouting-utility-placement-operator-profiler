@@ -12,6 +12,7 @@ export function FlashDuelsBlock({ team, window }: FlashDuelsProps) {
     <Block
       mark="flash"
       title="Do flashes win duels?"
+      few="first duels"
       lead="Over all their maps in this window."
       sub="First duels won, by whether a teammate flashed in the 2 s before the kill."
     >

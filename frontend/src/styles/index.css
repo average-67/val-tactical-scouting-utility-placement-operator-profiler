@@ -67,13 +67,6 @@
   --color-negative: var(--negative);
   --color-track: var(--track);
   --color-tone: var(--tone);
-  --color-gold-tone: var(--tone-gold);
-  --color-orange-tone: var(--tone-orange);
-  --color-pink-tone: var(--tone-pink);
-  --color-violet-tone: var(--tone-violet);
-  --color-blue-tone: var(--tone-blue);
-  --color-cyan-tone: var(--tone-cyan);
-  --color-green-tone: var(--tone-green);
 
   --radius-chip: 8px;
   --radius-xs: 4px;
@@ -364,7 +357,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .tile { position: relative; transition: border-color var(--dur-fast) var(--ease); }
 @media (hover: hover) { .tile:has(> a):hover { border-color: var(--line-strong); } }
 .tile[data-tone] { background-image: radial-gradient(90% 120% at 100% 0, color-mix(in oklab, var(--tone) var(--wash), transparent), transparent 70%); }
-/* only on a tile that opens a page, follows the pointer (`Bento`) */
+/* follows the pointer (`Bento`) */
 .tile:has(> a)::before {
   content: "";
   position: absolute;
@@ -383,7 +376,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
 [data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 16px; pointer-events: none; }
-/* a tile has its own name only while the tiles change places: another page comes in as one */
+/* a tile has its own name only while the tiles change places: another page fades as one */
 [data-glide] [data-tile] { view-transition-name: var(--tile); }
 ::view-transition-group(*) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }

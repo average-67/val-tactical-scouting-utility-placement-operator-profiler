@@ -32,3 +32,9 @@ it('/ opens on Cloud9 against the opponent it met most, once both are known', as
   expect(search).toMatchObject({ vs: CLOUD9 })
   expect((await open('/?team=b')).pathname).toBe('/teams/b')
 })
+
+it('an old veto replay link opens the match page', async () => {
+  const { pathname, search } = await open('/teams/a/veto?replay=77')
+  expect(pathname).toBe('/teams/a/match')
+  expect(search).toMatchObject({ match: '77' })
+})

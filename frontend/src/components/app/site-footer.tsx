@@ -91,7 +91,7 @@ export function SiteFooter() {
             className="group mt-5 flex w-fit items-center gap-2 text-label text-muted-foreground"
           >
             <TeamMark className="w-8" />
-            <span className="go">Made by average-67</span>
+            <span className="go whitespace-nowrap">Made by average-67</span>
           </a>
         </div>
         {COLUMNS.map((c) => (

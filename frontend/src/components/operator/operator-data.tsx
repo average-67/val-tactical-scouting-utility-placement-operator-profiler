@@ -69,7 +69,7 @@ export const TIER_LABEL: Record<WeaponTier, string> = {
 // the share's total is the team's defence rounds
 export const windowLayers = (t: OperatorTimingOut) =>
   t.windows.map((w) => ({
-    label: `${w.start_s} to ${w.end_s} s`,
+    label: `${w.start_s} to ${w.end_s}\u00a0s`,
     total: w.no_operator_alive.total,
     cells: w.cells.map((c): MapPoint => ({
       id: String(c.cell),
@@ -104,9 +104,9 @@ export function timingLine(
   const text = (r: ShareValue) => shareText(r, 'defence rounds')
   const at = first.cells[0]?.callout
   return {
-    lead: `Their ${gun} ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))} between 0 and 20 s.`,
+    lead: `Their ${gun} ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))}, 0 to 20\u00a0s.`,
     rest: [
-      second && second.rate.total > 0 && `From 20 to 40 s: ${text(part(second.rate))}.`,
+      second && second.rate.total > 0 && `20 to 40\u00a0s: ${text(part(second.rate))}.`,
       at && `Most often at ${at}.`,
       holder && `${holder} is their ${gun} player.`,
     ]

@@ -38,7 +38,7 @@ export function SheetActions({ known, layouts, team, opponent }: SheetActionsPro
       <Button
         variant="outline"
         onClick={save}
-        className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 px-3 text-label"
+        className="inline-flex h-8 items-center gap-1.5 px-3 text-label"
       >
         <Download className="size-3.5" aria-hidden /> Spreadsheet
       </Button>

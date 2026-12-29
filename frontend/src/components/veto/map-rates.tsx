@@ -18,7 +18,7 @@ const FILL = {
   first: 'bg-chart-1 text-primary-foreground',
   later:
     'bg-[color-mix(in_oklab,var(--chart-1)_64%,black)] text-foreground in-data-[theme=light]:bg-[color-mix(in_oklab,var(--chart-1)_45%,var(--card))]',
-  pick: 'bg-chart-2 text-background in-data-[theme=light]:bg-chart-4 in-data-[theme=light]:text-foreground',
+  pick: 'bg-chart-2 text-background',
   decider: 'bg-chart-5 text-background',
 }
 
@@ -28,7 +28,7 @@ const KEYS = [
     name: 'Banned later',
     look: 'bg-[color-mix(in_oklab,var(--chart-1)_64%,black)] in-data-[theme=light]:bg-[color-mix(in_oklab,var(--chart-1)_45%,var(--card))]',
   },
-  { name: 'Picked', look: 'bg-chart-2 in-data-[theme=light]:bg-chart-4' },
+  { name: 'Picked', look: 'bg-chart-2' },
   { name: 'Decider', look: 'bg-chart-5' },
   { name: 'None of these', look: 'bg-track' },
 ]
@@ -99,7 +99,7 @@ function MapRow({ m, chosen }: MapRowProps) {
         chosen && 'chosen',
       )}
     >
-      <span className="flex items-center gap-2 text-lg font-semibold">
+      <span className="flex items-center gap-2 font-semibold">
         <MapImage map={m.map} width={72} height={36} />
         <GoLink go={links.map(m.map)} whole>
           {mapTitle(m.map)}

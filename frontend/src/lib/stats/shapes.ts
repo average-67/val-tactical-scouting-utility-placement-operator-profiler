@@ -23,12 +23,14 @@ export const percent = (s: Share) => Math.round(pct(s))
 
 export const countText = (n: number) => n.toLocaleString('en-US')
 
-export const fraction = (s: Share) => `${countText(s.count)}/${countText(s.total)}`
+export const fraction = (s: Share) =>
+  s.total ? `${countText(s.count)}/${countText(s.total)}` : '—'
 
 export const unitOf = (n: number, unit: string) =>
   n === 1 && unit !== 'series' ? unit.replace(/s(?= won$|$)/, '') : unit
 
-export const xOfN = (s: Share, unit: string = APP.unit) => `${fraction(s)} ${unitOf(s.total, unit)}`
+export const xOfN = (s: Share, unit: string = APP.unit) =>
+  s.total ? `${fraction(s)} ${unitOf(s.total, unit)}` : `no ${unit}`
 
 export const NONE = 'none in this window'
 

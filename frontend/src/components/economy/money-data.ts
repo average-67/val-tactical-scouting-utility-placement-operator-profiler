@@ -34,10 +34,11 @@ export function roundTip(money: Money, league: MoneyLeague, kind: MoneyKind, rou
   const theirs = rest != null && `${capitalise(beside)}: ${creditsText(rest)}`
   const title = `Round ${round + 1}`
   if (mine == null)
-    return tip(`${title}: not played`, theirs && `${theirs}, ${unitCount(league.maps)}`)
+    return tip(title, 'Not played', theirs && `${theirs}, ${unitCount(league.maps)}`)
   const maps = money.maps_by_round[round]
   return tip(
-    `${title}: ${kind === MoneyKind.gear ? `gear worth ${creditsText(mine)} credits` : `${creditsText(mine)} credits left`}`,
+    title,
+    `${kind === MoneyKind.gear ? 'Gear value' : 'Credits left'}: ${creditsText(mine)}`,
     isThin(money, league, round)
       ? theirs
       : gapLine(toHundred(mine), rest == null ? rest : toHundred(rest), creditsText, beside),

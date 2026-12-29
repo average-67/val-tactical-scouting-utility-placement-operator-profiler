@@ -8,6 +8,7 @@ import { MapView } from '@/components/map/map-view'
 import { Share } from '@/components/shared/share'
 import { cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
+import { tellApart } from '@/lib/text/format'
 import type { SIDES } from './matchup-data'
 
 type DifferenceMapProps = {
@@ -34,8 +35,9 @@ const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
     label: r.callout,
     value: (
       <>
-        {names[0]} <Share share={r.team} unit="rounds" />; {names[1]}{' '}
-        <Share share={r.opponent} unit="rounds" />
+        {names[0]}: <Share share={r.team} unit="rounds" percent />
+        <br />
+        {names[1]}: <Share share={r.opponent} unit="rounds" percent />
       </>
     ),
   }
@@ -50,14 +52,15 @@ export function DifferenceMap({ team, opponent, map, window, names, side }: Diff
     .filter((x) => x.p.weight > 0)
     .sort((a, b) => b.p.weight - a.p.weight)
     .slice(0, SHOWN)
+  const told = tellApart(rows.map((x) => x.r.callout))
+  const marks = rows.map((x, i) => ({ ...x.p, label: told[i] }))
   return (
     <>
       {rows.length === 0 && q.data && (
-        <Note>No cast cells for both teams on this map and side.</Note>
+        <Note>No spot where both teams cast on this map and side.</Note>
       )}
       {rows.length > 0 && (
         <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          {' '}
           <MapView
             map={map}
             unit="rounds"
@@ -65,16 +68,16 @@ export function DifferenceMap({ team, opponent, map, window, names, side }: Diff
             quiet
             hover={hover}
             onHover={setHover}
-            points={rows.map((x) => x.p)}
+            points={marks}
           />
           <div className="min-w-0">
             <PairBars
               names={names}
               hl={hover}
               onHover={setHover}
-              items={rows.map(({ r, p }) => ({
+              items={rows.map(({ r, p }, i) => ({
                 key: p.id,
-                label: r.callout,
+                label: told[i],
                 a: r.team,
                 b: r.opponent,
               }))}

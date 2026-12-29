@@ -26,9 +26,9 @@ export type TimeBand = (typeof TimeBand)[keyof typeof TimeBand]
 
 export const BANDS: readonly (readonly [TimeBand, string])[] = [
   [TimeBand.any, 'Any time'],
-  [TimeBand.early, '0 to 20 s'],
-  [TimeBand.mid, '20 to 40 s'],
-  [TimeBand.late, '40 s and later'],
+  [TimeBand.early, '0 to 20\u00a0s'],
+  [TimeBand.mid, '20 to 40\u00a0s'],
+  [TimeBand.late, '40\u00a0s and later'],
 ]
 
 const LIST_LENGTH = 8
@@ -113,7 +113,7 @@ export function UtilityMapBlock(props: Props) {
         mark="smoke"
         title={`Where does their utility go on ${mapTitle(map)}?`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate (the first wall on its line). Smokes placed on the tactical map have no drawing: their landing is not recorded."
-        lead="Pick what to show and an ability."
+        lead="Choose what to show and an ability."
         controls={
           !missing && (
             <>

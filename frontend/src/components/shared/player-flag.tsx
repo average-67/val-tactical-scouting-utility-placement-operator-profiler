@@ -44,12 +44,3 @@ export function Flag({ src, name = '', className = '' }: FlagProps) {
     </Tip>
   )
 }
-
-export function PlayerRegion({ handle }: { handle?: string | null }) {
-  const { region } = usePlace(handle)
-  return region ? (
-    <span className="ml-1.5 font-sans text-label font-normal tracking-normal text-muted-foreground">
-      {region}
-    </span>
-  ) : null
-}

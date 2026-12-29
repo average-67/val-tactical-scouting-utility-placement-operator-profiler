@@ -53,12 +53,12 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
         : undefined
   const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !cutNamed
   return (
-    <Card role="alert" className="mt-(--g) max-w-xl p-(--g)">
+    <Card role="alert" className="mx-auto mt-16 w-full max-w-xl p-(--g)">
       <p className="text-foreground">{why ?? text}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {cuts.map((c) => (
           <Button key={c.key} size="touch" onClick={() => go({ ...search, [c.key]: undefined })}>
-            Remove {shown(c)}
+            Remove {c.team ? `${teamName(c.value)} as opponent` : shown(c)}
           </Button>
         ))}
         {fix === ErrorFix.wider && generic && (

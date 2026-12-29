@@ -115,12 +115,14 @@ export function HistoryList({
       )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
-      {!h && !err && q.isError && <FailedNote />}
+      {!h && !err && !q.isPending && <FailedNote res={q.data} />}
       {h && matches.length === 0 && (
         <Note>
           {cuts || map
             ? 'No series match this filter in this window.'
-            : `No series${opponent ? ` against ${name(opponent)}` : ''} in this window.`}
+            : opponent
+              ? `${name(team)} and ${name(opponent)} have not met in this window.`
+              : 'No series in this window.'}
         </Note>
       )}
       <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">

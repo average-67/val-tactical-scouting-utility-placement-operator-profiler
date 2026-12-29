@@ -59,9 +59,9 @@ const TESTS: Record<AccuracyKind, Test> = {
   },
   veto_decider: {
     name: 'Decider',
-    right: 'Right when the first map we named was left for last.',
+    right: 'Right when the first map we named was the decider.',
     on: 'deciders',
-    guess: 'the map most often left for last',
+    guess: 'the map most often the decider',
   },
   first_ban_in_event: {
     name: 'First ban, later in the same event',

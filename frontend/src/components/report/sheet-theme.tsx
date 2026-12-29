@@ -33,7 +33,7 @@ function AccentPicker() {
     <span
       role="group"
       aria-label="Report colour"
-      className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card px-2"
+      className="inline-flex min-h-8 max-w-full flex-wrap items-center gap-1 rounded-md border border-border bg-card px-2"
     >
       <span aria-hidden className="mr-1 text-label text-faint">
         Colour
@@ -46,7 +46,7 @@ function AccentPicker() {
           aria-pressed={a === accent}
           data-tip={a.label}
           onClick={() => setAccent(a)}
-          className="tap grid size-6 place-items-center rounded-full border border-transparent hover:border-brand focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-foreground"
+          className="tap grid size-6 max-md:size-11 pointer-coarse:size-11 place-items-center rounded-full border border-transparent hover:border-brand focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-foreground"
         >
           <span
             aria-hidden

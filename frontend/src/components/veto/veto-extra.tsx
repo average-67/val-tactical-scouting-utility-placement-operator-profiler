@@ -2,6 +2,7 @@ import { AccuracyKind } from '@/api/generated'
 import type { Flag, MapReadiness, NextMap } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
+import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLinks } from '@/hooks/use-links'
 import { MapImage } from '@/components/shared/map-image'
@@ -11,7 +12,7 @@ import { mapTitle } from '@/lib/text/format'
 const LABEL = '[--label:calc(5rem+6rem*var(--fs,1))]'
 
 const mapRow = (map: string) => ({
-  label: <span className="text-lg font-semibold">{mapTitle(map)}</span>,
+  label: <span className="font-semibold">{mapTitle(map)}</span>,
   icon: <MapImage map={map} width={72} height={36} />,
 })
 
@@ -48,6 +49,7 @@ type NotesHeldProps = { maps: MapReadiness[] }
 
 /** How far the notes for a map can be trusted: how many of them came true in the series after. */
 export function NotesHeldBlock({ maps }: NotesHeldProps) {
+  const links = useLinks()
   const tried = maps.filter((m) => live(m.lines_held))
   if (tried.length === 0) return null
   return (
@@ -56,6 +58,7 @@ export function NotesHeldBlock({ maps }: NotesHeldProps) {
       title="Do our notes hold?"
       lead="Longer bar: more of what we noted came true."
       sub="The notes of past match reports on the map, checked in the series that followed."
+      few="notes"
     >
       <BarList
         unit="notes"
@@ -63,8 +66,9 @@ export function NotesHeldBlock({ maps }: NotesHeldProps) {
         items={tried.map((m) => ({
           key: m.map,
           label: mapTitle(m.map),
-          icon: <MapImage map={m.map} width={44} height={20} />,
+          icon: <MapImage map={m.map} width={44} height={22} />,
           share: m.lines_held,
+          link: links.map(m.map),
         }))}
       />
     </Block>
@@ -93,8 +97,10 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
       lead="Past the league line: opponents take the map away on purpose."
       few="series"
     >
+      <Legend items={[LEAGUE_LINE]} />
       <div className={LABEL}>
         <BarList
+          nameLine={false}
           unit="series"
           refName="league"
           items={rows.map((f) => ({

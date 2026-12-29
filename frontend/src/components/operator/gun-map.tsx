@@ -2,7 +2,8 @@ import type { Side } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Gun } from '@/components/shared/icons'
-import { Block, Seg } from '@/components/shared/layout'
+import { Select } from '@/components/filters/select'
+import { Block } from '@/components/shared/layout'
 import { fewKey } from '@/components/shared/legend'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { MIN_HELD } from '@/lib/game/weapons'
@@ -17,7 +18,7 @@ import { ALL, type PickedGun, shown, useGunMap, View } from './use-gun-map'
 const READ: Record<View, string> = {
   [View.aim]:
     'Each cone is what they see from a spot they killed from. The dot is their usual kill.',
-  [View.hold]: 'Where the holder stands on defence. Pick a time in the round.',
+  [View.hold]: 'Where the holder stands on defence. Press a time in the round.',
   [View.heat]: 'Brighter: they spend more of the round there with this gun.',
   [View.kill]: 'Where they stood when they got the kill.',
   [View.death]: 'Where they stood when they were killed.',
@@ -51,8 +52,18 @@ export function GunMapBlock(props: GunMapProps) {
       mark="crosshair"
       title={`Where do they fight on ${mapTitle(map)}?`}
       sub="A spot is drawn after 3 kills from it. The view stops where a wall stops the eye."
-      lead="Pick what to show and a gun."
-      controls={!g.missing && <Seg label="Show" value={view} options={views} onChange={setView} />}
+      lead="Choose what to show and a gun."
+      controls={
+        !g.missing && (
+          <Select
+            label="Show"
+            value={view}
+            options={views.map(([value, label]) => ({ value, label }))}
+            onChange={(v) => setView(v as View)}
+            required
+          />
+        )
+      }
     >
       <PickTiles
         label="Guns"
@@ -71,12 +82,14 @@ export function GunMapBlock(props: GunMapProps) {
               key: k.gun,
               name: capitalise(k.gun),
               image: <Gun weapon={k.gun} width={76} />,
-              share: { count: k.kills, total },
-              tip: tip(
-                `${capitalise(k.gun)}: share of their gun kills`,
-                gamesLine({ count: k.kills, total }, 'kills'),
-                k.by && `Most of the busiest places: ${k.by.player} on ${capitalise(k.by.agent)}`,
-              ),
+              share: fights && { count: k.kills, total },
+              tip:
+                fights &&
+                tip(
+                  `${capitalise(k.gun)}: share of their gun kills`,
+                  gamesLine({ count: k.kills, total }, 'kills'),
+                  k.by && `Most of the busiest places: ${k.by.player} on ${capitalise(k.by.agent)}`,
+                ),
             })),
         ]}
       />
@@ -128,7 +141,7 @@ export function GunPickBlock({ g }: { g: PickedGun }) {
   return (
     <Block
       mark="crosshair"
-      title="Pick a gun"
+      title="Choose a gun"
       lead="The cards below follow the gun."
       sub="Share of their rounds with the gun held at the end of the buy phase."
     >

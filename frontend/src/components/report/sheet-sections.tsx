@@ -16,7 +16,7 @@ import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
 import { type MeterRow, metersOf, setupKey } from '@/lib/report/sheet-rows'
-import { live } from '@/lib/stats/shapes'
+import { isFaded, live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { Tile, Tiles } from './report'
 import { EditorCtx } from './dnd'
@@ -151,7 +151,9 @@ export function MapSection({ m, team, window }: MapSectionProps) {
                   <span className="rp-setupname">
                     <SideDot side={d.side} />
                     <Ed k={`place:${setupKey(d)}`} text={place} />
-                    <span className="rp-lab">{sideWord(d.side)}</span>
+                    <span className="rp-lab">
+                      {abilityTitle(d.ability)}, {sideWord(d.side)}
+                    </span>
                   </span>
                   <Share share={d.rounds} unit="rounds" compact percent />
                 </KeptTile>
@@ -186,7 +188,10 @@ function Meter({ k, label, share, go }: MeterProps) {
     <KeptTile k={k} label={label} rate={share} className="rp-meter">
       <Ed k={`label:${k}`} text={label} go={go} className="rp-lab" />
       <span className="rp-bar" aria-hidden>
-        <i style={{ width: `${(100 * share.count) / share.total}%` }} />
+        <i
+          className={isFaded(share) ? 'opacity-few' : undefined}
+          style={{ width: `${(100 * share.count) / share.total}%` }}
+        />
       </span>
       <Share share={share} unit="rounds" compact percent />
     </KeptTile>

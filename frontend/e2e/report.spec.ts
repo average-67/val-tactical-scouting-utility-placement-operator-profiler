@@ -31,7 +31,7 @@ test('prints without errors', async ({ page }) => {
   const errors = watch(page)
   await open(page, `${APP.teamPath}/report?vs=sentinels`)
   await page.emulateMedia({ media: 'print' })
-  await expect(page.getByRole('heading', { level: 1, name: 'Cloud9', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Cloud9', exact: true })).toBeVisible()
   await page.emulateMedia({ media: 'screen' })
   expect(errors).toEqual([])
 })

@@ -37,9 +37,7 @@ type BlockProps = {
   sub?: ReactNode
   children: ReactNode
   className?: string
-  /** the tested badge: beside the title, also when that takes two lines */
   test?: ReactNode
-  /** what it was counted from, at the right end */
   aside?: ReactNode
   controls?: ReactNode
   busy?: boolean
@@ -94,7 +92,7 @@ export function Block({
             {art}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:in-data-tile:pr-10 pointer-coarse:in-data-tile:pr-18">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:in-data-tile:pr-10 md:pointer-coarse:in-data-tile:pr-18">
           <div className="flex min-w-0 items-center gap-1">
             {heading}
             {test}

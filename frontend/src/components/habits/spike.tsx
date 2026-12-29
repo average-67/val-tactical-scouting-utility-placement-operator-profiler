@@ -175,29 +175,32 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
       <Legend
         items={sites.map((site) => ({ name: `${site} site`, look: SITE_MARK[site] }))}
         few={rows.some((r) => isFew(r.s)) && 'plants'}
-      />
-      <Table label="Plants by map and site" className="max-md:[&_td]:px-2 max-md:[&_th]:px-2">
+      >
+        <span className="@xl:hidden">Bright part: {won.toLowerCase()}</span>
+      </Legend>
+      <Table label="Plants by map and site" className="@max-xl:block">
         <caption className="sr-only">Plants by map and site</caption>
-        <thead>
+        <thead className="@max-xl:sr-only">
           <tr>
-            <th scope="col" className="w-20 md:w-44">
+            <th scope="col" className="w-44">
               Map
             </th>
             <th scope="col" className="text-left">
               Plants by site, bright part: {won.toLowerCase()}
             </th>
-            <th scope="col" className="w-52 @max-xl:hidden">
+            <th scope="col" className="w-52">
               Rounds with a plant
             </th>
-            <th scope="col" className="w-22 max-md:whitespace-normal md:w-48">
+            <th scope="col" className="w-48">
               {won}
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="@max-xl:block">
           {rows.map(({ map, s }) => (
             <tr
               key={map}
+              tabIndex={0}
               data-tip={tip(
                 mapTitle(map),
                 `Plants: ${gamesLine(s.planted, 'rounds')}`,
@@ -205,21 +208,26 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
                 `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
                 againstLine(s.won, s.league_won, undefined, 'rounds'),
               )}
+              className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @max-xl:grid @max-xl:grid-cols-2 @max-xl:gap-2 @max-xl:border-t @max-xl:p-3 @max-xl:first:border-t-0 @max-xl:*:border-0! @max-xl:*:p-0!"
             >
-              <th scope="row" className="font-medium">
-                <span className="flex items-center gap-2 max-md:flex-col max-md:items-start max-md:gap-1">
+              <th scope="row" className="font-medium @max-xl:col-span-2 @max-xl:bg-transparent!">
+                <span className="flex items-center gap-2">
                   <MapImage map={map} width={64} height={28} />
                   <MapName map={map} />
                 </span>
               </th>
-              <td>
+              <td className="@max-xl:col-span-2">
                 <Stack parts={siteParts(s)} total={plantsOf(s)} few={isFew(s)} />
               </td>
-              <td className="@max-xl:hidden">
+              <td className="@max-xl:text-left">
+                <span className="block text-label text-muted-foreground @xl:hidden">
+                  Rounds with a plant
+                </span>
                 <Share share={s.planted} unit="rounds" percent compact />
               </td>
-              <td className="max-md:[&_.xn]:block">
-                <Share share={s.won} unit="rounds" percent />
+              <td className="@max-xl:text-left">
+                <span className="block text-label text-muted-foreground @xl:hidden">{won}</span>
+                <Share share={s.won} unit="rounds" percent compact />
               </td>
             </tr>
           ))}

@@ -9,6 +9,7 @@ import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { pageOf, tabOf, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
+import { WindowKind } from '@/lib/nav/window'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
 import { unitCount } from '@/lib/text/units'
@@ -81,7 +82,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const tab = useLocation({ select: (l) => tabOf(l.pathname) })
   const use = tab && USES[tab]
   const { options } = useTeamList()
-  const f = ok(useFilterValues(team, { window: search.window }).data)
+  const window = search.window ?? WindowKind.all
+  const f = ok(useFilterValues(team, { window }).data)
   const back = { ...search, vs: next, ...(page ? { from: `/${page}` } : {}) }
   const opp = options.find((t) => t.slug === vs)
   const met = f?.opponents.find((o) => o.value === vs)?.games ?? 0
@@ -110,18 +112,18 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           title={opp ? `vs ${opp.name}` : 'No opponent set'}
           lines={
             vsState === 'need' ? (
-              <span className={need}>Pick an opponent</span>
+              <span className={need}>Choose one</span>
             ) : opp ? (
               <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                 {place?.flag && <Flag src={place.flag} />}
                 <span className="truncate">
                   {met
                     ? `${unitCount(met)} met`
-                    : f && (search.window === 'all' ? 'Not met yet' : 'No maps met')}
+                    : f && (window === WindowKind.all ? 'Not met yet' : 'No maps met')}
                 </span>
               </span>
             ) : (
-              <span className={caption}>Pick an opponent</span>
+              <span className={caption}>Choose one</span>
             )
           }
         />

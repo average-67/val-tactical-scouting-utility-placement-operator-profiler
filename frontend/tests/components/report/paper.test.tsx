@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { type Api, EditorCtx } from '@/components/report/dnd'
-import { Paper } from '@/components/report/report'
+import { Paper, Tile } from '@/components/report/report'
 import { COVER, toggleHidden } from '@/lib/report/draft-ops'
 import { emptyDraft } from '@/lib/report/report-store'
 import { GRID_LINE } from '@/lib/text/notices'
@@ -46,4 +46,16 @@ it('carries the sign and name of the app until the coach takes it off', () => {
   expect(container.querySelector('.rp-sign')?.textContent).toContain('Our app')
   rerender(sheet(toggleHidden(emptyDraft(), COVER.sign.id)))
   expect(container.querySelector('.rp-sign')).toBeNull()
+})
+
+it('fades a bar built on fewer than 8 and names the unit in the singular', () => {
+  const { container } = render(
+    <ul>
+      <Tile k="a" name="few" rate={{ count: 1, total: 1 }} />
+      <Tile k="b" name="many" rate={{ count: 8, total: 8 }} />
+    </ul>,
+  )
+  const bars = container.querySelectorAll('.rp-bar i')
+  expect([...bars].map((b) => b.className)).toEqual(['opacity-few', ''])
+  expect(container.textContent).toContain('1/1 round')
 })

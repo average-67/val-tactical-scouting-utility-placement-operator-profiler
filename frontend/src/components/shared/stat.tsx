@@ -140,7 +140,7 @@ export function Stat({
       data-tone={mark && TONE[mark]}
       data-tip={about}
       tabIndex={about ? 0 : undefined}
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
+      className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <dt className="row-start-2 mt-1.5 text-label text-muted-foreground">{label}</dt>
       <dd className="row-start-1 flex items-start justify-between gap-2">

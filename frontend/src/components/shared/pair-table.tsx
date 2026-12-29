@@ -28,7 +28,7 @@ const ROOM_BESIDE = '(min-width: 1536px) and (hover: hover)'
 const MOST_COLS_BESIDE = 5
 
 export const NAME_CELL =
-  'sticky left-0 z-10 border-r bg-[color-mix(in_oklab,var(--raised)_50%,var(--card))] px-3 font-semibold @3xl:w-48 @3xl:px-4'
+  'sticky left-0 z-10 border-r bg-[color-mix(in_oklab,var(--raised)_50%,var(--card))] px-3 font-semibold @3xl:w-48'
 
 export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairTableProps) {
   const roomy = useMedia(ROOM_BESIDE)
@@ -52,7 +52,7 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
           >
             <Dot className="top-3 left-1/4 bg-chart-1" />
             <Dot className="top-3 left-3/4 bg-chart-2" />
-            <span className="-mx-3 grid grid-cols-2 place-items-center gap-2 px-2 @3xl:-mx-4">
+            <span className="-mx-3 grid grid-cols-2 place-items-center gap-2 px-2">
               <span>{corner[0]}</span>
               <span>{corner[1]}</span>
             </span>
@@ -138,8 +138,16 @@ export const Gap = ({ n }: GapProps) => (
 )
 
 const LOOK = {
-  left: { won: 'bg-chart-1/50', few: 'bg-chart-1/25', beside: 'right-full mr-1 items-end' },
-  right: { won: 'bg-chart-2/50', few: 'bg-chart-2/25', beside: 'left-full ml-1 items-start' },
+  left: {
+    won: 'bg-[color-mix(in_oklab,var(--chart-1)_40%,var(--track))]',
+    few: 'bg-[color-mix(in_oklab,var(--chart-1)_20%,var(--track))]',
+    beside: 'right-full mr-1 items-end',
+  },
+  right: {
+    won: 'bg-[color-mix(in_oklab,var(--chart-2)_40%,var(--track))]',
+    few: 'bg-[color-mix(in_oklab,var(--chart-2)_20%,var(--track))]',
+    beside: 'left-full ml-1 items-start',
+  },
 } as const
 
 const isLong = (s: Share) => s.total >= 1000
@@ -159,7 +167,7 @@ type CountProps = { share: Share; gap: number; side: keyof typeof LOOK; beside: 
 const Count = ({ share, gap, side, beside }: CountProps) => (
   <span
     className={cn(
-      'relative grid h-7 min-w-8 place-items-center @3xl:min-w-9 rounded-xs bg-foreground/8 px-1 font-semibold text-muted-foreground',
+      'relative grid h-cell-sm min-w-8 place-items-center rounded-xs bg-track px-1 text-section font-medium text-muted-foreground tabular-nums @3xl:min-w-11',
       gap > 0 && ['text-foreground', isSmall(share) ? LOOK[side].few : LOOK[side].won],
     )}
   >

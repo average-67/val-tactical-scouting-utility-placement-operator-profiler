@@ -20,7 +20,7 @@ const didWhat = ({ action, step }: Turn, by: string) =>
     ? `Banned by ${by}`
     : action === VetoAction.pick
       ? `Map ${step - 2}, picked by ${by}`
-      : 'Map 3, left over'
+      : 'Map 3, decider'
 
 const didAt = ({ action, step }: Turn) =>
   action === VetoAction.pick ? 'picked' : step < 3 ? 'banned first' : 'banned'
@@ -167,14 +167,7 @@ export function VetoRoom({ team, opponent, window, pool, maps, turns, plan, gone
     now && habitAt(now, list.find((m) => m.map === map) ?? EMPTY)
   return (
     <>
-      <VetoSteps
-        turns={turns}
-        now={now}
-        plan={plan}
-        slugOf={slugOf}
-        nameOf={nameOf}
-        tagOf={tagOf}
-      />
+      <VetoSteps turns={turns} now={now} plan={plan} team={team} opponent={opponent} />
       <div className="my-4 flex min-h-11 flex-wrap items-center gap-3">
         <p aria-live="polite" className="mr-auto text-section font-semibold">
           {now

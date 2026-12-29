@@ -44,7 +44,7 @@ function Utility() {
   return (
     <>
       <PageHead
-        sub="Pick an ability to see where they use it and how often."
+        sub="Choose an ability to see where they use it and how often."
         scope={scopeOf(q.data)}
         map={map}
         detail

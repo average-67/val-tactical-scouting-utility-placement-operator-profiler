@@ -218,7 +218,7 @@ const PairValues = ({ a, b, unit = 'rounds' }: PairProps) =>
   [a, b].map((s, i) => <Share key={i} share={s} unit={unit} percent compact className="block" />)
 
 export const Pair = (props: PairProps) => (
-  <span className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-center gap-x-3 text-right">
+  <span className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-x-3 text-right">
     <PairLines {...props} />
     <span>
       <PairValues {...props} />

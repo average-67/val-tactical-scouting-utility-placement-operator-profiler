@@ -47,7 +47,7 @@ const SAID: Partial<Record<HabitKey, readonly [string, string, note?: string]>> 
     'Fewer buys with an Operator',
     'Of their half and full buys',
   ],
-  post_plant: ['More rounds won after the plant', 'Fewer rounds won after the plant'],
+  post_plant: ['More rounds won after planting', 'Fewer rounds won after planting'],
   spacing: [
     'More spread out at the plant',
     'Fewer spread out at the plant',

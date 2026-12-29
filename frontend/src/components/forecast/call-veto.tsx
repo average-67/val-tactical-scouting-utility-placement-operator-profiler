@@ -32,13 +32,13 @@ type NameOf = (who: VetoWho) => string
 const ASKS: Record<VetoAction, (who: string) => string> = {
   ban: (who) => `Which map does ${who} ban first?`,
   pick: (who) => `Which map does ${who} pick?`,
-  decider: () => 'Which map is left for last?',
+  decider: () => 'Which map is the decider?',
 }
 
 const TOOK: Record<VetoAction, (who: string) => string> = {
   ban: (who) => `${who} banned first`,
   pick: (who) => `${who} picked`,
-  decider: () => 'Left for last',
+  decider: () => 'Decider',
 }
 
 const place = ({ taken, list }: VetoTurn) => {
@@ -55,9 +55,8 @@ const MapTile = ({ map, gone, chosen, onClick }: TileProps) => (
     aria-pressed={chosen}
     onClick={onClick}
     className={cn(
-      'group press relative h-full min-h-28 w-full overflow-hidden rounded-lg bg-black ring-1 ring-white/15 focus-visible:outline-2 focus-visible:outline-ring',
-      chosen && 'ring-3 ring-brand',
-      !gone && 'hover:ring-2 hover:ring-foreground/70',
+      'group press relative h-full min-h-28 w-full overflow-hidden rounded-lg bg-black focus-visible:outline-2 focus-visible:outline-ring',
+      gone && 'border-border!',
     )}
   >
     <MapImage
@@ -68,6 +67,7 @@ const MapTile = ({ map, gone, chosen, onClick }: TileProps) => (
         gone ? 'opacity-30 grayscale' : 'group-hover:scale-105',
       )}
     />
+    {chosen && <span className="absolute inset-0 bg-accent-tint" />}
     <span className="absolute inset-x-0 bottom-0 grid bg-linear-to-t from-black/90 to-transparent px-3 pt-8 pb-2 text-left text-white">
       <span className={cn('text-section font-semibold', gone && 'line-through')}>
         {mapTitle(map)}

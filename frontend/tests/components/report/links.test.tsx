@@ -55,7 +55,7 @@ it('opens the map, its agents and its abilities', () => {
   render(<MapSection m={map} team="c9" />)
   expect(href('Lotus')).toBe('map/lotus')
   expect(href('Jett')).toBe('agent/jett/lotus')
-  expect(href('Operator, OXY')).toBe('player/OXY/lotus')
+  expect(href('Rounds with the Operator, OXY')).toBe('player/OXY/lotus')
   expect(href('Barrier orb')).toBe('ability/barrier-orb/lotus')
 })
 

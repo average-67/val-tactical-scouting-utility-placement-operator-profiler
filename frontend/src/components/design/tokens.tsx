@@ -34,7 +34,11 @@ const TYPE = [
   ['text-kpi-sm', 'font-label font-bold', 'Small number, few cases 20'],
   ['text-lg leading-6', 'font-heading font-bold', 'Card title 18'],
   ['text-section', 'font-heading font-semibold', 'Tile title 16'],
-  ['text-body', 'font-sans', 'Sentence 14'],
+  ['text-section', 'font-heading font-bold', 'Score in a match row 16'],
+  ['text-section leading-6', 'font-sans font-medium', 'Sentence of a hero 16'],
+  ['text-body leading-5', 'font-heading font-semibold', 'Picture tile and call card title 14'],
+  ['text-body', 'font-sans', 'Sentence and row label 14'],
+  ['text-body', 'font-sans font-semibold', 'Table head 14'],
   ['text-caption', 'font-sans', 'Label and count 13'],
   ['text-mark', 'font-sans', 'On a map 12'],
 ] as const
@@ -75,9 +79,9 @@ function Swatch({ name, role, copied, onCopy }: SwatchProps) {
           style={{ background: `var(--${name})` }}
         />
         <span className="block p-2 text-caption">
-          <span className="block truncate font-label">{copied ? 'Copied' : name}</span>
-          {role && <span className="block truncate text-muted-foreground">{role}</span>}
-          <span className="block truncate font-label text-faint">{value}</span>
+          <span className="block font-label break-words">{copied ? 'Copied' : name}</span>
+          {role && <span className="block text-muted-foreground">{role}</span>}
+          <span className="block font-label break-words text-faint">{value}</span>
         </span>
       </button>
     </li>
@@ -96,7 +100,7 @@ function Colours() {
     />
   )
   return (
-    <Block mark={MARKS[0]} title="Colours" lead="Click one to copy its name.">
+    <Block mark={MARKS[0]} title="Colours" lead="Press one to copy its name.">
       <ul className="grid grid-cols-2 gap-3 @md:grid-cols-4 @3xl:grid-cols-6 @5xl:grid-cols-9">
         {COLOURS.map(([name, role]) => swatch(name, role))}
       </ul>
@@ -171,7 +175,7 @@ export const Tokens = () => (
       >
         <ul className="grid gap-2">
           {TYPE.map(([size, font, text]) => (
-            <li key={size} className={`${size} ${font} truncate`}>
+            <li key={text} className={`${size} ${font}`}>
               {text}
             </li>
           ))}

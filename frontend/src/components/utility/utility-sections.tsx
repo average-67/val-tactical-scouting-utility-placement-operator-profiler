@@ -11,7 +11,8 @@ import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
-import { GREY_UNDER, numberOf, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, numberOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { headlineSpot, noCellWhy, utilityLines } from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
 
@@ -89,10 +90,16 @@ export function UtilityHero({ v }: ViewProps) {
       figure={who && portrait(who)}
       stats={
         spot && [
-          { label: 'Rounds there', ...numberOf(spot.rounds, 'rounds') },
-          ...(spot.league.total > 0
-            ? [{ label: 'The league', ...numberOf(spot.league, 'rounds') }]
-            : []),
+          {
+            label: 'Rounds there',
+            ...numberOf(spot.rounds, 'rounds'),
+            league: solid(spot.league) ? `league ${percentText(spot.league)}` : undefined,
+            tip: tip(
+              'Rounds there',
+              gamesLine(spot.rounds, 'rounds'),
+              againstLine(spot.rounds, spot.league, undefined, 'rounds'),
+            ),
+          },
           ...(spot.median_s === null || spot.timed.count < GREY_UNDER
             ? []
             : [

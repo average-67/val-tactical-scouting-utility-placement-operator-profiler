@@ -59,7 +59,7 @@ export function Meetings({ team, opponent, map, hits }: MeetingsProps) {
                       <GoLink go={ours.ability(n.ability, map)}>
                         {abilityTitle(n.ability)}
                       </GoLink>{' '}
-                      <Share share={n.count} unit="casts" />
+                      <Share share={n.count} unit="casts" percent />
                     </li>
                   ))}
                 </ul>

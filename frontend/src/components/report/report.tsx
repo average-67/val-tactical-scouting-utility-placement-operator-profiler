@@ -4,7 +4,9 @@ import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import type { Go } from '@/lib/nav/go'
 import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
-import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
+import { GREY_UNDER, isFaded, isSmall, percentText, xOfN } from '@/lib/stats/shapes'
+import { shortDate } from '@/lib/text/history-text'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
@@ -29,7 +31,7 @@ export function useReportMeta(
 ) {
   const { name } = useTeamList()
   const win = used ?? window ?? f?.window?.key
-  const date = new Date().toLocaleDateString('en-CA')
+  const date = shortDate(new Date().toLocaleDateString('en-CA'))
   return {
     team: name(team),
     opponent: opponent ? name(opponent) : undefined,
@@ -48,11 +50,7 @@ type ReportActionsProps = { ready?: boolean }
 export function ReportActions({ ready = true }: ReportActionsProps) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <Button
-        disabled={!ready}
-        onClick={() => globalThis.print()}
-        className="h-8 px-3 text-label pointer-coarse:h-11"
-      >
+      <Button disabled={!ready} onClick={() => globalThis.print()} className="h-8 px-3 text-label">
         Print
       </Button>
       <EditToggle />
@@ -155,7 +153,7 @@ export function Cover({
             <Ed
               k="title"
               text={team}
-              as="h1"
+              as="h2"
               go={slug ? links.team(slug) : undefined}
               className="rp-title"
             />
@@ -191,14 +189,13 @@ export function Cover({
           </dl>
         )}
       </header>
+      <p className="rp-key">Faded: fewer than {GREY_UNDER}</p>
       {children}
     </section>
   )
 }
 
 type RateProps = { share: ShareValue; unit: string; value?: string }
-
-const PIPS_UP_TO = 12
 
 /** The figure on a tile: the percent (or the measure) large, its games small, and the same share drawn. */
 function Rate({ share, unit, value }: RateProps) {
@@ -208,17 +205,14 @@ function Rate({ share, unit, value }: RateProps) {
     <span className="rp-val">
       {big && <b>{big}</b>}
       <span className={big ? undefined : 'rp-few'}>
-        {fraction(share)} {unit}
+        {value && count === total ? unitCount(total, unit) : xOfN(share, unit)}
       </span>
-      {value ? null : total <= PIPS_UP_TO ? (
-        <span className="rp-pips" aria-hidden>
-          {Array.from({ length: total }, (_, i) => (
-            <i key={i} data-on={i < count || undefined} />
-          ))}
-        </span>
-      ) : (
+      {!value && (
         <span className="rp-bar" aria-hidden>
-          <i style={{ width: `${(100 * count) / total}%` }} />
+          <i
+            className={cn(isFaded(share) && 'opacity-few')}
+            style={{ width: `${(100 * count) / total}%` }}
+          />
         </span>
       )}
     </span>

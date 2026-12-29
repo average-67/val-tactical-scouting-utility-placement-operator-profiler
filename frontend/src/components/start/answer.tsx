@@ -20,7 +20,7 @@ import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, xOfN } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
@@ -89,7 +89,9 @@ function useNextMap(them: string, us: string, window: string) {
     ? `Their likeliest pick${pick.rate ? `, picked in ${xOfN(pick.rate, 'series')} before` : ''}`
     : `Their most played map: ${xOfN(played, 'maps')}`
   const test = pick && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
-  return { pending, map, note, test, first: ban && mapTitle(ban.map), pick: !!pick }
+  const n = pick?.rate?.total
+  const early = n && n < GREY_UNDER ? `Only ${n} series so far: ` : ''
+  return { pending, map, note, test, first: ban && mapTitle(ban.map), pick: !!pick, early }
 }
 
 /** What waits on the map to get ready, up to two calls; undefined while they load. */
@@ -109,7 +111,7 @@ type PlanProps = { them: string; us: string; window: string }
 function Plan({ them, us, window }: PlanProps) {
   const { name } = useTeamList()
   const next = useNextMap(them, us, window)
-  const { map, note, test, first, pick } = next
+  const { map, note, test, first, pick, early } = next
   const { pending, operator, forward, spot, trap } = useWaiting(them, map, window)
   if (next.pending || pending)
     return <Skeleton role="status" aria-label="Loading" className="h-105" />
@@ -131,7 +133,7 @@ function Plan({ them, us, window }: PlanProps) {
       ]}
     >
       {pick
-        ? `${name(them)} is most likely to pick it${first ? `, and to ban ${first} first` : ''}.`
+        ? `${early}${name(them)} is most likely to pick it${first ? `, and to ban ${first} first` : ''}.`
         : `${name(them)} plays it most.`}
       {(operator || trap) && (
         <>

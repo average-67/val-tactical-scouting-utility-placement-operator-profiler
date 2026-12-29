@@ -87,7 +87,7 @@ function Forecast() {
             <LastMatches
               mark="shield"
               title="Which series?"
-              lead="Pick a past series to call."
+              lead="Choose a past series to call."
               matches={list}
               open={series?.key}
               onOpen={pick}

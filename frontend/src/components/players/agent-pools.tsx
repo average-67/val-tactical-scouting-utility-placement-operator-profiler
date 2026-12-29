@@ -1,7 +1,6 @@
 import type { Player } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
-import { RoleIcon } from '@/components/shared/icons'
 import { PlayerName } from '@/components/shared/names'
 import { useArrival } from '@/hooks/use-arrival'
 import { useLinks } from '@/hooks/use-links'
@@ -57,10 +56,7 @@ function Pool({ p, chosen }: PoolProps) {
         <PlayerFlag handle={p.name} />
         <PlayerName name={p.name} />
       </h2>
-      <p className="relative mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-        {main && <RoleIcon agent={main} size={14} />}
-        {xOfN(p.played)}
-      </p>
+      <p className="relative mt-0.5 text-caption text-muted-foreground">{xOfN(p.played)}</p>
       <div className="relative mt-4 pr-24">
         {p.agents.some((a) => isSmall(a.games)) && <Legend items={[]} few="maps" />}
         <BarList

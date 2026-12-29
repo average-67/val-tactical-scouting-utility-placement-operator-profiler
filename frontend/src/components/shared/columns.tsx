@@ -21,7 +21,6 @@ type ColumnsProps = {
   label: string
   sm?: boolean
   ends?: [string, string]
-  /** the step pointed at, here or in a list under the graph: the others step back */
   hl?: string
   onHover?: (key?: string) => void
 }

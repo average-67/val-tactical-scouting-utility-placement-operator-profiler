@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { ordered, reorderIn } from '@/lib/report/report-store'
 import type { Share } from '@/api/generated'
-import { fraction, live } from '@/lib/stats/shapes'
+import { fraction, live, xOfN } from '@/lib/stats/shapes'
 import { GoLink } from '@/components/shared/go'
 import { Tip } from '@/components/shared/hint'
 import { Glyph } from '@/components/shared/glyph'
@@ -103,7 +103,7 @@ function PickBox({ k }: PickBoxProps) {
 }
 
 const rateBadge = (r?: Share, unit?: string) =>
-  live(r) ? `${fraction(r)}${unit ? ` ${unit}` : ''}` : undefined
+  live(r) ? (unit ? xOfN(r, unit) : fraction(r)) : undefined
 
 type KeptTileProps = {
   k: string

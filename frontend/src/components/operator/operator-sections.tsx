@@ -64,7 +64,8 @@ export function WeaponHero({ g, map, agent, player, line }: WeaponHeroProps) {
           said.lead
         ) : held && rounds ? (
           <>
-            Held in <Share share={rounds} unit="rounds" />, too few to say who holds it and where.
+            Held in <Share share={rounds} unit="rounds" percent />, too few to say who holds it and
+            where.
           </>
         ) : (
           `Nobody held the ${gun} in this window.`
@@ -120,7 +121,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
       mark="scope"
       title={`Who holds the ${gun}?`}
       sub="Rounds held at the end of the buy phase."
-      lead="Pick a player or an agent to open its page."
+      lead="Press a player or an agent to open their page."
     >
       <div className="fill flex flex-col gap-5">
         {agents.length > 0 && (
@@ -154,7 +155,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
         />
         {passed.total > 0 && (
           <p className="text-muted-foreground">
-            Passed between players on <Share share={passed} unit="maps" />
+            Passed between players on <Share share={passed} unit="maps" percent />
           </p>
         )}
       </div>
@@ -171,8 +172,9 @@ export function HoldTimes({ o, gun, side }: HoldTimesProps) {
     <Block
       mark="credits"
       title={`When do they have the ${gun}?`}
-      lead="Pick a side to see only its rounds."
+      lead="Press a side to see only its rounds."
       sub="Rounds held at the end of the buy phase. The long tick is the league."
+      few="rounds"
     >
       <div className="fill flex flex-col gap-5">
         <div className="grid h-auto! grow grid-cols-2 content-stretch! place-items-center gap-4">

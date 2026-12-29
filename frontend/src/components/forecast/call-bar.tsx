@@ -31,7 +31,7 @@ export function CallBar({ calls, ask, name }: CallBarProps) {
           >
             {chosen ? `Call ${name ?? chosen}` : ask}
           </Button>
-          <Button size="touch" variant="ghost" onClick={calls.showAll} className="h-12">
+          <Button size="touch" variant="outline" onClick={calls.showAll} className="h-12">
             Just show me
           </Button>
         </>

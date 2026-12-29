@@ -8,6 +8,7 @@ import { abilityTitle } from '@/lib/map/layer'
 import { AGENTS, MAPS, MapImageKind, portrait, weaponImage } from '@/lib/game/val-assets'
 import { SlotKind } from '@/lib/report/report-store'
 import { still } from '@/lib/game/head-art'
+import { LABEL } from '@/lib/stats/habits'
 import type { SheetPicks } from '@/lib/report/sheet-picks'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import type { BoardDef, Entity, MapChoice } from './dnd'
@@ -62,7 +63,7 @@ export function tendencyItems(
       icon: (
         <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-8 w-auto" />
       ),
-      label: `${them} Operator`,
+      label: `${them} Operator rounds`,
       name: held.operator.main_holder ?? 'A player',
       sub: mapTitle(held.map),
       rate: held.hold,
@@ -73,7 +74,7 @@ export function tendencyItems(
   if (bestPlant)
     items.push({
       art: <MapArt map={bestPlant.map} />,
-      label: `${them} after the plant`,
+      label: LABEL.post_plant,
       name: mapTitle(bestPlant.map),
       rate: bestPlant.post_plant.rate,
       drag: mapDrag(bestPlant.map),
@@ -94,7 +95,7 @@ export function tendencyItems(
   } else if (bestPistol)
     items.push({
       art: <MapArt map={bestPistol.map} />,
-      label: `${them} pistols won`,
+      label: LABEL.pistol,
       name: mapTitle(bestPistol.map),
       rate: bestPistol.pistol.rate,
       drag: mapDrag(bestPistol.map),

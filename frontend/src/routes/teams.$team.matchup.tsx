@@ -90,7 +90,7 @@ function NoMaps({ team, opponent, window, onWiden, onClear }: NoMapsProps) {
       why={`Head to head sets both teams' habits side by side, so they do not need to have met. It still needs maps from both teams in the same window, and ${name(team)} is read in ${windowLabel(window)}.`}
       remove={[
         ...(window !== WindowKind.all ? [{ label: 'Widen to All games', run: onWiden }] : []),
-        { label: 'Pick another team', run: onClear },
+        { label: 'Choose another team', run: onClear },
       ]}
     />
   )

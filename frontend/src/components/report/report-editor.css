@@ -13,8 +13,8 @@
 @media screen {
   .paper { --background: #dde0e4; --card: #dde0e4; --faint: #475160; --muted-foreground: #343e4c; --border: #bfc5cd; --track: #c9ced5; --secondary: #ced3d9; --raised: #d3d7dd; --accent: #d3d7dd; --accent-tint: #d3d7dd; }
 }
-[data-game="lol"] .paper { --brand: #006270; --brand-2: #8a6a2e; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #0397ab; --side-2: #d13650; --primary: #006270; }
-[data-game="val"] .paper { --brand: #a92533; --brand-2: #0f1923; --chart-1: #d93445; --chart-2: #0e8c77; --chart-3: #8d98a5; --side-1: #c32f3e; --side-2: #0b7664; --primary: #a92533; }
+[data-game="lol"] .paper { --brand: #006270; --brand-2: #8a6a2e; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #1c5fb0; --side-2: #a8301f; --primary: #006270; }
+[data-game="val"] .paper { --brand: #a92533; --brand-2: #0f1923; --chart-1: #d93445; --chart-2: #186573; --chart-3: #8d98a5; --side-1: #c32f3e; --side-2: #155f6d; --primary: #a92533; }
 .paper * { animation: none !important; }
 .paper { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .paper strong { font-weight: 600; }
@@ -58,10 +58,9 @@
 .rp-val { display: grid; width: 100%; font-size: 9pt; line-height: 1.3; color: var(--muted-foreground); }
 .rp-val b, .rp-few { font-size: 15pt; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--foreground); }
 .rp-few { font-size: 12pt; }
-.rp-val :is(.rp-bar, .rp-pips) { margin-top: 1.2mm; }
-.rp-pips { display: flex; gap: .8mm; }
-.rp-pips i { flex: 1; max-width: 3.2mm; height: 3.2mm; border-radius: .5mm; background: var(--track); }
-.rp-pips i[data-on] { background: var(--chart-1); }
+.rp-val .rp-bar { margin-top: 1.2mm; }
+.rp-key { display: none; margin-top: 4mm; font-size: 9pt; line-height: 1.3; color: var(--faint); }
+.paper:has(.opacity-few) .rp-key { display: block; }
 
 .rp-art { min-height: var(--art); background: #10161f; --foreground: #fff; --muted-foreground: rgb(255 255 255 / .82); --faint: rgb(255 255 255 / .82); --track: rgb(255 255 255 / .28); color: #fff; }
 .rp-pic { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
@@ -74,7 +73,7 @@
 .rp-art .rp-lab { margin-bottom: auto; font-weight: 600; }
 .rp-ban .rp-lab { padding-right: 7mm; }
 .rp-art .rp-ico { min-height: 0; color: #fff; }
-.rp-art .rp-bar i, .rp-art .rp-pips i[data-on] { background: #fff; }
+.rp-art .rp-bar i { background: #fff; }
 
 /* a block with nothing to draw takes no room on the finished sheet */
 .ed-sec:not(.ed-on):empty { display: none; }
@@ -92,7 +91,7 @@
 .rp-opmark { position: absolute; padding: 1mm; border-radius: 3px; background: var(--foreground); transform: translate(-50%, -50%); }
 .rp-opmark img { width: 11mm; filter: invert(1); }
 .rp-setup { display: flex; align-items: center; gap: 3mm; padding: 1mm 0; font-size: 9pt; line-height: 1.3; }
-.rp-setupname { display: flex; flex: 1; min-width: 0; align-items: center; gap: 1.5mm; font-weight: 600; }
+.rp-setupname { display: flex; flex: 1; flex-wrap: wrap; min-width: 0; align-items: center; gap: 0 1.5mm; font-weight: 600; }
 .rp-meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(24mm, 1fr)); gap: 3mm; margin-top: 2mm; }
 .rp-meter { display: flex; flex-direction: column; gap: 1mm; min-width: 0; font-size: 9pt; line-height: 1.3; }
 .rp-bar { display: block; height: 1.6mm; border-radius: 1mm; background: var(--track); }
@@ -110,6 +109,7 @@
   .paper { padding: 16px; border-radius: 0; border-left: 0; border-right: 0; }
   .ed-sec { grid-column: 1 / -1; }
   .rp-who { max-width: none; }
+  .ed-edge { display: none; }
   .rp-hero::after { background: linear-gradient(0deg, var(--background) 45%, transparent 90%), linear-gradient(90deg, var(--background) 28%, transparent 78%); }
 }
 
@@ -162,7 +162,6 @@
   .ed-sec.ed-on:is(:hover, :focus-within) { outline: 2px solid var(--primary); }
   .ed-sec.ed-over { box-shadow: 0 -5px 0 -1px var(--primary); }
   .ed-bar { display: flex; align-items: center; gap: 2px; min-height: 26px; margin: -2px -4px 4px; color: var(--faint); font: 500 12px/16px var(--font-sans); }
-  .ed-bar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ed-edge { position: absolute; top: 0; right: -7px; bottom: 0; width: 14px; cursor: ew-resize; touch-action: none; }
   .ed-edge::after { content: ''; position: absolute; top: calc(50% - 18px); left: 5px; width: 5px; height: 36px; border-radius: 3px; background: var(--line-strong); }
   .ed-edge:is(:hover, :focus-visible)::after { background: var(--primary); }
@@ -210,7 +209,7 @@
 .ed-token:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .ed-dragging { opacity: .45; }
 .ed-tx { position: absolute; top: 1px; right: 1px; width: 18px; min-height: 18px; }
-.ed-badge { font-size: 7pt; line-height: 1; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ed-badge { font-size: 9pt; line-height: 1; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ed-token:has(.ed-badge) { gap: .5mm; }
 .ed-token:has(.ed-badge) > :first-child { width: 32px !important; height: 32px !important; }
 .ed-token-map:has(.ed-badge) > :first-child { width: 52px !important; height: 32px !important; }
@@ -230,6 +229,20 @@ button.ed-pin { cursor: grab; touch-action: none; }
 
 @media screen {
   .rp-tile :is(.rp-name, .rp-note):has(.go) { padding-block: 4px; }
+}
+@media screen and (max-width: 767px), screen and (pointer: coarse) {
+  :is(.ed-btn, .ed-field, .ed-block, .ed-reset, .ed-icon:not(.ed-tx)) { min-height: 44px; }
+  .ed-btn { min-width: 44px; justify-content: center; }
+  .ed-icon:not(.ed-tx) { width: 44px; }
+  .ed-tray-item { width: 44px; height: 44px; }
+  .ed-chip { min-width: 44px; min-height: 44px; place-items: center; }
+  :is(.ed-grab, .ed-pick, .ed-tx)::after, .ed-check input::before { content: ''; position: absolute; }
+  .ed-grab::after { inset: -11px; }
+  .ed-pick::after { inset: -13px; }
+  .ed-tx::after { inset: -14px; }
+  .ed-check input { position: relative; }
+  .ed-check input::before { inset: -17px; }
+  .ed-check li { min-height: 44px; }
 }
 @media print {
   .paper { width: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; }

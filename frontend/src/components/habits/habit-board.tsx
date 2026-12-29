@@ -4,15 +4,14 @@ import { Glyph } from '@/components/shared/glyph'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
-import { usePageSearch } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
-import { teamTarget } from '@/lib/nav/nav'
 import { habitArt, numbers } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
-import { live, numberOf, percentOf, solid } from '@/lib/stats/shapes'
+import { live, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
+import { againstLine, tip } from '@/lib/stats/tip'
 import { sideWord } from '@/lib/text/format'
 const gapOf = (h: Habit) =>
   solid(h.rate) && h.league && live(h.league) ? percentOf(h.rate) - percentOf(h.league) : 0
@@ -49,9 +48,8 @@ export function HabitMark({ of }: HabitMarkProps) {
 }
 
 /** What stands out most, and the next two: the board below leaves them out. */
-export function useHabitTiles(rows: Habit[], team: string, map?: string) {
+export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
   const { habitRow } = useAccuracyRows()
-  const { window } = usePageSearch()
   const [top, ...next] = outstanding(rows).slice(0, 3)
   const test = (h: Habit) => <HoldsUp row={habitRow(h.key, h.side)} />
   const art = top && habitArt(top.h)
@@ -73,8 +71,15 @@ export function useHabitTiles(rows: Habit[], team: string, map?: string) {
         art={art?.art}
         stats={
           top && [
-            { label: 'This team', ...numberOf(top.h.rate, habitUnit(top.h.key)) },
-            { label: 'The league', ...numberOf(top.h.league!, habitUnit(top.h.key)) },
+            {
+              label: 'This team',
+              ...numberOf(top.h.rate, habitUnit(top.h.key)),
+              league: `league ${percentText(top.h.league!)}`,
+              tip: tip(
+                'This team',
+                againstLine(top.h.rate, top.h.league, undefined, habitUnit(top.h.key)),
+              ),
+            },
           ]
         }
       >
@@ -84,8 +89,8 @@ export function useHabitTiles(rows: Habit[], team: string, map?: string) {
         <PictureTile
           key={habitId(x.h)}
           name={x.h.side ? `On ${sideWord(x.h.side)}` : 'Both sides'}
+          on={chosen === habitId(x.h)}
           call={{
-            page: teamTarget(team, 'habits', { window, map, side: x.h.side ?? undefined }),
             title: x.text,
             ...numbers(x.h.rate, habitUnit(x.h.key), x.h.league),
             art: habitArt(x.h).art,

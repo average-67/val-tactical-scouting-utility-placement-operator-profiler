@@ -1,5 +1,5 @@
 import type { Side } from '@/api/generated'
-import { fraction } from '@/lib/stats/shapes'
+import { shareText } from '@/lib/stats/shapes'
 import { sideTone, sideWord } from '@/lib/text/format'
 import type { Taken } from '@/lib/game/callouts'
 import { hasWeaponImage } from '@/lib/game/val-assets'
@@ -8,7 +8,7 @@ import type { MapPoint } from './use-map-view'
 export const sideColour = (s?: Side) => `var(--${sideTone(s)})`
 
 export const markLabel = (p: MapPoint, unit: string) =>
-  `${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${fraction(p.rate)} ${unit}` : ''}${p.tag && p.tag !== p.label ? `, ${p.tag}` : ''}`
+  `${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${shareText(p.rate, unit)}` : ''}${p.tag && p.tag !== p.label ? `, ${p.tag}` : ''}`
 
 // `k`: share of the biggest mark
 const markSize = (icon: boolean, k: number) => Math.round(icon ? 22 + 12 * k : 10 + 16 * k)

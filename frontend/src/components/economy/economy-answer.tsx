@@ -7,7 +7,8 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { splash } from '@/lib/game/head-art'
 import { teamTarget } from '@/lib/nav/nav'
-import { live, percentOf, percentText, rankOf, solid, xOfN } from '@/lib/stats/shapes'
+import { live, numberOf, pct, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { BUY, sideWord } from '@/lib/text/format'
 import { biggestGap, BUYS, BUY_GUN, BUY_LIMIT, BUY_VERB, moreThanLeague } from './economy-data'
 
@@ -33,18 +34,18 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
           ? [
               {
                 label: `On ${sideWord(gap.side)}`,
-                value: percentText(gap.rounds),
-                sample: xOfN(gap.rounds, 'rounds'),
-              },
-              {
-                label: 'The league',
-                value: percentText(gap.league),
-                sample: xOfN(gap.league, 'rounds'),
+                ...numberOf(gap.rounds, 'rounds'),
+                league: `league ${percentText(gap.league)}`,
+                tip: tip(
+                  `On ${sideWord(gap.side)}`,
+                  gamesLine(gap.rounds, 'rounds'),
+                  againstLine(gap.rounds, gap.league, undefined, 'rounds'),
+                ),
               },
             ]
           : []),
         ...(solid(won)
-          ? [{ label: 'Won with it', value: percentText(won), sample: xOfN(won, 'rounds') }]
+          ? [{ label: 'Rounds won', value: percentText(won), sample: xOfN(won, 'rounds') }]
           : []),
       ]}
     >
@@ -66,20 +67,24 @@ type AfterPistolProps = {
   test?: ReactNode
 }
 
-const AfterPistol = ({ name, buy, gun, share, league, other, team, test }: AfterPistolProps) => (
-  <PictureTile
-    name={name}
-    call={{
-      page: teamTarget(team, 'operator', { weapon: gun }),
-      title: buy,
-      value: percentText(share),
-      sample: `${xOfN(share, 'rounds')}${solid(league) ? `, league ${percentOf(league)}%` : ''}`,
-      league: other,
-      art: <GunArt gun={gun} />,
-      test,
-    }}
-  />
-)
+const AfterPistol = ({ name, buy, gun, share, league, other, team, test }: AfterPistolProps) => {
+  const { value, sample, few } = numberOf(share, 'rounds')
+  return (
+    <PictureTile
+      name={name}
+      call={{
+        page: teamTarget(team, 'operator', { weapon: gun }),
+        title: buy,
+        value,
+        few,
+        sample: `${sample}${other ? `, else ${other}` : ''}`,
+        league: solid(league) ? `league ${percentOf(league)}%` : undefined,
+        art: <GunArt gun={gun} />,
+        test,
+      }}
+    />
+  )
+}
 
 type AfterPistolsProps = { h: HabitsOut; team: string }
 
@@ -94,7 +99,9 @@ function afterPistols({ h, team }: AfterPistolsProps, test: ReactNode) {
   const buys = BUYS.flatMap((k) => {
     const share = h.bonus?.buys[k]
     return live(share) ? [{ k, share }] : []
-  }).toSorted((a, b) => rankOf(b.share) - rankOf(a.share))
+  }).toSorted(
+    (a, b) => Number(solid(b.share)) - Number(solid(a.share)) || pct(b.share) - pct(a.share),
+  )
   const [most, next] = buys
   const light = h.habits.find((x) => x.key === HabitKey.light_buy)
   return [
@@ -107,7 +114,7 @@ function afterPistols({ h, team }: AfterPistolsProps, test: ReactNode) {
             gun={BUY_GUN[most.k]}
             share={most.share}
             league={h.bonus!.league_buys[most.k]}
-            other={next?.share.count ? `Else ${BUY[next.k].toLowerCase()}` : undefined}
+            other={next?.share.count ? BUY[next.k].toLowerCase() : undefined}
             team={team}
           />,
         ]

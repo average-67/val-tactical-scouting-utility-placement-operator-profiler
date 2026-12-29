@@ -12,8 +12,9 @@ import { REGIONS, regionOf, TOP_LEAGUES } from '@/lib/teams/team-region'
 import { type Field, FilterPanel } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
 import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useTop } from '@/components/shared/use-top'
+import { unitCount } from '@/lib/text/units'
 
 const STEP = 16
 
@@ -25,7 +26,6 @@ const leagueRank = (league: string) => {
   return at < 0 ? TOP_LEAGUES.length : at
 }
 const placeOf = (t: TeamOption) => teamPlace(t)?.label ?? ''
-const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
 
 function useLeagueFilter(teams: TeamOption[]) {
   const [regions, setRegions] = useKept<string[]>('team regions', [])
@@ -61,7 +61,7 @@ function useLeagueFilter(teams: TeamOption[]) {
     values: leagues,
     choices: [...perLeague]
       .sort((a, b) => leagueRank(a[0]) - leagueRank(b[0]) || b[1] - a[1])
-      .map(([value, n]) => ({ value, label: value, note: teamCount(n) })),
+      .map(([value, n]) => ({ value, label: value, note: unitCount(n, 'teams') })),
     onChange: setLeagues,
   }
   const inLeague = inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group))
@@ -84,7 +84,7 @@ function useLeagueFilter(teams: TeamOption[]) {
       .map(([value, p]) => ({
         value,
         label: value,
-        note: teamCount(p.n),
+        note: unitCount(p.n, 'teams'),
         icon: p.flag ? <Flag src={p.flag} /> : undefined,
       })),
     onChange: setPlaces,
@@ -103,7 +103,6 @@ type TeamListProps = {
 export function TeamList({ teams, linkOf }: TeamListProps) {
   const { fields, kept } = useLeagueFilter(teams)
   const [query, setQuery] = useKept('team search', '')
-  const [shown, setShown] = useKept('teams shown', STEP)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -125,7 +124,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
     return () => removeEventListener('keydown', onKey)
   }, [])
   const matches = cloud9First(searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t), t.group]))
-  const left = matches.length - shown
+  const { rows, toggle } = useTop('teams', matches, STEP)
   return (
     <>
       <FilterPanel
@@ -145,7 +144,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
             type="search"
             spellCheck={false}
             value={query}
-            onChange={(e) => (setQuery(e.target.value), setShown(STEP))}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Search teams, countries or leagues"
             aria-label="Search teams"
             className="w-full min-w-0 bg-transparent outline-none"
@@ -153,7 +152,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
         </label>
       </div>
       <ul className="mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {matches.slice(0, shown).map((t) => (
+        {rows.map((t) => (
           <li key={t.slug}>
             <Card
               asChild
@@ -178,19 +177,10 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
           </li>
         ))}
       </ul>
-      {matches.length === 0 && (
+      {teams.length > 0 && matches.length === 0 && (
         <p className="mt-4 text-muted-foreground">No team matches “{query}”.</p>
       )}
-      {left > 0 && (
-        <Button
-          onClick={() => setShown(shown + STEP)}
-          variant="outline"
-          size="touch"
-          className="mt-3"
-        >
-          Load more ({left})
-        </Button>
-      )}
+      {toggle}
     </>
   )
 }

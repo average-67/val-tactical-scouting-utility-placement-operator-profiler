@@ -113,17 +113,17 @@ function TeamUsage({ slug, vs, map, whole, players, use, scale }: TeamUsageProps
   const tag = options.find((t) => t.slug === slug)?.tag ?? slug
   return (
     <section className="@container min-w-0">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <TeamBadge slug={slug} tag={tag} className="size-10" />
-        <div className="min-w-0 grow">
-          <h3 className="truncate text-section font-semibold">
+        <div className="min-w-24 flex-1">
+          <h3 className="text-section font-semibold break-words">
             <TeamName slug={slug} />
           </h3>
           <p className="text-caption text-muted-foreground">{unitCount(whole.maps)}</p>
         </div>
-        <p className="shrink-0 text-right">
+        <p className="ml-auto shrink-0 text-right">
           <span className="block text-caption text-muted-foreground">{PER_MAP[use]}</span>
-          <span className="font-label text-xl leading-6 font-bold">
+          <span className="font-label text-kpi-sm font-bold">
             {amountText(whole.total / whole.maps)}
           </span>
         </p>
@@ -183,7 +183,7 @@ function Kinds({ open, whole, use }: KindsProps) {
               className={cn(LINK, 'block h-full min-h-11 px-1.5 py-1')}
             >
               <span
-                className="block font-label text-xl leading-6 font-bold"
+                className="block font-label text-kpi-sm font-bold"
                 style={{ color: `color-mix(in oklab, var(--kind-${kind}) 75%, var(--foreground))` }}
               >
                 {amountText(count / maps)}

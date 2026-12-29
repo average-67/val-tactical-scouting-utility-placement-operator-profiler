@@ -12,7 +12,7 @@ import { useLinks } from '@/hooks/use-links'
 import { hunts, type Mark, spotNear, WITHIN_M } from '@/lib/forecast/hunts'
 import { placeAt } from '@/lib/game/callouts'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
-import { capitalise, mapTitle } from '@/lib/text/format'
+import { capitalise, mapTitle, tellApart } from '@/lib/text/format'
 
 const STEP = 0.05
 const ARROWS: Record<string, [number, number]> = {
@@ -97,6 +97,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
     setOpen(false)
   }
   const idOf = (cell: number, i: number) => `${hunt.id} ${cell} ${i}`
+  const names = tellApart(hunt.spots.map((s) => s.callout ?? 'Open ground'))
   return (
     <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <MapView
@@ -115,7 +116,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
                 side: s.side,
                 agent: capitalise(s.agent),
                 ability: s.ability,
-                label: `${abilityTitle(s.ability)}${s.callout ? ` at ${s.callout}` : ''}`,
+                label: `${abilityTitle(s.ability)}${s.callout ? ` at ${names[i]}` : ''}`,
                 rate: s.rounds,
               }))
         }
@@ -142,7 +143,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
               ? `Your mark: ${placeAt(map, said.u, said.v)}`
               : 'Press the map where you expect it.'
             : near
-              ? `Found it, at ${near.callout ?? 'their spot'}.`
+              ? `Found it, at ${near.callout ? names[hunt.spots.indexOf(near)] : 'their spot'}.`
               : `Not there. They like ${hunt.spots[0].callout ?? 'another spot'} most.`}
         </p>
         {!open && (
@@ -152,7 +153,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
             onHover={setHover}
             rows={hunt.spots.map((s, i) => ({
               id: idOf(s.cell, i),
-              name: s.callout ?? 'Open ground',
+              name: names[i],
               side: s.side,
               share: s.rounds,
               league: s.league,

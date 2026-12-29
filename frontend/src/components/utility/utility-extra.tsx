@@ -31,6 +31,7 @@ function Chain({ icons, map }: ChainProps) {
           <GoPicture
             go={icons.indexOf(a) === i ? links.ability(a, map) : undefined}
             label={abilityTitle(a)}
+            className="tap"
           >
             <AbilityIcon ability={a} size={24} />
           </GoPicture>
@@ -51,7 +52,8 @@ const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
 type Combo = NonNullable<UtilityLayer['combos']>[number]
 type Cast = NonNullable<UtilityLayer['by_time']>[number]
 
-const span = (t: Cast) => (t.end >= 100 ? `${t.start} s on` : `${t.start}-${t.end} s`)
+const span = (t: Cast) =>
+  t.end >= 100 ? `${t.start}\u00a0s and later` : `${t.start} to ${t.end}\u00a0s`
 
 function timeRows(times: Cast[]) {
   const kinds = [...new Set(times.map((t) => t.kind))]
@@ -93,7 +95,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
       {times.length === 0 ? (
         <Note>No cast by time for this filter.</Note>
       ) : (
-        <Table label="Utility by time" className="min-w-[640px]">
+        <Table label="Utility by time" className="min-w-[560px] [&_:is(td,th)]:px-2">
           <caption className="sr-only">Rounds with a cast, by kind and time</caption>
           <thead>
             <tr>
@@ -101,7 +103,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
                 <span className="sr-only">Kind</span>
               </th>
               {windows.map((w) => (
-                <th key={w.start} scope="col">
+                <th key={w.start} scope="col" className="text-balance">
                   {span(w)}
                 </th>
               ))}
@@ -143,7 +145,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
       )}
       {smokes.length > 0 && (
         <p className="mt-3 text-muted-foreground">
-          First smoke out by {smokes[0].by_s} s:{' '}
+          First smoke out by {smokes[0].by_s}&nbsp;s:{' '}
           <Share share={smokes[0].rounds} unit="rounds" percent />{' '}
           <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
         </p>

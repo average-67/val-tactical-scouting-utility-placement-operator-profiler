@@ -16,7 +16,9 @@ export const metersOf = (m: SheetMap): MeterRow[] =>
   [
     {
       k: 'operator',
-      label: m.operator.main_holder ? `Operator, ${m.operator.main_holder}` : 'Operator',
+      label: m.operator.main_holder
+        ? `Rounds with the Operator, ${m.operator.main_holder}`
+        : 'Rounds with the Operator',
       share: m.operator.hold,
     },
     { k: 'pistol', label: LABEL.pistol, share: m.pistol.rate },
@@ -72,7 +74,7 @@ export const mapRows = (m: SheetMap): BlockRow[] => [
 export const layoutsOf = (ids: string[]): ReadyLayout[] => {
   const maps = ids.filter((id) => id.startsWith('map:'))
   return [
-    { id: 'full', label: 'Full' },
+    { id: 'full', label: 'Full report' },
     { id: 'page', label: 'One page', sections: ['tendencies', ...maps.slice(0, 2)] },
     {
       id: 'veto',

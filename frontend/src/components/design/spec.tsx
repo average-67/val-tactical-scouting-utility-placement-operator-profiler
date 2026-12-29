@@ -17,9 +17,11 @@ export const SampleStates = StateCtx.Provider
 
 const FEW = 5
 
+export const useSampleState = () => useContext(StateCtx)
+
 /** An example share in the chosen state: as given, out of five games, or out of none. */
 export function useSample() {
-  const state = useContext(StateCtx)
+  const state = useSampleState()
   return ([count, total]: readonly [count: number, total: number]): Share =>
     state === 'none'
       ? { count: 0, total: 0 }

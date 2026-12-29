@@ -10,7 +10,7 @@ import { mapTitle } from '@/lib/text/format'
 const DID = {
   [VetoAction.ban]: 'had banned',
   [VetoAction.pick]: 'had picked',
-  [VetoAction.decider]: 'was left for last',
+  [VetoAction.decider]: 'was the decider',
 } as const
 
 /** The maps one series gives an answer with: their first ban, their picks, or the map left over. */
@@ -52,7 +52,7 @@ export function earlier(
     return share && `${share.count}/${share.total}`
   }
   const [took] = played
-  if (!times(took)) return undefined
+  if (!timesBefore(matches, key, step, took)?.count) return undefined
   const first = kind === VetoAction.ban ? ' first' : ''
   const line =
     kind === VetoAction.decider

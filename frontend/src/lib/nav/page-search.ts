@@ -38,6 +38,7 @@ export type PageSearch = {
   moneyMap?: string
   moneySide?: string
   moneyLeague?: string
+  rounds?: string
 }
 
 export const parseSide = (v: unknown) =>
@@ -79,6 +80,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   moneyMap: text,
   moneySide: text,
   moneyLeague: text,
+  rounds: text,
 }
 
 export const pageSearch =
@@ -120,7 +122,7 @@ export const PAGE_KEYS = {
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
   players: ['window', 'map', 'player', 'agent', 'use'],
   habits: ['window', 'map', 'side', 'spike', 'chosen'],
-  economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague'],
+  economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague', 'rounds'],
   veto: ['window', 'vs', 'chosen', 'gone', 'first'],
   matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use'],
   forecast: ['vs', 'series', 'map'],
@@ -145,3 +147,6 @@ export const renameOpponent = (
   typeof opponent === 'string' && opponent && rest.vs === undefined && VERSUS_PAGES.includes(page)
     ? { ...rest, vs: opponent }
     : rest
+
+export const oldReplay = ({ replay, ...rest }: Record<string, unknown>) =>
+  text(replay) ? { ...rest, match: text(replay) } : undefined

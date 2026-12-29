@@ -44,7 +44,7 @@ function Brand() {
   const team = useNavTeam()
   const className = cn(
     'flex max-w-full items-center gap-2.5 overflow-hidden text-[length:calc(18px*var(--fs,1))] font-semibold',
-    'pl-0.5',
+    'pl-0.5 max-lg:min-h-11',
   )
   const mark = (
     <>
@@ -160,7 +160,10 @@ function NavItem({ to, label, icon: Icon, brief, team, vs }: NavItemProps) {
   const activeOptions = { exact: true, includeSearch: false }
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1', brief ? 'pl-1' : 'px-3')}>
+      <SidebarMenuButton
+        asChild
+        className={cn('max-lg:min-h-11', brief && 'gap-3 py-1', brief ? 'pl-1' : 'px-3')}
+      >
         {to.includes('$team') && team ? (
           <Link to={to} params={{ team }} search={{ vs }} activeOptions={activeOptions}>
             {children}
@@ -177,7 +180,7 @@ function NavItem({ to, label, icon: Icon, brief, team, vs }: NavItemProps) {
 
 const missing = (to: string, vs?: string) => {
   const tab = tabOf(to)
-  return tab && USES[tab].vs === 'needs' && !vs ? 'pick one' : undefined
+  return tab && USES[tab].vs === 'needs' && !vs ? 'choose one' : undefined
 }
 
 function GroupLabel({ children, note }: { children: string; note?: string }) {

@@ -45,7 +45,7 @@ it('writes every number of the sheet with its sample', () => {
   expect(lines).toContain('Map bans,Haven,,9,32,9/32 series')
   expect(lines).toContain('Haven,Agents,"Jett, Omen",,,')
   expect(lines.some((l) => /^Haven,B Site,"Viper, .*",34,63,34\/63 rounds$/.test(l))).toBe(true)
-  expect(lines).toContain('Haven,"Operator, OXY",,30,172,30/172 rounds')
+  expect(lines).toContain('Haven,"Rounds with the Operator, OXY",,30,172,30/172 rounds')
 })
 
 it("uses the coach's texts and leaves out what was taken off", () => {

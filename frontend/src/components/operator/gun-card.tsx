@@ -113,7 +113,7 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
             <div
               key={from}
               tabIndex={0}
-              className="absolute inset-y-0 grid place-items-center overflow-hidden rounded-sm bg-secondary text-caption whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring"
+              className="@container absolute inset-y-0 grid place-items-center overflow-hidden rounded-sm bg-secondary text-caption whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring"
               style={span(from, facts.bands[i + 1]?.[0] ?? END)}
               data-tip={tip(`From ${from} m`, `Head ${head} damage`, `Body ${body} damage`)}
             >
@@ -123,9 +123,8 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
                 style={{ opacity: (0.22 * body) / most }}
               />
               <span className="relative">
-                {i === 0 && 'damage: '}
-                <span className="@max-md:hidden">head </span>
-                {head}, <span className="@max-md:hidden">body </span>
+                <span className="@max-[8rem]:hidden">head </span>
+                {head}, <span className="@max-[8rem]:hidden">body </span>
                 {body}
               </span>
             </div>
@@ -140,7 +139,8 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
           <span className="absolute right-0">50 m</span>
         </div>
         <p className="mt-1 text-caption text-faint">
-          Damage of one {facts.cls === 'shotgun' ? 'pellet' : 'bullet'} at each distance
+          Damage of one {facts.cls === 'shotgun' ? 'pellet' : 'bullet'} to the head and the body at
+          each distance
           {facts.walls === 'thick' && '. Can also kill through cover'}
         </p>
       </div>

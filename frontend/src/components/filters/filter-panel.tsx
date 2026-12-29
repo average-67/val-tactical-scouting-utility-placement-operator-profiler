@@ -2,6 +2,7 @@ import { type ReactNode, useRef, useState } from 'react'
 import { useMedia } from '@/hooks/use-media'
 import { useStuck } from '@/hooks/use-stuck'
 import { FOLD, leave } from '@/lib/app/leave'
+import { unitCount } from '@/lib/text/units'
 import type { WindowKind } from '@/lib/nav/window'
 import { FilterChip } from './filter-chip'
 import { AllFilters, ClearAll, FilterDialog } from './filter-panel-parts'
@@ -171,6 +172,7 @@ export function FilterPanel(p: PanelProps) {
   const stuck = useStuck(bar)
   const { winCount, winText } = windowCount(p)
   const timed = !!p.window
+  const size = p.total ?? winCount
   const count = countOf(p)
   const shut = () =>
     dialog &&
@@ -193,9 +195,9 @@ export function FilterPanel(p: PanelProps) {
     >
       <div className="flex min-h-8 flex-wrap items-center gap-2">
         <span className="sr-only" aria-live="polite">
-          {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
+          {p.total !== undefined ? `${unitCount(p.total, p.unit)}, ` : ''}
           {timed && `${winText}, `}
-          {count} {count === 1 ? 'filter' : 'filters'}
+          {unitCount(count, 'filters')}
         </span>
         {shown &&
           (narrow ? (
@@ -211,7 +213,9 @@ export function FilterPanel(p: PanelProps) {
           dialog={dialog}
           setDialog={setDialog}
           shut={shut}
-          doneText={timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}
+          doneText={
+            timed ? `Show ${size === undefined ? p.unit : unitCount(size, p.unit)}` : 'Done'
+          }
         >
           <Rows p={timed ? p : undefined} fields={p.fields} />
         </FilterDialog>

@@ -4,6 +4,7 @@ import type { HistoryKind } from '@/api/generated'
 import { Pair } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
+import { Share } from '@/components/shared/share'
 import {
   type CallRow,
   callsOf,
@@ -13,7 +14,7 @@ import {
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
-import { countText, fraction, isFaded, percentText } from '@/lib/stats/shapes'
+import { countText, isFaded } from '@/lib/stats/shapes'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils'
 
 const Mark = ({ good }: { good: boolean }) =>
   good ? (
-    <Check aria-hidden className="size-4 shrink-0 text-chart-1" strokeWidth={3} />
+    <Check aria-hidden className="size-4 shrink-0 text-positive" strokeWidth={3} />
   ) : (
     <Minus aria-hidden className="size-4 shrink-0 text-faint" />
   )
@@ -61,7 +62,7 @@ function Call({ rows, test }: CallProps) {
       )}
     >
       <div>
-        <h3 className="font-sans font-medium tracking-normal">{test.name}</h3>
+        <h3 className="text-section font-semibold">{test.name}</h3>
         <p>{test.right}</p>
         <p className="mt-1 text-label text-muted-foreground">{tested(rows, test)}</p>
       </div>
@@ -97,8 +98,7 @@ function Call({ rows, test }: CallProps) {
         )}
         {r.in_three && (
           <p className="text-label">
-            One of our three names was right in <strong>{percentText(r.in_three)}</strong>{' '}
-            <span className="xn">{fraction(r.in_three)}</span>
+            One of our three names was right in <Share share={r.in_three} unit="" percent compact />
           </p>
         )}
       </div>

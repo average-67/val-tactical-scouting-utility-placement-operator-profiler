@@ -11,7 +11,6 @@ import { GoSign } from './go'
 
 export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
 
-/** Both numbers as they are shown. */
 export type Versus = { own: number; league: number; percent?: boolean; digits?: number }
 
 export type CallPage = Go
@@ -21,7 +20,6 @@ export type Call = Picture & {
   page: CallPage
   title: string
   value: string
-  /** too few cases for a percent: `value` is the count */
   few?: boolean
   league?: string
   versus?: Versus

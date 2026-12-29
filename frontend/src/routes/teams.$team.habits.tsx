@@ -66,7 +66,7 @@ function Body({ h, team, window, map, chosen }: BodyProps) {
   const overview = ok(useOverview(team, { window }).data)
   const lead = overview?.between_maps.half_lead_held
   const most = mapWithMost(overview?.maps, (m) => m.maps.total)
-  const { said, tiles } = useHabitTiles(rows, team, map ?? most)
+  const { said, tiles } = useHabitTiles(rows, map ?? most, chosen)
   return (
     <Bento page="habits">
       {tiles.map((tile, i) => (

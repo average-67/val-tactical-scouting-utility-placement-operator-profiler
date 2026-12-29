@@ -9,7 +9,7 @@ import { AgentName } from '@/components/shared/names'
 import { Block, SubHead } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useKept } from '@/hooks/use-kept'
-import { countText, xOfN } from '@/lib/stats/shapes'
+import { countText, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -136,13 +136,13 @@ export function AgentSelectBlock({ o, gun, map }: AgentSelectProps) {
                     go={h.player ? player(h.player, map) : undefined}
                     tip={tip(
                       `${h.player ?? 'No handle'} had it last on ${capitalise(h.agent)}`,
-                      `${capitalise(h.agent)} held it in ${gamesLine(h.maps, 'maps')}`,
+                      `Held it on ${capitalise(h.agent)}: ${gamesLine(h.maps, 'maps')}`,
                       h.last_map_holder && `Also on their latest map with the ${gun}`,
                     )}
                     art={<AgentArt name={h.agent} />}
                     above={`${capitalise(h.agent)}${h.last_map_holder ? ', latest' : ''}`}
                     name={h.player ?? 'No handle'}
-                    note={`${xOfN(h.maps, 'maps')}`}
+                    note={shareText(h.maps, 'maps')}
                     className="min-h-36"
                   />
                 </li>

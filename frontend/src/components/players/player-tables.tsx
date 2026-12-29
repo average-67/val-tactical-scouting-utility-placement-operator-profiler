@@ -1,26 +1,19 @@
+import type { ComponentProps } from 'react'
 import { Shield, Sword } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { type MapFights, type Share, Side, type SideFights } from '@/api/generated'
+import { type MapFights, Side, type SideFights } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
-import { MapName } from '@/components/shared/names'
-import { Share as ShareText } from '@/components/shared/share'
+import { PhotoTile } from '@/components/shared/photo-tile'
+import { Share } from '@/components/shared/share'
+import { useLinks } from '@/hooks/use-links'
 import { still } from '@/lib/game/head-art'
+import { countText } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
 import { bestWorst, kdText, strongSide } from './fights-data'
 import type { Fought } from './fights-data'
 import { siteOf } from './site-badge'
 
-type RoundsProps = { share: Share; unit: string }
-
-export const Rounds = ({ share, unit }: RoundsProps) => (
-  <Tip tip={gamesLine(share, unit)}>
-    <span>
-      <ShareText share={share} unit={unit} percent compact />
-    </span>
-  </Tip>
-)
+type PhotoTileProps = ComponentProps<typeof PhotoTile>
 
 const SideIcon = ({ side }: { side: Side }) =>
   side === Side.attacker ? (
@@ -31,9 +24,14 @@ const SideIcon = ({ side }: { side: Side }) =>
 
 const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   <Tip
-    tip={`On ${sideWord(side)}: ${unitCount(fights.kills, 'kills')}, ${unitCount(fights.deaths, 'deaths')}, ${unitCount(fights.rounds, 'rounds')}`}
+    tip={tip(
+      `On ${sideWord(side)}`,
+      `Kills: ${countText(fights.kills)}`,
+      `Deaths: ${countText(fights.deaths)}`,
+      `Rounds: ${countText(fights.rounds)}`,
+    )}
   >
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+    <span tabIndex={0} className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <SideIcon side={side} />
       <span className="sr-only">{capitalise(sideWord(side))}</span>
       K/D {kdText(fights)}
@@ -41,42 +39,42 @@ const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   </Tip>
 )
 
-type PlaceProps = { label: string; tip?: string; map: string; figure: ReactNode; rest: ReactNode }
+type PlaceProps = Pick<PhotoTileProps, 'above' | 'value' | 'sample' | 'tip'> & { map: string }
 
 /** A map of theirs, on its own picture. */
-const Place = ({ label, tip, map, figure, rest }: PlaceProps) => (
-  <li
-    data-tip={tip}
-    className="relative isolate flex min-h-36 flex-col overflow-hidden rounded-md p-3 text-white [--accent-text:#fff]"
-  >
-    <img
-      src={still(map)}
-      alt=""
-      loading="lazy"
-      className="absolute inset-0 -z-10 size-full object-cover"
-    />
-    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/15" />
-    <span className="w-fit rounded-sm bg-black/60 px-2 py-0.5 text-label">{label}</span>
-    <span className="mt-auto font-heading text-lg leading-6 font-bold">
-      <MapName map={map} />
-    </span>
-    <span className="flex flex-wrap items-baseline gap-x-2">
-      {figure}
-      <span className="text-caption text-white/80 [&_*]:text-inherit">{rest}</span>
-    </span>
-  </li>
-)
+function Place({ map, ...tile }: PlaceProps) {
+  const links = useLinks()
+  return (
+    <li>
+      <PhotoTile
+        {...tile}
+        go={links.map(map)}
+        name={mapTitle(map)}
+        art={
+          <img
+            src={still(map)}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 -z-10 size-full object-cover"
+          />
+        }
+        className="min-h-36"
+      />
+    </li>
+  )
+}
 
-const mapPlace = (label: string, m: MapFights) => (
+const mapPlace = (above: string, m: MapFights) => (
   <Place
-    label={label}
+    above={above}
     map={m.map}
-    figure={<b className="font-label">K/D {kdText(m.fights)}</b>}
-    rest={
+    value={`K/D ${kdText(m.fights)}`}
+    sample={
       <>
-        won <ShareText share={m.won} unit="maps" percent compact />
+        won <Share share={m.won} unit="maps" percent compact />
       </>
     }
+    tip={tip(mapTitle(m.map), `K/D: ${kdText(m.fights)}`, `Maps won: ${gamesLine(m.won, 'maps')}`)}
   />
 )
 
@@ -113,14 +111,16 @@ export function Places({ p, oneMap }: PlacesProps) {
       {best && worst && mapPlace('Hardest map', worst)}
       {lurks?.map && (
         <Place
-          label="Plays alone"
+          above="Plays alone"
           tip={tip(
+            mapTitle(lurks.map),
             `Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in${oneMap ? '' : ', on all maps'}`,
-            lurks.callout && `Most at ${lurks.callout} on ${mapTitle(lurks.map)}`,
+            lurks.callout && `Most at: ${lurks.callout}`,
+            `Attack rounds: ${gamesLine(lurks.rounds, 'attack rounds')}`,
           )}
           map={lurks.map}
-          figure={<b className="font-label">{site ? `Site ${site}` : lurks.callout}</b>}
-          rest={<Rounds share={lurks.rounds} unit="attack rounds" />}
+          value={site ? `Site ${site}` : lurks.callout}
+          sample={<Share share={lurks.rounds} unit="attack rounds" percent compact />}
         />
       )}
     </ul>

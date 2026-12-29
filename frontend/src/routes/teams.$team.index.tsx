@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useHistory, useOverview } from '@/api/generated'
+import { type HistorySeries, useHistory, useOverview } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
 import { MapVeto, Maps, Openings, Players, Rounds, TopRifle } from '@/components/dash/widgets'
 import { PageFilters } from '@/components/filters/page-filters'
@@ -31,11 +31,6 @@ function Start() {
   const waits = useWaits(team, window)
   const detail = useDetail(team)
   const loading = !waits || hq.isPending || !o
-  const [first, second] = (waits ?? []).map((w, i) => (
-    <Tile key={i} id={`waits-${i + 1}`} span={3} tall={waits?.length === 1}>
-      <PictureTile {...w} />
-    </Tile>
-  ))
   return (
     <>
       <PageHead
@@ -52,16 +47,7 @@ function Start() {
           <Status pending={loading} />
           {/* drawn out of sight until its first rows are known, so that nothing jumps */}
           <Bento page="start" className={cn(loading && 'hidden')}>
-            <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
-              <Answer team={team} window={window} />
-            </Tile>
-            {first}
-            {matches.length > 0 && (
-              <Tile id="matches" span={3} tall>
-                <LastMatches mark="clock" matches={matches} />
-              </Tile>
-            )}
-            {second}
+            {topTiles({ team, window, waits, matches })}
             {o && (
               <Tile id="rounds" span={6}>
                 <Rounds o={o} team={team} window={window} cut={!!(map || side)} />
@@ -100,4 +86,38 @@ function Start() {
       )}
     </>
   )
+}
+
+type TopTilesProps = {
+  team: string
+  window: string
+  waits: ReturnType<typeof useWaits>
+  matches: HistorySeries[]
+}
+
+function topTiles({ team, window, waits, matches }: TopTilesProps) {
+  const short = matches.length > 0 && matches.length < 4
+  const alone = waits?.length === 0
+  const [first, second] = (waits ?? []).map((w, i) => (
+    <Tile
+      key={`waits-${i + 1}`}
+      id={`waits-${i + 1}`}
+      span={short && waits?.length === 1 ? 6 : 3}
+      tall={!short && waits?.length === 1}
+    >
+      <PictureTile {...w} />
+    </Tile>
+  ))
+  const last = matches.length > 0 && (
+    <Tile key="matches" id="matches" span={short ? (alone ? 12 : 6) : 3} tall={!short}>
+      <LastMatches mark="clock" matches={matches} />
+    </Tile>
+  )
+  return [
+    <Tile key="answer" id="answer" span={alone ? (short ? 12 : 9) : 6} tall narrow="row">
+      <Answer team={team} window={window} />
+    </Tile>,
+    ...(short ? [last, first] : [first, last]),
+    second,
+  ]
 }

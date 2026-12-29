@@ -5,7 +5,7 @@
   --secondary: #262a31; --raised: #151518; --accent: #262a31; --accent-tint: rgb(11 224 207 / .12); --input: #50565f;
   --ink-3: #151518; --ink-6: #2e333b; --ink-10: #808894;
   --primary: #0be0cf; --primary-foreground: #05080c; --brand: #0be0cf; --brand-2: #eef0f3;
-  --chart-1: #0be0cf; --chart-2: #dfc590; --chart-3: #5b6a80; --side-1: #0be0cf; --side-2: #e84057;
+  --chart-1: #0be0cf; --chart-2: #dfc590; --chart-3: #5b6a80; --side-1: #6aa8ff; --side-2: #ff8a78;
   --negative: #f59896; color-scheme: dark;
 }
 [data-game="val"] [data-sheet="dark"] .paper {

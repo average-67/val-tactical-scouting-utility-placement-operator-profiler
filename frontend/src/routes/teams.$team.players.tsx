@@ -47,7 +47,7 @@ function Players() {
         sub={
           p && !inside
             ? 'Who plays which agent, and how often.'
-            : 'Pick a player to see how they fight and what they play.'
+            : 'Choose a player to see how they fight and what they play.'
         }
       />
       <Status pending={q.isPending} res={q.data} />

@@ -8,8 +8,8 @@ import { CLOUD9 } from '@/lib/teams/team-option'
 
 const STEPS = [
   {
-    title: 'Pick the opponent',
-    text: 'Choose the team you play next. Your own team is one click away.',
+    title: 'Choose the opponent',
+    text: 'The team you play next. Your own team is one click away.',
   },
   {
     title: 'Read what they repeat',
@@ -21,7 +21,7 @@ const STEPS = [
   },
 ]
 
-export const SECTION = 'mb-2 text-label font-medium text-muted-foreground'
+export const SECTION = 'mb-2 font-mono text-lg leading-6 font-bold'
 
 export function AboutProduct() {
   const team = getSavedTeam() ?? CLOUD9

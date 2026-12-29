@@ -14,14 +14,12 @@ type PhotoTileProps = {
   note?: ReactNode
   share?: Share
   bar?: boolean
-  /** a number that is no share: a clock, kills for a death */
   value?: ReactNode
   sample?: ReactNode
   tip?: string
-  /** the page it opens, or what a press picks on this page; with neither it is a picture */
+  /** the page it opens, or what a press does; with neither it is a picture */
   go?: Go
   onPick?: () => void
-  /** the chosen one */
   on?: boolean
   className?: string
 }

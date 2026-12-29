@@ -45,8 +45,8 @@ function Design() {
         </div>
       </div>
       <p className="mt-2 max-w-[70ch] text-muted-foreground">
-        Every part {APP.name} is built from, live. Hover, click, move and resize them. The numbers
-        are examples.
+        Every part {APP.name} is built from, live. Point at, press, move and resize them. The
+        numbers are examples.
       </p>
       <nav
         aria-label="Parts of the design system"
@@ -58,7 +58,7 @@ function Design() {
             <li key={id}>
               <a
                 href={`#${id}`}
-                className="block rounded-md px-2.5 py-1.5 text-label text-muted-foreground no-underline! hover:bg-accent-tint hover:text-foreground"
+                className="block rounded-md px-2.5 py-1.5 text-label max-md:content-center max-md:min-h-11 text-muted-foreground no-underline! hover:bg-accent-tint hover:text-foreground"
               >
                 {name}
               </a>

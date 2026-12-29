@@ -58,7 +58,7 @@ export function FilterDialog({ dialog, setDialog, shut, doneText, children }: Fi
       className="pop-in m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
     >
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-section font-semibold">Filters</h2>
+        <h2 className="text-lg leading-6 font-bold">Filters</h2>
         <Button aria-label="Close" onClick={shut} variant="ghost" size="icon">
           <X className="size-4" />
         </Button>

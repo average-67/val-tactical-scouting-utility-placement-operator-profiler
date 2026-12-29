@@ -1,11 +1,11 @@
 import type { AbilityRow } from '@/api/generated'
 import { CastIcon } from '@/components/shared/icons'
-import { Seg } from '@/components/shared/layout'
+import { Select } from '@/components/filters/select'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { usePick } from '@/hooks/use-pick'
 import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
-import { xOfN } from '@/lib/stats/shapes'
+import { shareText } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
@@ -16,7 +16,7 @@ const about = (r: AbilityRow) =>
     gamesLine(r.rounds, 'rounds'),
     r.top_player && `Mostly ${r.top_player}`,
     r.median_s !== null &&
-      `Usually ${Math.round(r.median_s)} s in (${xOfN(r.timed, 'casts')} timed)`,
+      `Usually at: ${Math.round(r.median_s)}\u00a0s\nCasts timed: ${shareText(r.timed, 'casts')}`,
     r.buy_phase.total > 0 && `In the buy phase: ${gamesLine(r.buy_phase, 'casts')}`,
   )
 
@@ -29,11 +29,13 @@ export function AbilityPicker({ v, none }: AbilityPickerProps) {
   )
   return (
     <>
-      <Seg
+      <Select
         label="Kind"
-        value={(none ? '' : v.shown) as UtilityClass}
-        options={kinds}
-        onChange={v.pickKind}
+        value={none ? '' : v.shown}
+        options={kinds.map(([value, label]) => ({ value, label }))}
+        onChange={(k) => v.pickKind(k as UtilityClass)}
+        idle="None"
+        required
       />
       <div className="mt-3">
         <PickTiles

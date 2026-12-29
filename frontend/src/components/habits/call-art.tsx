@@ -20,7 +20,7 @@ export const numbers = (share: ShareValue, unit: string, league?: ShareValue | n
   share,
   ...numberOf(share, unit),
   ...(live(league) && {
-    league: `League ${percentText(league)}`,
+    league: `league ${percentText(league)}`,
     versus: isSmall(share)
       ? undefined
       : { own: percentOf(share), league: percentOf(league), percent: true },

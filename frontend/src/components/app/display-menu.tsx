@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import type { ReactNode } from 'react'
+import { Seg } from '@/components/shared/layout'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import {
@@ -24,44 +25,6 @@ import {
   useTheme,
 } from '@/lib/app/theme'
 import { stillMotion } from '@/lib/app/motion'
-import { cn } from '@/lib/utils'
-
-type Option<T> = { value: T; name: string; icon?: LucideIcon; text?: string; size?: string }
-
-function Segment<T extends string>(props: {
-  label: string
-  value: T
-  options: readonly Option<T>[]
-  onChange: (value: T) => void
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={props.label}
-      className="flex items-center justify-between gap-3 text-label"
-    >
-      <span>{props.label}</span>
-      <span className="flex gap-0.5 rounded-md bg-raised p-0.5">
-        {props.options.map(({ value, name, icon: Icon, text, size }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={props.value === value}
-            aria-label={name}
-            title={name}
-            onClick={() => props.onChange(value)}
-            className={cn(
-              'grid h-7 min-w-8 place-items-center rounded px-1.5 text-muted-foreground max-md:h-11 max-md:min-w-11 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent-tint aria-pressed:text-foreground',
-              size,
-            )}
-          >
-            {Icon ? <Icon aria-hidden className="size-4" /> : text}
-          </button>
-        ))}
-      </span>
-    </div>
-  )
-}
 
 type SwitchProps = {
   icon: LucideIcon
@@ -109,16 +72,25 @@ const resize = (change: () => void) =>
     ? document.startViewTransition({ update: change, types: ['text-size'] })
     : change()
 
-const THEMES: readonly Option<ThemeMode>[] = [
-  { value: 'system', name: 'Like my system', icon: Monitor },
-  { value: 'dark', name: 'Dark', icon: Moon },
-  { value: 'light', name: 'Light', icon: Sun },
+const choice = (name: string, look: ReactNode) => (
+  <span data-tip={name} className="grid min-w-5 place-items-center">
+    <span aria-hidden>{look}</span>
+    <span className="sr-only">{name}</span>
+  </span>
+)
+
+const themeIcon = (Icon: LucideIcon) => <Icon className="size-4" />
+
+const THEMES: [ThemeMode, ReactNode][] = [
+  ['system', choice('Like my system', themeIcon(Monitor))],
+  ['dark', choice('Dark', themeIcon(Moon))],
+  ['light', choice('Light', themeIcon(Sun))],
 ]
 
-const SIZES: readonly Option<TextSize>[] = [
-  { value: 'normal', name: 'Normal text', text: 'A', size: 'text-[length:calc(12px*var(--fs,1))]' },
-  { value: 'large', name: 'Large text', text: 'A', size: 'text-[length:calc(15px*var(--fs,1))]' },
-  { value: 'larger', name: 'Larger text', text: 'A', size: 'text-[length:calc(18px*var(--fs,1))]' },
+const SIZES: [TextSize, ReactNode][] = [
+  ['normal', choice('Normal text', <span className="text-caption">A</span>)],
+  ['large', choice('Large text', <span className="text-section">A</span>)],
+  ['larger', choice('Larger text', <span className="text-lg">A</span>)],
 ]
 
 export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boolean }) {
@@ -141,7 +113,7 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
           <button
             type="button"
             aria-label={rail ? 'Display settings' : undefined}
-            className={`nav-item flex w-full items-center gap-2 overflow-hidden rounded-md px-3 py-[9px] font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground`}
+            className={`nav-item flex w-full items-center gap-2 overflow-hidden rounded-md px-3 py-[9px] max-lg:min-h-11 font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground`}
           >
             <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
             <span className="rail-fade whitespace-nowrap">Display</span>
@@ -155,15 +127,15 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
           align="end"
           sideOffset={compact ? 8 : rail ? 22 : 28}
           collisionPadding={12}
-          className="z-50 grid w-60 gap-2 max-md:gap-1 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)"
+          className="z-50 grid w-60 gap-2 max-md:gap-3 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)"
         >
-          <Segment
+          <Seg
             label="Theme"
             value={mode}
             options={THEMES}
             onChange={(next) => fade(() => setTheme(next))}
           />
-          <Segment
+          <Seg
             label="Text size"
             value={size}
             options={SIZES}
@@ -182,16 +154,20 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
             on={snow && !still}
             onToggle={() => (still ? setAccess({ still: false }) : setEffects({ snow: !snow }))}
           />
-          <Slider
-            label="Animation speed"
-            className="max-md:data-[orientation=horizontal]:h-11"
-            min={LEVEL.min}
-            max={LEVEL.max}
-            step={LEVEL.step}
-            value={[wavesLevel]}
-            disabled={still || (!waves && !snow)}
-            onValueChange={([next]) => setEffects({ wavesLevel: next, snowLevel: next })}
-          />
+          {!still && (waves || snow) && (
+            <div className="grid gap-1 px-1 text-label text-muted-foreground">
+              <span aria-hidden>Animation speed</span>
+              <Slider
+                label="Animation speed"
+                className="max-md:data-[orientation=horizontal]:h-11"
+                min={LEVEL.min}
+                max={LEVEL.max}
+                step={LEVEL.step}
+                value={[wavesLevel]}
+                onValueChange={([next]) => setEffects({ wavesLevel: next, snowLevel: next })}
+              />
+            </div>
+          )}
           <div className="my-1 border-t border-dashed border-border" />
           <Switch
             icon={Pause}

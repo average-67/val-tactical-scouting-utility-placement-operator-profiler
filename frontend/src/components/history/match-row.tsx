@@ -23,14 +23,12 @@ const LOOK =
 
 type MatchRowProps = {
   s: HistorySeries
-  /** its page; without one a press picks the match on this page */
   go?: Go
   onPick?: () => void
   on?: boolean
   news?: string
 }
 
-/** One match in a list: the other team, the day, and the score in the colour of its result. */
 export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
   const { name, options } = useTeamList()
   const links = useLinks()

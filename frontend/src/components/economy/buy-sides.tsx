@@ -84,14 +84,16 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
       lead="Thick bar: this team. Thin bar: the league."
     >
       <Legend
-        items={(['eco', 'half', 'full'] as const).map((k) => ({
-          name: BUY[k],
-          look: BUY_FILL[k],
-          tip: BUY_LIMIT[k],
-        }))}
+        items={[
+          ...(['eco', 'half', 'full'] as const).map((k) => ({
+            name: BUY[k],
+            look: BUY_FILL[k],
+            tip: BUY_LIMIT[k],
+          })),
+          { name: 'League, the thin bar', look: 'h-1! bg-chart-5 opacity-60' },
+        ]}
       />
       <ul className="grid gap-6 @2xl:grid-cols-2">
-        {' '}
         {sides.map(({ side, rows }) => (
           <SideRow key={side} side={side} rows={rows} />
         ))}

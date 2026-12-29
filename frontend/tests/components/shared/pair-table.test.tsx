@@ -47,10 +47,10 @@ it('shows both counts, and the rest in the tooltip where there is no room beside
 it('fills the bigger count, lighter for a few cases, and neither in a tie', () => {
   show(false)
   const fill = (count: string) =>
-    screen.getAllByText(count).map((c) => /bg-chart-\S+/.exec(c.className)?.[0])
-  expect(fill('20')).toEqual(['bg-chart-1/50'])
+    screen.getAllByText(count).map((c) => /--chart-\d\)_\d+%/.exec(c.className)?.[0])
+  expect(fill('20')).toEqual(['--chart-1)_40%'])
   expect(fill('13')).toEqual([undefined])
-  expect(fill('2')).toEqual(['bg-chart-2/25'])
+  expect(fill('2')).toEqual(['--chart-2)_20%'])
   expect(fill('9')).toEqual([undefined, undefined])
 })
 

@@ -178,7 +178,7 @@ export function GameKit() {
           mark="flash"
           title="Agents, abilities, guns and maps"
           part="AgentIcon, AbilityIcon, RoleIcon, Gun, SideDot, MapImage"
-          use="Always with the name, or the name on hover."
+          use="Always with the name, or the name when you point at it."
         >
           <div className="grid items-center gap-6 @3xl:grid-cols-[auto_auto_1fr]">
             <ul className="grid gap-3">

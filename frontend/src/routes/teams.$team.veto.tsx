@@ -12,7 +12,12 @@ import { MAPS } from '@/lib/game/val-assets'
 import { type First, inOurWords, turnsOf } from '@/lib/veto/room'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
-import { NotesHeldBlock, AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
+import {
+  AfterLostMapBlock,
+  banFlags,
+  NotesHeldBlock,
+  OpponentBansBlock,
+} from '@/components/veto/veto-extra'
 import { useSeriesTiles, useVetoTiles } from '@/components/veto/veto-answer'
 import { AfterCard, MapsBlock, OrderBlock } from '@/components/veto/veto-sections'
 
@@ -83,8 +88,18 @@ function Body(props: BodyProps) {
   const turns = turnsOf(v.pool ?? [], gone, first)
   const order = inOurWords(p?.order, first)
   const habit = useVetoTiles({ team, window, veto: v })
-  const series = useSeriesTiles({ team, opponent: opponent ?? '', window, turns, plan: order })
+  const series = useSeriesTiles({
+    team,
+    opponent: opponent ?? '',
+    window,
+    turns,
+    plan: order,
+    veto: v.maps,
+  })
   const answer = series ?? habit
+  const noted = !!opponent && !!p?.readiness?.some((m) => live(m.lines_held))
+  const followed = lost.some((p) => p.rate.count > 1)
+  const banned = banFlags(flags).length > 0
   return (
     <Bento page="maps">
       {answer.map((tile, i) => (
@@ -112,21 +127,35 @@ function Body(props: BodyProps) {
           first={first}
         />
       </Tile>
+      {opponent && (
+        <>
+          <Tile id="gone" span={4} tall={!banned}>
+            <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+          </Tile>
+          <Tile id="against" span={4}>
+            <OpponentBansBlock flags={flags} />
+          </Tile>
+        </>
+      )}
       <Tile id="rates" span={12}>
         <MapsBlock maps={v.maps} chosen={chosen} />
       </Tile>
+      {!opponent && (
+        <>
+          <Tile id="against" span={4}>
+            <OpponentBansBlock flags={flags} />
+          </Tile>
+          <Tile id="gone" span={banned ? 8 : 12}>
+            <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+          </Tile>
+        </>
+      )}
       {opponent && (
-        <Tile id="notes" span={4}>
+        <Tile id="notes" span={followed ? 6 : 12}>
           <NotesHeldBlock maps={p?.readiness ?? []} />
         </Tile>
       )}
-      <Tile id="against" span={4}>
-        <OpponentBansBlock flags={flags} />
-      </Tile>
-      <Tile id="gone" span={!opponent ? 8 : lost.some((p) => p.rate.count > 1) ? 6 : 12}>
-        <AfterCard rows={v.after.filter((a) => live(a.rate))} />
-      </Tile>
-      <Tile id="lost" span={opponent ? 6 : 12}>
+      <Tile id="lost" span={noted ? 6 : 12}>
         <AfterLostMapBlock picks={lost} />
       </Tile>
     </Bento>

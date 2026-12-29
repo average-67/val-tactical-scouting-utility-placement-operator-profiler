@@ -99,7 +99,7 @@ const useFive = ({ team, window, map }: TeamProps) =>
     .toSorted((a, b) => detailMaps(b) - detailMaps(a))
     .slice(0, 5)
 
-const FIGHTS = [
+export const FIGHTS = [
   { name: 'Kills', look: 'bg-chart-1' },
   { name: 'Deaths', look: 'bg-chart-2' },
   { name: 'Assists', look: 'bg-chart-5' },
@@ -136,7 +136,7 @@ export function Players(props: TeamProps) {
             picture: agent && <AgentIcon name={agent} size={40} className="rounded-full" />,
             name: (
               <>
-                <PlayerFlag handle={p.name} className="@max-md:hidden" />
+                <PlayerFlag handle={p.name} />
                 {p.name}
               </>
             ),

@@ -94,7 +94,6 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
       {none && <Note>{none}</Note>}
       {(few || compared) && <Legend items={compared ? [LEAGUE_LINE] : []} few={few && unit} />}
       <ul className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
-        {' '}
         {player
           ? own.map((g) => (
               <GunCard key={g.weapon} weapon={g.weapon} map={map} chosen={g.weapon === gun}>
@@ -126,8 +125,9 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
 
 function gapOf(g: GunWin) {
   if (!solid(g.won) || !solid(g.league_won)) return undefined
-  const gap = gapPoints(percentOf(g.won), percentOf(g.league_won))
-  return gap === 'same' ? 'as the league' : gap
+  const league = percentOf(g.league_won)
+  const gap = gapPoints(percentOf(g.won), league)
+  return gap === 'same' ? `Same as league ${league}%` : `${gap} vs league ${league}%`
 }
 
 type GunCardProps = {
@@ -144,7 +144,7 @@ function GunCard({ weapon, map, chosen, aside, children }: GunCardProps) {
     <li
       aria-current={chosen || undefined}
       className={cn(
-        'min-w-0 rounded-md bg-raised p-3 @max-md:grid @max-md:grid-cols-[7rem_minmax(0,1fr)] @max-md:items-center @max-md:gap-x-4',
+        'min-w-0 rounded-md bg-raised p-3 @min-[22rem]:@max-md:grid @min-[22rem]:@max-md:grid-cols-[7rem_minmax(0,1fr)] @min-[22rem]:@max-md:items-center @min-[22rem]:@max-md:gap-x-4',
         chosen && 'chosen',
       )}
     >
@@ -159,9 +159,7 @@ function GunCard({ weapon, map, chosen, aside, children }: GunCardProps) {
             </GoLink>
             <GoSign />
           </span>
-          {aside && (
-            <span className="text-label whitespace-nowrap text-muted-foreground">{aside}</span>
-          )}
+          {aside && <span className="text-label text-muted-foreground">{aside}</span>}
         </p>
       </div>
       {children}
@@ -187,7 +185,15 @@ const GunBars = ({ weapon, unit, rows }: GunBarsProps) => (
         name: `${capitalise(weapon)}: ${label.toLowerCase()}`,
         share,
         ref: solid(league) ? league : undefined,
-        text: <Share share={share} unit={unit} percent compact className="max-sm:[&_.xn]:block" />,
+        text: (
+          <Share
+            share={share}
+            unit={unit}
+            percent
+            compact
+            className="@min-[22rem]:@max-md:[&_.xn]:block"
+          />
+        ),
       }))}
     />
   </div>
