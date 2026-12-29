@@ -7,20 +7,22 @@ import {
   useOperator,
   usePlayers,
   useVeto,
-  type VetoMap,
 } from '@/api/generated'
 import { detailMaps, fought, perMap } from '@/components/players/fights-data'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block } from '@/components/shared/layout'
-import { PlayerFlag } from '@/components/shared/player-flag'
-import { type Bar, Bars, COLUMN, Legend, StatTile, UNDER } from '@/components/shared/plots'
+import { PairBars, ShareBar } from '@/components/shared/bars'
+import { GoLink } from '@/components/shared/go'
+import { Stat, Stats } from '@/components/shared/stat'
+import { MapRates } from '@/components/veto/map-rates'
+import { useLinks } from '@/hooks/use-links'
 import { mapImage, MapImageKind, weaponImage } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { live, percentText } from '@/lib/stats/shapes'
+import { fraction, live, percentText, rankOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { cn } from '@/lib/utils'
+import { unitCount } from '@/lib/text/units'
 
 const NONE: Share = { count: 0, total: 0 }
 
@@ -39,14 +41,26 @@ const WHOLE = 'All maps, both sides'
 /** The rounds they win by what they bought, each a way into its page; how often they win at all stands in the page head. */
 export function Rounds({ o, team, window, cut }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
+  const links = useLinks()
+  const economy = teamTarget(team, 'economy')
   const tiles = [
-    { mark: 'crosshair' as const, label: 'Pistols won', share: o.pistol.pistol },
-    { mark: 'credits' as const, label: 'After a won pistol', share: o.pistol.conversion },
+    { label: 'Pistols won', share: o.pistol.pistol, go: economy },
+    { label: 'After a won pistol', share: o.pistol.conversion, go: economy },
     {
-      mark: 'shield' as const,
       label: 'Full buys won',
       share: o.economy.find((e) => e.buy === 'full')?.won ?? NONE,
+      go: economy,
     },
+    ...(held && live(held.won_with)
+      ? [
+          {
+            label: 'Won with the Operator',
+            share: held.won_with,
+            league: held.league_won_with,
+            go: links.gun('operator'),
+          },
+        ]
+      : []),
   ]
   return (
     <Block
@@ -55,80 +69,54 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
       lead="Pick a number to open its page."
       aside={cut && <Aside>{WHOLE}</Aside>}
     >
-      <ul className="grid h-full auto-rows-fr grid-cols-2 gap-2">
-        {tiles.map((t) => (
-          <StatTile key={t.label} {...t} unit="rounds" to={teamTarget(team, 'economy')} />
-        ))}
-        {held && live(held.won_with) && (
-          <StatTile
-            mark="scope"
-            label="Won with the Operator"
-            share={held.won_with}
-            league={held.league_won_with}
+      <Stats label="Rounds won">
+        {tiles.map(({ label, go, ...t }) => (
+          <Stat
+            key={label}
+            title={label}
+            label={
+              <GoLink go={go} whole className="no-underline">
+                {label}
+              </GoLink>
+            }
             unit="rounds"
-            to={teamTarget(team, 'operator')}
+            {...t}
           />
-        )}
-      </ul>
+        ))}
+      </Stats>
     </Block>
   )
 }
 
-const FIGHTS: Bar[] = [
-  ['Kills', 'bg-positive'],
-  ['Deaths', 'bg-negative'],
-  ['Assists', 'bg-side-2'],
-]
-
 type TeamProps = { team: string; window: string; map?: string }
 
-/** The five with the most maps, each on their agent: kills, deaths and assists an average map. */
-export function Players({ team, window, map }: TeamProps) {
+/** The five with the most maps: who opens the round, who dies first, and their average map. */
+export function Openings({ team, window, map }: TeamProps) {
+  const links = useLinks()
   const players = fought(ok(usePlayers(team, { window, map }).data)?.players ?? [])
     .toSorted((a, b) => detailMaps(b) - detailMaps(a))
     .slice(0, 5)
+    .toSorted((a, b) => rankOf(b.fights.first_kills) - rankOf(a.fights.first_kills))
   if (players.length === 0) return null
-  const most = Math.max(...players.flatMap((p) => perMap(p.fights, detailMaps(p)).map(Number)))
   return (
     <Block
       mark="skull"
-      title="Fights in an average map"
-      aside={
-        <Aside>
-          <Legend bars={FIGHTS} />
-        </Aside>
-      }
+      title="Who opens the round?"
+      lead="How often each player makes the first kill, and how often they die first."
+      sub="Under the name: kills, deaths and assists in an average map."
     >
-      <ul className="grid h-full grid-cols-5 gap-1 @md:gap-2">
-        {players.map((p) => {
-          const maps = detailMaps(p)
-          const each = perMap(p.fights, maps).map(Number)
-          const agent = p.agents[0]?.agent
-          return (
-            <li key={p.name} className="min-w-0">
-              <Link
-                {...teamTarget(team, 'players', { player: p.name })}
-                data-tip={tip(
-                  p.name,
-                  FIGHTS.map(([label], i) => `${label} ${each[i]}`).join(', '),
-                  `${maps} maps with round detail`,
-                )}
-                className={COLUMN}
-              >
-                <Bars bars={FIGHTS} values={each} most={most} />
-                <span className={UNDER}>
-                  {agent && <AgentIcon name={agent} size={40} className="rounded-full" />}
-                  <span className="flex max-w-full items-center gap-1.5 font-semibold">
-                    <PlayerFlag handle={p.name} className="@max-md:hidden" />
-                    <span className="truncate">{p.name}</span>
-                  </span>
-                  <span className="xn">{maps} maps</span>
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+      <PairBars
+        names={['First kill', 'First death']}
+        items={players.map((p) => ({
+          key: p.name,
+          label: p.name,
+          icon: p.agents[0] && <AgentIcon name={p.agents[0].agent} size={32} />,
+          a: p.fights.first_kills,
+          b: p.fights.first_deaths,
+          note: `${perMap(p.fights, detailMaps(p)).join(' / ')} in ${unitCount(detailMaps(p))}`,
+          link: links.player(p.name),
+        }))}
+      />
     </Block>
   )
 }
@@ -154,7 +142,7 @@ export function TopRifle({ team, window, map }: TeamProps) {
         <img
           src={weaponImage(top.weapon)}
           alt=""
-          className="mx-auto my-auto w-full max-w-60 -rotate-6 py-3 drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)] transition-transform duration-(--dur-slow) group-hover:-rotate-2 group-hover:scale-105"
+          className="mx-auto my-auto w-full max-w-60 -rotate-6 py-3 in-data-[theme=light]:brightness-35"
         />
         <p className="flex items-baseline justify-between gap-2">
           <span className="font-heading text-2xl leading-7 font-bold">
@@ -163,8 +151,8 @@ export function TopRifle({ team, window, map }: TeamProps) {
           <span className="font-label text-lg font-bold">{percentText(share)}</span>
         </p>
         <p className="text-caption text-muted-foreground">
-          {share.count}/{share.total} rifle rounds
-          {next && `, then ${capitalise(next.weapon)} ${next.count}/${total}`}
+          {fraction(share)} rifle rounds
+          {next && `, then ${capitalise(next.weapon)} ${fraction({ count: next.count, total })}`}
         </p>
       </Link>
     </Block>
@@ -201,16 +189,9 @@ export const Maps = ({ maps, team }: MapsProps) => (
               <span className="font-label text-xl leading-6 font-bold">
                 {percentText(m.rounds)}
               </span>
-              <span className="text-caption text-white/80">
-                {m.rounds.count}/{m.rounds.total}
-              </span>
+              <span className="text-caption text-white/80">{fraction(m.rounds)}</span>
             </span>
-            <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
-              <span
-                className="block h-full bg-brand"
-                style={{ width: percentText(m.rounds).replace('–', '0%') }}
-              />
-            </span>
+            <ShareBar share={m.rounds} sm className="mt-1.5 bg-white/25" />
           </Link>
         </li>
       ))}
@@ -218,129 +199,19 @@ export const Maps = ({ maps, team }: MapsProps) => (
   </Block>
 )
 
-const VETO: Bar[] = [
-  ['Banned', 'bg-negative'],
-  ['Picked', 'bg-positive'],
-  ['Left over', 'bg-side-2'],
-]
-const VETO_MAPS = 8
-
-/** What they do with each map in the veto, in series. */
+/** What they do with each map in the veto. */
 export function MapVeto({ team, window }: TeamProps) {
+  const links = useLinks()
   const maps = ok(useVeto(team, { window }).data)?.maps ?? []
   if (maps.length === 0) return null
-  const counts = (m: VetoMap) => [m.bans, m.picks, m.decider].map((s) => s.count)
-  const most = Math.max(1, ...maps.flatMap(counts))
-  const shown = maps
-    .toSorted((a, b) => b.bans.count + b.picks.count - a.bans.count - a.picks.count)
-    .slice(0, VETO_MAPS)
   return (
     <Block
       mark="ban"
-      title={`Map veto, ${maps[0].bans.total} series`}
-      aside={
-        <Aside>
-          <Legend bars={VETO} />
-        </Aside>
-      }
+      title="Which maps do they ban and pick?"
+      lead="Pick a map to plan its veto."
+      sub="Out of the series where the map was in the veto."
     >
-      <ul className="grid h-full auto-cols-fr grid-flow-col gap-1 @md:gap-2">
-        {shown.map((m, i) => (
-          <li key={m.map} className={cn('min-w-0', i > 4 && '@max-md:hidden')}>
-            <Link
-              {...teamTarget(team, 'veto')}
-              data-tip={tip(
-                mapTitle(m.map),
-                `Banned: ${gamesLine(m.bans, 'series')}`,
-                `Picked: ${gamesLine(m.picks, 'series')}`,
-                `Left over: ${gamesLine(m.decider, 'series')}`,
-              )}
-              className={COLUMN}
-            >
-              <Bars bars={VETO} values={counts(m)} most={most} />
-              <span className={UNDER}>
-                <img
-                  src={mapImage(m.map, MapImageKind.list)}
-                  alt=""
-                  className="h-8 w-full max-w-14 rounded-sm object-cover"
-                />
-                <span className="max-w-full truncate text-label font-semibold">
-                  {mapTitle(m.map)}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Block>
-  )
-}
-
-const OPENING: Bar[] = [
-  ['First death', 'bg-negative'],
-  ['First kill', 'bg-positive'],
-]
-const part = (s: Share) => s.count / Math.max(1, s.total)
-
-/** Who opens the round: first deaths to the left, first kills to the right, each bar the share of their rounds. */
-export function Openings({ team, window, map }: TeamProps) {
-  const players = fought(ok(usePlayers(team, { window, map }).data)?.players ?? [])
-    .toSorted((a, b) => detailMaps(b) - detailMaps(a))
-    .slice(0, 5)
-    .toSorted((a, b) => part(b.fights.first_kills) - part(a.fights.first_kills))
-  if (players.length === 0) return null
-  const most = Math.max(
-    ...players.flatMap(({ fights: f }) => [part(f.first_kills), part(f.first_deaths)]),
-  )
-  return (
-    <Block
-      mark="crosshair"
-      title="Who opens the round"
-      aside={
-        <Aside>
-          <Legend bars={OPENING} />
-        </Aside>
-      }
-    >
-      <ul className="grid h-full content-between gap-2.5">
-        {players.map(({ name, agents, fights: f }) => (
-          <li key={name}>
-            <Link
-              {...teamTarget(team, 'players', { player: name })}
-              data-tip={tip(
-                name,
-                `First kill: ${gamesLine(f.first_kills, 'rounds')}`,
-                `First death: ${gamesLine(f.first_deaths, 'rounds')}`,
-              )}
-              className="grid grid-cols-[2rem_minmax(0,6rem)_1fr] items-center gap-2 rounded-md no-underline! hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {agents[0] && <AgentIcon name={agents[0].agent} size={32} className="rounded-full" />}
-              <span className="col-start-2 min-w-0">
-                <span className="block truncate font-semibold">{name}</span>
-                <span className="xn">{f.rounds} rounds</span>
-              </span>
-              <span className="grid grid-cols-2">
-                {[f.first_deaths, f.first_kills].map((s, right) => (
-                  <span
-                    key={OPENING[right][0]}
-                    className={cn(
-                      'flex items-center gap-2 py-1.5',
-                      right ? 'border-l border-foreground/40' : 'flex-row-reverse',
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn('h-2', OPENING[right][1])}
-                      style={{ width: `${(65 * part(s)) / most}%` }}
-                    />
-                    <span className="font-label text-label font-bold tabular-nums">{s.count}</span>
-                  </span>
-                ))}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <MapRates maps={maps} linkOf={links.map} />
     </Block>
   )
 }

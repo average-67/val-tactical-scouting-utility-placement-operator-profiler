@@ -2,11 +2,12 @@ import { Block, Seg } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
 import { useChoice, usePickMap } from '@/hooks/use-pick'
+import { habitName, habitUnit } from '@/lib/stats/habits'
 import { mapTitle } from '@/lib/text/format'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { Meetings } from './meetings'
-import { habitLabel, sideMapOf } from './matchup-data'
+import { sideMapOf, SIDES } from './matchup-data'
 import type { MapPair, MatchupCounter, MatchupHabit } from './matchup-data'
 
 type Names = { them: string; us: string }
@@ -25,7 +26,8 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
         names={[them, us]}
         items={habits.map((h) => ({
           key: `${h.key}${h.side}`,
-          label: habitLabel(h),
+          label: habitName(h),
+          unit: habitUnit(h.key),
           a: h.team,
           b: h.opponent,
         }))}
@@ -88,6 +90,7 @@ export function UtilityMaps({
   const hitMaps = [...new Set(hits.map((c) => c.map))]
   const pickMap = usePickMap()
   const [layer, setLayer] = useChoice('show', LAYERS)
+  const [side, setSide] = useChoice('side', SIDES, 'defender')
   const map = sideMapOf(chosen, sideMaps, hitMaps)
   if (!map) return null
   const pair = { team, opponent, map, window, names: [them, us] as [string, string] }
@@ -97,25 +100,28 @@ export function UtilityMaps({
       title={`Where does utility go on ${mapTitle(map)}?`}
       lead="Pick a map, then what to compare."
       sub={`Side by side: the most repeated spots of each team, on one size scale. Who casts more: the gap between the two teams, any ability. Where they meet: ${them}'s most used defence spots with ${us}'s attack casts within 8 m.`}
+      controls={
+        <>
+          {sideMaps.length > 1 && (
+            <Seg
+              label="Map"
+              value={map}
+              options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
+              onChange={pickMap}
+            />
+          )}
+          <Seg label="Show" value={layer} options={LAYERS} onChange={setLayer} />
+          {layer === Layer.gap && (
+            <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
+          )}
+        </>
+      }
     >
-      <div className="flex flex-wrap gap-2">
-        {sideMaps.length > 1 && (
-          <Seg
-            label="Map"
-            value={map}
-            options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
-            onChange={pickMap}
-          />
-        )}
-        <Seg label="Show" value={layer} options={LAYERS} onChange={setLayer} />
-      </div>
-      <div className="mt-4">
-        {layer === Layer.both && <SideBySide {...pair} />}
-        {layer === Layer.gap && <DifferenceMap key={map} {...pair} />}
-        {layer === Layer.meet && (
-          <Meetings key={map} map={map} hits={hits.filter((c) => c.map === map)} />
-        )}
-      </div>
+      {layer === Layer.both && <SideBySide {...pair} />}
+      {layer === Layer.gap && <DifferenceMap key={map} side={side} {...pair} />}
+      {layer === Layer.meet && (
+        <Meetings key={map} map={map} hits={hits.filter((c) => c.map === map)} />
+      )}
     </Block>
   )
 }

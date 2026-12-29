@@ -3,7 +3,7 @@ import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
-import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { useTeamList } from '@/hooks/use-teams'
 import { ScopeMark } from '@/components/app/scope-mark'
@@ -183,12 +183,12 @@ const PIPS_UP_TO = 12
 /** The figure on a tile: the percent (or the measure) large, its games small, and the same share drawn. */
 function Rate({ share, unit, value }: RateProps) {
   const { count, total } = share
-  const big = value ?? (isSmall(share) ? undefined : `${percentOf(share)}%`)
+  const big = value ?? (isSmall(share) ? undefined : percentText(share))
   return (
     <span className="rp-val">
       {big && <b>{big}</b>}
       <span className={big ? undefined : 'rp-few'}>
-        {count}/{total} {unit}
+        {fraction(share)} {unit}
       </span>
       {value ? null : total <= PIPS_UP_TO ? (
         <span className="rp-pips" aria-hidden>

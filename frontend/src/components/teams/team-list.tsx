@@ -1,6 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
+import { GoSign } from '@/components/shared/go'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { searchTeams } from '@/lib/teams/team-search'
@@ -93,10 +96,10 @@ function useLeagueFilter(teams: TeamOption[]) {
 
 type TeamListProps = {
   teams: TeamOption[]
-  onPick: (slug: string) => void
+  linkOf: (slug: string) => Go
 }
 
-export function TeamList({ teams, onPick }: TeamListProps) {
+export function TeamList({ teams, linkOf }: TeamListProps) {
   const { fields, kept } = useLeagueFilter(teams)
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(STEP)
@@ -154,23 +157,22 @@ export function TeamList({ teams, onPick }: TeamListProps) {
             <Card
               asChild
               className={cn(
-                'stage lift flex w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
-                t.off && 'cursor-not-allowed opacity-45',
+                'flex h-full w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
+                t.off ? 'text-muted-foreground [&_img]:opacity-45 [&_img]:grayscale' : 'lift',
               )}
             >
-              <button
-                type="button"
-                aria-disabled={!!t.off}
-                onClick={() => !t.off && onPick(t.slug)}
-              >
+              <Tile go={t.off ? undefined : linkOf(t.slug)}>
                 <TeamBadge slug={t.slug} tag={t.tag} />
                 <span className="min-w-0">
-                  <span className="block font-semibold break-words">{t.name}</span>
+                  <span className="block font-semibold break-words">
+                    {t.name}
+                    {!t.off && <GoSign />}
+                  </span>
                   <TeamPlace team={t} />
                   <span className="mt-0.5 block text-caption text-faint">{t.sub}</span>
                   {t.off && <span className="block text-caption text-faint">{t.off}</span>}
                 </span>
-              </button>
+              </Tile>
             </Card>
           </li>
         ))}
@@ -179,19 +181,29 @@ export function TeamList({ teams, onPick }: TeamListProps) {
         <p className="mt-4 text-muted-foreground">No team matches “{query}”.</p>
       )}
       {left > 0 && (
-        <div className="mt-5 flex justify-center">
-          <Button
-            onClick={() => setShown(shown + STEP)}
-            variant="secondary"
-            className="min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent-tint"
-          >
-            Load more ({left})
-          </Button>
-        </div>
+        <Button
+          onClick={() => setShown(shown + STEP)}
+          variant="outline"
+          size="touch"
+          className="mt-3"
+        >
+          Load more ({left})
+        </Button>
       )}
     </>
   )
 }
+
+type TileProps = ComponentProps<'div'> & { go?: Go }
+
+const Tile = ({ go, children, className }: TileProps) =>
+  go ? (
+    <Link {...go} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  )
 
 type TeamPlaceProps = { team: TeamOption }
 

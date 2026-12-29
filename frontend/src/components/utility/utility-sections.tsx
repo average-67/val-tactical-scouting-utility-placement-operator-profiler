@@ -56,7 +56,9 @@ export function UtilityHero({ v }: ViewProps) {
       stats={
         spot && [
           { label: 'Rounds there', ...numberOf(spot.rounds, 'rounds') },
-          { label: 'The league', ...numberOf(spot.league, 'rounds') },
+          ...(spot.league.total > 0
+            ? [{ label: 'The league', ...numberOf(spot.league, 'rounds') }]
+            : []),
           ...(spot.median_s === null || spot.timed.count < GREY_UNDER
             ? []
             : [

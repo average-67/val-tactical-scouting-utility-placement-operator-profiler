@@ -115,8 +115,7 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
       title={`Where does ${name(team)} set traps on ${mapTitle(map)}?`}
       lead="Mark the map, then see the three spots they use most."
       sub="On defence, out of the rounds that agent played. Abilities cast from the defender spawn and smokes are left out."
-    >
-      <div className="mb-4">
+      controls={
         <Select
           label="Map"
           value={map}
@@ -126,7 +125,8 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
             navigate({ to: '.', search: (s) => ({ ...s, map: next }), replace: true })
           }
         />
-      </div>
+      }
+    >
       {spots.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-160" />}
       {spots.data && !found && <FailedNote res={spots.data} />}
       {found &&

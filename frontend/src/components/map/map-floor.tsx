@@ -30,6 +30,7 @@ type MapNamesProps = {
   taken?: Taken[]
   /** Percent at a place. */
   counts?: Map<string, number>
+  shows?: (box: Taken) => boolean
 }
 
 const SPAWN: Record<string, string> = {
@@ -40,7 +41,7 @@ const PLATE = 'rounded-xs bg-background/75 px-1 leading-[1.35]'
 
 const Site = ({ l }: { l: MapLabel }) => (
   <span className="absolute -translate-x-1/2 -translate-y-1/2" style={at(l)}>
-    <span className="font-heading text-[clamp(1.4rem,6.5cqw,2.4rem)] leading-none font-bold text-foreground/70">
+    <span className="font-heading text-[clamp(1.4rem,6.5cqw,2.4rem)] leading-none font-bold text-foreground/90">
       {l.text}
     </span>
     {l.count ? (
@@ -65,7 +66,7 @@ const Place = ({ l }: { l: MapLabel }) => (
     <span
       className={cn(
         PLATE,
-        'absolute -translate-x-1/2 -translate-y-1/2 text-[clamp(9.5px,1.9cqw,12px)] whitespace-nowrap text-foreground/90 @max-[24rem]:hidden',
+        'absolute -translate-x-1/2 -translate-y-1/2 text-mark whitespace-nowrap text-foreground/90 @max-[24rem]:hidden',
         l.count && 'font-semibold text-foreground',
         SPAWN[l.text] && cn('border-b-2 font-semibold', SPAWN[l.text]),
       )}
@@ -80,10 +81,12 @@ const Place = ({ l }: { l: MapLabel }) => (
 const at = ({ u, v }: { u: number; v: number }) => ({ left: `${u * 100}%`, top: `${v * 100}%` })
 
 /** Place names as on the game's own map: a dot at the place with its name, a big letter on a site. */
-export const MapNames = ({ map, taken, counts }: MapNamesProps) => (
+export const MapNames = ({ map, taken, counts, shows }: MapNamesProps) => (
   <div aria-hidden className="pointer-events-none absolute inset-0 @container select-none">
-    {mapLabels(map, taken, counts).map((l) =>
-      l.site ? <Site key={`${l.text}${l.u}`} l={l} /> : <Place key={`${l.text}${l.u}`} l={l} />,
-    )}
+    {mapLabels(map, taken, counts)
+      .filter((l) => !shows || shows(l.box))
+      .map((l) =>
+        l.site ? <Site key={`${l.text}${l.u}`} l={l} /> : <Place key={`${l.text}${l.u}`} l={l} />,
+      )}
   </div>
 )

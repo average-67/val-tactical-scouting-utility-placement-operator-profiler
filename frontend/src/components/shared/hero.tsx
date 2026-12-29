@@ -55,7 +55,7 @@ export const Hero = ({
     title={title}
     lead={lead}
     sub={sub}
-    className="stage relative isolate overflow-x-clip not-print:[content-visibility:visible]"
+    className="relative isolate overflow-x-clip not-print:[content-visibility:visible]"
     art={
       <>
         <div className="absolute inset-0 overflow-hidden rounded-lg">
@@ -65,7 +65,7 @@ export const Hero = ({
               alt=""
               fetchPriority="high"
               className={cn(
-                'absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent_15%,black_85%)] object-cover object-[50%_25%] max-sm:opacity-20',
+                'absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent_25%,black_90%)] object-cover object-[50%_25%] max-sm:opacity-20',
                 figure || art ? 'opacity-45' : 'opacity-85',
               )}
             />
@@ -136,7 +136,7 @@ export const Hero = ({
 
 /** One more thing beside the answer: the number on the left, its picture on the right. */
 export const PictureTile = ({ name, call }: { name: string; call: Omit<Call, 'id'> }) => (
-  <Card asChild className="stage group/tile tile relative isolate min-h-40 overflow-hidden p-(--g)">
+  <Card asChild className="group/tile tile relative isolate min-h-40 overflow-hidden p-(--g)">
     <section>
       <div
         aria-hidden
@@ -156,7 +156,9 @@ export const PictureTile = ({ name, call }: { name: string; call: Omit<Call, 'id
         {call.sample}
         {call.league && <span className="block">{call.league}</span>}
       </p>
-      <span className="absolute right-3 bottom-3">{call.test}</span>
+      {call.test && (
+        <span className="absolute right-3 bottom-3 grid rounded-sm bg-card">{call.test}</span>
+      )}
       <TileTools title={call.title} />
     </section>
   </Card>

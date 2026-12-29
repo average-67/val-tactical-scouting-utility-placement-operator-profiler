@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { type HistoryRound, RoundEnd, RoundWinner, Side } from '@/api/generated'
 import { Glyph } from '@/components/shared/glyph'
 import { SideDot } from '@/components/shared/icons'
+import { SubHead } from '@/components/shared/layout'
+import { Legend } from '@/components/shared/legend'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
@@ -94,6 +96,32 @@ function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
   )
 }
 
+type StripLegendProps = { rounds: HistoryRound[] }
+
+function StripLegend({ rounds }: StripLegendProps) {
+  const ends = Object.values(RoundEnd).filter((end) => rounds.some((r) => r.ended === end))
+  const turned = rounds.some((r) => r.turning)
+  if (!ends.length && !turned) return null
+  return (
+    <Legend items={[]}>
+      <ul className="contents">
+        {ends.map((end) => (
+          <li key={end} className="flex items-center gap-1.5">
+            <Glyph name={ENDS[end].glyph} className="size-[13.5px]" />
+            {ENDS[end].word}
+          </li>
+        ))}
+        {turned && (
+          <li className="flex items-center gap-2 pl-0.5">
+            <span aria-hidden className="size-mark rounded-xs ring-2 ring-foreground" />
+            Least expected wins
+          </li>
+        )}
+      </ul>
+    </Legend>
+  )
+}
+
 type RoundStripProps = { rounds: HistoryRound[]; team: string; opponent: string }
 
 export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
@@ -109,6 +137,7 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
   })).filter((part) => part.rounds.length > 0)
   return (
     <div className="@container">
+      <StripLegend rounds={rounds} />
       <div className="flex flex-col gap-x-5 gap-y-4 @2xl:flex-row">
         {parts.map((part, i) => {
           const side = i < 2 ? part.rounds[0].side : null
@@ -118,11 +147,13 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
               style={{ '--n': part.rounds.length } as React.CSSProperties}
               className="min-w-0 @2xl:min-w-24 @2xl:max-w-[calc(var(--n)*3rem+1.75rem)] @2xl:grow-(--n) @2xl:basis-0"
             >
-              <h4 className="mb-1.5 flex items-center gap-1.5 text-label whitespace-nowrap text-muted-foreground">
-                {side && <SideDot side={side} />}
-                {side ? SIDE_LABEL[side] : part.name}
-                <span className="font-semibold text-foreground">{scoreOf(part.rounds)}</span>
-              </h4>
+              <SubHead>
+                <span className="flex items-center gap-1.5 whitespace-nowrap">
+                  {side && <SideDot side={side} />}
+                  {side ? SIDE_LABEL[side] : part.name}
+                  <span className="font-semibold text-foreground">{scoreOf(part.rounds)}</span>
+                </span>
+              </SubHead>
               <div className="flex gap-2">
                 <div
                   aria-hidden
@@ -159,22 +190,6 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
           {about(open).replaceAll('\n', '. ')}.
         </p>
       )}
-      <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
-        {Object.values(RoundEnd)
-          .filter((end) => rounds.some((r) => r.ended === end))
-          .map((end) => (
-            <li key={end} className="flex items-center gap-1.5">
-              <Glyph name={ENDS[end].glyph} className="size-[13.5px]" />
-              {ENDS[end].word}
-            </li>
-          ))}
-        {rounds.some((r) => r.turning) && (
-          <li className="flex items-center gap-2 pl-0.5">
-            <span aria-hidden className="size-2.5 rounded-xs ring-2 ring-foreground" />
-            Least expected wins
-          </li>
-        )}
-      </ul>
     </div>
   )
 }

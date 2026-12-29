@@ -18,8 +18,8 @@ function TeamListDown() {
   const router = useRouter()
   useEffect(() => setApiDown(false), [])
   return (
-    <Card role="alert" className="mt-6 p-(--g)">
-      <h1 className="text-section font-semibold">{API_DOWN_TITLE}</h1>
+    <Card role="alert" className="mt-(--g) p-(--g)">
+      <h1 className="text-lg leading-6 font-bold">{API_DOWN_TITLE}</h1>
       <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
       <Button
         size="touch"
@@ -52,8 +52,8 @@ export function ApiDownBanner() {
   const queryClient = useQueryClient()
   if (!isDown) return null
   return (
-    <Card role="alert" className="mt-6 shadow-1 p-(--g)">
-      <h2 className="text-section font-semibold">{API_DOWN_TITLE}</h2>
+    <Card role="alert" className="mt-(--g) p-(--g)">
+      <h2 className="text-lg leading-6 font-bold">{API_DOWN_TITLE}</h2>
       <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
       <Button
         size="touch"

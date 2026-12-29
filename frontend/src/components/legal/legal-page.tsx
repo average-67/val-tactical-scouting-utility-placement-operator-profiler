@@ -10,7 +10,7 @@ type LegalPageProps = { title: string; updated: string; sections: LegalSection[]
 
 export function Ext({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="text-accent-text hover:underline">
+    <a href={href} target="_blank" rel="noreferrer" className="go">
       {children}
     </a>
   )
@@ -22,7 +22,7 @@ export function Contacts() {
       {CONTACTS.map((c) => (
         <li key={c.email}>
           {c.name}:{' '}
-          <a href={`mailto:${c.email}`} className="break-words text-accent-text hover:underline">
+          <a href={`mailto:${c.email}`} className="go break-words">
             {c.email}
           </a>
         </li>
@@ -35,18 +35,18 @@ export function LegalPage({ title, updated, sections }: LegalPageProps) {
   return (
     <>
       <PageHead title={title} sub={`Last updated ${updated}`} />
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
+      <div className="mt-(--g) grid gap-(--g) md:grid-cols-2">
         {sections.map((s, i) => (
           <Card
             asChild
             key={s.title}
             className={cn(
-              'shadow-1 p-6',
+              'p-(--g)',
               i === sections.length - 1 && sections.length % 2 === 1 && 'md:col-span-2',
             )}
           >
             <section>
-              <h2 className="text-section font-semibold text-foreground">{s.title}</h2>
+              <h2 className="text-lg leading-6 font-bold">{s.title}</h2>
               <div className="mt-2 space-y-3 text-muted-foreground">{s.body}</div>
             </section>
           </Card>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 
 export function useTop<T>(items: T[], limit = 10) {
   const [all, setAll] = useState(false)
@@ -6,13 +7,9 @@ export function useTop<T>(items: T[], limit = 10) {
     rows: all ? items : items.slice(0, limit),
     toggle:
       items.length > limit ? (
-        <button
-          type="button"
-          onClick={() => setAll(!all)}
-          className="mt-3 text-label text-accent-text hover:underline min-h-6 pointer-coarse:min-h-11"
-        >
+        <Button variant="outline" size="touch" onClick={() => setAll(!all)} className="mt-3">
           {all ? 'Show fewer' : `Show all ${items.length}`}
-        </button>
+        </Button>
       ) : null,
   }
 }

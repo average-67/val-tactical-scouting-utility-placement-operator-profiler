@@ -1,10 +1,11 @@
 import type { Player } from '@/api/generated'
-import { CountTile } from '@/components/shared/count-tile'
+import { HeatCell } from '@/components/shared/heat-cell'
 import { Block } from '@/components/shared/layout'
 import { NAME_CELL, NameTag } from '@/components/shared/pair-table'
 import { Table } from '@/components/ui/table'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
-import { BIG_COLUMNS, bigRoundsGrid, CLUTCHES, COLUMN_COLOURS, MULTIKILLS } from './big-rounds-data'
+import { BIG_COLUMNS, bigRoundsGrid, CLUTCHES, COLUMN_HEAT, MULTIKILLS } from './big-rounds-data'
 
 const GROUP_STARTS: number[] = [MULTIKILLS.length, MULTIKILLS.length + CLUTCHES.length]
 const split = (i: number) => GROUP_STARTS.includes(i) && 'border-l'
@@ -43,10 +44,12 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
               </th>
               {r.cells.map((c, i) => (
                 <td key={BIG_COLUMNS[i]} className={cn('h-14 px-2', split(i))}>
-                  <CountTile
+                  <HeatCell
+                    sm
                     share={c?.share}
-                    what={c ? `${r.name}: ${c.what}` : undefined}
-                    colour={COLUMN_COLOURS[i]}
+                    tip={c ? tip(`${r.name}: ${c.what}`, gamesLine(c.share, 'rounds')) : undefined}
+                    heat={COLUMN_HEAT[i]?.heat}
+                    depth={c?.share.count ? COLUMN_HEAT[i]?.depth : 0}
                   />
                 </td>
               ))}

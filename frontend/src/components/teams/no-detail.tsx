@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { PageHead } from '@/components/page-head/page-head'
 import { EmptyState } from '@/components/shared/section'
 import { useTeamList } from '@/hooks/use-teams'

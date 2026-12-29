@@ -26,7 +26,6 @@ type MapViewProps = {
   layer?: ReactNode
   quiet?: boolean
   counts?: Map<string, number>
-  caption?: ReactNode
   className?: string
 }
 
@@ -44,7 +43,6 @@ export function MapView({
   limit = MAP_LIMIT,
   layer,
   counts,
-  caption,
   quiet,
   className,
 }: MapViewProps) {
@@ -128,7 +126,7 @@ export function MapView({
               {p.tag && (on || (names.has(p.id) && !hovered)) && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-xs bg-background/80 px-1 text-[11px] leading-3.5 font-medium whitespace-nowrap text-foreground max-sm:hidden"
+                  className="pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-xs bg-background/80 px-1 text-mark font-medium whitespace-nowrap text-foreground max-sm:hidden"
                 >
                   {p.tag}
                 </span>
@@ -145,7 +143,6 @@ export function MapView({
           />
         )}
       </div>
-      {caption && <p className="mt-2 text-caption text-faint">{caption}</p>}
     </div>
   )
 }

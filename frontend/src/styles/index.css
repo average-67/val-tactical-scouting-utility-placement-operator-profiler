@@ -6,6 +6,7 @@
 
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@import "./widgets.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -14,7 +15,8 @@
   --shadow-2: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 2px 4px rgb(var(--shadow-ink) / 0.25), 0 18px 36px -14px rgb(var(--shadow-ink) / 0.55);
   --shadow-3: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 4px 8px rgb(var(--shadow-ink) / 0.25), 0 28px 56px -18px rgb(var(--shadow-ink) / 0.65);
 }
-:root { --g: 16px; --dur-fast: 120ms; --dur: 200ms; --dur-slow: 400ms; --ease: cubic-bezier(0.22, 1, 0.36, 1); --shadow-hard: var(--shadow-1); --shadow-float: var(--shadow-2); }
+:root { --g: 16px; --dur-fast: 120ms; --dur: 200ms; --dur-slow: 400ms; --ease: cubic-bezier(0.22, 1, 0.36, 1); --hard: #000000; --rim: rgb(255 255 255 / 0.07); --bevel: rgb(0 0 0 / 0.35); --shadow-ink: 0 0 0; --shadow-hard: var(--shadow-1); --shadow-float: var(--shadow-2); }
+:root:not([data-theme="light"]) { --lift-bg: var(--raised); }
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
@@ -63,24 +65,14 @@
   --color-gold: var(--gold);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
-  --color-win: var(--win);
-  --color-loss: var(--loss);
   --color-track: var(--track);
-  --color-tone: var(--tone);
-  --color-gold-tone: var(--tone-gold);
-  --color-orange-tone: var(--tone-orange);
-  --color-pink-tone: var(--tone-pink);
-  --color-violet-tone: var(--tone-violet);
-  --color-blue-tone: var(--tone-blue);
-  --color-cyan-tone: var(--tone-cyan);
-  --color-green-tone: var(--tone-green);
 
   --radius-chip: 8px;
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 18px;
-  --radius-xl: 22px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
   --text-xs: calc(13px * var(--fs, 1));
   --text-sm: calc(14px * var(--fs, 1));
@@ -103,23 +95,6 @@
 }
 
 :root, .stage {
-  /* One ladder of greys for both apps; only the accents of a game differ. */
-  --ink-1: #08090c;
-  --ink-2: #13151b;
-  --ink-3: #1b1e26;
-  --ink-4: #262a33;
-  --ink-5: #2b303b;
-  --ink-6: #282c36;
-  --ink-7: #3c424f;
-  --ink-8: #596170;
-  --ink-9: #868e99;
-  --ink-10: #868e99;
-  --ink-11: #a8afba;
-  --ink-12: #eef0f3;
-  --hard: #000000;
-  --rim: rgb(255 255 255 / 0.07);
-  --bevel: rgb(0 0 0 / 0.35);
-  --shadow-ink: 0 0 0;
   --snow: var(--ink-12);
   --snow-cap: #fbfaff;
   --snow-shade: #b9bfec;
@@ -138,14 +113,6 @@
   --snow-line: transparent;
   --real-edge: #7d78c8;
 
-  --tone-gold: #f0c95c;
-  --tone-orange: #ff9f4d;
-  --tone-pink: #ff7ab8;
-  --tone-violet: #b195ff;
-  --tone-blue: #74aaff;
-  --tone-cyan: #4fd8e8;
-  --tone-green: #62db90;
-
   --badge-1: #e0558f;
   --badge-2: #14a585;
   --badge-3: #f07028;
@@ -160,7 +127,6 @@
 
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 2 0 0 0 -0.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --grain-strength: 0.05;
-  --wash: 7%;
 
   --background: var(--ink-1);
   --foreground: var(--ink-12);
@@ -169,7 +135,7 @@
   --popover: var(--ink-3);
   --popover-foreground: var(--ink-12);
   --raised: var(--ink-3);
-  --stripe: #101217;
+  --stripe: color-mix(in oklab, var(--muted) 30%, transparent);
   --secondary: var(--ink-4);
   --secondary-foreground: var(--ink-12);
   --muted: var(--ink-4);
@@ -180,15 +146,14 @@
   --border: var(--ink-6);
   --line-strong: var(--ink-7);
   --input: var(--ink-8);
-  --scroll: #2e323c;
-  --scroll-hover: #4b515d;
-  --scroll-firefox: #3d424e;
+  --scroll: #2e2e30;
+  --scroll-hover: #4b4b4c;
+  --scroll-firefox: #3d3d3f;
+  --ring: #6aa8ff;
   --track: var(--ink-5);
 
-  --positive: #5bd68a;
+  --positive: #56c68c;
   --negative: #f59896;
-  --win: var(--positive); /* the fill of a bar or a square, where the text colour is too dark on grey */
-  --loss: var(--negative);
   --destructive: var(--negative);
 
   --chart-1: var(--ink-11);
@@ -198,12 +163,26 @@
   --chart-5: var(--ink-5);
 
   --radius: 8px;
-  --lift-bg: var(--raised);
+  --lift-bg: var(--card);
   color-scheme: dark;
 }
 
-/* red = accent and attack, ice-blue = defence */
+/* Ink palette (docs/design.md): red = accent and attack, ice-blue = defence */
 [data-game="val"], .stage {
+  --ink-1: #000000;
+  --ink-2: #0b0b0d;
+  --ink-3: #151518;
+  --ink-4: #262a31;
+  --ink-5: #262a31;
+  --ink-6: #2e333b;
+  --ink-7: #3a3f48;
+  --ink-8: #50565f;
+  --ink-9: #808894;
+  --ink-10: #808894;
+  --ink-11: #a3aab4;
+  --ink-12: #eef0f3;
+  --stripe: #101012;
+  --hard: #000000;
   --primary: #ff5a66;
   --primary-foreground: #000000;
   --accent-text: #ff5a66;
@@ -219,7 +198,10 @@
   --chart-3: #c7303f;
   --chart-4: #3f8d9c;
   --chart-5: var(--ink-9);
+  --positive: #5bd68a;
+  --negative: #f59896;
   --ring: #7fc8d6;
+  --track: var(--ink-5);
   --kind-smoke: #419aef;
   --kind-flash: #b99b0f;
   --kind-stall: #c05f2f;
@@ -229,70 +211,61 @@
   --kind-ultimate: #cc60bc;
   --kind-other: var(--ink-11);
 }
-/* The light theme is grey, never white: the same page as the dark one with the lamp on. What holds a picture keeps the dark inks (`.stage`). */
-html[data-theme="light"] {
-  --ink-1: #989da6;
-  --ink-2: #b3b7be;
-  --ink-3: #c0c4ca;
-  --ink-4: #a5aab2;
-  --ink-5: #979ca5;
-  --ink-6: #9ba0a9;
-  --ink-7: #7f858f;
-  --ink-8: #4f5660;
-  --ink-9: #30363e;
-  --ink-10: #30363e;
-  --ink-11: #20252b;
-  --ink-12: #08090b;
-  --stripe: #abafb7;
-  --hard: #7f858f;
-  --rim: rgb(255 255 255 / 0.35);
-  --bevel: rgb(8 9 12 / 0.12);
-  --shadow-ink: 8 9 12;
-  --tone-gold: #503900;
-  --tone-orange: #722e02;
-  --tone-pink: #7b1249;
-  --tone-violet: #46208c;
-  --tone-blue: #103a7c;
-  --tone-cyan: #054650;
-  --tone-green: #0b4625;
-  --positive: #0b4727;
-  --negative: #74180c;
-  --win: #17734a;
-  --loss: #a8321f;
-  --snow: #ffffff;
-  --snow-line: #5f6b7a;
-  --real-edge: #2a1f5c;
-  --scroll: var(--input);
-  --scroll-hover: var(--faint);
-  --scroll-firefox: var(--input);
-  --grain-strength: 0.1;
-  --wash: 9%;
-  color-scheme: light;
-}
+/* The light theme is a soft grey, never white; pictures keep their own colours. */
 html[data-game="val"][data-theme="light"] {
-  --primary: #a3142a;
+  --shadow-ink: 18 23 29;
+  --ink-1: #d2d6db;
+  --ink-2: #e8ebee;
+  --ink-3: #dce0e5;
+  --ink-4: #cdd2d8;
+  --ink-5: #c4cad1;
+  --ink-6: #bfc5cc;
+  --ink-7: #a3abb5;
+  --ink-8: #6b7480;
+  --ink-9: #4c5662;
+  --ink-10: #4c5662;
+  --ink-11: #363f4a;
+  --ink-12: #11161c;
+  --stripe: #e0e4e8;
+  --hard: #a3abb5;
+  --rim: rgb(255 255 255 / 0.7);
+  --bevel: rgb(18 23 29 / 0.08);
+  --snow: #ffffff;
+  --snow-line: #8b98a6;
+  --real-edge: #2a1f5c;
+  --primary: #a82636;
   --primary-foreground: #ffffff;
-  --accent-text: #6f0d1a;
-  --accent-tint: rgb(163 20 42 / 0.13);
-  --brand: #a3142a;
-  --brand-2: #08090b;
+  --accent-text: #871a28;
+  --accent-tint: rgb(168 38 54 / 0.09);
+  --brand: #a82636;
+  --brand-2: #11161c;
   --brand-3: #cf5a67;
-  --side-1: #8c1226;
-  --side-2: #0b4854;
-  --chart-1: #a3142a;
-  --chart-2: #0f5a69;
+  --side-1: #a82636;
+  --side-2: #155f6d;
+  --chart-1: #a82636;
+  --chart-2: #186573;
   --chart-3: #cf5a67;
   --chart-4: #4a98a7;
   --chart-5: var(--ink-9);
-  --ring: #0b4854;
+  --positive: #17583a;
+  --negative: #8f2819;
+  --ring: #186573;
   --kind-smoke: #3a60da;
-  --kind-flash: #b08d01;
+  --kind-flash: #9c7c00;
   --kind-stall: #804908;
   --kind-recon: #3c824d;
-  --kind-placeable: #9b7af1;
-  --kind-wall: #30a399;
+  --kind-placeable: #8560e0;
+  --kind-wall: #22857c;
   --kind-ultimate: #b13ea0;
   --kind-other: var(--ink-9);
+  --scroll: var(--input);
+  --scroll-hover: var(--faint);
+  --scroll-firefox: var(--input);
+}
+
+[data-theme="light"] {
+  --grain-strength: 0.08;
+  color-scheme: light;
 }
 
 [data-mark="l"] { --brand: #0be0cf; --gold: #dfc590; }
@@ -309,8 +282,6 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 @media print { .pin { position: static; } }
 [data-theme="light"] .logo-light { display: inline; }
-[data-theme="light"] .stage .logo-light { display: none; }
-[data-theme="light"] .stage .logo-dark { display: inline; }
 
 @layer base {
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
@@ -339,12 +310,12 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   .glide { transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease), fill-opacity var(--dur-slow) var(--ease), opacity var(--dur) var(--ease); }
   .seg-pill { transition: translate var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }
   .tinted { background-image: linear-gradient(var(--accent-tint), var(--accent-tint)); }
+  /* the draft and the calls on a big picture stay dark in both themes */
+  .stage { color: var(--foreground); background-color: var(--background); }
   .row-live { transition: background-color var(--dur-fast); }
   .row-live:hover { background: var(--accent-tint); }
   .lift { transition: translate var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
   @media (hover: hover) and (pointer: fine) { .lift:hover { translate: 0 -2px; box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } .lift:active { translate: 0 1px; box-shadow: inset 0 1px 0 var(--rim), inset 0 -1px 0 var(--bevel), 0 1px 2px rgb(var(--shadow-ink) / 0.25); } }
-  /* what holds a picture, and the frame of the app: dark in both themes */
-  .stage { color: var(--foreground); background-color: var(--background); }
 }
 
 .bg-card.rounded-lg { border-width: 1px; box-shadow: var(--shadow-hard); }
@@ -352,41 +323,13 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .press:hover { border-color: var(--brand); }
 .press[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); background-color: var(--accent-tint); }
 
-/* One colour per subject (lib/game/tones.ts): the glyph of a tile and the light at its edge take the colour of what it is about. */
-[data-tone] { --tone: var(--brand); }
-[data-tone="gold"] { --tone: var(--tone-gold); }
-[data-tone="orange"] { --tone: var(--tone-orange); }
-[data-tone="pink"] { --tone: var(--tone-pink); }
-[data-tone="violet"] { --tone: var(--tone-violet); }
-[data-tone="blue"] { --tone: var(--tone-blue); }
-[data-tone="cyan"] { --tone: var(--tone-cyan); }
-[data-tone="green"] { --tone: var(--tone-green); }
-
-.tile { position: relative; }
-/* and a soft light of it falls in from the corner */
-.tile[data-tone] { background-image: radial-gradient(90% 120% at 100% 0, color-mix(in oklab, var(--tone) var(--wash), transparent), transparent 70%); }
-/* the light at its edge follows the pointer */
-.tile::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 1px;
-  border-radius: inherit;
-  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0), var(--tone), transparent 85%);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0;
-  transition: opacity var(--dur) var(--ease);
-  pointer-events: none;
-}
-@media (hover: hover) { .tile:hover::before { opacity: 1; } }
-.tile:focus-within::before { opacity: 1; }
-.stand { animation: stand 420ms var(--ease); }
-@keyframes stand { from { opacity: 0; translate: 24px 0; } }
+/* tiles a coach can move */
+.tile { position: relative; transition: border-color var(--dur-fast) var(--ease); }
+@media (hover: hover) { .tile:hover { border-color: var(--line-strong); } }
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
-[data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 12px; pointer-events: none; }
-::view-transition-group(*) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease); }
+[data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 16px; pointer-events: none; }
+::view-transition-group(*) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -398,7 +341,7 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 html[data-size="large"] { --fs: 1.125; }
 html[data-size="larger"] { --fs: 1.25; }
 /* links inside running text are underlined so colour is not the only cue */
-main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
+main :is(p, li) a:is(:not([class]), [class='active']) { text-decoration: underline 1px; text-underline-offset: 3px; }
 
 @media print {
   @page {
@@ -420,10 +363,10 @@ main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
   text-shadow: 3px 3px 0 var(--hard);
 }
 
-html[data-contrast="more"], html[data-contrast="more"] .stage { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
-@media (prefers-contrast: more) { html, .stage { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
-html[data-palette="safe"], html[data-palette="safe"] .stage { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; --win: #5aa9ff; --loss: #ff9e3d; }
-html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #6e3400; --side-2: #0f3f86; --chart-1: #6e3400; --chart-2: #0f3f86; --chart-3: #b9691a; --chart-4: #4a7fc4; --positive: #0f3f86; --negative: #6e3400; --win: #1d5db3; --loss: #9c4d05; }
+html[data-game="val"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
+@media (prefers-contrast: more) { html[data-game="val"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
+html[data-game="val"][data-palette="safe"] { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
+html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
 
 /* last in the file so they win over the theme blocks */
 .nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
@@ -440,8 +383,9 @@ html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #6e34
   --heat-4: color-mix(in oklab, var(--foreground) 40%, var(--chart-1));
 }
 /* light: clear colours, so walls and place names show through the heat */
-html[data-theme="light"]:not([data-palette="safe"]) { --heat-1: #d98f97; --heat-2: #cf5a67; --heat-3: #b52c40; --heat-4: #7d0f20; }
-html[data-palette="safe"] { --heat-1: var(--ink-5); --heat-2: var(--ink-8); --heat-3: var(--ink-10); --heat-4: var(--ink-11); }
+html[data-theme="light"]:not([data-palette="safe"]) { --heat-1: #ffc2c5; --heat-2: #ff8d94; --heat-3: #f4606b; --heat-4: #dd3b4b; }
+html[data-palette="safe"] { --heat-1: #262a31; --heat-2: #4f5661; --heat-3: #8b929c; --heat-4: #c9ced5; }
+html[data-theme="light"][data-palette="safe"] { --heat-1: #d3d6da; --heat-2: #9aa0a8; --heat-3: #565d67; --heat-4: #0b0c0e; }
 
 :root { --rail-dur: 420ms; --rail-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 .rail-fade { transition: opacity 260ms var(--rail-ease) 180ms; }
@@ -454,7 +398,7 @@ html[data-palette="safe"] { --heat-1: var(--ink-5); --heat-2: var(--ink-8); --he
 /* colour-blind: blue, since red on a dark track reads dim for red-weak eyes */
 :root, .stage { --bar: var(--primary); }
 html[data-palette="safe"], html[data-palette="safe"] .stage { --bar: #5aa9ff; }
-html[data-theme="light"][data-palette="safe"] { --bar: #0f3f86; }
+html[data-theme="light"][data-palette="safe"] { --bar: #1a5fb4; }
 
 @media (width < 96rem) {
   html:is([data-size="large"], [data-size="larger"]) main :is(.xl\:grid-cols-2, .xl\:grid-cols-12) { grid-template-columns: minmax(0, 1fr); }

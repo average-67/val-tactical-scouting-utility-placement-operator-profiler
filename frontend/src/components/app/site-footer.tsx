@@ -1,5 +1,8 @@
 import { Link } from '@tanstack/react-router'
+import { useRouteTeam } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
+import { getSavedTeam } from '@/lib/nav/carry'
+import { teamTarget } from '@/lib/nav/nav'
 import { REPO } from '@/lib/text/notices'
 import { FooterWord } from './footer-word'
 import { ScopeMark } from './scope-mark'
@@ -43,7 +46,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
 ]
 
-const LINK = 'text-muted-foreground hover:text-foreground'
+const LINK = 'go text-muted-foreground'
 
 function FooterLinkItem({ label, to, href, mark }: FooterLink) {
   return to ? (
@@ -66,12 +69,13 @@ function FooterLinkItem({ label, to, href, mark }: FooterLink) {
 }
 
 export function SiteFooter() {
+  const team = useRouteTeam() ?? getSavedTeam()
   return (
-    <footer className="stage relative isolate overflow-hidden border-t border-border bg-card pt-[clamp(96px,13vw,190px)] pb-6 print:hidden">
+    <footer className="relative isolate overflow-hidden border-t border-border bg-card pt-[clamp(96px,13vw,190px)] pb-6 print:hidden">
       <FooterWord />
       <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-(--g) gap-y-8 px-4 sm:px-6 lg:px-8 min-[90rem]:px-12 md:grid-cols-12 md:*:col-span-4 lg:*:col-span-2 lg:*:first:col-span-4">
         <div>
-          <Link to="/" className="group block">
+          <Link {...(team ? teamTarget(team) : { to: '/' })} className="group block">
             <span className="flex items-center gap-2.5 text-[length:calc(18px*var(--fs,1))] font-semibold group-hover:text-brand-2">
               <ScopeMark size={32} live="hover" />
               {APP.name}
@@ -84,10 +88,10 @@ export function SiteFooter() {
             href="https://github.com/average-67"
             target="_blank"
             rel="noreferrer"
-            className="group mt-5 flex w-fit items-center gap-2 text-label text-muted-foreground hover:text-foreground"
+            className="group mt-5 flex w-fit items-center gap-2 text-label text-muted-foreground"
           >
             <TeamMark className="w-8" />
-            Made by average-67
+            <span className="go">Made by average-67</span>
           </a>
         </div>
         {COLUMNS.map((c) => (
@@ -107,7 +111,7 @@ export function SiteFooter() {
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
           <span>
             © 2026 {APP.name} by{' '}
-            <a href="https://github.com/average-67" className="hover:text-foreground">
+            <a href="https://github.com/average-67" className="go">
               average-67
             </a>
           </span>

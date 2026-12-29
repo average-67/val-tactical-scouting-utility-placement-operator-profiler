@@ -37,6 +37,26 @@ it('shows the text of the row under the pointer, and hides it on leaving, Escape
   }
 })
 
+it('shows the text of the row when a button in it gets the keyboard, and names it for a reader', () => {
+  render(
+    <>
+      <TipLayer />
+      <div data-tip="Eclipse">
+        <button type="button">Pick</button>
+      </div>
+    </>,
+  )
+  const button = screen.getByRole('button')
+  vi.spyOn(button, 'matches').mockImplementation((asked) => asked === ':focus-visible')
+  fireEvent.focusIn(button)
+  act(() => void vi.advanceTimersByTime(1))
+  expect(screen.getByRole('tooltip').textContent).toBe('Eclipse')
+  expect(button.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id)
+  fireEvent.focusOut(button)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  expect(button.hasAttribute('aria-describedby')).toBe(false)
+})
+
 it('leaves the pointer to a button in the row that opens a list of its own', () => {
   render(
     <>

@@ -15,7 +15,7 @@ import { VetoSteps } from './veto-steps'
 
 const { team: US, opponent: THEM, both: BOTH } = VetoWho
 
-const tagOf = ({ action, step }: Turn, by: string) =>
+const didWhat = ({ action, step }: Turn, by: string) =>
   action === VetoAction.ban
     ? `Banned by ${by}`
     : action === VetoAction.pick
@@ -86,7 +86,7 @@ function MapRow({ map, taken, now, likely, by, habits, onTake }: RowProps) {
           </span>
           <span className="ml-auto text-label">
             {taken ? (
-              tagOf(taken, by(taken.who))
+              didWhat(taken, by(taken.who))
             ) : (
               <>
                 {likely && <span className="group-hover:hidden">Most often</span>}
@@ -102,6 +102,30 @@ function MapRow({ map, taken, now, likely, by, habits, onTake }: RowProps) {
   )
 }
 
+type BansFirstProps = { team: string; opponent: string; first: First }
+
+export function BansFirst({ team, opponent, first }: BansFirstProps) {
+  const navigate = useNavigate()
+  const { name } = useTeamList()
+  const choose = (who: First) =>
+    void navigate({
+      to: '.',
+      replace: true,
+      search: (s) => ({ ...s, first: who === THEM ? THEM : undefined, gone: undefined }),
+    })
+  return (
+    <Seg
+      label="Bans first"
+      value={first}
+      options={[
+        [US, name(team)],
+        [THEM, name(opponent)],
+      ]}
+      onChange={choose}
+    />
+  )
+}
+
 type VetoRoomProps = {
   team: string
   opponent: string
@@ -111,31 +135,24 @@ type VetoRoomProps = {
   turns: Turn[]
   plan: VetoStep[]
   gone: string[]
-  first: First
 }
 
 /** A best of three, step by step: press a map to ban or pick it, and the next step shows what is likely now. */
-export function VetoRoom({
-  team,
-  opponent,
-  window,
-  pool,
-  maps,
-  turns,
-  plan,
-  gone,
-  first,
-}: VetoRoomProps) {
+export function VetoRoom({ team, opponent, window, pool, maps, turns, plan, gone }: VetoRoomProps) {
   const navigate = useNavigate()
-  const { name } = useTeamList()
+  const { name, options } = useTeamList()
   const theirs = ok(useVeto(opponent, { window }).data)?.maps ?? []
   const slugOf = (who: VetoWho) => (who === US ? team : opponent)
   const nameOf = (who: VetoWho) => (who === BOTH ? '' : name(slugOf(who)))
+  const tagOf = (who: VetoWho) => options.find((t) => t.slug === slugOf(who))?.tag ?? nameOf(who)
   const now = turns.find((t) => !t.map && t.who !== BOTH)
   const likely = now && likelyAt(now, plan)
-  const set = (search: { gone?: string; first?: First }) =>
-    void navigate({ to: '.', replace: true, search: (s) => ({ ...s, ...search }) })
-  const take = (next: string[]) => set({ gone: next.join(',') || undefined })
+  const take = (next: string[]) =>
+    void navigate({
+      to: '.',
+      replace: true,
+      search: (s) => ({ ...s, gone: next.join(',') || undefined }),
+    })
   const played = turns.flatMap((t) =>
     t.action !== VetoAction.ban && t.map ? [mapTitle(t.map)] : [],
   )
@@ -143,7 +160,14 @@ export function VetoRoom({
     now && habitAt(now, list.find((m) => m.map === map) ?? EMPTY)
   return (
     <>
-      <VetoSteps turns={turns} now={now} plan={plan} slugOf={slugOf} nameOf={nameOf} />
+      <VetoSteps
+        turns={turns}
+        now={now}
+        plan={plan}
+        slugOf={slugOf}
+        nameOf={nameOf}
+        tagOf={tagOf}
+      />
       <div className="my-4 flex min-h-11 flex-wrap items-center gap-3">
         <p aria-live="polite" className="mr-auto text-section font-semibold">
           {now
@@ -152,23 +176,14 @@ export function VetoRoom({
         </p>
         {gone.length > 0 && (
           <>
-            <Button variant="ghost" size="touch" onClick={() => take(gone.slice(0, -1))}>
+            <Button variant="outline" size="touch" onClick={() => take(gone.slice(0, -1))}>
               Undo
             </Button>
-            <Button variant="ghost" size="touch" onClick={() => take([])}>
+            <Button variant="outline" size="touch" onClick={() => take([])}>
               Start again
             </Button>
           </>
         )}
-        <Seg
-          label="Bans first"
-          value={first}
-          options={[
-            [US, name(team)],
-            [THEM, name(opponent)],
-          ]}
-          onChange={(v) => set({ first: v === THEM ? THEM : undefined, gone: undefined })}
-        />
       </div>
       <div
         aria-hidden
@@ -184,7 +199,7 @@ export function VetoRoom({
                 : 'col-start-3 @max-md:col-start-2 @max-md:justify-end',
             )}
           >
-            <TeamBadge slug={slugOf(who)} tag={nameOf(who)} className="size-5" />
+            <TeamBadge slug={slugOf(who)} tag={tagOf(who)} className="size-5" />
             {now && didAt(now)}
           </span>
         ))}

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { HistoryMap, MapPlayer } from '@/api/generated'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapImage } from '@/components/shared/map-image'
 import {

@@ -1,5 +1,5 @@
 import type { Share } from '@/api/generated'
-import { Track } from '@/components/shared/bars'
+import { ShareBar } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { APP } from '@/lib/game/app'
 import type { GlyphName } from '@/lib/game/glyphs'
@@ -34,8 +34,8 @@ export function ScoreTile({ team, mark }: ScoreTileProps) {
       <div role="status" className="grid gap-4">
         {(
           [
-            ['You', you, 'bg-brand'],
-            [APP.name, us, 'bg-foreground/60'],
+            ['You', you, 'bg-chart-1'],
+            [APP.name, us, 'bg-chart-2'],
           ] as const
         ).map(([who, share, fill]) => (
           <div key={who}>
@@ -45,7 +45,7 @@ export function ScoreTile({ team, mark }: ScoreTileProps) {
                 {share.total ? `${share.count}/${share.total}` : '–'}
               </span>
             </p>
-            <Track share={share} fill={fill} className="mt-1.5" />
+            <ShareBar share={share} fill={fill} className="mt-1.5" />
           </div>
         ))}
         <p className="text-muted-foreground">{verdict(you, us)}</p>

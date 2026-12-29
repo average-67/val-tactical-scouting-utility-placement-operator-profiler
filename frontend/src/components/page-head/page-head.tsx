@@ -3,7 +3,8 @@ import { type ReactNode, useEffect, useState } from 'react'
 import type { Scope } from '@/lib/nav/scope'
 import { APP } from '@/lib/game/app'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
-import { useOpponent } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -17,6 +18,7 @@ import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
+import { GoLink } from '@/components/shared/go'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { HeadWinter } from '@/components/app/winter/scenes'
@@ -55,8 +57,9 @@ export function PageHead({
   const name = team?.name ?? slug
   const heading = title ?? tab?.label ?? ''
   const tabUses = USES[tabOf(path) ?? 'economy']
-  const vs = useOpponent(slug, true)
+  const vs = useCarriedSearch(slug, true).vs
   const vsName = useTeamList().name
+  const links = useLinks()
   return (
     <>
       <title>
@@ -67,7 +70,7 @@ export function PageHead({
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}stage relative flex overflow-hidden px-(--g) ${start ? 'py-(--g) lg:min-h-[188px]' : 'py-5'}`}
+          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) ${start ? 'py-(--g) lg:min-h-[188px]' : 'py-5'}`}
         >
           <HeadArt />
           <div
@@ -83,10 +86,15 @@ export function PageHead({
                   className={`${teamIn}mb-2.5 ml-1.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
                 >
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-                    <span className="text-brand">{'{'}</span> {name}
+                    <span className="text-brand">{'{'}</span>{' '}
+                    <GoLink go={tabOf(path) === 'start' ? undefined : links.team(slug)}>
+                      {name}
+                    </GoLink>
                     {team?.competition && `, ${team.competition}`}
-                    {map && ` · ${mapTitle(map)}`}
-                    {tabUses.vs && vs && ` · vs ${vsName(vs)}`}{' '}
+                    {map && ' · '}
+                    {map && <GoLink go={links.map(map)}>{mapTitle(map)}</GoLink>}
+                    {tabUses.vs && vs && ' · vs '}
+                    {tabUses.vs && vs && <GoLink go={links.team(vs)}>{vsName(vs)}</GoLink>}{' '}
                     <span className="text-brand">{'}'}</span>
                   </span>
                 </p>

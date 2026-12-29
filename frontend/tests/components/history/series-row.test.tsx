@@ -35,7 +35,7 @@ vi.mock('@/hooks/use-teams', () => ({
   usePageSearch: () => url(),
   useTab: () => page.tab,
 }))
-vi.mock('@/components/app/sidebar-context', () => ({
+vi.mock('@/hooks/use-carried-search', () => ({
   useCarriedSearch: () => ({ map: 'lotus', vs: 'g2' }),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))

@@ -52,10 +52,8 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
       title="Who wins which duel?"
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
       sub="The five players of each side who met most. A trade kill comes within 5 s after that player killed a teammate."
+      controls={<Seg label="Show" value={mode} options={MODES} onChange={setMode} />}
     >
-      <div className="mb-4">
-        <Seg label="Show" value={mode} options={MODES} onChange={setMode} />
-      </div>
       <PairTable
         caption={`${KIND[mode]} between the players of ${name(team)} and ${name(opponent)}`}
         corner={[badge(team), badge(opponent)]}

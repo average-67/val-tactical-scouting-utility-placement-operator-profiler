@@ -14,11 +14,13 @@ type VetoStepsProps = {
   plan?: VetoStep[]
   slugOf: (who: VetoWho) => string
   nameOf: (who: VetoWho) => string
+  tagOf: (who: VetoWho) => string
 }
 
 /** The seven steps in a row: who, what, and the map that went, or the one their history points to. */
-export const VetoSteps = ({ turns, now, plan, slugOf, nameOf }: VetoStepsProps) => (
+export const VetoSteps = ({ turns, now, plan, slugOf, nameOf, tagOf }: VetoStepsProps) => (
   <ol data-testid="veto-order" className="grid grid-cols-7 gap-2 @max-md:grid-cols-4">
+    {' '}
     {turns.map((t) => {
       const map = t.map ?? likelyAt(t, plan)
       const ban = t.action === VetoAction.ban
@@ -33,7 +35,7 @@ export const VetoSteps = ({ turns, now, plan, slugOf, nameOf }: VetoStepsProps) 
         >
           <span className="flex h-5 items-center gap-1.5 text-label text-muted-foreground">
             {t.who !== VetoWho.both && (
-              <TeamBadge slug={slugOf(t.who)} tag={nameOf(t.who)} className="size-4" />
+              <TeamBadge slug={slugOf(t.who)} tag={tagOf(t.who)} className="size-4" />
             )}
             {WORD[t.action]}
             <span className="sr-only">{nameOf(t.who)}</span>

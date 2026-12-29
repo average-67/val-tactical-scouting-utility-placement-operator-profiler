@@ -44,18 +44,16 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
       title="Which rounds of a map do they win?"
       lead="Green and red: clearly more or less than half, the line. Under it: their latest maps, lit where they won the round."
       sub="Round 1 and 13 are pistol rounds. Overtime is left out."
-      aside={
-        <span className="ml-auto max-sm:ml-0">
-          <Seg
-            label="Bars"
-            value={counted}
-            options={[
-              [Maps.all, `${maps.length} maps`],
-              [Maps.latest, `Last ${latest.length}`],
-            ]}
-            onChange={setCounted}
-          />
-        </span>
+      controls={
+        <Seg
+          label="Bars"
+          value={counted}
+          options={[
+            [Maps.all, `${maps.length} maps`],
+            [Maps.latest, `Last ${latest.length}`],
+          ]}
+          onChange={setCounted}
+        />
       }
     >
       <div className="grid gap-3">
@@ -85,12 +83,12 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
                         className={cn(
                           'bar-fill absolute inset-x-0 bottom-0 rounded-xs',
                           isSmall(s)
-                            ? 'bg-muted-foreground/30'
+                            ? 'bg-chart-5 opacity-few'
                             : percentOf(s) >= 50 + CLEAR
-                              ? 'bg-win'
+                              ? 'bg-positive'
                               : percentOf(s) <= 50 - CLEAR
-                                ? 'bg-loss'
-                                : 'bg-muted-foreground/60',
+                                ? 'bg-negative'
+                                : 'bg-chart-5',
                           over !== undefined && over !== n && 'opacity-40',
                         )}
                         style={{ height: `${percentOf(s)}%` }}
@@ -147,7 +145,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
                     data-tip={r && tip(`Round ${n}: ${won ? 'won' : 'lost'}`)}
                     className={cn(
                       'h-4 min-w-0 flex-1 rounded-xs transition-opacity',
-                      !r ? 'bg-transparent' : won ? 'bg-win' : 'bg-loss/25',
+                      !r ? 'bg-transparent' : won ? 'bg-positive' : 'bg-negative/25',
                       over !== undefined && over !== n && 'opacity-40',
                       swap(n),
                     )}

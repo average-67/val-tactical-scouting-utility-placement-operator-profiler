@@ -4,7 +4,7 @@ import { Side } from '@/api/generated'
 import type { OperatorOut, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Hero } from '@/components/shared/hero'
-import { Block } from '@/components/shared/layout'
+import { Block, SubHead } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { SideDot } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
@@ -28,7 +28,7 @@ const GunArt = ({ gun }: { gun: string }) => (
   <img
     src={weaponImage(gun)}
     alt=""
-    className="absolute inset-0 m-auto w-11/12 max-w-[30rem] -rotate-12 drop-shadow-[0_18px_24px_rgb(0_0_0/0.6)]"
+    className="absolute inset-0 m-auto w-11/12 max-w-[30rem] -rotate-12 in-data-[theme=light]:brightness-35"
   />
 )
 
@@ -189,7 +189,7 @@ export function HolderBlock({ o, gun, side }: HolderBlockProps) {
 
 const Rates = ({ title, children }: { title: string; children: ReactNode }) => (
   <div>
-    <h3 className="mb-2 text-label text-muted-foreground">{title}</h3>
+    <SubHead>{title}</SubHead>
     {children}
   </div>
 )

@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { CastIcon, WeaponImage } from '@/components/shared/icons'
+import type { Taken } from '@/lib/game/callouts'
 import { hasWeaponImage } from '@/lib/game/val-assets'
 import type { Reach } from '@/lib/map/reach'
 import { MapFloor, MapNames } from './map-floor'
@@ -8,6 +10,7 @@ import type { MapPoint } from './use-map-view'
 
 const SIZE = 576
 const TOWARDS_END = 0.35
+const TAGS = 44
 
 export const CROP_TONE = 'var(--raised)'
 
@@ -16,15 +19,41 @@ const centreOf = ({ u, v }: MapPoint, end: Reach['end']) =>
     ? { u: u + (end.x / 100 - u) * TOWARDS_END, v: v + (end.y / 100 - v) * TOWARDS_END }
     : { u, v }
 
+const clamp = (low: number, at: number, high: number) => Math.min(Math.max(low, at), high)
+
+function useWholeNames({ u, v }: { u: number; v: number }) {
+  const window = useRef<HTMLDivElement>(null)
+  const [{ w, h }, setSize] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const el = window.current
+    if (!el) return
+    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    read()
+    const sizes = new ResizeObserver(read)
+    sizes.observe(el)
+    return () => sizes.disconnect()
+  }, [])
+  const size = Math.max(w, SIZE)
+  const left = clamp(0, u * size - w / 2, size - w)
+  const top = clamp(0, v * size - h / 2, size - h)
+  const shows = (box: Taken) =>
+    (box.u - box.w) * size >= left &&
+    (box.u + box.w) * size <= left + w &&
+    (box.v - box.h) * size >= top + TAGS &&
+    (box.v + box.h) * size <= top + h
+  return { window, shows }
+}
+
 type MapCropProps = { map: string; points: MapPoint[]; reach?: Reach }
 
 export function MapCrop({ map, points, reach }: MapCropProps) {
   const top = Math.max(1, ...points.map((p) => p.weight))
   const { marks, names, taken } = layOut(points, top, SIZE)
   const { u, v } = centreOf(points[0], reach?.end)
+  const { window, shows } = useWholeNames({ u, v })
   const size = `max(100cqw, ${SIZE}px)`
   return (
-    <div aria-hidden className="absolute inset-0 [container-type:size]">
+    <div ref={window} aria-hidden className="absolute inset-0 [container-type:size]">
       <div
         className="absolute aspect-square"
         style={{
@@ -35,7 +64,7 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
       >
         <MapFloor map={map} />
         {reach && <ReachLayer reaches={[reach]} active={reach.id} />}
-        <MapNames map={map} taken={taken} />
+        <MapNames map={map} taken={taken} shows={shows} />
         {marks.map((p) => {
           const { w, h } = markBox(p, top)
           return (
@@ -57,7 +86,7 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
                 <WeaponImage weapon={p.weapon} width={w - 4} className="bg-primary-foreground" />
               )}
               {p.tag && names.has(p.id) && (
-                <span className="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-xs bg-background/80 px-1 text-[11px] leading-3.5 font-medium whitespace-nowrap text-foreground">
+                <span className="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-xs bg-background/80 px-1 text-mark font-medium whitespace-nowrap text-foreground">
                   {p.tag}
                 </span>
               )}

@@ -64,10 +64,10 @@ function Body({ o, team, window }: BodyProps) {
       <Tile id="money" span={12}>
         <MoneyBlock key={team} team={team} window={window} maps={o.maps} />
       </Tile>
-      <Tile id="sides" span={5}>
+      <Tile id="sides" span={12}>
         <BuySidesBlock mix={o.buy_mix} />
       </Tile>
-      <Tile id="style" span={7}>
+      <Tile id="style" span={12}>
         <BuyStyleBlock style={o.buy_style} />
       </Tile>
       <Tile id="versus" span={12}>

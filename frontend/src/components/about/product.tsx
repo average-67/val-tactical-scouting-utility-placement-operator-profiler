@@ -17,13 +17,13 @@ const STEPS = [
   },
 ]
 
-export const SECTION = 'mb-1.5 font-sans tracking-normal text-label text-faint'
+export const SECTION = 'mb-2 text-label font-medium text-muted-foreground'
 
 export function AboutProduct() {
   return (
-    <section className="mt-6">
+    <section className="mt-(--g)">
       <h2 className={SECTION}>What {APP.name} is</h2>
-      <Card className="grid grid-cols-12 gap-x-3 gap-y-5 shadow-1 p-6">
+      <Card className="grid grid-cols-12 gap-x-3 gap-y-5 p-(--g)">
         <p className="col-span-12 max-w-[68ch] text-body lg:col-span-9">
           {APP.name} is a scouting tool for VALORANT coaches. It reads official pro matches and
           shows what a team does again and again: where its Operator holds, where its utility lands,
@@ -34,7 +34,7 @@ export function AboutProduct() {
           {FEATURED.map(({ to, label, sub, icon: Icon }) => (
             <li
               key={to}
-              className="col-span-12 rounded-md bg-raised p-4 sm:col-span-6 lg:col-span-3"
+              className="col-span-12 rounded-md bg-raised p-3 sm:col-span-6 lg:col-span-3"
             >
               <Icon aria-hidden className="size-5 text-brand" />
               <p className="mt-2 font-semibold">{label}</p>
@@ -43,7 +43,7 @@ export function AboutProduct() {
           ))}
         </ul>
         <ol className="col-span-12 grid grid-cols-12 gap-3 border-t border-dashed border-border pt-5">
-          <li className="col-span-12 font-mono text-caption text-faint uppercase lg:col-span-3">
+          <li className="col-span-12 font-mono text-label font-medium text-muted-foreground lg:col-span-3">
             How it works
           </li>
           {STEPS.map((s, i) => (

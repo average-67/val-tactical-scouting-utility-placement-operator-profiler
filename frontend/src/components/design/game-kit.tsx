@@ -3,7 +3,7 @@ import { Side } from '@/api/generated'
 import { HeatMap } from '@/components/map/heat-map'
 import { MapView } from '@/components/map/map-view'
 import { Bento, Tile } from '@/components/shared/bento'
-import { CountTile } from '@/components/shared/count-tile'
+import { HeatCell } from '@/components/shared/heat-cell'
 import { AbilityIcon, Gun, RoleIcon, SideDot } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
 import { PairTable } from '@/components/shared/pair-table'
@@ -20,7 +20,7 @@ import {
 import { calloutUv } from '@/lib/game/callouts'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
-import { picture, ROWS } from './sample'
+import { picture, ROWS, UNIT } from './sample'
 import { Spec, useSample } from './spec'
 
 const MAP = 'haven'
@@ -133,7 +133,7 @@ export function GameKit() {
         <Spec
           mark="credits"
           title="How often in each case?"
-          part="CountTile"
+          part="HeatCell"
           use="Small counts to scan by colour. An empty tile is zero."
         >
           <Table label="Example by buy">
@@ -158,10 +158,11 @@ export function GameKit() {
                     const share = of([(i * 3 + j * 5) % 8, 24])
                     return (
                       <TableCell key={b}>
-                        <CountTile
+                        <HeatCell
+                          sm
                           share={share}
-                          what={`${r.name}, ${b}`}
-                          colour={`color-mix(in oklab, var(--brand) ${share.count * 7}%, var(--track))`}
+                          tip={tip(`${r.name}, ${b}`, gamesLine(share, UNIT))}
+                          depth={share.count / 8}
                         />
                       </TableCell>
                     )

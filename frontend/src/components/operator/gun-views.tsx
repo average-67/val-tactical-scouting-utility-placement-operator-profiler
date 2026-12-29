@@ -7,7 +7,8 @@ import type { MapPoint } from '@/components/map/map-view'
 import { ReachLayer } from '@/components/map/reach-layer'
 import { BarList } from '@/components/shared/bars'
 import { Gun, GunFace } from '@/components/shared/icons'
-import { Note } from '@/components/shared/layout'
+import { Note, SubHead } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
 import { PlaceList } from '@/components/shared/place-list'
 import { useFloor } from '@/hooks/use-floor'
 import { usePick } from '@/hooks/use-pick'
@@ -164,13 +165,16 @@ function Holds({ map, t, gun, side }: LayerProps) {
     <div className={PAIR}>
       <MapView map={map} points={points} unit="rounds" quiet hover={hover} onHover={setHover} />
       <div className="min-w-0">
-        <p className="mb-1 text-label text-muted-foreground">Rounds they stood forward, by time</p>
+        <SubHead>Rounds they stood forward, by time</SubHead>
         <BarList
+          stacked
           refName="half"
           hl={String(at)}
           onPick={setPick}
           items={t.windows.map((w, i) => ({
             key: String(i),
+            name: parts[i].label,
+            text: <Share share={w.rate} unit="rounds" percent compact />,
             icon: <span className="w-16 shrink-0 font-medium">{parts[i].label}</span>,
             label: (
               <span className="text-muted-foreground">
@@ -181,9 +185,12 @@ function Holds({ map, t, gun, side }: LayerProps) {
             ref: 50,
           }))}
         />
-        <p className="mt-4 mb-1 text-label text-muted-foreground">
-          Where they stand, {part.label}, of all defence rounds
-        </p>
+        <div className="mt-4">
+          <SubHead>
+            Where they stand, <span className="whitespace-nowrap">{part.label}</span>, of all
+            defence rounds
+          </SubHead>
+        </div>
         <PlaceList
           unit="rounds"
           active={hover}

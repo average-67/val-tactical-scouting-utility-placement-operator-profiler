@@ -2,9 +2,11 @@ import { Table } from '@/components/ui/table'
 import { type ReactNode, useState } from 'react'
 import type { Share } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { GoLink } from '@/components/shared/go'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { useMedia } from '@/hooks/use-media'
 import { useAccess } from '@/lib/app/theme'
+import type { Go } from '@/lib/nav/go'
 import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
@@ -17,6 +19,7 @@ type PairTableProps = {
   rows: PairPlayer[]
   cols: PairPlayer[]
   pairOf: (row: string, col: string) => (Pair & { tip: string }) | undefined
+  linkOf?: (player: string) => Go
 }
 
 type Lit = { row?: string; col?: string }
@@ -27,7 +30,7 @@ const MOST_COLS_BESIDE = 5
 export const NAME_CELL =
   'sticky left-0 z-10 border-r bg-[color-mix(in_oklab,var(--raised)_50%,var(--card))] px-3 font-semibold @3xl:w-48 @3xl:px-4'
 
-export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProps) {
+export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairTableProps) {
   const roomy = useMedia(ROOM_BESIDE)
   const normalText = useAccess((a) => a.size === 'normal')
   const beside = roomy && normalText && cols.length <= MOST_COLS_BESIDE
@@ -47,8 +50,8 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
               'bg-[linear-gradient(61deg,transparent_50%,var(--raised)_50%)] font-normal',
             )}
           >
-            <Dot className="top-0 left-1/4 bg-chart-1" />
-            <Dot className="top-0 left-3/4 bg-chart-2" />
+            <Dot className="top-3 left-1/4 bg-chart-1" />
+            <Dot className="top-3 left-3/4 bg-chart-2" />
             <span className="-mx-3 grid grid-cols-2 place-items-center gap-2 px-2 @3xl:-mx-4">
               <span>{corner[0]}</span>
               <span>{corner[1]}</span>
@@ -58,7 +61,7 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
             <th key={c.name} scope="col" className="px-2" {...light({ col: c.name })}>
               <span className="flex flex-col items-center gap-2">
                 <Face {...c} />
-                {c.name}
+                <GoLink go={linkOf?.(c.name)}>{c.name}</GoLink>
               </span>
             </th>
           ))}
@@ -68,7 +71,9 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
         {rows.map((r) => (
           <tr key={r.name}>
             <th scope="row" className={cn(NAME_CELL, 'border-t')} {...light({ row: r.name })}>
-              <NameTag {...r} />
+              <NameTag {...r}>
+                <GoLink go={linkOf?.(r.name)}>{r.name}</GoLink>
+              </NameTag>
             </th>
             {cols.map((c) => {
               const pair = pairOf(r.name, c.name)

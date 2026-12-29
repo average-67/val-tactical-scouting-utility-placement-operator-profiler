@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { useCarriedSearch, useOpponent } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { carryOpponent } from '@/lib/nav/carry'
 
 const page = vi.hoisted(() => ({ search: {} as { vs?: string; map?: string } }))
@@ -10,7 +10,8 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@/hooks/use-teams', () => ({ usePageSearch: () => page.search }))
 
-const opponent = (shown = false) => renderHook(() => useOpponent('g2', shown)).result.current
+const opponent = (shown = false) =>
+  renderHook(() => useCarriedSearch('g2', shown)).result.current.vs
 
 beforeEach(() => {
   page.search = {}

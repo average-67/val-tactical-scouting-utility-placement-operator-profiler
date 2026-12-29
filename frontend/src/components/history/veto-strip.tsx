@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { type HistoryVeto, VetoAction, VetoWho } from '@/api/generated'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { MapImage } from '@/components/shared/map-image'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
@@ -13,18 +13,18 @@ import { cn } from '@/lib/utils'
 const LOOK: Record<VetoAction, { word: string; edge: string; plate: string }> = {
   [VetoAction.ban]: {
     word: 'Ban',
-    edge: 'border-primary',
-    plate: 'bg-primary px-1.5 text-primary-foreground',
+    edge: 'border-chart-1',
+    plate: 'bg-chart-1 px-1.5 text-primary-foreground',
   },
   [VetoAction.pick]: {
     word: 'Pick',
-    edge: 'border-positive',
-    plate: 'bg-positive px-1.5 text-background',
+    edge: 'border-chart-2',
+    plate: 'bg-chart-2 px-1.5 text-background',
   },
   [VetoAction.decider]: {
     word: 'Decider',
-    edge: 'border-line-strong',
-    plate: '',
+    edge: 'border-chart-5',
+    plate: 'bg-chart-5 px-1.5 text-background',
   },
 }
 
@@ -48,7 +48,7 @@ export function VetoStrip({ steps, team, opponent }: VetoStripProps) {
               aria-label={`${mapTitle(v.map)} ${word}: ${sentence}`}
               data-tip={tip(sentence, `Open how often ${name(team)} bans and picks it`)}
               className={cn(
-                'tap relative flex h-12 flex-col justify-between overflow-hidden rounded-md border bg-black px-2 py-1 text-white !no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+                'tap relative flex h-12 flex-col justify-between overflow-hidden rounded-md border bg-black px-2 py-1 text-white no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                 edge,
               )}
             >

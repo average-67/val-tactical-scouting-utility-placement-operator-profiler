@@ -2,8 +2,9 @@ import { Shield, Sword } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { type MapFights, type Share, Side, type SideFights } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
+import { Share as ShareText } from '@/components/shared/share'
 import { still } from '@/lib/game/head-art'
-import { percentOf, solid, xOfN } from '@/lib/stats/shapes'
+import { countText, xOfN } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { bestWorst, kdText, strongSide } from './fights-data'
@@ -14,9 +15,8 @@ type RoundsProps = { share: Share; unit: string }
 
 export const Rounds = ({ share, unit }: RoundsProps) => (
   <Tip tip={xOfN(share, unit)}>
-    <span className="whitespace-nowrap tabular-nums">
-      {share.count}/{share.total}
-      {solid(share) && <span className="xn"> ({percentOf(share)}%)</span>}
+    <span>
+      <ShareText share={share} unit={unit} percent compact />
     </span>
   </Tip>
 )
@@ -30,7 +30,7 @@ const SideIcon = ({ side }: { side: Side }) =>
 
 const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   <Tip
-    tip={`On ${sideWord(side)}: ${fights.kills} kills, ${fights.deaths} deaths, ${fights.rounds} rounds`}
+    tip={`On ${sideWord(side)}: ${countText(fights.kills)} kills, ${countText(fights.deaths)} deaths, ${countText(fights.rounds)} rounds`}
   >
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <SideIcon side={side} />
@@ -46,19 +46,20 @@ type PlaceProps = { label: string; tip?: string; map: string; figure: ReactNode;
 const Place = ({ label, tip, map, figure, rest }: PlaceProps) => (
   <li
     data-tip={tip}
-    className="stage relative isolate flex min-h-36 flex-col overflow-hidden rounded-md p-3"
+    className="relative isolate flex min-h-36 flex-col overflow-hidden rounded-md p-3 text-white"
   >
     <img
       src={still(map)}
       alt=""
       loading="lazy"
-      className="absolute inset-0 -z-10 size-full object-cover opacity-60 [mask-image:linear-gradient(to_top,transparent,black_70%)]"
+      className="absolute inset-0 -z-10 size-full object-cover"
     />
-    <span className="w-fit rounded-sm bg-background/75 px-2 py-0.5 text-label">{label}</span>
+    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/15" />
+    <span className="w-fit rounded-sm bg-black/60 px-2 py-0.5 text-label">{label}</span>
     <span className="mt-auto font-heading text-lg leading-6 font-bold">{mapTitle(map)}</span>
     <span className="flex flex-wrap items-baseline gap-x-2">
       {figure}
-      <span className="xn">{rest}</span>
+      <span className="text-caption text-white/80 [&_*]:text-inherit">{rest}</span>
     </span>
   </li>
 )
@@ -68,7 +69,11 @@ const mapPlace = (label: string, m: MapFights) => (
     label={label}
     map={m.map}
     figure={<b className="font-label">K/D {kdText(m.fights)}</b>}
-    rest={`won ${m.won.count}/${m.won.total}`}
+    rest={
+      <>
+        won <ShareText share={m.won} unit="maps" percent compact />
+      </>
+    }
   />
 )
 

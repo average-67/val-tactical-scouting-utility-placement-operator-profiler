@@ -5,9 +5,8 @@ import { followMask } from './head-mask'
 
 const TINT = 'linear-gradient(90deg, black 15%, transparent 70%)'
 const FADE_MS = 650
-const EDGE = 'inset 0 0 48px 12px rgb(var(--shadow-ink) / 0.75)'
-const SEAM =
-  'inset 14px 0 18px -10px rgb(var(--shadow-ink) / 0.8), inset -14px 0 18px -10px rgb(var(--shadow-ink) / 0.8)'
+const EDGE = 'inset 0 0 48px 12px color-mix(in oklab, var(--card) 80%, transparent)'
+const SEAM = 'inset 14px 0 18px -10px var(--card), inset -14px 0 18px -10px var(--card)'
 const SLICE_STAGGER_MS = 70
 const DONE_MS = FADE_MS + 7 * SLICE_STAGGER_MS // the last slice is in: the picture below can go
 const EASE = 'motion-safe:duration-650 motion-safe:ease-out'
@@ -16,26 +15,18 @@ type Layer = { key: number; art: HeadPicture; fresh: boolean }
 
 let lastArt: HeadPicture | undefined
 
-type ArtLayerProps = { art: HeadPicture; fresh: boolean; onPick?: HeadPicture['onPick'] }
+type ArtLayerProps = { art: HeadPicture; fresh: boolean }
 
-// The mouse way to a choice that the filters and tiles offer to everybody.
-function ArtLayer({ art, fresh, onPick }: ArtLayerProps) {
+function ArtLayer({ art, fresh }: ArtLayerProps) {
   const [shown, setShown] = useState(!fresh)
   useEffect(() => {
     const frame = requestAnimationFrame(() => setShown(true))
     return () => cancelAnimationFrame(frame)
   }, [])
-  const press = `${onPick ? 'cursor-pointer' : 'cursor-default'} md:pointer-events-auto`
   const fade = `absolute inset-0 motion-safe:transition-opacity ${EASE} ${shown ? 'opacity-100' : 'opacity-0'}`
   if (art.pictures) {
     return (
-      <button
-        type="button"
-        tabIndex={-1}
-        data-tip={onPick && 'Show all again'}
-        onClick={() => onPick?.()}
-        className={`${fade} block w-full bg-card ${onPick ? press : ''}`}
-      >
+      <div className={`${fade} bg-card`}>
         {art.pictures.map(({ image, size, at }) => (
           <span
             key={image}
@@ -47,19 +38,16 @@ function ArtLayer({ art, fresh, onPick }: ArtLayerProps) {
             }}
           />
         ))}
-      </button>
+      </div>
     )
   }
   return (
     <div className={`${fade} flex justify-end`}>
       {art.slices?.map(({ id, image, size = 'cover', at = 'center 12%', tip }, index, all) => (
-        <button
+        <span
           key={tip ?? id}
-          type="button"
-          tabIndex={-1}
           data-tip={tip}
-          onClick={() => onPick?.(id)}
-          className={`${index < all.length - 3 ? 'hidden md:block ' : ''}${tip ? press : ''} w-[132px] min-w-0 bg-card bg-no-repeat hover:brightness-125 motion-safe:transition-[opacity,translate,filter] ${EASE} ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+          className={`${index < all.length - 3 ? 'hidden md:block ' : ''}${tip ? 'md:pointer-events-auto' : ''} w-[132px] min-w-0 bg-card bg-no-repeat motion-safe:transition-[opacity,translate] ${EASE} ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
           style={{
             backgroundImage: `url(${image})`,
             backgroundSize: size,
@@ -111,14 +99,7 @@ export function HeadArt() {
     >
       {layers.map((layer) => {
         const live = layer.art.id === art?.id
-        return (
-          <ArtLayer
-            key={layer.key}
-            art={live ? art : layer.art}
-            fresh={layer.fresh}
-            onPick={live ? art.onPick : undefined}
-          />
-        )
+        return <ArtLayer key={layer.key} art={live ? art : layer.art} fresh={layer.fresh} />
       })}
       <div
         className="absolute inset-0 bg-brand mix-blend-color"

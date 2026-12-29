@@ -45,7 +45,7 @@ export const buyGrid = (vs: BuyVs[]): (BuyVs | undefined)[][] =>
   BUYS.map((buy) => BUYS.map((against) => vs.find((v) => v.buy === buy && v.against === against)))
 
 const TINT_FULL = 15 // percentage points
-const TINT_MAX = 45 // % of the colour
+export const TINT_MAX = 45 // % of the colour
 
 export function vsTint(
   c: BuyVs,

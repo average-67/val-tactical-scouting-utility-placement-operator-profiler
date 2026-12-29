@@ -103,7 +103,7 @@ function Operator() {
             </Tile>
           )}
           {o && !boardGun && held && !thin && (
-            <Tile id="agents" span={5}>
+            <Tile id="agents" span={map ? 12 : 5}>
               <AgentSelectBlock o={o} gun={gun} />
             </Tile>
           )}
@@ -113,12 +113,12 @@ function Operator() {
             </Tile>
           )}
           {o && held === 'operator' && !thin && (
-            <Tile id="survival" span={4}>
+            <Tile id="survival" span={12}>
               <OperatorSurvival team={team} window={window} map={map} />
             </Tile>
           )}
           {o && (
-            <Tile id="board" span={held === 'operator' && !thin ? 8 : 12}>
+            <Tile id="board" span={12}>
               <GunBoard team={team} window={window} map={map} player={who} gun={boardGun} />
             </Tile>
           )}

@@ -86,7 +86,7 @@ function Body({ h, team, window, map }: BodyProps) {
           {tile}
         </Tile>
       ))}
-      <Tile id="board" span={6}>
+      <Tile id="board" span={12}>
         <HabitBoard
           rows={rows.filter((x) => !said.includes(`${x.key}${x.side}`))}
           extra={[
@@ -119,7 +119,7 @@ function Body({ h, team, window, map }: BodyProps) {
           ]}
         />
       </Tile>
-      <Tile id="spike" span={6}>
+      <Tile id="spike" span={12}>
         <SpikeBlock team={team} window={window} map={map} />
       </Tile>
       {comp?.comp && (

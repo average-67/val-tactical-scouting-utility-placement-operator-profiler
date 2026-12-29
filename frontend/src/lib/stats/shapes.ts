@@ -19,16 +19,23 @@ export const pct = (s: Share) => (s.total > 0 ? (100 * s.count) / s.total : 0)
 
 export const percent = (s: Share) => Math.round(pct(s))
 
+export const countText = (n: number) => n.toLocaleString('en-US')
+
+export const fraction = (s: Share) => `${countText(s.count)}/${countText(s.total)}`
+
 export const xOfN = (s: Share, unit: string = APP.unit) =>
-  `${s.count}/${s.total} ${unit === APP.unit && s.total === 1 ? unit.slice(0, -1) : unit}`
+  `${fraction(s)} ${unit === APP.unit && s.total === 1 ? unit.slice(0, -1) : unit}`
 
 export const NONE = 'none in this window'
 
+export const percentText = (s: Share) => {
+  if (s.total === 0) return '—'
+  return s.count > 0 && percentOf(s) === 0 ? '<1%' : `${percentOf(s)}%`
+}
+
 /** "47% (146/310 kills)"; under 8 only the count. */
 export const shareText = (s: Share, unit?: string) =>
-  s.total === 0 ? NONE : isSmall(s) ? xOfN(s, unit) : `${percentOf(s)}% (${xOfN(s, unit)})`
-
-export const percentText = (s: Share) => (s.total === 0 ? '–' : `${percentOf(s)}%`)
+  s.total === 0 ? NONE : isSmall(s) ? xOfN(s, unit) : `${percentText(s)} (${xOfN(s, unit)})`
 
 /** A share as a number and what it was counted from: "44%" and "7/16 maps", under 8 "3/5" and "maps". */
 export const numberOf = (s: Share, unit: string = APP.unit) =>

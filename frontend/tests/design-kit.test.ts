@@ -11,13 +11,13 @@ const drawnIn = (what: RegExp) =>
     .map((f) => f.replace('../src/components/', ''))
     .filter((f) => !f.startsWith('design/') && !f.startsWith('ui/'))
 
-const NO_SHARE = ['app/display-menu.tsx', 'map/heat-layer.tsx'] // a switch, and the scale of a heatmap
+const NO_SHARE = ['app/display-menu.tsx', 'map/heat-legend.tsx'] // a switch, and the scale of a heatmap
 
 // one part for each job, all of them live on /design: a page takes them from there
 it('draws every table with Table', () => {
   expect(drawnIn(/<table[ >]/)).toEqual([])
 })
 
-it('draws every bar with Track, BarList or a part built on them', () => {
+it('draws every bar with ShareBar, BarList or a part built on them', () => {
   expect(drawnIn(/rounded-full bg-track/).filter((f) => !f.startsWith('shared/'))).toEqual(NO_SHARE)
 })

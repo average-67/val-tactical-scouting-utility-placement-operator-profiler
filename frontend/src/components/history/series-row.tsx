@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { HistoryMap, HistorySeries } from '@/api/generated'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { KdaTable } from '@/components/history/kda-table'
 import { RoundStrip } from '@/components/history/round-strip'
 import { VetoStrip } from '@/components/history/veto-strip'
@@ -12,7 +12,8 @@ import { usePick } from '@/hooks/use-pick'
 import { usePageSearch, useTab, useTeamList } from '@/hooks/use-teams'
 import { still } from '@/lib/game/head-art'
 import { abilityTitle } from '@/lib/map/layer'
-import { staysInTab, teamTarget } from '@/lib/nav/nav'
+import { staysInTab } from '@/lib/nav/go'
+import { teamTarget } from '@/lib/nav/nav'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
@@ -70,7 +71,7 @@ function UsedMost({ m, team, opponent }: MapProps) {
                   `${casts} casts${caster ? ` by ${caster}` : ''}`,
                   gamesLine(rounds, 'rounds'),
                 )}
-                className="tap flex items-center gap-3.5 rounded-md border border-transparent bg-card p-2.5 !no-underline hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
+                className="tap flex items-center gap-3.5 rounded-md border border-transparent bg-card p-2.5 no-underline hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <CastIcon agent={agent} ability={ability} size={32} />
                 <span className="min-w-0">

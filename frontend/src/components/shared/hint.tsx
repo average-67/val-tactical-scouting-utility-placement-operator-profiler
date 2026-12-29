@@ -17,6 +17,9 @@ const CLOSE_DELAY_MS = 150
 export const bubbleClass =
   'z-50 max-w-[min(320px,calc(100vw-24px))] rounded-md border border-border bg-popover px-3 py-2 text-label whitespace-pre-line text-popover-foreground shadow-3 animate-in fade-in-0'
 
+const bubbleOf = (tip: ReactNode) =>
+  cn(bubbleClass, typeof tip === 'string' && tip.includes('\n') && 'first-line:font-semibold')
+
 const place = { align: 'center', sideOffset: 6, collisionPadding: 12 } as const
 
 type HintProps = {
@@ -24,9 +27,10 @@ type HintProps = {
   children: ReactNode
   side?: 'top' | 'right'
   wide?: boolean
+  plain?: boolean
 }
 
-export function Hint({ tip, children, side = 'top', wide }: HintProps) {
+export function Hint({ tip, children, side = 'top', wide, plain }: HintProps) {
   const narrow = !!globalThis.matchMedia?.('(max-width: 639px)').matches
   const [open, setOpen] = useState(false)
   const tipId = useId()
@@ -60,6 +64,7 @@ export function Hint({ tip, children, side = 'top', wide }: HintProps) {
             wide
               ? 'block pointer-coarse:min-h-10'
               : 'inline-flex min-h-6 items-center pointer-coarse:min-h-11',
+            !plain && 'underline decoration-dotted underline-offset-4',
           )}
         >
           {children}
@@ -76,7 +81,7 @@ export function Hint({ tip, children, side = 'top', wide }: HintProps) {
           onCloseAutoFocus={(e) => e.preventDefault()}
           onPointerEnter={hover(true)}
           onPointerLeave={hover(false)}
-          className={bubbleClass}
+          className={bubbleOf(tip)}
         >
           {tip}
         </Popover.Content>
@@ -110,7 +115,7 @@ export function Tip({ tip, children, side = 'top' }: TipProps) {
           </Tooltip.Trigger>
         </InTip.Provider>
         <Tooltip.Portal>
-          <Tooltip.Content side={side} {...place} className={bubbleClass}>
+          <Tooltip.Content side={side} {...place} className={bubbleOf(tip)}>
             {tip}
           </Tooltip.Content>
         </Tooltip.Portal>

@@ -1,31 +1,27 @@
 import { Link } from '@tanstack/react-router'
 import type { MouseEvent } from 'react'
 import { usePlayers } from '@/api/generated'
-import { Block } from '@/components/shared/layout'
+import { Columns } from '@/components/shared/columns'
+import { Block, Seg } from '@/components/shared/layout'
+import { Legend } from '@/components/shared/legend'
 import { Face } from '@/components/shared/pair-table'
-import { Pills } from '@/components/shared/pills'
+import { Stack } from '@/components/shared/stack'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useChoice } from '@/hooks/use-pick'
 import { usePageSearch, useTab, useTeamList } from '@/hooks/use-teams'
-import { kindLabel, type UtilityClass } from '@/hooks/utility-view'
+import { kindLabel } from '@/hooks/utility-view'
 import { carryOpponent } from '@/lib/nav/carry'
-import { staysInTab, teamTarget } from '@/lib/nav/nav'
+import { staysInTab } from '@/lib/nav/go'
+import { teamTarget } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
+import { scaleTo, type Scale } from '@/lib/stats/scale'
 import { GREY_UNDER } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-import {
-  amountText,
-  playersUsage,
-  type PlayerUsage,
-  scaleTo,
-  type Usage,
-  Use,
-  usageOf,
-} from './usage-data'
+import { amountText, playersUsage, type PlayerUsage, type Usage, Use, usageOf } from './usage-data'
 
 const USES = [
   [Use.used, 'Used'],
@@ -40,11 +36,19 @@ const TITLE = {
 }
 const PER_MAP = { [Use.used]: 'Used per map', [Use.unused]: 'Unused per map' }
 
-const PLOT = 'h-56 sm:h-64'
 const LINK =
-  'tap rounded-sm !no-underline hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
+  'tap rounded-sm no-underline hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
 
-const colourOf = (kind: UtilityClass) => ({ background: `var(--kind-${kind})` })
+const KIND_FILL: Record<string, string> = {
+  smoke: 'bg-(--kind-smoke)',
+  flash: 'bg-(--kind-flash)',
+  stall: 'bg-(--kind-stall)',
+  recon: 'bg-(--kind-recon)',
+  placeable: 'bg-(--kind-placeable)',
+  wall: 'bg-(--kind-wall)',
+  ultimate: 'bg-(--kind-ultimate)',
+  other: 'bg-(--kind-other)',
+}
 
 type UsageBlockProps = { team: string; opponent?: string; window?: string; map?: string }
 
@@ -72,8 +76,11 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
       title={`${TITLE[use][opponent ? 'two' : 'one']}${map ? ` on ${mapTitle(map)}` : ''}?`}
       lead="Average per map, whole team, both sides, every agent and opponent. Press a kind or a player to open their page."
       sub="Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the five players with the most maps."
-      aside={<Pills value={use} options={USES} onPick={setUse} />}
+      controls={<Seg label="Show" value={use} options={USES} onChange={setUse} />}
     >
+      {sides.some((s) => [s.whole, ...s.players].some((u) => u.maps < GREY_UNDER)) && (
+        <Legend items={[]} few="maps" />
+      )}
       <div
         className={cn(
           'grid grid-cols-[minmax(0,1fr)] gap-4',
@@ -85,9 +92,6 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
           <TeamUsage key={side.slug} {...side} use={use} scale={scale} />
         ))}
       </div>
-      {sides.some((s) => [s.whole, ...s.players].some((u) => u.maps < GREY_UNDER)) && (
-        <p className="mt-2 text-caption text-faint">Faded: fewer than 8 maps.</p>
-      )}
     </Block>
   )
 }
@@ -98,7 +102,7 @@ type TeamUsageProps = {
   whole: Usage
   players: PlayerUsage[]
   use: Use
-  scale: ReturnType<typeof scaleTo>
+  scale: Scale
 }
 
 function TeamUsage({ slug, vs, whole, players, use, scale }: TeamUsageProps) {
@@ -153,17 +157,12 @@ function Kinds({ open, whole, use }: KindsProps) {
   const { maps, total, parts } = whole
   return (
     <>
-      <div aria-hidden className={cn('mt-4 flex h-4 gap-0.5', maps < GREY_UNDER && 'opacity-50')}>
-        {parts.map(
-          ({ kind, count }) =>
-            count > 0 && (
-              <span
-                key={kind}
-                className="bar-fill min-w-0.5 rounded-[2px]"
-                style={{ ...colourOf(kind), width: `${(100 * count) / total}%` }}
-              />
-            ),
-        )}
+      <div aria-hidden className="mt-4">
+        <Stack
+          parts={parts.map(({ kind, count }) => ({ key: kind, count, fill: KIND_FILL[kind] }))}
+          total={total}
+          few={maps < GREY_UNDER}
+        />
       </div>
       <ul
         aria-label="By kind"
@@ -182,7 +181,7 @@ function Kinds({ open, whole, use }: KindsProps) {
             >
               <span
                 className="block font-label text-xl leading-6 font-bold"
-                style={{ color: `var(--kind-${kind})` }}
+                style={{ color: `color-mix(in oklab, var(--kind-${kind}) 75%, var(--foreground))` }}
               >
                 {amountText(count / maps)}
               </span>
@@ -200,60 +199,32 @@ function Kinds({ open, whole, use }: KindsProps) {
 type BarsProps = Pick<KindsProps, 'open' | 'use'> & Pick<TeamUsageProps, 'players' | 'scale'>
 
 function Bars({ open, players, use, scale }: BarsProps) {
-  const up = (n: number) => `${(100 * n) / scale.top}%`
   return (
-    <div className="relative mt-5 pt-2.5 pl-8">
-      <div aria-hidden className={cn('absolute right-0 left-8', PLOT)}>
-        {scale.ticks.map((v) => (
-          <span key={v} className="absolute inset-x-0 border-t" style={{ bottom: up(v) }}>
-            <span className="absolute right-full -translate-y-1/2 pr-2 text-label text-faint">
-              {v}
-            </span>
-          </span>
-        ))}
-      </div>
-      <ul aria-label="By player" className="flex">
-        {players.map(({ name, agent, maps, total, parts }) => (
-          <li key={name} className="min-w-0 flex-1">
-            <Link
-              {...open('player', name)}
-              data-tip={tip(
-                name,
-                `${PER_MAP[use]}: ${amountText(total / maps)}, ${unitCount(maps)}`,
-                ...parts.map(
-                  ({ kind, count }) =>
-                    count > 0 && `${kindLabel(kind)}: ${amountText(count / maps)}`,
-                ),
-              )}
-              className={cn(LINK, 'flex flex-col items-center gap-2 pb-1.5')}
-            >
-              <span
-                aria-hidden
-                className={cn('relative flex w-full items-end justify-center', PLOT)}
-              >
-                <span className="absolute inset-y-0 border-l border-dotted border-line-strong" />
-                <span
-                  className="relative flex w-4 glide flex-col gap-0.5 bg-card"
-                  style={{ height: up(total / maps) }}
-                >
-                  {parts.map(
-                    ({ kind, count }) =>
-                      count > 0 && (
-                        <span
-                          key={kind}
-                          className={cn(
-                            'min-h-0.5 glide rounded-[2px]',
-                            maps < GREY_UNDER && 'opacity-50',
-                          )}
-                          style={{ ...colourOf(kind), height: `${(100 * count) / total}%` }}
-                        />
-                      ),
-                  )}
-                </span>
-              </span>
+    <div className="mt-5">
+      <Columns
+        label="By player"
+        scale={scale}
+        steps={players.map(({ name, agent, maps, total, parts }) => ({
+          key: name,
+          few: maps < GREY_UNDER,
+          link: open('player', name),
+          tip: tip(
+            name,
+            `${PER_MAP[use]}: ${amountText(total / maps)}, ${unitCount(maps)}`,
+            ...parts.map(
+              ({ kind, count }) => count > 0 && `${kindLabel(kind)}: ${amountText(count / maps)}`,
+            ),
+          ),
+          parts: parts.map(({ kind, count }) => ({
+            key: kind,
+            value: count / maps,
+            fill: KIND_FILL[kind],
+          })),
+          foot: (
+            <>
               <span
                 className={cn(
-                  'mt-1 min-w-9 rounded-sm bg-foreground/8 px-1.5 py-1 text-center font-semibold',
+                  'mt-1 grid h-7 min-w-9 place-items-center rounded-xs bg-foreground/8 px-1 font-semibold',
                   maps < GREY_UNDER && 'text-muted-foreground',
                 )}
               >
@@ -263,10 +234,10 @@ function Bars({ open, players, use, scale }: BarsProps) {
               <span className="max-w-full text-center text-label font-semibold wrap-anywhere in-aria-[current=page]:text-accent-text sm:truncate">
                 {name}
               </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+            </>
+          ),
+        }))}
+      />
     </div>
   )
 }

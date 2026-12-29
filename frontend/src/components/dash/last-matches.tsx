@@ -25,7 +25,7 @@ type LastMatchesProps = {
   news?: Record<string, string>
 }
 
-/** The latest series, newest first; the colour of a row is its result. */
+/** The latest series, newest first; the colour of a score is its result. */
 export function LastMatches({
   matches,
   open,
@@ -94,12 +94,6 @@ export function LastMatches({
       <ul className="grid gap-1.5">
         {shown.map((s, i) => {
           const first = i === 0 || month(shown[i - 1].date) !== month(s.date)
-          const tone =
-            s.won === null
-              ? 'border-faint'
-              : s.won
-                ? 'border-positive to-positive/25'
-                : 'border-negative to-negative/25'
           return (
             <li key={s.key}>
               {first && (
@@ -113,9 +107,8 @@ export function LastMatches({
                 aria-expanded={open === s.key}
                 onClick={() => onOpen(open === s.key ? undefined : s.key)}
                 className={cn(
-                  'press grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-l-md border-r-3 bg-foreground/4 bg-linear-to-r from-transparent from-40% px-2.5 py-2 text-left hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring',
-                  tone,
-                  open === s.key && 'bg-foreground/12',
+                  'press grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md bg-raised px-2.5 py-2 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
+                  open === s.key && 'bg-secondary',
                 )}
               >
                 <TeamBadge
@@ -132,7 +125,12 @@ export function LastMatches({
                     {news?.[s.date] && `, ${news[s.date]}`}
                   </span>
                 </span>
-                <span className="font-label text-section font-bold tabular-nums">
+                <span
+                  className={cn(
+                    'font-label text-section font-bold tabular-nums',
+                    s.won !== null && (s.won ? 'text-positive' : 'text-negative'),
+                  )}
+                >
                   {s.score.count}:{s.score.total - s.score.count}
                   <span className="sr-only">
                     , {s.won === null ? 'level' : s.won ? 'won' : 'lost'}

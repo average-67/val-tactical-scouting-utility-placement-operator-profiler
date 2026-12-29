@@ -22,15 +22,16 @@ type NotInDataProps = { what: string }
 
 export function NotInData({ what }: NotInDataProps) {
   return (
-    <p role="status" className="no-print mt-4 text-muted-foreground">
-      The other team is not in the data, so {what}{' '}
+    <div role="status" className="no-print mt-4 text-muted-foreground">
+      <p>The other team is not in the data, so {what}</p>
       <Button
         onClick={() => rememberMyTeam('')}
-        variant="link"
-        className="font-medium underline-offset-2"
+        variant="outline"
+        size="touch"
+        className="mt-3 text-foreground"
       >
         Choose the other team
       </Button>
-    </p>
+    </div>
   )
 }

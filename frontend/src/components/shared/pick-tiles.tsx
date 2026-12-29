@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
-import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
-import { Track } from './bars'
+import { ShareBar } from './bars'
 
 type PickTile = {
   key: string
@@ -63,11 +63,9 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                     {t.share ? (
                       <>
                         {!isSmall(t.share) && (
-                          <span className="text-foreground">{percentOf(t.share)}%</span>
+                          <span className="text-foreground">{percentText(t.share)}</span>
                         )}
-                        <span>
-                          {t.share.count}/{t.share.total}
-                        </span>
+                        <span>{fraction(t.share)}</span>
                       </>
                     ) : (
                       <span className="truncate">{t.note}</span>
@@ -76,7 +74,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                 )}
               </span>
               {t.share && !isSmall(t.share) && (
-                <Track share={t.share} className="absolute inset-x-0 bottom-0 h-1 rounded-none" />
+                <ShareBar share={t.share} sm className="absolute inset-x-0 bottom-0 rounded-none" />
               )}
             </button>
           </Tip>

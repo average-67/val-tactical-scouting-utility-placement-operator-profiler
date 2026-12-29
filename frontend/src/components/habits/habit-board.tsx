@@ -10,10 +10,9 @@ import { teamTarget } from '@/lib/nav/nav'
 import { habitArt, numbers } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { habitUnit, HELP, LABEL, outstanding } from '@/lib/stats/habits'
+import { habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 import { live, numberOf, percentOf, solid } from '@/lib/stats/shapes'
 import { sideWord } from '@/lib/text/format'
-
 const gapOf = (h: Habit) =>
   solid(h.rate) && h.league && live(h.league) ? percentOf(h.rate) - percentOf(h.league) : 0
 
@@ -41,9 +40,7 @@ const markFor = (name: GlyphName = 'pin') => (
   <Glyph name={name} className="size-[18px] shrink-0 text-brand" />
 )
 
-const sided = (x: Habit) => (x.key === 'pace' || x.key === 'trade') && x.side
-
-const habitName = (h: Habit) => `${h.key}${h.side}`
+const idOf = (h: Habit) => `${h.key}${h.side}`
 
 /** What stands out most, and the next two: the board below leaves them out. */
 export function useHabitTiles(rows: Habit[], team: string, map?: string) {
@@ -55,7 +52,7 @@ export function useHabitTiles(rows: Habit[], team: string, map?: string) {
   return {
     said: outstanding(rows)
       .slice(0, 3)
-      .map((x) => habitName(x.h)),
+      .map((x) => idOf(x.h)),
     tiles: [
       <Hero
         key="answer"
@@ -79,7 +76,7 @@ export function useHabitTiles(rows: Habit[], team: string, map?: string) {
       </Hero>,
       ...next.map((x) => (
         <PictureTile
-          key={habitName(x.h)}
+          key={idOf(x.h)}
           name={x.h.side ? `On ${sideWord(x.h.side)}` : 'Both sides'}
           call={{
             page: teamTarget(team, 'habits', { window, map, side: x.h.side ?? undefined }),
@@ -109,7 +106,7 @@ export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
           ...byGap(rows).map((x) => ({
             key: `${x.key}${x.side}`,
             icon: markFor(MARKS[x.key]),
-            label: `${LABEL[x.key]}${sided(x) ? `, ${sideWord(x.side!)}` : ''}`,
+            label: habitName(x),
             hint: HELP[x.key],
             share: x.rate,
             test: live(x.rate) ? { row: habitRow(x.key, x.side) } : undefined,

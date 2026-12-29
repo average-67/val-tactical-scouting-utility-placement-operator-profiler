@@ -15,7 +15,7 @@ const GunArt = ({ gun }: { gun: string }) => (
   <img
     src={weaponImage(gun)}
     alt=""
-    className="absolute inset-0 m-auto w-11/12 max-w-[30rem] -rotate-12 drop-shadow-[0_18px_24px_rgb(0_0_0/0.6)]"
+    className="absolute inset-0 m-auto w-11/12 max-w-[30rem] -rotate-12 in-data-[theme=light]:brightness-35"
   />
 )
 

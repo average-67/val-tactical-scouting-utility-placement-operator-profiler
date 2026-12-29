@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useMatchup } from '@/api/generated'
 import type { CellDiff } from '@/api/generated'
 import { PairBars } from '@/components/shared/bars'
-import { Note, Seg } from '@/components/shared/layout'
+import { Note } from '@/components/shared/layout'
 import type { MapPoint } from '@/components/map/map-view'
 import { MapView } from '@/components/map/map-view'
 import { Share } from '@/components/shared/share'
-import { useChoice } from '@/hooks/use-pick'
 import { cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
+import type { SIDES } from './matchup-data'
 
 type DifferenceMapProps = {
   team: string
@@ -16,12 +16,8 @@ type DifferenceMapProps = {
   map: string
   window?: string
   names: [string, string]
+  side: (typeof SIDES)[number][0]
 }
-
-const SIDES = [
-  ['attacker', 'Attack'],
-  ['defender', 'Defence'],
-] as const
 
 const SHOWN = 8
 
@@ -45,8 +41,7 @@ const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
   }
 }
 
-export function DifferenceMap({ team, opponent, map, window, names }: DifferenceMapProps) {
-  const [side, setSide] = useChoice('side', SIDES, 'defender')
+export function DifferenceMap({ team, opponent, map, window, names, side }: DifferenceMapProps) {
   const [hover, setHover] = useState<string>()
   const q = useMatchup(team, { opponent, window, map })
   const rows = (ok(q.data)?.difference ?? [])
@@ -57,12 +52,12 @@ export function DifferenceMap({ team, opponent, map, window, names }: Difference
     .slice(0, SHOWN)
   return (
     <>
-      <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
       {rows.length === 0 && q.data && (
         <Note>No cast cells for both teams on this map and side.</Note>
       )}
       {rows.length > 0 && (
-        <div className="mt-3 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          {' '}
           <MapView
             map={map}
             unit="rounds"
@@ -72,17 +67,19 @@ export function DifferenceMap({ team, opponent, map, window, names }: Difference
             onHover={setHover}
             points={rows.map((x) => x.p)}
           />
-          <PairBars
-            names={names}
-            hl={hover}
-            onHover={setHover}
-            items={rows.map(({ r, p }) => ({
-              key: p.id,
-              label: r.callout,
-              a: r.team,
-              b: r.opponent,
-            }))}
-          />
+          <div className="min-w-0">
+            <PairBars
+              names={names}
+              hl={hover}
+              onHover={setHover}
+              items={rows.map(({ r, p }) => ({
+                key: p.id,
+                label: r.callout,
+                a: r.team,
+                b: r.opponent,
+              }))}
+            />
+          </div>
         </div>
       )}
     </>

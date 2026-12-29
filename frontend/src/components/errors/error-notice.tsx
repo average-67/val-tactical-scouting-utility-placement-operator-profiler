@@ -53,7 +53,7 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
         : undefined
   const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !cutNamed
   return (
-    <Card role="alert" className="mt-10 max-w-xl shadow-1 p-(--g)">
+    <Card role="alert" className="mt-(--g) max-w-xl p-(--g)">
       <p className="text-foreground">{why ?? text}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {cuts.map((c) => (

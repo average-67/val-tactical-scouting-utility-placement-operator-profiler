@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useHistory, useOverview } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
-import { MapVeto, Maps, Openings, Players, Rounds, TopRifle } from '@/components/dash/widgets'
+import { MapVeto, Maps, Openings, Rounds, TopRifle } from '@/components/dash/widgets'
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
 import { SeriesDetail } from '@/components/history/series-row'
@@ -99,8 +99,8 @@ function Start() {
               </Tile>
             )}
             {detail && (
-              <Tile id="fights" span={7}>
-                <Players team={team} window={window} map={map} />
+              <Tile id="openings" span={7}>
+                <Openings team={team} window={window} map={map} />
               </Tile>
             )}
             {o && (
@@ -108,14 +108,9 @@ function Start() {
                 <Maps maps={o.maps} team={team} />
               </Tile>
             )}
-            <Tile id="veto" span={7}>
+            <Tile id="veto" span={12}>
               <MapVeto team={team} window={window} />
             </Tile>
-            {detail && (
-              <Tile id="openings" span={5}>
-                <Openings team={team} window={window} map={map} />
-              </Tile>
-            )}
           </Bento>
         </>
       )}

@@ -6,14 +6,13 @@ import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/select'
 import { StepMarks } from '@/components/forecast/call-bar'
 import { Outcome } from '@/components/forecast/outcome'
-import { BarList, PairBars, Track } from '@/components/shared/bars'
+import { ShareBar } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Glyph } from '@/components/shared/glyph'
 import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note, Part, Seg } from '@/components/shared/layout'
 import { PickTiles } from '@/components/shared/pick-tiles'
-import { type Bar, Bars, Legend, Ring, StatTile } from '@/components/shared/plots'
 import { EmptyState } from '@/components/shared/section'
 import { Share, ShareStack } from '@/components/shared/share'
 import { TeamBadge } from '@/components/teams/team-badge'
@@ -28,122 +27,8 @@ import {
 } from '@/components/ui/table'
 import { useWinter } from '@/hooks/use-winter'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
-import { TONE } from '@/lib/game/tones'
 import { MARKS, picture, ROWS, SIDES, UNIT } from './sample'
 import { Spec, useSample } from './spec'
-
-const BARS: Bar[] = [
-  ['Taken', 'bg-brand'],
-  ['Won', 'bg-positive'],
-]
-
-/** Every way to draw a number. */
-export function Plots() {
-  const of = useSample()
-  const [lit, setLit] = useState<string>()
-  const rows = ROWS.map((r) => ({ ...r, own: of(r.own), other: of(r.other) }))
-  const heights = rows.map((r) => [r.own.count, Math.round(r.own.count * 0.6)])
-  return (
-    <Bento page="design-plots">
-      <Tile id="stat" span={5}>
-        <Spec
-          mark={MARKS[0]}
-          title="How often do they win this?"
-          part="StatTile"
-          use="One number, the league as a line. Four at most."
-        >
-          <ul className="grid h-full grid-cols-2 gap-2">
-            {rows.slice(0, 4).map((r, i) => (
-              <StatTile
-                key={r.name}
-                mark={MARKS[i]}
-                label={r.name}
-                share={r.own}
-                league={r.other}
-                unit={UNIT}
-              />
-            ))}
-          </ul>
-        </Spec>
-      </Tile>
-      <Tile id="ring" span={3}>
-        <Spec
-          mark={MARKS[1]}
-          title="What is their record?"
-          part="Ring"
-          use="The one share a tile is about."
-        >
-          <div className="grid h-full place-items-center">
-            <Ring label="Won" share={of([29, 48])} unit={UNIT} />
-          </div>
-        </Spec>
-      </Tile>
-      <Tile id="bars" span={4}>
-        <Spec
-          mark={MARKS[2]}
-          title="Which picks work?"
-          part="Bars"
-          use="Two or three counts for up to eight columns."
-        >
-          <span className="mb-2 block text-caption text-muted-foreground">
-            <Legend bars={BARS} />
-          </span>
-          <ul className="flex justify-between gap-2">
-            {rows.map((r, i) => (
-              <li key={r.name} className="grid justify-items-center gap-2">
-                <span className="h-36">
-                  <Bars bars={BARS} values={heights[i]} most={Math.max(1, ...heights.flat())} />
-                </span>
-                {picture(r.name, 32)}
-              </li>
-            ))}
-          </ul>
-        </Spec>
-      </Tile>
-      <Tile id="list" span={7}>
-        <Spec
-          mark={MARKS[1]}
-          title="What do they pick most?"
-          part="BarList"
-          use="Up to ten shares. A click can choose one."
-        >
-          <BarList
-            unit={UNIT}
-            hl={lit}
-            onPick={(k) => setLit(k === lit ? undefined : k)}
-            items={rows.map((r) => ({
-              key: r.name,
-              label: r.name,
-              icon: picture(r.name, 28),
-              share: r.own,
-              ref: r.other,
-            }))}
-          />
-        </Spec>
-      </Tile>
-      <Tile id="pair" span={5}>
-        <Spec
-          mark={MARKS[0]}
-          title="Who is better at it?"
-          part="PairBars"
-          use="Two teams, the same question."
-        >
-          <PairBars
-            unit={UNIT}
-            names={['Cloud9', 'The other team']}
-            items={rows.slice(0, 4).map((r) => ({
-              key: r.name,
-              label: r.name,
-              icon: picture(r.name, 28),
-              a: r.own,
-              b: r.other,
-            }))}
-          />
-        </Spec>
-      </Tile>
-    </Bento>
-  )
-}
 
 /** Tables, and numbers inside text. */
 export function Tables() {
@@ -200,15 +85,15 @@ export function Tables() {
         <Spec
           mark={MARKS[1]}
           title="How is a number written?"
-          part="Share, ShareStack, Track"
+          part="Share, ShareStack, ShareBar"
           use="Percent first, its count beside it. Under 8 only the count, and a faded bar."
         >
           <div className="grid gap-3">
             <Share share={of([29, 48])} unit={UNIT} percent className="text-section" />
             <Share share={of([29, 48])} unit={UNIT} percent compact />
-            <Track share={of([29, 48])} line={50} name="league" className="mt-3" />
+            <ShareBar share={of([29, 48])} league={50} />
             <Share share={{ count: 4, total: 6 }} unit={UNIT} percent />
-            <Track share={{ count: 4, total: 6 }} />
+            <ShareBar share={{ count: 4, total: 6 }} />
             <span className="w-fit rounded-sm bg-raised px-4 py-2">
               <ShareStack share={of([29, 48])} />
             </span>
@@ -277,7 +162,7 @@ export function Cards() {
   )
 }
 
-const VARIANTS = ['default', 'outline', 'secondary', 'ghost', 'link'] as const
+const VARIANTS = ['default', 'outline', 'ghost'] as const
 
 /** Everything one presses. */
 export function Controls() {
@@ -384,15 +269,14 @@ export function Marks() {
   return (
     <Bento page="design-marks">
       <Tile id="glyphs" span={7}>
-        <Block mark={MARKS[0]} title="Marks" lead="A mark gives its block the colour.">
+        <Block mark={MARKS[0]} title="Marks" lead="One in front of every title.">
           <ul className="grid grid-cols-3 gap-2 @md:grid-cols-5 @2xl:grid-cols-7">
             {(Object.keys(GLYPHS) as GlyphName[]).map((g) => (
               <li
                 key={g}
-                data-tone={TONE[g]}
                 className="grid justify-items-center gap-2 rounded-md bg-raised py-3 text-caption text-muted-foreground"
               >
-                <Glyph name={g} className="size-7 text-tone" />
+                <Glyph name={g} className="size-7 text-brand" />
                 {g}
               </li>
             ))}

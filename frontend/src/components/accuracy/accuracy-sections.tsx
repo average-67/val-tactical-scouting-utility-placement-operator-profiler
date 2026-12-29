@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { Check, Minus } from 'lucide-react'
 import type { HistoryKind } from '@/api/generated'
+import { Pair } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
+import { Legend } from '@/components/shared/legend'
 import {
   type CallRow,
   callsOf,
@@ -11,25 +13,10 @@ import {
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
-import { percentOf, type Share } from '@/lib/stats/shapes'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { countText, isSmall } from '@/lib/stats/shapes'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
-import { Track } from '@/components/shared/bars'
-
-const count = (n: number) => n.toLocaleString('en-US')
-
-type ResultProps = { who: string; share: Share; ours?: boolean }
-
-const Result = ({ who, share, ours }: ResultProps) => (
-  <span className="grid grid-cols-[3rem_1fr_9.5rem] items-center gap-3">
-    <span className={ours ? 'font-medium' : 'text-muted-foreground'}>{who}</span>
-    <Track share={share} fill={ours ? 'bg-chart-1' : 'bg-chart-2'} />
-    <span className={ours ? undefined : 'text-muted-foreground'}>
-      <b className="font-medium">{percentOf(share)}%</b> {count(share.count)}/{count(share.total)}
-    </span>
-  </span>
-)
 
 const Mark = ({ good }: { good: boolean }) =>
   good ? (
@@ -42,7 +29,7 @@ const Mark = ({ good }: { good: boolean }) =>
 function tested(rows: CallRow[], t: Test) {
   const sizes = rows.map((r) => r.ours?.total ?? r.sample ?? 0).filter((n) => n > 0)
   const [low, high] = [Math.min(...sizes), Math.max(...sizes)]
-  const size = low === high ? count(high) : `${count(low)} to ${count(high)}`
+  const size = low === high ? countText(high) : `${countText(low)} to ${countText(high)}`
   return [
     sizes.length > 0 && `Tested on ${size} ${unitOf(rows[0], t.on)}.`,
     t.guess && `Plain guess: ${t.guess}.`,
@@ -65,7 +52,7 @@ function Call({ rows, test }: CallProps) {
       className="grid scroll-mt-6 gap-x-8 gap-y-2 py-4 first:pt-0 last:pb-0 lg:grid-cols-2"
     >
       <div>
-        <h3 className="font-medium">{test.name}</h3>
+        <h3 className="font-sans font-medium tracking-normal">{test.name}</h3>
         <p>{test.right}</p>
         <p className="mt-1 text-label text-muted-foreground">{tested(rows, test)}</p>
       </div>
@@ -90,9 +77,9 @@ function Call({ rows, test }: CallProps) {
           </ul>
         )}
         {r.ours && r.guess && (
-          <div className="grid gap-1 text-label">
-            <Result who="We" share={r.ours} ours />
-            <Result who="Guess" share={r.guess} />
+          <div className="text-label">
+            <span className="sr-only">We, then the plain guess:</span>
+            <Pair a={r.ours} b={r.guess} />
           </div>
         )}
       </div>
@@ -121,6 +108,7 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
   const search = useCarriedSearch(saved, true)
   const { good, total } = tally(rows)
   const groups = grouped(rows)
+  const paired = groups.flatMap(([r]) => (r.ours && r.guess ? [r.ours, r.guess] : []))
   return (
     <div id={tab.key} className="scroll-mt-6">
       <Block
@@ -129,19 +117,23 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         lead="Each call beside a plain guess on the same later games."
         sub="Every call was made from earlier games and checked on later ones it had not seen."
         aside={
-          <span className="text-label text-muted-foreground">
+          <span className="ml-auto text-label text-muted-foreground">
             {total > 0 && `${good} of ${total} better than a guess · `}
-            <Link
-              to={tab.to}
-              params={{ team: saved }}
-              search={search}
-              className="underline underline-offset-2"
-            >
+            <Link to={tab.to} params={{ team: saved }} search={search} className="go">
               Open {tab.label}
             </Link>
           </span>
         }
       >
+        {paired.length > 0 && (
+          <Legend
+            items={[
+              { name: 'We', look: 'bg-chart-1' },
+              { name: 'Guess', look: 'bg-chart-2' },
+            ]}
+            few={paired.some(isSmall) && 'cases'}
+          />
+        )}
         <ul className="divide-y divide-border">
           {groups.map((found) => {
             const test = testOf(found[0].kind)

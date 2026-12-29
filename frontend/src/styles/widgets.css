@@ -1,0 +1,87 @@
+@theme {
+  --spacing-bar: 8px;
+  --spacing-bar-sm: 4px;
+  --spacing-stack: 28px;
+  --spacing-line: 2px;
+  --spacing-mark: 10px;
+  --spacing-cell: 44px;
+  --spacing-cell-sm: 28px;
+  --spacing-plot: 208px;
+  --spacing-plot-sm: 80px;
+  --text-mark: 12px;
+  --text-mark--line-height: 16px;
+  --opacity-few: 0.5;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --spacing-plot: 240px;
+  }
+}
+
+@layer base {
+  :is(button, select, summary, [role='button']):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .go {
+    position: relative;
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
+    border-radius: var(--radius-xs);
+  }
+  .go:hover {
+    color: var(--accent-text);
+  }
+  .go-picture {
+    position: relative;
+    display: inline-block;
+    border-radius: var(--radius-sm);
+    box-shadow:
+      0 0 0 1px var(--card),
+      0 0 0 2px color-mix(in oklab, var(--foreground) 55%, transparent);
+  }
+  .go-picture:hover {
+    box-shadow:
+      0 0 0 1px var(--card),
+      0 0 0 2px var(--brand);
+  }
+  :is(.go, .go-picture)::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  :is(.go, .go-picture):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  [data-slot='table'] .go::after {
+    inset: -14px 0;
+  }
+  .go-whole {
+    position: static;
+  }
+  .go-whole::after {
+    inset: 0;
+    border-radius: inherit;
+  }
+  .go-whole:focus-visible {
+    outline: none;
+  }
+  .go-whole:focus-visible::after {
+    outline: 2px solid var(--ring);
+  }
+}
+
+
+[data-few]:has(.opacity-few):not(:has(.few-said))::before {
+  content: attr(data-few);
+  display: block;
+  grid-column: 1 / -1;
+  margin-bottom: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+}

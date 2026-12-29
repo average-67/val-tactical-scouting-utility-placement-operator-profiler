@@ -30,7 +30,8 @@ import { teamPlace } from '@/lib/teams/team-info'
 import { DisplayMenu } from './display-menu'
 import { RAIL, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
 import { LateFooter } from './late-footer'
-import { SidebarContext, useOpponent } from './sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { SidebarContext } from './sidebar-context'
 import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
 import { APP } from '@/lib/game/app'
 import { useDetail, useRouteTeam, useTeamList } from '@/hooks/use-teams'
@@ -183,7 +184,7 @@ function GroupLabel({ children, note }: { children: string; note?: string }) {
 
 function NavLinks({ rail = false }: { rail?: boolean }) {
   const team = useNavTeam()
-  const vs = useOpponent(team, true)
+  const vs = useCarriedSearch(team, true).vs
   const { pathname } = useLocation()
   const { name } = useTeamList()
   const detail = useDetail(team)
@@ -231,7 +232,7 @@ function PhoneNav() {
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="stage" onClick={closeOnLink}>
+      <SheetContent onClick={closeOnLink}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <Sidebar className="relative isolate h-full overflow-y-auto px-4 py-5">
           <SidebarSky />
@@ -270,7 +271,7 @@ export function AppShell() {
         <Sidebar
           data-rail={rail || undefined}
           className={cn(
-            'stage sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
+            'sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
             'px-3',
           )}
           style={{ width: rail ? RAIL : width }}
@@ -290,7 +291,7 @@ export function AppShell() {
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="stage sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
+          <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
               <div className="flex items-center gap-1">
                 <PhoneNav />

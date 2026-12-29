@@ -3,9 +3,10 @@ import { type ReactNode, useState } from 'react'
 import { ThemeToggle } from '@/components/app/theme-toggle'
 import { Answers } from '@/components/design/answers'
 import { GameKit } from '@/components/design/game-kit'
-import { Cards, Controls, Marks, Plots, States, Tables } from '@/components/design/kit'
+import { Cards, Controls, Marks, States, Tables } from '@/components/design/kit'
 import { type SampleState, SampleStates, STATES } from '@/components/design/spec'
 import { Tokens } from '@/components/design/tokens'
+import { WidgetSamples } from '@/components/design/widget-samples'
 import { Seg } from '@/components/shared/layout'
 import { Button } from '@/components/ui/button'
 import { writeStored } from '@/lib/app/storage'
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/design')({ component: Design })
 
 const PARTS = [
   ['answers', 'Answers', Answers],
-  ['plots', 'Plots', Plots],
+  ['plots', 'Widgets and graphs', WidgetSamples],
   ['tables', 'Tables', Tables],
   ['game', 'The game', GameKit],
   ['cards', 'Cards', Cards],

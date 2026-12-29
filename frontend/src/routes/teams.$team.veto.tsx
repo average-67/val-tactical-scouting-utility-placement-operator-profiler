@@ -98,7 +98,7 @@ function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, wind
           {tile}
         </Tile>
       ))}
-      <Tile id="room" span={opponent ? 7 : 12}>
+      <Tile id="room" span={opponent ? 7 : 12} tall={!!opponent}>
         <OrderBlock
           p={p}
           planFailed={planFailed}
@@ -112,22 +112,22 @@ function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, wind
           first={first}
         />
       </Tile>
-      <Tile id="rates" span={opponent ? 5 : 6} tall={!opponent} narrow="tall">
+      <Tile id="rates" span={12}>
         <MapsBlock maps={v.maps} />
       </Tile>
       {opponent && (
-        <Tile id="notes" span={6}>
+        <Tile id="notes" span={5}>
           <NotesHeldBlock maps={p?.readiness ?? []} />
         </Tile>
       )}
-      <Tile id="against" span={6}>
+      <Tile id="against" span={5}>
         <OpponentBansBlock flags={flags} />
       </Tile>
-      <Tile id="lost" span={6}>
-        <AfterLostMapBlock picks={lost} />
-      </Tile>
-      <Tile id="gone" span={opponent ? 6 : 12}>
+      <Tile id="gone" span={!opponent ? 7 : lost.some((p) => p.rate.count > 1) ? 6 : 12}>
         <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+      </Tile>
+      <Tile id="lost" span={opponent ? 6 : 12}>
+        <AfterLostMapBlock picks={lost} />
       </Tile>
     </Bento>
   )

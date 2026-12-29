@@ -1,6 +1,6 @@
 import { useSpots } from '@/api/generated'
 import type { SpotsOut } from '@/api/generated'
-import { Note } from '@/components/shared/layout'
+import { Note, SubHead } from '@/components/shared/layout'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { mapTitle, capitalise } from '@/lib/text/format'
@@ -60,7 +60,7 @@ type SidePaneProps = {
 function SidePane({ name, map, data, res, max }: SidePaneProps) {
   return (
     <div>
-      <h3 className="mb-2 font-medium">{name}</h3>
+      <SubHead>{name}</SubHead>
       {data ? (
         <MapView map={map} points={spotPoints(data)} unit="rounds" max={max} />
       ) : res.isPending ? (

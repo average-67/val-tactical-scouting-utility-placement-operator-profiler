@@ -15,8 +15,8 @@ describe('teamFromPath', () => {
 })
 
 it('pickTarget keeps the opponent, unless it is the picked team', () => {
-  expect(pickTarget('b', 'players', 'b').search).toEqual({})
-  expect(pickTarget('b', undefined, 'c').search).toEqual({ vs: 'c' })
+  expect(pickTarget('b', 'players', { vs: 'b' }).search).toEqual({})
+  expect(pickTarget('b', undefined, { vs: 'c' }).search).toEqual({ vs: 'c' })
 })
 
 describe('a team with results only', () => {

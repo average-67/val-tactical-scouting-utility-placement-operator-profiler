@@ -1,8 +1,7 @@
 import type { Fights, GunPick, MapFights, Player, Share } from '@/api/generated'
 import { Side } from '@/api/generated'
 import type { Pair } from '@/components/shared/pair-table'
-import { GREY_UNDER, percentOf, solid } from '@/lib/stats/shapes'
-
+import { countText, GREY_UNDER, percentOf, solid } from '@/lib/stats/shapes'
 export type Fought = Player & { fights: Fights }
 
 export const fought = (players: Player[]): Fought[] =>
@@ -18,6 +17,8 @@ export const kdText = (f: Fights) => kd(f).toFixed(2)
 export const perMap = (f: Pick<Fights, 'kills' | 'deaths' | 'assists'>, maps: number) =>
   [f.kills, f.deaths, f.assists].map((n) => (n / Math.max(maps, 1)).toFixed(1))
 export const perRound = (f: Fights) => Math.round(f.damage / Math.max(f.rounds, 1))
+
+const ofRounds = (s: Share) => `${countText(s.count)} of ${countText(s.total)}`
 
 const MAP_MIN = 3
 
@@ -87,7 +88,7 @@ export function styles(players: Fought[]): Map<string, Style[]> {
     out.get(entry.p.name)!.push({
       key: 'entry',
       label: 'Opens rounds',
-      why: `First kill of the round in ${entry.p.fights.first_kills.count} of ${entry.p.fights.first_kills.total} rounds, the most on the team`,
+      why: `First kill of the round in ${ofRounds(entry.p.fights.first_kills)} rounds, the most on the team`,
     })
   players.forEach((p) => {
     const rounds = sniperRounds(p)
@@ -95,7 +96,7 @@ export function styles(players: Fought[]): Map<string, Style[]> {
       out.get(p.name)!.push({
         key: 'sniper',
         label: 'Sniper',
-        why: `A sniper rifle in ${rounds} of ${p.fights.rounds} rounds`,
+        why: `A sniper rifle in ${ofRounds({ count: rounds, total: p.fights.rounds })} rounds`,
       })
   })
   const alone = top((p) => (solid(p.lurks?.rounds) ? percentOf(p.lurks!.rounds) : undefined))
@@ -103,7 +104,7 @@ export function styles(players: Fought[]): Map<string, Style[]> {
     out.get(alone.p.name)!.push({
       key: 'alone',
       label: 'Plays alone',
-      why: `Away from the other attackers in ${alone.p.lurks!.rounds.count} of ${alone.p.lurks!.rounds.total} attack rounds, the most on the team`,
+      why: `Away from the other attackers in ${ofRounds(alone.p.lurks!.rounds)} attack rounds, the most on the team`,
     })
   const clutch = top((p) =>
     p.fights.clutches.total >= CLUTCH_MIN ? percentOf(p.fights.clutches) : undefined,
@@ -112,14 +113,14 @@ export function styles(players: Fought[]): Map<string, Style[]> {
     out.get(clutch.p.name)!.push({
       key: 'clutch',
       label: 'Clutch player',
-      why: `Won ${clutch.p.fights.clutches.count} of ${clutch.p.fights.clutches.total} rounds as the last alive, the best rate on the team`,
+      why: `Won ${ofRounds(clutch.p.fights.clutches)} rounds as the last alive, the best rate on the team`,
     })
   const anchor = top((p) => percentOf(p.fights.survived))
   if (anchor)
     out.get(anchor.p.name)!.push({
       key: 'survivor',
       label: 'Stays alive',
-      why: `Alive at the end of ${anchor.p.fights.survived.count} of ${anchor.p.fights.survived.total} rounds, the most on the team`,
+      why: `Alive at the end of ${ofRounds(anchor.p.fights.survived)} rounds, the most on the team`,
     })
   return out
 }

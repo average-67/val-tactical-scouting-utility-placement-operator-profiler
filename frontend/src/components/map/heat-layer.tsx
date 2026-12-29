@@ -1,10 +1,9 @@
 import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
 import { heatDots } from './heat-dots'
+import { HEAT_RAMP } from './heat-legend'
 
 type HeatPoint = { u: number; v: number; w: number }
-
-const HEAT_RAMP = ['var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
 
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
   // no transition, or the colour read back would be the old one mid-change
@@ -128,22 +127,3 @@ export function HeatLayer({ points, max, radius }: HeatLayerProps) {
   }, [])
   return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
 }
-
-const STOPS = HEAT_RAMP.map(
-  (c, i) =>
-    `color-mix(in oklab, ${c} ${i === 0 ? 55 : 100}%, transparent) ${(100 * i) / (HEAT_RAMP.length - 1)}%`,
-).join(', ')
-
-export const HeatLegend = ({ top, unit }: { top: number; unit: string }) => (
-  <span className="flex flex-wrap items-center gap-3">
-    <span>fewer</span>
-    <span
-      aria-hidden
-      className="h-2 w-44 rounded-full bg-track"
-      style={{ backgroundImage: `linear-gradient(90deg, ${STOPS})` }}
-    />
-    <span>
-      more: up to {top} {unit} in one spot
-    </span>
-  </span>
-)

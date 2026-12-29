@@ -3,7 +3,6 @@ import { Bento, Tile } from '@/components/shared/bento'
 import { Block, Part } from '@/components/shared/layout'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/lib/app/theme'
-import { TONES } from '@/lib/game/tones'
 import { MARKS } from './sample'
 
 const COLOURS = [
@@ -98,20 +97,6 @@ function Colours() {
       </ul>
       <Part title="Series of a chart, in this order" className="mt-5">
         <ul className="grid grid-cols-2 gap-3 @md:grid-cols-5">{CHARTS.map((c) => swatch(c))}</ul>
-      </Part>
-      <Part title="Tones: one for each subject, set by its mark" className="mt-5">
-        <ul className="grid grid-cols-2 gap-3 @md:grid-cols-4 @3xl:grid-cols-7">
-          {TONES.map((t) => (
-            <li
-              key={t}
-              data-tone={t}
-              className="rounded-md bg-raised p-2 text-label font-medium text-tone"
-            >
-              <span aria-hidden className="mb-2 block h-2 rounded-full bg-tone" />
-              {t}
-            </li>
-          ))}
-        </ul>
       </Part>
     </Block>
   )

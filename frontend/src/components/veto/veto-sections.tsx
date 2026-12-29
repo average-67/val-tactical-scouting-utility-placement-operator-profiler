@@ -5,18 +5,18 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { Link } from '@tanstack/react-router'
 import { useTeamList } from '@/hooks/use-teams'
-import { useTop } from '@/hooks/use-top'
+import { useTop } from '@/components/shared/use-top'
 import { windowLabel } from '@/lib/nav/window'
 import { type First, type Turn } from '@/lib/veto/room'
 import { MapRates } from './map-rates'
-import { VetoRoom } from './veto-room'
+import { BansFirst, VetoRoom } from './veto-room'
 import { AfterRows } from './veto-visual'
 
 export const MapsBlock = ({ maps }: { maps: VetoMap[] }) => (
   <Block
     mark="ban"
     title="Which maps do they ban and pick?"
-    sub="Out of the series where the map was in the veto. Hover or tap a bar for the counts. Faded: under 8 series."
+    sub="Out of the series where the map was in the veto. Hover or tap a row for the counts. Faded: under 8 series."
     lead="Red: maps they avoid. Blue: maps they want. Most often banned, picked or left as decider first."
   >
     <MapRates maps={maps} />
@@ -66,6 +66,10 @@ export function OrderBlock({
         opponent &&
         p?.order[0]?.map && <HoldsUp row={row('veto_first_ban')} unit="bans" label="First ban" />
       }
+      controls={
+        opponent &&
+        pool.length === POOL && <BansFirst team={team} opponent={opponent} first={first} />
+      }
     >
       {!opponent ? (
         <Note>
@@ -85,7 +89,6 @@ export function OrderBlock({
           turns={turns}
           plan={plan}
           gone={gone}
-          first={first}
         />
       ) : (
         <Note>Their latest series does not name all seven maps.</Note>

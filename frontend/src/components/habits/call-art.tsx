@@ -46,7 +46,7 @@ export const gunArt = (side: Side | null, name: string) =>
     <img
       src={weaponImage(name)}
       alt=""
-      className="absolute inset-y-0 left-[10%] my-auto w-4/5 -rotate-12"
+      className="absolute inset-y-0 left-[10%] my-auto w-4/5 -rotate-12 in-data-[theme=light]:brightness-35"
     />,
   )
 

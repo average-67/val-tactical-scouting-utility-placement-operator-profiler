@@ -74,7 +74,7 @@ it('gives a turning round the chance of its winner', () => {
 
 it('explains only the marks that are on this map', () => {
   show([round(1), round(2, { ended: 'time' })])
-  const legend = screen.getAllByRole('list').at(-1)!
+  const legend = screen.getAllByRole('list')[0]
   expect(
     within(legend)
       .getAllByRole('listitem')

@@ -1,9 +1,8 @@
 import { Bento, Tile } from '@/components/shared/bento'
-import { Dashes } from '@/components/shared/bars'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { numberOf } from '@/lib/stats/shapes'
 import { HERO, MARKS, ROWS, UNIT } from './sample'
-import { Spec, useSample } from './spec'
+import { useSample } from './spec'
 
 /** How every page opens: the answer, and one or two things beside it. */
 export function Answers() {
@@ -15,7 +14,7 @@ export function Answers() {
         <Hero
           mark={MARKS[0]}
           title="The first tile of every page"
-          sub="Hero: the picture stays dark in both themes."
+          sub="Hero: one answer, its picture and its numbers."
           name={HERO.name}
           note="The answer in one name"
           ground={HERO.ground}
@@ -37,23 +36,6 @@ export function Answers() {
           />
         </Tile>
       ))}
-      <Tile id="dashes" span={12}>
-        <Spec
-          mark={MARKS[1]}
-          title="Who has the most of it?"
-          part="Dashes"
-          use="Under a number in a table, one colour for each column."
-        >
-          <ul className="flex flex-wrap gap-8">
-            {ROWS.map((r) => (
-              <li key={r.name} className="tabular-nums">
-                {of(r.own).count} <span className="text-muted-foreground">{r.name}</span>
-                <Dashes part={of(r.own).count / Math.max(1, of(ROWS[0].own).count)} />
-              </li>
-            ))}
-          </ul>
-        </Spec>
-      </Tile>
     </Bento>
   )
 }
