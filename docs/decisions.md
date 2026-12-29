@@ -62,6 +62,8 @@ Recent series weigh more. The weights and half-lives were chosen on the 90 vetoe
 
 Nothing is fitted on Open Access rows, by GRID's terms (8.3). They count as a team's earlier series, but the weights and the scale of the win chance come from the starter data (`FIT_SOURCES`).
 
+The win chance rates teams by rounds, not only by wins: a 13:3 moves a rating more than a 13:11, and a new team moves faster. On the starter data's maps this beat a rating by wins (squared error 0.2009 against 0.2072). It was then scored once on the latest season.
+
 Once the bans and picks are known, three maps are open for the decider, and our first name is not clearly right more often than the league's most common one. The picks before the series are the hardest: a team rarely picks one map twice in a row.
 
 ## Beat the forecast

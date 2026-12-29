@@ -8,8 +8,11 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+# Chosen on the starter data's maps before July 2026: a squared error of 0.2009 against 0.2072 for
+# wins alone with K 32 and no faster start.
 START = 1500.0
-K = 32.0
+K = 48.0
+SETTLED = 5  # maps after which the extra step of a new team has halved
 CARRY = 0.25
 READY = 10
 FIT_FROM = 100
@@ -66,6 +69,9 @@ class Ratings:
     def ready(self, first: str, second: str) -> bool:
         return min(self.games[first], self.games[second]) >= READY
 
+    def won(self, team: str) -> float:
+        return self.wins[team] / self.games[team] if self.games[team] else 0.0
+
     def gap(self, first: str, second: str) -> float:
         return self.rating[first] - self.rating[second]
 
@@ -82,14 +88,18 @@ class Ratings:
         self.season = season
 
     # `fits`: the map may set the scale (its source allows a fit); every map moves the ratings
-    def add(self, first: str, second: str, *, first_won: bool, fits: bool = True) -> None:
+    def add(
+        self, first: str, second: str, *, first_won: bool, margin: float, fits: bool = True
+    ) -> None:
         gap = self.gap(first, second)
         if fits:
             self.gaps.append(gap)
             self.first_won.append(first_won)
-        move = K * (first_won - 1 / (1 + math.exp(-TEXTBOOK * gap)))
-        self.rating[first] += move
-        self.rating[second] -= move
+        # half plus the round margin: 13-11 moves a rating less than 13-3
+        result = min(1.0, max(0.0, 0.5 + margin))
+        move = K * (result - 1 / (1 + math.exp(-TEXTBOOK * gap)))
+        self.rating[first] += move * (1 + 1 / (1 + self.games[first] / SETTLED))
+        self.rating[second] -= move * (1 + 1 / (1 + self.games[second] / SETTLED))
         self.games[first] += 1
         self.games[second] += 1
         self.wins[first if first_won else second] += 1
@@ -97,6 +107,11 @@ class Ratings:
     def refit(self) -> None:
         if len(self.gaps) >= FIT_FROM:
             self.fit.refit(self.gaps, self.first_won)
+
+
+def _add(ratings: Ratings, g: dict[str, Any]) -> None:
+    won = g["winner"] == g["first"]
+    ratings.add(g["first"], g["second"], first_won=won, margin=g["margin"], fits=g["fits"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +123,7 @@ class Called:
     first_won: bool
     ready: bool
     games: int
+    record_first: bool  # the first team had won at least as large a share of its maps
 
 
 def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
@@ -124,14 +140,13 @@ def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
                 first_won=g["winner"] == g["first"],
                 ready=ratings.ready(g["first"], g["second"]),
                 games=min(ratings.games[g["first"]], ratings.games[g["second"]]),
+                record_first=ratings.won(g["first"]) >= ratings.won(g["second"]),
             )
             for g in games
         ]
         yield from called
         for g in games:
-            ratings.add(
-                g["first"], g["second"], first_won=g["winner"] == g["first"], fits=g["fits"]
-            )
+            _add(ratings, g)
         ratings.refit()
 
 
@@ -139,6 +154,6 @@ def rated(results: list[dict[str, Any]]) -> Ratings:
     ratings = Ratings()
     for g in results:
         ratings.enter(g["season"])
-        ratings.add(g["first"], g["second"], first_won=g["winner"] == g["first"], fits=g["fits"])
+        _add(ratings, g)
     ratings.refit()
     return ratings

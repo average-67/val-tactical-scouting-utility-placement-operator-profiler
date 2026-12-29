@@ -16,6 +16,7 @@ def _results() -> list[dict]:
                 "second": "abcd"[(i + 1) % 4],
                 "winner": min("abcd"[i % 4], "abcd"[(i + 1) % 4]),
                 "season": year,
+                "margin": 0.3 if "abcd"[i % 4] < "abcd"[(i + 1) % 4] else -0.3,
                 "fits": True,
             }
         )
@@ -30,6 +31,8 @@ def test_a_stable_league_beats_a_coin_in_the_latest_season() -> None:
     assert note.low > 0
     assert note.hit is not None
     assert note.hit.total == note.maps
+    assert note.league is not None
+    assert note.league.total == note.maps
     assert sum(b.rate.total for b in bands) == 2 * note.maps
 
 
@@ -52,6 +55,7 @@ def test_the_maps_under_ten_have_their_own_test_row() -> None:
                 "second": "e",
                 "winner": "a",
                 "season": 2026,
+                "margin": 0.3,
                 "fits": True,
             }
         )

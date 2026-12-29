@@ -26,7 +26,7 @@ SNAPSHOT = DATA / "accuracy_snapshot.json"
 RESULT = {
     Evidence.repeats: AccuracyResult.holds_up,
     Evidence.history: AccuracyResult.record_only,
-    Evidence.estimated: AccuracyResult.record_only,
+    Evidence.estimated: AccuracyResult.holds_up,
     Evidence.untested: AccuracyResult.too_few_games,
 }
 VETO_KINDS = {

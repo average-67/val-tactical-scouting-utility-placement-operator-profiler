@@ -104,14 +104,16 @@ const TESTS: Record<AccuracyKind, Test> = {
     guess: 'an average player on the same agent',
   },
   win_estimate: {
-    name: 'Chance to win the map',
-    right: 'A percent, not a yes or no.',
-    guess: 'a coin flip',
+    name: 'Who wins the map',
+    right: 'Right when the team we gave the better chance won.',
+    on: 'maps',
+    guess: 'the team that has won more of its maps wins again',
   },
   win_estimate_under_ready: {
-    name: 'The same chance for a team with few maps',
-    right: 'A percent, not a yes or no, while a team has under 10 earlier maps.',
-    guess: 'a coin flip',
+    name: 'Who wins the map, for a team with few maps',
+    right: 'The same call while a team has under 10 earlier maps.',
+    on: 'maps',
+    guess: 'the team that has won more of its maps wins again',
   },
   round_chance: {
     name: 'Chance to win the round',
