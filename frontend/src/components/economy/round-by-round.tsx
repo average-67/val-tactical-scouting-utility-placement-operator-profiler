@@ -13,7 +13,7 @@ import { HALF, roundShares } from '@/lib/stats/rounds'
 import { scaleTo } from '@/lib/stats/scale'
 import { isSmall, live, percentOf, type Share } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { dateTip, shortDate } from '@/lib/text/history-text'
+import { shortDate } from '@/lib/text/history-text'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -125,7 +125,6 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
             <Link
               key={`${m.key}${m.map}`}
               {...links.match(m.key, m.map)}
-              aria-label={`${mapTitle(m.map)} against ${name(m.against)}, ${score}, ${dateTip(m.day)}. Won ${m.score.count}/${m.score.total} rounds`}
               className={cn(ROW, 'row-live focus-visible:outline-2 focus-visible:outline-ring')}
             >
               <span className="flex min-w-0 items-center gap-2 text-label">
@@ -145,6 +144,9 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
                   )}
                 >
                   {score}
+                </span>
+                <span className="sr-only">
+                  Won {m.score.count}/{m.score.total} rounds
                 </span>
               </span>
               <span className="flex min-w-0 gap-px pl-8">

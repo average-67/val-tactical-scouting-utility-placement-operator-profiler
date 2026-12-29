@@ -226,10 +226,10 @@ export const PictureTile = ({ name, call, on }: PictureTileProps) => (
       </h3>
       <p className="mt-2">
         <TileNumber few={call.few}>{call.value}</TileNumber>
-      </p>
-      <p className="max-w-[8rem] text-caption text-pretty text-muted-foreground @xs:max-w-[12rem]">
-        {call.sample}
-        {call.league && <span className="block">{call.league}</span>}
+        <span className="block max-w-[8rem] text-caption text-pretty text-muted-foreground @xs:max-w-[12rem]">
+          {call.sample}
+          {call.league && <span className="block">{call.league}</span>}
+        </span>
       </p>
       {call.test && (
         <span className="absolute right-3 bottom-3 grid rounded-sm bg-card">{call.test}</span>

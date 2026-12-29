@@ -80,7 +80,7 @@ export function Plot({ label, bars, items, note, most: beside = 1 }: PlotProps) 
                 </span>
               ))}
             </span>
-            <span className="grid w-full grid-cols-1 content-start justify-items-center gap-1 border-t border-border pt-2.5 text-center">
+            <span className="grid w-full grid-cols-1 content-start justify-items-center gap-1.5 border-t border-border pt-2.5 text-center">
               {picture}
               <span className="max-w-full text-label font-semibold break-words">
                 <GoLink go={go} whole>

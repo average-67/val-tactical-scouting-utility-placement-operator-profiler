@@ -126,7 +126,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 
 | Thing | Sign | Part |
 | -- | -- | -- |
-| A name or a word that opens a page | a line under it, 1 px, 3 px below the text | `GoLink` |
+| A name or a word that opens a page, the big name of a `Hero` too | a line under it, 1 px, 3 px below the text | `GoLink` |
 | A picture with no name beside it | a thin frame, 1 px away from it | `GoPicture` |
 | A card or a tile that opens a page | a chevron after its title | `GoLink whole` with `GoSign` |
 | A row, column or tile of a graph that opens a page | its name has the line, the whole row is the link | `link` on the item |
@@ -146,7 +146,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 ## Maps
 
 - One floor (`MapFloor`): Riot's minimap image, a little darker than in the game and with a thin outline (inverted on light and on the printed report).
-- The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records", each on a small plate beside its dot. A site is its letter, and the two spawns have a small square in the colour of their side before the name. A name keeps clear of marks and other names: it stands above, below, left or right of its dot, or both are left out. A map under 24 rem wide shows the letters only.
+- The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records", each on a small plate beside its dot. A site is its letter, which steps aside for a mark and is never left out. The two spawns have a small square in the colour of their side before the name. A name keeps clear of marks and other names: it stands above, below, left or right of its dot, or both are left out. A map under 24 rem wide shows the letters only.
 - Marks are an agent with the ability or gun, the player's name under it where there is room. No mark or name covers another, in the app or in the report: the strongest mark keeps its exact place, each next one takes the nearest free place (`spread`). Their size differs only a little, so the numbers are in the tooltip and in the list.
 - What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, the dot is where it ends, dashed is an estimate.
 - Heatmaps (`HeatMap`) are a soft field in `heat-1` to `heat-4` with three contour lines and fine halftone over it, drawn from the 20 by 20 squares: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so walls and names show through. The six busiest places carry their number, the same number as in the list beside the map.
@@ -157,7 +157,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
 - Every page opens the same way: the page head with its title and a short line on what it is for, the filters, then the answer on a wide tile (`Hero` in `shared/hero.tsx`): one name, one plain sentence, up to three numbers with their counts, over the map, agent or gun it is about. Two small tiles stand beside it (`PictureTile`), then the details. The answer is something to plan for. Nothing is folded away: a block is worth its place or it goes. The team figures (`TeamKpis`) stand in the head of Start only.
 - Under the head every page is a bento (`Bento`, `Tile` in `shared/bento.tsx`): rows of twelve columns, two tiles a row below 1280 px, one on a phone. A row is whole, two halves, or two thirds and one third, so the gaps line up down the page (Start opens on a half and two quarters). A title fits on one line. The main thing of the page stands first. A coach can drag a tile to another place or give it the whole row; the page remembers it, and "Put the tiles back" undoes it.
-- Each page has its own browser title: the page, the team, the app.
+- The browser tab shows the name of the app alone, on every page.
 - The page head does not repeat the filters: the filter bar names the window and the side. A page that counts only maps with round detail says so there: "45 of 91 maps have round detail" (`ScopeLines`).
 - A call with a row in `/accuracy` has a small button that links to that test (`HoldsUp`): a 24 px tile with an `input` border and a light fill (its tap area on phones is 44 px), in it a badge with a check for tested, a clock turning back for history only, a dashed circle for too few games. Its tooltip says the word and the numbers. Nothing is drawn while the row is missing.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.

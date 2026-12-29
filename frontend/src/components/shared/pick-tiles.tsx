@@ -86,7 +86,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                         <span>{fraction(t.share)}</span>
                       </>
                     ) : (
-                      <span className="whitespace-normal">{t.note}</span>
+                      <span className="grow whitespace-normal">{t.note}</span>
                     )}
                   </span>
                 )}

@@ -80,6 +80,14 @@ it('moves the letter of a site off the mark that stands there', () => {
   expect(Math.hypot(c.u - u, c.v - v)).toBeLessThan(0.16)
 })
 
+it('puts the letter of a site where the marks cover it least when no place is free', () => {
+  const { u, v } = calloutUv('lotus', 'C Site')!
+  const crowd = { u, v, w: 0.13, h: 0.13 }
+  const c = mapLabels('lotus', [crowd]).find((l) => l.text === 'C')!
+  expect(over(c.box, crowd)).toBe(true)
+  expect(Math.hypot(c.u - u, c.v - v)).toBeGreaterThan(0.1)
+})
+
 it('finds a place by its name', () => {
   expect(calloutUv('lotus', 'B Site')).toEqual({ u: 0.4827, v: 0.433 })
   expect(calloutUv('lotus', 'nowhere')).toBeUndefined()

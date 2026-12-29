@@ -56,6 +56,9 @@ const WIDE = /[mwMW%]/g
 const touch = (a: Taken, b: Taken) =>
   Math.abs(a.u - b.u) < a.w + b.w && Math.abs(a.v - b.v) < a.h + b.h
 
+const covered = (a: Taken, b: Taken) =>
+  Math.max(0, a.w + b.w - Math.abs(a.u - b.u)) * Math.max(0, a.h + b.h - Math.abs(a.v - b.v))
+
 const inside = ({ u, v, w, h }: Taken) => u >= w && u <= 1 - w && v >= h && v <= 1 - h
 
 const distance = (box: Taken, { u, v }: Point) =>
@@ -101,10 +104,13 @@ const SHIFTS = [
   ...[0.05, 0.08, 0.11].flatMap((d) => AROUND.map(([u, v]) => ({ u: u * d, v: v * d }))),
 ]
 
-const freeSite = (l: Placing, width: number, taken: Taken[]) =>
-  SHIFTS.map((by) => siteLabel({ ...l, u: l.u + by.u, v: l.v + by.v }, width)).find(
-    ({ box }) => inside(box) && taken.every((o) => !touch(box, o)),
-  ) ?? siteLabel(l, width)
+function clearestSite(l: Placing, width: number, taken: Taken[]) {
+  const hidden = ({ box }: MapLabel) =>
+    inside(box) ? taken.reduce((sum, o) => sum + covered(box, o), 0) : Infinity
+  return SHIFTS.map((by) => siteLabel({ ...l, u: l.u + by.u, v: l.v + by.v }, width)).reduce(
+    (best, next) => (hidden(next) < hidden(best) ? next : best),
+  )
+}
 
 function spots(l: Placing, width: number): Taken[] {
   const size = {
@@ -139,7 +145,7 @@ export function mapLabels(
     const site = name.endsWith(' Site')
     return { text: site ? name[0] : name, u, v, at: { u, v }, site, count: counts?.get(name) }
   })
-  const placed = labels.filter((l) => l.site).map((l) => freeSite(l, width, taken))
+  const placed = labels.filter((l) => l.site).map((l) => clearestSite(l, width, taken))
   const order = [...(counts?.keys() ?? [])]
   const rank = (l: Placing) => (l.count ? order.indexOf(l.text) : order.length)
   const names = labels.filter((l) => !l.site).sort((a, b) => rank(a) - rank(b) || a.u - b.u)
