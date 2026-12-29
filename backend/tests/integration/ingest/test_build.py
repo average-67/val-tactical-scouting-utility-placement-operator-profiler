@@ -89,10 +89,13 @@ def test_a_series_is_read_again_only_when_its_feed_changes(
 def test_the_cache_key_covers_every_module_the_series_reading_imports() -> None:
     here = Folder(build.__file__).parent
     imported = {
-        m.group(1) + ".py"
-        for name in ("game.py", "rows.py")
+        m.group(1)
+        for name in build.READERS
         for m in re.finditer(
-            r"^from val_scout\.ingest\.(\w+) import", (here / name).read_text(), re.MULTILINE
+            r"^from val_scout\.(?:ingest|core)\.(\w+) import",
+            (here / name).read_text(),
+            re.MULTILINE,
         )
     }
-    assert imported | {"game.py", "rows.py"} <= set(build.READERS)
+    covered = {Folder(name).stem for name in build.READERS}
+    assert imported | {"game", "rows"} <= covered | {"rules"}

@@ -1,14 +1,13 @@
 import { useHistory, usePlayers } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
+import { Pills } from '@/components/shared/pills'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
-import { cn } from '@/lib/utils'
 import { busiest, DuelMode, duelPair, DuelSide } from './duels-data'
 import { VersusTable } from './versus-table'
 
@@ -55,7 +54,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
       title="Who wins which duel?"
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
       sub="The five players of each side who met most. A trade kill comes within 5 s after that player killed a teammate."
-      aside={<Modes mode={mode} onPick={setMode} />}
+      aside={<Pills value={mode} options={MODES} onPick={setMode} />}
     >
       <PairTable
         caption={`${KIND[mode]} between the players of ${name(team)} and ${name(opponent)}`}
@@ -83,32 +82,6 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
     </Block>
   )
 }
-
-type ModesProps = { mode: DuelMode; onPick: (mode: DuelMode) => void }
-
-const Modes = ({ mode, onPick }: ModesProps) => (
-  <ToggleGroup
-    value={[mode]}
-    aria-label="Show"
-    className="flex flex-wrap gap-2 max-sm:mt-4 sm:ml-auto"
-  >
-    {MODES.map(([value, label]) => (
-      <ToggleGroupItem
-        key={value}
-        value={value}
-        onClick={() => onPick(value)}
-        className={cn(
-          'relative h-7 rounded-full px-2.5 text-label font-semibold after:absolute after:-inset-1 focus-visible:outline-2 focus-visible:outline-ring',
-          mode === value
-            ? 'bg-accent-tint text-accent-text'
-            : 'bg-foreground/5 text-muted-foreground hover:bg-accent-tint hover:text-foreground',
-        )}
-      >
-        {label}
-      </ToggleGroupItem>
-    ))}
-  </ToggleGroup>
-)
 
 function useFaces(team: string, window?: string) {
   const players = ok(usePlayers(team, { window }).data)?.players ?? []

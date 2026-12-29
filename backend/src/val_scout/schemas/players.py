@@ -145,6 +145,33 @@ class BigRounds(Out):
     defuses: Share = Field(description="count = spikes he defused; total = his defense rounds.")
 
 
+class KindUse(Out):
+    """One kind of utility: what was used and what was left."""
+
+    kind: str = Field(
+        description="Utility class: placeable | recon | smoke | wall | stall | flash | ultimate "
+        "| other."
+    )
+    used: int = Field(
+        description="Casts, buy phase included; for `ultimate`, the rounds a player used one in, "
+        "added up over the players."
+    )
+    unused: int = Field(
+        description="Charges still in hand when a round ended, of players alive or dead, added up "
+        "over the rounds: a charge kept for the next round counts again there."
+    )
+
+
+class UtilityUse(Out):
+    """Utility used and left over, by kind. A record, not a forecast."""
+
+    maps: int = Field(description="Maps with round detail these numbers were counted on.")
+    kinds: list[KindUse] = Field(
+        description="In class order; a kind neither used nor left is absent. Movement abilities, "
+        "Astra's stars, Chamber's pistol and Reyna's Dismiss are not counted."
+    )
+
+
 class Player(Out):
     """One player of the team with their agent pool in the window."""
 
@@ -189,6 +216,7 @@ class Player(Out):
     )
     guns: list[GunPick] = Field(description="Rifle, pistol, then sniper picks, most rounds first.")
     big_rounds: BigRounds | None = Field(description="Null without round detail.")
+    utility: UtilityUse | None = Field(description="Null without round detail.")
 
 
 class GunWin(Out):
@@ -215,4 +243,8 @@ class PlayersOut(Windowed):
     gun_wins: list[GunWin] = Field(
         description="Full-buy guns, half-buy guns, then pistol-round sidearms, most held first "
         "(ties by name). A record."
+    )
+    utility: UtilityUse | None = Field(
+        description="Of everyone who played for the team in the slice, listed in `players` or "
+        "not; null without round detail."
     )

@@ -27,6 +27,16 @@ const COLOURS = [
   ['hard', 'pixel shadow'],
   ['snow', 'snow flakes'],
 ] as const
+const KINDS = [
+  ['kind-smoke', 'smokes'],
+  ['kind-flash', 'flashes'],
+  ['kind-stall', 'mollies, slows'],
+  ['kind-recon', 'recon'],
+  ['kind-placeable', 'placeables'],
+  ['kind-wall', 'walls'],
+  ['kind-ultimate', 'ultimates'],
+  ['kind-other', 'other utility'],
+] as const
 const CHARTS = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const
 const TYPE = [
   ['text-caption', 'caption 12, labels and x/n', 'font-label'],
@@ -103,6 +113,12 @@ function Design() {
         <ul className="grid grid-cols-5 gap-3">
           {CHARTS.map((name) => (
             <Swatch key={name} name={name} role="" />
+          ))}
+        </ul>
+        <h3 className="mt-5 mb-3 text-caption font-label text-faint">Kinds of utility, in order</h3>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          {KINDS.map(([name, role]) => (
+            <Swatch key={name} name={name} role={role} />
           ))}
         </ul>
       </Section>

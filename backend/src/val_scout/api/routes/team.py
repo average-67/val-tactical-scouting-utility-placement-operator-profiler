@@ -88,7 +88,9 @@ def router() -> APIRouter:
         "alone. "
         "`operator_survival`: the rounds he was not killed in while holding the Operator, "
         "beside the players of the games the team did not play (null with a map or without "
-        "Operator rounds).",
+        "Operator rounds). "
+        "`utility`: how much utility of each kind the team and each player used, and how many "
+        "charges were left when the rounds ended.",
         responses=MAP_ERRORS,
     )
     def players(

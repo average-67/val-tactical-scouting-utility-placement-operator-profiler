@@ -25,6 +25,7 @@ export type PageSearch = {
   buy?: string
   spike?: string
   duels?: string
+  use?: string
   replay?: string
   match?: string
   matchOn?: string
@@ -60,6 +61,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   buy: text,
   spike: text,
   duels: text,
+  use: text,
   replay: text,
   match: text,
   matchOn: text,
@@ -102,14 +104,15 @@ export const PAGE_KEYS = {
     'show',
     'when',
     'kind',
+    'use',
     ...MATCHES,
   ],
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
-  players: ['window', 'map', 'player', 'agent'],
+  players: ['window', 'map', 'player', 'agent', 'use'],
   habits: ['window', 'map', 'side', 'spike'],
   economy: ['window'],
   veto: ['window', 'vs', 'gone', 'first', 'replay'],
-  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', ...MATCHES],
+  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use', ...MATCHES],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>

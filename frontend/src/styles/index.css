@@ -228,6 +228,14 @@
   --negative: #f59896;
   --ring: #7fc8d6;
   --track: var(--ink-5);
+  --kind-smoke: #419aef;
+  --kind-flash: #b99b0f;
+  --kind-stall: #c05f2f;
+  --kind-recon: #1bba73;
+  --kind-placeable: #8664ea;
+  --kind-wall: #1c8c77;
+  --kind-ultimate: #cc60bc;
+  --kind-other: var(--ink-11);
 }
 html[data-game="val"][data-theme="light"] {
   --shadow-ink: 15 17 20;
@@ -266,6 +274,14 @@ html[data-game="val"][data-theme="light"] {
   --negative: #8f2819;
   --ring: #186573;
   --track: var(--ink-5);
+  --kind-smoke: #3a60da;
+  --kind-flash: #b08d01;
+  --kind-stall: #804908;
+  --kind-recon: #3c824d;
+  --kind-placeable: #9b7af1;
+  --kind-wall: #30a399;
+  --kind-ultimate: #b13ea0;
+  --kind-other: var(--ink-9);
 }
 
 [data-theme="light"] {

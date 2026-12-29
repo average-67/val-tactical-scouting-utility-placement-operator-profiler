@@ -13,6 +13,8 @@ if TYPE_CHECKING:
     import pytest
     from sqlalchemy import Connection
 
+    from val_scout.schemas.players import UtilityUse
+
 
 def test_players_count_every_map(league: Connection) -> None:
     out = players.build(league, TANGO, "all")
@@ -72,6 +74,49 @@ def test_a_half_buy_counts_the_primary_else_the_sidearm(tmp_path: Path) -> None:
         (BuyKind.half, "spectre", 4, 7, 4),
         (BuyKind.half, "sheriff", 3, 7, 3),
     ]
+
+
+def test_utility_used_and_left_is_counted_by_kind(tmp_path: Path) -> None:
+    tables = build_db.tables()
+    ace, bee = build_db.ACE[0], build_db.BEE[0]
+    left = {ace: "cloudburst:1,blade-storm:1", bee: "dark-cover:2,headhunter:5,stars:3"}
+    for row in tables["loadouts"]:
+        row["unused"] = left.get(row["player_id"])
+        row["ult"] = (row["game_id"], row["round"], row["player_id"]) == ("g1", 2, ace)
+
+    def cast(player: str, ability: str, *rounds: int, slot: str = "ABILITY_1") -> None:
+        tables["casts"] += [
+            {"game_id": "g1", "round": r, "t": -5.0, "team_id": TANGO, "player_id": player}
+            | {"ability": ability, "slot": slot}
+            for r in rounds
+        ]
+
+    undecided = 9
+    cast(ace, "cloudburst", 1, 1, undecided)
+    cast(ace, "tailwind", 1, 2, 3)
+    cast(ace, "blade-storm", 2, slot="ULTIMATE")
+    cast(bee, "dark-cover", 4)
+    engine = build_db.write(tmp_path / "build.duckdb", tables)
+    try:
+        with engine.connect() as conn:
+            out = players.build(conn, TANGO, "all")
+            ascent = players.build(conn, TANGO, "all", "ascent")
+    finally:
+        engine.dispose()
+
+    def counts(found: UtilityUse | None) -> tuple:
+        assert found is not None
+        return found.maps, [(k.kind, k.used, k.unused) for k in found.kinds]
+
+    assert out is not None
+    assert {p.name: counts(p.utility) for p in out.players} == {
+        "Ace": (4, [("smoke", 2, 16), ("ultimate", 1, 16)]),
+        "Bee": (3, [("smoke", 1, 24)]),
+        "Cid": (1, []),
+    }
+    assert counts(out.utility) == (4, [("smoke", 3, 40), ("ultimate", 1, 16)])
+    assert ascent is not None
+    assert counts(ascent.utility) == (1, [("smoke", 0, 4), ("ultimate", 0, 4)])
 
 
 # with a map, agents are ranked by the player's last LAST_MAPS maps on it; the counts stay the

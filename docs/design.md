@@ -23,6 +23,7 @@ Palette "Ink": a near-black base, one red for the accent and attack, one ice-blu
 | `positive` | `#5bd68a` | `#17583a` | win |
 | `negative` | `#f59896` | `#8f2819` | loss |
 | `track` | `#262a31` | `#d3d6da` | the empty part of a bar |
+| `kind-smoke` to `kind-other` | eight colours | eight colours | the kinds of utility |
 | `ring` | `#7fc8d6` | `#186573` | keyboard focus |
 | `hard` | `#000000` | `#c4c8cd` | the pixel shadow |
 
@@ -30,6 +31,7 @@ Rules:
 
 - Red means the accent or attack, ice-blue means defence; never use them for anything else.
 - Chart series go in order `chart-1` to `chart-5`.
+- A kind of utility keeps its colour and its place: smokes, flashes, mollies and slows, recon, placeables, walls, ultimates, other. Each reads at 3:1 on `card`, and two neighbours stay apart for colour-blind eyes too: check both when one changes.
 - A team badge without a logo takes the team's own colour (`teams.json`), else one of `badge-1` to `badge-10`.
 - Text on any surface keeps WCAG AA contrast (4.5:1, 3:1 for 18 px and up).
 
@@ -106,6 +108,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
 - Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`). An open card (`SeriesDetail`) is split into boxes on `raised`, each with its own title, in the order it was played: the picks (green) and bans (red) as small tiles, only where they were recorded; every player's kills / deaths / assists on each map; the rounds of the pressed map; the five abilities the team cast most on it. The picks and bans, the players and the abilities lead to the page with more on them.
 - The rounds of a map (`RoundStrip`) are two lanes, as on the game's own scoreboard, the scouted team on top: a round fills the lane of the team that won it, in the colour of the side it won on, and a glyph says how (skull, spike, scissors for a defuse, clock). A ring marks the least expected wins.
+- Utility used and left (`UsageBlock`) is one block on Head to head (both teams, on one scale), Utility and Players: a bar cut into the kinds, the number of each kind per map in its colour, then one stacked bar for each of the five players with the most maps. The pills switch to what was left. A kind opens the Utility page on it, a player the Players page; on that page itself it goes up to the answer. Under 8 maps the bars are faded.
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - The report opens as the full sheet; One page and Veto are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
 - One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. "x of n" stays only in full sentences and places such as "rank 2 of 20".

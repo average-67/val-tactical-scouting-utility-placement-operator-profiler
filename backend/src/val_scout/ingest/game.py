@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from val_scout.core.rules import TIME_WINDOWS
 from val_scout.ingest.damage import DamageReader
 from val_scout.ingest.events import OBJECTIVE_EVENTS, objective_row
-from val_scout.ingest.metrics import clock, sniper, spacing
+from val_scout.ingest.metrics import clock, sniper, spacing, unused, without_ultimate
 from val_scout.ingest.rows import Round, SeriesRows, read_casts, series_rows
 from val_scout.ingest.stream import StateTracker, lines, ts
 
@@ -68,6 +68,7 @@ class FeedReader:
         self.start: dict[
             tuple[str, int, str], tuple[bool, int | None]
         ] = {}  # (holds an Operator, money)
+        self.ult_points: dict[str, int] = {}
         self.kills: list[dict] = []
         self.plants: list[dict] = []
         self.grid_casts: list[dict] = []
@@ -296,16 +297,20 @@ class FeedReader:
         self._veto(e, "decider")
 
     def _game_started_round(self, e: dict, at: float) -> None:
-        self.game = e["actor"]["id"]
+        before, self.game = self.current, e["actor"]["id"]
         number = e["actor"]["stateDelta"]["segments"][0]["sequenceNumber"]
         self.current = Round(self.game, number, at, start_event=e.get("id"))
         self.snipers = {}
         self.rounds[self.game, number] = self.current
         game = self.state.game(self.game)
         for team in (game or {}).get("teams") or []:
+            same_side = before is not None and before.sides.get(team["id"]) == team.get("side")
             for p in team.get("players") or []:
                 items = {i["id"] for i in (p.get("inventory") or {}).get("items", [])}
                 self.start[self.game, number, p["id"]] = ("operator" in items, p.get("money"))
+                held = self.loadouts.get((self.game, number - 1, p["id"]))
+                if same_side and held and self._points_fell(p):
+                    held |= {"ult": True, "unused": without_ultimate(held.get("unused") or "")}
         self.stats[f"state:round-start:{'full' if e.get('includesFullState') else 'partial'}"] += 1
 
     def _round_ended_freezetime(self, e: dict, at: float) -> None:
@@ -334,6 +339,7 @@ class FeedReader:
                     "items": ",".join(items),
                     "sniper": sniper(items),
                 }
+                self.ult_points[p["id"]] = p.get("ultimatePoints") or 0
                 if held := self.loadouts[r.game_id, r.number, p["id"]]["sniper"]:
                     self.snipers[p["id"]] = held
 
@@ -347,8 +353,19 @@ class FeedReader:
             r.won_at = at
 
     def _game_ended_round(self, _: dict, at: float) -> None:
-        if self.current is not None:
-            self.current.ended_at = at
+        r = self.current
+        if r is None:
+            return
+        r.ended_at = at
+        for team in (self.state.game(r.game_id) or {}).get("teams") or []:
+            for p in team.get("players") or []:
+                if held := self.loadouts.get((r.game_id, r.number, p["id"])):
+                    held["unused"] = unused(p.get("abilities") or [])
+                    held["ult"] = self._points_fell(p)
+                    self.ult_points[p["id"]] = p.get("ultimatePoints") or 0
+
+    def _points_fell(self, p: dict) -> bool:
+        return (p.get("ultimatePoints") or 0) < self.ult_points.get(p["id"], 0)
 
     def _game_set_gameClock(self, e: dict, at: float) -> None:  # noqa: N802 (GRID name)
         seconds = (e["actor"].get("stateDelta") or {}).get("clock", {}).get("currentSeconds")
