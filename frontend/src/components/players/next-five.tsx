@@ -26,8 +26,8 @@ const HowSure = ({ last }: { last: LastTime }) => {
           className="grid grow grid-cols-[auto_minmax(4rem,12rem)_auto] items-center gap-x-3 gap-y-1"
         >
           {[
-            { name: 'Right after such a map', share: sure.first },
-            ...(last.recent ? [] : [{ name: 'Right with two names', share: sure.two }]),
+            { name: 'First name', share: sure.first },
+            ...(last.recent ? [] : [{ name: 'Two names', share: sure.two }]),
           ].map(({ name, share }) => (
             <div key={name} className="col-span-3 grid grid-cols-subgrid items-center">
               <dt>{name}</dt>
@@ -53,7 +53,7 @@ export function NextFive({ five, map, last }: NextFiveProps) {
       mark="crosshair"
       title={`Which agents next on ${mapTitle(map)}?`}
       lead="The players of their latest map, on the agents of their last time here."
-      sub="A new player takes the agent left over. Under each: how many of the player's maps here were on that agent, for any team. When their last time here is over 21 days old, a second name is shown too."
+      sub="A new player takes the agent left over. Under each: how many of the player's maps here were on that agent, for any team. When their last time here is over 21 days old, a second name is shown too. The bars: how often we were right when the last time was as old and went the same way."
       aside={
         <span className="flex flex-wrap gap-x-4">
           <HoldsUp row={row('next_agent')} unit="agents" label="Each agent" />
