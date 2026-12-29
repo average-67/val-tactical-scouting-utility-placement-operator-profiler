@@ -86,6 +86,9 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
           <TeamUsage key={side.slug} {...side} use={use} scale={scale} />
         ))}
       </div>
+      {sides.some((s) => [s.whole, ...s.players].some((u) => u.maps < GREY_UNDER)) && (
+        <p className="mt-2 text-caption text-faint">Faded: fewer than 8 maps.</p>
+      )}
     </Block>
   )
 }

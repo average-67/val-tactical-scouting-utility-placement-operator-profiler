@@ -153,7 +153,8 @@ class KindUse(Out):
         "| other."
     )
     used: int = Field(
-        description="Casts, buy phase included; for `ultimate`, the rounds one was used in."
+        description="Casts, buy phase included; for `ultimate`, the rounds a player used one in, "
+        "added up over the players."
     )
     unused: int = Field(
         description="Charges still in hand when a round ended, of players alive or dead, added up "

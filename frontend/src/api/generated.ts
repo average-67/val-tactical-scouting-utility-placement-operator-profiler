@@ -1314,7 +1314,7 @@ export interface KindUse {
   kind: string;
   /** Charges still in hand when a round ended, of players alive or dead, added up over the rounds: a charge kept for the next round counts again there. */
   unused: number;
-  /** Casts, buy phase included; for `ultimate`, the rounds one was used in. */
+  /** Casts, buy phase included; for `ultimate`, the rounds a player used one in, added up over the players. */
   used: number;
 }
 
