@@ -30,6 +30,7 @@ type MapNamesProps = {
   taken?: Taken[]
   /** Percent at a place. */
   counts?: Map<string, number>
+  width?: number
   shows?: (box: Taken) => boolean
 }
 
@@ -48,7 +49,8 @@ const Site = ({ l }: { l: MapLabel }) => (
       <span
         className={cn(
           PLATE,
-          'absolute top-full left-1/2 -translate-x-1/2 text-caption font-semibold text-foreground',
+          'absolute left-1/2 -translate-x-1/2 text-caption font-semibold text-foreground',
+          l.countOver ? 'bottom-full' : 'top-full',
         )}
       >
         {l.count}%
@@ -82,9 +84,9 @@ const Place = ({ l }: { l: MapLabel }) => (
 const at = ({ u, v }: { u: number; v: number }) => ({ left: `${u * 100}%`, top: `${v * 100}%` })
 
 /** Place names as on the game's own map: a dot at the place with its name, a big letter on a site. */
-export const MapNames = ({ map, taken, counts, shows }: MapNamesProps) => (
+export const MapNames = ({ map, taken, counts, width, shows }: MapNamesProps) => (
   <div aria-hidden className="pointer-events-none absolute inset-0 @container select-none">
-    {mapLabels(map, taken, counts)
+    {mapLabels(map, taken, counts, width)
       .filter((l) => !shows || shows(l.box))
       .map((l) =>
         l.site ? <Site key={`${l.text}${l.u}`} l={l} /> : <Place key={`${l.text}${l.u}`} l={l} />,

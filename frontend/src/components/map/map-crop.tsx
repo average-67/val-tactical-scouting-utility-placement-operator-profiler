@@ -41,7 +41,7 @@ function useWholeNames({ u, v }: { u: number; v: number }) {
     (box.u + box.w) * size <= left + w &&
     (box.v - box.h) * size >= top + TAGS &&
     (box.v + box.h) * size <= top + h
-  return { window, shows }
+  return { window, shows, width: size }
 }
 
 type MapCropProps = { map: string; points: MapPoint[]; reach?: Reach }
@@ -50,7 +50,7 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
   const top = Math.max(1, ...points.map((p) => p.weight))
   const { marks, names, taken } = layOut(points, top, SIZE)
   const { u, v } = centreOf(points[0], reach?.end)
-  const { window, shows } = useWholeNames({ u, v })
+  const { window, shows, width } = useWholeNames({ u, v })
   const size = `max(100cqw, ${SIZE}px)`
   return (
     <div ref={window} aria-hidden className="absolute inset-0 [container-type:size]">
@@ -64,7 +64,7 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
       >
         <MapFloor map={map} />
         {reach && <ReachLayer reaches={[reach]} active={reach.id} />}
-        <MapNames map={map} taken={taken} shows={shows} />
+        <MapNames map={map} taken={taken} width={width} shows={shows} />
         {marks.map((p) => {
           const { w, h } = markBox(p, top)
           return (

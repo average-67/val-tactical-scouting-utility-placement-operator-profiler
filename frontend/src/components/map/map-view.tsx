@@ -69,7 +69,7 @@ export function MapView({
       >
         <MapFloor map={map} />
         {layer}
-        <MapNames map={map} counts={counts} taken={view.taken} />
+        <MapNames map={map} counts={counts} taken={view.taken} width={view.width || undefined} />
         {ordered.map((p, index) => {
           const on = hovered === p.id || selected === p.id || isLit(p, lit)
           const gun = p.weapon && hasWeaponImage(p.weapon) ? p.weapon : undefined
