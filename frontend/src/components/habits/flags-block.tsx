@@ -15,9 +15,7 @@ import { flagNote, flagText, flagUnit, leagueOf, saidTwice, standsOut } from '@/
 import { habitId, habitUnit, outstanding } from '@/lib/stats/habits'
 import { rankOf } from '@/lib/stats/shapes'
 
-const Pending = () => (
-  <Skeleton role="status" aria-label="Loading" className="mt-(--g) h-260 md:h-103" />
-)
+const Pending = () => <Skeleton role="status" aria-label="Loading" className="h-260 @xl:h-103" />
 
 type FlagsBlockProps = { team: string; window?: string; bothSides?: boolean }
 
@@ -34,7 +32,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   if (q.isPending || h.isPending || op.isPending || pending) return <Pending />
   if (err) return <ErrorNotice code={err.code} params={err.params} />
   if (!d) return null
-  const pageTo = (page: PageName, picked: PageSearch) =>
+  const pageTo = (page: PageName, picked: PageSearch = {}) =>
     teamTarget(team, page, searchFor(page, { window, vs, ...picked }))
   const flags = d.flags.map((f) => ({ ...f, league: leagueOf(f, ok(op.data)) })).filter(standsOut)
   const habits = ok(h.data)?.habits ?? []
@@ -45,7 +43,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
         id: `${f.kind}${f.subject}${f.side}`,
         side: f.side,
         page: f.kind.startsWith('operator')
-          ? pageTo('operator', { all: true })
+          ? pageTo('operator')
           : pageTo('veto', { chosen: f.subject ?? undefined }),
         ...flagArt(f),
         title: flagText(f),
@@ -69,24 +67,22 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   if (calls.length === 0) return null
   const on = (side: Side | null) => calls.filter((c) => c.side === side)
   return (
-    <div className="mt-(--g)">
-      <Block
-        mark="crosshair"
-        title="Where do they differ from the league?"
-        lead={`Only what kept coming back in later games.${bothSides ? ' Both sides.' : ''}`}
-        sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
-      >
-        <CallCards
-          groups={[
-            {
-              name: 'Agents and maps',
-              calls: on(null).toSorted((a, b) => rankOf(b.share) - rankOf(a.share)),
-            },
-            { name: 'On attack', calls: on(Side.attacker) },
-            { name: 'On defence', calls: on(Side.defender) },
-          ]}
-        />
-      </Block>
-    </div>
+    <Block
+      mark="scope"
+      title="Where do they differ from the league?"
+      lead={`Only what kept coming back in later games.${bothSides ? ' Both sides.' : ''}`}
+      sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
+    >
+      <CallCards
+        groups={[
+          {
+            name: 'Agents and maps',
+            calls: on(null).toSorted((a, b) => rankOf(b.share) - rankOf(a.share)),
+          },
+          { name: 'On attack', calls: on(Side.attacker) },
+          { name: 'On defence', calls: on(Side.defender) },
+        ]}
+      />
+    </Block>
   )
 }

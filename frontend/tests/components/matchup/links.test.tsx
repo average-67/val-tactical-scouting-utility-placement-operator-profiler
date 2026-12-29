@@ -4,11 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MatchupOut } from '@/api/generated'
 import { DuelsBlock } from '@/components/matchup/duels'
 import { SideBySide } from '@/components/matchup/side-by-side'
-import { Holders } from '@/components/matchup/holders'
 import { MapsFavourBlock } from '@/components/matchup/matchup-sections'
 import { Meetings } from '@/components/matchup/meetings'
 import { mapPairs } from '@/components/matchup/matchup-data'
-import { MapsBlock } from '@/components/start/maps-block'
 
 type LinkProps = { to: string; children: ReactNode; 'aria-label'?: string }
 
@@ -93,29 +91,10 @@ const side = (main_holder: string) => ({
 })
 const matchup = { team: side('neT'), opponent: side('trent') } as unknown as MatchupOut
 
-describe('clicks on head to head and Start', () => {
+describe('clicks on head to head', () => {
   it('opens a map from its row', () => {
-    render(<MapsBlock maps={[record] as never} />)
+    render(<MapsFavourBlock them="A" us="B" pairs={mapPairs(matchup)} />)
     expect(hrefOf('Lotus')).toBe('/maps/lotus')
-    cleanup()
-    render(
-      <MapsFavourBlock
-        team="a"
-        opponent="b"
-        them="A"
-        us="B"
-        m={matchup}
-        pairs={mapPairs(matchup)}
-      />,
-    )
-    expect(hrefOf('Lotus')).toBe('/maps/lotus')
-  })
-
-  it('opens each Operator holder with their own team', () => {
-    render(<Holders m={matchup} teams={['a', 'b']} />)
-    expect(hrefOf('neT')).toBe('/a/players/neT')
-    expect(hrefOf('trent')).toBe('/b/players/trent')
-    expect(hrefOf('B')).toBe('/teams/b')
   })
 
   it('opens an ability of the team that casts it, on that map', () => {

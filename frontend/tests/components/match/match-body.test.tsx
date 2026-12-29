@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 const page = vi.hoisted(() => ({ now: {} as Record<string, unknown> }))
-const show = vi.hoisted(() => vi.fn())
+const { show, open } = vi.hoisted(() => ({ show: vi.fn(), open: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
@@ -13,7 +13,7 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('@/hooks/use-match-page', () => ({
-  useMatchPage: () => ({ team: 'c9', q: {}, show, ...page.now }),
+  useMatchPage: () => ({ team: 'c9', q: {}, show, open, tab: 'match', ...page.now }),
 }))
 vi.mock('@/hooks/use-links', () => ({
   useLinks: () => ({ team: (slug: string) => ({ to: `/teams/${slug}` }) }),
@@ -42,10 +42,11 @@ vi.mock('@/components/match/parts', () => {
       draft: part('the draft'),
       players: part('the players'),
       timeline: part('the timeline', true),
-      calls: part('the calls'),
     },
   }
 })
+
+vi.mock('@/components/match/calls', () => ({ OurCalls: () => <p>the calls</p> }))
 
 import { MatchBody } from '@/components/match/match-body'
 
@@ -62,19 +63,37 @@ const s = {
 }
 const heads = () => screen.queryAllByRole('heading').map((h) => h.textContent)
 
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 afterEach(() => {
   cleanup()
   show.mockClear()
+  open.mockClear()
 })
 
-it('shows the result and the four parts in one order', () => {
+it('shows the result and the three parts in one order', () => {
   page.now = { match: 'k', q: ok, s, game: games[0] }
   render(<MatchBody />)
-  expect(heads()).toEqual(['Result', 'Picks and bans', 'Players', 'Timeline', 'Our calls'])
+  expect(heads()).toEqual(['Result', 'Picks and bans', 'Players', 'Timeline'])
   expect(screen.getByText('C9 won')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'NRG' }).getAttribute('href')).toBe('/teams/nrg')
   expect(screen.getAllByText('Tile 1')).toHaveLength(2)
   expect(screen.getByText(/^Only 2 of 3/)).toBeTruthy()
+})
+
+it('has a tab of its own for what we called', () => {
+  page.now = { match: 'k', q: ok, s, game: games[0] }
+  const { rerender } = render(<MatchBody />)
+  fireEvent.click(screen.getByRole('button', { name: 'What we called' }))
+  expect(open).toHaveBeenCalledWith('calls')
+  page.now = { ...page.now, tab: 'calls' }
+  rerender(<MatchBody />)
+  expect(screen.getByText('the calls')).toBeTruthy()
+  expect(screen.queryByText('the draft')).toBeNull()
 })
 
 it('marks the chosen tile and asks for another one', () => {

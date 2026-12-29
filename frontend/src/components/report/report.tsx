@@ -48,7 +48,11 @@ type ReportActionsProps = { ready?: boolean }
 export function ReportActions({ ready = true }: ReportActionsProps) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <Button disabled={!ready} onClick={() => globalThis.print()} className="h-8 px-3 text-label">
+      <Button
+        disabled={!ready}
+        onClick={() => globalThis.print()}
+        className="h-8 px-3 text-label pointer-coarse:h-11"
+      >
         Print
       </Button>
       <EditToggle />

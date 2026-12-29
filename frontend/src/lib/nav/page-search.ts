@@ -16,7 +16,6 @@ export type PageSearch = {
   /** who bans first in the veto, when it is not the team itself */
   first?: First
   weapon?: string
-  all?: true
   /** the past series to call */
   series?: string
   show?: string
@@ -30,6 +29,8 @@ export type PageSearch = {
   match?: string
   matchOn?: string
   round?: string
+  /** on Match: what we called instead of what happened */
+  tab?: 'calls'
   matchVs?: string
   matchMap?: string
   matchAgent?: string
@@ -58,7 +59,6 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   chosen: text,
   first: (v) => (v === VetoWho.opponent ? v : undefined),
   weapon: text,
-  all: (v) => (v === true || v === 'true' ? true : undefined),
   series: text,
   show: text,
   when: text,
@@ -71,6 +71,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   match: text,
   matchOn: text,
   round: text,
+  tab: (v) => (v === 'calls' ? v : undefined),
   matchVs: text,
   matchMap: text,
   matchAgent: text,
@@ -88,7 +89,7 @@ export const pageSearch =
 const MATCHES = ['matchVs', 'matchMap', 'matchAgent'] as const
 
 export const PAGE_KEYS = {
-  start: ['window', 'map', 'side', 'vs', ...MATCHES],
+  start: ['window', 'map', 'side', 'vs'],
   operator: [
     'window',
     'map',
@@ -97,7 +98,6 @@ export const PAGE_KEYS = {
     'weapon',
     'agent',
     'player',
-    'all',
     'show',
     'when',
     'who',
@@ -122,10 +122,10 @@ export const PAGE_KEYS = {
   habits: ['window', 'map', 'side', 'spike', 'chosen'],
   economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague'],
   veto: ['window', 'vs', 'chosen', 'gone', 'first'],
-  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use', ...MATCHES],
+  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use'],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
-  match: ['window', 'match', 'matchOn', 'round'],
+  match: ['window', 'match', 'matchOn', 'round', 'tab'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
 export const searchFor = (page: PageName | 'start' | undefined, raw: Record<string, unknown>) =>

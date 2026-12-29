@@ -4,6 +4,7 @@ import { Note } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { MapImage } from '@/components/shared/map-image'
 import { Stack } from '@/components/shared/stack'
+import { useTop } from '@/components/shared/use-top'
 import { useArrival } from '@/hooks/use-arrival'
 import { useLinks } from '@/hooks/use-links'
 import { isSmall, rateText } from '@/lib/stats/shapes'
@@ -12,15 +13,21 @@ import { gamesLine, tip } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
+const POOL = 7
 const FILL = {
-  ban: 'bg-chart-1 text-primary-foreground',
+  first: 'bg-chart-1 text-primary-foreground',
+  later:
+    'bg-[color-mix(in_oklab,var(--chart-1)_64%,black)] text-foreground in-data-[theme=light]:bg-[color-mix(in_oklab,var(--chart-1)_45%,var(--card))]',
   pick: 'bg-chart-2 text-background in-data-[theme=light]:bg-chart-4 in-data-[theme=light]:text-foreground',
   decider: 'bg-chart-5 text-background',
 }
 
 const KEYS = [
   { name: 'Banned first', look: 'bg-chart-1' },
-  { name: 'Banned later', look: 'bg-[color-mix(in_oklab,var(--chart-1)_64%,black)]' },
+  {
+    name: 'Banned later',
+    look: 'bg-[color-mix(in_oklab,var(--chart-1)_64%,black)] in-data-[theme=light]:bg-[color-mix(in_oklab,var(--chart-1)_45%,var(--card))]',
+  },
   { name: 'Picked', look: 'bg-chart-2 in-data-[theme=light]:bg-chart-4' },
   { name: 'Decider', look: 'bg-chart-5' },
   { name: 'None of these', look: 'bg-track' },
@@ -42,6 +49,8 @@ export function MapRates({ maps, chosen }: MapRatesProps) {
   const rows = mostOften(maps)
   const missing = chosen && !rows.some((m) => m.map === chosen) ? chosen : undefined
   const at = useArrival<HTMLDivElement>(missing)
+  // a chosen map is never behind the button
+  const shown = useTop('map rates', rows, chosen ? rows.length : POOL)
   return (
     <>
       {missing && (
@@ -51,10 +60,11 @@ export function MapRates({ maps, chosen }: MapRatesProps) {
       )}
       <Legend items={KEYS} few={rows.some((m) => isSmall(m.bans) && partOf(m) > 0) && 'series'} />
       <ul className="grid gap-1">
-        {rows.map((m) => (
+        {shown.rows.map((m) => (
           <MapRow key={m.map} m={m} chosen={m.map === chosen} />
         ))}
       </ul>
+      {shown.toggle}
     </>
   )
 }
@@ -65,21 +75,17 @@ function MapRow({ m, chosen }: MapRowProps) {
   const at = useArrival<HTMLLIElement>(chosen)
   const links = useLinks()
   const { bans, first_bans: first, picks, decider } = m
+  const later = { count: bans.count - first.count, total: bans.total }
   const parts = [
-    {
-      key: 'ban',
-      count: bans.count,
-      fill: FILL.ban,
-      text: rateText(bans),
-      bright: bans.count > 0 ? (100 * first.count) / bans.count : undefined,
-    },
+    { key: 'first', count: first.count, fill: FILL.first, text: rateText(first) },
+    { key: 'later', count: later.count, fill: FILL.later, text: rateText(later) },
     { key: 'pick', count: picks.count, fill: FILL.pick, text: rateText(picks) },
     { key: 'decider', count: decider.count, fill: FILL.decider, text: rateText(decider) },
   ]
   const counts = [
     line('Banned', bans),
     line('Banned first', first),
-    line('Banned later', { count: bans.count - first.count, total: bans.total }),
+    line('Banned later', later),
     line('Picked', picks),
     line('Decider', decider),
   ]

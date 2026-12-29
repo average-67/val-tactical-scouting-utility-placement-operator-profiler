@@ -76,7 +76,7 @@ export function BuyVsBlock({ vs, pistol }: BuyVsBlockProps) {
           { name: 'Worse than the league', look: 'bg-negative/50' },
         ]}
       />
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid gap-3 @md:grid-cols-2 @[54rem]:grid-cols-4">
         <Group
           title="Pistol"
           gun="ghost"

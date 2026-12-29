@@ -11,7 +11,7 @@ import { TeamBadge } from '@/components/teams/team-badge'
 import { useChoice } from '@/hooks/use-pick'
 import { usePageSearch, useTab, useTeamList } from '@/hooks/use-teams'
 import { kindLabel } from '@/hooks/utility-view'
-import { carry } from '@/lib/nav/carry'
+import { carryOpponent } from '@/lib/nav/carry'
 import { staysInTab } from '@/lib/nav/go'
 import { teamTarget } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
@@ -147,7 +147,7 @@ function useOpen(slug: string, vs?: string, map?: string) {
       ...teamTarget(slug, page, { ...kept, [key]: value }),
       onClick: (e: MouseEvent) => {
         if (!staysInTab(e)) return
-        if (vs) carry('vs', vs)
+        if (vs) carryOpponent(vs)
         if (here === page) setTimeout(() => scrollTo(0, 0))
       },
     }

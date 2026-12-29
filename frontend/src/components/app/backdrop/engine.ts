@@ -36,6 +36,7 @@ export function createEngine(
     colours: { ink: [0, 0, 0], brand: [0, 0, 0] },
     light: false,
     pointer: { x: -1e4, y: -1e4, on: false },
+    clicks: [],
   }
   let scene: Scene | undefined
   let frame = 0
@@ -119,6 +120,15 @@ export function createEngine(
     moved = performance.now()
     loop()
   }
+  const click = (e: PointerEvent) => {
+    if (!moving()) return
+    c.clicks.push({
+      x: (e.clientX * c.width) / innerWidth,
+      y: (e.clientY * c.height) / innerHeight,
+    })
+    moved = performance.now()
+    loop()
+  }
   const visibility = () => (document.hidden ? stop() : loop())
   const leave = () => {
     c.pointer.on = false
@@ -127,6 +137,7 @@ export function createEngine(
   const unsubscribe = theme.subscribe(refresh)
   addEventListener('resize', resize)
   addEventListener('pointermove', move, { passive: true })
+  addEventListener('pointerdown', click, { passive: true })
   document.addEventListener('pointerleave', leave)
   document.addEventListener('visibilitychange', visibility)
   still.addEventListener('change', start)
@@ -144,6 +155,7 @@ export function createEngine(
       unsubscribe()
       removeEventListener('resize', resize)
       removeEventListener('pointermove', move)
+      removeEventListener('pointerdown', click)
       document.removeEventListener('pointerleave', leave)
       document.removeEventListener('visibilitychange', visibility)
       still.removeEventListener('change', start)

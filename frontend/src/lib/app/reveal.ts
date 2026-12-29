@@ -3,7 +3,7 @@ const CARD =
   ':is(.bg-card.rounded-lg:not(.chip-in), .reveal, :is(h2, h3):not(.bg-card.rounded-lg *)):not(.reveal *):not(.in)'
 const MAX_HOLD_MS = 1500
 const MAX_STEP = 5
-const RISE_MS = MAX_STEP * 90 + 420 + 800
+const RISE_MS = MAX_STEP * 45 + 160 + 400
 
 type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
 
@@ -14,7 +14,6 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
   const held = new Set<HTMLElement>()
   const heldOnce = new WeakSet<HTMLElement>()
   const shown = new WeakSet<HTMLElement>()
-  let page = location.pathname
   let holdTimer: number | undefined
   const release = () => {
     clearTimeout(holdTimer)
@@ -50,7 +49,7 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
     if (shown.has(card) || !rising.contains('rv')) card.classList.add('in')
     else io.observe(card)
   }
-  // cards rise only until the page is used: a card that a choice brings in is there at once
+  // only until the page is used: then a card is there at once, and another page fades in as one
   const stopRise = () => {
     rising.remove('rv')
     document.querySelectorAll('.rise').forEach((card) => card.classList.remove('rise'))
@@ -70,10 +69,6 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
     n instanceof HTMLElement ? [n, ...n.querySelectorAll<HTMLElement>(OBSERVABLE)] : []
   cardsIn(root).forEach((c) => io.observe(c))
   new MutationObserver((records) => {
-    if (location.pathname !== page) {
-      page = location.pathname
-      rising.add('rv')
-    }
     for (const r of records) {
       if (r.type === 'attributes') {
         if (r.target instanceof HTMLElement && r.target.matches(CARD) && !held.has(r.target))

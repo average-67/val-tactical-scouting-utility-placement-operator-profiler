@@ -64,12 +64,12 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
     <Block
       mark="credits"
       title="Stats by buy"
-      sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s, rounds with an Operator. The test icon is for rounds won only."
-      lead="The white line is the league. Arrow up: their best against it. Arrow down: their worst. Operators are not judged."
+      sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s. The test icon is for rounds won only."
+      lead="The white line is the league. Arrow up: their best against it. Arrow down: their worst."
       aside={<HoldsUp row={row('overview_economy_across_events')} unit="rounds" />}
     >
       <Legend items={[LEAGUE_LINE]} few={few && 'rounds'} />
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 @lg:grid-cols-3">
         {BUYS.map((b) => {
           const s = style.find((x) => x.buy === b)
           return (

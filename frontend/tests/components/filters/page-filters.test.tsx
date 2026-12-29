@@ -61,7 +61,7 @@ const open = (keys: FilterKey[], name: RegExp) => {
 const asked = () => state.navigate.mock.lastCall?.[0].search
 
 it('lists the players first, then the agents under their role', () => {
-  const who = open(['player', 'agent'], /^Edit who: Everyone/)
+  const who = open(['player', 'agent'], /^Edit players: All/)
   expect(who.getAllByRole('group').map((g) => g.textContent?.replaceAll('9', ''))).toEqual([
     'OXYneT',
     'All duelistsJettRaze',
@@ -73,14 +73,14 @@ it('lists the players first, then the agents under their role', () => {
 
 it('picks a whole role with one press, and drops one agent out of it', () => {
   state.search = { agent: 'cypher' }
-  const who = open(['player', 'agent'], /^Edit who: Cypher/)
+  const who = open(['player', 'agent'], /^Edit players: Cypher/)
   fireEvent.click(who.getByRole('button', { name: 'All duelists' }))
   expect(asked().agent).toBe('cypher,jett,raze')
 })
 
 it('names a whole role, and drops one agent out of it', () => {
   state.search = { agent: 'jett,raze' }
-  const who = open(['player', 'agent'], /^Edit who: Duelists/)
+  const who = open(['player', 'agent'], /^Edit players: Duelists/)
   fireEvent.click(who.getByRole('button', { name: /^Jett/ }))
   expect(asked().agent).toBe('raze')
   fireEvent.click(who.getByRole('button', { name: 'All duelists' }))
@@ -89,7 +89,7 @@ it('names a whole role, and drops one agent out of it', () => {
 
 it('holds one player or one agent where a page asks who holds the gun', () => {
   state.search = { player: 'OXY' }
-  const who = open(['holder'], /^Edit who: OXY/)
+  const who = open(['holder'], /^Edit players: OXY/)
   fireEvent.click(who.getByRole('button', { name: /^neT/ }))
   expect(asked()).toEqual({ player: 'neT', agent: undefined })
   fireEvent.click(who.getByRole('button', { name: /^Jett/ }))
@@ -104,7 +104,7 @@ it('puts the opponent among the games', () => {
 })
 
 it('says that the page can be read for one map, and picks it', () => {
-  const maps = open(['map'], /^Edit map: Map: All maps/)
+  const maps = open(['map'], /^Edit map: All/)
   expect(maps.getAllByRole('option').map((b) => b.textContent)).toEqual([
     'All maps',
     'Lotus18 maps',
@@ -112,4 +112,18 @@ it('says that the page can be read for one map, and picks it', () => {
   ])
   fireEvent.click(maps.getByRole('option', { name: /Lotus/ }))
   expect(asked().map).toBe('lotus')
+})
+
+it('shows a picked agent who has no games here, so that it can be taken out', () => {
+  state.search = { agent: 'sage' }
+  const who = open(['player', 'agent'], /^Edit players: Sage/)
+  fireEvent.click(who.getByRole('button', { name: /^Sage/ }))
+  expect(asked().agent).toBeUndefined()
+})
+
+it('clears every filter at once, and keeps the opponent and the weapon', () => {
+  state.search = { window: '2026', map: 'lotus', side: 'attacker', vs: 'nrg', weapon: 'odin' }
+  render(<PageFilters keys={['map', 'side']} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+  expect(asked()).toEqual({ vs: 'nrg', weapon: 'odin' })
 })

@@ -3,9 +3,9 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { claimIntro } from '@/lib/app/intro-seen'
 import { ScopeMark } from './scope-mark'
 
-const MIN = 900
-const MAX = 2600
-const OUT = 520
+const MIN = 450
+const MAX = 1800
+const OUT = 340
 const CELL = 14
 const play = claimIntro()
 
@@ -29,7 +29,7 @@ function field(W: number, H: number, img: HTMLImageElement): Px[] {
       const map =
         mx >= 0 && my >= 0 && mx < side && my < side && alpha[(my * side + mx) * 4 + 3] > 128
       const r = Math.hypot(x - W / 2, y - H / 2) / reach
-      out.push({ x, y, map, d: r * 620 + Math.random() * 220, tw: Math.random() * Math.PI * 2 })
+      out.push({ x, y, map, d: r * 280 + Math.random() * 120, tw: Math.random() * Math.PI * 2 })
     }
   }
   return out

@@ -3,8 +3,8 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { readStored, writeStored } from '@/lib/app/storage'
 
-type CarryKey = 'map' | 'vs'
-type Carry = Partial<Record<CarryKey, string>>
+/** What goes along from page to page: the next opponent, and nothing else. */
+type Carry = { vs?: string }
 
 const safeSession = {
   getItem: (k: string) => readStored(k, true) ?? null,
@@ -16,7 +16,7 @@ export const useCarry = create<Carry>()(
   persist((): Carry => ({}), { name: 'carry', storage: createJSONStorage(() => safeSession) }),
 )
 
-export const carry = (key: CarryKey, value?: string) => useCarry.setState({ [key]: value })
+export const carryOpponent = (vs?: string) => useCarry.setState({ vs })
 
 const SCOUTED = 'team'
 
@@ -37,7 +37,7 @@ const readMine = () => {
 
 export function rememberMyTeam(slug: string) {
   kept = slug
-  carry('vs', slug && slug !== NOT_IN_DATA ? slug : undefined)
+  carryOpponent(slug && slug !== NOT_IN_DATA ? slug : undefined)
   writeStored(MINE, slug)
   listeners.forEach((l) => l())
 }

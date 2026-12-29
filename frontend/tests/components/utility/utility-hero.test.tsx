@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import type { Spot } from '@/api/generated'
 import type { UtilityView } from '@/components/utility/utility-data'
 
-import { UtilityVerdict } from '@/components/utility/utility-sections'
+import { UtilityHero } from '@/components/utility/utility-sections'
 
 const spot = (player: string, callout: string, count: number) =>
   ({
@@ -13,6 +13,7 @@ const spot = (player: string, callout: string, count: number) =>
     callout,
     players: [player],
     rounds: { count, total: 20 },
+    median_s: null,
     league: { count: 1, total: 20 },
   }) as unknown as Spot
 
@@ -28,8 +29,6 @@ const view = (player: string[]) =>
   }) as unknown as UtilityView
 
 it('names a spot of the chosen player, not a teammate with more rounds', () => {
-  expect(render(<UtilityVerdict v={view([])} />).container.textContent).toContain('at A Main')
-  expect(render(<UtilityVerdict v={view(['Alice'])} />).container.textContent).toContain(
-    'at B Main',
-  )
+  expect(render(<UtilityHero v={view([])} />).container.textContent).toContain('at A Main')
+  expect(render(<UtilityHero v={view(['Alice'])} />).container.textContent).toContain('at B Main')
 })

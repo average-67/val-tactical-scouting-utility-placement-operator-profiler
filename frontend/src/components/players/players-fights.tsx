@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Fights, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { Dashes } from '@/components/shared/bars'
 import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
@@ -56,6 +57,8 @@ type Col = {
   key: string
   label: string
   tip: string
+  /** the colour of its dashes: one for each kind of number */
+  fill?: string
   sort: (f: Fights, maps: number) => number
   cell: (f: Fights, maps: number, title: string) => ReactNode
 }
@@ -75,9 +78,17 @@ const COLS: Col[] = [
     sort: (f, maps) => f.kills / Math.max(maps, 1),
     cell: (f, maps, title) => <Average title={title} fights={f} maps={maps} />,
   },
-  { key: 'kd', label: 'K/D', tip: 'Kills for each death', sort: kd, cell: kdText },
+  {
+    key: 'kd',
+    fill: 'bg-gold-tone',
+    label: 'K/D',
+    tip: 'Kills for each death',
+    sort: kd,
+    cell: kdText,
+  },
   {
     key: 'adr',
+    fill: 'bg-orange-tone',
     label: 'ADR',
     tip: 'Average damage to the other team a round',
     sort: perRound,
@@ -85,6 +96,7 @@ const COLS: Col[] = [
   },
   {
     key: 'kast',
+    fill: 'bg-green-tone',
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
     sort: (f) => rankOf(f.kast),
@@ -92,6 +104,7 @@ const COLS: Col[] = [
   },
   {
     key: 'head',
+    fill: 'bg-violet-tone',
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
     sort: (f) => rankOf(f.head),
@@ -99,6 +112,7 @@ const COLS: Col[] = [
   },
   {
     key: 'fk',
+    fill: 'bg-blue-tone',
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
     sort: (f) => rankOf(f.first_kills),
@@ -106,33 +120,32 @@ const COLS: Col[] = [
   },
   {
     key: 'fd',
+    fill: 'bg-pink-tone',
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
     sort: (f) => rankOf(f.first_deaths),
     cell: (f, _, title) => <Pct title={title} share={f.first_deaths} />,
   },
-  {
-    key: 'clutch',
-    label: 'Clutches',
-    tip: 'Rounds won after the player was the last of the team alive, of all such rounds',
-    sort: (f) => rankOf(f.clutches),
-    cell: (f, _, title) => <Pct title={title} share={f.clutches} />,
-  },
 ]
+
+const partOf = ({ sort }: Col, p: Fought, all: Fought[]) =>
+  Math.max(0, sort(p.fights, detailMaps(p))) /
+  Math.max(0.01, ...all.map((x) => sort(x.fights, detailMaps(x))))
 
 export function ScoreboardBlock({ players }: { players: Fought[] }) {
   const [by, setBy] = useKept('player stats by', 'kd')
+  const [up, setUp] = useKept('player stats up', false)
   const col = COLS.find((c) => c.key === by)!
   const rows = [...players].sort(
-    (a, b) => col.sort(b.fights, detailMaps(b)) - col.sort(a.fights, detailMaps(a)),
+    (a, b) =>
+      (up ? -1 : 1) * (col.sort(b.fights, detailMaps(b)) - col.sort(a.fights, detailMaps(a))),
   )
   return (
     <Block
       mark="crosshair"
       title="Player stats"
       sub="Every round of the window."
-      lead="Press a column to sort or a name to open that player. Point at a percent or an average to see its count."
-      className="mt-(--g)"
+      lead="Press a column to sort, again to turn it round, or a name to open that player. Point at a percent or an average to see its count."
     >
       <Table label="Player stats" className="min-w-[920px]">
         <TableHeader>
@@ -142,20 +155,23 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
               <TableHead
                 key={c.key}
                 className={num}
-                aria-sort={c.key === by ? 'descending' : undefined}
+                aria-sort={c.key === by ? (up ? 'ascending' : 'descending') : undefined}
               >
                 <Tip tip={c.tip}>
                   <button
                     type="button"
                     aria-pressed={c.key === by}
-                    onClick={() => setBy(c.key)}
+                    onClick={() => {
+                      setUp(c.key === by && !up)
+                      setBy(c.key)
+                    }}
                     className={cn(
                       'press cursor-pointer rounded-sm px-1 py-0.5 max-sm:min-h-11',
                       c.key === by && 'text-accent-text',
                     )}
                   >
                     {c.label}
-                    {c.key === by && ' ↓'}
+                    {c.key === by && (up ? ' ↑' : ' ↓')}
                   </button>
                 </Tip>
               </TableHead>
@@ -183,7 +199,14 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
               </TableCell>
               {COLS.map((c) => (
                 <TableCell key={c.key} className={num}>
-                  {c.cell(p.fights, detailMaps(p), `${p.name}: ${c.label}`)}
+                  {c.fill ? (
+                    <span className="inline-block w-14">
+                      {c.cell(p.fights, detailMaps(p), `${p.name}: ${c.label}`)}
+                      <Dashes fill={c.fill} part={partOf(c, p, rows)} />
+                    </span>
+                  ) : (
+                    c.cell(p.fights, detailMaps(p), `${p.name}: ${c.label}`)
+                  )}
                 </TableCell>
               ))}
             </TableRow>
@@ -205,9 +228,8 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
     <Block
       mark="pin"
       title="Agents by map"
-      lead="Under each player: the site they hold on defence, then how many maps they played there on their usual agent. Point at a cell to see the agent."
+      lead="Under each player: the site they hold on defence, then the agent they play most there."
       sub="The site is the one they stand nearest 20 s into their defence rounds. The agent is the one they played most on the map."
-      className="mt-(--g)"
     >
       <Table label="Agents by map" className="min-w-[640px]">
         <TableHeader>
@@ -225,9 +247,10 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
           {maps.map((m) => (
             <TableRow key={m}>
               <TableCell>
-                <span className="flex items-center gap-2.5 font-medium max-sm:flex-col max-sm:items-start max-sm:gap-0">
-                  <MapImage map={m} width={64} height={28} className="max-sm:hidden" />
-                  <span className="text-section">
+                <span className="flex items-center gap-2.5">
+                  <span className="relative isolate flex h-8 w-24 items-end overflow-hidden rounded-sm px-1.5 pb-0.5 font-semibold text-white [--accent-text:#fff]">
+                    <MapImage map={m} width={96} height={32} className="absolute inset-0 -z-10" />
+                    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/80 to-black/10" />
                     <MapName map={m} />
                   </span>
                   <span className="text-muted-foreground tabular-nums">
@@ -262,10 +285,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                         ) : (
                           <span className="size-6.5 shrink-0" />
                         )}
-                        <SiteBadge
-                          site={String(line.agent_maps)}
-                          said={`maps on ${capitalise(line.agent)}`}
-                        />
+                        <AgentIcon name={line.agent} size={26} />
                       </span>
                     </Tip>
                   </TableCell>

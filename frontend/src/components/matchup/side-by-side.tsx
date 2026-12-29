@@ -43,7 +43,7 @@ export function SideBySide({ team, opponent, map, window, names }: SideBySidePro
     .sort((x, y) => y.count - x.count)[0]
   const max = Math.max(1, top?.count ?? 1)
   return (
-    <div className="grid gap-(--g) md:grid-cols-2">
+    <div className="grid gap-(--g) @xl:grid-cols-2">
       <SidePane slug={team} name={names[0]} map={map} data={sa} res={a} max={max} />
       <SidePane slug={opponent} name={names[1]} map={map} data={sb} res={b} max={max} />
     </div>

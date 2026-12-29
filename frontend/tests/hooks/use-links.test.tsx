@@ -25,7 +25,7 @@ it('keeps what is chosen on the page itself', () => {
 it('takes only the window and the opponent to another page', () => {
   const links = on('players', { window: '2025', player: 'OXY', map: 'bind' })
   expect(chosenIn(links.map('ascent'))).toEqual({ window: '2025', vs: 'g2', chosen: 'ascent' })
-  expect(chosenIn(links.gun('vandal'))).toEqual({ window: '2025', weapon: 'vandal', all: true })
+  expect(chosenIn(links.gun('vandal'))).toEqual({ window: '2025', weapon: 'vandal' })
 })
 
 it('starts anew on the same page of the other team', () => {

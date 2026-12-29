@@ -1,4 +1,3 @@
-import type { MatchupOut } from '@/api/generated'
 import { HabitMark } from '@/components/habits/habit-board'
 import { SideName } from '@/components/shared/icons'
 import { Block, Seg } from '@/components/shared/layout'
@@ -9,7 +8,6 @@ import { useLinks } from '@/hooks/use-links'
 import { useChoice, usePickMap } from '@/hooks/use-pick'
 import { habitName, habitUnit } from '@/lib/stats/habits'
 import { mapTitle } from '@/lib/text/format'
-import { Holders } from './holders'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { Meetings } from './meetings'
@@ -45,14 +43,9 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
   )
 }
 
-type MapsFavourProps = Names & {
-  team: string
-  opponent: string
-  m: MatchupOut
-  pairs: MapPair[]
-}
+type MapsFavourProps = Names & { pairs: MapPair[] }
 
-export function MapsFavourBlock({ team, opponent, m, pairs, them, us }: MapsFavourProps) {
+export function MapsFavourBlock({ pairs, them, us }: MapsFavourProps) {
   const links = useLinks()
   return (
     <Block
@@ -61,23 +54,17 @@ export function MapsFavourBlock({ team, opponent, m, pairs, them, us }: MapsFavo
       lead="Longer bar: they win more of their rounds there."
       sub="Rounds won out of rounds played on the map, most played first."
     >
-      <div className="[--label:calc(5rem+6rem*var(--fs,1))]">
-        <PairBars
-          names={[them, us]}
-          items={pairs.map(({ map, t, o }) => ({
-            key: map,
-            name: mapTitle(map),
-            label: <span className="text-lg font-semibold">{mapTitle(map)}</span>,
-            icon: <MapImage map={map} width={72} height={36} />,
-            link: links.map(map),
-            a: t.rounds,
-            b: o?.rounds ?? { count: 0, total: 0 },
-          }))}
-        />
-      </div>
-      {(m.team.operator?.main_holder || m.opponent.operator?.main_holder) && (
-        <Holders m={m} teams={[team, opponent]} />
-      )}
+      <PairBars
+        names={[them, us]}
+        items={pairs.map(({ map, t, o }) => ({
+          key: map,
+          label: mapTitle(map),
+          icon: <MapImage map={map} width={44} height={20} />,
+          link: links.map(map),
+          a: t.rounds,
+          b: o?.rounds ?? { count: 0, total: 0 },
+        }))}
+      />
     </Block>
   )
 }

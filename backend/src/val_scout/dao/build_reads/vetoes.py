@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
-from val_scout.dao.build_reads.sources import game_team, series_team, vetoes
+from val_scout.dao.build_reads.sources import series_team, vetoes
 from val_scout.dao.build_reads.units import season_sql
 from val_scout.schemas.enums import VetoAction
 
@@ -49,17 +49,6 @@ def series_teams(conn: Connection, series_ids: Sequence[str]) -> Sequence[Row]:
         .where(st.series_id.in_(series_ids))
         .order_by(st.series_id, st.team_id)
     ).all()
-
-
-def kept_plays(conn: Connection, u: Subquery) -> CursorResult:
-    st, gt = series_team.c, game_team.c
-    kept = (
-        select(gt.team_id, gt.series_id, st.started_at, gt.patch)
-        .join_from(game_team, u, (gt.game_id == u.c.game_id) & (gt.team_id == u.c.team_id))
-        .join(series_team, (st.series_id == gt.series_id) & (st.team_id == gt.team_id))
-        .order_by(gt.team_id, st.started_at, gt.game_id)
-    )
-    return conn.execute(kept)
 
 
 def event_series(conn: Connection, u: Subquery) -> CursorResult:

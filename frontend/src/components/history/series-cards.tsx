@@ -72,7 +72,7 @@ export function SeriesCards({ matches, linkOf }: SeriesCardsProps) {
   const { rows, toggle } = useTop('matches', matches, LATEST)
   return (
     <>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-2 @md:grid-cols-3 @[54rem]:grid-cols-5">
         {rows.map((s) => (
           <SeriesCard key={s.key} s={s} go={linkOf ? linkOf(s) : links.match(s.key)} />
         ))}

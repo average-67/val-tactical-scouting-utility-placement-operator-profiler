@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
 import { GoLink, GoPicture } from '@/components/shared/go'
 import { AbilityIcon } from '@/components/shared/icons'
@@ -40,18 +41,17 @@ function Chain({ icons, map }: ChainProps) {
 }
 
 const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
-  flash_wall: { text: 'Flash and wall within 3\u00a0s', test: 'wall_flash_combo' },
-  flash_combo: { text: 'Flash with a wall or a smoke within 3\u00a0s', test: 'flash_combos' },
-  flash_smoke: { text: 'Flash and smoke within 3\u00a0s' },
-  wall_smoke: { text: 'Wall and smoke within 3\u00a0s' },
-  flash_chain: { text: 'Two flashes within 2\u00a0s' },
+  flash_wall: { text: 'Flash and wall', test: 'wall_flash_combo' },
+  flash_combo: { text: 'Flash with a wall or a smoke', test: 'flash_combos' },
+  flash_smoke: { text: 'Flash and smoke' },
+  wall_smoke: { text: 'Wall and smoke' },
+  flash_chain: { text: 'Two flashes' },
 }
 
 type Combo = NonNullable<UtilityLayer['combos']>[number]
 type Cast = NonNullable<UtilityLayer['by_time']>[number]
 
-const span = (t: Cast) =>
-  t.end >= 100 ? `${t.start}\u00a0s and later` : `${t.start} to ${t.end}\u00a0s`
+const span = (t: Cast) => (t.end >= 100 ? `${t.start} s on` : `${t.start}-${t.end} s`)
 
 function timeRows(times: Cast[]) {
   const kinds = [...new Set(times.map((t) => t.kind))]
@@ -88,7 +88,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
       mark="smoke"
       title="When do they use utility?"
       sub="Seconds after the buy phase. Each number: rounds with a cast of the kind at that time. Point at it to see out of how many rounds."
-      lead="Redder: they cast it at that time in more rounds."
+      lead="Stronger colour: they cast it at that time in more rounds."
     >
       {times.length === 0 ? (
         <Note>No cast by time for this filter.</Note>
@@ -109,11 +109,15 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
           </thead>
           <tbody>
             {timeRows(times).map((r) => (
-              <tr key={r.label}>
+              <tr key={r.label} style={{ '--kind': `var(--kind-${r.kind})` } as CSSProperties}>
                 <th scope="row" className="font-medium">
                   <span className="flex items-center gap-2 whitespace-nowrap">
                     {kindAbility(rows, r.kind) && (
-                      <AbilityIcon ability={kindAbility(rows, r.kind)!} size={20} />
+                      <AbilityIcon
+                        ability={kindAbility(rows, r.kind)!}
+                        size={22}
+                        className="bg-(--kind)"
+                      />
                     )}
                     <GoLink go={links.kind(r.kind, map)}>{r.label}</GoLink>
                   </span>
@@ -127,6 +131,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
                         share={s}
                         tip={s && tip(`${r.label}, ${span(w)}`, gamesLine(s, 'rounds'))}
                         depth={s ? percentOf(s) / top : 0}
+                        heat="var(--kind)"
                       />
                     </td>
                   )

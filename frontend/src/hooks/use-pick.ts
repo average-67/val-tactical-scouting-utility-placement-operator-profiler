@@ -1,7 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { usePageSearch, useRouteTeam, useTab } from '@/hooks/use-teams'
-import { carry } from '@/lib/nav/carry'
-import { type Go, staysInTab } from '@/lib/nav/go'
+import type { Go } from '@/lib/nav/go'
 import { teamTarget } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
 
@@ -29,22 +28,14 @@ export function useChoice<T extends string>(
 
 export function usePickMap() {
   const navigate = useNavigate()
-  return (map?: string) => {
-    carry('map', map)
-    void navigate({ to: '.', search: (s) => ({ ...s, map, all: undefined }) })
-  }
+  return (map?: string) => void navigate({ to: '.', search: (s) => ({ ...s, map }) })
 }
 
+/** The same page on another map. */
 export function useMapLinks() {
   const team = useRouteTeam() ?? ''
   const tab = useTab()
   const search = usePageSearch()
-  return (map?: string): Go => ({
-    ...teamTarget(team, tab === 'start' ? undefined : tab, {
-      ...search,
-      map,
-      all: map ? undefined : true,
-    }),
-    onClick: (e) => staysInTab(e) && carry('map', map),
-  })
+  return (map?: string): Go =>
+    teamTarget(team, tab === 'start' ? undefined : tab, { ...search, map })
 }

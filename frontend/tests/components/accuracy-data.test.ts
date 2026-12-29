@@ -40,7 +40,7 @@ describe('accuracy data', () => {
     expect(verdictOf(row('record_only')).text).toBe('Not proven')
   })
   it('keeps a chance out of the calls', () => {
-    const chance = { ...row('record_only'), kind: 'win_estimate' }
+    const chance = { ...row('record_only'), kind: 'round_chance' }
     expect(verdictOf(chance).text).toBe('A chance, not a call')
     expect(callsOf([chance, row('record_only'), row('holds_up')]).map((r) => r.better)).toEqual([
       true,

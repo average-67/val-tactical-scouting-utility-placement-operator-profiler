@@ -19,7 +19,7 @@ type RowsProps = {
 }
 
 export const Rows = ({ children, label, stacked, named, labelWidth }: RowsProps) => (
-  <div className="@container -mx-1.5 min-w-0">
+  <div className="@container fill -mx-1.5 min-w-0">
     <ul
       aria-label={label}
       className={cn('grid gap-1', named && !stacked && '@md:pt-3')}

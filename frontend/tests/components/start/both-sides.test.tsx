@@ -1,6 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { MapRecord } from '@/api/generated'
 
 vi.mock('@tanstack/react-router', () => ({ Link: () => null, useSearch: () => ({}) }))
 vi.mock('@/hooks/use-links', () => ({
@@ -20,24 +19,15 @@ vi.mock('@/hooks/use-accuracy', () => ({
     row: () => undefined,
   }),
 }))
-vi.mock('@/components/shared/use-top', () => ({
-  useTop: (_: string, rows: unknown[]) => ({ rows }),
-}))
-vi.mock('@/components/shared/bars', () => ({ BarList: () => null }))
 
 import { FlagsBlock } from '@/components/habits/flags-block'
-import { MapsBlock } from '@/components/start/maps-block'
 
 afterEach(cleanup)
 
-const maps = [{ map: 'lotus', maps: { count: 9, total: 12 } }] as MapRecord[]
-
-it('says both sides on the blocks a side does not cut, only when a side is chosen', () => {
+it('says both sides on the block a side does not cut, only when a side is chosen', () => {
   render(<FlagsBlock team="a" bothSides />)
-  render(<MapsBlock maps={maps} bothSides />)
-  expect(screen.getAllByText(/Both sides\.$/)).toHaveLength(2)
+  expect(screen.getAllByText(/Both sides\.$/)).toHaveLength(1)
   cleanup()
   render(<FlagsBlock team="a" />)
-  render(<MapsBlock maps={maps} />)
   expect(screen.queryByText(/Both sides/)).toBeNull()
 })

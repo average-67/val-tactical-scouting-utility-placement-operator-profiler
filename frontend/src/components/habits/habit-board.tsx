@@ -1,12 +1,19 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Glyph } from '@/components/shared/glyph'
+import { Hero, PictureTile } from '@/components/shared/hero'
+import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
+import { usePageSearch } from '@/hooks/use-teams'
+import { splash } from '@/lib/game/head-art'
+import { teamTarget } from '@/lib/nav/nav'
+import { habitArt, numbers } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { habitId, habitName, habitUnit, HELP } from '@/lib/stats/habits'
-import { live, percentOf, solid } from '@/lib/stats/shapes'
-
+import { TONE } from '@/lib/game/tones'
+import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
+import { live, numberOf, percentOf, solid } from '@/lib/stats/shapes'
+import { sideWord } from '@/lib/text/format'
 const gapOf = (h: Habit) =>
   solid(h.rate) && h.league && live(h.league) ? percentOf(h.rate) - percentOf(h.league) : 0
 
@@ -32,9 +39,63 @@ const MARKS: Partial<Record<HabitKey, GlyphName>> = {
 
 type HabitMarkProps = { of?: HabitKey }
 
-export const HabitMark = ({ of }: HabitMarkProps) => (
-  <Glyph name={(of && MARKS[of]) ?? 'pin'} className="size-[18px] shrink-0 text-brand" />
-)
+export function HabitMark({ of }: HabitMarkProps) {
+  const name = (of && MARKS[of]) ?? 'pin'
+  return (
+    <span data-tone={TONE[name]} className="shrink-0 text-tone">
+      <Glyph name={name} className="size-[18px]" />
+    </span>
+  )
+}
+
+/** What stands out most, and the next two: the board below leaves them out. */
+export function useHabitTiles(rows: Habit[], team: string, map?: string) {
+  const { habitRow } = useAccuracyRows()
+  const { window } = usePageSearch()
+  const [top, ...next] = outstanding(rows).slice(0, 3)
+  const test = (h: Habit) => <HoldsUp row={habitRow(h.key, h.side)} />
+  const art = top && habitArt(top.h)
+  return {
+    said: outstanding(rows)
+      .slice(0, 3)
+      .map((x) => habitId(x.h)),
+    tiles: [
+      <Hero
+        key="answer"
+        mark="crosshair"
+        title="What sets them apart?"
+        lead="The habit furthest from the league."
+        sub="The league is all other teams on the same maps and dates."
+        name={top ? top.text : 'Close to the league'}
+        note={top?.h.side && `On ${sideWord(top.h.side)}`}
+        test={top && test(top.h)}
+        ground={map && splash(map)}
+        art={art?.art}
+        stats={
+          top && [
+            { label: 'This team', ...numberOf(top.h.rate, habitUnit(top.h.key)) },
+            { label: 'The league', ...numberOf(top.h.league!, habitUnit(top.h.key)) },
+          ]
+        }
+      >
+        {top ? top.note && `${top.note}.` : 'No habit is far from how other teams play.'}
+      </Hero>,
+      ...next.map((x) => (
+        <PictureTile
+          key={habitId(x.h)}
+          name={x.h.side ? `On ${sideWord(x.h.side)}` : 'Both sides'}
+          call={{
+            page: teamTarget(team, 'habits', { window, map, side: x.h.side ?? undefined }),
+            title: x.text,
+            ...numbers(x.h.rate, habitUnit(x.h.key), x.h.league),
+            art: habitArt(x.h).art,
+            test: test(x.h),
+          }}
+        />
+      )),
+    ],
+  }
+}
 
 type HabitBoardProps = { rows: Habit[]; extra: Extra[]; chosen?: string }
 
@@ -43,9 +104,9 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
   return (
     <Block
       mark="crosshair"
-      title="How do they differ from the league?"
+      title="The rest against the league"
       sub="The league is all other teams on the same maps and dates."
-      lead="Biggest difference first: bar far from the line, plan for it."
+      lead="Biggest difference first: a bar far from the line is a habit to plan for."
     >
       {chosen && !rows.some((x) => habitId(x) === chosen) && (
         <Note>The chosen habit has no rounds with these filters.</Note>

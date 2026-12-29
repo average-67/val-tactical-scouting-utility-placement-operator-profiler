@@ -1,35 +1,8 @@
 import { ArrowRight } from 'lucide-react'
-import type { WeaponTier } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { GoPicture } from '@/components/shared/go'
 import { useLinks } from '@/hooks/use-links'
-import { weaponImage } from '@/lib/game/val-assets'
 import { capitalise } from '@/lib/text/format'
-import { TIER_WEAPON } from './operator-data'
-
-type TierImageProps = { tier: WeaponTier; width?: number; height?: number }
-
-export function TierImage({ tier, width = 44, height = 20 }: TierImageProps) {
-  const m = `url("${weaponImage(TIER_WEAPON[tier])}")`
-  return (
-    <span
-      aria-hidden
-      className="inline-block shrink-0 bg-foreground"
-      style={{
-        width,
-        height,
-        maskImage: m,
-        WebkitMaskImage: m,
-        maskSize: 'contain',
-        WebkitMaskSize: 'contain',
-        maskRepeat: 'no-repeat',
-        WebkitMaskRepeat: 'no-repeat',
-        maskPosition: 'center',
-        WebkitMaskPosition: 'center',
-      }}
-    />
-  )
-}
 
 type HolderChainProps = { agents: string[]; map?: string }
 

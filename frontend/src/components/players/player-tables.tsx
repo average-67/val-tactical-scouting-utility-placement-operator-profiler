@@ -1,27 +1,16 @@
 import { Shield, Sword } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { type Lurk, type MapFights, type Share, Side, type SideFights } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
+import { type MapFights, type Share, Side, type SideFights } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
-import { MapImage } from '@/components/shared/map-image'
-import { AgentName, MapName } from '@/components/shared/names'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { MapName } from '@/components/shared/names'
 import { Share as ShareText } from '@/components/shared/share'
-import { gamesLine } from '@/lib/stats/tip'
+import { still } from '@/lib/game/head-art'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { bestWorst, kdText, strongSide } from './fights-data'
 import type { Fought } from './fights-data'
-import { SiteBadge, siteOf } from './site-badge'
-
-const num = 'tabular-nums'
+import { siteOf } from './site-badge'
 
 type RoundsProps = { share: Share; unit: string }
 
@@ -31,70 +20,6 @@ export const Rounds = ({ share, unit }: RoundsProps) => (
       <ShareText share={share} unit={unit} percent compact />
     </span>
   </Tip>
-)
-
-const MapShare = ({ share }: { share: Share }) => (
-  <ShareText share={share} unit="maps" percent compact className="max-sm:whitespace-normal" />
-)
-
-type AgentsTableProps = Pick<Fought, 'agents'> & { map?: string }
-
-export const AgentsTable = ({ agents, map }: AgentsTableProps) => (
-  <Table className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5">
-    <TableHeader>
-      <TableRow>
-        <TableHead>Agent</TableHead>
-        <TableHead className={num}>Maps</TableHead>
-        <TableHead className={num}>Won</TableHead>
-        <TableHead className={num}>K/D</TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {agents.slice(0, 3).map((a) => (
-        <TableRow key={a.agent}>
-          <TableCell>
-            <span className="flex items-center gap-2.5 font-medium">
-              <AgentIcon name={a.agent} size={26} />
-              <AgentName name={a.agent} map={map} />
-            </span>
-          </TableCell>
-          <TableCell className={num}>
-            <MapShare share={a.games} />
-          </TableCell>
-          <TableCell className={num}>{a.won ? <MapShare share={a.won} /> : '—'}</TableCell>
-          <TableCell className={num}>{a.fights ? kdText(a.fights) : '—'}</TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
-  </Table>
-)
-
-type LineProps = {
-  label: string
-  tip?: string
-  what: ReactNode
-  figure: ReactNode
-  rest?: ReactNode
-}
-
-const Line = ({ label, tip, what, figure, rest }: LineProps) => (
-  <TableRow>
-    <TableHead
-      scope="row"
-      className="px-2 font-normal text-muted-foreground max-sm:px-1 max-sm:whitespace-normal"
-    >
-      {tip ? (
-        <Tip tip={tip}>
-          <span tabIndex={0}>{label}</span>
-        </Tip>
-      ) : (
-        label
-      )}
-    </TableHead>
-    <TableCell className="px-2 text-left font-medium max-sm:px-1">{what}</TableCell>
-    <TableCell className="px-2 tabular-nums max-sm:px-1">{figure}</TableCell>
-    <TableCell className="px-2 text-muted-foreground tabular-nums max-sm:px-1">{rest}</TableCell>
-  </TableRow>
 )
 
 const SideIcon = ({ side }: { side: Side }) =>
@@ -116,46 +41,51 @@ const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   </Tip>
 )
 
-const PlacedMap = ({ map }: { map: string }) => (
-  <span className="flex items-center gap-2">
-    <MapImage map={map} width={40} height={18} className="max-sm:hidden" />
-    <MapName map={map} />
-  </span>
+type PlaceProps = { label: string; tip?: string; map: string; figure: ReactNode; rest: ReactNode }
+
+/** A map of theirs, on its own picture. */
+const Place = ({ label, tip, map, figure, rest }: PlaceProps) => (
+  <li
+    data-tip={tip}
+    className="relative isolate flex min-h-36 flex-col overflow-hidden rounded-md p-3 text-white [--accent-text:#fff]"
+  >
+    <img
+      src={still(map)}
+      alt=""
+      loading="lazy"
+      className="absolute inset-0 -z-10 size-full object-cover"
+    />
+    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/15" />
+    <span className="w-fit rounded-sm bg-black/60 px-2 py-0.5 text-label">{label}</span>
+    <span className="mt-auto font-heading text-lg leading-6 font-bold">
+      <MapName map={map} />
+    </span>
+    <span className="flex flex-wrap items-baseline gap-x-2">
+      {figure}
+      <span className="text-caption text-white/80 [&_*]:text-inherit">{rest}</span>
+    </span>
+  </li>
 )
 
-const mapLine = (label: string, m: MapFights) => (
-  <Line
+const mapPlace = (label: string, m: MapFights) => (
+  <Place
     label={label}
-    what={<PlacedMap map={m.map} />}
-    figure={
-      <span className="whitespace-nowrap">
-        K/D {kdText(m.fights)}
-        <span className="block text-muted-foreground">
-          won <ShareText share={m.won} unit="maps" percent compact />
-        </span>
-      </span>
+    map={m.map}
+    figure={<b className="font-label">K/D {kdText(m.fights)}</b>}
+    rest={
+      <>
+        won <ShareText share={m.won} unit="maps" percent compact />
+      </>
     }
   />
 )
-
-const Spot = ({ map, callout }: Pick<Lurk, 'map' | 'callout'>) => {
-  const site = siteOf(callout)
-  if (!map || !callout) return null
-  return (
-    <Tip tip={`Most at ${callout} on ${mapTitle(map)}`}>
-      <span className="inline-block align-middle">
-        {site ? <SiteBadge site={site} said="most near" /> : callout}
-      </span>
-    </Tip>
-  )
-}
 
 export function SidesLine({ p }: { p: Fought }) {
   const side = strongSide(p)
   if (!side) return null
   const sides = p.sides.toSorted((a, b) => Number(b.side === side) - Number(a.side === side))
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 tabular-nums">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 tabular-nums">
       <Tip tip="Their stronger side comes first">
         <span tabIndex={0} className="text-muted-foreground">
           Side
@@ -170,31 +100,29 @@ export function SidesLine({ p }: { p: Fought }) {
   )
 }
 
-type HabitsTableProps = { p: Fought; oneMap: boolean }
+type PlacesProps = { p: Fought; oneMap: boolean }
 
-export function HabitsTable({ p, oneMap }: HabitsTableProps) {
+export function Places({ p, oneMap }: PlacesProps) {
   const { best, worst } = bestWorst(p.maps)
   const lurks = p.lurks && p.lurks.rounds.count > 0 ? p.lurks : undefined
+  const site = siteOf(lurks?.callout)
+  if (!best && !lurks?.map) return null
   return (
-    <Table>
-      <TableBody>
-        {best && worst && mapLine('Best map', best)}
-        {best && worst && mapLine('Hardest map', worst)}
-        {lurks && (
-          <Line
-            label="Plays alone"
-            tip="Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in"
-            what={lurks.map && <PlacedMap map={lurks.map} />}
-            figure={
-              <Rounds
-                share={lurks.rounds}
-                unit={oneMap ? 'attack rounds' : 'attack rounds on all maps'}
-              />
-            }
-            rest={<Spot map={lurks.map} callout={lurks.callout} />}
-          />
-        )}
-      </TableBody>
-    </Table>
+    <ul className="grid grow auto-cols-fr gap-3 @md:grid-flow-col">
+      {best && worst && mapPlace('Best map', best)}
+      {best && worst && mapPlace('Hardest map', worst)}
+      {lurks?.map && (
+        <Place
+          label="Plays alone"
+          tip={tip(
+            `Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in${oneMap ? '' : ', on all maps'}`,
+            lurks.callout && `Most at ${lurks.callout} on ${mapTitle(lurks.map)}`,
+          )}
+          map={lurks.map}
+          figure={<b className="font-label">{site ? `Site ${site}` : lurks.callout}</b>}
+          rest={<Rounds share={lurks.rounds} unit="attack rounds" />}
+        />
+      )}
+    </ul>
   )
 }

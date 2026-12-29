@@ -52,7 +52,7 @@ vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => `team ${s}`, options: [] }),
   usePageSearch: () => url(),
 }))
-vi.mock('@/components/filters/filter-panel', () => ({
+vi.mock('@/components/filters/select', () => ({
   Select: (p: { label: string; value: string; onChange: (v: string) => void }) => (
     <input aria-label={p.label} value={p.value} onChange={(e) => p.onChange(e.target.value)} />
   ),
@@ -89,7 +89,7 @@ it('puts the filters in the address', () => {
   render(<HistoryList team="a" window="all" title="Recent" />)
   fireEvent.change(screen.getByLabelText('Opponent'), { target: { value: 'c' } })
   expect(url.getState()).toMatchObject({ matchVs: 'c' })
-  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(Object.values(url.getState()).some(Boolean)).toBe(false)
 })
 

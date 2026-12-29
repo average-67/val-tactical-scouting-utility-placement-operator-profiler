@@ -47,7 +47,7 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
   const sum = sumRanges(ranges)
   const kills = live(sum.close) ? sum : undefined
   return (
-    <div className="mt-4 grid items-center gap-x-10 gap-y-5 border-y border-border py-5 md:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="mt-4 grid items-center gap-x-10 gap-y-5 border-y border-border py-5 @xl:grid-cols-[17rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-4">
           <Gun weapon={gun} width={by ? 180 : 210} />
@@ -97,7 +97,7 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
                     unit="kills"
                     percent
                     compact
-                    className="text-label max-sm:[&_.xn]:block"
+                    className="text-label @max-md:[&_.xn]:block"
                   />
                   <span
                     className={`mt-1 block rounded-t-[2px] ${side ? (side === 'attacker' ? 'bg-side-1' : 'bg-side-2') : 'bg-bar'}`}
@@ -124,8 +124,8 @@ export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
               />
               <span className="relative">
                 {i === 0 && 'damage: '}
-                <span className="max-sm:hidden">head </span>
-                {head}, <span className="max-sm:hidden">body </span>
+                <span className="@max-md:hidden">head </span>
+                {head}, <span className="@max-md:hidden">body </span>
                 {body}
               </span>
             </div>

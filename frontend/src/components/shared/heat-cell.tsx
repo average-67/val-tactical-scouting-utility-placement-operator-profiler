@@ -3,7 +3,7 @@ import { fraction, isSmall, live, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 export const Heat = {
-  often: 'var(--chart-1)',
+  often: 'var(--tone)',
   second: 'var(--chart-2)',
   better: 'var(--positive)',
   worse: 'var(--negative)',
@@ -16,7 +16,8 @@ const FOCUS = 'focus-visible:outline-2 focus-visible:outline-ring'
 type HeatCellProps = {
   share?: Share | null
   tip?: string
-  heat?: Heat
+  /** one of `Heat`, or the colour of a kind */
+  heat?: string
   depth?: number
   sm?: boolean
 }

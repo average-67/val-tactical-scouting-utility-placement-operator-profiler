@@ -1,7 +1,7 @@
 import { type OverviewOut, useOverview, usePlayers } from '@/api/generated'
 import type { HeadPicture, Slice } from '@/lib/app/head-picture'
-import { COLLAGE, picturesOf, splash } from '@/lib/game/head-art'
-import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
+import { COLLAGE, picturesOf, still } from '@/lib/game/head-art'
+import { AGENTS, agentImage, MAPS } from '@/lib/game/val-assets'
 import { USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { gamesLine, tip } from '@/lib/stats/tip'
@@ -14,7 +14,7 @@ type MapRow = OverviewOut['maps'][number]
 const SLICES = 7
 const PLAIN: HeadPicture = {
   id: 'plain',
-  slices: COLLAGE.map((id) => ({ id, image: splash(id) })),
+  slices: COLLAGE.map((id) => ({ id, image: still(id) })),
 }
 
 /** The banner: the picked map and agent, else a slice for each of the team's own maps (on Players, its players); nothing while they load. */
@@ -53,9 +53,7 @@ export function useHeadArt(): HeadPicture | undefined {
         return [
           {
             id: p.name,
-            image: portrait(top.agent),
-            size: 'auto 150%',
-            at: 'center 5%',
+            image: agentImage(top.agent),
             tip: tip(
               capitalise(top.agent),
               top.won ? `${p.name}: won ${gamesLine(top.won)}` : p.name,
@@ -68,7 +66,7 @@ export function useHeadArt(): HeadPicture | undefined {
         .sort((a, b) => b.maps.total - a.maps.total)
         .map((m) => ({
           id: m.map,
-          image: splash(m.map),
+          image: still(m.map),
           tip: record(m),
         }))
   if (!slices.length) return PLAIN

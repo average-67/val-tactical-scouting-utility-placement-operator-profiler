@@ -1,5 +1,5 @@
 import { useHistory } from '@/api/generated'
-import { Block, Seg, SubHead } from '@/components/shared/layout'
+import { Block, Seg } from '@/components/shared/layout'
 import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
 import { TeamPicture } from '@/components/teams/team-picture'
 import { useLineup } from '@/hooks/use-lineup'
@@ -9,7 +9,6 @@ import { ok } from '@/lib/query/api'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
 import { busiest, DuelMode, duelPair, DuelSide } from './duels-data'
-import { VersusTable } from './versus-table'
 
 const MODES: readonly (readonly [DuelMode, string])[] = [
   [DuelMode.all, 'Kills'],
@@ -33,7 +32,7 @@ type DuelsBlockProps = { team: string; opponent: string; window?: string }
 
 export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const [mode, setMode] = useChoice('duels', MODES)
-  const { options, name } = useTeamList()
+  const { name } = useTeamList()
   const q = useHistory(team, { window, opponent })
   const faces = {
     [DuelSide.ours]: useFaces(team),
@@ -42,8 +41,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const maps = ok(q.data)?.matches.flatMap((s) => s.games) ?? []
   const duels = maps.flatMap((m) => m.duels)
   if (duels.length === 0) return null
-  const tag = (slug: string) => options.find((t) => t.slug === slug)?.tag ?? slug
-  const badge = (slug: string) => <TeamPicture slug={slug} className="size-7 sm:size-10" />
+  const badge = (slug: string) => <TeamPicture slug={slug} className="size-7 @md:size-10" />
   const five = (side: DuelSide) => busiest(duels, side).slice(0, SIDE_SIZE).map(faces[side])
   return (
     <Block
@@ -64,16 +62,6 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
           return (
             pair && { ...pair, tip: tip(`${row} against ${col}`, gamesLine(pair.left, KIND[mode])) }
           )
-        }}
-      />
-      <div className="mt-8">
-        <SubHead>Head to head</SubHead>
-      </div>
-      <VersusTable
-        duels={duels}
-        teams={{
-          [DuelSide.ours]: { tag: tag(team), faceOf: faces[DuelSide.ours] },
-          [DuelSide.theirs]: { tag: tag(opponent), faceOf: faces[DuelSide.theirs] },
         }}
       />
       <p className="mt-3 text-caption text-faint">

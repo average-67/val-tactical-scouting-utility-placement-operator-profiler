@@ -147,6 +147,27 @@ export function RoleIcon({ agent, size = 18, className }: RoleIconProps) {
   ) : null
 }
 
+// the pictures of these two are dark, the others are light metal
+const shade = (gun: string) =>
+  cn(
+    'in-data-[theme=light]:brightness-35',
+    (gun === Weapon.operator || gun === 'melee') && 'not-in-data-[theme=light]:brightness-200',
+  )
+
+type GunArtProps = { gun: string; className?: string }
+
+/** A gun as a picture. It turns while the pointer is on its tile. */
+export const GunArt = ({
+  gun,
+  className = 'absolute inset-0 m-auto w-11/12 max-w-[30rem] [--turn:-12deg]',
+}: GunArtProps) => (
+  <img
+    src={weaponImage(gun)}
+    alt=""
+    className={cn('turn drop-shadow-[0_10px_12px_rgb(0_0_0/0.45)]', shade(gun), className)}
+  />
+)
+
 type WeaponImageProps = {
   weapon?: keyof typeof WEAPON_H
   width?: number
@@ -163,13 +184,21 @@ export const WeaponImage = ({
     w={width}
     h={Math.round((width * WEAPON_H[weapon]) / 512)}
     label={capitalise(weapon)}
-    className={cn('bg-foreground', className)}
+    className={cn('turn bg-foreground', className)}
   />
 )
 
+/** A gun in a row or a tile, shaded like `GunArt`; `WeaponImage` is its shape alone, for a mark on colour. */
 export const Gun = ({ weapon, width }: { weapon: string; width: number }) =>
   hasWeaponImage(weapon) ? (
-    <WeaponImage weapon={weapon} width={Math.min(width, (0.42 * width * 512) / WEAPON_H[weapon])} />
+    <Tip tip={capitalise(weapon)}>
+      <img
+        src={weaponImage(weapon)}
+        alt={capitalise(weapon)}
+        width={Math.round(Math.min(width, (0.42 * width * 512) / WEAPON_H[weapon]))}
+        className={cn('turn shrink-0', shade(weapon))}
+      />
+    </Tip>
   ) : (
     <span className="text-caption text-muted-foreground">{capitalise(weapon)}</span>
   )

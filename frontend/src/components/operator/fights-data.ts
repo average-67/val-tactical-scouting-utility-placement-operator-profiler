@@ -1,6 +1,5 @@
 import type { FightCell, FightKind, GunRange, Side } from '@/api/generated'
-import type { Line } from '@/components/shared/layout'
-import { shareText, sumShares } from '@/lib/stats/shapes'
+import { type Share, sumShares } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import type { MapPoint } from '@/components/map/map-view'
 
@@ -47,14 +46,15 @@ export function gunLine(
   gun: string | undefined,
   map: string,
   ranges: GunRange[],
-): Line | undefined {
+): { lead: string; kills: Share; close: Share } | undefined {
   const at = gun ? kills.findIndex((k) => k.gun === gun) : 0
   const k = kills[at]
   if (!k?.kills) return undefined
   const close = sumShares(ranges.filter((r) => r.weapon === k.gun).map((r) => r.close))
   return {
     lead: `The ${capitalise(k.gun)} is their ${at === 0 ? 'main' : `number ${at + 1}`} gun on ${mapTitle(map)}.`,
-    rest: `${shareText({ count: k.kills, total: allKills(kills) }, 'gun kills')}.${close.total ? ` From under 15 m: ${shareText(close, 'kills')}.` : ''}`,
+    kills: { count: k.kills, total: allKills(kills) },
+    close,
   }
 }
 

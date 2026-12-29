@@ -1,17 +1,13 @@
 import { test, expect } from './fixtures'
 import { open, watch } from './helpers'
 import { smoke, desktopDark } from './smoke'
-import { APP, sidebarMap } from './app'
+import { APP, mapFilter } from './app'
 
 desktopDark()
 
-test('asks for a map, then shows round detail', async ({ page }) => {
+test('opens on their most played map with round detail', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/utility`, 'Utility')
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: /^Lotus/ })
-    .click()
-  await expect(page).toHaveURL(/map=lotus/)
+  await expect(mapFilter(page)).not.toContainText('All')
   await expect(
     page
       .getByRole('main')
@@ -35,7 +31,7 @@ test('map filter updates the URL and the page', async ({ page }) => {
   await open(page, APP.mapPage)
   await APP.filters[1].act(page)
   await expect(page).toHaveURL(/map=haven/)
-  await expect(sidebarMap(page)).toContainText('on Haven')
+  await expect(mapFilter(page)).toContainText('Haven')
   expect(errors).toEqual([])
 })
 

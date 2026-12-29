@@ -7,7 +7,9 @@ desktopDark()
 
 test('loads for Cloud9', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/veto`, 'Maps')
-  await expect(page.getByText(/Cloud9 .* bans .* first/).first()).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: /^Which map do they (pick|ban first)\?/ }),
+  ).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -20,19 +22,16 @@ test('season filter updates the URL and the page', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('opens a past veto on the match page, with our calls', async ({ page }) => {
-  const errors = await smoke(page, `${APP.teamPath}/veto`, 'Maps')
-  const block = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: /called a past veto/ }) })
-  const card = block
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('link', { name: /, (won|lost|level) / }) })
-    .first()
-  await card.click({ position: { x: 100, y: 16 } })
+test('a last match opens its page, with our calls for its veto', async ({ page }) => {
+  const errors = watch(page)
+  await open(page, APP.teamPath)
+  await page.locator('[data-tile=matches]').getByRole('link').last().click()
+  await expect(page).toHaveURL(/\/match\?match=/)
+  await page.getByRole('button', { name: 'What we called' }).click()
+  await expect(page).toHaveURL(/tab=calls/)
   const steps = page.getByTestId('replay-steps')
-  await expect(steps.getByText(/^It was /).first()).toBeVisible()
-  await expect(steps.getByText(/^(Right|Wrong|No call)$/).first()).toBeVisible()
+  await expect(steps.getByLabel('Our names').first()).toBeVisible()
+  await expect(steps.getByLabel(/^(right|wrong)$/).first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

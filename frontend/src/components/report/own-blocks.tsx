@@ -12,7 +12,7 @@ import {
 import { X } from 'lucide-react'
 import { type OwnBlock, ReportBlockKind } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import { GoLink } from '@/components/shared/go'
 import { EditorCtx } from './dnd'
 
@@ -182,7 +182,7 @@ export function OwnView({ id, b, BoardView, MapDropView }: OwnViewProps) {
               <Select
                 label="Add from this page"
                 value=""
-                any="Add from this page…"
+                idle=""
                 options={ed.pool
                   .filter((e) => !b.items.includes(e.name))
                   .map((e) => ({ value: e.name, label: e.name }))}
@@ -220,7 +220,7 @@ export function OwnView({ id, b, BoardView, MapDropView }: OwnViewProps) {
               <Select
                 label="Map"
                 value={b.map}
-                any="Choose a map…"
+                idle="Choose one"
                 options={(ed.maps ?? []).map((m) => ({ value: m.id, label: m.label }))}
                 onChange={(v) => patch({ map: v })}
               />

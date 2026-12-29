@@ -1,4 +1,13 @@
 :is([data-settling] :is(.bg-card.rounded-lg:not([data-head]) > *, [data-scope]), .bg-card[data-settling] > *) { opacity: 0 !important; transition-delay: 400ms !important; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-lights=twinkle] { animation: light calc(2.6s + var(--of, 0) * 0.9s) ease-in-out infinite alternate; }
+  [data-lights=chase] { animation: light-turn 2.7s steps(1) calc(var(--of, 0) * -0.9s) infinite; }
+  :is([data-garland], button):hover > [data-lights], button:hover [data-lights] { animation: none; }
+}
+[data-string="1"] { --of: 1; }
+[data-string="2"] { --of: 2; }
+@keyframes light { from { opacity: 1; } 60% { opacity: 0.85; } to { opacity: 0.25; } }
+@keyframes light-turn { 0% { opacity: 1; } 50% { opacity: 0.3; } }
 @media (hover: hover) and (pointer: fine) {
   :is(button[data-slot], .press, .nav-item, .ed-btn, .tap):not(:is(:disabled, [aria-disabled=true])):hover { filter: brightness(1.08); }
 }
@@ -15,9 +24,9 @@
   .menu-in { animation: menu-in var(--dur) var(--ease); }
   .chip-in { animation: chip-in var(--dur) var(--ease); }
   .soft-in.chip-in { animation: soft-in var(--dur-slow) var(--ease), chip-in var(--dur) var(--ease); }
-  .word-in { animation: word-up 900ms var(--ease) calc(220ms + var(--w, 0) * 70ms) backwards; }
-  .head-sub { animation: sub-up 800ms var(--ease) var(--hd, 520ms) backwards; }
-  [data-head=still] :is(.word-in, .head-sub) { animation: none; }
+  .head-sub { animation: soft-in 200ms var(--ease) backwards; }
+  [data-head=still] .head-sub { animation: none; }
+  .stage-in { animation: stage-in 700ms ease-out; }
   .pop-in { animation: pop-in var(--dur) var(--ease); }
   .pop-in[data-state=closed] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
   .ed-layout .paper { view-transition-name: report-sheet; animation: sheet-in var(--dur-slow) var(--ease) backwards; }
@@ -33,16 +42,8 @@
   html[data-change]::view-transition-old(root), html[data-change]::view-transition-new(root) { display: revert; animation: revert; }
   ::view-transition-new(report-editor) { animation: editor-in var(--dur-slow) var(--ease) backwards; }
   ::view-transition-old(report-editor) { animation: editor-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 600ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms)), border-color 150ms ease, background-color 150ms ease; }
-  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; translate: 0 28px; }
-  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) { transition: opacity 700ms var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + 180ms), translate 800ms var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + 180ms); }
-  html.rv :is(h2, h3):not(.bg-card.rounded-lg *):not(.reveal *) + p { transition: opacity 800ms var(--ease) 300ms, translate 900ms var(--ease) 300ms; }
-  html.rv :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *) { opacity: 0; translate: 0 0.6em; }
-  html.rv :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *) + p { opacity: 0; translate: 0 0.6em; }
-  html.rv:not([data-motion="reduce"]) :is(.bg-card.rounded-lg:not(.chip-in):not([data-head]), .reveal):not(.reveal *).rise > :not(.late-in, [class*="animate-"]) { animation: sub-up 800ms var(--ease) calc(var(--i, 0) * var(--reveal-step, 90ms) + var(--t, 300ms)) backwards; }
-  html.rv :is(.bg-card.rounded-lg, .reveal) > :first-child { --t: 180ms; }
-  html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(2) { --t: 300ms; }
-  html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(n+3) { --t: 420ms; }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity 200ms var(--ease), border-color 150ms ease, background-color 150ms ease; }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; }
 }
 /* below this width the menu lies over the page: there a new page fades like a pick */
 @media screen and (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
@@ -50,15 +51,13 @@
   html[data-change=page] main [data-page-head] { view-transition-name: page-head; }
   html[data-change=page]::view-transition-old(root) { display: none; }
   html[data-change=page]::view-transition-new(root), html[data-change=page]::view-transition-group(page) { animation: none; }
-  html[data-change=page]::view-transition-old(page) { translate: 0 var(--scrolled); animation: page-out 200ms ease-in forwards; }
-  html[data-change=page]::view-transition-new(page) { animation: page-in 460ms var(--ease) 60ms backwards; }
-  html[data-change=page]::view-transition-group(page-head) { animation-duration: 420ms; animation-timing-function: var(--ease); }
+  html[data-change=page]::view-transition-old(page) { translate: 0 var(--scrolled); animation: page-out 100ms linear forwards; }
+  html[data-change=page]::view-transition-new(page) { animation: soft-in 180ms var(--ease) 60ms backwards; }
+  html[data-change=page]::view-transition-group(page-head) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
 }
-@keyframes page-out { to { opacity: 0; transform: translateX(-32px); } }
-@keyframes page-in { from { opacity: 0; transform: translateX(32px); } }
+@keyframes page-out { to { opacity: 0; } }
 @keyframes soft-in { from { opacity: 0; } }
 @keyframes menu-in { from { opacity: 0; translate: 0 -8px; } }
-@keyframes sub-up { from { opacity: 0; translate: 0 0.6em; } }
 @keyframes sheet-in { from { opacity: 0; translate: 0 28px; } }
 @keyframes editor-in { from { opacity: 0; translate: -32px 0; } }
 @keyframes editor-out { to { opacity: 0; translate: -32px 0; } }
@@ -66,14 +65,12 @@
 .lock-flash { opacity: 0; animation: lock-flash 700ms ease-out; }
 @keyframes chip-in { from { transform: scale(0.94); } }
 @keyframes pop-out { from { clip-path: inset(0 0 0 0 round 0); } to { clip-path: inset(0 100% 100% 0 round 8px); } }
+@keyframes stage-in { from { opacity: 0; } }
 @keyframes pop-in { from { clip-path: inset(0 100% 100% 0 round 8px); } to { clip-path: inset(0 0 0 0 round 0); } }
 .late-in { animation-name: late-in, pulse; animation-duration: 0s, 2s; animation-delay: 400ms, 400ms; animation-fill-mode: backwards, none; animation-iteration-count: 1, infinite; animation-timing-function: linear, cubic-bezier(0.4, 0, 0.6, 1); }
 @keyframes late-in { from { visibility: hidden; } }
-@keyframes word-up { from { opacity: 0; translate: 0 105%; } }
-.word { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.06em 0.04em 0.16em; margin: -0.06em -0.04em -0.16em; }
-.word-in { display: inline-block; }
 
-.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); transition: transform 500ms cubic-bezier(0.7, 0, 0.2, 1), opacity 500ms; }
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); transition: transform 320ms cubic-bezier(0.7, 0, 0.2, 1), opacity 320ms; }
 .intro[data-phase="out"] { transform: translateY(-100%); opacity: 0.2; pointer-events: none; }
 .intro-map { position: absolute; inset: 0; width: 100%; height: 100%; }
 .intro-mark { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px 40px; border-radius: 50%; background: var(--background); box-shadow: 0 0 48px 36px var(--background); animation: intro-mark var(--dur-slow) var(--ease) 120ms backwards; }

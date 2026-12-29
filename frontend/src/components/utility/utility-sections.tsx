@@ -1,10 +1,17 @@
+import { AccuracyKind, Side, type Spot } from '@/api/generated'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { utilityCalls } from '@/components/start/answer-calls'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { teamTarget } from '@/lib/nav/nav'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotKeep } from '@/components/spots/spots-data'
-import { Verdict } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
+import { Hero } from '@/components/shared/hero'
 import { EmptyState } from '@/components/shared/section'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
+import { splash } from '@/lib/game/head-art'
+import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
+import { GREY_UNDER, numberOf, xOfN } from '@/lib/stats/shapes'
 import { headlineSpot, noCellWhy, utilityLines } from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
 
@@ -28,26 +35,85 @@ export function NoAbility({ v, map, remove }: NoAbilityProps) {
   )
 }
 
-export function UtilityVerdict({ v }: ViewProps) {
-  const { rows, allowed, map, spotsOut, side = MapSide.both, agent, player, ability } = v
+/** The spot of the headline, and the ones it was picked from. */
+function firstSpot({ rows, spotsOut, side: asked, agent, player, ability }: UtilityView) {
+  const side = asked ?? MapSide.both
   const kept = (spotsOut?.spots ?? []).filter(spotKeep({ side, agent, player, ability }))
-  const spot = headlineSpot(rows, kept)
+  const theirs = side === MapSide.both ? kept.filter((x) => x.side === Side.defender) : kept
+  return { kept, spot: headlineSpot(rows, theirs) ?? headlineSpot(rows, kept) }
+}
+
+/** The next spots after the headline, on its side, each with its piece of the map. */
+export function useNextSpots(v: UtilityView) {
+  const { row } = useAccuracyRows()
+  const { kept, spot } = firstSpot(v)
+  if (!v.map || !v.spotsOut || !spot) return []
+  const page = (ability: string) =>
+    teamTarget(v.team, 'utility', { window: v.window, map: v.map, side: v.side, ability })
+  const found: Spot[] = [spot]
+  for (let i = 0; i < 2; i++) {
+    const others = kept.filter(
+      (s) => s.side === spot.side && !found.some((f) => f.ability === s.ability),
+    )
+    const one = headlineSpot(v.rows, others)
+    if (one) found.push(one)
+  }
+  return found
+    .slice(1)
+    .flatMap((s) => utilityCalls({ ...v.spotsOut!, spots: [s] }, v.map!, s.side, page))
+    .map((call) => ({
+      name: spot.side === Side.attacker ? 'Then expect' : 'Then clear',
+      call: { ...call, test: <HoldsUp row={row(AccuracyKind.spots_own)} /> },
+    }))
+}
+
+/** The spot they come back to most, and whose it is. */
+export function UtilityHero({ v }: ViewProps) {
+  const { rows, allowed, map } = v
+  const { spot } = firstSpot(v)
+  const [line] = utilityLines(v.lines.filter((l) => allowed.has(l.row.ability)))
+  const who = spot?.agent ?? rows[0]?.agent
   return (
-    <Verdict
-      line={
-        spot && map
-          ? {
-              lead: `Expect ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()} at ${spot.callout} on ${sideWord(spot.side)}.`,
-              rest: (
-                <>
-                  <Share share={spot.rounds} unit="rounds" percent /> with {capitalise(spot.agent)},
-                  the league <Share share={spot.league} unit="rounds" percent />.
-                </>
-              ),
-            }
-          : utilityLines(v.lines.filter((l) => allowed.has(l.row.ability)))[0]
+    <Hero
+      mark="smoke"
+      title={
+        spot?.side === Side.attacker ? 'What do they set up first?' : 'What should you clear first?'
       }
-      empty="No ability here is placed often enough to name a favourite."
-    />
+      lead="The spot they come back to most."
+      name={spot?.callout ?? (who ? capitalise(who) : 'No favourite')}
+      note={
+        spot &&
+        `${capitalise(sideWord(spot.side))}, ${spot.owner ?? spot.players[0] ?? capitalise(spot.agent)}`
+      }
+      ground={map && splash(map)}
+      figure={who && portrait(who)}
+      stats={
+        spot && [
+          { label: 'Rounds there', ...numberOf(spot.rounds, 'rounds') },
+          ...(spot.league.total > 0
+            ? [{ label: 'The league', ...numberOf(spot.league, 'rounds') }]
+            : []),
+          ...(spot.median_s === null || spot.timed.count < GREY_UNDER
+            ? []
+            : [
+                {
+                  label: 'Usually at',
+                  value: `${Math.round(spot.median_s)} s`,
+                  sample: xOfN(spot.timed, 'casts'),
+                },
+              ]),
+        ]
+      }
+    >
+      {spot ? (
+        `Expect ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()} at ${spot.callout} on ${sideWord(spot.side)}.`
+      ) : line ? (
+        <>
+          {line.lead} {line.rest}
+        </>
+      ) : (
+        'No ability here is placed often enough to name a favourite.'
+      )}
+    </Hero>
   )
 }

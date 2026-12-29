@@ -11,7 +11,7 @@ export const Route = createFileRoute('/teams/')({
 })
 
 function Teams() {
-  const { from, ...filters } = Route.useSearch()
+  const { from, vs } = Route.useSearch()
   const all = useTeamList().options
 
   return (
@@ -21,7 +21,7 @@ function Teams() {
         sub="Pick the team you want to scout. Every page then shows how it plays: maps, utility, the Operator and its habits, each number with the rounds behind it."
       />
       <section aria-label="Pick a team to scout" className="mt-(--g)">
-        <TeamList teams={all} linkOf={(team) => pickTarget(team, backPage(from), filters)} />
+        <TeamList teams={all} linkOf={(team) => pickTarget(team, backPage(from), { vs })} />
       </section>
     </div>
   )

@@ -1,3 +1,4 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { type Player, usePlayers } from '@/api/generated'
@@ -9,11 +10,11 @@ import { matchesAgent } from '@/lib/game/agents'
 import { fought, snipersFirst, styles, type Fought } from '@/components/players/fights-data'
 import { useArrival } from '@/hooks/use-arrival'
 import { BigRoundsBlock } from '@/components/players/big-rounds'
-import { AgentPools } from '@/components/players/agent-pools'
-import { PlayerCard } from '@/components/players/player-card'
+import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/players/player-card'
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
-import { FaceRow, NotListed, PlayersVerdict } from '@/components/players/players-sections'
+import { AgentPools } from '@/components/players/agent-pools'
+import { FaceRow, NotListed } from '@/components/players/players-sections'
 import { UsageBlock } from '@/components/utility/usage'
 
 export const Route = createFileRoute('/teams/$team/players')({
@@ -91,28 +92,48 @@ function Body({ team, window, roster, players, map, asked }: BodyProps) {
     navigate({ search: (s) => ({ ...s, player }), replace: true, resetScroll: false })
   const open = asked ? players.find((x) => x.name === asked) : players[0]
   const at = useArrival<HTMLDivElement>(open && asked, 'start')
+  const known = style.get(open?.name ?? '') ?? []
+  const also = open?.agents.slice(1, 3) ?? []
   return (
     <>
-      <PlayersVerdict players={roster} />
       {players.length > 0 && (
-        <div ref={at} className="mt-(--g) grid scroll-mt-36 gap-3">
+        <div ref={at} className="mt-(--g) scroll-mt-36">
           <FaceRow players={players} open={open?.name ?? ''} onOpen={setOpen} />
-          {open && (
-            <PlayerCard key={open.name} p={open} styles={style.get(open.name) ?? []} map={map} />
-          )}
         </div>
       )}
-      <ScoreboardBlock players={players} />
-      <div className="mt-(--g)">
-        <UsageBlock team={team} window={window} map={map} />
-      </div>
-      <div className="mt-(--g)">
-        <BigRoundsBlock players={players} />
-      </div>
-      <MapAgentsBlock players={players} />
-      <div className="mt-(--g)">
-        <TradeGridBlock players={players} roster={roster} />
-      </div>
+      {open && (
+        <Bento page="players">
+          <Tile id="player" span={also.length ? 8 : 12} tall narrow="row">
+            <PlayerHero key={open.name} p={open} styles={known} map={map} />
+          </Tile>
+          {also.map((a, i) => (
+            <Tile key={a.agent} id={`agent-${i + 2}`} span={4} tall={also.length === 1}>
+              <AgentTile p={open} a={a} />
+            </Tile>
+          ))}
+          <Tile id="guns" span={6}>
+            <PlayerGuns p={open} styles={known} map={map} />
+          </Tile>
+          <Tile id="places" span={6}>
+            <PlayerPlaces p={open} map={map} />
+          </Tile>
+          <Tile id="stats" span={12}>
+            <ScoreboardBlock players={players} />
+          </Tile>
+          <Tile id="usage" span={12}>
+            <UsageBlock team={team} window={window} map={map} />
+          </Tile>
+          <Tile id="agents" span={12}>
+            <MapAgentsBlock players={players} />
+          </Tile>
+          <Tile id="rounds" span={12}>
+            <BigRoundsBlock players={players} />
+          </Tile>
+          <Tile id="trades" span={12}>
+            <TradeGridBlock players={players} roster={roster} />
+          </Tile>
+        </Bento>
+      )}
     </>
   )
 }

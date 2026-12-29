@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
 import { chooseTarget, NAV, navOf, pageOf, tabOf, UNSCOUTED, USES } from '@/lib/nav/nav'
 import { NavMarks } from './nav-marks'
-import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { ApiDownBanner } from '@/components/errors/api-down'
 import { Button } from '@/components/ui/button'
@@ -43,7 +42,6 @@ function useNavTeam() {
 
 function Brand() {
   const team = useNavTeam()
-  const search = useCarriedSearch(team, true)
   const className = cn(
     'flex max-w-full items-center gap-2.5 overflow-hidden text-[length:calc(18px*var(--fs,1))] font-semibold',
     'pl-0.5',
@@ -55,7 +53,7 @@ function Brand() {
     </>
   )
   return team ? (
-    <Link to="/teams/$team" params={{ team }} search={search} className={className}>
+    <Link to="/teams/$team" params={{ team }} className={className}>
       {mark}
     </Link>
   ) : (
@@ -72,7 +70,6 @@ type TeamCardProps = { team: string; rail?: boolean }
 function TeamCard({ team, rail = false }: TeamCardProps) {
   const { options } = useTeamList()
   const detail = useDetail(team)
-  const search = useCarriedSearch(team, true)
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const current = options.find((t) => t.slug === team)
   const place = current && teamPlace(current)
@@ -81,7 +78,7 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
     <SidebarGroup className="relative">
       <CardWinter rail={rail} />
       <Link
-        {...chooseTarget(page, search)}
+        {...chooseTarget(page)}
         className={cn(
           'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
           'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
@@ -141,10 +138,10 @@ type NavItemProps = {
   icon: LucideIcon
   brief?: string
   team?: string
-  search: PageSearch
+  vs?: string
 }
 
-function NavItem({ to, label, icon: Icon, brief, team, search }: NavItemProps) {
+function NavItem({ to, label, icon: Icon, brief, team, vs }: NavItemProps) {
   const children = (
     <>
       {brief ? (
@@ -157,7 +154,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search }: NavItemProps) {
       <span className="rail-fade min-w-0 whitespace-nowrap">
         <span className="block truncate">{label}</span>
       </span>
-      {team && <NavMarks to={to} map={search.map} vs={search.vs} />}
+      {team && <NavMarks to={to} vs={vs} />}
     </>
   )
   const activeOptions = { exact: true, includeSearch: false }
@@ -165,7 +162,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search }: NavItemProps) {
     <SidebarMenuItem>
       <SidebarMenuButton asChild className={cn(brief && 'gap-3 py-1', brief ? 'pl-1' : 'px-3')}>
         {to.includes('$team') && team ? (
-          <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>
+          <Link to={to} params={{ team }} search={{ vs }} activeOptions={activeOptions}>
             {children}
           </Link>
         ) : (
@@ -178,11 +175,9 @@ function NavItem({ to, label, icon: Icon, brief, team, search }: NavItemProps) {
   )
 }
 
-const missing = (to: string, search: PageSearch) => {
+const missing = (to: string, vs?: string) => {
   const tab = tabOf(to)
-  const use = tab ? USES[tab] : undefined
-  if (use?.vs === 'needs' && !search.vs) return 'pick one'
-  return use?.map === 'needs' && !search.map ? 'pick map' : undefined
+  return tab && USES[tab].vs === 'needs' && !vs ? 'pick one' : undefined
 }
 
 function GroupLabel({ children, note }: { children: string; note?: string }) {
@@ -197,7 +192,7 @@ function GroupLabel({ children, note }: { children: string; note?: string }) {
 
 function NavLinks({ rail = false }: { rail?: boolean }) {
   const team = useNavTeam()
-  const search = useCarriedSearch(team, true)
+  const vs = useCarriedSearch(team, true).vs
   const { pathname } = useLocation()
   const { name } = useTeamList()
   const detail = useDetail(team)
@@ -212,7 +207,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
       />
       {(team ? navOf(detail) : UNSCOUTED).map((g) => (
         <SidebarGroup key={g.group}>
-          <GroupLabel note={team && missing(g.items[0].to, search)}>
+          <GroupLabel note={team && missing(g.items[0].to, vs)}>
             {team && g.group === 'Team' ? name(team) : g.group}
           </GroupLabel>
           <SidebarMenu className="space-y-0.5">
@@ -224,7 +219,7 @@ function NavLinks({ rail = false }: { rail?: boolean }) {
                 icon={t.icon}
                 brief={t.brief}
                 team={team}
-                search={search}
+                vs={vs}
               />
             ))}
           </SidebarMenu>
@@ -245,7 +240,7 @@ function PhoneNav() {
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="dark-panel" onClick={closeOnLink}>
+      <SheetContent onClick={closeOnLink}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <Sidebar className="relative isolate h-full overflow-y-auto px-4 py-5">
           <SidebarSky />
@@ -284,7 +279,7 @@ export function AppShell() {
         <Sidebar
           data-rail={rail || undefined}
           className={cn(
-            'dark-panel sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
+            'sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
             'px-3',
           )}
           style={{ width: rail ? RAIL : width }}
@@ -304,7 +299,7 @@ export function AppShell() {
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="dark-panel sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
+          <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
               <div className="flex items-center gap-1">
                 <PhoneNav />

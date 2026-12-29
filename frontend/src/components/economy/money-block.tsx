@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { type MapRecord, Side, useHabits } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import { GapChart } from '@/components/shared/gap-chart'
 import { SideName } from '@/components/shared/icons'
 import { Block, Note, Seg } from '@/components/shared/layout'
@@ -50,7 +50,6 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
   const err = errorOf(q.data)
   return (
     <Block
-      className="mt-(--g)"
       mark="credits"
       busy={q.isPlaceholderData}
       title="Money by round"
@@ -61,7 +60,6 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
         <>
           <Select
             label="Map"
-            any="All maps"
             value={map}
             options={counted.map((m) => ({
               value: m.map,

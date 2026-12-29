@@ -1,8 +1,7 @@
 import type { Fights, GunPick, MapFights, Player, Share } from '@/api/generated'
 import { Side } from '@/api/generated'
 import type { Pair } from '@/components/shared/pair-table'
-import { countText, percentOf, solid } from '@/lib/stats/shapes'
-
+import { countText, GREY_UNDER, percentOf, solid } from '@/lib/stats/shapes'
 export type Fought = Player & { fights: Fights }
 
 export const fought = (players: Player[]): Fought[] =>
@@ -77,6 +76,13 @@ export function styles(players: Fought[]): Map<string, Style[]> {
         return s === undefined ? [] : [{ p, s }]
       })
       .sort((a, b) => b.s - a.s)[0]
+  const lead = top((p) => (detailMaps(p) >= GREY_UNDER ? kd(p.fights) : undefined))
+  if (lead)
+    out.get(lead.p.name)!.push({
+      key: 'lead',
+      label: 'Leads the team',
+      why: `${lead.p.fights.kills} kills and ${lead.p.fights.deaths} deaths in ${detailMaps(lead.p)} maps, the best on the team`,
+    })
   const entry = top((p) => percentOf(p.fights.first_kills))
   if (entry)
     out.get(entry.p.name)!.push({

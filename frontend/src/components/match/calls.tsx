@@ -1,157 +1,206 @@
-import { useHistory, useReplay, VetoAction, VetoWho } from '@/api/generated'
-import type { ReplayOut, ReplayStep } from '@/api/generated'
+import {
+  type HistorySeries,
+  type ReplayOut,
+  type ReplayStep,
+  useHistory,
+  useReplay,
+  VetoAction,
+  VetoWho,
+} from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
+import { Mark } from '@/components/forecast/outcome'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { Note } from '@/components/shared/layout'
+import { BarList } from '@/components/shared/bars'
+import { Bento, Tile } from '@/components/shared/bento'
+import { GoPicture } from '@/components/shared/go'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { Block, Note, SubHead } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
-import { AgentName, MapName, PlayerName, TeamName } from '@/components/shared/names'
+import { AgentName, MapName, PlayerName } from '@/components/shared/names'
+import { Ring } from '@/components/shared/plots'
 import { Skeleton } from '@/components/ui/skeleton'
-import { type FirstAgent, firstAgents, firstMapPicks } from '@/lib/stats/first-times'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useLinks } from '@/hooks/use-links'
+import { useTeamList } from '@/hooks/use-teams'
+import { earlier } from '@/lib/forecast/earlier'
+import { MISS, missOf, missReasons } from '@/lib/forecast/miss'
 import { ok } from '@/lib/query/api'
+import { firstAgents } from '@/lib/stats/first-times'
 import { mapTitle } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import type { MatchPartProps } from './part'
 
-// why a step has no call: none of the maps still open has a count
-const NO_CALL: Record<VetoAction, string> = {
-  ban: 'No open map they had banned first',
-  pick: 'No open map they had picked',
-  decider: 'No open map left over before',
+const UNIT = 'steps of the veto'
+
+const TOOK: Record<VetoAction, (who: string) => string> = {
+  ban: (who) => `${who} banned first`,
+  pick: (who) => `${who} picked`,
+  decider: () => 'Left for last',
 }
 
-type StepProps = { s: ReplayStep; team: string; first: boolean }
+type StepProps = { s: ReplayStep; who: string; why?: string }
 
-function Step({ s, team, first }: StepProps) {
-  const missed = s.hit === false
+/** What was taken, what earlier series said about it, and the three names we gave before it. */
+function Step({ s, who, why }: StepProps) {
+  const links = useLinks()
   return (
-    <li className="grid grid-cols-[7rem_1fr_auto] items-start gap-3 py-2">
-      <span className="text-label text-muted-foreground">
-        {s.kind === VetoAction.decider ? (
-          'Decider'
-        ) : (
-          <>
-            <TeamName slug={team} /> {s.kind}
-          </>
-        )}
-      </span>
-      <span className="min-w-0">
-        {s.shown.length > 0 ? (
-          <span className="flex flex-wrap items-center gap-2">
-            {s.shown.map((m) => (
-              <span key={m} className="flex min-w-0 items-center gap-2">
-                <MapImage map={m} width={44} height={22} />
-                <MapName map={m} />
-              </span>
+    <li className="grid items-center gap-x-6 gap-y-3 py-3 @lg:grid-cols-[minmax(0,1fr)_auto]">
+      <span className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-3">
+        <MapImage
+          map={s.played[0]}
+          width={80}
+          height={48}
+          className={cn('rounded-md', s.kind === VetoAction.ban && 'grayscale')}
+        />
+        <span className="min-w-0">
+          <span className="block text-label text-muted-foreground">{TOOK[s.kind](who)}</span>
+          <span className="flex items-center gap-1 font-medium">
+            {s.hit !== null && <Mark right={s.hit} />}
+            {s.played.map((m) => (
+              <MapName key={m} map={m} />
             ))}
           </span>
-        ) : (
-          <span className="text-muted-foreground">{NO_CALL[s.kind]}</span>
-        )}
-        <span className="mt-1 flex flex-wrap items-center gap-2 text-label text-muted-foreground">
-          <span>
-            It was{' '}
-            {s.played.map((m, i) => (
-              <span key={m}>
-                {i > 0 && ', '}
-                {s.shown.includes(m) ? mapTitle(m) : <MapName map={m} />}
-              </span>
-            ))}
-          </span>
-          {first && (
-            <>
-              <MapImage
-                map={s.played[0]}
-                width={44}
-                height={22}
-                className="outline-2 outline-gold"
-              />
-              first time they picked it
-            </>
-          )}
+          {why && <span className="block text-label text-pretty text-muted-foreground">{why}</span>}
         </span>
       </span>
-      <span className="text-right">
-        <span className={cn('block font-medium', missed && 'text-muted-foreground')}>
-          {s.hit === null ? 'No call' : s.hit ? 'Right' : 'Wrong'}
-        </span>
-      </span>
+      {s.shown.length > 0 ? (
+        <ol aria-label="Our names" className="flex gap-2">
+          {s.shown.map((m) => {
+            const taken = s.played.includes(m)
+            return (
+              <li key={m} className="w-20 text-center text-caption">
+                <GoPicture go={taken ? undefined : links.map(m)} label={mapTitle(m)}>
+                  <MapImage
+                    map={m}
+                    width={80}
+                    height={36}
+                    className={cn('rounded-md', taken && 'outline-2 outline-positive')}
+                  />
+                </GoPicture>
+                <span className={cn('mt-0.5 block', !taken && 'text-muted-foreground')}>
+                  {mapTitle(m)}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      ) : (
+        <Note>No list for this step</Note>
+      )}
     </li>
   )
 }
 
-type FirstAgentsProps = { rows: FirstAgent[] }
+type FirstAgentsProps = { matches: HistorySeries[]; match: string }
 
-function FirstAgents({ rows }: FirstAgentsProps) {
+function FirstAgents({ matches, match }: FirstAgentsProps) {
+  const rows = firstAgents(matches, match)
   if (rows.length === 0) return null
   return (
-    <ul
-      aria-label="Agents played for the first time"
-      className="flex flex-wrap gap-x-6 gap-y-3 border-t border-border pt-3"
-    >
-      {rows.map((f) => (
-        <li key={f.map + f.player} className="flex items-center gap-2.5">
-          <AgentIcon name={f.agent} size={34} className="rounded-md outline-2 outline-gold" />
-          <span>
-            <span className="block font-medium">
-              <PlayerName name={f.player} />, first <AgentName name={f.agent} map={f.map} />
+    <section className="mt-4">
+      <SubHead>Agents played for the first time</SubHead>
+      <ul className="flex flex-wrap gap-x-6 gap-y-3">
+        {rows.map((f) => (
+          <li key={f.map + f.player} className="flex items-center gap-2.5">
+            <AgentIcon name={f.agent} size={34} className="rounded-md" />
+            <span>
+              <span className="block font-medium">
+                <PlayerName name={f.player} />, first <AgentName name={f.agent} map={f.map} />
+              </span>
+              <span className="block text-label text-muted-foreground">
+                on <MapName map={f.map} />, after {f.before} maps here
+              </span>
             </span>
-            <span className="block text-label text-muted-foreground">
-              on <MapName map={f.map} />, after {f.before} maps here
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-type StepsProps = { r: ReplayOut; team: string }
-
-function Steps({ r, team }: StepsProps) {
-  // a first time counts every game here, not only the page's window
-  const all = ok(useHistory(team, { window: 'all' }).data)?.matches ?? []
-  const maps = firstMapPicks(all, r.key)
-  const opponent = <TeamName slug={r.opponent} />
-  return (
-    <div>
-      <p className="font-medium">
-        {r.hit.total === 0 ? (
-          <>Their history named no map against {opponent}.</>
-        ) : (
-          <>
-            Their history named {r.hit.count} of {unitCount(r.hit.total)} right against {opponent}.
-          </>
-        )}
-      </p>
-      <ol data-testid="replay-steps" className="mt-2 divide-y divide-border">
-        {r.steps.map((s) => (
-          <Step
-            key={s.step}
-            s={s}
-            first={
-              s.who === VetoWho.team && s.kind === VetoAction.pick && maps.includes(s.played[0])
-            }
-            team={s.who === VetoWho.team ? team : r.opponent}
-          />
+          </li>
         ))}
-      </ol>
-      <FirstAgents rows={firstAgents(all, r.key)} />
-    </div>
+      </ul>
+    </section>
   )
 }
 
-type ReplayedProps = { match: string; team: string }
+type CallsProps = { r: ReplayOut; team: string; opponent: string }
 
-function Replayed({ match, team }: ReplayedProps) {
-  const one = useReplay(team, match)
-  const replay = ok(one.data)
-  if (one.isPending) return <Skeleton role="status" className="h-24" aria-label="Loading" />
-  if (!replay || !('steps' in replay)) return <FailedNote res={one.data} />
-  return <Steps r={replay} team={team} />
+function Calls({ r, team, opponent }: CallsProps) {
+  const { name, options } = useTeamList()
+  const { row } = useAccuracyRows()
+  const known = options.some((t) => t.slug === opponent)
+  const mine = ok(useHistory(team, { window: 'all' }).data)?.matches ?? []
+  const theirs =
+    ok(useHistory(opponent, { window: 'all' }, { query: { enabled: known } }).data)?.matches ?? []
+  const of = (s: ReplayStep) => (s.who === VetoWho.opponent ? theirs : mine)
+  const nameOf = (who: VetoWho) => name(who === VetoWho.opponent ? opponent : team)
+  const named = r.steps.filter((s) => s.shown.length > 0)
+  const misses = r.steps.flatMap((s) => missOf(s, of(s), r.key) ?? [])
+  const reasons = missReasons
+    .map((reason) => ({
+      key: reason,
+      label: MISS[reason],
+      share: { count: misses.filter((m) => m === reason).length, total: misses.length },
+    }))
+    .filter((x) => x.share.count > 0)
+  return (
+    <Bento page="match-calls">
+      <Tile id="called" span={4}>
+        <Block
+          mark="crosshair"
+          title="How many did we call?"
+          lead="First bans, picks and the map left for last."
+          sub="Each call was made from earlier series and the real bans and picks before it. The marks below open its test on series it never saw."
+        >
+          <div className="grid content-start gap-5">
+            <div className="grid grid-cols-2 justify-items-center gap-3">
+              <Ring share={r.hit} label="First name" unit={UNIT} />
+              <Ring
+                share={{
+                  count: named.filter((s) => s.shown.some((m) => s.played.includes(m))).length,
+                  total: named.length,
+                }}
+                label="Three names"
+                unit={UNIT}
+              />
+            </div>
+            {reasons.length > 0 && (
+              <section>
+                <SubHead>Why did we miss the others?</SubHead>
+                <BarList items={reasons} unit="misses" stacked />
+              </section>
+            )}
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
+              <HoldsUp row={row('veto_first_ban')} unit="first bans" label="First bans" />
+              <HoldsUp row={row('veto_pick')} unit="picks" label="Picks" />
+              <HoldsUp row={row('veto_decider')} unit="deciders" label="Decider" />
+            </p>
+          </div>
+        </Block>
+      </Tile>
+      <Tile id="steps" span={8}>
+        <Block
+          mark="ban"
+          title="What did we say before each step?"
+          lead="What was taken, and the three maps we named before it."
+          sub="A green frame marks the map that was taken. A tick means it was our first name."
+        >
+          <ol data-testid="replay-steps" className="@container divide-y divide-border">
+            {r.steps.map((s) => (
+              <Step
+                key={s.step}
+                s={s}
+                who={nameOf(s.who)}
+                why={earlier(of(s), r.key, s, nameOf(s.who))}
+              />
+            ))}
+          </ol>
+          <FirstAgents matches={mine} match={r.key} />
+        </Block>
+      </Tile>
+    </Bento>
+  )
 }
 
 export function OurCalls({ s, team }: MatchPartProps) {
+  const q = useReplay(team, s.key, { query: { enabled: s.replay } })
   if (!s.replay) return <Note>We made no call for this match, so there is nothing to check.</Note>
-  return <Replayed match={s.key} team={team} />
+  if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="late-in h-105" />
+  const r = ok(q.data)
+  return r ? <Calls r={r} team={team} opponent={s.opponent} /> : <FailedNote res={q.data} />
 }

@@ -24,6 +24,9 @@ export const SNOW: Fills = {
   n: 'var(--snow-navy)',
   m: 'var(--snow-navy-light)',
   f: 'var(--snow-down)',
+  c: '#ffd24a', // brass and gold
+  P: '#ff3d9a', // glowing, in capitals
+  C: '#25e0ff',
 }
 
 export type Look = 'left' | 'ahead' | 'right'
@@ -34,63 +37,56 @@ const FACE: Record<Look, string[]> = {
   right: ['.wwkkkwwwkkk.', '.wwkiqwwwkiq.', '.wwkqqwowkqq.', '..wppwwwwpp..'],
 }
 
-/** A big head with big eyes over a small round body. Under a coat (`a`, its light `l` and shade `e`, a scarf and buttons in `b`) he is the same snowman. */
+/** A big head with big eyes over a round body: a scarf, two buttons and twigs for arms. `b` scarf, `y` its light, `z` its shade. */
 export const snowman = (look: Look) => [
   '...wwwwwww...',
   '..wwwwwwwww..',
   '.wwwwwwwwwww.',
   '.wwwwwwwwwww.',
   ...FACE[look],
-  '...bbbbbbb...',
-  't.llaabaaee.t',
-  '.tlaaabaaaet.',
-  '..laaabaaee..',
-  '..wwwwwwwss..',
-  '...wwwwsss...',
+  '..ybbbbbbbz..',
+  't.wwwwwwbbz.t',
+  '.twwwkwwybzt.',
+  '.wwwwwwwwbzs.',
+  '.wwwwkwwwwss.',
+  '.wwwwwwwwwss.',
+  '..wwwwwwsss..',
 ]
 
-/** The scarf is `b`. */
+/** As tall as he is, in the same scarf. */
 export const PENGUIN = [
-  '...mmnnnn...',
-  '..mmnnnnnn..',
-  '.mnnnnnnnnn.',
-  '.nwwwnnwwwn.',
-  '.nwkwwwwkwn.',
-  '.nwkwoowkwn.',
-  '.nppwoowppn.',
-  '..bbbbbbbb..',
-  '.nnwwwwwwnn.',
-  'nnwwwwwwwsnn',
-  'n.wwwwwwss.n',
-  '..nwwwwssn..',
-  '..ooo..ooo..',
+  '....nnnnn....',
+  '...mnnnnnn...',
+  '..mnnnnnnnn..',
+  '..nwwwnwwwn..',
+  '..nwkwwwkwn..',
+  '..nwkwowkwn..',
+  '..nppwowppn..',
+  '..ybbbbbbbz..',
+  '.mnwwwwbbznn.',
+  'mnwwwwwybzwnn',
+  'n.wwwwwwwbs.n',
+  '..nwwwwwwsn..',
+  '..nnwwwwsnn..',
+  '...ooo.ooo...',
 ]
 
-/** The same one on a day off. */
-export const COOL_PENGUIN = PENGUIN.with(4, '.kkkkkkkkkk.').with(5, '.nkikookikn.')
+/** The only neon in the snow: glasses that glow. */
+export const COOL_PENGUIN = PENGUIN.with(3, '..nnnnnnnnn..')
+  .with(4, '.kkCCCkPPPkk.')
+  .with(5, '..kCCkokPPk..')
 
-export const CHICK = [
-  '...nnn...',
-  '.nnnnnnn.',
-  '.nwwnwwn.',
-  '.nwkwkwn.',
-  '.npwowpn.',
-  '.ffffffs.',
-  'ffffffffs',
-  '.fffffss.',
-  '..oo.oo..',
-]
+/** On top of a tree. */
+export const STAR = ['..c..', 'ccvcc', '.ccc.', '.c.c.']
 
-/** What the cool one listens to: `a` its case, `c` its trim. */
-export const BOOMBOX = [
-  '..kkkkkkkkk..',
-  '..k.......k..',
-  'lllllllllllll',
-  'laaaaaaaaaaae',
-  'lakkacccakkae',
-  'lakiacccakiae',
-  'lakkaaaaakkae',
-  'aeeeeeeeeeeee',
+/** Two presents under a tree: `a` and `x` the paper, `y` and `u` the ribbons. */
+export const GIFTS = [
+  '...y.y.......',
+  '....y....u.u.',
+  '.aaayaaa..u..',
+  '.yyyyyyyxxuxx',
+  '.aaayaaaxxuxx',
+  '.aaayaaaxxuxx',
 ]
 
 export const PINE = [

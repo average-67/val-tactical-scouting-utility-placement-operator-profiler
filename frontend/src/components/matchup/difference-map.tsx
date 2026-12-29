@@ -56,7 +56,8 @@ export function DifferenceMap({ team, opponent, map, window, names, side }: Diff
         <Note>No cast cells for both teams on this map and side.</Note>
       )}
       {rows.length > 0 && (
-        <div className="grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          {' '}
           <MapView
             map={map}
             unit="rounds"

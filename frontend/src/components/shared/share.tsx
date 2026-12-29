@@ -1,10 +1,4 @@
-import {
-  fraction,
-  GREY_UNDER,
-  isSmall,
-  percentText,
-  type Share as ShareValue,
-} from '@/lib/stats/shapes'
+import { fraction, isSmall, percentText, type Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 type ShareProps = {
@@ -50,27 +44,3 @@ export const ShareStack = ({ share, className }: { share: ShareValue; className?
     <span className="text-caption text-muted-foreground">{fraction(share)}</span>
   </span>
 )
-
-type MeasureProps = {
-  value: number
-  unit: string
-  games: number
-  gamesUnit?: string
-  className?: string
-}
-
-export function Measure({ value, unit, games, gamesUnit = 'games', className }: MeasureProps) {
-  const small = games < GREY_UNDER
-  return (
-    <span className={cn('whitespace-nowrap', small && 'text-muted-foreground', className)}>
-      {value} {unit}
-      <span className="xn">
-        , {games} {gamesUnit}
-      </span>
-    </span>
-  )
-}
-
-export function Count({ value, className }: { value: number; className?: string }) {
-  return <span className={className}>{value}</span>
-}

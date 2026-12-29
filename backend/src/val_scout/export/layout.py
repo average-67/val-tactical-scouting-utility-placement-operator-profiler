@@ -49,6 +49,7 @@ LAYOUT: Mapping[Feature, Stored] = {
     Feature.filters: Stored(frozenset({("team",), ("team", "map"), ("team", "window")})),
     Feature.accuracy: Stored(frozenset({()})),
     Feature.rating: Stored(frozenset({(), ("team",)})),
+    Feature.veto_form: Stored(frozenset({("team",)})),
 }
 
 

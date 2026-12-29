@@ -6,7 +6,7 @@ import { CLOUD9 } from '@/lib/teams/team-option'
 
 /** The team we prepare: the one chosen, else Cloud9; for Cloud9 itself, the opponent it met most. */
 export function useUs(them: string) {
-  const { vs } = useCarriedSearch(them)
+  const vs = useCarriedSearch(them).vs
   const mine = useMyTeam()
   const { list } = useTeamList()
   return [vs, mine, CLOUD9, APP.rival].find((s) => s !== them && list.some((t) => t.slug === s))

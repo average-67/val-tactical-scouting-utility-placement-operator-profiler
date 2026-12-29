@@ -10,6 +10,8 @@ export type SceneContext = {
   light: boolean
   speed?: number
   pointer: { x: number; y: number; on: boolean }
+  /** clicks the scene has not answered yet */
+  clicks: { x: number; y: number }[]
 }
 
 export type Scene = {

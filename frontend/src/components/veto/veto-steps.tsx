@@ -17,13 +17,12 @@ type VetoStepsProps = {
   tagOf: (who: VetoWho) => string
 }
 
-/** The seven steps in a row: who, what, and the map that went, or the one their history points to. */
+/** The seven steps in a row: who, what, and the map that went, or our first name for it. */
 export const VetoSteps = ({ turns, now, plan, slugOf, nameOf, tagOf }: VetoStepsProps) => (
   <ol
     data-testid="veto-order"
     aria-label="Steps of the veto"
-    tabIndex={0}
-    className="grid grid-cols-7 gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:flex max-sm:overflow-x-auto max-sm:pb-2"
+    className="grid grid-cols-7 gap-2 @max-md:grid-cols-4"
   >
     {turns.map((t) => {
       const map = t.map ?? likelyAt(t, plan)
@@ -33,7 +32,7 @@ export const VetoSteps = ({ turns, now, plan, slugOf, nameOf, tagOf }: VetoSteps
           key={t.step}
           aria-current={t === now ? 'step' : undefined}
           className={cn(
-            'relative min-w-0 border-t-3 border-border px-1 py-2 max-sm:w-28 max-sm:shrink-0',
+            'min-w-0 rounded-md border border-border p-2',
             t === now && 'border-brand bg-accent-tint',
           )}
         >

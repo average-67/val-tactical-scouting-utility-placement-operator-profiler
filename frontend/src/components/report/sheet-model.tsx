@@ -7,6 +7,7 @@ import { MapImage } from '@/components/shared/map-image'
 import { abilityTitle } from '@/lib/map/layer'
 import { AGENTS, MAPS, MapImageKind, portrait, weaponImage } from '@/lib/game/val-assets'
 import { SlotKind } from '@/lib/report/report-store'
+import { still } from '@/lib/game/head-art'
 import type { SheetPicks } from '@/lib/report/sheet-picks'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import type { BoardDef, Entity, MapChoice } from './dnd'
@@ -16,7 +17,7 @@ import { BIG_MAP } from './sheet-size'
 /** A map's picture, with an agent in front of it when the call is about one. */
 export const MapArt = ({ map, agent }: { map: string; agent?: string }) => (
   <>
-    <img src={`/val/map/splash-${map}.webp`} alt="" />
+    <img src={still(map)} alt="" />
     {agent && <img src={portrait(agent)} alt="" />}
   </>
 )

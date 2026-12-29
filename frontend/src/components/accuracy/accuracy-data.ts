@@ -64,7 +64,7 @@ export const tabOfKind = (kind: string): TabKey =>
       : 'utility')
 
 // a chance in percent is no call: it is neither right nor wrong
-const CHANCES: string[] = ['win_estimate', 'win_estimate_under_ready', 'round_chance']
+const CHANCES: string[] = ['round_chance']
 const isChance = (r: CallRow) => CHANCES.includes(r.kind)
 
 export function verdictOf(r: CallRow): { text: string; good: boolean } {

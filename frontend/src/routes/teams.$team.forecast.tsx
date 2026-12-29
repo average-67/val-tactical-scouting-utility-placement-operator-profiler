@@ -1,12 +1,15 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type HistorySeries, useHistory, useOverview, useReplay, useSpots } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import { CallVeto } from '@/components/forecast/call-veto'
 import { FindUtility } from '@/components/forecast/find-utility'
+import { LastMatches } from '@/components/dash/last-matches'
+import { ScoreTile } from '@/components/forecast/score-tile'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { EmptyState } from '@/components/shared/section'
+import { Bento, Tile } from '@/components/shared/bento'
 import { Block, Note } from '@/components/shared/layout'
+import { EmptyState } from '@/components/shared/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDetail, useTeamList } from '@/hooks/use-teams'
 import { hunts } from '@/lib/forecast/hunts'
@@ -14,7 +17,6 @@ import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
 import { mapWithMost } from '@/lib/stats/totals'
 import { mapTitle } from '@/lib/text/format'
-import { shortDate } from '@/lib/text/history-text'
 
 export const Route = createFileRoute('/teams/$team/forecast')({
   validateSearch: pageSearch(...PAGE_KEYS.forecast),
@@ -38,6 +40,8 @@ function Forecast() {
   const series = seriesOf(list, search.series, search.vs)
   const one = useReplay(team, series?.key ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
+  const pick = (key: string) =>
+    void navigate({ to: '.', search: { ...search, series: key }, replace: true })
   return (
     <>
       <PageHead
@@ -45,47 +49,55 @@ function Forecast() {
       />
       {!matches && <Status pending={index.isPending} res={index.data} />}
       {matches && (
-        <Block
-          className="mt-(--g)"
-          mark="pin"
-          title="Can you call the maps better than we do?"
-          lead="One map each: yours against ours, from earlier series only."
-          sub="Both sides know the maps already taken. The second bans are left out: we make no call on them."
-          controls={
-            list.length > 0 && (
-              <Select
-                label="Series"
-                any="Choose a series"
-                value={series?.key ?? ''}
-                required
-                options={list.map((m) => ({
-                  value: m.key,
-                  label: `${shortDate(m.date)} vs ${name(m.opponent)}`,
-                }))}
-                onChange={(key) =>
-                  navigate({ to: '.', search: { ...search, series: key }, replace: true })
-                }
-              />
-            )
-          }
-        >
-          {list.length === 0 && <Note>No past series to call yet.</Note>}
-          <NoSeries series={series} list={list} team={name(team)} />
-          {series && one.isPending && (
-            <Skeleton role="status" aria-label="Loading" className="late-in h-110" />
-          )}
-          {one.data && !replay && <FailedNote res={one.data} />}
-          {series && replay && replay.key === series.key && (
-            <CallVeto
-              key={replay.key}
-              replay={replay}
-              series={series}
-              teams={[name(team), name(series.opponent)]}
+        <Bento page="forecast">
+          <Tile id="call" span={8} tall>
+            <Block
+              mark="pin"
+              title={
+                series
+                  ? `Which maps did ${name(team)} and ${name(series.opponent)} take?`
+                  : 'Can you call their maps?'
+              }
+              lead="Name a map for each step, then see it beside ours."
+              sub="Both sides know the maps already taken. The second bans are left out: we make no call on them."
+            >
+              {list.length === 0 && <Note>No past series to call yet.</Note>}
+              <NoSeries series={series} list={list} team={name(team)} />
+              {series && one.isPending && (
+                <Skeleton role="status" aria-label="Loading" className="late-in h-116" />
+              )}
+              {one.data && !replay && <FailedNote res={one.data} />}
+              {series && replay && replay.key === series.key && (
+                <CallVeto
+                  key={replay.key}
+                  replay={replay}
+                  series={series}
+                  matches={matches}
+                  team={team}
+                  teams={[name(team), name(series.opponent)]}
+                  vs={search.vs}
+                />
+              )}
+            </Block>
+          </Tile>
+          <Tile id="score" span={4}>
+            <ScoreTile team={team} mark="crosshair" />
+          </Tile>
+          <Tile id="series" span={4}>
+            <LastMatches
+              mark="shield"
+              title="Which series?"
+              lead="Pick a past series to call."
+              matches={list}
+              open={series?.key}
+              onOpen={pick}
             />
-          )}
-        </Block>
+          </Tile>
+          <Tile id="traps" span={12}>
+            {detail && <Traps team={team} map={search.map} />}
+          </Tile>
+        </Bento>
       )}
-      {detail && <Traps team={team} map={search.map} />}
     </>
   )
 }
@@ -117,7 +129,6 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
   if (!map) return null
   return (
     <Block
-      className="mt-(--g)"
       mark="smoke"
       title={`Where does ${name(team)} set traps on ${mapTitle(map)}?`}
       lead="Mark the map, then see the three spots they use most."
@@ -125,7 +136,7 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
       controls={
         <Select
           label="Map"
-          any="Choose a map"
+          idle="Choose a map"
           value={missing ? '' : map}
           required
           options={maps.map((m) => ({ value: m.map, label: mapTitle(m.map) }))}

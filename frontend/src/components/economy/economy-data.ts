@@ -63,7 +63,6 @@ export const STYLE_ROWS = [
   { key: 'won', label: 'Rounds won', unit: 'rounds' },
   { key: 'first_kill', label: 'First kill', unit: 'rounds' },
   { key: 'early_plant', label: 'Plant in the first 40 s', unit: 'attack rounds' },
-  { key: 'operator', label: 'Operator bought', unit: 'rounds' },
 ] as const
 
 const STYLE_GAP = 1
@@ -73,7 +72,7 @@ export function styleEnds(style: BuyStyle[]) {
     .flatMap((s) =>
       STYLE_ROWS.flatMap(({ key }) => {
         const [mine, league] = [s[key], s[`league_${key}` as const]]
-        if (key === 'operator' || !solid(mine) || !solid(league)) return []
+        if (!solid(mine) || !solid(league)) return []
         return [{ buy: s.buy, key, gap: pct(mine) - pct(league) }]
       }),
     )

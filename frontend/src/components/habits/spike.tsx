@@ -79,7 +79,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
     ),
   )
   return (
-    <div className="grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <HeatMap map={map} cells={cells} unit="plants" active={hover} onHover={setHover} />
       <div className="grid min-w-0 gap-6">
         <PlaceList
@@ -186,7 +186,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
             <th scope="col" className="text-left">
               Plants by site, bright part: {won.toLowerCase()}
             </th>
-            <th scope="col" className="w-52 max-md:hidden">
+            <th scope="col" className="w-52 @max-xl:hidden">
               Rounds with a plant
             </th>
             <th scope="col" className="w-22 max-md:whitespace-normal md:w-48">
@@ -215,8 +215,8 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
               <td>
                 <Stack parts={siteParts(s)} total={plantsOf(s)} few={isFew(s)} />
               </td>
-              <td className="max-md:hidden">
-                <Share share={s.planted} unit="rounds" percent />
+              <td className="@max-xl:hidden">
+                <Share share={s.planted} unit="rounds" percent compact />
               </td>
               <td className="max-md:[&_.xn]:block">
                 <Share share={s.won} unit="rounds" percent />

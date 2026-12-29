@@ -1,5 +1,5 @@
 import { between } from '@/lib/app/random'
-import { CELL, RISE } from './contour-const'
+import { CELL, RING, RISE } from './contour-const'
 
 export type Rise = {
   x0: number
@@ -108,6 +108,22 @@ export function addRises(g: Grid, rises: Rise[], now: number, area: Area) {
     const lift = r.height * Math.sin((Math.PI * Math.max(0, now - r.born)) / r.life)
     addBump(g, r, lift)
   }
+}
+
+export type Ring = { x: number; y: number; far: number }
+
+/** Light the dots under the ring; it fades on its way out. */
+export function lightRing(g: Grid, { x, y, far }: Ring) {
+  const glow = 1 - far / RING.reach
+  const from = (at: number) => Math.max(0, Math.floor((at - far - RING.width) / CELL))
+  const to = (at: number, end: number) =>
+    Math.min(end - 1, Math.ceil((at + far + RING.width) / CELL))
+  for (let cy = from(y); cy <= to(y, g.h); cy++)
+    for (let cx = from(x); cx <= to(x, g.w); cx++) {
+      const off = Math.abs(Math.hypot(cx * CELL - x, cy * CELL - y) - far) / RING.width
+      const i = cy * g.w + cx
+      if (off < 1) g.heat[i] = Math.max(g.heat[i], glow * (1 - off))
+    }
 }
 
 export function coolHeat(g: Grid, cool: number) {

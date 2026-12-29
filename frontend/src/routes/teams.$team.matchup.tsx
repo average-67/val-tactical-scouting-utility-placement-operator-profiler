@@ -1,3 +1,4 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMatchup } from '@/api/generated'
@@ -12,8 +13,9 @@ import { EmptyState } from '@/components/shared/section'
 import { windowLabel } from '@/lib/nav/window'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { HeadToHead } from '@/components/matchup/head-to-head'
-import { WinChance } from '@/components/matchup/win-chance'
+import { DuelsBlock } from '@/components/matchup/duels'
+import { HistoryList } from '@/components/history/history-list'
+import { useMapEdges, WinChance } from '@/components/matchup/win-chance'
 import { isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
 import { HabitsBlock, MapsFavourBlock, UtilityMaps } from '@/components/matchup/matchup-sections'
 import { UsageBlock } from '@/components/utility/usage'
@@ -65,9 +67,9 @@ function Matchup() {
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
-      {m?.win && opponent && <WinChance w={m.win} team={team} opponent={opponent} />}
-      {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
-      <HeadToHead team={team} opponent={q.data && !m ? undefined : opponent} window={asked} />
+      {opponent && opponent !== team && !(q.data && !m) && (
+        <Body m={m} team={team} opponent={opponent} window={window} asked={asked} />
+      )}
     </>
   )
 }
@@ -95,37 +97,72 @@ function NoMaps({ team, opponent, window, onWiden, onClear }: NoMapsProps) {
 }
 
 type BodyProps = {
-  m: MatchupOut
+  m?: MatchupOut
   team: string
   opponent: string
   window?: string
+  asked?: string
 }
 
-function Body({ m, team, opponent, window }: BodyProps) {
+function Body({ m, team, opponent, window, asked }: BodyProps) {
   const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
   const chosen = usePageSearch().map
-  const pairs = mapPairs(m)
+  const pairs = m ? mapPairs(m) : []
   const [mine, theirs] = [useDetail(team), useDetail(opponent)]
+  const edges = useMapEdges({ pairs, team, opponent, window: asked })
   return (
-    <div className="mt-(--g) grid gap-(--g)">
-      <div className={cn('grid gap-(--g)', mine && theirs && 'xl:grid-cols-2')}>
-        <MapsFavourBlock team={team} opponent={opponent} m={m} pairs={pairs} them={them} us={us} />
-        {mine && theirs && <HabitsBlock habits={m.habits} them={them} us={us} />}
-      </div>
-      <UsageBlock team={team} opponent={opponent} window={window} />
-      {(mine || theirs) && (
-        <UtilityMaps
+    <Bento page="matchup" className={cn(!m && 'hidden')}>
+      {m?.win && (
+        <Tile id="answer" span={edges.length ? 8 : 12} tall narrow="row">
+          <WinChance w={m.win} team={team} opponent={opponent} window={asked} map={pairs[0]?.map} />
+        </Tile>
+      )}
+      {m?.win &&
+        edges.map((tile) => (
+          <Tile key={tile.key} id={`edge-${tile.key}`} span={4} tall={edges.length === 1}>
+            {tile}
+          </Tile>
+        ))}
+      {m && (
+        <Tile id="maps" span={mine && theirs ? 6 : 12}>
+          <MapsFavourBlock pairs={pairs} them={them} us={us} />
+        </Tile>
+      )}
+      {m && mine && theirs && (
+        <Tile id="habits" span={6}>
+          <HabitsBlock habits={m.habits} them={them} us={us} />
+        </Tile>
+      )}
+      <Tile id="duels" span={12}>
+        <DuelsBlock team={team} opponent={opponent} window={asked} />
+      </Tile>
+      <Tile id="usage" span={12}>
+        <UsageBlock team={team} opponent={opponent} window={window} />
+      </Tile>
+      {m && (mine || theirs) && (
+        <Tile id="utility" span={12}>
+          <UtilityMaps
+            team={team}
+            opponent={opponent}
+            window={window}
+            counters={m.counters}
+            chosen={chosen}
+            sideMaps={pairs.filter((x) => x.o).map((x) => x.map)}
+            them={them}
+            us={us}
+          />
+        </Tile>
+      )}
+      <Tile id="meetings" span={12}>
+        <HistoryList
           team={team}
           opponent={opponent}
-          window={window}
-          counters={m.counters}
-          chosen={chosen}
-          sideMaps={pairs.filter((x) => x.o).map((x) => x.map)}
-          them={them}
-          us={us}
+          window={asked}
+          title="Past meetings"
+          filters={false}
         />
-      )}
-    </div>
+      </Tile>
+    </Bento>
   )
 }

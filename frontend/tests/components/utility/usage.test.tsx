@@ -47,7 +47,7 @@ vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
 
 import { UsageBlock } from '@/components/utility/usage'
-import { carry, useCarry } from '@/lib/nav/carry'
+import { carryOpponent, useCarry } from '@/lib/nav/carry'
 
 const answer = (name: string, maps: number, smokes: number) => {
   const utility = { maps, kinds: [{ kind: 'smoke', used: smokes, unused: maps }] }
@@ -69,7 +69,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   page.tab = 'matchup'
-  carry('vs')
+  carryOpponent()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -103,7 +103,8 @@ it('switches to what was left and keeps that in the address', () => {
   expect(screen.getByRole('link', { name: /Smokes/ }).textContent).toBe('1Smokes')
 })
 
-it('opens the utility page on a kind and the players page on a player, with no map', () => {
+it('opens the utility page on a kind and the players page on a player, with the map', () => {
+  url.setState({ window: 'all', map: 'lotus' }, true)
   render(<UsageBlock team="c9" opponent="g2" />)
   const href = (name: RegExp) => card('G2').getByRole('link', { name }).getAttribute('href')
   expect(href(/Smokes/)).toBe('/teams/g2/utility?window=all&kind=smoke')

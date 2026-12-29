@@ -1,11 +1,10 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { createFileRoute } from '@tanstack/react-router'
-import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { withoutMap } from '@/lib/nav/without-map'
 import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
 import { VetoWho } from '@/api/generated'
 import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
-import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
@@ -13,10 +12,9 @@ import { MAPS } from '@/lib/game/val-assets'
 import { type First, inOurWords, turnsOf } from '@/lib/veto/room'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
-import { Replay } from '@/components/veto/replay'
-import { AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
-import { top } from '@/components/veto/veto-top'
-import { AfterCard, MapsBlock, OrderBlock, VetoVerdict } from '@/components/veto/veto-sections'
+import { NotesHeldBlock, AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
+import { useSeriesTiles, useVetoTiles } from '@/components/veto/veto-answer'
+import { AfterCard, MapsBlock, OrderBlock } from '@/components/veto/veto-sections'
 
 export const Route = createFileRoute('/teams/$team/veto')({
   validateSearch: pageSearch(...PAGE_KEYS.veto),
@@ -82,23 +80,25 @@ type BodyProps = {
 
 function Body(props: BodyProps) {
   const { v, p, planFailed, opponent, team, gone, first, chosen, lost, flags, window } = props
-  const ban = top(v.maps, (m) => m.first_bans)
-  const who = useTeamList().name(team)
   const turns = turnsOf(v.pool ?? [], gone, first)
   const order = inOurWords(p?.order, first)
+  const habit = useVetoTiles({ team, window, veto: v })
+  const series = useSeriesTiles({ team, opponent: opponent ?? '', window, turns, plan: order })
+  const answer = series ?? habit
   return (
-    <>
-      <VetoVerdict
-        who={who}
-        turns={opponent ? turns : []}
-        plan={order}
-        ban={ban}
-        pick={top(
-          v.maps.filter((m) => m.map !== ban?.map),
-          (m) => m.picks,
-        )}
-      />
-      <div className="mt-(--g) grid gap-(--g)">
+    <Bento page="maps">
+      {answer.map((tile, i) => (
+        <Tile
+          key={tile.key}
+          id={i ? `map-${i + 1}` : 'answer'}
+          span={i ? 4 : answer.length > 1 ? 8 : 12}
+          tall={!i || answer.length === 2}
+          narrow={i ? undefined : 'row'}
+        >
+          {tile}
+        </Tile>
+      ))}
+      <Tile id="room" span={opponent ? 8 : 12} tall={!!opponent}>
         <OrderBlock
           p={p}
           planFailed={planFailed}
@@ -111,18 +111,24 @@ function Body(props: BodyProps) {
           gone={gone}
           first={first}
         />
+      </Tile>
+      <Tile id="rates" span={12}>
         <MapsBlock maps={v.maps} chosen={chosen} />
-      </div>
-      <Grid2>
+      </Tile>
+      {opponent && (
+        <Tile id="notes" span={4}>
+          <NotesHeldBlock maps={p?.readiness ?? []} />
+        </Tile>
+      )}
+      <Tile id="against" span={4}>
         <OpponentBansBlock flags={flags} />
-        <AfterLostMapBlock picks={lost} />
-      </Grid2>
-      <div className="mt-(--g)">
+      </Tile>
+      <Tile id="gone" span={!opponent ? 8 : lost.some((p) => p.rate.count > 1) ? 6 : 12}>
         <AfterCard rows={v.after.filter((a) => live(a.rate))} />
-      </div>
-      <div className="mt-(--g)">
-        <Replay team={team} window={window} />
-      </div>
-    </>
+      </Tile>
+      <Tile id="lost" span={opponent ? 6 : 12}>
+        <AfterLostMapBlock picks={lost} />
+      </Tile>
+    </Bento>
   )
 }

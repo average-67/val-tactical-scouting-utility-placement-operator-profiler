@@ -2,7 +2,8 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type GameRef, type HistorySeries, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import { Select } from '@/components/filters/filter-panel'
+import { ClearAll } from '@/components/filters/filter-panel-parts'
+import { Select } from '@/components/filters/select'
 import { Block } from '@/components/shared/layout'
 import { useLinks } from '@/hooks/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
@@ -17,7 +18,6 @@ import {
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { SeriesCards } from './series-cards'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Button } from '@/components/ui/button'
 
 type Cut = Pick<PageSearch, 'matchVs' | 'matchMap' | 'matchAgent'>
 const NO_CUT: Cut = { matchVs: undefined, matchMap: undefined, matchAgent: undefined }
@@ -88,7 +88,6 @@ export function HistoryList({
   const oneMap = !!(map || games || cut.matchMap || cut.matchAgent)
   return (
     <Block
-      className="mt-(--g)"
       mark="crosshair"
       busy={q.isPlaceholderData}
       title={title}
@@ -148,7 +147,6 @@ function HistoryFilters({ cut, options, fixedMap }: HistoryFiltersProps) {
       {options.opponents.length > 1 && (
         <Select
           label="Opponent"
-          any="Any opponent"
           value={cut.matchVs ?? ''}
           options={options.opponents.map((o) => ({ value: o, label: name(o) }))}
           onChange={(v) => setCut({ matchVs: v || undefined })}
@@ -157,7 +155,6 @@ function HistoryFilters({ cut, options, fixedMap }: HistoryFiltersProps) {
       {!fixedMap && (
         <Select
           label="Map"
-          any="Any map"
           value={cut.matchMap ?? ''}
           options={options.maps.map((m) => ({ value: m, label: mapTitle(m) }))}
           onChange={(v) => setCut({ matchMap: v || undefined })}
@@ -165,20 +162,11 @@ function HistoryFilters({ cut, options, fixedMap }: HistoryFiltersProps) {
       )}
       <Select
         label="Agent"
-        any="Any agent"
         value={cut.matchAgent ?? ''}
         options={options.agents.map((a) => ({ value: a, label: capitalise(a) }))}
         onChange={(v) => setCut({ matchAgent: v || undefined })}
       />
-      {Object.values(cut).some(Boolean) && (
-        <Button
-          onClick={() => setCut(NO_CUT)}
-          variant="outline"
-          className="min-h-8 px-3 text-label max-md:min-h-11"
-        >
-          Clear
-        </Button>
-      )}
+      {Object.values(cut).some(Boolean) && <ClearAll onClear={() => setCut(NO_CUT)} />}
     </div>
   )
 }

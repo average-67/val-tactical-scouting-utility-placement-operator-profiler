@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { tabOf, USES } from '@/lib/nav/nav'
 
-describe('what a tab does with the sidebar choices', () => {
+describe('what a tab does with the opponent of the sidebar', () => {
   it('names the tab of a nav target or a path', () => {
     expect(tabOf('/teams/$team')).toBe('start')
     expect(tabOf('/teams/cloud9/')).toBe('start')
     expect(tabOf('/teams/$team/operator')).toBe('operator')
-    expect(tabOf('/teams/cloud9/map')).toBeUndefined()
+    expect(tabOf('/teams/cloud9/opponent')).toBeUndefined()
   })
 
-  it('marks the tabs that need a map or an opponent', () => {
-    expect(USES.operator).toEqual({ map: 'needs' })
+  it('marks the tabs that need one', () => {
     expect(USES.matchup).toEqual({ vs: 'needs' })
     expect(USES.economy).toEqual({})
   })

@@ -9,7 +9,9 @@ import {
 } from '@/api/generated'
 import { type Picture, pictured } from '@/components/shared/call-cards'
 import { Glyph } from '@/components/shared/glyph'
-import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/game/val-assets'
+import { GunArt } from '@/components/shared/icons'
+import { still } from '@/lib/game/head-art'
+import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
 import { isSmall, live, mainNumber, percentOf, percentText } from '@/lib/stats/shapes'
 import { agentKey } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -42,11 +44,7 @@ const onSide = (side: Side | null, art: ReactNode) => ({
 export const gunArt = (side: Side | null, name: string) =>
   onSide(
     side,
-    <img
-      src={weaponImage(name)}
-      alt=""
-      className="absolute inset-y-0 left-[10%] my-auto w-4/5 -rotate-12"
-    />,
+    <GunArt gun={name} className="absolute inset-y-0 left-[10%] my-auto w-4/5 [--turn:-12deg]" />,
   )
 
 const holderArt = (agent: string): Picture =>
@@ -62,7 +60,7 @@ export function flagArt({ kind, subject, side }: Flag): Picture {
   if (kind === AccuracyKind.operator_hold) return gunArt(side, 'operator')
   const name = subject ?? ''
   if (AGENTS.has(agentKey(name))) return holderArt(name)
-  return MAPS.has(name) ? pictured(`/val/map/splash-${name}.webp`) : {}
+  return MAPS.has(name) ? pictured(still(name)) : {}
 }
 
 export const habitArt = ({ key, side }: Habit) =>

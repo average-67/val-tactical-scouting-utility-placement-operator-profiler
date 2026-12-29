@@ -153,9 +153,9 @@ it('follows the side, what is shown and the league', () => {
 it('asks for one map, fades its few games, and lets go of a map or league that is not there', () => {
   const { rerender } = show()
   press('League', 'VCT Americas')
-  fireEvent.click(screen.getByRole('button', { name: 'Map: All maps' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Edit map/ }))
   const listed = screen.getAllByRole('option').map((o) => o.textContent)
-  expect(listed).toEqual(['All maps', 'Lotus9 maps', 'Haven2 maps'])
+  expect(listed).toEqual(['All', 'Lotus9 maps', 'Haven2 maps'])
   fireEvent.click(screen.getByRole('option', { name: /Haven/ }))
   expect(asked.at(-1)).toEqual({ window: 'all', map: 'haven' })
   expect(screen.queryByRole('group', { name: 'League' })).toBeNull()
@@ -229,7 +229,7 @@ it('says so when no round of a map could be counted', () => {
   url.setState({ moneyMap: 'haven' }, true)
   show()
   expect(screen.getByText('No rounds to show here.')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Map: Haven' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Edit map.*Haven/ })).toBeTruthy()
 })
 
 it('draws nothing for a window without round detail', () => {

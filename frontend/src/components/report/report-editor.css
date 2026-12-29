@@ -9,8 +9,12 @@
   border: 1px solid var(--border); border-radius: 6px;
   font-size: 10pt; line-height: 1.4;
 }
-[data-game="lol"] .paper { --brand: #007c8a; --brand-2: #8a6a2e; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #0397ab; --side-2: #d13650; --primary: #007c8a; }
-[data-game="val"] .paper { --brand: #c32f3e; --brand-2: #0f1923; --chart-1: #d93445; --chart-2: #0e8c77; --chart-3: #8d98a5; --side-1: #c32f3e; --side-2: #0b7664; --primary: #c32f3e; }
+/* on a screen the paper is a soft grey; it prints white */
+@media screen {
+  .paper { --background: #dde0e4; --card: #dde0e4; --faint: #475160; --muted-foreground: #343e4c; --border: #bfc5cd; --track: #c9ced5; --secondary: #ced3d9; --raised: #d3d7dd; --accent: #d3d7dd; --accent-tint: #d3d7dd; }
+}
+[data-game="lol"] .paper { --brand: #006270; --brand-2: #8a6a2e; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #0397ab; --side-2: #d13650; --primary: #006270; }
+[data-game="val"] .paper { --brand: #a92533; --brand-2: #0f1923; --chart-1: #d93445; --chart-2: #0e8c77; --chart-3: #8d98a5; --side-1: #c32f3e; --side-2: #0b7664; --primary: #a92533; }
 .paper * { animation: none !important; }
 .paper { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .paper strong { font-weight: 600; }
@@ -225,7 +229,7 @@ button.ed-pin { cursor: grab; touch-action: none; }
 }
 
 @media screen {
-  .rp-tile :is(.rp-name, .rp-note):has(.go) { padding-block: 3px; }
+  .rp-tile :is(.rp-name, .rp-note):has(.go) { padding-block: 4px; }
 }
 @media print {
   .paper { width: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; }

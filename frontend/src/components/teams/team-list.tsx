@@ -158,7 +158,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
             <Card
               asChild
               className={cn(
-                'dark-panel flex h-full w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
+                'flex h-full w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
                 t.off ? 'text-muted-foreground [&_img]:opacity-45 [&_img]:grayscale' : 'lift',
               )}
             >

@@ -6,7 +6,7 @@ import { GapChart, widestGap } from '@/components/shared/gap-chart'
 import { GapList } from '@/components/shared/gap-list'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { IconShares } from '@/components/shared/icon-shares'
-import { Block, Verdict } from '@/components/shared/layout'
+import { Block } from '@/components/shared/layout'
 import { Stack } from '@/components/shared/stack'
 import { Stat } from '@/components/shared/stat'
 import { TimeDots } from '@/components/shared/time-dots'
@@ -253,13 +253,4 @@ it('puts controls between the title and the graph', () => {
     </Block>,
   )
   expect(container.textContent).toBe('TitleSideGraph')
-})
-
-it('says there is no clear pattern without a line, and shows every line it gets', () => {
-  render(<Verdict />)
-  expect(screen.getByText('No clear pattern in this window.')).toBeTruthy()
-  cleanup()
-  const [line, ...more] = ['one', 'two', 'three'].map((lead) => ({ lead, rest: '' }))
-  render(<Verdict line={line} more={more} />)
-  for (const lead of ['one', 'two', 'three']) expect(screen.getByText(lead)).toBeTruthy()
 })

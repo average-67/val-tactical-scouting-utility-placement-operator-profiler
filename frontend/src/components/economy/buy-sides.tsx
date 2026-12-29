@@ -90,7 +90,8 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
           tip: BUY_LIMIT[k],
         }))}
       />
-      <ul className="space-y-5">
+      <ul className="grid gap-6 @2xl:grid-cols-2">
+        {' '}
         {sides.map(({ side, rows }) => (
           <SideRow key={side} side={side} rows={rows} />
         ))}

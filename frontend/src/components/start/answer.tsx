@@ -9,21 +9,20 @@ import {
   VetoAction,
   VetoWho,
 } from '@/api/generated'
-import { numbers } from '@/components/habits/call-art'
-import { type Call, pictured } from '@/components/shared/call-cards'
+import { Hero } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useDetail, useTeamList } from '@/hooks/use-teams'
 import { hunts } from '@/lib/forecast/hunts'
 import { splash } from '@/lib/game/head-art'
+import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { xOfN } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { AnswerBlock } from './answer-block'
 import { operatorCalls, utilityCalls } from './answer-calls'
 import { useUs } from './use-us'
 
@@ -79,26 +78,30 @@ function useNextMap(them: string, us: string, window: string) {
   const pick = step(VetoAction.pick)
   const ban = step(VetoAction.ban)
   const maps = ok(overview.data)?.maps ?? []
-  const picked = !!pick?.map && !!pick.rate
-  const map = picked ? pick.map! : mapWithMost(maps, (m) => m.maps.total)
+  const map = pick ? pick.map : mapWithMost(maps, (m) => m.maps.total)
   const pending = plan.isPending || overview.isPending
   if (!map) return { pending }
-  const first =
-    picked && ban?.map && ban.rate ? { map: mapTitle(ban.map), rate: ban.rate } : undefined
   const played = {
     count: maps.find((m) => m.map === map)?.maps.total ?? 0,
     total: mapTotals(maps).maps.total,
   }
-  const call: Call = {
-    id: 'map',
-    page: teamTarget(them, 'veto', { vs: us, window, chosen: map }),
-    ...pictured(splash(map)),
-    title: `${mapTitle(map)}, their ${picked ? 'likeliest pick' : 'most played map'}`,
-    note: first && `They ban ${first.map} first: ${xOfN(first.rate, 'series')}`,
-    ...(picked ? numbers(pick.rate!, 'series') : numbers(played, 'maps')),
-    test: picked && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />,
-  }
-  return { pending, map, call, first: first?.map, does: picked ? 'picks' : 'plays' }
+  const note = pick
+    ? `Their likeliest pick${pick.rate ? `, picked in ${xOfN(pick.rate, 'series')} before` : ''}`
+    : `Their most played map: ${xOfN(played, 'maps')}`
+  const test = pick && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
+  return { pending, map, note, test, first: ban && mapTitle(ban.map), pick: !!pick }
+}
+
+/** What waits on the map to get ready, up to two calls; undefined while they load. */
+export function useWaits(team: string, window: string) {
+  const us = useUs(team)
+  const next = useNextMap(team, us ?? '', window)
+  const { pending, operator, trap } = useWaiting(team, next.map, window)
+  if (next.pending || pending) return undefined
+  return [
+    ...(operator ? [{ name: 'Expect', call: operator }] : []),
+    ...(trap ? [{ name: 'Clear', call: trap }] : []),
+  ]
 }
 
 type PlanProps = { them: string; us: string; window: string }
@@ -106,43 +109,42 @@ type PlanProps = { them: string; us: string; window: string }
 function Plan({ them, us, window }: PlanProps) {
   const { name } = useTeamList()
   const next = useNextMap(them, us, window)
-  const { map, call, first, does } = next
+  const { map, note, test, first, pick } = next
   const { pending, operator, forward, spot, trap } = useWaiting(them, map, window)
   if (next.pending || pending)
-    return <Skeleton role="status" aria-label="Loading" className="mt-(--g) h-272 md:h-130" />
-  if (!map || !call) return null
-  const calls = [{ name: 'Get ready', calls: [call] }]
-  if (operator) calls.push({ name: 'Expect', calls: [operator] })
-  if (trap) calls.push({ name: 'Clear', calls: [trap] })
+    return <Skeleton role="status" aria-label="Loading" className="h-105" />
+  if (!map || !note) return null
   return (
-    <div className="mt-(--g)">
-      <AnswerBlock
-        mark="crosshair"
-        title={`How should ${name(us)} prepare for ${name(them)}?`}
-        lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
-        sub="What to expect, not a promise: the badge on a card opens its test on later games."
-        calls={calls}
-        plan={{
-          label: `Plan the maps against ${name(them)}`,
-          to: teamTarget(them, 'veto', { vs: us }),
-        }}
-        forecast={teamTarget(them, 'forecast', { vs: us, map })}
-      >
-        Get {mapTitle(map)} ready: {name(them)} {does} it most{first && `, and bans ${first} first`}
-        .
-        {(operator || trap) && (
-          <>
-            {' '}
-            When you attack,{' '}
-            {operator && `expect their Operator ${forward ? 'up front' : 'far back'}`}
-            {operator && trap && ', and '}
-            {trap &&
-              spot &&
-              `clear ${spot.callout ?? 'their spot'} for ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()}`}
-            .
-          </>
-        )}
-      </AnswerBlock>
-    </div>
+    <Hero
+      mark="crosshair"
+      title={`How should ${name(us)} prepare for ${name(them)}?`}
+      lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
+      sub="What to expect, not a promise: the badge opens its test on later games."
+      name={mapTitle(map)}
+      note={note}
+      test={test}
+      ground={splash(map)}
+      figure={spot && portrait(spot.agent)}
+      actions={[
+        { label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us, window, chosen: map }) },
+        { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
+      ]}
+    >
+      {pick
+        ? `${name(them)} is most likely to pick it${first ? `, and to ban ${first} first` : ''}.`
+        : `${name(them)} plays it most.`}
+      {(operator || trap) && (
+        <>
+          {' '}
+          When you attack,{' '}
+          {operator && `expect their Operator ${forward ? 'up front' : 'far back'}`}
+          {operator && trap && ', and '}
+          {trap &&
+            spot &&
+            `clear ${spot.callout ?? 'their spot'} for ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()}`}
+          .
+        </>
+      )}
+    </Hero>
   )
 }

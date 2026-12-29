@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures'
 import { open, watch } from './helpers'
 import { smoke, desktopDark } from './smoke'
-import { APP, sidebarMap } from './app'
+import { APP, mapFilter } from './app'
 
 desktopDark()
 
@@ -31,6 +31,6 @@ test('map filter updates the URL and the page', async ({ page }) => {
   await open(page, `${APP.teamPath}/players`)
   await APP.filters[1].act(page)
   await expect(page).toHaveURL(/map=haven/)
-  await expect(sidebarMap(page)).toContainText('on Haven')
+  await expect(mapFilter(page)).toContainText('Haven')
   expect(errors).toEqual([])
 })

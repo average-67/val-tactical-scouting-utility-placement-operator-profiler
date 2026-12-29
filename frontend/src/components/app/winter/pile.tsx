@@ -81,6 +81,21 @@ function draw(
   })
 }
 
+/** Puts whoever stands beside the pile on top of the snow under its feet. */
+function stand(canvas: HTMLCanvasElement, pile: Column[]) {
+  const box = canvas.parentElement
+  for (const el of box?.parentElement?.querySelectorAll<HTMLElement>('[data-stands]') ?? []) {
+    const from = el.offsetLeft - box!.offsetLeft
+    const feet = pile.slice(
+      Math.max(0, Math.round((from + el.offsetWidth / 4) / CELL)),
+      Math.max(0, Math.round((from + (3 * el.offsetWidth) / 4) / CELL)),
+    )
+    if (!feet.length) continue
+    const high = Math.min(...feet.map((c) => (left(c) > 0 ? reach(c, left(c)).over + 1 : 0)))
+    el.style.translate = `0 ${-high * CELL}px`
+  }
+}
+
 export function Pile({
   place,
   shape,
@@ -119,6 +134,7 @@ export function Pile({
       frame = more ? requestAnimationFrame(tick) : 0
     }
     fade.current = () => {
+      stand(cv, pile.current)
       if (frame) return
       last = performance.now()
       frame = requestAnimationFrame(tick)
@@ -140,6 +156,7 @@ export function Pile({
       cv.width = cols * CELL
       cv.height = rows * CELL
       paint()
+      stand(cv, made)
     }
     const size = new ResizeObserver(layout)
     size.observe(cv)

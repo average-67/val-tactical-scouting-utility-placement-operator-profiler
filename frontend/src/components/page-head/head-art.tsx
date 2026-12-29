@@ -5,9 +5,8 @@ import { followMask } from './head-mask'
 
 const TINT = 'linear-gradient(90deg, black 15%, transparent 70%)'
 const FADE_MS = 650
-const EDGE = 'inset 0 0 48px 12px rgb(var(--shadow-ink) / 0.75)'
-const SEAM =
-  'inset 14px 0 18px -10px rgb(var(--shadow-ink) / 0.8), inset -14px 0 18px -10px rgb(var(--shadow-ink) / 0.8)'
+const EDGE = 'inset 0 0 48px 12px color-mix(in oklab, var(--card) 80%, transparent)'
+const SEAM = 'inset 14px 0 18px -10px var(--card), inset -14px 0 18px -10px var(--card)'
 const SLICE_STAGGER_MS = 70
 const DONE_MS = FADE_MS + 7 * SLICE_STAGGER_MS // the last slice is in: the picture below can go
 const EASE = 'motion-safe:duration-650 motion-safe:ease-out'

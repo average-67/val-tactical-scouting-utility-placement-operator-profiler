@@ -39,13 +39,18 @@ vi.mock('@/api/generated', async (real) => ({
 
 import { PageHead } from '@/components/page-head/page-head'
 
-it('shows the team figures after the text, for the window that answered, on every team page', () => {
+it('shows the team figures after the text on Start, for the window that answered', () => {
   const { container, rerender } = render(<PageHead />)
   expect(screen.getByText('figures of all')).toBeTruthy()
   rerender(<PageHead scope={{ window: '2025' }} sub="Start here" />)
   expect(container.querySelector('[data-head]')?.textContent).toBe('{ A }Start herefigures of 2025')
   rerender(<PageHead scrim />)
   expect(screen.queryByText(/figures of/)).toBeNull()
+})
+
+it('puts the page, the team and the app in the title of the tab', () => {
+  render(<PageHead title="Players" sub="Pick a player." />)
+  expect(document.title).toBe('Players | A | Vantage')
 })
 
 it('says how many of the played maps have round detail, on a page that counts only those', () => {

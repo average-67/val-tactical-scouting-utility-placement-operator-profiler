@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Count, Measure, Share } from '@/components/shared/share'
+import { Share } from '@/components/shared/share'
 
 afterEach(cleanup)
 
@@ -19,14 +19,5 @@ describe('Share', () => {
   it('says none for no sample', () => {
     render(<Share share={{ count: 0, total: 0 }} unit="rounds" />)
     expect(screen.getByText('none in this window')).toBeTruthy()
-  })
-})
-
-describe('Measure and Count', () => {
-  it('shows value, unit and games', () => {
-    render(<Measure value={415} unit="gold at 15:00" games={22} />)
-    expect(screen.getByText(/415 gold at 15:00/).textContent).toContain('22 games')
-    render(<Count value={4} />)
-    expect(screen.getByText('4')).toBeTruthy()
   })
 })

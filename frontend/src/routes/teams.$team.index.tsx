@@ -1,18 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
-import { useOverview } from '@/api/generated'
-import { MapsBlock } from '@/components/start/maps-block'
-import { HistoryList } from '@/components/history/history-list'
-import { Answer } from '@/components/start/answer'
-import { Answers } from '@/components/start/answers'
+import { useHistory, useOverview } from '@/api/generated'
+import { LastMatches } from '@/components/dash/last-matches'
+import { MapVeto, Maps, Openings, Players, Rounds, TopRifle } from '@/components/dash/widgets'
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
-import { GapList } from '@/components/start/start-blocks'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { ok } from '@/lib/query/api'
-import { scopeOf } from '@/lib/nav/scope'
-import { useDetail, useTeamList } from '@/hooks/use-teams'
+import { Answer, useWaits } from '@/components/start/answer'
+import { PictureTile } from '@/components/shared/hero'
+import { Bento, Tile } from '@/components/shared/bento'
 import { useStart } from '@/hooks/use-start'
+import { useDetail, useTeamList } from '@/hooks/use-teams'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { scopeOf } from '@/lib/nav/scope'
+import { ok } from '@/lib/query/api'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/teams/$team/')({
   validateSearch: pageSearch(...PAGE_KEYS.start),
@@ -20,17 +21,27 @@ export const Route = createFileRoute('/teams/$team/')({
 })
 
 function Start() {
-  const { team, window, map, side } = useStart()
+  const { team, window, side } = useStart()
+  const { map } = Route.useSearch()
   const ovq = useOverview(team, { window })
-  const name = useTeamList().name(team)
+  const hq = useHistory(team, { window })
+  const matches = ok(hq.data)?.matches ?? []
+  const teams = useTeamList()
   const o = ok(ovq.data)
+  const waits = useWaits(team, window)
   const detail = useDetail(team)
+  const loading = !waits || hq.isPending || !o
+  const [first, second] = (waits ?? []).map((w, i) => (
+    <Tile key={i} id={`waits-${i + 1}`} span={3} tall={waits?.length === 1}>
+      <PictureTile {...w} />
+    </Tile>
+  ))
   return (
     <>
       <PageHead
         sub="Start here: what to plan for, where they set up, which maps they win."
         map={map}
-        title={`Scouting ${name}`}
+        title={`Scouting ${teams.name(team)}`}
         scope={scopeOf(ovq.data)}
       />
       <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} />
@@ -38,21 +49,53 @@ function Start() {
         <Status pending={false} res={ovq.data} />
       ) : (
         <>
-          <Answer team={team} window={window} />
-          <GapList>
+          <Status pending={loading} />
+          {/* drawn out of sight until its first rows are known, so that nothing jumps */}
+          <Bento page="start" className={cn(loading && 'hidden')}>
+            <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
+              <Answer team={team} window={window} />
+            </Tile>
+            {first}
+            {matches.length > 0 && (
+              <Tile id="matches" span={3} tall>
+                <LastMatches mark="clock" matches={matches} />
+              </Tile>
+            )}
+            {second}
+            {o && (
+              <Tile id="rounds" span={6}>
+                <Rounds o={o} team={team} window={window} cut={!!(map || side)} />
+              </Tile>
+            )}
             {detail && (
-              <>
+              <Tile id="rifle" span={6}>
+                <TopRifle team={team} window={window} map={map} />
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="differ" span={12}>
                 <FlagsBlock team={team} window={window} bothSides={!!side} />
-                <Answers window={window} />
-              </>
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="fights" span={6}>
+                <Players team={team} window={window} map={map} />
+              </Tile>
             )}
             {o && (
-              <div className="mt-(--g)">
-                <MapsBlock maps={o.maps} bothSides={!!side} />
-              </div>
+              <Tile id="maps" span={6}>
+                <Maps maps={o.maps} team={team} />
+              </Tile>
             )}
-          </GapList>
-          <HistoryList team={team} window={window} title="Recent matches" record={false} />
+            <Tile id="veto" span={detail ? 8 : 12}>
+              <MapVeto team={team} window={window} />
+            </Tile>
+            {detail && (
+              <Tile id="openings" span={4}>
+                <Openings team={team} window={window} map={map} />
+              </Tile>
+            )}
+          </Bento>
         </>
       )}
     </>

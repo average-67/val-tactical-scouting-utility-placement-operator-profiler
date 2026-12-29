@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Player } from '@/api/generated'
 import { BigRoundsBlock } from '@/components/players/big-rounds'
-import { AgentsTable, HabitsTable } from '@/components/players/player-tables'
+import { Places } from '@/components/players/player-tables'
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
 import type { Fought } from '@/components/players/fights-data'
@@ -76,10 +76,11 @@ it('opens a player from the key rounds', () => {
   expect(hrefs('OXY')).toEqual(['player/OXY/'])
 })
 
-it('opens an agent and a map from the card of a player', () => {
-  render(<AgentsTable agents={players[0].agents} map="bind" />)
-  expect(hrefs('Jett')).toEqual(['agent/jett/bind'])
-  const two = ['lotus', 'bind'].map((map) => ({ map, won: share, fights }))
-  render(<HabitsTable p={{ ...players[0], maps: two } as unknown as Fought} oneMap={false} />)
-  expect(screen.getAllByRole('link', { name: /Lotus|Bind/ })).toHaveLength(2)
+it('opens a map from the card of a player', () => {
+  const two = [
+    { map: 'lotus', won: share, fights },
+    { map: 'bind', won: share, fights: { ...fights, kills: 2 } },
+  ]
+  render(<Places p={{ ...players[0], maps: two } as unknown as Fought} oneMap={false} />)
+  expect([hrefs('Lotus'), hrefs('Bind')]).toEqual([['map/lotus'], ['map/bind']])
 })

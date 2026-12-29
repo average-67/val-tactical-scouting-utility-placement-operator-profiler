@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'rea
 import { LeagueLine } from '@/components/shared/bars'
 import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion'
-import type { teamTarget } from '@/lib/nav/nav'
+import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 import { GoSign } from './go'
 
@@ -12,7 +12,7 @@ export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
 
 export type Versus = { own: number; league: number; percent?: boolean }
 
-export type CallPage = ReturnType<typeof teamTarget> & { hash?: string }
+export type CallPage = Go
 
 export type Call = Picture & {
   id: string
@@ -63,7 +63,7 @@ export function cardsOf(groups: CallGroup[], most = CARDS): CallCardProps[] {
 type CallCardsProps = { groups: CallGroup[]; cards?: number; tall?: boolean }
 
 export const CallCards = ({ groups, cards, tall }: CallCardsProps) => (
-  <ul className="grid auto-rows-[1fr_auto] gap-x-3 max-md:-mb-3 max-md:grid-cols-1 md:auto-cols-fr md:grid-flow-col md:grid-rows-[1fr_auto]">
+  <ul className="grid auto-rows-[1fr_auto] gap-x-3 max-md:-mb-3 @max-xl:grid-cols-1 @xl:auto-cols-fr @xl:grid-flow-col @xl:grid-rows-[1fr_auto]">
     {cardsOf(groups, cards).map((g) => (
       <CallCard key={g.calls.map((c) => c.id).join()} {...g} tall={tall} />
     ))}
@@ -111,7 +111,7 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
     return () => clearInterval(timer)
   }, [turning])
   return (
-    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid max-md:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:#fff] in-data-[theme=dark]:[--lift-bg:#10161f] in-data-[theme=dark]:[--muted-foreground:rgb(255_255_255/0.8)] in-data-[theme=dark]:[--ring:#fff]">
+    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid @max-xl:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:#fff] in-data-[theme=dark]:[--lift-bg:#10161f] in-data-[theme=dark]:[--muted-foreground:rgb(255_255_255/0.8)] in-data-[theme=dark]:[--ring:#fff]">
       <ul
         ref={track}
         aria-label={label}

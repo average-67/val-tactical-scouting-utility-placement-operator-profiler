@@ -1,20 +1,18 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
-import { EmptyState } from '@/components/shared/section'
-import { Block, Grid2 } from '@/components/shared/layout'
-import { MapSwitch } from '@/components/map/map-switch'
-import { MapCards } from '@/components/map/map-cards'
 import { useArrival } from '@/hooks/use-arrival'
-import { useMapLinks, usePickMap } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { mapTitle } from '@/lib/text/format'
+import { EmptyState } from '@/components/shared/section'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { kindLabel, UtilityClass, useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
-import type { SearchKey, UtilityView } from '@/components/utility/utility-data'
+import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
-import { NoAbility, UtilityVerdict } from '@/components/utility/utility-sections'
+import { PictureTile } from '@/components/shared/hero'
+import { NoAbility, useNextSpots, UtilityHero } from '@/components/utility/utility-sections'
 import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
@@ -27,43 +25,15 @@ export const Route = createFileRoute('/teams/$team/utility')({
   component: Utility,
 })
 
-type PickAMapProps = { v: UtilityView }
-
-function PickAMap({ v }: PickAMapProps) {
-  const { kind } = Route.useSearch()
-  const mapLink = useMapLinks()
-  const asked = kind && v.cls !== UtilityClass.all && `${kindLabel(v.cls)}: which`
-  return (
-    <>
-      <Block
-        mark="pin"
-        title={`${asked || 'Which'} map do you want to see?`}
-        lead="Most played first."
-        sub="Where utility lands only makes sense on one map."
-        className="mt-(--g)"
-      >
-        <MapCards
-          maps={[...v.played].filter(([, n]) => n).map(([m]) => m)}
-          played={v.played}
-          linkOf={mapLink}
-        />
-      </Block>
-      <div className="mt-(--g)">
-        <UsageBlock team={v.team} window={v.window} />
-      </div>
-    </>
-  )
-}
-
 function Utility() {
   const v = useUtilityView()
-  const pickMap = usePickMap()
   const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
   const clear = (k: SearchKey) => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
   const remove = activeRemovals({ ...v, clear })
   const spots = useSpotsView(v)
+  const next = useNextSpots(v)
   const { kind } = Route.useSearch()
   const { name } = useTeamList()
   const noCell = !!v.ability && !rowsAll.some((r) => r.ability === v.ability)
@@ -78,84 +48,92 @@ function Utility() {
         scope={scopeOf(q.data)}
         map={map}
         detail
-        filters={['against', 'player', 'agent', 'side']}
+        filters={['oneMap', 'against', 'player', 'agent', 'side']}
       />
-      {map && v.ready && (
-        <MapSwitch
-          played={v.played}
-          map={map}
-          onPick={pickMap}
-          noAll="Utility is drawn as spots on a map, and a spot only makes sense on one map."
-        />
-      )}
       <Status
         pending={map ? q.isPending || sp.isPending : !v.ready}
         res={q.data?.status === 200 ? sp.data : q.data}
       />
       {noMap && <EmptyState {...noMap} />}
-      {!map && !noMap && v.ready && <PickAMap v={v} />}
       {layer && v.spotsOut && map && (noCell || !drawable) && (
         <NoAbility v={v} map={map} remove={remove} />
       )}
+      {layer && v.spotsOut && map && noKind && !noCell && (
+        <EmptyState
+          what={`No casts of ${kindLabel(kind).toLowerCase()} on ${mapTitle(map)}`}
+          why={`${name(v.team)} used none of them with these filters.`}
+        />
+      )}
       {layer && v.spotsOut && map && drawable && (
-        <>
-          {noKind && !noCell && (
-            <EmptyState
-              what={`No casts of ${kindLabel(kind).toLowerCase()} on ${mapTitle(map)}`}
-              why={`${name(v.team)} used none of them with these filters.`}
-            />
+        <Bento page="utility">
+          {!noKind && !noCell && (
+            <Tile id="answer" span={6} tall narrow="row">
+              <UtilityHero v={v} />
+            </Tile>
           )}
-          {!noKind && !noCell && <UtilityVerdict v={v} />}
-          <div ref={at} className="mt-(--g) scroll-mt-36">
-            <UtilityMapBlock
-              v={v}
-              map={map}
-              spots={spots.list}
-              show={spots.show}
-              onShow={spots.setShow}
-              band={spots.band}
-              onBand={spots.setBand}
-              layer={layer}
-              metre={v.spotsOut?.metre ?? 0.008}
-              abilities={rowsAll}
-              grid={v.spotsOut?.grid}
-              hover={spots.hover}
-              onHover={spots.setHover}
-              pin={spots.pin}
-              onPin={spots.setPin}
-              missing={noCell || noKind}
-            />
-          </div>
-          {spots.pinned && (
-            <div className="mt-(--g)">
-              <SpotDetail
-                s={spots.pinned}
+          {!noKind &&
+            !noCell &&
+            next.map((n, i) => (
+              <Tile key={n.call.id} id={`next-${i + 1}`} span={next.length === 1 ? 6 : 3}>
+                <PictureTile {...n} />
+              </Tile>
+            ))}
+          <Tile id="combos" span={6} tall={next.length === 0}>
+            <CombosBlock layer={layer} rows={rowsAll} map={map} />
+          </Tile>
+          <Tile id="map" span={12}>
+            <div ref={at} className="scroll-mt-36">
+              <UtilityMapBlock
+                v={v}
                 map={map}
-                ability={v.spotsOut?.abilities.find(
-                  (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
-                )}
-              />
-              <HistoryList
-                team={v.team}
-                window={v.window}
-                opponent={v.against}
-                map={map}
-                games={spots.pinned.games ?? []}
-                title="Maps with this cast"
+                spots={spots.list}
+                show={spots.show}
+                onShow={spots.setShow}
+                band={spots.band}
+                onBand={spots.setBand}
+                layer={layer}
+                metre={v.spotsOut?.metre ?? 0.008}
+                abilities={rowsAll}
+                grid={v.spotsOut?.grid}
+                hover={spots.hover}
+                onHover={spots.setHover}
+                pin={spots.pin}
+                onPin={spots.setPin}
+                missing={noCell || noKind}
               />
             </div>
+          </Tile>
+          {spots.pinned && (
+            <Tile id="spot" span={12}>
+              <div className="grid gap-4">
+                <SpotDetail
+                  s={spots.pinned}
+                  map={map}
+                  ability={v.spotsOut?.abilities.find(
+                    (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
+                  )}
+                />
+                <HistoryList
+                  team={v.team}
+                  window={v.window}
+                  opponent={v.against}
+                  map={map}
+                  games={spots.pinned.games ?? []}
+                  title="Maps with this cast"
+                />
+              </div>
+            </Tile>
           )}
-          <div className="mt-(--g)">
+          <Tile id="usage" span={12}>
             <UsageBlock team={v.team} window={v.window} map={map} />
-          </div>
-          <div className="mt-(--g)">
+          </Tile>
+          <Tile id="time" span={8}>
             <TimeBlock layer={layer} rows={rowsAll} map={map} />
-          </div>
-          <Grid2>
-            <CombosBlock layer={layer} rows={rowsAll} map={map} />
+          </Tile>
+          <Tile id="flashes" span={4}>
             <FlashDuelsBlock team={v.team} window={v.window} />
-          </Grid2>
-        </>
+          </Tile>
+        </Bento>
       )}
     </>
   )

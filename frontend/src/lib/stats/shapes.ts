@@ -48,6 +48,12 @@ export const mainNumber = (s: Share, unit: string = APP.unit) => ({
 export const shareText = (s: Share, unit?: string) =>
   s.total === 0 ? NONE : isSmall(s) ? xOfN(s, unit) : `${percentText(s)} (${xOfN(s, unit)})`
 
+/** A share as a number and what it was counted from: "44%" and "7/16 maps", under 8 "3/5" and "maps". */
+export const numberOf = (s: Share, unit: string = APP.unit) =>
+  isSmall(s)
+    ? { value: `${s.count}/${s.total}`, sample: unit }
+    : { value: percentText(s), sample: xOfN(s, unit) }
+
 export const sumShares = (parts: Share[]): Share =>
   parts.reduce((a, p) => ({ count: a.count + p.count, total: a.total + p.total }), {
     count: 0,
