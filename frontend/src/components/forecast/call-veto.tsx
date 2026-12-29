@@ -215,7 +215,7 @@ const Steps = ({ turns, calls, nameOf, why }: StepsProps) => (
         <li
           key={turn.id}
           className={cn(
-            'relative isolate flex min-h-48 flex-col overflow-hidden rounded-lg bg-black p-3 text-white @lg:col-span-2',
+            'relative isolate flex min-h-48 flex-col overflow-hidden rounded-lg bg-black p-3 text-white [--negative:var(--color-white)] [--positive:var(--color-white)] @lg:col-span-2',
             // two wide pictures end the last row of five
             turns.length % 3 === 2 && i >= turns.length - 2 && '@lg:col-span-3',
           )}
