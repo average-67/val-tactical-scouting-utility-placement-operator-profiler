@@ -55,7 +55,7 @@ Every error is `{"code": "...", "params": {...}}`.
 ## Links in the app
 
 - The team is in the path, `/teams/<team>/<page>`. Filters are search parameters, and each page declares the ones it reads.
-- Only the map and the next opponent go along from page to page (`useCarriedSearch`). Every other filter and a block's own switches (`useChoice`) stay in the address of their page, so a copied link opens the same view. A card still links with the filters behind its own number. Economy, Maps and Match report count every map, so their address never holds one (`withoutMap`).
+- Only the map and the next opponent go along from page to page (`useCarriedSearch`). Every other filter, a block's own switches (`useChoice`) and the open match stay in the address of their page, so a copied link opens the same view. A card still links with the filters behind its own number. Economy, Maps and Match report count every map, so their address never holds one (`withoutMap`).
 - `vs` is the opponent on a page about two teams. `against` narrows a page about one team to its maps against one opponent.
 - Report edits stay in the browser (local storage). A shared link carries the selection, not the notes.
 

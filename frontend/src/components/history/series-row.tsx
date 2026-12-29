@@ -1,85 +1,122 @@
+import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import type { HistoryMap, HistorySeries } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { MapImage } from '@/components/shared/map-image'
-import { useTeamList } from '@/hooks/use-teams'
+import { KdaTable } from '@/components/history/kda-table'
 import { RoundStrip } from '@/components/history/round-strip'
-import { ReviewLines } from '@/components/history/review-lines'
-import { pickedWord, vetoSentence } from '@/lib/text/history-text'
+import { VetoStrip } from '@/components/history/veto-strip'
+import { AgentIcon } from '@/components/shared/agent-icon'
+import { CastIcon } from '@/components/shared/icons'
+import { Share } from '@/components/shared/share'
+import { usePick } from '@/hooks/use-pick'
+import { usePageSearch, useTab, useTeamList } from '@/hooks/use-teams'
+import { abilityTitle } from '@/lib/map/layer'
+import { staysInTab, teamTarget } from '@/lib/nav/nav'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { cn } from '@/lib/utils'
 
-const resultWord = (won: boolean | null) => (won === null ? 'Unknown' : won ? 'Won' : 'Lost')
-const resultTone = (won: boolean | null) =>
-  won === null ? 'text-faint' : won ? 'text-positive' : 'text-negative'
+type PartProps = { title: string; aside?: ReactNode; children: ReactNode }
 
-type AgentsProps = { names: string[]; label: string }
+const Part = ({ title, aside, children }: PartProps) => (
+  <section className="@container min-w-0 rounded-md bg-raised p-3 sm:p-4">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <h3 className="text-section font-semibold">{title}</h3>
+      {aside}
+    </div>
+    {children}
+  </section>
+)
 
-function Agents({ names, label }: AgentsProps) {
+type AgentsProps = { names: string[]; team: string }
+
+function Agents({ names, team }: AgentsProps) {
   return (
-    <span
-      className="flex items-center gap-0.5"
-      role="img"
-      aria-label={`${label}: ${names.map(capitalise).join(', ')}`}
-    >
+    <p className="flex flex-wrap items-center gap-1 text-label text-muted-foreground">
+      <span className="mr-1">{team} played</span>
       {names.map((a) => (
-        <AgentIcon key={a} name={a} size={20} />
+        <AgentIcon key={a} name={a} size={24} />
       ))}
-    </span>
+    </p>
   )
 }
 
-type MapLineProps = { m: HistoryMap; team: string; opponent: string }
+type MapProps = { m: HistoryMap; team: string; opponent: string }
 
-function MapLine({ m, team, opponent }: MapLineProps) {
-  const picked = pickedWord(m.picked_by, team, opponent)
+function UsedMost({ m, team, opponent }: MapProps) {
+  const { name } = useTeamList()
+  const { window } = usePageSearch()
+  const onUtility = useTab() === 'utility'
+  if (m.utility.length === 0) return null
   return (
-    <li className="grid gap-x-3 gap-y-1.5 py-2 sm:grid-cols-[minmax(0,12rem)_1fr]">
-      <div className="flex min-w-0 items-center gap-2">
-        <MapImage map={m.map} width={40} height={20} />
-        <span className="min-w-0">
-          <span className="block truncate font-medium">{mapTitle(m.map)}</span>
-          <span className="block text-caption text-faint">{picked}</span>
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className={cn('font-medium', resultTone(m.won))}>{resultWord(m.won)}</span>
-        <span className="xn">
-          {m.score.count}/{m.score.total} rounds
-        </span>
-        <Agents names={m.agents} label={`${team} agents`} />
-        <span className="text-caption text-faint">against</span>
-        <Agents names={m.their_agents} label={`${opponent} agents`} />
-      </div>
-      <RoundStrip rounds={m.rounds} team={team} />
-    </li>
+    <Part title={`Utility ${name(team)} used most on ${mapTitle(m.map)}`}>
+      <ul className="grid gap-2 @lg:grid-cols-3 @[52rem]:grid-cols-5">
+        {m.utility.map(({ ability, agent, casts, rounds }) => {
+          const caster = m.players.find((p) => p.agent === agent)?.name
+          return (
+            <li key={ability}>
+              <Link
+                {...teamTarget(team, 'utility', { window, map: m.map, ability, against: opponent })}
+                onClick={(e) => onUtility && staysInTab(e) && scrollTo(0, 0)}
+                data-tip={tip(
+                  `${capitalise(agent)}'s ${abilityTitle(ability).toLowerCase()}`,
+                  `${casts} casts${caster ? ` by ${caster}` : ''}`,
+                  gamesLine(rounds, 'rounds'),
+                )}
+                className="tap flex items-center gap-3.5 rounded-md border border-transparent bg-card p-2.5 !no-underline hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <CastIcon agent={agent} ability={ability} size={32} />
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{abilityTitle(ability)}</span>
+                  <span className="flex flex-wrap gap-x-2 text-caption text-muted-foreground">
+                    <span className="text-foreground">{casts} casts</span>
+                    <Share share={rounds} unit="rounds" />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </Part>
+  )
+}
+
+function MapDetail({ m, team, opponent }: MapProps) {
+  const { name } = useTeamList()
+  return (
+    <>
+      <Part
+        title={`${m.rounds.length > 0 ? 'Rounds' : 'Agents'} on ${mapTitle(m.map)}`}
+        aside={
+          <>
+            {m.players.length === 0 && <Agents names={m.agents} team={name(team)} />}
+            <Agents names={m.their_agents} team={name(opponent)} />
+          </>
+        }
+      >
+        <RoundStrip rounds={m.rounds} team={team} opponent={opponent} />
+      </Part>
+      <UsedMost m={m} team={team} opponent={opponent} />
+    </>
   )
 }
 
 type SeriesDetailProps = { s: HistorySeries; team: string }
 
 export function SeriesDetail({ s, team }: SeriesDetailProps) {
-  const { name } = useTeamList()
-  const [us, them] = [name(team), name(s.opponent)]
+  const { pick, setPick } = usePick('matchOn')
+  const shown = s.games.find((m) => m.map === pick) ?? s.games[0]
   return (
-    <>
-      <ul className="divide-y divide-border">
-        {s.games.map((m) => (
-          <MapLine key={m.game_number + m.map} m={m} team={us} opponent={them} />
-        ))}
-      </ul>
-      {s.veto.length > 0 ? (
-        <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-          {s.veto.map((v) => (
-            <li key={v.step}>
-              {v.step}. {vetoSentence(v, us, them)}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="mt-2 text-label text-faint">No veto recorded for this series.</p>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      {s.veto.length > 0 && (
+        <Part title="Picks and bans">
+          <VetoStrip steps={s.veto} team={team} opponent={s.opponent} />
+        </Part>
       )}
-      {s.review && <ReviewLines team={team} series={s.key} />}
-    </>
+      <Part title="Kills / deaths / assists">
+        <KdaTable games={s.games} team={team} shown={shown} onShow={(m) => setPick(m.map)} />
+      </Part>
+      <MapDetail key={shown.map} m={shown} team={team} opponent={s.opponent} />
+    </div>
   )
 }
 

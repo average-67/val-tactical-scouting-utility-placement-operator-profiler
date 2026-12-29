@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 import type { HistorySeries } from '@/api/generated'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { useTeamList } from '@/hooks/use-teams'
+import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { DateText } from '@/components/shared/date-text'
 import { cn } from '@/lib/utils'
 import { SeriesArt, SeriesDetail } from './series-row'
@@ -13,21 +14,40 @@ type SeriesCardsProps = { matches: HistorySeries[]; team: string }
 /** The latest series as picture cards; one opens its games below. Older ones are reached with the filters. */
 export function SeriesCards({ matches, team }: SeriesCardsProps) {
   const { name, options } = useTeamList()
-  const [asked, setAsked] = useState<string>()
+  const { match } = usePageSearch()
+  const navigate = useNavigate()
+  const list = useRef<HTMLUListElement>(null)
   const shown = matches.slice(0, LATEST)
-  const open = shown.find((s) => s.key === asked)
+  const open = shown.find((s) => s.key === match)
+  const linked = useRef(!!open)
+  useEffect(() => {
+    if (!linked.current) return
+    const afterRouterScroll = setTimeout(() => {
+      if (window.scrollY === 0) list.current?.scrollIntoView()
+    })
+    return () => clearTimeout(afterRouterScroll)
+  }, [])
+  const show = (key?: string) =>
+    void navigate({
+      to: '.',
+      replace: true,
+      search: (s) => ({ ...s, match: key, matchOn: undefined }),
+    })
   return (
     <>
-      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+      <ul
+        ref={list}
+        className="mt-3 grid scroll-mt-44 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5"
+      >
         {shown.map((s) => (
           <li key={s.key}>
             <button
               type="button"
               aria-expanded={s === open}
-              onClick={() => setAsked(s === open ? undefined : s.key)}
+              onClick={() => show(s === open ? undefined : s.key)}
               className={cn(
                 'press relative grid h-40 w-full content-between justify-items-start overflow-hidden rounded-md bg-[#10161f] p-3 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                s === open && 'outline-2 outline-brand',
+                s === open && 'ring-2 ring-brand',
               )}
             >
               <SeriesArt
@@ -65,7 +85,7 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
         ))}
       </ul>
       {open && (
-        <div key={open.key} className="soft-in mt-2 rounded-md bg-raised p-3">
+        <div key={open.key} className="soft-in mt-3">
           <SeriesDetail s={open} team={team} />
         </div>
       )}
