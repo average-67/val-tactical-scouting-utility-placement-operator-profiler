@@ -186,6 +186,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the taller picture cards on Start | No findings. Wrote no files | Nothing to fix | `feat/taller-call-cards` |
 | 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shared look of all tables | Three findings: "Recent matches" could not be scrolled by keyboard (true), a zero looks like an empty cell, and the totals stand only in the tooltip. Wrote no files | Fixed the scrolling. The other two stay: that is the chosen style | `feat/table-style` |
 | 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the filters in the address | Two findings: the map picked on Head to head would get lost (not true, checked in the browser), and the usual kind of utility was written into the address (true). Wrote no files | Fixed the second one | `feat/filters-in-address` |
+| 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the one card of recent matches | Two findings: the text promised every round although some series have none (true), and kills / deaths / assists stand without their rounds (as meant, the tooltip gives them). Wrote no files | The card now says that some series have no rounds on record | `feat/recent-matches` |
 
 ## Air review findings and their fixes
 
