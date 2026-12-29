@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Side } from '@/api/generated'
-import type { OperatorOut, Weapon } from '@/api/generated'
+import type { OperatorOut } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block, Verdict } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
-import { SideDot, WeaponImage } from '@/components/shared/icons'
+import { SideDot } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
@@ -41,9 +41,9 @@ export const OperatorVerdict = ({ o, gun, lead, agent, player }: OperatorVerdict
 
 const TOP_AGENTS = 5
 
-type HolderBlockProps = { o: OperatorOut; gun: string; weapon: Weapon; side?: Side }
+type HolderBlockProps = { o: OperatorOut; gun: string; side?: Side }
 
-export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
+export function HolderBlock({ o, gun, side }: HolderBlockProps) {
   const onSide = useSideSearch()
   const navigate = useNavigate()
   const { pick } = usePick('agent')
@@ -59,7 +59,6 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
     >
       <div className="grid gap-x-10 gap-y-6 @3xl:grid-cols-2">
         <div>
-          <WeaponImage weapon={weapon} width={170} className="mb-4" />
           <BarList
             refName="none"
             onPick={(p) =>

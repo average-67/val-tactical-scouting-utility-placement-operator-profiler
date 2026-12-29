@@ -94,11 +94,11 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
           <header className="flex items-start gap-3">
             {main && <AgentIcon name={main} size={44} className="@3xl:hidden" />}
             <div className="min-w-0 flex-1">
-              <h3 className="flex items-center gap-1 text-section font-semibold">
+              <h2 className="flex items-center gap-1 text-section font-semibold">
                 <PlayerFlag handle={p.name} />
                 {p.name}
                 <PlayerRegion handle={p.name} />
-              </h3>
+              </h2>
               <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
                 {main && <RoleIcon agent={main} size={14} />}
                 {role ? ROLE_NAME[role] : 'No main role'} · {p.played.count}/{p.played.total} maps

@@ -1,5 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Info } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { useHeadSlot } from '@/lib/app/head-slot'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
@@ -13,32 +15,20 @@ export type Line = { lead: string; rest: ReactNode }
 
 type VerdictProps = { line?: Line; empty: string; children?: ReactNode }
 
-export const Verdict = ({ line, empty, children }: VerdictProps) => (
-  <Card asChild className="mt-(--g) px-(--g) py-3">
-    <section
-      data-attn="verdict"
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-muted-foreground"
-    >
-      {line ? (
-        <>
-          <p className="text-lg leading-7 font-semibold text-foreground">{line.lead}</p>
-          <div>{line.rest}</div>
-        </>
-      ) : (
-        <p>{empty}</p>
-      )}
+/** The answer of the page in one sentence, in the page head under the title. */
+export function Verdict({ line, empty, children }: VerdictProps) {
+  const slot = useHeadSlot((s) => s.slot)
+  const words = (
+    <div data-attn="verdict" className="max-w-[46rem] text-muted-foreground">
+      <p className="text-xl leading-7 font-semibold text-pretty text-foreground">
+        {line?.lead ?? empty}
+      </p>
+      {line && <div className="mt-1">{line.rest}</div>}
       {children}
-    </section>
-  </Card>
-)
-
-type Grid2Props = { children: ReactNode }
-
-export const Grid2 = ({ children }: Grid2Props) => (
-  <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
-    {children}
-  </div>
-)
+    </div>
+  )
+  return slot ? createPortal(words, slot) : words
+}
 
 type TitleTipProps = { tip?: ReactNode; children: ReactNode }
 

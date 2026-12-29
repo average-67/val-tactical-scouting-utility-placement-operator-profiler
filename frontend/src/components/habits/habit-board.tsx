@@ -1,10 +1,11 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Glyph } from '@/components/shared/glyph'
-import { Block } from '@/components/shared/layout'
+import { Block, Verdict } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { habitUnit, HELP, LABEL } from '@/lib/stats/habits'
+import { habitUnit, HELP, LABEL, outstanding } from '@/lib/stats/habits'
 import { live, percentOf, solid } from '@/lib/stats/shapes'
 import { sideWord } from '@/lib/text/format'
 
@@ -36,6 +37,27 @@ const markFor = (name: GlyphName = 'pin') => (
 )
 
 const sided = (x: Habit) => (x.key === 'pace' || x.key === 'trade') && x.side
+
+/** The answer of the page: the habit furthest from the league. */
+export function HabitVerdict({ rows }: { rows: Habit[] }) {
+  const [top] = outstanding(rows)
+  return (
+    <Verdict
+      line={
+        top && {
+          lead: `${top.text}${sided(top.h) ? ` on ${sideWord(top.h.side!)}` : ''} than the league.`,
+          rest: (
+            <>
+              <Share share={top.h.rate} unit={habitUnit(top.h.key)} percent />, the league{' '}
+              {percentOf(top.h.league!)}%.{top.note && ` ${top.note}.`}
+            </>
+          ),
+        }
+      }
+      empty="They play close to the league."
+    />
+  )
+}
 
 export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
   const { habitRow } = useAccuracyRows()

@@ -1,6 +1,8 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { Scope } from '@/lib/nav/scope'
+import { useHeadSlot } from '@/lib/app/head-slot'
+import { APP } from '@/lib/game/app'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
 import { useOpponent } from '@/components/app/sidebar-context'
 import { useTeamList } from '@/hooks/use-teams'
@@ -50,11 +52,18 @@ export function PageHead({
   const teamIn = sameTeam ? '' : 'head-sub '
   const scouted = !!slug
   const name = team?.name ?? slug
+  const setSlot = useHeadSlot((s) => s.set)
+  const heading = title ?? tab?.label ?? ''
   const tabUses = USES[tabOf(path) ?? 'economy']
   const vs = useOpponent(slug, true)
   const vsName = useTeamList().name
   return (
     <>
+      <title>
+        {[heading, scouted && !heading.includes(name!) && name, APP.name]
+          .filter(Boolean)
+          .join(' | ')}
+      </title>
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
@@ -83,10 +92,14 @@ export function PageHead({
                 </p>
               )}
               <h1 className="text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
-                <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
+                <Heading key={heading} text={heading} />
               </h1>
+              <div
+                ref={setSlot}
+                className="peer head-sub mt-3 w-fit rounded-md bg-card/90 px-1 empty:hidden"
+              />
               {sub && (
-                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
+                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90 peer-[:not(:empty)]:hidden">
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     {sub}
                   </span>
@@ -94,7 +107,7 @@ export function PageHead({
               )}
               {detail && <ScopeLines window={scope?.window ?? window} map={map} />}
             </div>
-            {slug && !scrim && (
+            {slug && !scrim && tabOf(path) === 'start' && (
               <TeamKpis team={slug} window={scope?.window ?? window} map={map} still={sameTeam} />
             )}
           </div>

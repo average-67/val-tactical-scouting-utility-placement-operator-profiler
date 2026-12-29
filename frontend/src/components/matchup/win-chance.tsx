@@ -39,7 +39,7 @@ export function WinChance({ w, team, opponent }: WinChanceProps) {
             ))}
             , over all games
             {ready
-              ? `. Counting who they played, ${name(team)} wins a map between them about ${w.chance}% of the time. `
+              ? `. Between them, about ${w.chance}% a map for ${name(team)}. `
               : '. Each team needs 10. '}
             {!pending && <HoldsUp row={row(w.kind)} unit="maps" />}
           </>

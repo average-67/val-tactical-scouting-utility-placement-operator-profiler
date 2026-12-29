@@ -89,7 +89,7 @@ function Operator() {
           )}
           {o && held && !thin && (
             <Tile id="holder" span={7} tall>
-              <HolderBlock o={o} gun={gun} weapon={held} side={side} />
+              <HolderBlock o={o} gun={gun} side={side} />
             </Tile>
           )}
           {o && !boardGun && held && !thin && (

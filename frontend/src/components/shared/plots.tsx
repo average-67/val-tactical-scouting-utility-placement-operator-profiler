@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import type { Share } from '@/api/generated'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
@@ -100,6 +101,8 @@ type StatTileProps = {
   unit: string
   /** drawn as a line on a small bar */
   league?: Share | number
+  /** one more fact under the number */
+  foot?: ReactNode
   /** one more line of the tooltip */
   note?: string
   /** the page that says more about it */
@@ -107,7 +110,7 @@ type StatTileProps = {
 }
 
 /** A number in a tile, one item of a list; with `to` it opens its page. */
-export function StatTile({ mark, label, share, unit, league, note, to }: StatTileProps) {
+export function StatTile({ mark, label, share, unit, league, foot, note, to }: StatTileProps) {
   const line =
     typeof league === 'number' ? league : league && live(league) ? percentOf(league) : undefined
   const inner = (
@@ -133,6 +136,7 @@ export function StatTile({ mark, label, share, unit, league, note, to }: StatTil
           vs league {Math.round(line)}%
         </span>
       )}
+      {foot && <span className="mt-1 text-caption text-muted-foreground">{foot}</span>}
     </>
   )
   const look = 'flex h-full flex-col rounded-lg bg-foreground/4 px-3 py-2.5'

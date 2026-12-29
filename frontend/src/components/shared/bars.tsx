@@ -114,7 +114,7 @@ export function BarList({
         )
         const row = cn(
           'row-live grid w-full grid-cols-[minmax(0,var(--label,10rem))_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left @max-md:grid-cols-[1fr_7.75rem] @max-md:gap-x-2 @max-md:gap-y-0.5 @max-md:*:first:col-span-2',
-          wide && 'grid-cols-[minmax(0,18rem)_1fr_8.5rem]',
+          wide && '@2xl:grid-cols-[minmax(0,18rem)_1fr_8.5rem]',
           it.key === named && '@max-md:gap-y-3.5',
           hl === it.key && 'bg-accent-tint',
         )
