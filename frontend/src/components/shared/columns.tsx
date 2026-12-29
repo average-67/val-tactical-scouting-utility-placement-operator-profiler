@@ -21,12 +21,15 @@ type ColumnsProps = {
   label: string
   sm?: boolean
   ends?: [string, string]
+  /** the step pointed at, here or in a list under the graph: the others step back */
+  hl?: string
+  onHover?: (key?: string) => void
 }
 
 const LINK =
   'tap rounded-sm no-underline hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
 
-export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
+export function Columns({ steps, scale, label, sm, ends, hl, onHover }: ColumnsProps) {
   const plot = sm ? 'h-plot-sm' : 'h-plot'
   const up = (n: number) => `${(100 * n) / scale.top}%`
   return (
@@ -57,6 +60,7 @@ export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
                     'relative flex w-full glide flex-col gap-0.5',
                     !sm && 'max-w-4 bg-card',
                     few && 'opacity-few',
+                    hl !== undefined && hl !== key && 'opacity-40',
                   )}
                   style={{ height: up(total) }}
                 >
@@ -77,7 +81,14 @@ export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
           )
           const look = 'flex w-full min-w-0 flex-col items-center gap-2'
           return (
-            <li key={key} data-tip={link ? undefined : tip} className="relative min-w-0 flex-1">
+            <li
+              key={key}
+              data-tip={link ? undefined : tip}
+              tabIndex={link || sm ? undefined : 0}
+              onPointerEnter={() => onHover?.(key)}
+              onPointerLeave={() => onHover?.()}
+              className="relative min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+            >
               {link ? (
                 <Link {...link} data-tip={tip} className={cn(LINK, look, 'pb-1.5')}>
                   {inner}

@@ -31,6 +31,13 @@ export const BUY: Record<string, string> = {
   full: 'Full buy',
 }
 
+export const tellApart = (names: string[]) =>
+  names.map((name, i) =>
+    names.indexOf(name) === names.lastIndexOf(name)
+      ? name
+      : `${name} ${names.slice(0, i + 1).filter((x) => x === name).length}`,
+  )
+
 export const capitalise = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 export const sideTone = (side?: string) =>

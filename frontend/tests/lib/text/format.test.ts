@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { agentKey, BUY, capitalise, sideTone, sideWord, splitCsv } from '@/lib/text/format'
+import {
+  agentKey,
+  BUY,
+  capitalise,
+  sideTone,
+  sideWord,
+  splitCsv,
+  tellApart,
+} from '@/lib/text/format'
 
 describe('sideWord', () => {
   it('names the side the way the pages say it', () => {
@@ -18,6 +26,12 @@ describe('BUY', () => {
     expect(Object.keys(BUY)).toEqual(['pistol', 'eco', 'half', 'full'])
     expect(BUY.pistol).toBe('Pistol rounds')
     expect(BUY.half).toBe('Force buy')
+  })
+})
+
+describe('tellApart', () => {
+  it('numbers only the names that stand more than once', () => {
+    expect(tellApart(['C Site', 'A Main', 'C Site'])).toEqual(['C Site 1', 'A Main', 'C Site 2'])
   })
 })
 

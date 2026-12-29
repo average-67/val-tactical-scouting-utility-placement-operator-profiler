@@ -45,7 +45,7 @@ export function FilterChip({
           disabled={disabled}
           aria-label={`Edit ${label.toLowerCase()}${text && `: ${text}`}`}
           className={cn(
-            'flex min-w-0 items-center gap-1.5 rounded-l-md px-2.5 py-1 pointer-coarse:min-h-10 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60',
+            'tap flex min-w-0 items-center gap-1.5 rounded-l-md px-2.5 py-1 pointer-coarse:min-h-10 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60',
             !remove && 'rounded-r-md',
           )}
         >
@@ -80,7 +80,7 @@ export function FilterChip({
             chip?.querySelector<HTMLElement>('[data-chip]')?.focus()
           }}
           aria-label={`Reset ${label.toLowerCase()}`}
-          className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
+          className="tap grid min-w-6 place-items-center rounded-r-md pointer-coarse:min-w-11 border-l border-brand/40 px-1 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
         >
           <X aria-hidden className="size-3 text-faint" />
         </button>

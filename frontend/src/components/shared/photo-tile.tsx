@@ -14,6 +14,9 @@ type PhotoTileProps = {
   note?: ReactNode
   share?: Share
   bar?: boolean
+  /** a number that is no share: a clock, kills for a death */
+  value?: ReactNode
+  sample?: ReactNode
   tip?: string
   /** the page it opens, or what a press picks on this page; with neither it is a picture */
   go?: Go
@@ -29,6 +32,8 @@ const LOOK =
 /** A thing as its picture, with its one share on it: a map, an agent, a champion. */
 export function PhotoTile(props: PhotoTileProps) {
   const { art, above, name, note, share, bar, tip, go, onPick, on, className } = props
+  const value = props.value ?? (share && rateText(share))
+  const sample = props.sample ?? (share && !isSmall(share) && fraction(share))
   const inner = (
     <>
       {art}
@@ -41,12 +46,10 @@ export function PhotoTile(props: PhotoTileProps) {
         </GoLink>
       </span>
       {note && <span className="text-caption text-muted-foreground">{note}</span>}
-      {share && (
+      {value && (
         <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="min-w-12 font-label text-kpi-sm font-bold">{rateText(share)}</span>
-          {!isSmall(share) && (
-            <span className="text-caption text-muted-foreground">{fraction(share)}</span>
-          )}
+          <span className="min-w-12 font-label text-kpi-sm font-bold">{value}</span>
+          {sample && <span className="text-caption text-muted-foreground">{sample}</span>}
         </span>
       )}
       {share && bar && <ShareBar share={share} sm className="mt-1.5 bg-white/25" />}

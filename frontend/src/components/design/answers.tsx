@@ -20,8 +20,8 @@ export function Answers() {
           ground={HERO.ground}
           figure={HERO.figure}
           stats={[
-            { label: 'Won', ...numberOf(own!, UNIT) },
-            { label: 'The league', ...numberOf(other!, UNIT) },
+            { label: 'Won', ...numberOf(own!, UNIT), league: 'league 43%' },
+            { label: 'Without the league', ...numberOf(other!, UNIT) },
             { label: 'At most three', ...numberOf(third!, UNIT) },
           ]}
         >

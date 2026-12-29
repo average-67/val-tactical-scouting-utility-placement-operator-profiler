@@ -5,6 +5,7 @@ import { SideDot } from '@/components/shared/icons'
 import { PlayerName } from '@/components/shared/names'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import type { Go } from '@/lib/nav/go'
+import { tellApart } from '@/lib/text/format'
 
 type PlaceRow = {
   id: string
@@ -31,6 +32,12 @@ type PlaceListProps = {
 
 const FILL: Record<string, string> = { [Side.attacker]: 'bg-side-1', [Side.defender]: 'bg-side-2' }
 
+const told = (rows: PlaceRow[]) => {
+  const plain = rows.every((r) => !r.player && !r.what)
+  const names = tellApart(rows.map((r) => r.name))
+  return plain ? rows.map((r, i) => ({ ...r, name: names[i] })) : rows
+}
+
 export const PlaceList = ({ rows, unit, map, active, pinned = '', ...on }: PlaceListProps) => (
   <BarList
     {...on}
@@ -38,7 +45,7 @@ export const PlaceList = ({ rows, unit, map, active, pinned = '', ...on }: Place
     unit={unit}
     hl={active}
     pinned={pinned}
-    items={rows.map(({ id, name, share, side, icon, player, league, what, note, link }) => ({
+    items={told(rows).map(({ id, name, share, side, icon, player, league, what, note, link }) => ({
       key: id,
       link,
       name,

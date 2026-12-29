@@ -14,6 +14,8 @@ export type HeroStat = {
   label: string
   value: ReactNode
   sample?: ReactNode
+  /** "league 40%", under the sample */
+  league?: string
   /** too few cases for a percent: the count alone, a size smaller */
   few?: boolean
   test?: ReactNode
@@ -127,6 +129,7 @@ export const Hero = ({
                   {s.value}
                 </TileNumber>
                 {s.sample && <span className="xn block leading-4">{s.sample}</span>}
+                {s.league && <span className="xn block leading-4">{s.league}</span>}
               </dd>
             </div>
           ))}
@@ -163,25 +166,45 @@ const TileNumber = ({ few, test, children }: TileNumberProps) => (
   </span>
 )
 
+type PictureTileProps = {
+  name: string
+  /** without a page it is only a picture with its number */
+  call: Omit<Call, 'id' | 'page'> & Partial<Pick<Call, 'page'>>
+  /** the one the address asks for */
+  on?: boolean
+}
+
 /** One more thing beside the answer: the number on the left, its picture on the right. */
-export const PictureTile = ({ name, call }: { name: string; call: Omit<Call, 'id'> }) => (
-  <Card asChild className="group/tile tile turns relative isolate min-h-40 overflow-hidden p-(--g)">
-    <section>
+export const PictureTile = ({ name, call, on }: PictureTileProps) => (
+  <Card
+    asChild
+    className={cn(
+      'group/tile tile relative isolate min-h-40 overflow-hidden p-(--g)',
+      call.page && 'turns',
+      on && 'border-brand',
+    )}
+  >
+    <section aria-current={on || undefined}>
       <div
         aria-hidden
-        className="absolute inset-y-0 right-0 -z-10 w-1/2 [mask-image:linear-gradient(to_right,transparent,black_70%)] opacity-80 transition-opacity group-hover/tile:opacity-100"
+        className={cn(
+          'absolute inset-y-0 right-0 -z-10 w-1/2 [mask-image:linear-gradient(to_right,transparent,black_70%)] opacity-80',
+          call.page && 'transition-opacity group-hover/tile:opacity-100',
+        )}
       >
         {call.art}
       </div>
-      <Link
-        {...call.page}
-        aria-label={call.title}
-        className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-      />
+      {call.page && (
+        <Link
+          {...call.page}
+          aria-label={call.title}
+          className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        />
+      )}
       <p className="text-label text-muted-foreground">{name}</p>
       <h3 className="mt-0.5 max-w-[9rem] text-body leading-5 font-semibold text-pretty @xs:max-w-[12rem]">
         {call.title}
-        <GoSign />
+        {call.page && <GoSign />}
       </h3>
       <p className="mt-2">
         <TileNumber few={call.few}>{call.value}</TileNumber>
