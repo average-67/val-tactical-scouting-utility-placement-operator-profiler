@@ -1,5 +1,7 @@
 import type { MapDuel } from '@/api/generated'
 import { Select } from '@/components/filters/filter-panel'
+import { GoLink } from '@/components/shared/go'
+import { EmptyState } from '@/components/shared/section'
 import { Dot, Gap, NAME_CELL, NameTag, type PairPlayer } from '@/components/shared/pair-table'
 import { usePick } from '@/hooks/use-pick'
 import { cn } from '@/lib/utils'
@@ -33,8 +35,27 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
       note: teams[side].tag,
     })),
   )
-  const chosen = options.find((o) => o.value === picked) ?? options[0]
-  const { side, name } = chosen
+  const chosen = options.find((o) => o.value === picked)
+  if (picked && !chosen) {
+    const asked = picked.slice(picked.indexOf(' ') + 1)
+    return (
+      <>
+        <Select
+          label="Player"
+          any="Choose a player"
+          required
+          value=""
+          options={options}
+          onChange={setPicked}
+        />
+        <EmptyState
+          what={`${asked} is not in the data`}
+          why={`No duels of ${asked} between these teams with these filters.`}
+        />
+      </>
+    )
+  }
+  const { side, name, value } = chosen ?? options[0]
   const foe = side === DuelSide.ours ? DuelSide.theirs : DuelSide.ours
   const own = duels.filter((d) => d[side] === name)
   return (
@@ -54,10 +75,10 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
                 <Select
                   label="Player"
                   required
-                  value={chosen.value}
+                  value={value}
                   options={options}
                   onChange={setPicked}
-                  className="min-h-0 grow justify-between border-0 bg-transparent bg-none p-0 font-sans text-body font-semibold after:absolute after:inset-0"
+                  className="grow justify-between px-2 font-sans text-body font-semibold"
                 />
               </NameTag>
             </td>
@@ -84,7 +105,7 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
             <tr key={rival} className="h-14">
               <th scope="row" className={cn(NAME_CELL, 'border-t')}>
                 <Dot className={cn('top-1/2 left-1.5', DOT[foe])} />
-                <NameTag {...teams[foe].faceOf(rival)} />
+                <Rival {...teams[foe].faceOf(rival)} />
               </th>
               <DuelCells duels={own.filter((d) => d[foe] === rival)} side={side} />
             </tr>
@@ -94,6 +115,12 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
     </div>
   )
 }
+
+const Rival = (p: PairPlayer) => (
+  <NameTag {...p}>
+    <GoLink go={p.link}>{p.name}</GoLink>
+  </NameTag>
+)
 
 type DuelCellsProps = { duels: MapDuel[]; side: DuelSide }
 

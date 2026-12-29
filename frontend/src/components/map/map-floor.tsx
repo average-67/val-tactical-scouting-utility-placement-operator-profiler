@@ -34,8 +34,8 @@ type MapNamesProps = {
 }
 
 const SPAWN: Record<string, string> = {
-  'Attacker spawn': 'border-side-1',
-  'Defender spawn': 'border-side-2',
+  'Attacker spawn': 'bg-side-1',
+  'Defender spawn': 'bg-side-2',
 }
 const PLATE = 'rounded-xs bg-background/75 px-1 leading-[1.35]'
 
@@ -68,10 +68,11 @@ const Place = ({ l }: { l: MapLabel }) => (
         PLATE,
         'absolute -translate-x-1/2 -translate-y-1/2 text-mark whitespace-nowrap text-foreground/90 @max-[24rem]:hidden',
         l.count && 'font-semibold text-foreground',
-        SPAWN[l.text] && cn('border-b-2 font-semibold', SPAWN[l.text]),
+        SPAWN[l.text] && 'font-semibold',
       )}
       style={at(l)}
     >
+      {SPAWN[l.text] && <span className={cn('mr-1 inline-block size-2', SPAWN[l.text])} />}
       {l.text}
       {l.count ? ` ${l.count}%` : ''}
     </span>

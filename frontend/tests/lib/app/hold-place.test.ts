@@ -2,6 +2,7 @@ import { fireEvent } from '@testing-library/react'
 import type { AnyRouter } from '@tanstack/react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isHeld, keepPlaces } from '@/lib/app/hold-place'
+import { keepChoices } from '@/lib/app/kept'
 
 const watched = new Set<() => void>()
 const grow = () => watched.forEach((seen) => seen())
@@ -32,9 +33,12 @@ function open() {
     on[type] = run
     return () => {}
   }
-  keepPlaces({ subscribe } as unknown as Pick<AnyRouter, 'subscribe'>)
+  const router = { subscribe } as unknown as Pick<AnyRouter, 'subscribe'>
+  keepPlaces(router)
+  keepChoices(router)
   return (from: string, to: string) => {
     on.onBeforeLoad({ fromLocation: at(from) })
+    window.history.replaceState(at(to).state, '')
     on.onRendered({ toLocation: at(to) })
   }
 }

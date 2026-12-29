@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { scoreOf, type Turn } from '@/lib/forecast/score'
+import { useKept } from './use-kept'
 
 /** Calls the steps of a past series one by one: a step stays closed until you have named one. */
-export function useCalls<T extends Turn>(turns: T[]) {
-  const [calls, setCalls] = useState<string[]>([])
-  const [open, setOpen] = useState(true)
+export function useCalls<T extends Turn>(series: string, turns: T[]) {
+  const [calls, setCalls] = useKept<string[]>(`calls ${series}`, [])
+  const [open, setOpen] = useKept(`call open ${series}`, true)
   const [chosen, choose] = useState<string>()
   const at = open ? calls.length : calls.length - 1
   return {

@@ -68,7 +68,7 @@ export function CallVeto({ replay, series, teams }: CallVetoProps) {
   const { row } = useAccuracyRows()
   const links = useLinks()
   const turns = vetoTurns(replay)
-  const { turn, ...calls } = useCalls(turns)
+  const { turn, ...calls } = useCalls(replay.key, turns)
   if (!turn) return <Note>We made no call on this series.</Note>
   const { open, said, chosen, choose } = calls
   const { step, taken, list, before } = turn

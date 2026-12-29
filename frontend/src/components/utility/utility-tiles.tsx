@@ -20,14 +20,21 @@ const about = (r: AbilityRow) =>
     r.buy_phase.total > 0 && `${fraction(r.buy_phase)} casts in the buy phase`,
   )
 
-export function AbilityPicker({ v }: { v: UtilityView }) {
+type AbilityPickerProps = { v: UtilityView; none?: boolean }
+
+export function AbilityPicker({ v, none }: AbilityPickerProps) {
   const { toggle } = usePick('ability')
   const kinds = CLS_OPTIONS.filter(
     ([k]) => k === UtilityClass.all || v.rowsAll.some((r) => r.cls === k),
   )
   return (
     <>
-      <Seg label="Kind" value={v.shown} options={kinds} onChange={v.pickKind} />
+      <Seg
+        label="Kind"
+        value={(none ? '' : v.shown) as UtilityClass}
+        options={kinds}
+        onChange={v.pickKind}
+      />
       <div className="mt-3">
         <PickTiles
           label="Abilities"

@@ -1,3 +1,4 @@
+import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList, useTeamOption } from '@/hooks/use-teams'
 import { capitalise, mapTitle } from '@/lib/text/format'
@@ -30,8 +31,8 @@ export function MapName({ map, className }: MapNameProps) {
 type OnMapProps = { name: string; of?: string; map?: string }
 
 export function PlayerName({ name, of, map }: OnMapProps) {
-  const links = useLinks(of)
-  return <GoLink go={links.player(name, map)}>{name}</GoLink>
+  const { player } = useLineup(of)
+  return <GoLink go={player(name, map)}>{name}</GoLink>
 }
 
 export function AgentName({ name, of, map }: OnMapProps) {

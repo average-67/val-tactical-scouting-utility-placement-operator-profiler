@@ -4,6 +4,7 @@ import { type Lurk, type MapFights, type Share, Side, type SideFights } from '@/
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Tip } from '@/components/shared/hint'
 import { MapImage } from '@/components/shared/map-image'
+import { AgentName, MapName } from '@/components/shared/names'
 import {
   Table,
   TableBody,
@@ -35,7 +36,9 @@ const MapShare = ({ share }: { share: Share }) => (
   <ShareText share={share} unit="maps" percent compact className="max-sm:whitespace-normal" />
 )
 
-export const AgentsTable = ({ agents }: Pick<Fought, 'agents'>) => (
+type AgentsTableProps = Pick<Fought, 'agents'> & { map?: string }
+
+export const AgentsTable = ({ agents, map }: AgentsTableProps) => (
   <Table className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5">
     <TableHeader>
       <TableRow>
@@ -51,7 +54,7 @@ export const AgentsTable = ({ agents }: Pick<Fought, 'agents'>) => (
           <TableCell>
             <span className="flex items-center gap-2.5 font-medium">
               <AgentIcon name={a.agent} size={26} />
-              {capitalise(a.agent)}
+              <AgentName name={a.agent} map={map} />
             </span>
           </TableCell>
           <TableCell className={num}>
@@ -112,17 +115,17 @@ const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   </Tip>
 )
 
-const MapName = ({ map }: { map: string }) => (
+const PlacedMap = ({ map }: { map: string }) => (
   <span className="flex items-center gap-2">
     <MapImage map={map} width={40} height={18} className="max-sm:hidden" />
-    {mapTitle(map)}
+    <MapName map={map} />
   </span>
 )
 
 const mapLine = (label: string, m: MapFights) => (
   <Line
     label={label}
-    what={<MapName map={m.map} />}
+    what={<PlacedMap map={m.map} />}
     figure={<span className="whitespace-nowrap">K/D {kdText(m.fights)}</span>}
     rest={
       <>
@@ -178,7 +181,7 @@ export function HabitsTable({ p, oneMap }: HabitsTableProps) {
           <Line
             label="Plays alone"
             tip="Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in"
-            what={lurks.map && <MapName map={lurks.map} />}
+            what={lurks.map && <PlacedMap map={lurks.map} />}
             figure={
               <Rounds
                 share={lurks.rounds}

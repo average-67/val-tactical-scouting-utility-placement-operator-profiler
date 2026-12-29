@@ -4,7 +4,10 @@ import { EmptyState } from '@/components/shared/section'
 import { Block, Grid2 } from '@/components/shared/layout'
 import { MapSwitch } from '@/components/map/map-switch'
 import { MapCards } from '@/components/map/map-cards'
+import { useArrival } from '@/hooks/use-arrival'
 import { useMapLinks, usePickMap } from '@/hooks/use-pick'
+import { useTeamList } from '@/hooks/use-teams'
+import { capitalise, mapTitle } from '@/lib/text/format'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { kindLabel, UtilityClass, useUtilityView } from '@/hooks/utility-view'
@@ -61,6 +64,13 @@ function Utility() {
   }
   const remove = activeRemovals({ ...v, clear })
   const spots = useSpotsView(v)
+  const { kind } = Route.useSearch()
+  const { name } = useTeamList()
+  const noCell = !!v.ability && !rowsAll.some((r) => r.ability === v.ability)
+  const noKind = !!kind && kind !== UtilityClass.all && !rowsAll.some((r) => r.cls === kind)
+  const drawable = base.length > 0 || noCell
+  const arrived = noCell || noKind ? undefined : (v.ability ?? kind)
+  const at = useArrival<HTMLDivElement>(arrived, 'start')
   return (
     <>
       <PageHead
@@ -84,13 +94,19 @@ function Utility() {
       />
       {noMap && <EmptyState {...noMap} />}
       {!map && !noMap && v.ready && <PickAMap v={v} />}
-      {layer && v.spotsOut && map && base.length === 0 && (
+      {layer && v.spotsOut && map && (noCell || !drawable) && (
         <NoAbility v={v} map={map} remove={remove} />
       )}
-      {layer && v.spotsOut && map && base.length > 0 && (
+      {layer && v.spotsOut && map && drawable && (
         <>
-          <UtilityVerdict v={v} />
-          <div className="mt-(--g)">
+          {noKind && !noCell && (
+            <EmptyState
+              what={`${capitalise(kindLabel(kind))} is not in the data`}
+              why={`No casts of ${kindLabel(kind)} for ${name(v.team)} on ${mapTitle(map)} with these filters.`}
+            />
+          )}
+          {!noKind && !noCell && <UtilityVerdict v={v} />}
+          <div ref={at} className="mt-(--g) scroll-mt-36">
             <UtilityMapBlock
               v={v}
               map={map}
@@ -107,12 +123,14 @@ function Utility() {
               onHover={spots.setHover}
               pin={spots.pin}
               onPin={spots.setPin}
+              missing={noCell || noKind}
             />
           </div>
           {spots.pinned && (
             <div className="mt-(--g)">
               <SpotDetail
                 s={spots.pinned}
+                map={map}
                 ability={v.spotsOut?.abilities.find(
                   (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
                 )}
@@ -131,10 +149,10 @@ function Utility() {
             <UsageBlock team={v.team} window={v.window} map={map} />
           </div>
           <div className="mt-(--g)">
-            <TimeBlock layer={layer} rows={rowsAll} />
+            <TimeBlock layer={layer} rows={rowsAll} map={map} />
           </div>
           <Grid2>
-            <CombosBlock layer={layer} rows={rowsAll} />
+            <CombosBlock layer={layer} rows={rowsAll} map={map} />
             <FlashDuelsBlock team={v.team} window={v.window} />
           </Grid2>
         </>

@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
@@ -81,17 +82,17 @@ type KdaTableProps = {
 }
 
 export function KdaTable({ label, games, team, shown }: KdaTableProps) {
-  const links = useLinks(team)
-  const lineup = [...new Set(games.flatMap((m) => m.players.map((p) => p.name)))].toSorted()
+  const { player: playerPage } = useLineup(team)
+  const names = [...new Set(games.flatMap((m) => m.players.map((p) => p.name)))].toSorted()
   return (
     <div className="rounded-md bg-card">
       <Table label={label} className="min-w-[43rem] table-fixed">
         <TableHeader>
           <TableRow>
             <TableHead className="w-28 sm:w-56">Map</TableHead>
-            {lineup.map((player) => (
+            {names.map((player) => (
               <TableHead key={player}>
-                <GoLink go={links.player(player)}>{player}</GoLink>
+                <GoLink go={playerPage(player)}>{player}</GoLink>
               </TableHead>
             ))}
           </TableRow>
@@ -106,7 +107,7 @@ export function KdaTable({ label, games, team, shown }: KdaTableProps) {
               <TableCell>
                 <MapName m={m} team={team} />
               </TableCell>
-              {lineup.map((player) => {
+              {names.map((player) => {
                 const p = m.players.find((x) => x.name === player)
                 return (
                   <TableCell key={player}>

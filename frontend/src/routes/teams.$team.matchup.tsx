@@ -110,7 +110,7 @@ function Body({ m, team, opponent, window }: BodyProps) {
   return (
     <div className="mt-(--g) grid gap-(--g)">
       <div className={cn('grid gap-(--g)', mine && theirs && 'xl:grid-cols-2')}>
-        <MapsFavourBlock m={m} pairs={pairs} them={them} us={us} />
+        <MapsFavourBlock team={team} opponent={opponent} m={m} pairs={pairs} them={them} us={us} />
         {mine && theirs && <HabitsBlock habits={m.habits} them={them} us={us} />}
       </div>
       <UsageBlock team={team} opponent={opponent} window={window} />

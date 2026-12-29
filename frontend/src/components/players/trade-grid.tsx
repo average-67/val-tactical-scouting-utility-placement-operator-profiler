@@ -1,5 +1,6 @@
 import { Block } from '@/components/shared/layout'
 import { PairTable } from '@/components/shared/pair-table'
+import { useLinks } from '@/hooks/use-links'
 import { shareText } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { type Fought, tradeNames, tradePair } from './fights-data'
@@ -7,6 +8,7 @@ import { type Fought, tradeNames, tradePair } from './fights-data'
 type TradeGridBlockProps = { players: Fought[]; roster: Fought[] }
 
 export function TradeGridBlock({ players, roster }: TradeGridBlockProps) {
+  const links = useLinks()
   const cols = tradeNames(players, roster)
   if (!players.some((p) => cols.some((mate) => tradePair(roster, p.name, mate)))) return null
   const face = (name: string) => ({
@@ -25,6 +27,7 @@ export function TradeGridBlock({ players, roster }: TradeGridBlockProps) {
         corner={['Left', 'Top']}
         rows={players.map((p) => face(p.name))}
         cols={cols.map(face)}
+        linkOf={(name) => links.player(name)}
         pairOf={(row, col) => {
           const pair = tradePair(roster, row, col)
           return (

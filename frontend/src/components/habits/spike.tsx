@@ -8,12 +8,14 @@ import { IconShares } from '@/components/shared/icon-shares'
 import { Block, Note, Seg, SubHead } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { MapImage } from '@/components/shared/map-image'
+import { MapName } from '@/components/shared/names'
 import { Table } from '@/components/ui/table'
 import { PlaceList } from '@/components/shared/place-list'
 import { Share } from '@/components/shared/share'
 import { Stack } from '@/components/shared/stack'
 import { heatCells } from '@/lib/map/heat'
-import { useChoice, usePickMap } from '@/hooks/use-pick'
+import { useLineup } from '@/hooks/use-lineup'
+import { useChoice } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
 import { GREY_UNDER, isSmall, live, percentOf, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
@@ -68,6 +70,7 @@ const wonText = (s: SpikeSide) =>
 
 function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   const [hover, setHover] = useState<string>()
+  const { player } = useLineup()
   const cells = heatCells(
     s.sites.flatMap((x) =>
       x.spots.map((p) => ({ u: p.u, v: p.v, count: p.planted.count, place: x.site })),
@@ -129,6 +132,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
                   undefined,
                   'plants',
                 ),
+                link: player(p.player, map),
               }))}
             />
           </div>
@@ -163,7 +167,6 @@ const plantsOf = (s: SpikeSide) => s.sites.reduce((sum, x) => sum + x.planted.co
 const isFew = (s: SpikeSide) => plantsOf(s) < GREY_UNDER
 
 function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
-  const pickMap = usePickMap()
   const planted = (m: SpikeMap) => m.sides.find((s) => s.side === Side.attacker)?.planted.count ?? 0
   const rows = maps
     .toSorted((a, b) => planted(b) - planted(a))
@@ -206,17 +209,12 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
                 `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
                 againstLine(s.won, s.league_won, undefined, 'rounds'),
               )}
-              className="row-live"
             >
               <th scope="row" className="font-medium">
-                <button
-                  type="button"
-                  className="flex items-center gap-2 max-md:flex-col max-md:items-start max-md:gap-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                  onClick={() => pickMap(map)}
-                >
+                <span className="flex items-center gap-2 max-md:flex-col max-md:items-start max-md:gap-1">
                   <MapImage map={map} width={64} height={28} />
-                  {mapTitle(map)}
-                </button>
+                  <MapName map={map} />
+                </span>
               </th>
               <td>
                 <Stack parts={siteParts(s)} total={plantsOf(s)} few={isFew(s)} />

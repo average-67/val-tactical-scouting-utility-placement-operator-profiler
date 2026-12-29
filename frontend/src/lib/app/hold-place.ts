@@ -1,4 +1,5 @@
 import type { AnyRouter } from '@tanstack/react-router'
+import { keptScroll } from './kept'
 
 const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
@@ -19,14 +20,10 @@ export function holdPlace(show: () => void) {
 }
 
 export function keepPlaces(router: Pick<AnyRouter, 'subscribe'>) {
-  const left = new Map<string | undefined, number>()
   let letGo: (() => void) | undefined
-  router.subscribe('onBeforeLoad', ({ fromLocation }) => {
-    if (fromLocation) left.set(fromLocation.state.__TSR_key, window.scrollY)
-  })
-  router.subscribe('onRendered', ({ toLocation: { state, hash } }) => {
+  router.subscribe('onRendered', ({ toLocation: { hash } }) => {
     letGo?.()
-    const place = left.get(state.__TSR_key)
+    const place = keptScroll()
     if (place !== undefined) letGo = holdPlace(() => window.scrollTo(0, place))
     else if (hash) letGo = holdPlace(() => document.getElementById(hash)?.scrollIntoView())
     else letGo = undefined

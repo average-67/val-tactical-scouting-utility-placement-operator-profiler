@@ -1,6 +1,7 @@
 import type { GunRange, Share as ShareValue, Side } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Gun } from '@/components/shared/icons'
+import { PlayerName } from '@/components/shared/names'
 import { Share } from '@/components/shared/share'
 import type { GunUse } from './fights-data'
 import { GUNS } from '@/lib/game/guns'
@@ -18,7 +19,13 @@ const SPANS = [
 const left = (m: number) => `${(100 * m) / END}%`
 const span = (a: number, b: number) => ({ left: left(a), width: `calc(${left(b - a)} - 2px)` })
 
-type GunCardProps = { gun: string; side?: Side; ranges: GunRange[]; by?: GunUse['by'] }
+type GunCardProps = {
+  gun: string
+  side?: Side
+  ranges: GunRange[]
+  by?: GunUse['by']
+  map?: string
+}
 
 const SPAN_KEYS = ['close', 'mid', 'long'] as const
 
@@ -33,7 +40,7 @@ const sumRanges = (ranges: GunRange[]) =>
     ]),
   ) as Record<(typeof SPAN_KEYS)[number], ShareValue>
 
-export function GunCard({ gun, side, ranges, by }: GunCardProps) {
+export function GunCard({ gun, side, ranges, by, map }: GunCardProps) {
   const facts = GUNS[gun]
   if (!facts) return null
   const most = facts.bands[0][2]
@@ -47,7 +54,7 @@ export function GunCard({ gun, side, ranges, by }: GunCardProps) {
           {by && (
             <span className="flex flex-col items-center gap-1 text-label">
               <AgentIcon name={capitalise(by.agent)} size={44} />
-              {by.player}
+              <PlayerName name={by.player} map={map} />
               <span className="text-caption text-muted-foreground">most kills</span>
             </span>
           )}
@@ -81,7 +88,7 @@ export function GunCard({ gun, side, ranges, by }: GunCardProps) {
                     undefined,
                     'kills',
                   )}
-                  className="row-live absolute bottom-0 flex h-full flex-col justify-end text-center"
+                  className="absolute bottom-0 flex h-full flex-col justify-end text-center"
                   style={span(a, b)}
                 >
                   <Share

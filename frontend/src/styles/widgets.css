@@ -79,6 +79,9 @@
   .go {
     text-decoration: none;
   }
+  .go-picture {
+    box-shadow: none;
+  }
 }
 
 @layer components {

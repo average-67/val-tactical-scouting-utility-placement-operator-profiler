@@ -31,9 +31,10 @@ type GunMapProps = {
 }
 
 export function GunMapBlock(props: GunMapProps) {
-  const { g, map, side } = props
+  const { g, map } = props
   const { gun, kills, fights } = g
-  const { timing, lines, views, view, setView, source, on } = useGunMap(props)
+  const mapped = useGunMap(props)
+  const { views, view, setView } = mapped
   const total = allKills(kills)
   return (
     <Block
@@ -41,11 +42,11 @@ export function GunMapBlock(props: GunMapProps) {
       title={`Where do they fight on ${mapTitle(map)}?`}
       sub="A spot is drawn after 3 kills from it. The view stops where a wall stops the eye."
       lead="Pick what to show and a gun."
-      controls={<Seg label="Show" value={view} options={views} onChange={setView} />}
+      controls={!g.missing && <Seg label="Show" value={view} options={views} onChange={setView} />}
     >
       <PickTiles
         label="Guns"
-        value={gun}
+        value={g.missing ? undefined : gun}
         onPick={g.pick}
         tiles={[
           {
@@ -69,10 +70,23 @@ export function GunMapBlock(props: GunMapProps) {
             })),
         ]}
       />
+      {!g.missing && <GunDetail {...props} mapped={mapped} />}
+    </Block>
+  )
+}
+
+type GunDetailProps = GunMapProps & { mapped: ReturnType<typeof useGunMap> }
+
+function GunDetail({ g, map, side, mapped }: GunDetailProps) {
+  const { gun, kills, fights } = g
+  const { timing, lines, view, source, on } = mapped
+  return (
+    <>
       {gun !== ALL && (
         <GunCard
           gun={gun}
           side={side}
+          map={map}
           by={kills.find((k) => k.gun === gun)?.by}
           ranges={(fights?.ranges ?? []).filter((r) => r.weapon === gun && on(r))}
         />
@@ -93,7 +107,7 @@ export function GunMapBlock(props: GunMapProps) {
           lines={lines}
         />
       )}
-    </Block>
+    </>
   )
 }
 
@@ -108,7 +122,7 @@ export function GunPickBlock({ g }: { g: PickedGun }) {
     >
       <PickTiles
         label="Guns"
-        value={g.gun}
+        value={g.missing ? undefined : g.gun}
         onPick={g.pick}
         tiles={[
           ...held.map((w) => ({

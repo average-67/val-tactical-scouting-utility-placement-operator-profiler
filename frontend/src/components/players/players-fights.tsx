@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Fights, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
+import { MapName, PlayerName } from '@/components/shared/names'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import {
@@ -15,9 +15,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useKept } from '@/hooks/use-kept'
 import { countText, fraction, percentText, solid, rankOf } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
-import { capitalise, mapTitle } from '@/lib/text/format'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { detailMaps, kd, kdText, mapRows, perMap, perRound } from './fights-data'
@@ -114,10 +115,8 @@ const COLS: Col[] = [
   },
 ]
 
-type PickPlayer = (name: string) => void
-
-export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick: PickPlayer }) {
-  const [by, setBy] = useState('kd')
+export function ScoreboardBlock({ players }: { players: Fought[] }) {
+  const [by, setBy] = useKept('player stats by', 'kd')
   const col = COLS.find((c) => c.key === by)!
   const rows = [...players].sort(
     (a, b) => col.sort(b.fights, detailMaps(b)) - col.sort(a.fights, detailMaps(a)),
@@ -127,7 +126,7 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
       mark="crosshair"
       title="Player stats"
       sub="Every round of the window."
-      lead="Tap a column to sort, a name to see only that player, a percent or an average to see its count."
+      lead="Tap a column to sort, a name to open that player, a percent or an average to see its count."
       className="mt-(--g)"
     >
       <Table label="Player stats" className="min-w-[920px]">
@@ -143,9 +142,10 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
                 <Tip tip={c.tip}>
                   <button
                     type="button"
+                    aria-pressed={c.key === by}
                     onClick={() => setBy(c.key)}
                     className={cn(
-                      'cursor-pointer hover:text-foreground',
+                      'press cursor-pointer rounded-sm px-2 py-0.5 max-sm:min-h-11',
                       c.key === by && 'text-accent-text',
                     )}
                   >
@@ -159,14 +159,9 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
         </TableHeader>
         <TableBody>
           {rows.map((p) => (
-            <TableRow key={p.name} className="row-live">
+            <TableRow key={p.name}>
               <TableCell>
-                <button
-                  type="button"
-                  onClick={() => onPick(p.name)}
-                  aria-label={`Filter by ${p.name}`}
-                  className="flex cursor-pointer items-center gap-2 font-medium hover:text-accent-text"
-                >
+                <span className="flex items-center gap-2 font-medium">
                   <span className="flex -space-x-1.5">
                     {p.agents.slice(0, 3).map((a) => (
                       <AgentIcon
@@ -178,8 +173,8 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
                     ))}
                   </span>
                   <PlayerFlag handle={p.name} />
-                  {p.name}
-                </button>
+                  <PlayerName name={p.name} />
+                </span>
               </TableCell>
               {COLS.map((c) => (
                 <TableCell key={c.key} className={num}>
@@ -216,7 +211,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
             {players.map((p) => (
               <TableHead key={p.name}>
                 <PlayerFlag handle={p.name} />
-                {p.name}
+                <PlayerName name={p.name} />
               </TableHead>
             ))}
           </TableRow>
@@ -225,9 +220,11 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
           {maps.map((m) => (
             <TableRow key={m}>
               <TableCell>
-                <span className="flex items-center gap-2.5 font-medium">
-                  <MapImage map={m} width={64} height={28} />
-                  <span className="text-section">{mapTitle(m)}</span>
+                <span className="flex items-center gap-2.5 font-medium max-sm:flex-col max-sm:items-start max-sm:gap-0">
+                  <MapImage map={m} width={64} height={28} className="max-sm:hidden" />
+                  <span className="text-section">
+                    <MapName map={m} />
+                  </span>
                   <span className="text-muted-foreground tabular-nums">
                     {mapsPlayed(players, m)}
                   </span>

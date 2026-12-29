@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { type HistoryRound, RoundEnd, RoundWinner, Side } from '@/api/generated'
 import { Glyph } from '@/components/shared/glyph'
 import { GoPicture } from '@/components/shared/go'
@@ -8,6 +7,7 @@ import { Legend } from '@/components/shared/legend'
 import { TeamName } from '@/components/shared/names'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useLinks } from '@/hooks/use-links'
+import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { tip } from '@/lib/stats/tip'
@@ -132,13 +132,13 @@ type RoundStripProps = { rounds: HistoryRound[]; team: string; opponent: string 
 export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
   const { name, options } = useTeamList()
   const links = useLinks()
-  const [asked, setAsked] = useState<number>()
+  const { pick, toggle } = usePick('round')
   if (rounds.length === 0) return null
   const slugs = [team, opponent]
   const facts = (r: HistoryRound) => factsOf(r, rounds, slugs.map(name))
   const about = (r: HistoryRound) =>
     tip(`Round ${r.number}: ${name(team)} ${resultOf(r)}`, ...facts(r))
-  const open = rounds.find((r) => r.number === asked)
+  const open = rounds.find((r) => String(r.number) === pick)
   const parts = PARTS.map(({ from, to, ...part }) => ({
     ...part,
     rounds: rounds.filter((r) => r.number >= from && r.number <= to),
@@ -186,7 +186,7 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
                       r={r}
                       about={about(r)}
                       open={r === open}
-                      onOpen={() => setAsked(r === open ? undefined : r.number)}
+                      onOpen={() => toggle(String(r.number))}
                     />
                   ))}
                 </ol>

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Info } from 'lucide-react'
+import { ChevronRight, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GunPick } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -42,15 +42,21 @@ const Stat = ({ label, value, sample, tip }: StatProps) => (
   </div>
 )
 
-type GunProps = { g: GunPick; player: string }
+type GunProps = { g: GunPick; player: string; map?: string }
 
-function Gun({ g, player }: GunProps) {
+function Gun({ g, player, map }: GunProps) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
   return (
     <li>
       <Link
-        {...teamTarget(team, 'operator', { window, all: true, weapon: g.weapon, player })}
+        {...teamTarget(team, 'operator', {
+          window,
+          map,
+          all: map ? undefined : true,
+          weapon: g.weapon,
+          player,
+        })}
         className="-mx-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm p-1 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11"
       >
         <span className="flex w-16 shrink-0 justify-center">
@@ -62,6 +68,7 @@ function Gun({ g, player }: GunProps) {
         </span>
         <span className="w-16 font-medium">{capitalise(g.weapon)}</span>
         <Rounds share={g.rounds} unit={KIND_WORD[g.kind] ?? 'rounds'} />
+        <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground" />
       </Link>
     </li>
   )
@@ -117,10 +124,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
               {styles.map((s) => (
                 <li key={s.key}>
                   <Tip tip={s.why}>
-                    <span
-                      tabIndex={0}
-                      className="inline-block rounded-md bg-raised px-2.5 py-1 text-label"
-                    >
+                    <span tabIndex={0} className="inline-block pr-2 text-label">
                       {s.label}
                     </span>
                   </Tip>
@@ -145,13 +149,13 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
           {guns.length > 0 && (
             <ul className="mt-4 border-t pt-2">
               {guns.map((g) => (
-                <Gun key={g.weapon} g={g} player={p.name} />
+                <Gun key={g.weapon} g={g} player={p.name} map={map} />
               ))}
             </ul>
           )}
         </div>
         <div className="min-w-0">
-          <AgentsTable agents={p.agents} />
+          <AgentsTable agents={p.agents} map={map} />
           {map && (
             <HoldsUp row={row('agent_pool_last20_on_map')} unit="picks" label="First agent" />
           )}

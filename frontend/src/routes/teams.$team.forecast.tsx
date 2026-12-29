@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useHistory, useOverview, useReplay, useSpots } from '@/api/generated'
+import { type HistorySeries, useHistory, useOverview, useReplay, useSpots } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/filter-panel'
 import { CallVeto } from '@/components/forecast/call-veto'
 import { FindUtility } from '@/components/forecast/find-utility'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import { EmptyState } from '@/components/shared/section'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDetail, useTeamList } from '@/hooks/use-teams'
@@ -22,6 +23,9 @@ export const Route = createFileRoute('/teams/$team/forecast')({
 
 const EVERY = { window: 'all' }
 
+const seriesOf = (list: HistorySeries[], key?: string, vs?: string) =>
+  key ? list.find((m) => m.key === key) : (list.find((m) => m.opponent === vs) ?? list.at(0))
+
 function Forecast() {
   const { team } = Route.useParams()
   const search = Route.useSearch()
@@ -31,10 +35,7 @@ function Forecast() {
   const index = useHistory(team, EVERY)
   const matches = ok(index.data)?.matches
   const list = matches?.filter((m) => m.replay) ?? []
-  const series =
-    list.find((m) => m.key === search.series) ??
-    list.find((m) => m.opponent === search.vs) ??
-    list.at(0)
+  const series = seriesOf(list, search.series, search.vs)
   const one = useReplay(team, series?.key ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
@@ -51,10 +52,11 @@ function Forecast() {
           lead="One map each: yours against ours, from earlier series only."
           sub="Both sides know the maps already taken. The second bans are left out: we make no call on them."
           controls={
-            series && (
+            list.length > 0 && (
               <Select
                 label="Series"
-                value={series.key}
+                any="Choose a series"
+                value={series?.key ?? ''}
                 required
                 options={list.map((m) => ({
                   value: m.key,
@@ -68,6 +70,7 @@ function Forecast() {
           }
         >
           {list.length === 0 && <Note>No past series to call yet.</Note>}
+          <NoSeries series={series} list={list} team={name(team)} />
           {series && one.isPending && (
             <Skeleton role="status" aria-label="Loading" className="late-in h-110" />
           )}
@@ -87,13 +90,29 @@ function Forecast() {
   )
 }
 
+type NoSeriesProps = { series?: HistorySeries; list: HistorySeries[]; team: string }
+
+const NoSeries = ({ series, list, team }: NoSeriesProps) =>
+  !series &&
+  list.length > 0 && (
+    <EmptyState
+      what="The chosen series is not in the data"
+      why={`No series of ${team} with a recorded veto matches this address.`}
+    />
+  )
+
 /** Their utility on one map: the one chosen, else the one they played most. */
 function Traps({ team, map: asked }: { team: string; map?: string }) {
   const navigate = useNavigate()
   const { name } = useTeamList()
   const maps = ok(useOverview(team, EVERY).data)?.maps ?? []
   const map = asked ?? mapWithMost(maps, (m) => m.rounds.total)
-  const spots = useSpots(team, { ...EVERY, map: map ?? '' }, { query: { enabled: !!map } })
+  const missing = !!asked && maps.length > 0 && !maps.some((m) => m.map === asked)
+  const spots = useSpots(
+    team,
+    { ...EVERY, map: map ?? '' },
+    { query: { enabled: !!map && !missing } },
+  )
   const found = ok(spots.data)
   if (!map) return null
   return (
@@ -106,7 +125,8 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
       controls={
         <Select
           label="Map"
-          value={map}
+          any="Choose a map"
+          value={missing ? '' : map}
           required
           options={maps.map((m) => ({ value: m.map, label: mapTitle(m.map) }))}
           onChange={(next) =>
@@ -115,7 +135,15 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
         />
       }
     >
-      {spots.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-160" />}
+      {missing && (
+        <EmptyState
+          what={`${mapTitle(map)} is not in the data`}
+          why={`No games of ${name(team)} on ${mapTitle(map)} with these filters.`}
+        />
+      )}
+      {!missing && spots.isPending && (
+        <Skeleton role="status" aria-label="Loading" className="late-in h-160" />
+      )}
       {spots.data && !found && <FailedNote res={spots.data} />}
       {found &&
         (hunts(found).length ? (

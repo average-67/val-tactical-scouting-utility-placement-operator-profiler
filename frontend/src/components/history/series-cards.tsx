@@ -69,7 +69,7 @@ type SeriesCardsProps = { matches: HistorySeries[]; linkOf?: (s: HistorySeries) 
 
 export function SeriesCards({ matches, linkOf }: SeriesCardsProps) {
   const links = useLinks()
-  const { rows, toggle } = useTop(matches, LATEST)
+  const { rows, toggle } = useTop('matches', matches, LATEST)
   return (
     <>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">

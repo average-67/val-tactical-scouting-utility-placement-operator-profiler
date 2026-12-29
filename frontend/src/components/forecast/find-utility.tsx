@@ -1,12 +1,15 @@
 import { type KeyboardEvent, useState } from 'react'
 import { AccuracyKind, type SpotsOut } from '@/api/generated'
 import { MapView } from '@/components/map/map-view'
+import { GoLink } from '@/components/shared/go'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { CastIcon } from '@/components/shared/icons'
 import { PlaceList } from '@/components/shared/place-list'
 import { Button } from '@/components/ui/button'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { type Hunt, hunts, type Mark, spotNear, WITHIN_M } from '@/lib/forecast/hunts'
+import { useKept } from '@/hooks/use-kept'
+import { useLinks } from '@/hooks/use-links'
+import { hunts, type Mark, spotNear, WITHIN_M } from '@/lib/forecast/hunts'
 import { placeAt } from '@/lib/game/callouts'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { capitalise, mapTitle } from '@/lib/text/format'
@@ -62,21 +65,27 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
   )
 }
 
-const nameOf = ({ agent, ability }: Hunt) =>
-  `${capitalise(agent)}'s ${abilityTitle(ability).toLowerCase()}`
-
 type FindUtilityProps = { found: SpotsOut; map: string; team: string }
 
 /** Their utility on defence, one ability at a time: mark where you expect it, then see their usual spots. */
 export function FindUtility({ found, map, team }: FindUtilityProps) {
   const { row } = useAccuracyRows()
-  const [marks, setMarks] = useState<Mark[]>([])
-  const [open, setOpen] = useState(true)
+  const links = useLinks()
+  const [marks, setMarks] = useKept<Mark[]>(`marks ${map}`, [])
+  const [open, setOpen] = useKept(`mark open ${map}`, true)
   const [mark, setMark] = useState<Mark>()
   const [hover, setHover] = useState<string>()
   const all = hunts(found)
   const hunt = all.at(open ? marks.length : marks.length - 1)
   if (!hunt) return null
+  const named = (
+    <>
+      {capitalise(hunt.agent)}'s{' '}
+      <GoLink go={open ? undefined : links.ability(hunt.ability, map)}>
+        {abilityTitle(hunt.ability).toLowerCase()}
+      </GoLink>
+    </>
+  )
   const hits = marks.filter((m, i) => spotNear(m, all[i].spots, found)).length
   const said = open ? mark : marks.at(-1)
   const near = !open && said && spotNear(said, hunt.spots, found)
@@ -119,9 +128,8 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
           <CastIcon agent={capitalise(hunt.agent)} ability={hunt.ability} size={48} />
           <div>
             <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
-              {hunt.trap
-                ? `Where does ${team} set ${nameOf(hunt)}?`
-                : `From where does ${team} use ${nameOf(hunt)}?`}
+              {hunt.trap ? `Where does ${team} set ` : `From where does ${team} use `}
+              {named}?
             </h3>
             <p className="text-label text-muted-foreground">
               On defence. {open ? marks.length + 1 : marks.length} of {all.length}

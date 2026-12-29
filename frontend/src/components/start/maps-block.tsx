@@ -3,13 +3,15 @@ import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { useTop } from '@/components/shared/use-top'
+import { useLinks } from '@/hooks/use-links'
 import { gamesLine } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
 
 type MapsBlockProps = { maps: MapRecord[]; bothSides?: boolean }
 
 export function MapsBlock({ maps, bothSides }: MapsBlockProps) {
-  const shown = useTop(maps, 10)
+  const shown = useTop('maps', maps)
+  const links = useLinks()
   if (maps.length === 0) return null
   return (
     <Block
@@ -29,6 +31,7 @@ export function MapsBlock({ maps, bothSides }: MapsBlockProps) {
             icon: <MapImage map={m.map} width={72} height={36} />,
             share: m.rounds,
             ref: 50,
+            link: links.map(m.map),
           }))}
         />
       </div>

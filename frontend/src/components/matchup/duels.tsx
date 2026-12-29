@@ -1,7 +1,10 @@
-import { useHistory, usePlayers } from '@/api/generated'
+import { useHistory } from '@/api/generated'
+import { GoPicture } from '@/components/shared/go'
 import { Block, Seg, SubHead } from '@/components/shared/layout'
 import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
 import { TeamBadge } from '@/components/teams/team-badge'
+import { useLineup } from '@/hooks/use-lineup'
+import { useLinks } from '@/hooks/use-links'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
@@ -33,17 +36,20 @@ type DuelsBlockProps = { team: string; opponent: string; window?: string }
 export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const [mode, setMode] = useChoice('duels', MODES)
   const { options, name } = useTeamList()
+  const links = useLinks()
   const q = useHistory(team, { window, opponent })
   const faces = {
-    [DuelSide.ours]: useFaces(team, window),
-    [DuelSide.theirs]: useFaces(opponent, window),
+    [DuelSide.ours]: useFaces(team),
+    [DuelSide.theirs]: useFaces(opponent),
   }
   const maps = ok(q.data)?.matches.flatMap((s) => s.games) ?? []
   const duels = maps.flatMap((m) => m.duels)
   if (duels.length === 0) return null
   const tag = (slug: string) => options.find((t) => t.slug === slug)?.tag ?? slug
   const badge = (slug: string) => (
-    <TeamBadge slug={slug} tag={tag(slug)} className="size-7 sm:size-10" />
+    <GoPicture go={links.team(slug)} label={name(slug)}>
+      <TeamBadge slug={slug} tag={tag(slug)} className="size-7 sm:size-10" />
+    </GoPicture>
   )
   const five = (side: DuelSide) => busiest(duels, side).slice(0, SIDE_SIZE).map(faces[side])
   return (
@@ -84,10 +90,11 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   )
 }
 
-function useFaces(team: string, window?: string) {
-  const players = ok(usePlayers(team, { window }).data)?.players ?? []
+function useFaces(team: string) {
+  const { lineup, player } = useLineup(team)
   return (name: string): PairPlayer => ({
     name,
-    agent: players.find((p) => p.name === name)?.agents[0]?.agent,
+    link: player(name),
+    agent: lineup.find((p) => p.name === name)?.agents[0]?.agent,
   })
 }

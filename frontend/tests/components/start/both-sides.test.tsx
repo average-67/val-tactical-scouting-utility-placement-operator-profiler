@@ -3,6 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { MapRecord } from '@/api/generated'
 
 vi.mock('@tanstack/react-router', () => ({ Link: () => null, useSearch: () => ({}) }))
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: () => ({ map: (map: string) => ({ to: `/maps/${map}` }) }),
+}))
 const flag = { kind: 'operator_agent', subject: 'jett', side: null, count: 9, total: 10 }
 vi.mock('@/api/generated', async (original) => ({
   ...(await original<object>()),
@@ -17,7 +20,9 @@ vi.mock('@/hooks/use-accuracy', () => ({
     row: () => undefined,
   }),
 }))
-vi.mock('@/components/shared/use-top', () => ({ useTop: (rows: unknown[]) => ({ rows }) }))
+vi.mock('@/components/shared/use-top', () => ({
+  useTop: (_: string, rows: unknown[]) => ({ rows }),
+}))
 vi.mock('@/components/shared/bars', () => ({ BarList: () => null }))
 
 import { FlagsBlock } from '@/components/habits/flags-block'

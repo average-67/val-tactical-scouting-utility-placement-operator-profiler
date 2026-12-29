@@ -1,9 +1,24 @@
+import type { ReactNode } from 'react'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { GunWin } from '@/api/generated'
 
 const state = vi.hoisted(() => ({ rows: [] as unknown[] }))
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: { to: string; children?: ReactNode }) => <a href={to}>{children}</a>,
+}))
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: () =>
+    new Proxy(
+      {},
+      {
+        get:
+          (_, kind: string) =>
+          (...at: string[]) => ({ to: [kind, ...at].join('/') }),
+      },
+    ),
+}))
 vi.mock('@/api/generated', async (original) => ({
   ...(await original<object>()),
   usePlayers: () => ({ data: { status: 200, data: { gun_wins: state.rows } } }),
@@ -44,6 +59,8 @@ it('shows the most held guns of a force buy, a pistol among them', () => {
   expect(within(card('Force buy')).getAllByRole('listitem')[0].dataset.tip).toBe(
     'Bulldog\n30% (30/100 player rounds)\n20 points more than the league (10%, 100 player rounds)',
   )
+  const link = within(card('Force buy')).getByRole('link', { name: 'Bulldog' })
+  expect(link.getAttribute('href')).toBe('gun/bulldog/')
 })
 
 it('leaves out a buy the team never made, and shows only the count of a small sample', () => {

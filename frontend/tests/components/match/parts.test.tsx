@@ -35,6 +35,7 @@ vi.mock('@/hooks/use-teams', () => ({
   useTeamOption: () => ({}),
 }))
 vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'g2' }) }))
+vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
 vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => data.theirs }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 vi.mock('@/api/generated', async (load) => ({

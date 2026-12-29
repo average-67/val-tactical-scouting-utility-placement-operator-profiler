@@ -9,7 +9,7 @@ import type { Go } from '@/lib/nav/go'
 import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
-export type PairPlayer = { name: string; agent?: string }
+export type PairPlayer = { name: string; agent?: string; link?: Go }
 export type Pair = { left: Share; right: Share }
 
 type PairTableProps = {
@@ -66,7 +66,7 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
               >
                 <span className="flex flex-col items-center gap-2">
                   <Face {...c} />
-                  <GoLink go={linkOf?.(c.name)}>{c.name}</GoLink>
+                  <GoLink go={c.link ?? linkOf?.(c.name)}>{c.name}</GoLink>
                 </span>
               </th>
             ))}
@@ -77,7 +77,7 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
             <tr key={r.name}>
               <th scope="row" className={cn(NAME_CELL, 'border-t')} {...light({ row: r.name })}>
                 <NameTag {...r}>
-                  <GoLink go={linkOf?.(r.name)}>{r.name}</GoLink>
+                  <GoLink go={r.link ?? linkOf?.(r.name)}>{r.name}</GoLink>
                 </NameTag>
               </th>
               {cols.map((c) => {

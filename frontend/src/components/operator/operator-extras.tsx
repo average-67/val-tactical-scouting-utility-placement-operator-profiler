@@ -1,12 +1,13 @@
 import { ArrowRight } from 'lucide-react'
-import { useState } from 'react'
 import type { OperatorOut, TierHold } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { PairBars } from '@/components/shared/bars'
+import { AgentName, PlayerName } from '@/components/shared/names'
 import { Block, SubHead } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useKept } from '@/hooks/use-kept'
 import { countText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine } from '@/lib/stats/tip'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
@@ -51,11 +52,11 @@ const tierItem = (t: TierHold) => ({
     .join('\n'),
 })
 
-type AgentSelectProps = { o: OperatorOut; gun: string }
+type AgentSelectProps = { o: OperatorOut; gun: string; map?: string }
 
-export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
+export function AgentSelectBlock({ o, gun, map }: AgentSelectProps) {
   const { row } = useAccuracyRows()
-  const [ticked, setTicked] = useState<string[]>([])
+  const [ticked, setTicked] = useKept<string[]>('lineup agents', [])
   const ranks = o.holder_agents ?? []
   const last = (o.last_holder ?? []).filter((h) => h.maps.count > 1)
   if (ranks.length === 0 && last.length === 0) return null
@@ -91,11 +92,11 @@ export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
       </div>
       {pick && (
         <p className="mt-3">
-          The player on {capitalise(pick.agent)} holds it most ({countText(pick.rounds)} league
-          rounds in {countText(pick.maps)} maps).
+          The player on <AgentName name={pick.agent} map={map} /> holds it most (
+          {countText(pick.rounds)} league rounds in {countText(pick.maps)} maps).
         </p>
       )}
-      {pick && <HolderChain agents={holderOrder(ranks, ticked)} />}
+      {pick && <HolderChain agents={holderOrder(ranks, ticked)} map={map} />}
       {last.length > 0 && (
         <div className="mt-5">
           <SubHead>Who had it last on each agent</SubHead>
@@ -108,7 +109,8 @@ export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
               <AgentIcon name={capitalise(h.agent)} size={18} />
               <ArrowRight aria-hidden className="size-3.5 text-faint" />
               <span>
-                {h.player ?? 'no handle'} had it last. {capitalise(h.agent)} held it in{' '}
+                {h.player ? <PlayerName name={h.player} map={map} /> : 'no handle'} had it last.{' '}
+                <AgentName name={h.agent} map={map} /> held it in{' '}
                 <Share share={h.maps} unit="maps" />
                 {h.last_map_holder ? `, their latest map with the ${gun} too` : ''}
               </span>

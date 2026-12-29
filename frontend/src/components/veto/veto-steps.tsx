@@ -31,7 +31,7 @@ export const VetoSteps = ({ turns, now, plan, slugOf, nameOf, tagOf }: VetoSteps
           key={t.step}
           aria-current={t === now ? 'step' : undefined}
           className={cn(
-            'relative min-w-0 rounded-md border border-border p-2 max-sm:w-28 max-sm:shrink-0',
+            'relative min-w-0 border-t-3 border-border px-1 py-2 max-sm:w-28 max-sm:shrink-0',
             t === now && 'border-brand bg-accent-tint',
           )}
         >

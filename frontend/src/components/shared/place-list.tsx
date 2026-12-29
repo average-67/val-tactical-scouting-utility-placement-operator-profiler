@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { type Share, Side } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { SideDot } from '@/components/shared/icons'
+import { PlayerName } from '@/components/shared/names'
 import { PlayerFlag } from '@/components/shared/player-flag'
+import type { Go } from '@/lib/nav/go'
 
 type PlaceRow = {
   id: string
@@ -14,11 +16,13 @@ type PlaceRow = {
   league?: Share
   what?: ReactNode
   note?: ReactNode
+  link?: Go
 }
 
 type PlaceListProps = {
   rows: PlaceRow[]
   unit: string
+  map?: string
   active?: string
   pinned?: string
   onHover: (id?: string) => void
@@ -27,15 +31,16 @@ type PlaceListProps = {
 
 const FILL: Record<string, string> = { [Side.attacker]: 'bg-side-1', [Side.defender]: 'bg-side-2' }
 
-export const PlaceList = ({ rows, unit, active, pinned = '', ...on }: PlaceListProps) => (
+export const PlaceList = ({ rows, unit, map, active, pinned = '', ...on }: PlaceListProps) => (
   <BarList
     {...on}
     stacked
     unit={unit}
     hl={active}
     pinned={pinned}
-    items={rows.map(({ id, name, share, side, icon, player, league, what, note }) => ({
+    items={rows.map(({ id, name, share, side, icon, player, league, what, note, link }) => ({
       key: id,
+      link,
       name,
       label: (
         <span className="inline-flex items-center gap-2 font-medium">
@@ -54,7 +59,7 @@ export const PlaceList = ({ rows, unit, active, pinned = '', ...on }: PlaceListP
               {player && (
                 <>
                   <PlayerFlag handle={player} />
-                  {player}
+                  {on.onPick ? player : <PlayerName name={player} map={map} />}
                 </>
               )}
               {player && what && ', '}

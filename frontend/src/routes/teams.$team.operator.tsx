@@ -8,7 +8,9 @@ import { MapCards } from '@/components/map/map-cards'
 import { EmptyState } from '@/components/shared/section'
 import { carry } from '@/lib/nav/carry'
 import { usePageMap } from '@/hooks/page-scope'
+import { useArrival } from '@/hooks/use-arrival'
 import { useNoMap } from '@/hooks/use-no-map'
+import { useTeamList } from '@/hooks/use-teams'
 import { useMapLinks, usePickMap } from '@/hooks/use-pick'
 import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
@@ -19,7 +21,7 @@ import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-ext
 import { GunMapBlock, GunPickBlock } from '@/components/operator/gun-map'
 import { GunBoard } from '@/components/operator/gun-board'
 import { GunBuys } from '@/components/operator/gun-buys'
-import { ALL, layeredGun, useGun } from '@/components/operator/use-gun-map'
+import { ALL, FEW, layeredGun, useGun } from '@/components/operator/use-gun-map'
 import { Block, Grid2, Verdict } from '@/components/shared/layout'
 import { HolderBlock, OperatorVerdict } from '@/components/operator/operator-sections'
 
@@ -39,11 +41,13 @@ export const Route = createFileRoute('/teams/$team/operator')({
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against, agent, player, all } = Route.useSearch()
+  const { window, map, side, against, agent, player, all, weapon } = Route.useSearch()
+  const { name } = useTeamList()
   const navigate = Route.useNavigate()
   const open = !!map || !!all
   const g = useGun(team)
-  const { q, held, thin } = g
+  const { q, held, thin, missing } = g
+  const at = useArrival<HTMLDivElement>(missing ? undefined : weapon, 'start')
   const o = open ? g.o : undefined
   const { played, ready } = usePageMap(against)
   const noMap = useNoMap('Weapons', team, window, against, map)
@@ -99,14 +103,20 @@ function Operator() {
           />
         </Block>
       )}
-      {map && !held && g.fights && (
+      {open && missing && (
+        <EmptyState
+          what={`Too few kills with the ${capitalise(g.asked!)}`}
+          why={`Under ${FEW} for ${name(team)}${map ? ` on ${mapTitle(map)}` : ''} with these filters, so there is nothing to draw.`}
+        />
+      )}
+      {map && !held && !missing && g.fights && (
         <Verdict
           line={gunLine(g.kills, g.gun === ALL ? undefined : g.gun, map, g.fights.ranges)}
           empty="No gun kills on this map in this window."
         />
       )}
-      {o && held && thin && <Rare o={o} gun={gun} map={map} />}
-      {o && held && !thin && (
+      {o && held && thin && !missing && <Rare o={o} gun={gun} map={map} />}
+      {o && held && !thin && !missing && (
         <OperatorVerdict
           o={o}
           gun={gun}
@@ -117,25 +127,29 @@ function Operator() {
       )}
       {open && (
         <div className="mt-(--g) grid gap-(--g)">
-          {map && (o || q.isPending) && (
-            <div data-attn="operator-map" className="min-w-0">
-              <GunMapBlock
-                g={g}
-                team={team}
-                map={map}
-                window={window}
-                against={against}
-                side={side}
-              />
-            </div>
+          <div ref={at} className="min-w-0 scroll-mt-36">
+            {map && (o || q.isPending) && (
+              <div data-attn="operator-map">
+                <GunMapBlock
+                  g={g}
+                  team={team}
+                  map={map}
+                  window={window}
+                  against={against}
+                  side={side}
+                />
+              </div>
+            )}
+            {o && !map && <GunPickBlock g={g} />}
+          </div>
+          {o && held && !thin && !missing && (
+            <HolderBlock o={o} gun={gun} weapon={held} side={side} map={map} />
           )}
-          {o && !map && <GunPickBlock g={g} />}
-          {o && held && !thin && <HolderBlock o={o} gun={gun} weapon={held} side={side} />}
         </div>
       )}
       {o && !boardGun && (
         <Grid2>
-          {held && !thin && <AgentSelectBlock o={o} gun={gun} />}
+          {held && !thin && !missing && <AgentSelectBlock o={o} gun={gun} map={map} />}
           <TiersBlock o={o} />
         </Grid2>
       )}

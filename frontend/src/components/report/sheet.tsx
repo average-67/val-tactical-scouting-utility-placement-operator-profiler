@@ -4,6 +4,7 @@ import type { BlockRow } from '@/lib/report/csv'
 import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
 import { roundsFact } from '@/lib/stats/totals'
+import { useLinks } from '@/hooks/use-links'
 import { useDetail, useTeamOption } from '@/hooks/use-teams'
 import { type Meta, Cover, Paper, Tendencies } from './report'
 import { ReportEditor, Sections } from './report-editor'
@@ -43,9 +44,16 @@ export function Sheet({
   const detail = useDetail(team)
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
+  const links = useLinks()
+  const theirLinks = useLinks(opponent)
   const picks = sheetPicks(maps)
   const { rounds, top } = picks
-  const items = tendencyItems(picks, tag, forTag)
+  const items = tendencyItems(picks, {
+    them: tag,
+    us: forTag,
+    links,
+    ourLinks: opponent ? theirLinks : undefined,
+  })
   const sections: (SectionDef & { rows: BlockRow[] })[] = [
     ...(detail
       ? [

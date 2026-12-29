@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { Side } from '@/api/generated'
 import type { OperatorOut, Weapon } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
@@ -7,7 +6,7 @@ import { Block, SubHead, Verdict } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
-import { PickIcon } from '@/components/shared/pick-icon'
+import { AgentIcon } from '@/components/shared/agent-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
@@ -18,6 +17,8 @@ import { buyRows, handsChanged, holderLine, mapNumberRows } from './operator-dat
 import { capitalise } from '@/lib/text/format'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useLineup } from '@/hooks/use-lineup'
+import { useLinks } from '@/hooks/use-links'
 
 type OperatorVerdictProps = {
   o: OperatorOut
@@ -41,11 +42,18 @@ export const OperatorVerdict = ({ o, gun, lead, agent, player }: OperatorVerdict
 
 const TOP_AGENTS = 5
 
-type HolderBlockProps = { o: OperatorOut; gun: string; weapon: Weapon; side?: Side }
+type HolderBlockProps = {
+  o: OperatorOut
+  gun: string
+  weapon: Weapon
+  side?: Side
+  map?: string
+}
 
-export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
+export function HolderBlock({ o, gun, weapon, side, map }: HolderBlockProps) {
   const onSide = useSideSearch()
-  const navigate = useNavigate()
+  const links = useLinks()
+  const { player } = useLineup()
   const { pick } = usePick('agent')
   const players = o.by_player ?? []
   const agents = (o.by_agent ?? []).slice(0, TOP_AGENTS)
@@ -55,24 +63,19 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
       mark="scope"
       title={`Who holds the ${gun}?`}
       sub="Rounds held at the end of the buy phase."
-      lead="Tap a player to see only their rounds."
+      lead="A player opens their page."
     >
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
         <div>
           <WeaponImage weapon={weapon} width={170} className="mb-4" />
           <BarList
             refName="none"
-            onPick={(p) =>
-              navigate({
-                to: '.',
-                search: (s) => ({ ...s, player: s.player === p ? undefined : p }),
-              })
-            }
             items={players.map((r) => ({
               key: r.player,
               label: r.player,
               icon: <PlayerFlag handle={r.player} className="mr-0" />,
               share: r.held,
+              link: player(r.player, map),
               hint: `Won with it: ${gamesLine(r.won_with, 'rounds')}\nFirst duels won: ${gamesLine(r.opening_duels, 'duels')}`,
             }))}
           />
@@ -89,8 +92,9 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
                 items={agents.map((a) => ({
                   key: a.agent,
                   label: capitalise(a.agent),
-                  icon: <PickIcon kind="agent" name={a.agent} size={22} />,
+                  icon: <AgentIcon name={capitalise(a.agent)} size={22} />,
                   share: a.held,
+                  link: links.agent(a.agent, map),
                 }))}
               />
             </div>

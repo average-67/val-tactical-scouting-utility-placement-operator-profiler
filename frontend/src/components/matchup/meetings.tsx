@@ -1,16 +1,22 @@
 import { useState } from 'react'
 import { MapView } from '@/components/map/map-view'
+import { GoLink } from '@/components/shared/go'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Note } from '@/components/shared/layout'
 import { PlaceList } from '@/components/shared/place-list'
 import { Share } from '@/components/shared/share'
+import { useLinks } from '@/hooks/use-links'
 import { placeAt } from '@/lib/game/callouts'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { counterId, counterPoints } from './matchup-data'
 import type { MatchupCounter } from './matchup-data'
 
-export function Meetings({ map, hits }: { map: string; hits: MatchupCounter[] }) {
+type MeetingsProps = { team: string; opponent: string; map: string; hits: MatchupCounter[] }
+
+export function Meetings({ team, opponent, map, hits }: MeetingsProps) {
   const [hover, setHover] = useState<string>()
+  const theirs = useLinks(team)
+  const ours = useLinks(opponent)
   return (
     <div className="grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <MapView
@@ -41,6 +47,7 @@ export function Meetings({ map, hits }: { map: string; hits: MatchupCounter[] })
                       name: `${abilityTitle(c.ability)} at ${placeAt(map, at.u, at.v)}`,
                       side: 'defender',
                       share: c.hit,
+                      link: theirs.ability(c.ability, map),
                       icon: <AbilityIcon ability={c.ability} size={26} />,
                     },
                   ]}
@@ -49,7 +56,10 @@ export function Meetings({ map, hits }: { map: string; hits: MatchupCounter[] })
                   {c.clear_with.map((n) => (
                     <li key={n.ability} className="flex items-center gap-1.5">
                       <AbilityIcon ability={n.ability} size={16} />
-                      {abilityTitle(n.ability)} <Share share={n.count} unit="casts" />
+                      <GoLink go={ours.ability(n.ability, map)}>
+                        {abilityTitle(n.ability)}
+                      </GoLink>{' '}
+                      <Share share={n.count} unit="casts" />
                     </li>
                   ))}
                 </ul>

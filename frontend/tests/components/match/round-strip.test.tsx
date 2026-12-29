@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { HistoryRound } from '@/api/generated'
 
@@ -8,6 +9,13 @@ vi.mock('@/hooks/use-teams', () => ({
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))
+vi.mock('@/hooks/use-pick', () => ({
+  usePick: (key: string) => {
+    const [pick, setPick] = useState<string>()
+    expect(key).toBe('round')
+    return { pick, toggle: (v: string) => setPick(pick === v ? undefined : v) }
+  },
+}))
 
 import { RoundStrip } from '@/components/match/round-strip'
 

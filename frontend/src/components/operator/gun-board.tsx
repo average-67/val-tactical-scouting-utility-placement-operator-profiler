@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 import { BuyKind, usePlayers } from '@/api/generated'
 import type { GunWin, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
+import { GoLink, GoSign } from '@/components/shared/go'
 import { Block, Note, Seg } from '@/components/shared/layout'
 import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
 import { Gun } from '@/components/shared/icons'
+import { useLinks } from '@/hooks/use-links'
 import { useChoice, usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
 import { isSmall, percentOf, solid } from '@/lib/stats/shapes'
@@ -102,12 +104,18 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
       <ul className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
         {player
           ? own.map((g) => (
-              <GunCard key={g.weapon} weapon={g.weapon} chosen={g.weapon === gun}>
+              <GunCard key={g.weapon} weapon={g.weapon} map={map} chosen={g.weapon === gun}>
                 <GunBars weapon={g.weapon} unit={unit} rows={[[word, g.share]]} />
               </GunCard>
             ))
           : guns.map((g) => (
-              <GunCard key={g.weapon} weapon={g.weapon} chosen={g.weapon === gun} aside={gapOf(g)}>
+              <GunCard
+                key={g.weapon}
+                weapon={g.weapon}
+                map={map}
+                chosen={g.weapon === gun}
+                aside={gapOf(g)}
+              >
                 <GunBars
                   weapon={g.weapon}
                   unit={unit}
@@ -129,23 +137,39 @@ function gapOf(g: GunWin) {
   return gap === 'same' ? 'as the league' : gap
 }
 
-type GunCardProps = { weapon: string; chosen: boolean; aside?: string; children: ReactNode }
+type GunCardProps = {
+  weapon: string
+  map?: string
+  chosen: boolean
+  aside?: string
+  children: ReactNode
+}
 
-const GunCard = ({ weapon, chosen, aside, children }: GunCardProps) => (
-  <li
-    aria-current={chosen || undefined}
-    className={cn('min-w-0', chosen && '-m-2 rounded-md bg-accent-tint p-2')}
-  >
-    <div className="flex h-16 items-center">
-      <Gun weapon={weapon} width={118} />
-    </div>
-    <p className="flex items-baseline justify-between gap-2">
-      <span className="font-medium">{capitalise(weapon)}</span>
-      {aside && <span className="text-label text-muted-foreground">{aside}</span>}
-    </p>
-    {children}
-  </li>
-)
+function GunCard({ weapon, map, chosen, aside, children }: GunCardProps) {
+  const links = useLinks()
+  return (
+    <li
+      aria-current={chosen || undefined}
+      className={cn('-m-2 min-w-0 rounded-md p-2', chosen && 'chosen')}
+    >
+      <div className="relative row-live -mx-1.5 rounded-sm px-1.5 pb-1">
+        <div className="flex h-16 items-center">
+          <Gun weapon={weapon} width={118} />
+        </div>
+        <p className="flex items-baseline justify-between gap-2">
+          <span className="font-medium">
+            <GoLink go={links.gun(weapon, map)} whole className="no-underline">
+              {capitalise(weapon)}
+            </GoLink>
+            <GoSign />
+          </span>
+          {aside && <span className="text-label text-muted-foreground">{aside}</span>}
+        </p>
+      </div>
+      {children}
+    </li>
+  )
+}
 
 type GunBarsProps = {
   weapon: string

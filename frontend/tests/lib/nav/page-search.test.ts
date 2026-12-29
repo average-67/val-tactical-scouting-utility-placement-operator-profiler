@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { pageOf } from '@/lib/nav/nav'
-import { dropTeam, pageSearch, parseSide, renameOpponent } from '@/lib/nav/page-search'
+import { dropTeam, pageSearch, parseSide, renameOpponent, searchFor } from '@/lib/nav/page-search'
 
 it('keeps only the keys a page names and reads an empty window as all games', () => {
   const read = pageSearch('window', 'side')
@@ -24,6 +24,12 @@ it('keeps the choice of all maps only when it is true', () => {
   // as the address gives it back after a reload
   expect(read({ all: 'true' })).toEqual({ all: true })
   expect(read({ all: 'yes' })).toEqual({ all: undefined })
+})
+
+it('keeps the opened round on the match page only', () => {
+  const all = { match: 'k', matchOn: 'haven', round: 12 }
+  expect(searchFor('match', all)).toMatchObject({ match: 'k', matchOn: 'haven', round: '12' })
+  expect(searchFor('players', all)).not.toHaveProperty('round')
 })
 
 it('drops team from an old query', () => {

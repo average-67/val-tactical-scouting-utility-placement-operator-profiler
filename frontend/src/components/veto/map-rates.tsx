@@ -40,10 +40,14 @@ type MapRatesProps = { maps: VetoMap[]; chosen?: string }
 
 export function MapRates({ maps, chosen }: MapRatesProps) {
   const rows = mostOften(maps)
+  const missing = chosen && !rows.some((m) => m.map === chosen) ? chosen : undefined
+  const at = useArrival<HTMLDivElement>(missing)
   return (
     <>
-      {chosen && !rows.some((m) => m.map === chosen) && (
-        <Note>{mapTitle(chosen)} was in no veto of this window.</Note>
+      {missing && (
+        <div ref={at}>
+          <Note>{mapTitle(missing)} was in no veto of this window.</Note>
+        </div>
       )}
       <Legend items={KEYS} few={maps.some((m) => isSmall(m.bans)) && 'series'} />
       <ul className="grid gap-1">

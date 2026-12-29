@@ -6,6 +6,7 @@ import { Gun } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
 import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
+import { useLinks } from '@/hooks/use-links'
 import { ok } from '@/lib/query/api'
 import { solid } from '@/lib/stats/shapes'
 import { BUY, capitalise } from '@/lib/text/format'
@@ -18,6 +19,7 @@ const TOP = 4
 type GunBuysProps = { team: string; window?: string; map?: string }
 
 export function GunBuys({ team, window, map }: GunBuysProps) {
+  const links = useLinks()
   const rows = ok(usePlayers(team, { window, map }).data)?.gun_wins ?? []
   if (rows.length === 0) return null
   return (
@@ -50,6 +52,7 @@ export function GunBuys({ team, window, map }: GunBuysProps) {
                       </span>
                     ),
                     share: g.held,
+                    link: links.gun(g.weapon, map),
                     ref: solid(g.league_held) ? g.league_held : undefined,
                     text: <Share share={g.held} unit="player rounds" percent compact />,
                   }))}

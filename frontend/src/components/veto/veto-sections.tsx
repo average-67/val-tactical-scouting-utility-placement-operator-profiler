@@ -162,7 +162,7 @@ const POOL = 7
 type AfterCardProps = { rows: VetoFollow[] }
 
 export function AfterCard({ rows }: AfterCardProps) {
-  const after = useTop(rows, 10)
+  const after = useTop('gone maps', rows)
   return (
     <Block
       className="mt-(--g) overflow-x-auto"
