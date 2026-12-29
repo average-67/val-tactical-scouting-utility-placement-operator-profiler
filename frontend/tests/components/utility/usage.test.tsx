@@ -35,17 +35,19 @@ vi.mock('@/api/generated', async (real) => ({
 }))
 vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
+  useTeamOption: (slug: string) => ({ slug }),
+  useRouteTeam: () => 'c9',
   usePageSearch: () => url(),
   useTab: () => page.tab,
 }))
-vi.mock('@/components/app/sidebar-context', () => ({
+vi.mock('@/hooks/use-carried-search', () => ({
   useCarriedSearch: () => ({ map: 'lotus', vs: 'g2' }),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
 
 import { UsageBlock } from '@/components/utility/usage'
-import { carry, useCarry } from '@/lib/nav/carry'
+import { carryOpponent, useCarry } from '@/lib/nav/carry'
 
 const answer = (name: string, maps: number, smokes: number) => {
   const utility = { maps, kinds: [{ kind: 'smoke', used: smokes, unused: maps }] }
@@ -54,15 +56,22 @@ const answer = (name: string, maps: number, smokes: number) => {
 const card = (team: string) =>
   within(screen.getByRole('heading', { name: team }).closest('section')!)
 
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeEach(() => {
   url.setState({ window: 'all' }, true)
   page.answers = { c9: answer('neT', 10, 600), g2: answer('valyn', 20, 800) }
 })
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
   page.tab = 'matchup'
-  carry('vs')
+  carryOpponent()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 it('sets both teams side by side, each per map and with its own maps', () => {
@@ -83,7 +92,7 @@ it('says why a bar is faded, and only then', () => {
   cleanup()
   page.answers.c9 = answer('neT', 7, 60)
   render(<UsageBlock team="c9" />)
-  expect(screen.getByText('Faded: fewer than 8 maps.')).toBeTruthy()
+  expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
 })
 
 it('switches to what was left and keeps that in the address', () => {
@@ -95,10 +104,19 @@ it('switches to what was left and keeps that in the address', () => {
 })
 
 it('opens the utility page on a kind and the players page on a player, with the map', () => {
+  url.setState({ window: 'all', map: 'lotus' }, true)
   render(<UsageBlock team="c9" opponent="g2" />)
   const href = (name: RegExp) => card('G2').getByRole('link', { name }).getAttribute('href')
-  expect(href(/Smokes/)).toBe('/teams/g2/utility?window=all&map=lotus&kind=smoke')
-  expect(href(/valyn/)).toBe('/teams/g2/players?window=all&map=lotus&player=valyn')
+  expect(href(/Smokes/)).toBe('/teams/g2/utility?window=all&kind=smoke')
+  expect(href(/valyn/)).toBe('/teams/g2/players?window=all&player=valyn')
+  expect(href(/^G2$/)).toContain('/teams/g2')
+})
+
+it('gives the map along when the card is about one', () => {
+  render(<UsageBlock team="c9" map="bind" />)
+  expect(screen.getByRole('link', { name: /neT/ }).getAttribute('href')).toBe(
+    '/teams/c9/players?window=all&map=bind&player=neT',
+  )
 })
 
 it('keeps the other team of the two as the enemy', () => {
@@ -112,6 +130,7 @@ it('keeps the other team of the two as the enemy', () => {
 it('keeps side and pill on its own page, drops who and what, and goes up to the answer', () => {
   const up = vi.fn()
   vi.stubGlobal('scrollTo', up)
+  vi.useFakeTimers()
   page.tab = 'utility'
   const picked = { agent: 'sova', player: 'v1c', ability: 'recon-bolt' }
   url.setState({ map: 'bind', side: 'attacker', use: 'used', ...picked }, true)
@@ -123,8 +142,11 @@ it('keeps side and pill on its own page, drops who and what, and goes up to the 
   )
   fireEvent.click(screen.getByRole('link', { name: /neT/ }))
   fireEvent.click(kind, { ctrlKey: true })
+  vi.runAllTimers()
   expect(up).not.toHaveBeenCalled()
   fireEvent.click(kind)
+  expect(up).not.toHaveBeenCalled()
+  vi.runAllTimers()
   expect(up).toHaveBeenCalledWith(0, 0)
 })
 

@@ -1,6 +1,10 @@
+import { Link } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type ComponentProps, useEffect, useRef } from 'react'
+import { useKept } from '@/hooks/use-kept'
+import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
+import { GoSign } from '@/components/shared/go'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { searchTeams } from '@/lib/teams/team-search'
@@ -8,8 +12,9 @@ import { REGIONS, regionOf, TOP_LEAGUES } from '@/lib/teams/team-region'
 import { type Field, FilterPanel } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
 import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useTop } from '@/components/shared/use-top'
+import { unitCount } from '@/lib/text/units'
 
 const STEP = 16
 
@@ -21,12 +26,11 @@ const leagueRank = (league: string) => {
   return at < 0 ? TOP_LEAGUES.length : at
 }
 const placeOf = (t: TeamOption) => teamPlace(t)?.label ?? ''
-const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
 
 function useLeagueFilter(teams: TeamOption[]) {
-  const [regions, setRegions] = useState<string[]>([])
-  const [leagues, setLeagues] = useState<string[]>([])
-  const [places, setPlaces] = useState<string[]>([])
+  const [regions, setRegions] = useKept<string[]>('team regions', [])
+  const [leagues, setLeagues] = useKept<string[]>('team leagues', [])
+  const [places, setPlaces] = useKept<string[]>('team countries', [])
   const region: Field = {
     key: 'region',
     label: 'Region',
@@ -57,7 +61,7 @@ function useLeagueFilter(teams: TeamOption[]) {
     values: leagues,
     choices: [...perLeague]
       .sort((a, b) => leagueRank(a[0]) - leagueRank(b[0]) || b[1] - a[1])
-      .map(([value, n]) => ({ value, label: value, note: teamCount(n) })),
+      .map(([value, n]) => ({ value, label: value, note: unitCount(n, 'teams') })),
     onChange: setLeagues,
   }
   const inLeague = inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group))
@@ -68,7 +72,7 @@ function useLeagueFilter(teams: TeamOption[]) {
       perPlace.set(place.label, { n: (perPlace.get(place.label)?.n ?? 0) + 1, flag: place.flag })
   }
   const listed = places.filter((p) => perPlace.has(p))
-  if (listed.length !== places.length) setPlaces(listed)
+  if (teams.length && listed.length !== places.length) setPlaces(listed)
   const from: Field = {
     key: 'country',
     label: 'Country',
@@ -80,7 +84,7 @@ function useLeagueFilter(teams: TeamOption[]) {
       .map(([value, p]) => ({
         value,
         label: value,
-        note: teamCount(p.n),
+        note: unitCount(p.n, 'teams'),
         icon: p.flag ? <Flag src={p.flag} /> : undefined,
       })),
     onChange: setPlaces,
@@ -93,13 +97,12 @@ function useLeagueFilter(teams: TeamOption[]) {
 
 type TeamListProps = {
   teams: TeamOption[]
-  onPick: (slug: string) => void
+  linkOf: (slug: string) => Go
 }
 
-export function TeamList({ teams, onPick }: TeamListProps) {
+export function TeamList({ teams, linkOf }: TeamListProps) {
   const { fields, kept } = useLeagueFilter(teams)
-  const [query, setQuery] = useState('')
-  const [shown, setShown] = useState(STEP)
+  const [query, setQuery] = useKept('team search', '')
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -121,7 +124,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
     return () => removeEventListener('keydown', onKey)
   }, [])
   const matches = cloud9First(searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t), t.group]))
-  const left = matches.length - shown
+  const { rows, toggle } = useTop('teams', matches, STEP)
   return (
     <>
       <FilterPanel
@@ -141,57 +144,57 @@ export function TeamList({ teams, onPick }: TeamListProps) {
             type="search"
             spellCheck={false}
             value={query}
-            onChange={(e) => (setQuery(e.target.value), setShown(STEP))}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Search teams, countries or leagues"
             aria-label="Search teams"
             className="w-full min-w-0 bg-transparent outline-none"
           />
         </label>
       </div>
-      <ul className="mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
-        {matches.slice(0, shown).map((t) => (
+      <ul className="mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {rows.map((t) => (
           <li key={t.slug}>
             <Card
               asChild
               className={cn(
-                'dark-panel lift flex w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
-                t.off && 'cursor-not-allowed opacity-45',
+                'flex h-full w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
+                t.off ? 'text-muted-foreground [&_img]:opacity-45 [&_img]:grayscale' : 'lift',
               )}
             >
-              <button
-                type="button"
-                aria-disabled={!!t.off}
-                onClick={() => !t.off && onPick(t.slug)}
-              >
+              <Tile go={t.off ? undefined : linkOf(t.slug)}>
                 <TeamBadge slug={t.slug} tag={t.tag} />
                 <span className="min-w-0">
-                  <span className="block font-semibold break-words">{t.name}</span>
+                  <span className="block font-semibold break-words">
+                    {t.name}
+                    {!t.off && <GoSign />}
+                  </span>
                   <TeamPlace team={t} />
                   <span className="mt-0.5 block text-caption text-faint">{t.sub}</span>
                   {t.off && <span className="block text-caption text-faint">{t.off}</span>}
                 </span>
-              </button>
+              </Tile>
             </Card>
           </li>
         ))}
       </ul>
-      {matches.length === 0 && (
+      {teams.length > 0 && matches.length === 0 && (
         <p className="mt-4 text-muted-foreground">No team matches “{query}”.</p>
       )}
-      {left > 0 && (
-        <div className="mt-5 flex justify-center">
-          <Button
-            onClick={() => setShown(shown + STEP)}
-            variant="secondary"
-            className="min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent-tint"
-          >
-            Load more ({left})
-          </Button>
-        </div>
-      )}
+      {toggle}
     </>
   )
 }
+
+type TileProps = ComponentProps<'div'> & { go?: Go }
+
+const Tile = ({ go, children, className }: TileProps) =>
+  go ? (
+    <Link {...go} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  )
 
 type TeamPlaceProps = { team: TeamOption }
 

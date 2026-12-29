@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { AbilityRow, Spot, StackedRow, UtilityLayer } from '@/api/generated'
 import { Block, Note, Seg } from '@/components/shared/layout'
+import { GoLink } from '@/components/shared/go'
 import { CastIcon } from '@/components/shared/icons'
+import { fewKey } from '@/components/shared/legend'
 import { PlaceList } from '@/components/shared/place-list'
 import { HeatMap } from '@/components/map/heat-map'
 import { MapView } from '@/components/map/map-view'
@@ -9,6 +11,7 @@ import { ReachLayer } from '@/components/map/reach-layer'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotId, spotShare } from '@/components/spots/spots-data'
 import { useFloor } from '@/hooks/use-floor'
+import { useLinks } from '@/hooks/use-links'
 import { heatCells, heatPlaces, type HeatSpot } from '@/lib/map/heat'
 import { kindLabel } from '@/hooks/utility-view'
 import { abilityTitle, cells, cellToUv } from '@/lib/map/layer'
@@ -23,9 +26,9 @@ export type TimeBand = (typeof TimeBand)[keyof typeof TimeBand]
 
 export const BANDS: readonly (readonly [TimeBand, string])[] = [
   [TimeBand.any, 'Any time'],
-  [TimeBand.early, '0 to 20 s'],
-  [TimeBand.mid, '20 to 40 s'],
-  [TimeBand.late, '40 s and later'],
+  [TimeBand.early, '0 to 20\u00a0s'],
+  [TimeBand.mid, '20 to 40\u00a0s'],
+  [TimeBand.late, '40\u00a0s and later'],
 ]
 
 const LIST_LENGTH = 8
@@ -96,26 +99,45 @@ type Props = {
   onShow: (s: Show) => void
   band: TimeBand
   onBand: (b: TimeBand) => void
+  missing?: boolean
 }
 
+const countedIn = (show: Show) =>
+  show === Show.hits ? 'hits' : show === Show.spots || show === Show.stacks ? 'rounds' : 'casts'
+
 export function UtilityMapBlock(props: Props) {
-  const { v, map, show, onShow, band, onBand } = props
+  const { v, map, show, onShow, band, onBand, missing } = props
   return (
     <div data-attn="utility-map" className="min-w-0">
       <Block
         mark="smoke"
         title={`Where does their utility go on ${mapTitle(map)}?`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate (the first wall on its line). Smokes placed on the tactical map have no drawing: their landing is not recorded."
-        lead="Pick an ability, then what to show."
+        lead="Choose what to show and an ability."
+        controls={
+          !missing && (
+            <>
+              <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
+              {show === Show.spots && (
+                <Seg label="When" value={band} options={BANDS} onChange={onBand} />
+              )}
+            </>
+          )
+        }
       >
-        <AbilityPicker v={v} />
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
-          {show === Show.spots && (
-            <Seg label="When" value={band} options={BANDS} onChange={onBand} />
-          )}
-        </div>
-        <p className="mt-3 text-muted-foreground">{READ[show]}</p>
+        <AbilityPicker v={v} none={missing} />
+        {!missing && <Shown {...props} />}
+      </Block>
+    </div>
+  )
+}
+
+function Shown(props: Props) {
+  const { show } = props
+  return (
+    <>
+      <p className="mt-3 text-muted-foreground">{READ[show]}</p>
+      <div data-few={fewKey(countedIn(show))} className="few-said mt-3">
         {show === Show.spots ? (
           <Spots {...props} />
         ) : show === Show.stacks ? (
@@ -123,14 +145,15 @@ export function UtilityMapBlock(props: Props) {
         ) : (
           <Heat key={show} {...props} hits={show === Show.hits} />
         )}
-      </Block>
-    </div>
+      </div>
+    </>
   )
 }
 
-const PAIR = 'mt-4 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+const PAIR = 'mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
 
 function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }: Props) {
+  const links = useLinks()
   const active = list.find((s) => spotId(s) === (hover ?? pin))
   const floor = useFloor(map)
   const reaches = list.map((s) => castReach(spotId(s), s, { floor, metre, grid }))
@@ -172,6 +195,7 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
       />
       <PlaceList
         unit="rounds"
+        map={map}
         active={active && spotId(active)}
         pinned={pin}
         onHover={onHover}
@@ -184,7 +208,12 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
           league: s.league,
           icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={36} />,
           player: s.owner ?? s.players[0],
-          what: `${abilityTitle(s.ability)}${s.concentration?.warn ? ', mostly one series' : ''}`,
+          what: (
+            <>
+              <GoLink go={links.ability(s.ability, map)}>{abilityTitle(s.ability)}</GoLink>
+              {s.concentration?.warn && ', mostly one series'}
+            </>
+          ),
           note: s.median_s !== null && `usually at ${Math.round(s.median_s)} s`,
         }))}
       />
@@ -231,6 +260,7 @@ const agentOf = (abilities: AbilityRow[], a: string) =>
   capitalise(abilities.find((r) => r.ability === a)?.agent ?? '')
 
 function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
+  const links = useLinks()
   const list = pickStacks(layer.stacked ?? [], v.side ?? MapSide.both, v.allowed)
   if (list.length === 0)
     return <Note>No area had 3 or more of these casts in 2 rounds or more.</Note>
@@ -278,7 +308,12 @@ function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
               ))}
             </span>
           ),
-          what: s.abilities.map(abilityTitle).join(', '),
+          what: s.abilities.map((a, i) => (
+            <Fragment key={a}>
+              {i > 0 && ', '}
+              <GoLink go={links.ability(a, map)}>{abilityTitle(a)}</GoLink>
+            </Fragment>
+          )),
           note: '3 or more in one round',
         }))}
       />

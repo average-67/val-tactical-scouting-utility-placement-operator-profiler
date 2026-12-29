@@ -71,17 +71,19 @@ export function SectionFrame({ id, title, size, children }: FrameProps) {
       )}
     >
       <div className="ed-bar no-print" role="toolbar" aria-label={title}>
-        <button
-          type="button"
-          ref={s.setActivatorNodeRef}
-          className="ed-icon ed-handle"
-          aria-label={`Drag ${title}`}
-          {...s.attributes}
-          {...s.listeners}
-        >
-          <GripVertical className={ICON} aria-hidden />
-        </button>
-        <span className="ed-bar-title">{title}</span>
+        <Tip tip={`Drag ${title}`}>
+          <button
+            type="button"
+            ref={s.setActivatorNodeRef}
+            className="ed-icon ed-handle"
+            aria-label={`Drag ${title}`}
+            {...s.attributes}
+            {...s.listeners}
+          >
+            <GripVertical className={ICON} aria-hidden />
+          </button>
+        </Tip>
+        <span className="flex-1" />
         {own ? (
           <Tip tip="Copy this block">
             <button

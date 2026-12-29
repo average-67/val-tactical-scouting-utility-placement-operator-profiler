@@ -236,6 +236,17 @@
             ],
             "description": "The same tries answered by a plain guess (the league's favourites, a coin, the team's last games): equal total to `ours`; null when `ours` is null."
           },
+          "in_three": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Veto rows only: count = steps where one of the three maps named was played; `ours` counts the first name alone. total = the same steps."
+          },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
             "description": "The call. A flag with the same `kind` in /api/teams/{team}/flags is this call."
@@ -4081,7 +4092,7 @@
                 "type": "null"
               }
             ],
-            "description": "True when `shown` holds a map among `played`; null when no map was named.",
+            "description": "True when the first map of `shown` is among `played`; null when none was named. A later name of `shown` that was played is not a hit.",
             "title": "Hit"
           },
           "kind": {
@@ -4101,7 +4112,7 @@
             "description": "count = steps hit so far in the series, this step included; total = steps with a named map so far."
           },
           "shown": {
-            "description": "The map called from the two teams' earlier series, among the maps still open after the real bans and picks before this step; empty when no open map had a count.",
+            "description": "Up to three maps called from the two teams' earlier series, most likely first, among the maps still open after the real bans and picks before this step; empty only when no earlier veto was recorded.",
             "items": {
               "type": "string"
             },
@@ -4115,7 +4126,7 @@
           },
           "verdict": {
             "$ref": "#/components/schemas/VetoVerdict",
-            "description": "habit: a first ban in the meta window (a tested call); history: what they did before; too_few: no map named."
+            "description": "habit: the team that acts has an earlier recorded veto; too_few: it has none, so the call rests on the maps it plays and the league's vetoes."
           },
           "who": {
             "$ref": "#/components/schemas/VetoWho",
@@ -5740,11 +5751,20 @@
             "type": "string"
           },
           "order": {
-            "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when neither team has enough vetoes.",
+            "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when no veto was recorded at all or no map is left.",
             "items": {
               "$ref": "#/components/schemas/VetoStep"
             },
             "title": "Order",
+            "type": "array"
+          },
+          "pool": {
+            "default": [],
+            "description": "The maps in rotation, by name: those of the league's latest veto. The steps name no other map. Empty when no veto was recorded at all.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Pool",
             "type": "array"
           },
           "readiness": {
@@ -5778,16 +5798,9 @@
             "description": "ban, pick or decider."
           },
           "map": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The map the veto history points to, not used in an earlier step; null: no other map reached 2 series.",
-            "title": "Map"
+            "description": "The most likely map, not named in an earlier step: the first of `shown`.",
+            "title": "Map",
+            "type": "string"
           },
           "rate": {
             "anyOf": [
@@ -5798,7 +5811,15 @@
                 "type": "null"
               }
             ],
-            "description": "Null with `map`. count = series with that first ban or pick (decider: the series it was left over, counted for the one team with the most); total = that team's vetoed series."
+            "description": "What that team did with `map` before, not the chance of the step: count = series of the window with that first ban or pick (decider: the series it was left over, counted for the one team with the most), 0 when it never did; total = that team's vetoed series. Null: no recorded veto in the window."
+          },
+          "shown": {
+            "description": "Up to three maps for the step, most likely first, from both teams' earlier series and maps. The test of the first name and of all three is in /api/accuracy.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Shown",
+            "type": "array"
           },
           "step": {
             "description": "Place in the order, from 1.",
@@ -5813,7 +5834,9 @@
         "required": [
           "step",
           "who",
-          "action"
+          "action",
+          "map",
+          "shown"
         ],
         "title": "VetoStep",
         "type": "object"
@@ -5898,7 +5921,6 @@
       "VetoVerdict": {
         "enum": [
           "habit",
-          "history",
           "too_few"
         ],
         "title": "VetoVerdict",
@@ -10492,7 +10514,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nThe team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).",
         "operationId": "veto_plan",
         "parameters": [
           {

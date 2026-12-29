@@ -6,6 +6,7 @@ import { type ReactNode, useContext } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { draftKey as makeDraftKey, COLS, useEditMode } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import { Board } from './board'
 import { MapDrop } from './map-drop'
 import {
@@ -39,18 +40,18 @@ export function EditToggle() {
       ? document.startViewTransition(() => flushSync(flip))
       : flip()
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
       aria-pressed={editing}
       onClick={toggle}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-label border-input transition-colors hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
-        editing ? 'bg-secondary font-medium text-foreground' : 'bg-card text-foreground',
+        'inline-flex h-8 items-center gap-1.5 px-3 text-label',
+        editing && 'bg-secondary font-medium',
       )}
     >
       <Pencil className="size-3.5" aria-hidden />
       {editing ? 'Done editing' : 'Edit report'}
-    </button>
+    </Button>
   )
 }
 
@@ -89,7 +90,7 @@ export function Sections() {
           )
         })}
         {editing && order.length === 0 && (
-          <p className="ed-empty no-print">An empty sheet. Drag a block here, or click one.</p>
+          <p className="ed-empty no-print">An empty sheet. Drag a block here, or press one.</p>
         )}
       </div>
     </SortableContext>

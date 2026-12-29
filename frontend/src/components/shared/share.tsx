@@ -1,4 +1,4 @@
-import { GREY_UNDER, isSmall, percentOf, type Share as ShareValue } from '@/lib/stats/shapes'
+import { fraction, isSmall, percentText, type Share as ShareValue } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 type ShareProps = {
@@ -18,18 +18,20 @@ export function Share({ share, unit, percent, compact, className }: ShareProps) 
     )
   const small = isSmall(share)
   return (
-    <span className={cn('whitespace-nowrap', small && 'text-muted-foreground', className)}>
+    <span
+      className={cn(!percent && 'whitespace-nowrap', small && 'text-muted-foreground', className)}
+    >
       {percent && !small ? (
         <>
-          {percentOf(share)}%{' '}
-          <span className="xn">
-            ({share.count}/{share.total}
+          {percentText(share)}{' '}
+          <span className="xn whitespace-nowrap">
+            ({fraction(share)}
             {!compact && ` ${unit}`})
           </span>
         </>
       ) : (
         <>
-          {share.count}/{share.total}
+          {fraction(share)}
           {!compact && ` ${unit}`}
         </>
       )}
@@ -40,33 +42,7 @@ export function Share({ share, unit, percent, compact, className }: ShareProps) 
 /** The percent over its count, for a tile with little room; under 8 only the count. */
 export const ShareStack = ({ share, className }: { share: ShareValue; className?: string }) => (
   <span className={cn('grid justify-items-center tabular-nums', className)}>
-    {!isSmall(share) && <span className="text-body font-medium">{percentOf(share)}%</span>}
-    <span className="text-caption text-muted-foreground">
-      {share.count}/{share.total}
-    </span>
+    {!isSmall(share) && <span className="text-body font-medium">{percentText(share)}</span>}
+    <span className="text-caption text-muted-foreground">{fraction(share)}</span>
   </span>
 )
-
-type MeasureProps = {
-  value: number
-  unit: string
-  games: number
-  gamesUnit?: string
-  className?: string
-}
-
-export function Measure({ value, unit, games, gamesUnit = 'games', className }: MeasureProps) {
-  const small = games < GREY_UNDER
-  return (
-    <span className={cn('whitespace-nowrap', small && 'text-muted-foreground', className)}>
-      {value} {unit}
-      <span className="xn">
-        , {games} {gamesUnit}
-      </span>
-    </span>
-  )
-}
-
-export function Count({ value, className }: { value: number; className?: string }) {
-  return <span className={className}>{value}</span>
-}

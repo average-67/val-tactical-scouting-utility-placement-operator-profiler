@@ -2,6 +2,7 @@ import type { SheetMap, Share } from '@/api/generated'
 import type { BlockRow } from '@/lib/report/csv'
 import type { ReadyLayout } from '@/lib/report/layouts'
 import { abilityTitle } from '@/lib/map/layer'
+import { LABEL } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 
@@ -15,11 +16,13 @@ export const metersOf = (m: SheetMap): MeterRow[] =>
   [
     {
       k: 'operator',
-      label: m.operator.main_holder ? `Operator, ${m.operator.main_holder}` : 'Operator',
+      label: m.operator.main_holder
+        ? `Rounds with the Operator, ${m.operator.main_holder}`
+        : 'Rounds with the Operator',
       share: m.operator.hold,
     },
-    { k: 'pistol', label: 'Pistols won', share: m.pistol.rate },
-    { k: 'plant', label: 'Post-plant won', share: m.post_plant.rate },
+    { k: 'pistol', label: LABEL.pistol, share: m.pistol.rate },
+    { k: 'plant', label: LABEL.post_plant, share: m.post_plant.rate },
   ].flatMap((x) => (live(x.share) ? [{ ...x, share: x.share }] : []))
 
 type Call = { label: string; name: string; sub?: unknown; rate: BlockRow['share']; unit?: string }
@@ -71,7 +74,7 @@ export const mapRows = (m: SheetMap): BlockRow[] => [
 export const layoutsOf = (ids: string[]): ReadyLayout[] => {
   const maps = ids.filter((id) => id.startsWith('map:'))
   return [
-    { id: 'full', label: 'Full' },
+    { id: 'full', label: 'Full report' },
     { id: 'page', label: 'One page', sections: ['tendencies', ...maps.slice(0, 2)] },
     {
       id: 'veto',

@@ -1,6 +1,7 @@
 import { Tip } from '@/components/shared/hint'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import { still } from '@/lib/game/head-art'
 import { MAPS, MapImageKind, mapImage } from '@/lib/game/val-assets'
 
 type MapImageProps = {
@@ -31,3 +32,8 @@ export function MapImage({
     </Tip>
   )
 }
+
+/** A map as the picture of a small tile. */
+export const MapArt = ({ map }: { map: string }) => (
+  <img src={still(map)} alt="" className="absolute inset-0 size-full object-cover" />
+)

@@ -1,22 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
-import { createJSONStorage, persist } from 'zustand/middleware'
-import { readStored, writeStored } from '@/lib/app/storage'
+import { persist } from 'zustand/middleware'
+import { readStored, thisVisit, writeStored } from '@/lib/app/storage'
 
-type CarryKey = 'map' | 'vs'
-type Carry = Partial<Record<CarryKey, string>>
-
-const safeSession = {
-  getItem: (k: string) => readStored(k, true) ?? null,
-  setItem: (k: string, v: string) => void writeStored(k, v, true),
-  removeItem: (k: string) => void writeStored(k, null, true),
-}
+/** What goes along from page to page: the next opponent, and nothing else. */
+type Carry = { vs?: string }
 
 export const useCarry = create<Carry>()(
-  persist((): Carry => ({}), { name: 'carry', storage: createJSONStorage(() => safeSession) }),
+  persist((): Carry => ({}), { name: 'carry', storage: thisVisit }),
 )
 
-export const carry = (key: CarryKey, value?: string) => useCarry.setState({ [key]: value })
+export const carryOpponent = (vs?: string) => useCarry.setState({ vs })
 
 const SCOUTED = 'team'
 
@@ -37,7 +31,7 @@ const readMine = () => {
 
 export function rememberMyTeam(slug: string) {
   kept = slug
-  carry('vs', slug && slug !== NOT_IN_DATA ? slug : undefined)
+  carryOpponent(slug && slug !== NOT_IN_DATA ? slug : undefined)
   writeStored(MINE, slug)
   listeners.forEach((l) => l())
 }

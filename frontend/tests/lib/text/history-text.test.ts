@@ -35,7 +35,7 @@ it('words each veto step', () => {
     'C9 banned Bind',
   )
   expect(vetoSentence({ step: 7, who: 'both', kind: 'decider', map: 'lotus' }, 'C9', 'NRG')).toBe(
-    'Lotus left over',
+    'Decider: Lotus',
   )
 })
 

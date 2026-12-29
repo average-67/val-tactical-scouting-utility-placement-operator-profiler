@@ -1,13 +1,25 @@
 import { expect, it } from 'vitest'
 import { VetoAction, VetoWho } from '@/api/generated'
-import { habitAt, inOurWords, likelyAt, turnsOf } from '@/lib/veto/room'
+import { habitAt, inOurWords, mapsAt, namedAt, turnsOf } from '@/lib/veto/room'
 
 const POOL = ['ascent', 'breeze', 'haven', 'lotus', 'split', 'summit', 'sunset']
 const plan = [
-  { step: 1, who: VetoWho.team, action: VetoAction.ban, map: 'breeze' },
-  { step: 2, who: VetoWho.opponent, action: VetoAction.ban, map: 'ascent' },
-  { step: 3, who: VetoWho.team, action: VetoAction.pick, map: 'split' },
-  { step: 5, who: VetoWho.both, action: VetoAction.decider, map: 'haven' },
+  { step: 1, who: VetoWho.team, action: VetoAction.ban, map: 'breeze', shown: ['breeze', 'lotus'] },
+  {
+    step: 2,
+    who: VetoWho.opponent,
+    action: VetoAction.ban,
+    map: 'ascent',
+    shown: ['ascent', 'lotus'],
+  },
+  { step: 3, who: VetoWho.team, action: VetoAction.pick, map: 'split', shown: ['split', 'lotus'] },
+  {
+    step: 5,
+    who: VetoWho.both,
+    action: VetoAction.decider,
+    map: 'haven',
+    shown: ['haven', 'lotus'],
+  },
 ]
 const share = (count: number) => ({ count, total: 10 })
 const lotus = {
@@ -35,7 +47,7 @@ it('shows what fits the step: first bans, picks, then all bans', () => {
 
 it('names a likely map from the plan, but none for the second bans', () => {
   const turns = turnsOf(POOL, [], VetoWho.team)
-  expect(turns.map((t) => likelyAt(t, plan))).toEqual([
+  expect(mapsAt(turns, plan)).toEqual([
     'breeze',
     'ascent',
     'split',
@@ -44,6 +56,13 @@ it('names a likely map from the plan, but none for the second bans', () => {
     undefined,
     'haven',
   ])
+  expect(namedAt(turns[0], plan)).toEqual(['breeze', 'lotus'])
+  expect(namedAt(turns[4], plan)).toEqual([])
+})
+
+it('never gives one map to two steps, also while an older plan is still shown', () => {
+  const maps = mapsAt(turnsOf(POOL, ['haven', 'split'], VetoWho.team), plan)
+  expect(maps).toEqual(['haven', 'split', 'lotus', undefined, undefined, undefined, undefined])
 })
 
 it('turns the plan around when the opponent bans first', () => {

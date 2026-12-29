@@ -7,6 +7,7 @@ export const APP = {
   capitals: /^(br|na|latam|emea|vct|gc)$/,
   /** What one played game is called. */
   unit: 'maps',
+  cases: 'cases',
   /** A team whose games came without detail. */
   resultsOnly: 'Results and agents only',
   noDetail: 'buys, utility or positions',

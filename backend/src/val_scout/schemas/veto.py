@@ -81,22 +81,45 @@ class VetoOut(Windowed):
     )
 
 
+class MapForm(Out):
+    """What a team's earlier series say about one map. Recent ones weigh more."""
+
+    first_ban: float = Field(description="Share of the vetoes with the map open it first banned.")
+    last_ban: bool = Field(description="True when it was the first ban of its latest veto.")
+    pick: float = Field(description="Share of its picks with the map open that took it.")
+    play: float = Field(description="Share of its maps played on it.")
+    margin: float = Field(
+        description="Rounds won minus lost on it, as a share of the rounds, against the team's "
+        "usual margin."
+    )
+
+
+class VetoForm(Out):
+    """A team's form per map of the pool, for the veto plan. Not served."""
+
+    series: int = Field(description="Its earlier series with a recorded veto.")
+    maps: dict[str, MapForm] = Field(description="By map name, the maps in rotation.")
+
+
 class VetoStep(Out):
     """One step of the suggested order, from what the teams did before."""
 
     step: int = Field(description="Place in the order, from 1.")
     who: VetoWho = Field(description="team, opponent, or both (the decider: left over).")
     action: VetoAction = Field(description="ban, pick or decider.")
-    map: str | None = Field(
-        default=None,
-        description="The map the veto history points to, not used in an earlier step; null: no "
-        "other map reached 2 series.",
+    map: str = Field(
+        description="The most likely map, not named in an earlier step: the first of `shown`."
+    )
+    shown: list[str] = Field(
+        description="Up to three maps for the step, most likely first, from both teams' earlier "
+        "series and maps. The test of the first name and of all three is in /api/accuracy."
     )
     rate: Share | None = Field(
         default=None,
-        description="Null with `map`. count = series with that first ban or pick (decider: the "
-        "series it was left over, counted for the one team with the most); total = that team's "
-        "vetoed series.",
+        description="What that team did with `map` before, not the chance of the step: count = "
+        "series of the window with that first ban or pick (decider: the series it was left over, "
+        "counted for the one team with the most), 0 when it never did; total = that team's vetoed "
+        "series. Null: no recorded veto in the window.",
     )
 
 
@@ -118,6 +141,11 @@ class VetoPlanOut(Out):
         "season, or the `window` asked for. Every count/total of its steps is of that window."
     )
     opponent_window: str = Field(description="As `team_window`, for the opponent.")
+    pool: list[str] = Field(
+        default=[],
+        description="The maps in rotation, by name: those of the league's latest veto. The steps "
+        "name no other map. Empty when no veto was recorded at all.",
+    )
     gone: list[str] = Field(
         default=[],
         description="The maps taken in the veto so far (`gone`), in the order given; no step "
@@ -128,7 +156,7 @@ class VetoPlanOut(Out):
         "its pick, the opponent's pick, then the map left for the decider. Sides and the forced "
         "second "
         "bans are not scored. The steps of the maps in `gone` are over and left out. Empty when "
-        "neither team has enough vetoes."
+        "no veto was recorded at all or no map is left."
     )
     readiness: list[MapReadiness] = Field(
         default=[],

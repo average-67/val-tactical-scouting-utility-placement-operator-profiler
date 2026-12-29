@@ -1,5 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react'
-import { Popover } from 'radix-ui'
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { Tip } from '@/components/shared/hint'
 import {
@@ -12,7 +11,7 @@ import {
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
-import type { Choice, Field } from './filter-panel'
+import { type Choice, type Field, FieldChip } from './filter-panel'
 
 const count = (c: Choice) =>
   c.note ? (
@@ -29,17 +28,6 @@ type PickProps = {
   solo?: boolean
 }
 type SelectOption = Pick<Choice, 'value' | 'label' | 'note'>
-
-export type SelectProps = {
-  label: string
-  value: string
-  options: SelectOption[]
-  onChange: (v: string) => void
-  any?: string
-  required?: boolean
-  disabled?: boolean
-  className?: string
-}
 
 type ReasonsProps = { id: string; choices: Choice[] }
 
@@ -134,6 +122,7 @@ const toggled = (f: Field, v: string) => {
   return has && !f.required ? [] : [v]
 }
 
+const SHORT = 6 // choices a list shows without a search field
 type OptionsProps = { f: Field; done: () => void }
 
 export function Options({ f, done }: OptionsProps) {
@@ -149,16 +138,29 @@ export function Options({ f, done }: OptionsProps) {
     if (!f.multi) done()
   }
   const search = `Search ${f.label.toLowerCase()}`
+  const long = f.choices.length > SHORT
   return (
-    <Command shouldFilter={false} label={search}>
-      <CommandInput
-        autoFocus
-        spellCheck={false}
-        value={q}
-        onValueChange={setQ}
-        placeholder={search}
-      />
-      <CommandList label={f.label} aria-multiselectable={f.multi} className="mt-2 pr-2">
+    <Command
+      shouldFilter={false}
+      label={long ? search : f.label}
+      // without the search field the list itself takes the arrow keys
+      ref={(el) => void (!long && el?.focus())}
+      className="outline-none"
+    >
+      {long && (
+        <CommandInput
+          autoFocus
+          spellCheck={false}
+          value={q}
+          onValueChange={setQ}
+          placeholder={search}
+        />
+      )}
+      <CommandList
+        label={f.label}
+        aria-multiselectable={f.multi}
+        className={cn(long && 'mt-2 pr-2')}
+      >
         {!f.required && !q.trim() && (
           <CommandItem
             aria-checked={f.values.length === 0}
@@ -194,69 +196,38 @@ export function Options({ f, done }: OptionsProps) {
   )
 }
 
-const menu =
-  'pop-in z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3'
-
-type DropdownProps = {
-  f: Field
-  className?: string
-  chipStyle: ChipStyle
-  container?: HTMLElement
+export type SelectProps = {
+  label: string
+  value: string
+  options: SelectOption[]
+  onChange: (v: string) => void
+  required?: boolean
+  disabled?: boolean
+  /** the text of the button while nothing is picked */
+  idle?: string
 }
 
-export function Dropdown({ f, className, chipStyle, container }: DropdownProps) {
-  const [open, setOpen] = useState(false)
-  const names = f.values.map((v) => f.choices.find((c) => c.value === v)?.label ?? v)
-  return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
-        className={cn(chipStyle(f.values.length > 0), 'max-w-[16rem]', className)}
-        aria-label={`${f.label}: ${names.join(', ') || f.any}`}
-      >
-        <span className="truncate">
-          {names.length > 1 ? `${names[0]} +${names.length - 1}` : (names[0] ?? f.any)}
-        </span>
-        <ChevronDown className="size-3.5 shrink-0 text-faint" />
-      </Popover.Trigger>
-      <Popover.Portal container={container}>
-        <Popover.Content align="start" sideOffset={6} className={menu}>
-          <Options f={f} done={() => setOpen(false)} />
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
-}
-
-export function Select({
+/** The filter button for a choice inside a block. */
+export const Select = ({
   label,
   value,
   options,
   onChange,
-  any,
   required,
   disabled,
-  className,
-  chipStyle,
-  container,
-}: SelectProps & { chipStyle: ChipStyle; container?: HTMLElement }) {
-  const f: Field = {
-    key: label,
-    label,
-    any: any ?? 'Any',
-    required,
-    choices: options,
-    values: value ? [value] : [],
-    onChange: (v) => onChange(v[0] ?? ''),
-  }
-  if (disabled)
-    return (
-      <span
-        aria-disabled
-        className={cn(chipStyle(false, true), 'max-w-[16rem]', className)}
-        aria-label={`${label}: ${options.find((o) => o.value === value)?.label ?? f.any}`}
-      >
-        <span className="truncate">{options.find((o) => o.value === value)?.label ?? f.any}</span>
-      </span>
-    )
-  return <Dropdown f={f} className={className} chipStyle={chipStyle} container={container} />
-}
+  idle,
+}: SelectProps) => (
+  <FieldChip
+    f={{
+      key: label,
+      label,
+      any: idle ?? 'All',
+      required,
+      disabled,
+      choices: options,
+      values: value ? [value] : [],
+      onChange: (v) => onChange(v[0] ?? ''),
+    }}
+    idle={idle}
+  />
+)

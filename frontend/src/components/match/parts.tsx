@@ -1,0 +1,126 @@
+import { Fragment } from 'react'
+import { VetoWho } from '@/api/generated'
+import { type Face, facing } from '@/components/shared/faces'
+import { MapImage } from '@/components/shared/map-image'
+import { MapName } from '@/components/shared/names'
+import type { PickTile } from '@/components/shared/pick-tiles'
+import { useTeamList } from '@/hooks/use-teams'
+import { useTheirMatch } from '@/hooks/use-their-match'
+import { splash } from '@/lib/game/head-art'
+import { live, numberOf, sumShares } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
+import { mapTitle } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
+import type { GameLook, MatchGame, MatchPartProps, MatchParts } from './part'
+import { PicksAndBans } from './picks-and-bans'
+import { Players } from './players'
+import { Timeline } from './timeline'
+
+const outcomeOf = (won: boolean | null) =>
+  won === null
+    ? { word: 'Level', tone: undefined }
+    : won
+      ? { word: 'Won', tone: 'text-positive' }
+      : { word: 'Lost', tone: 'text-negative' }
+
+const scoreOf = ({ score }: MatchGame) => `${score.count}:${score.total - score.count}`
+
+export const tileOf = (m: MatchGame): PickTile => ({
+  key: m.map,
+  name: mapTitle(m.map),
+  image: <MapImage map={m.map} width={96} height={36} />,
+  note: `${outcomeOf(m.won).word} ${scoreOf(m)}`,
+})
+
+export const RESULT = {
+  mark: 'crosshair',
+  choose: 'pin',
+  lead: 'The score in maps. The players and the numbers are of the chosen map.',
+  sub: 'Counted from the recorded result. This is history, not a forecast.',
+} as const
+
+type GameNamesProps = { games: MatchGame[] }
+
+export const GameNames = ({ games }: GameNamesProps) =>
+  games.map((m, i) => (
+    <Fragment key={m.map}>
+      {i > 0 && (i === games.length - 1 ? ' and ' : ', ')}
+      <MapName map={m.map} />
+    </Fragment>
+  ))
+
+const bestOf = (of: string, m?: MatchGame): Face[] => {
+  const best = m?.players[0]
+  return best?.agent
+    ? [{ player: best.name, of, agent: best.agent, number: unitCount(best.kills, 'kills') }]
+    : []
+}
+
+type GameLookProps = Omit<MatchPartProps, 'game'> & { game?: MatchGame }
+
+export function useGameLook({ s, game, team }: GameLookProps): GameLook {
+  const { name } = useTeamList()
+  const theirs = useTheirMatch(s, team)
+  if (!game) return {}
+  const opened = sumShares(
+    game.duels.map((d) => ({ count: d.first_kills, total: d.first_kills + d.first_deaths })),
+  )
+  const picker = game.picked_by === VetoWho.team ? team : s.opponent
+  return {
+    ...facing([
+      ...bestOf(team, game),
+      ...bestOf(
+        s.opponent,
+        theirs.s?.games.find((m) => m.map === game.map),
+      ),
+    ]),
+    ground: splash(game.map),
+    stats: [
+      {
+        label: `On ${mapTitle(game.map)}`,
+        value: <span className={outcomeOf(game.won).tone}>{scoreOf(game)}</span>,
+        sample:
+          game.picked_by &&
+          (game.picked_by === VetoWho.both ? 'decider' : `picked by ${name(picker)}`),
+      },
+      ...(live(opened)
+        ? [
+            {
+              label: 'First kills',
+              ...numberOf(opened, 'rounds'),
+              tip: tip(
+                `First kills on ${mapTitle(game.map)}`,
+                `${name(team)} got the first kill of the round: ${gamesLine(opened, 'rounds')}`,
+              ),
+            },
+          ]
+        : []),
+    ],
+  }
+}
+
+export const PARTS: MatchParts = {
+  draft: {
+    span: 12,
+    mark: 'ban',
+    lead: 'Bans, picks and the decider, in order. The badge is the team that took the step.',
+    sub: 'Counted from the recorded veto.',
+    Body: PicksAndBans,
+  },
+  players: {
+    span: 12,
+    mark: 'skull',
+    lead: 'Kills, deaths and assists on the chosen map, most kills first.',
+    sub: 'Counted from the recorded rounds. Point at a player for the damage.',
+    ofGame: true,
+    Body: Players,
+  },
+  timeline: {
+    span: 12,
+    mark: 'clock',
+    lead: 'One column for each round: who won it and how it ended. Press a round to read it.',
+    sub: 'Counted from the recorded rounds. The chances are a record, not a forecast.',
+    ofGame: true,
+    Body: Timeline,
+  },
+}

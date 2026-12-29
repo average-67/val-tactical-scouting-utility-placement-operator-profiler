@@ -52,6 +52,7 @@ export function percentsWithoutSample(page: Page, allow: string[]) {
 }
 
 export async function seriousAxe(page: Page) {
+  await page.addStyleTag({ content: '* { content-visibility: visible !important }' })
   const r = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()

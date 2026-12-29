@@ -1,17 +1,25 @@
 import type { Habit, HabitKey } from '@/api/generated'
 import { percentOf, solid } from '@/lib/stats/shapes'
+import { sideWord } from '@/lib/text/format'
 
 export const LABEL: Record<HabitKey, string> = {
   pace: 'Early first kill',
-  trade: 'Deaths traded within 5 s',
-  operator_gun_buys: 'Gun-buy rounds with an Operator',
-  post_plant: 'Post-plant rounds won',
-  spacing: 'Attackers spread out at the plant',
+  trade: 'Deaths traded',
+  operator_gun_buys: 'Gun buys with an Operator',
+  post_plant: 'Won after planting',
+  spacing: 'Spread out at the plant',
   pistol: 'Pistol rounds won',
-  utility_5: 'Utility cast in the first 5 s',
+  utility_5: 'Utility in the first 5 s',
   light_buy: 'Light buy after a lost pistol',
   comp: 'Top agent comp',
 }
+
+type HabitRow = { key: HabitKey; side?: string | null }
+
+export const habitName = ({ key, side }: HabitRow) =>
+  `${LABEL[key]}${side && (key === 'pace' || key === 'trade') ? `, ${sideWord(side)}` : ''}`
+
+export const habitId = ({ key, side }: HabitRow) => (side ? `${key}-${side}` : key)
 
 export const HELP: Record<HabitKey, string> = {
   pace: 'Rounds with the first kill in the first 20 s after the buy phase',
@@ -39,24 +47,12 @@ const SAID: Partial<Record<HabitKey, readonly [string, string, note?: string]>> 
     'Fewer buys with an Operator',
     'Of their half and full buys',
   ],
-  post_plant: ['More rounds won after the plant', 'Fewer rounds won after the plant'],
+  post_plant: ['More rounds won after planting', 'Fewer rounds won after planting'],
   spacing: [
     'More spread out at the plant',
     'Fewer spread out at the plant',
     'More than 15\u00a0m from the spike',
   ],
-}
-
-export const SHORT: Record<HabitKey, string> = {
-  pace: 'Early first kill',
-  trade: 'Deaths traded',
-  operator_gun_buys: 'Operator rounds',
-  post_plant: 'Post-plant won',
-  spacing: 'Spread at plant',
-  pistol: 'Pistol won',
-  utility_5: 'Early utility',
-  light_buy: 'Light buy',
-  comp: 'Top comp',
 }
 
 export const GAP = 3

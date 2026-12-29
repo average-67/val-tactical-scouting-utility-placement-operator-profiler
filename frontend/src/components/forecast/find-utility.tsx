@@ -1,15 +1,18 @@
 import { type KeyboardEvent, useState } from 'react'
 import { AccuracyKind, type SpotsOut } from '@/api/generated'
 import { MapView } from '@/components/map/map-view'
+import { GoLink } from '@/components/shared/go'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { CastIcon } from '@/components/shared/icons'
 import { PlaceList } from '@/components/shared/place-list'
 import { Button } from '@/components/ui/button'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { type Hunt, hunts, type Mark, spotNear, WITHIN_M } from '@/lib/forecast/hunts'
+import { useKept } from '@/hooks/use-kept'
+import { useLinks } from '@/hooks/use-links'
+import { hunts, type Mark, spotNear, WITHIN_M } from '@/lib/forecast/hunts'
 import { placeAt } from '@/lib/game/callouts'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
-import { capitalise, mapTitle } from '@/lib/text/format'
+import { capitalise, mapTitle, tellApart } from '@/lib/text/format'
 
 const STEP = 0.05
 const ARROWS: Record<string, [number, number]> = {
@@ -37,7 +40,7 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
       {onMark && (
         <button
           type="button"
-          aria-label={`Mark a place on ${mapTitle(map)}: tap it, or use the arrow keys`}
+          aria-label={`Mark a place on ${mapTitle(map)}: press it, or use the arrow keys`}
           onKeyDown={move}
           onClick={(e) => {
             // a press of Enter or Space has no place on the map
@@ -62,21 +65,27 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
   )
 }
 
-const nameOf = ({ agent, ability }: Hunt) =>
-  `${capitalise(agent)}'s ${abilityTitle(ability).toLowerCase()}`
-
 type FindUtilityProps = { found: SpotsOut; map: string; team: string }
 
 /** Their utility on defence, one ability at a time: mark where you expect it, then see their usual spots. */
 export function FindUtility({ found, map, team }: FindUtilityProps) {
   const { row } = useAccuracyRows()
-  const [marks, setMarks] = useState<Mark[]>([])
-  const [open, setOpen] = useState(true)
+  const links = useLinks()
+  const [marks, setMarks] = useKept<Mark[]>(`marks ${map}`, [])
+  const [open, setOpen] = useKept(`mark open ${map}`, true)
   const [mark, setMark] = useState<Mark>()
   const [hover, setHover] = useState<string>()
   const all = hunts(found)
   const hunt = all.at(open ? marks.length : marks.length - 1)
   if (!hunt) return null
+  const named = (
+    <>
+      {capitalise(hunt.agent)}'s{' '}
+      <GoLink go={open ? undefined : links.ability(hunt.ability, map)}>
+        {abilityTitle(hunt.ability).toLowerCase()}
+      </GoLink>
+    </>
+  )
   const hits = marks.filter((m, i) => spotNear(m, all[i].spots, found)).length
   const said = open ? mark : marks.at(-1)
   const near = !open && said && spotNear(said, hunt.spots, found)
@@ -88,8 +97,9 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
     setOpen(false)
   }
   const idOf = (cell: number, i: number) => `${hunt.id} ${cell} ${i}`
+  const names = tellApart(hunt.spots.map((s) => s.callout ?? 'Open ground'))
   return (
-    <div className="grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <MapView
         map={map}
         unit="rounds"
@@ -106,7 +116,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
                 side: s.side,
                 agent: capitalise(s.agent),
                 ability: s.ability,
-                label: `${abilityTitle(s.ability)}${s.callout ? ` at ${s.callout}` : ''}`,
+                label: `${abilityTitle(s.ability)}${s.callout ? ` at ${names[i]}` : ''}`,
                 rate: s.rounds,
               }))
         }
@@ -114,14 +124,13 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
           <MarkLayer map={map} mark={said} onMark={open ? setMark : undefined} onDone={call} />
         }
       />
-      <div className="grid gap-4">
+      <div className="grid gap-4 self-center">
         <div className="flex items-center gap-3">
           <CastIcon agent={capitalise(hunt.agent)} ability={hunt.ability} size={48} />
           <div>
-            <h3 aria-live="polite" className="text-xl leading-7 font-bold">
-              {hunt.trap
-                ? `Where does ${team} set ${nameOf(hunt)}?`
-                : `From where does ${team} use ${nameOf(hunt)}?`}
+            <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
+              {hunt.trap ? `Where does ${team} set ` : `From where does ${team} use `}
+              {named}?
             </h3>
             <p className="text-label text-muted-foreground">
               On defence. {open ? marks.length + 1 : marks.length} of {all.length}
@@ -132,9 +141,9 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
           {open
             ? said
               ? `Your mark: ${placeAt(map, said.u, said.v)}`
-              : 'Tap the map where you expect it.'
+              : 'Press the map where you expect it.'
             : near
-              ? `Found it, at ${near.callout ?? 'their spot'}.`
+              ? `Found it, at ${near.callout ? names[hunt.spots.indexOf(near)] : 'their spot'}.`
               : `Not there. They like ${hunt.spots[0].callout ?? 'another spot'} most.`}
         </p>
         {!open && (
@@ -144,7 +153,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
             onHover={setHover}
             rows={hunt.spots.map((s, i) => ({
               id: idOf(s.cell, i),
-              name: s.callout ?? 'Open ground',
+              name: names[i],
               side: s.side,
               share: s.rounds,
               league: s.league,

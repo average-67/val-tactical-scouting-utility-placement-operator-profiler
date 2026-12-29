@@ -1,14 +1,11 @@
 import type { Page } from '@playwright/test'
 
-export const sidebarMap = (p: Page) => p.getByRole('link', { name: /^(Choose a|Change the) map/ })
+/** The map filter of the page. */
+export const mapFilter = (p: Page) => p.getByRole('button', { name: /^Edit map: / })
 
 const pickMap = async (p: Page) => {
-  await sidebarMap(p).click()
-  await p.getByRole('heading', { name: 'Choose the map' }).waitFor()
-  await p
-    .getByRole('main')
-    .getByRole('button', { name: /^Haven/ })
-    .click()
+  await mapFilter(p).click()
+  await p.getByRole('option', { name: /^Haven/ }).click()
 }
 
 const pickSeason = async (p: Page) => {

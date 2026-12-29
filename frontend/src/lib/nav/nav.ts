@@ -12,7 +12,6 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import type { MouseEvent } from 'react'
 import type { PageSearch } from './page-search'
 
 const START = '/teams/$team'
@@ -27,27 +26,28 @@ const PAGES = [
   'matchup',
   'forecast',
   'report',
+  'match',
 ] as const
 export type PageName = (typeof PAGES)[number]
 
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
 
-// a key left out: the tab counts every map or opponent, whatever the sidebar holds
+// left out: the page has no use for the opponent the sidebar holds
 export type Use = 'needs' | 'uses'
-type Uses = { map?: Use; vs?: Use }
-export const USES: Record<PageName | 'start', Uses> = {
-  start: { map: 'uses' },
-  players: { map: 'uses' },
-  habits: { map: 'uses' },
-  spots: { map: 'uses' },
-  operator: { map: 'needs' },
-  utility: { map: 'needs' },
+export const USES: Record<PageName | 'start', { vs?: Use }> = {
+  start: {},
+  players: {},
+  habits: {},
+  spots: {},
+  operator: {},
+  utility: {},
   economy: {},
   veto: { vs: 'needs' },
   matchup: { vs: 'needs' },
   forecast: {},
   report: { vs: 'needs' },
+  match: {},
 }
 
 export const tabOf = (to: string): PageName | 'start' | undefined =>
@@ -165,13 +165,9 @@ export const teamTarget = (
   search: search as PageSearch,
 })
 
-export const staysInTab = (e: MouseEvent) => !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
-
-export const pickTarget = (
-  team: string,
-  page: PageName | undefined,
-  { window: _window, vs, ...rest }: Record<string, unknown>,
-) => teamTarget(team, page, vs === team ? rest : { ...rest, vs })
+/** Another team on the same page: the opponent stays, the filters go. A match belongs to one team. */
+export const pickTarget = (team: string, page: PageName | undefined, { vs }: { vs?: string }) =>
+  teamTarget(team, page === 'match' ? undefined : page, vs === team ? {} : { vs })
 
 export const chooseTarget = (page?: PageName, search: Record<string, unknown> = {}) => ({
   to: '/teams' as const,

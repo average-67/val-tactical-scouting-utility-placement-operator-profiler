@@ -2,8 +2,12 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type GameRef, type HistorySeries, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import { Select } from '@/components/filters/filter-panel'
-import { Block } from '@/components/shared/layout'
+import { FailedNote } from '@/components/errors/failed-note'
+import { ClearAll } from '@/components/filters/filter-panel-parts'
+import { Select } from '@/components/filters/select'
+import { Block, Note } from '@/components/shared/layout'
+import { useTop } from '@/components/shared/use-top'
+import { useLinks } from '@/hooks/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { errorOf, ok } from '@/lib/query/api'
@@ -13,14 +17,15 @@ import {
   onlyGames,
   seriesRecord,
 } from '@/lib/text/history-text'
+import { shareText } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { SeriesCards } from './series-cards'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Button } from '@/components/ui/button'
+import { MatchRow } from './match-row'
 
 type Cut = Pick<PageSearch, 'matchVs' | 'matchMap' | 'matchAgent'>
 const NO_CUT: Cut = { matchVs: undefined, matchMap: undefined, matchAgent: undefined }
 const KEEP = { query: { placeholderData: keepPreviousData } }
+const LATEST = 6
 
 type HistoryListProps = {
   team: string
@@ -42,6 +47,13 @@ const cutOf = ({ matchVs, matchMap, matchAgent }: Cut, options?: HistoryOptions)
   }
 }
 
+const droppedOf = (asked: Cut, cut: Cut, name: (slug: string) => string) =>
+  [
+    asked.matchVs && !cut.matchVs && name(asked.matchVs),
+    asked.matchMap && !cut.matchMap && mapTitle(asked.matchMap),
+    asked.matchAgent && !cut.matchAgent && capitalise(asked.matchAgent),
+  ].filter(Boolean)
+
 export function HistoryList({
   team,
   window,
@@ -53,12 +65,14 @@ export function HistoryList({
   filters = true,
 }: HistoryListProps) {
   const search = usePageSearch()
+  const { name } = useTeamList()
   const base = { window, opponent, map }
   const all = useHistory(team, base, KEEP)
   const listed = (found: HistorySeries[]) => (games ? onlyGames(found, games) : found)
   const known = ok(all.data)?.matches
   const options = historyOptions(listed(known ?? []))
   const cut = filters ? cutOf(search, known && options) : NO_CUT
+  const dropped = filters && known ? droppedOf(search, cut, name) : []
   const q = useHistory(
     team,
     {
@@ -74,40 +88,52 @@ export function HistoryList({
   const won = seriesRecord(matches)
   const err = errorOf(q.data)
   const cuts = Object.values(cut).some(Boolean)
+  const links = useLinks(team)
+  const oneMap = !!(map || games || cut.matchMap || cut.matchAgent)
+  const { rows, toggle } = useTop('matches', matches, LATEST)
   return (
     <Block
-      className="mt-(--g)"
       mark="crosshair"
       busy={q.isPlaceholderData}
       title={title}
-      aside={
-        record &&
-        won.total > 0 && (
-          <span className="font-label text-caption text-faint">
-            Won {won.count} of {won.total} series
-          </span>
+      aside={record && won.total > 0 && `Won ${shareText(won, 'series')}`}
+      lead="The latest six series first. Each one opens the whole match."
+      sub="Counted from the recorded results. This is history, not a forecast."
+      controls={
+        filters && (
+          <HistoryFilters
+            cut={cut}
+            fixedMap={!!map}
+            options={opponent ? { ...options, opponents: [] } : options}
+          />
         )
       }
-      lead={`Open one of the latest five for its picks and bans, each player's kills / deaths / assists, every round and the utility they used most.${filters ? ' The filters reach older ones.' : ''}`}
-      sub="Counted from the recorded results. This is history, not a forecast. Some series have no picks and bans, or no rounds, on record."
     >
-      {filters && (
-        <HistoryFilters
-          cut={cut}
-          fixedMap={!!map}
-          options={opponent ? { ...options, opponents: [] } : options}
-        />
-      )}
-      {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
-      {err && <ErrorNotice code={err.code} params={err.params} />}
-      {h && matches.length === 0 && (
-        <p className="mt-3 text-muted-foreground">
-          {cuts || opponent
-            ? 'No series match this filter in this window.'
-            : 'No series in this window.'}
+      {dropped.length > 0 && (
+        <p className="mb-3 text-muted-foreground">
+          No series with {dropped.join(' or ')} in this window, so that filter is off.
         </p>
       )}
-      {matches.length > 0 && <SeriesCards matches={matches} team={team} />}
+      {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
+      {err && <ErrorNotice code={err.code} params={err.params} />}
+      {!h && !err && !q.isPending && <FailedNote res={q.data} />}
+      {h && matches.length === 0 && (
+        <Note>
+          {cuts || map
+            ? 'No series match this filter in this window.'
+            : opponent
+              ? `${name(team)} and ${name(opponent)} have not met in this window.`
+              : 'No series in this window.'}
+        </Note>
+      )}
+      <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">
+        {rows.map((s) => (
+          <li key={s.key}>
+            <MatchRow s={s} go={links.match(s.key, oneMap ? s.games[0]?.map : undefined)} />
+          </li>
+        ))}
+      </ul>
+      {toggle}
     </Block>
   )
 }
@@ -124,7 +150,6 @@ function HistoryFilters({ cut, options, fixedMap }: HistoryFiltersProps) {
       {options.opponents.length > 1 && (
         <Select
           label="Opponent"
-          any="Any opponent"
           value={cut.matchVs ?? ''}
           options={options.opponents.map((o) => ({ value: o, label: name(o) }))}
           onChange={(v) => setCut({ matchVs: v || undefined })}
@@ -133,7 +158,6 @@ function HistoryFilters({ cut, options, fixedMap }: HistoryFiltersProps) {
       {!fixedMap && (
         <Select
           label="Map"
-          any="Any map"
           value={cut.matchMap ?? ''}
           options={options.maps.map((m) => ({ value: m, label: mapTitle(m) }))}
           onChange={(v) => setCut({ matchMap: v || undefined })}
@@ -141,20 +165,11 @@ function HistoryFilters({ cut, options, fixedMap }: HistoryFiltersProps) {
       )}
       <Select
         label="Agent"
-        any="Any agent"
         value={cut.matchAgent ?? ''}
         options={options.agents.map((a) => ({ value: a, label: capitalise(a) }))}
         onChange={(v) => setCut({ matchAgent: v || undefined })}
       />
-      {Object.values(cut).some(Boolean) && (
-        <Button
-          onClick={() => setCut(NO_CUT)}
-          variant="link"
-          className="text-label max-md:min-h-11 max-md:px-2"
-        >
-          Clear
-        </Button>
-      )}
+      {Object.values(cut).some(Boolean) && <ClearAll onClear={() => setCut(NO_CUT)} />}
     </div>
   )
 }

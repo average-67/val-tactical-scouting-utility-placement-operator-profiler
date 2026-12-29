@@ -1,4 +1,5 @@
 import type { Side } from '@/api/generated'
+import { shareText } from '@/lib/stats/shapes'
 import { sideTone, sideWord } from '@/lib/text/format'
 import type { Taken } from '@/lib/game/callouts'
 import { hasWeaponImage } from '@/lib/game/val-assets'
@@ -7,7 +8,7 @@ import type { MapPoint } from './use-map-view'
 export const sideColour = (s?: Side) => `var(--${sideTone(s)})`
 
 export const markLabel = (p: MapPoint, unit: string) =>
-  `${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.count}/${p.rate.total} ${unit}` : ''}${p.tag && p.tag !== p.label ? `, ${p.tag}` : ''}`
+  `${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${shareText(p.rate, unit)}` : ''}${p.tag && p.tag !== p.label ? `, ${p.tag}` : ''}`
 
 // `k`: share of the biggest mark
 const markSize = (icon: boolean, k: number) => Math.round(icon ? 22 + 12 * k : 10 + 16 * k)
@@ -24,7 +25,7 @@ export function markBox(p: MapPoint, top: number): Size {
 const GAP = 5
 const STEP = 3
 const STEPS = 60
-const NAME = { h: 14, below: 2, letter: 7.8, pad: 8 }
+const NAME = { h: 16, below: 2, letter: 7.8, pad: 8 }
 
 const line = Array.from({ length: 2 * STEPS + 1 }, (_, i) => (i - STEPS) * STEP)
 const NEAREST = line

@@ -1,33 +1,42 @@
 import type { AbilityRow } from '@/api/generated'
 import { CastIcon } from '@/components/shared/icons'
-import { Seg } from '@/components/shared/layout'
+import { Select } from '@/components/filters/select'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { usePick } from '@/hooks/use-pick'
 import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
 import { shareText } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
 
 const about = (r: AbilityRow) =>
-  [
-    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}: ${shareText(r.rounds, 'rounds')}`,
-    r.top_player && `mostly ${r.top_player}`,
+  tip(
+    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}`,
+    gamesLine(r.rounds, 'rounds'),
+    r.top_player && `Mostly ${r.top_player}`,
     r.median_s !== null &&
-      `usually ${Math.round(r.median_s)} s in (${r.timed.count}/${r.timed.total} casts timed)`,
-    r.buy_phase.total > 0 && `${r.buy_phase.count}/${r.buy_phase.total} casts in the buy phase`,
-  ]
-    .filter(Boolean)
-    .join(', ')
+      `Usually at: ${Math.round(r.median_s)}\u00a0s\nCasts timed: ${shareText(r.timed, 'casts')}`,
+    r.buy_phase.total > 0 && `In the buy phase: ${gamesLine(r.buy_phase, 'casts')}`,
+  )
 
-export function AbilityPicker({ v }: { v: UtilityView }) {
+type AbilityPickerProps = { v: UtilityView; none?: boolean }
+
+export function AbilityPicker({ v, none }: AbilityPickerProps) {
   const { toggle } = usePick('ability')
   const kinds = CLS_OPTIONS.filter(
     ([k]) => k === UtilityClass.all || v.rowsAll.some((r) => r.cls === k),
   )
   return (
     <>
-      <Seg label="Kind" value={v.shown} options={kinds} onChange={v.pickKind} />
+      <Select
+        label="Kind"
+        value={none ? '' : v.shown}
+        options={kinds.map(([value, label]) => ({ value, label }))}
+        onChange={(k) => v.pickKind(k as UtilityClass)}
+        idle="None"
+        required
+      />
       <div className="mt-3">
         <PickTiles
           label="Abilities"

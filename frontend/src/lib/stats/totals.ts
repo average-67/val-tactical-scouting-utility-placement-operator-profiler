@@ -12,5 +12,3 @@ export const mapTotals = (rows: Row[]) => ({
   maps: sumShares(rows.map((m) => m.maps)),
   rounds: sumShares(rows.map((m) => m.rounds)),
 })
-
-export const roundsFact = (rounds: Share) => `${rounds.total} rounds`

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { bubbleClass, OPEN_DELAY_MS } from './hint'
+import { cn } from '@/lib/utils'
+import { bubbleOf, OPEN_DELAY_MS } from './hint'
 
 type Bubble = { text: string; x: number; y: number; below: boolean }
 
@@ -34,10 +35,13 @@ export function TipLayer() {
   const [tip, setTip] = useState<Bubble>()
   useEffect(() => {
     let on: Element | null = null
+    let described: Element | null = null
     let timer = 0
     const show = (at: Element | null, x: number, wait: number) => {
       if (at === on) return
-      if (on?.getAttribute('aria-describedby') === ID) on.removeAttribute('aria-describedby')
+      if (described?.getAttribute('aria-describedby') === ID)
+        described.removeAttribute('aria-describedby')
+      described = null
       on = at
       window.clearTimeout(timer)
       if (!at) return setTip(undefined)
@@ -47,12 +51,19 @@ export function TipLayer() {
       show(tipOf(e.target), e.clientX, e.pointerType === 'mouse' ? OPEN_DELAY_MS : 0)
     const focus = (e: FocusEvent) => {
       const at = tipOf(e.target)
-      if (!at?.matches(':focus-visible')) return
+      const focused = e.target as Element
+      if (!at || !focused.matches(':focus-visible')) return
       const box = at.getBoundingClientRect()
       show(at, box.left + box.width / 2, 0)
-      if (!at.hasAttribute('aria-describedby')) at.setAttribute('aria-describedby', ID)
+      described = focused
+      if (!focused.hasAttribute('aria-describedby')) focused.setAttribute('aria-describedby', ID)
     }
     const hide = () => show(null, 0, 0)
+    const scroll = () => {
+      if (!on || !described) return hide()
+      const box = on.getBoundingClientRect()
+      setTip(placed(on, box.left + box.width / 2))
+    }
     const leave = (e: PointerEvent) => e.pointerType !== 'touch' && hide()
     const blur = (e: FocusEvent) => tipOf(e.target) === on && hide()
     const key = (e: KeyboardEvent) => e.key === 'Escape' && hide()
@@ -60,7 +71,7 @@ export function TipLayer() {
     document.addEventListener('focusin', focus)
     document.addEventListener('focusout', blur)
     document.addEventListener('keydown', key)
-    document.addEventListener('scroll', hide, { capture: true, passive: true })
+    document.addEventListener('scroll', scroll, { capture: true, passive: true })
     document.documentElement.addEventListener('pointerleave', leave)
     return () => {
       window.clearTimeout(timer)
@@ -68,7 +79,7 @@ export function TipLayer() {
       document.removeEventListener('focusin', focus)
       document.removeEventListener('focusout', blur)
       document.removeEventListener('keydown', key)
-      document.removeEventListener('scroll', hide, { capture: true })
+      document.removeEventListener('scroll', scroll, { capture: true })
       document.documentElement.removeEventListener('pointerleave', leave)
     }
   }, [])
@@ -77,7 +88,7 @@ export function TipLayer() {
     <div
       id={ID}
       role="tooltip"
-      className={`${bubbleClass} no-print pointer-events-none fixed w-max first-line:font-semibold`}
+      className={cn(bubbleOf(tip.text), 'no-print pointer-events-none fixed w-max')}
       style={{ left: tip.x, top: tip.y, translate: `-50% ${tip.below ? '0' : '-100%'}` }}
     >
       {tip.text}

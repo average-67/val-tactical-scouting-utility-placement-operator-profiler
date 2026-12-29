@@ -1,23 +1,36 @@
 import type { VetoMap } from '@/api/generated'
-import { Hint } from '@/components/shared/hint'
+import { GoLink } from '@/components/shared/go'
+import { Note } from '@/components/shared/layout'
+import { Legend } from '@/components/shared/legend'
 import { MapImage } from '@/components/shared/map-image'
-import { isSmall, percentOf, xOfN } from '@/lib/stats/shapes'
+import { Stack } from '@/components/shared/stack'
+import { useTop } from '@/components/shared/use-top'
+import { useArrival } from '@/hooks/use-arrival'
+import { useLinks } from '@/hooks/use-links'
+import { isSmall, rateText } from '@/lib/stats/shapes'
 import type { Share } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
+const POOL = 7
 const FILL = {
-  ban: 'bg-primary',
-  pick: 'bg-chart-2 in-data-[theme=light]:bg-chart-4',
-  decider: 'bg-chart-5',
+  first: 'bg-chart-1 text-primary-foreground',
+  later:
+    'bg-[color-mix(in_oklab,var(--chart-1)_64%,black)] text-foreground in-data-[theme=light]:bg-[color-mix(in_oklab,var(--chart-1)_45%,var(--card))]',
+  pick: 'bg-chart-2 text-background',
+  decider: 'bg-chart-5 text-background',
 }
 
 const KEYS = [
-  { label: 'Banned first', fill: FILL.ban },
-  { label: 'Banned later', fill: FILL.ban, dark: true },
-  { label: 'Picked', fill: FILL.pick },
-  { label: 'Decider', fill: FILL.decider },
-  { label: 'None of these', fill: 'bg-track' },
+  { name: 'Banned first', look: 'bg-chart-1' },
+  {
+    name: 'Banned later',
+    look: 'bg-[color-mix(in_oklab,var(--chart-1)_64%,black)] in-data-[theme=light]:bg-[color-mix(in_oklab,var(--chart-1)_45%,var(--card))]',
+  },
+  { name: 'Picked', look: 'bg-chart-2' },
+  { name: 'Decider', look: 'bg-chart-5' },
+  { name: 'None of these', look: 'bg-track' },
 ]
 
 const partOf = ({ bans, picks, decider }: VetoMap) =>
@@ -28,121 +41,74 @@ export const mostOften = (maps: VetoMap[]) =>
     .filter((m) => m.bans.total > 0)
     .toSorted((a, b) => partOf(b) - partOf(a) || b.bans.count - a.bans.count)
 
-const line = (name: string, s: Share) =>
-  `${name} ${xOfN(s, 'series')}${isSmall(s) ? '' : ` (${percentOf(s)}%)`}`
+const line = (name: string, s: Share) => `${name}: ${gamesLine(s, 'series')}`
 
-export const MapRates = ({ maps }: { maps: VetoMap[] }) => (
-  <>
-    <ul className="grid gap-2">
-      {mostOften(maps).map((m) => (
-        <li
-          key={m.map}
-          id={m.map}
-          className="grid grid-cols-[calc(5rem+6rem*var(--fs,1))_1fr] items-center gap-3 max-sm:grid-cols-1 max-sm:gap-y-1"
-        >
-          <span className="flex items-center gap-2 text-lg font-semibold">
-            <MapImage map={m.map} width={72} height={36} />
-            {mapTitle(m.map)}
-          </span>
-          <MapBar m={m} />
-        </li>
-      ))}
-    </ul>
-    <p className="mt-4 flex flex-wrap items-center gap-3 text-caption text-faint">
-      {KEYS.map(({ label, fill, dark }) => (
-        <span key={label}>
-          <span aria-hidden className={cn('relative mr-1 inline-block size-2', fill)}>
-            {dark && <span className="absolute inset-0 bg-black opacity-36" />}
-          </span>
-          {label}
-        </span>
-      ))}
-    </p>
-  </>
-)
+type MapRatesProps = { maps: VetoMap[]; chosen?: string }
 
-function PartLabel({ share }: { share: Share }) {
-  const text = isSmall(share) ? `${share.count}/${share.total}` : `${percentOf(share)}%`
+export function MapRates({ maps, chosen }: MapRatesProps) {
+  const rows = mostOften(maps)
+  const missing = chosen && !rows.some((m) => m.map === chosen) ? chosen : undefined
+  const at = useArrival<HTMLDivElement>(missing)
+  // a chosen map is never behind the button
+  const shown = useTop('map rates', rows, chosen ? rows.length : POOL)
   return (
-    <span
-      className={cn(
-        'hidden px-1',
-        text.length < 3 ? '@min-[1.625rem]:inline' : '@min-[2.25rem]:inline',
+    <>
+      {missing && (
+        <div ref={at}>
+          <Note>{mapTitle(missing)} was in no veto of this window.</Note>
+        </div>
       )}
-    >
-      {text}
-    </span>
+      <Legend items={KEYS} few={rows.some((m) => isSmall(m.bans) && partOf(m) > 0) && 'series'} />
+      <ul className="grid gap-1">
+        {shown.rows.map((m) => (
+          <MapRow key={m.map} m={m} chosen={m.map === chosen} />
+        ))}
+      </ul>
+      {shown.toggle}
+    </>
   )
 }
 
-function MapBar({ m }: { m: VetoMap }) {
+type MapRowProps = { m: VetoMap; chosen: boolean }
+
+function MapRow({ m, chosen }: MapRowProps) {
+  const at = useArrival<HTMLLIElement>(chosen)
+  const links = useLinks()
   const { bans, first_bans: first, picks, decider } = m
-  const widthOf = (count: number) => (100 * count) / bans.total
-  const onBright = 2 * first.count >= bans.count
+  const later = { count: bans.count - first.count, total: bans.total }
+  const parts = [
+    { key: 'first', count: first.count, fill: FILL.first, text: rateText(first) },
+    { key: 'later', count: later.count, fill: FILL.later, text: rateText(later) },
+    { key: 'pick', count: picks.count, fill: FILL.pick, text: rateText(picks) },
+    { key: 'decider', count: decider.count, fill: FILL.decider, text: rateText(decider) },
+  ]
+  const counts = [
+    line('Banned', bans),
+    line('Banned first', first),
+    line('Banned later', later),
+    line('Picked', picks),
+    line('Decider', decider),
+  ]
   return (
-    <Hint
-      wide
-      tip={
-        <>
-          <span className="block">{line('Banned', bans)}</span>
-          <span className="block">{line('Banned first', first)}</span>
-          <span className="block">
-            {line('Banned later', { count: bans.count - first.count, total: bans.total })}
-          </span>
-          <span className="block">{line('Picked', picks)}</span>
-          <span className="block">{line('Decider', decider)}</span>
-        </>
-      }
+    <li
+      ref={at}
+      aria-current={chosen || undefined}
+      data-tip={tip(mapTitle(m.map), ...counts)}
+      className={cn(
+        'relative row-live -mx-1.5 grid grid-cols-[calc(5rem+6rem*var(--fs,1))_minmax(0,1fr)] items-center gap-3 rounded-sm px-1.5 py-0.5 max-sm:grid-cols-[minmax(0,1fr)] max-sm:gap-y-1',
+        chosen && 'chosen',
+      )}
     >
-      <span className="flex h-9">
-        <span className="sr-only">{mapTitle(m.map)}</span>
-        <span
-          className={cn(
-            'flex flex-1 bg-track text-label font-medium whitespace-nowrap transition-[margin] duration-(--dur) ease-(--ease) hover:-my-[3px]',
-            isSmall(bans) && 'opacity-60',
-          )}
-        >
-          {bans.count > 0 && (
-            <span
-              className={cn(
-                'relative isolate @container flex items-center justify-center',
-                FILL.ban,
-                onBright ? 'text-primary-foreground' : 'text-white',
-              )}
-              style={{ width: `${widthOf(bans.count)}%` }}
-            >
-              <span
-                aria-hidden
-                className="absolute inset-y-0 right-0 -z-1 bg-black opacity-36"
-                style={{ width: `${100 - (100 * first.count) / bans.count}%` }}
-              />
-              <PartLabel share={bans} />
-            </span>
-          )}
-          {picks.count > 0 && (
-            <span
-              className={cn(
-                '@container flex items-center justify-center text-background in-data-[theme=light]:text-foreground',
-                FILL.pick,
-              )}
-              style={{ width: `${widthOf(picks.count)}%` }}
-            >
-              <PartLabel share={picks} />
-            </span>
-          )}
-          {decider.count > 0 && (
-            <span
-              className={cn(
-                '@container flex items-center justify-center text-background',
-                FILL.decider,
-              )}
-              style={{ width: `${widthOf(decider.count)}%` }}
-            >
-              <PartLabel share={decider} />
-            </span>
-          )}
-        </span>
+      <span className="flex items-center gap-2 font-semibold">
+        <MapImage map={m.map} width={72} height={36} />
+        <GoLink go={links.map(m.map)} whole>
+          {mapTitle(m.map)}
+        </GoLink>
       </span>
-    </Hint>
+      <span className="sr-only">{counts.join(', ')}</span>
+      <div aria-hidden>
+        <Stack parts={parts} total={bans.total} few={isSmall(bans)} />
+      </div>
+    </li>
   )
 }

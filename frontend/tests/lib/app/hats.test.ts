@@ -1,15 +1,14 @@
 import { expect, it } from 'vitest'
-import { type Feature, feature, FEATURES } from '@/lib/app/features'
-import { drawn, DEFAULT, HATS, type Hat, LOOKS, outfit } from '@/lib/app/hats'
+import { drawn, HATS, type Hat } from '@/lib/app/hats'
 import { type Drawn, thing, THINGS } from '@/lib/app/things'
 import {
-  BOOMBOX,
-  CHICK,
   COOL_PENGUIN,
+  GIFTS,
   PENGUIN,
   PINE,
   SNOW,
   snowman,
+  STAR,
   YOUNG_PINE,
 } from '@/lib/app/winter-art'
 
@@ -43,31 +42,19 @@ it('every thing has known inks and is gripped inside its picture', () => {
   }
 })
 
-it('every feature is even, and one on his face turns with his eyes', () => {
-  for (const name of Object.keys(FEATURES) as Feature[]) {
-    const { rows } = feature(name, 'ahead')
-    expect(
-      rows.every((r) => r.length === rows[0].length && /^[abchjlikvwstg.]+$/.test(r)),
-      name,
-    ).toBe(true)
-  }
-  expect(feature('glow', 'left').x).toBeLessThan(feature('glow', 'right').x)
-  expect(feature('cape', 'left')).toEqual(feature('cape', 'right'))
-})
-
 it('every figure is even and every ink in it is known', () => {
   const figures = {
     left: snowman('left'),
     ahead: snowman('ahead'),
     right: snowman('right'),
+    STAR,
+    GIFTS,
     PENGUIN,
     COOL_PENGUIN,
-    CHICK,
-    BOOMBOX,
     PINE,
     YOUNG_PINE,
   }
-  const known = new Set([...Object.keys(SNOW), ...'.abcel']) // and the colours of what is worn
+  const known = new Set([...Object.keys(SNOW), ...'.abuxyz']) // and the colours of what is worn
   for (const [name, rows] of Object.entries(figures)) {
     expect(
       rows.every((r) => r.length === rows[0].length),
@@ -78,8 +65,4 @@ it('every figure is even and every ink in it is known', () => {
       name,
     ).toEqual([])
   }
-})
-
-it('with nothing picked he comes in one of the looks', () => {
-  expect(LOOKS.map((look) => outfit(look))).toContainEqual(DEFAULT)
 })

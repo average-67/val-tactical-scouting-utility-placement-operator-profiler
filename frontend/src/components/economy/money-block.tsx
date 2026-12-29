@@ -1,19 +1,20 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { type MapRecord, Side, useHabits } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import { Select } from '@/components/filters/filter-panel'
-import { Block, Seg } from '@/components/shared/layout'
+import { Select } from '@/components/filters/select'
+import { GapChart } from '@/components/shared/gap-chart'
+import { SideName } from '@/components/shared/icons'
+import { Block, Note, Seg } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useChoice, usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
 import { SIDE_LABEL, mapTitle } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
-import { MoneyChart } from './money-chart'
-import { MoneyKind, moneyAnswer } from './money-data'
+import { gapInThousands, inThousands, unitCount } from '@/lib/text/units'
+import { MoneyKind, gapAt, halfOf, isThin, moneyAnswer, moneyCaption, roundTip } from './money-data'
 
 const SIDES = [
-  ['', 'Both'],
+  ['', 'Both sides'],
   [Side.attacker, SIDE_LABEL.attacker],
   [Side.defender, SIDE_LABEL.defender],
 ] as const
@@ -24,6 +25,8 @@ const KINDS = [
 ] as const
 
 const OWN = 'own'
+
+const LEAST_GAP = 1_000
 
 const KEEP = { query: { placeholderData: keepPreviousData, meta: { ownFade: true } } }
 
@@ -47,44 +50,77 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
   const err = errorOf(q.data)
   return (
     <Block
-      className="mt-(--g)"
       mark="credits"
       busy={q.isPlaceholderData}
       title="Money by round"
       lead={answer?.lead}
       sub={answer?.sub}
-      aside={money && <span className="xn ml-auto">{unitCount(money.maps)}</span>}
-    >
-      <div className="flex flex-wrap gap-2">
-        <Select
-          label="Map"
-          any="All maps"
-          value={map}
-          options={counted.map((m) => ({
-            value: m.map,
-            label: mapTitle(m.map),
-            note: unitCount(m.detail),
-          }))}
-          onChange={setMap}
-        />
-        <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
-        <Seg label="Show" value={kind} options={KINDS} onChange={setKind} />
-        {leagues.length > 1 && (
-          <Seg
-            label="League"
-            value={league.name ? OWN : ''}
-            options={leagues.map((l) => [l.name ? OWN : '', l.name ?? 'All matches'] as const)}
-            onChange={setBeside}
+      aside={money && unitCount(money.maps)}
+      controls={
+        <>
+          <Select
+            label="Map"
+            value={map}
+            options={counted.map((m) => ({
+              value: m.map,
+              label: mapTitle(m.map),
+              note: unitCount(m.detail),
+            }))}
+            onChange={setMap}
           />
-        )}
-      </div>
+          <Seg
+            label="Side"
+            value={side}
+            options={SIDES.map(
+              ([v, both]) => [v, v ? <SideName key={v} side={v} /> : both] as const,
+            )}
+            onChange={setSide}
+          />
+          <Seg label="Show" value={kind} options={KINDS} onChange={setKind} />
+          {leagues.length > 1 && (
+            <Seg
+              label="League"
+              value={league.name ? OWN : ''}
+              options={leagues.map((l) => [l.name ? OWN : '', l.name ?? 'All matches'] as const)}
+              onChange={setBeside}
+            />
+          )}
+        </>
+      }
+    >
       {q.isPending && (
-        <Skeleton role="status" aria-label="Loading" className="late-in mt-4 h-84 lg:h-72" />
+        <Skeleton role="status" aria-label="Loading" className="late-in h-84 lg:h-72" />
       )}
       {err && <ErrorNotice code={err.code} params={err.params} />}
-      {found && !money && <p className="mt-4 text-muted-foreground">No rounds to show here.</p>}
+      {found && !money && <Note>No rounds to show here.</Note>}
       {money && league && (
-        <MoneyChart team={name(team)} money={money} league={league} kind={kind} />
+        <GapChart
+          names={[name(team), league.name ?? 'League']}
+          least={LEAST_GAP}
+          caption={<span className="xn">{moneyCaption(money, league, kind)}</span>}
+          few="maps"
+          axis={
+            <>
+              Round of {halfOf(money)}
+              <span className="max-sm:hidden">
+                {' '}
+                and their {kind === MoneyKind.gear ? 'gear value' : 'credits left'} in it
+              </span>
+            </>
+          }
+          steps={money[kind].by_round.map((amount, i) => {
+            const gap = gapAt(money, league, kind, i)
+            return {
+              key: String(i),
+              label: i + 1,
+              gap,
+              text: gap === null ? '' : gapInThousands(gap),
+              amount: amount === null ? undefined : inThousands(amount),
+              few: isThin(money, league, i),
+              tip: roundTip(money, league, kind, i),
+            }
+          })}
+        />
       )}
     </Block>
   )

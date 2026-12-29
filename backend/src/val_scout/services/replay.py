@@ -25,7 +25,7 @@ def _series(records: list[ReplayRecord], *, ours: bool) -> ReplayOut:
     hits = scored = 0
     steps = []
     for r in sorted(records, key=lambda s: s.step):
-        hit = None if r.shown is None else r.shown in r.played
+        hit = r.shown[0] in r.played if r.shown else None
         scored += hit is not None
         hits += bool(hit)
         steps.append(
@@ -33,7 +33,7 @@ def _series(records: list[ReplayRecord], *, ours: bool) -> ReplayOut:
                 step=r.step,
                 who=r.who if ours else _flip(r.who),
                 kind=r.action,
-                shown=[] if r.shown is None else [r.shown],
+                shown=r.shown,
                 played=r.played,
                 verdict=r.verdict,
                 hit=hit,

@@ -2,13 +2,14 @@ import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { getOverviewQueryOptions } from '@/api/generated'
 import { TeamLayoutError } from '@/components/errors/api-down'
 import { NotFound, TeamNotFound } from '@/components/errors/not-found'
-import { FEATURED, pageOf } from '@/lib/nav/nav'
+import { FEATURED, pageOf, tabOf, teamTarget } from '@/lib/nav/nav'
 import { loadTeams } from '@/lib/query/load-teams'
-import { renameOpponent } from '@/lib/nav/page-search'
+import { oldReplay, renameOpponent, searchFor } from '@/lib/nav/page-search'
 import { TeamLayout } from '@/components/app/team-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const MAP_PAGES: readonly (string | undefined)[] = ['spots', 'utility']
+const OLD_MATCH_PAGES: readonly (string | undefined)[] = ['start', 'utility', 'matchup']
 
 export const Route = createFileRoute('/teams/$team')({
   beforeLoad: async ({ params, context, location }) => {
@@ -16,6 +17,17 @@ export const Route = createFileRoute('/teams/$team')({
       throw redirect({
         to: location.pathname,
         search: renameOpponent(pageOf(location.pathname), location.search),
+        replace: true,
+      })
+    if ('match' in location.search && OLD_MATCH_PAGES.includes(tabOf(location.pathname)))
+      throw redirect({
+        ...teamTarget(params.team, 'match', searchFor('match', location.search)),
+        replace: true,
+      })
+    const past = tabOf(location.pathname) === 'veto' && oldReplay(location.search)
+    if (past)
+      throw redirect({
+        ...teamTarget(params.team, 'match', searchFor('match', past)),
         replace: true,
       })
     const search = location.search as { window?: string; map?: string; against?: string }

@@ -9,7 +9,6 @@ from val_scout.schemas.enums import (
     VetoAction,
     VetoVerdict,
     VetoWho,
-    VetoWindow,
 )
 from val_scout.schemas.rating import WinBand
 
@@ -71,7 +70,9 @@ class VetoScoreNote(Out):
     step: VetoAction = Field(description="ban: a team's first ban; pick: one of its picks.")
     series: int = Field(description="Series in the count: the unit the intervals resample.")
     steps: int = Field(description="n: steps scored, two teams per series, the decider once.")
-    hits: int = Field(description="x: steps where the named map is the one that was played.")
+    hits: int = Field(description="x: steps where the first map named is the one that was played.")
+    hits_in_two: int = Field(description="Steps where it is one of the first two named.")
+    hits_in_three: int = Field(description="Steps where it is one of the three named.")
     low: float | None = Field(
         description="95% interval of count/total, low end; null under 10 series or nothing "
         "predicted."
@@ -85,30 +86,15 @@ class VetoScoreNote(Out):
     gain_high: float | None = Field(description="95% interval of the gain, high end.")
 
 
-class VetoVerdictNote(VetoScoreNote):
-    """The plan as a coach sees it, grouped by the verdict code of each step."""
-
-    verdict: VetoVerdict = Field(description="habit, history, or too_few (no map named).")
-
-
-class VetoWindowNote(VetoScoreNote):
-    """One history window on the steps where the meta window named a map."""
-
-    window: VetoWindow = Field(description="The earlier series the plan was built from.")
-    over_all: float | None = Field(
-        description="count/total minus the all-history window's count/total on the same steps."
-    )
-    over_all_low: float | None = Field(description="95% interval of that, low end.")
-    over_all_high: float | None = Field(description="95% interval of that, high end.")
-
-
 class VetoHoldoutNote(Out):
     """The veto plan held out in time: every series forecast from earlier series only."""
 
     vetoed_series: int = Field(description="Series with recorded veto steps.")
     scored_series: int = Field(description="Of those, series with at least one scored step.")
-    by_verdict: list[VetoVerdictNote] = Field(description="The plan as shown, per verdict code.")
-    by_window: list[VetoWindowNote] = Field(description="Meta window, season and all history.")
+    before: list[VetoScoreNote] = Field(description="The plan before the series, per kind of step.")
+    live: list[VetoScoreNote] = Field(
+        description="The same steps once the real bans and picks before each are known (/replay)."
+    )
 
 
 class FeatureNote(RepeatNote):
@@ -133,9 +119,9 @@ class ReplayRecord(Out):
     step: int = Field(description="Place among the plan's steps, from 1.")
     who: VetoWho = Field(description="The acting side relative to `team`.")
     action: VetoAction = Field(description="ban, pick or decider.")
-    shown: str | None = Field(description="The map called; null when no open map had a count.")
+    shown: list[str] = Field(description="The maps called, most likely first, up to three.")
     played: list[str] = Field(description="The maps played in the slot.")
-    verdict: VetoVerdict = Field(description="habit, history or too_few.")
+    verdict: VetoVerdict = Field(description="habit or too_few.")
 
 
 class Evaluation(Out):

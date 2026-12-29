@@ -22,7 +22,8 @@ export const AllFilters = ({ count, onOpenDialog }: AllFiltersProps) => (
 type ClearAllProps = { onClear: () => void }
 
 export const ClearAll = ({ onClear }: ClearAllProps) => (
-  <Button
+  <button
+    type="button"
     onClick={(e) => {
       const section = e.currentTarget.closest('section')
       leave([e.currentTarget], () => {
@@ -30,11 +31,10 @@ export const ClearAll = ({ onClear }: ClearAllProps) => (
         section?.querySelector<HTMLElement>('[data-chip]')?.focus()
       })
     }}
-    variant="link"
-    className="soft-in shrink-0 whitespace-nowrap text-label text-brand-2 underline-offset-4 hover:underline"
+    className={cn(chip(false), 'shrink-0 whitespace-nowrap')}
   >
     Clear all
-  </Button>
+  </button>
 )
 
 type FilterDialogProps = {
@@ -58,7 +58,7 @@ export function FilterDialog({ dialog, setDialog, shut, doneText, children }: Fi
       className="pop-in m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
     >
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-section font-semibold">Filters</h2>
+        <h2 className="text-lg leading-6 font-bold">Filters</h2>
         <Button aria-label="Close" onClick={shut} variant="ghost" size="icon">
           <X className="size-4" />
         </Button>

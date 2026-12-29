@@ -36,7 +36,7 @@ const LOOK: Record<Square, string> = {
   read: 'bg-track',
   hidden: 'border border-dashed border-input',
   called: 'border border-input text-muted-foreground',
-  right: 'bg-chart-1 text-card',
+  right: 'bg-positive text-card',
   wrong: 'border border-input text-muted-foreground',
 }
 
@@ -72,7 +72,7 @@ export function HowWeCheck() {
           <li key={s.title} className="grid content-start gap-2">
             <Games later={s.later} />
             <span>
-              <span className="block font-medium">
+              <span className="block font-heading text-section font-semibold">
                 {i + 1}. {s.title}
               </span>
               <span className="block text-label text-muted-foreground">{s.text}</span>
@@ -95,8 +95,8 @@ export function GamesTested() {
       <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {GAMES.map((g) => (
           <li key={g.title}>
-            <span className="block font-label text-xl leading-7 font-bold">{g.size}</span>
-            <span className="block font-medium">{g.title}</span>
+            <span className="block font-label text-kpi-sm font-bold">{g.size}</span>
+            <span className="block font-heading text-section font-semibold">{g.title}</span>
             <span className="block text-label text-muted-foreground">{g.text}</span>
           </li>
         ))}
@@ -115,14 +115,14 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
       lead="One square is one call. Filled: it beat a guess. Empty: History only."
       sub="Filled calls carry the Tested mark in the app. The others are shown just as what happened."
     >
-      <ul className="grid gap-x-10 gap-y-3 xl:grid-cols-2">
+      <ul className="grid gap-x-8 gap-y-3 xl:grid-cols-2">
         {TABS.map((t) => {
           const calls = callsOf(rows.filter((r) => tabOfKind(r.kind) === t.key))
           if (calls.length === 0) return null
           const mine = tally(calls)
           return (
             <li key={t.key} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3">
-              <Link to="/accuracy" hash={t.key} className="underline underline-offset-2">
+              <Link to="/accuracy" hash={t.key} className="go">
                 {t.label}
               </Link>
               <span aria-hidden className="flex flex-wrap gap-1">
@@ -131,7 +131,7 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
                     key={r.kind}
                     className={cn(
                       'size-2.5 rounded-[2px]',
-                      r.better ? 'bg-chart-1' : 'border border-input',
+                      r.better ? 'bg-positive' : 'border border-input',
                     )}
                   />
                 ))}

@@ -1,9 +1,11 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
+import { buttonVariants } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/use-teams'
 import { backPage, chooseSearch } from '@/lib/nav/choose-search'
+import { type Go, staysInTab } from '@/lib/nav/go'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { rememberMyTeam } from '@/lib/nav/carry'
@@ -16,15 +18,14 @@ export const Route = createFileRoute('/teams/$team/opponent')({
 
 function ChooseOpponent() {
   const { team } = Route.useParams()
-  const navigate = useNavigate()
   const { from, ...filters } = Route.useSearch()
   const { options, name } = useTeamList()
   const answer = ok(useFilterValues(team, { window: filters.window }).data)
   const met = new Map(answer?.opponents.map((o) => [o.value, o.games]))
-  const pick = (vs?: string) => {
-    rememberMyTeam(vs ?? '')
-    navigate(teamTarget(team, backPage(from), { ...filters, vs }))
-  }
+  const linkOf = (vs?: string): Go => ({
+    ...teamTarget(team, backPage(from), { ...filters, vs }),
+    onClick: (e) => staysInTab(e) && rememberMyTeam(vs ?? ''),
+  })
   const teams = options
     .filter((t) => t.slug !== team)
     .map((t) => ({
@@ -39,20 +40,16 @@ function ChooseOpponent() {
       <PageHead
         scrim
         title="Choose the next opponent"
-        sub={`Pick the team ${name(team)} plays next. Maps, head to head and the match report then set both teams side by side.`}
+        sub={`The team ${name(team)} plays next. Maps, head to head and the match report then set both teams side by side.`}
       >
         {filters.vs && (
-          <button
-            type="button"
-            onClick={() => pick(undefined)}
-            className="inline-flex h-8 items-center press rounded-md bg-raised px-3 text-label hover:bg-secondary"
-          >
+          <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
             No opponent
-          </button>
+          </Link>
         )}
       </PageHead>
-      <section aria-label="Pick the next opponent" className="mt-(--g)">
-        <TeamList teams={teams} onPick={pick} />
+      <section aria-label="Choose the next opponent" className="mt-(--g)">
+        <TeamList teams={teams} linkOf={linkOf} />
       </section>
     </div>
   )

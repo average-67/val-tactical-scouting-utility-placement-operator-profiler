@@ -17,6 +17,7 @@ it('stamps a first pointer move once per step of its own length, not across the 
     colours: { ink: [0, 0, 0], brand: [255, 0, 0] },
     light: false,
     pointer: { x: 100, y: 100, on: true },
+    clicks: [],
   }
   const scene = contour()
   scene.layout(c)

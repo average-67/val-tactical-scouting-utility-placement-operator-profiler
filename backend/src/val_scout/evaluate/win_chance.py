@@ -30,9 +30,11 @@ def _note(key: str, label: str, scored: list[Called]) -> FeatureNote:
 
     found = resampled(by_series, skill)
     favourite = sum((c.p_first > EVEN) == c.first_won for c in scored)
+    # the plain guess: the team that had won the larger share of its earlier maps
+    plain = sum(c.record_first == c.first_won for c in scored)
     note = repeat_note(
         HabitTest.brier_skill,
-        found.with_counts((favourite, len(scored), 0, 0)),
+        found.with_counts((favourite, len(scored), plain, len(scored))),
         teams=0,
         maps=len(scored),
     )

@@ -11,6 +11,8 @@ const everyFilter = pageSearch(
   'agent',
   'ability',
   'weapon',
+  'match',
+  'matchOn',
 )
 
 export const chooseSearch = (raw: Record<string, unknown>) => {

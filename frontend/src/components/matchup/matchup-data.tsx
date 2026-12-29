@@ -2,8 +2,7 @@ import { Side } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import type { MapPoint } from '@/components/map/map-view'
-import { sideWord } from '@/lib/text/format'
-import { SHORT } from '@/lib/stats/habits'
+import { shareText } from '@/lib/stats/shapes'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { errorOf } from '@/lib/query/api'
 
@@ -12,9 +11,6 @@ export type MatchupCounter = MatchupOut['counters'][number]
 type MatchupMapRow = MatchupOut['team']['maps'][number]
 
 export type MapPair = { map: string; t: MatchupMapRow; o?: MatchupMapRow }
-
-export const habitLabel = (h: MatchupHabit) =>
-  `${SHORT[h.key]}${h.side ? `, ${sideWord(h.side)}` : ''}`
 
 export const mapPairs = (m: MatchupOut): MapPair[] =>
   m.team.maps.map((t) => ({ map: t.map, t, o: m.opponent.maps.find((x) => x.map === t.map) }))
@@ -44,9 +40,7 @@ export const counterPoints = (counters: MatchupCounter[]): MapPoint[] =>
           <li key={n.ability} className="flex items-center gap-1.5 text-muted-foreground">
             <AbilityIcon ability={n.ability} size={14} />
             our {abilityTitle(n.ability).toLowerCase()}{' '}
-            <span className="xn">
-              {n.count.count}/{n.count.total} casts
-            </span>
+            <span className="xn">{shareText(n.count, 'casts')}</span>
           </li>
         ))}
       </ul>
@@ -57,3 +51,8 @@ export const isNoMaps = (res: { status: number; data: unknown } | undefined) => 
   const err = res?.status === 422 ? errorOf(res) : undefined
   return err?.code === 'invalid_opponent' && err.params?.reason === 'no_games_in_window'
 }
+
+export const SIDES = [
+  ['attacker', 'Attack'],
+  ['defender', 'Defence'],
+] as const

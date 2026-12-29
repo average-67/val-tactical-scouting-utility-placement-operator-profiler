@@ -25,24 +25,29 @@ const o = {
   ],
 } as unknown as OperatorOut
 
-const row = (name: RegExp) => screen.getByRole('button', { name }).textContent
+const row = (name: string) => screen.getByText(name).closest('li')!
 
 it('shows a class on each side and its rounds won, with the counts in the tooltip', () => {
   render(<TiersBlock o={o} />)
-  expect(row(/^Sniper/)).toBe('Sniper9%49%57%')
-  expect(screen.getByText(/^Sniper Attack/).textContent).toBe(
+  expect(row('Sniper').textContent).toBe('839Sniperwon 57% (27/47)')
+  expect(row('Sniper').dataset.tip).toBe(
     [
       'Sniper',
       'Attack: 9% (8/92 rounds)',
       'Defence: 49% (39/80 rounds)',
       'Both sides: 27% (47/172 rounds)',
-      '3 points more than the league (24%, 15930 rounds)',
+      '3 points more than the league (24%, 15,930 rounds)',
       'Won: 57% (27/47 rounds)',
     ].join('\n'),
   )
 })
 
-it('shows a rare class as under 1%, and few rounds as a count', () => {
+it('keeps the count of a rare class, and shows few rounds as a count', () => {
   render(<TiersBlock o={o} />)
-  expect(row(/^Heavy/)).toBe('Heavy1%<1%2/5')
+  expect(row('Heavy').textContent).toBe('32Heavywon 2/5')
+})
+
+it('names the picture after the class, not after the gun that stands for it', () => {
+  render(<TiersBlock o={o} />)
+  expect(screen.getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Sniper', 'Heavy'])
 })

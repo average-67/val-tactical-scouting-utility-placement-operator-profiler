@@ -5,63 +5,33 @@ import { abilityIcon, hasWeaponImage, type Role, roleOf, WEAPON_H, weaponImage }
 
 /** What each agent is known by. */
 const AGENT: Record<string, Style> = {
-  astra: ['halo', 'star', '#7a4fd0', '#f0c24b', { on: ['paint', 'orbs'] }],
-  breach: [
-    'mohawk',
-    'fist',
-    '#8a6a4a',
-    '#e8913a',
-    { on: ['beard'], hair: '#c4562a', arms: '#e8913a' },
-  ],
-  brimstone: ['cap', 'smoke', '#c96f2e', '#4a5160', { on: ['beard', 'pack'], hair: '#8a7a6a' }],
-  chamber: ['tuft', 'pistol', '#4a5478', '#d8a63a', { on: ['glasses', 'tache'], hair: '#4a3a30' }],
-  clove: ['tuft', 'butterfly', '#b85fc4', '#8fe0d8', { on: ['odd', 'paint'], hair: '#ef9fd8' }],
-  cypher: ['brim', 'eye', '#9fadb8', '#4a9ad6', { on: ['glow', 'mask', 'cape'] }],
-  deadlock: [
-    'braids',
-    'net',
-    '#4a6a8a',
-    '#dfe8ee',
-    { on: ['mane', 'paint'], hair: '#e6e8ee', arms: '#8fa0b4' },
-  ],
-  fade: ['tuft', 'eye', '#4f5670', '#d9434e', { on: ['odd', 'aura'], hair: '#3a3f50' }],
-  gekko: ['mohawk', 'bird', '#4c9a5b', '#e6f07a', { on: ['paint', 'pack'], hair: '#9be15d' }],
-  harbor: ['crown', 'wave', '#2f8f9d', '#d8a63a', { on: ['beard', 'gem'], hair: '#3a2f2a' }],
-  iso: ['tuft', 'gem', '#6d5bd0', '#b79bff', { on: ['glow', 'orbs'], hair: '#3a3a58' }],
-  jett: ['tuft', 'dagger', '#4a9ad6', '#dfe8ee', { on: ['paint', 'aura'], hair: '#b4c8da' }],
-  kayo: [
-    'helmet',
-    'dagger',
-    '#7c8694',
-    '#3bb0ee',
-    { on: ['visor', 'pack'], skin: '#8f9cac', arms: '#7c8694' },
-  ],
-  killjoy: ['beanie', 'turret', '#e0b82e', '#f3f7fa', { on: ['glasses', 'pack'], hair: '#4f8a5f' }],
-  neon: ['buns', 'bolt', '#3f63e0', '#f3dd4b', { on: ['glow', 'aura'], hair: '#3a4ac0' }],
-  omen: [
-    'hood',
-    'orb',
-    '#5057a0',
-    '#8fd8ff',
-    { on: ['slits', 'cape'], skin: '#363c66', arms: '#5057a0' },
-  ],
-  phoenix: ['mohawk', 'flame', '#d8d2c8', '#f0803c', { on: ['shades', 'aura'], hair: '#8a5a34' }],
-  raze: ['headset', 'launcher', '#e8913a', '#4a5160', { on: ['paint', 'pack'] }],
-  reyna: ['tuft', 'eye', '#8f3fc0', '#e07ae0', { on: ['glow', 'mane', 'belly'], hair: '#4a2f5a' }],
-  sage: ['tuft', 'ice', '#4fc9b0', '#e6f5f0', { on: ['mane', 'gem'], hair: '#2f3a4a' }],
-  skye: ['braids', 'bird', '#4c9a5b', '#e8b04a', { on: ['mane', 'leaves'], hair: '#c4562a' }],
-  sova: ['hood', 'bow', '#4a78b8', '#6fd0ff', { on: ['odd', 'cape', 'quiver'], hair: '#e0c078' }],
-  tejo: ['cap', 'launcher', '#8a7f5a', '#e07a3a', { on: ['glasses', 'beard'], hair: '#8f949c' }],
-  viper: [
-    'tuft',
-    'smoke',
-    '#3f8f5b',
-    '#8fe05a',
-    { on: ['filters', 'glow', 'mane'], hair: '#2f3a34' },
-  ],
-  vyse: ['helmet', 'flower', '#8a8fa8', '#a04fd0', { on: ['plate', 'spikes'] }],
-  waylay: ['tuft', 'star', '#d878a8', '#f5e06a', { on: ['glow', 'mane', 'aura'], hair: '#f0a8d0' }],
-  yoru: ['mohawk', 'star', '#3558c8', '#8fb0ff', { on: ['glow', 'hilt'] }],
+  astra: ['halo', 'star', '#7a4fd0', '#f0c24b'],
+  breach: ['mohawk', 'fist', '#8a6a4a', '#e8913a', '#c4562a'],
+  brimstone: ['cap', 'smoke', '#c96f2e', '#4a5160', '#8a7a6a'],
+  chamber: ['tuft', 'pistol', '#4a5478', '#d8a63a', '#4a3a30'],
+  clove: ['tuft', 'butterfly', '#b85fc4', '#8fe0d8', '#ef9fd8'],
+  cypher: ['brim', 'eye', '#9fadb8', '#4a9ad6'],
+  deadlock: ['braids', 'net', '#4a6a8a', '#dfe8ee', '#e6e8ee'],
+  fade: ['tuft', 'eye', '#4f5670', '#d9434e', '#3a3f50'],
+  gekko: ['mohawk', 'bird', '#4c9a5b', '#e6f07a', '#9be15d'],
+  harbor: ['crown', 'wave', '#2f8f9d', '#d8a63a', '#3a2f2a'],
+  iso: ['tuft', 'gem', '#6d5bd0', '#b79bff', '#3a3a58'],
+  jett: ['tuft', 'dagger', '#4a9ad6', '#dfe8ee', '#b4c8da'],
+  kayo: ['helmet', 'dagger', '#7c8694', '#3bb0ee'],
+  killjoy: ['beanie', 'turret', '#e0b82e', '#f3f7fa', '#4f8a5f'],
+  neon: ['buns', 'bolt', '#3f63e0', '#f3dd4b', '#3a4ac0'],
+  omen: ['hood', 'orb', '#5057a0', '#8fd8ff'],
+  phoenix: ['mohawk', 'flame', '#d8d2c8', '#f0803c', '#8a5a34'],
+  raze: ['headset', 'launcher', '#e8913a', '#4a5160'],
+  reyna: ['tuft', 'eye', '#8f3fc0', '#e07ae0', '#4a2f5a'],
+  sage: ['tuft', 'ice', '#4fc9b0', '#e6f5f0', '#2f3a4a'],
+  skye: ['braids', 'bird', '#4c9a5b', '#e8b04a', '#c4562a'],
+  sova: ['hood', 'bow', '#4a78b8', '#6fd0ff', '#e0c078'],
+  tejo: ['cap', 'launcher', '#8a7f5a', '#e07a3a', '#8f949c'],
+  viper: ['tuft', 'smoke', '#3f8f5b', '#8fe05a', '#2f3a34'],
+  vyse: ['helmet', 'flower', '#8a8fa8', '#a04fd0'],
+  waylay: ['tuft', 'star', '#d878a8', '#f5e06a', '#f0a8d0'],
+  yoru: ['mohawk', 'star', '#3558c8', '#8fb0ff'],
 }
 
 // agents newer than this list
@@ -171,12 +141,12 @@ export function forPick({ map, agent, ability, weapon }: Picked): Outfit | undef
   const role = who && roleOf(who)
   const as = who ? (AGENT[agentKey(who)] ?? (role && ROLE[role])) : map && MAP[map]
   if (!as && !weapon) return undefined
-  const [hat, own, main, trim, traits] = as || STEEL
+  const [hat, own, main, trim, hair] = as || STEEL
   const held = ability ? cast(ability, trim) : weapon && gun(weapon)
   const name = who ? `Dressed as ${capitalise(who)}` : map ? `Dressed for ${mapTitle(map)}` : ''
   const what = weapon ? `the ${capitalise(weapon)}` : ability?.replaceAll('-', ' ')
   const tip = [name, what && (name ? `with ${what}` : `Trying out ${what}`)]
     .filter(Boolean)
     .join(', ')
-  return outfit([hat, held || own, main, trim, traits], tip)
+  return outfit([hat, held || own, main, trim, hair], tip)
 }

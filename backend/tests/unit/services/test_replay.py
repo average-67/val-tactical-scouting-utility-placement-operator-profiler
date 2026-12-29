@@ -7,7 +7,7 @@ def _record(
     step: int,
     who: VetoWho,
     action: VetoAction,
-    shown: str | None,
+    shown: list[str],
     played: list[str],
     *,
     key: str = "2025-01-02-a-b",
@@ -21,15 +21,15 @@ def _record(
         action=action,
         shown=shown,
         played=played,
-        verdict=VetoVerdict.history if shown else VetoVerdict.too_few,
+        verdict=VetoVerdict.habit if shown else VetoVerdict.too_few,
     )
 
 
 RECORDS = [
-    _record(2, VetoWho.opponent, VetoAction.ban, "bind", ["split"]),
-    _record(1, VetoWho.team, VetoAction.ban, "ascent", ["ascent"]),
-    _record(3, VetoWho.team, VetoAction.pick, None, ["lotus"]),
-    _record(4, VetoWho.both, VetoAction.decider, "haven", ["haven"]),
+    _record(2, VetoWho.opponent, VetoAction.ban, ["bind", "split"], ["split"]),
+    _record(1, VetoWho.team, VetoAction.ban, ["ascent"], ["ascent"]),
+    _record(3, VetoWho.team, VetoAction.pick, [], ["lotus"]),
+    _record(4, VetoWho.both, VetoAction.decider, ["haven"], ["haven"]),
 ]
 
 
@@ -62,7 +62,7 @@ def test_the_opponent_sees_the_same_steps_from_the_other_side() -> None:
 
 
 def test_the_keys_are_known() -> None:
-    older = [_record(1, VetoWho.team, VetoAction.ban, "ascent", ["bind"], key="2025-01-01-a-b")]
+    older = [_record(1, VetoWho.team, VetoAction.ban, ["ascent"], ["bind"], key="2025-01-01-a-b")]
     assert replay.keys([*RECORDS, *older]) == {"2025-01-02-a-b", "2025-01-01-a-b"}
 
 
@@ -70,7 +70,7 @@ def test_a_step_names_its_kind_and_shows_a_list_that_is_empty_without_a_named_ma
     found = replay.build(RECORDS)["a"].series[0]
     assert [(s.kind, s.shown) for s in found.steps] == [
         (VetoAction.ban, ["ascent"]),
-        (VetoAction.ban, ["bind"]),
+        (VetoAction.ban, ["bind", "split"]),  # split was played: a later name is no hit
         (VetoAction.pick, []),
         (VetoAction.decider, ["haven"]),
     ]

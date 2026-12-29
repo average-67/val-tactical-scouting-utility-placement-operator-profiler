@@ -81,9 +81,11 @@ afterEach(cleanup)
 
 const show = () => render(<MoneyBlock team="cloud9" window="all" maps={maps} />)
 const caption = () => screen.getByText(/^Rounds 4 to 11: /).textContent
-const round = (n: number) => screen.getByRole('img', { name: new RegExp(`^Round ${n}: `) })
-const marks = (n: number) =>
-  [...(round(n).firstElementChild?.lastElementChild?.children ?? [])] as HTMLElement[]
+const round = (n: number) => screen.getByRole('img', { name: new RegExp(`^Round ${n}\\. `) })
+const marks = (n: number) => {
+  const [, drawn, ...number] = round(n).firstElementChild?.children ?? []
+  return [...(drawn?.children ?? []), ...number] as HTMLElement[]
+}
 const press = (group: string, name: string) =>
   fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }))
 
@@ -91,10 +93,12 @@ it('opens on gear over all maps and both sides, next to every match', () => {
   show()
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
   expect(screen.getByText('45 maps')).toBeTruthy()
-  expect(screen.getByText('Cloud9').parentElement?.textContent).toMatch(/^Cloud9League/)
-  expect(screen.getAllByRole('img', { name: /^Round \d+: / })).toHaveLength(12)
+  expect(screen.getByText('Cloud9').parentElement?.parentElement?.textContent).toMatch(
+    /^Cloud9League/,
+  )
+  expect(screen.getAllByRole('img', { name: /^Round \d+\. / })).toHaveLength(12)
   expect(round(10).dataset.tip).toBe(
-    'Round 10: gear worth 18,900 credits\n2,000 less than the league (20,900)\n45 maps, the league 100 maps',
+    'Round 10\nGear value: 18,900\n2,000 less than the league (20,900)\n45 maps, the league 100 maps',
   )
   expect(screen.queryByText(/^Faded/)).toBeNull()
   expect(asked.at(-1)).toEqual({ window: 'all', map: undefined })
@@ -143,22 +147,24 @@ it('follows the side, what is shown and the league', () => {
   expect(screen.getByText(/^Round of their attack half/).textContent).toMatch(/gear value in it$/)
   press('Show', 'Credits left')
   expect(caption()).toBe('Rounds 4 to 11: 8,900, VCT Americas 9,000')
-  expect(round(1).dataset.tip).toMatch(/^Round 1: 8,000 credits left\n1,000 less than VCT Americas/)
+  expect(round(1).dataset.tip).toMatch(
+    /^Round 1\nCredits left: 8,000\n1,000 less than VCT Americas/,
+  )
 })
 
 it('asks for one map, fades its few games, and lets go of a map or league that is not there', () => {
   const { rerender } = show()
   press('League', 'VCT Americas')
-  fireEvent.click(screen.getByRole('button', { name: 'Map: All maps' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Edit map/ }))
   const listed = screen.getAllByRole('option').map((o) => o.textContent)
-  expect(listed).toEqual(['All maps', 'Lotus9 maps', 'Haven2 maps'])
+  expect(listed).toEqual(['All', 'Lotus9 maps', 'Haven2 maps'])
   fireEvent.click(screen.getByRole('option', { name: /Haven/ }))
   expect(asked.at(-1)).toEqual({ window: 'all', map: 'haven' })
   expect(screen.queryByRole('group', { name: 'League' })).toBeNull()
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
-  expect(marks(1)[0].parentElement?.className).toContain('opacity-65')
+  expect(marks(1)[0].parentElement?.className).toContain('opacity-few')
   expect(marks(1)).toHaveLength(3)
-  expect(screen.getByText('Faded: fewer than 8 maps.')).toBeTruthy()
+  expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
   rerender(<MoneyBlock team="cloud9" window="2024" maps={[maps[1]]} />)
   expect(asked.at(-1)).toEqual({ window: '2024', map: undefined })
 })
@@ -174,7 +180,7 @@ it('shows the league alone in a round nobody played', () => {
   expect(caption()).toBe('Rounds 4 to 11: not played, the league 21,500')
   expect(marks(3)).toHaveLength(4)
   expect(marks(4)).toHaveLength(1)
-  expect(round(4).dataset.tip).toBe('Round 4: not played\nThe league: 20,300, 100 maps')
+  expect(round(4).dataset.tip).toBe('Round 4\nNot played\nThe league: 20,300, 100 maps')
   expect(screen.queryByText(/^Faded/)).toBeNull()
 })
 
@@ -199,7 +205,7 @@ it('keeps its choices in the address and leaves the usual ones out', () => {
     moneySide: 'attacker',
     moneyLeague: 'own',
   })
-  press('Side', 'Both')
+  press('Side', 'Both sides')
   press('Show', 'Gear value')
   press('League', 'All matches')
   expect(Object.values(url.getState()).filter(Boolean)).toEqual(['all'])
@@ -225,7 +231,7 @@ it('says so when no round of a map could be counted', () => {
   url.setState({ moneyMap: 'haven' }, true)
   show()
   expect(screen.getByText('No rounds to show here.')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Map: Haven' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Edit map.*Haven/ })).toBeTruthy()
 })
 
 it('draws nothing for a window without round detail', () => {

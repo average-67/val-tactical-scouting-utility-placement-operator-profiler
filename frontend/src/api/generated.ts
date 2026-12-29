@@ -220,6 +220,8 @@ export interface AccuracyRow {
   better: boolean;
   /** The same tries answered by a plain guess (the league's favourites, a coin, the team's last games): equal total to `ours`; null when `ours` is null. */
   guess: Share | null;
+  /** Veto rows only: count = steps where one of the three maps named was played; `ours` counts the first name alone. total = the same steps. */
+  in_three?: Share | null;
   /** The call. A flag with the same `kind` in /api/teams/{team}/flags is this call. */
   kind: AccuracyKind;
   /** count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count). */
@@ -1912,7 +1914,6 @@ export type VetoVerdict = typeof VetoVerdict[keyof typeof VetoVerdict];
 
 export const VetoVerdict = {
   habit: 'habit',
-  history: 'history',
   too_few: 'too_few',
 } as const;
 
@@ -1920,7 +1921,7 @@ export const VetoVerdict = {
  * One step of the veto: the plan's call against what was played.
  */
 export interface ReplayStep {
-  /** True when `shown` holds a map among `played`; null when no map was named. */
+  /** True when the first map of `shown` is among `played`; null when none was named. A later name of `shown` that was played is not a hit. */
   hit: boolean | null;
   /** ban (the first ban), pick or decider. */
   kind: VetoAction;
@@ -1928,11 +1929,11 @@ export interface ReplayStep {
   played: string[];
   /** count = steps hit so far in the series, this step included; total = steps with a named map so far. */
   running: Share;
-  /** The map called from the two teams' earlier series, among the maps still open after the real bans and picks before this step; empty when no open map had a count. */
+  /** Up to three maps called from the two teams' earlier series, most likely first, among the maps still open after the real bans and picks before this step; empty only when no earlier veto was recorded. */
   shown: string[];
   /** Place among the plan's steps: team ban, opponent ban, team pick, opponent pick, decider (1-5). */
   step: number;
-  /** habit: a first ban in the meta window (a tested call); history: what they did before; too_few: no map named. */
+  /** habit: the team that acts has an earlier recorded veto; too_few: it has none, so the call rests on the maps it plays and the league's vetoes. */
   verdict: VetoVerdict;
   /** The team that acts, `team` being the one asked for. */
   who: VetoWho;
@@ -2418,10 +2419,12 @@ export interface VetoOut {
 export interface VetoStep {
   /** ban, pick or decider. */
   action: VetoAction;
-  /** The map the veto history points to, not used in an earlier step; null: no other map reached 2 series. */
-  map?: string | null;
-  /** Null with `map`. count = series with that first ban or pick (decider: the series it was left over, counted for the one team with the most); total = that team's vetoed series. */
+  /** The most likely map, not named in an earlier step: the first of `shown`. */
+  map: string;
+  /** What that team did with `map` before, not the chance of the step: count = series of the window with that first ban or pick (decider: the series it was left over, counted for the one team with the most), 0 when it never did; total = that team's vetoed series. Null: no recorded veto in the window. */
   rate?: Share | null;
+  /** Up to three maps for the step, most likely first, from both teams' earlier series and maps. The test of the first name and of all three is in /api/accuracy. */
+  shown: string[];
   /** Place in the order, from 1. */
   step: number;
   /** team, opponent, or both (the decider: left over). */
@@ -2436,8 +2439,10 @@ export interface VetoPlanOut {
   gone?: string[];
   /** As `team_window`, for the opponent. */
   opponent_window: string;
-  /** Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when neither team has enough vetoes. */
+  /** Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when no veto was recorded at all or no map is left. */
   order: VetoStep[];
+  /** The maps in rotation, by name: those of the league's latest veto. The steps name no other map. Empty when no veto was recorded at all. */
+  pool?: string[];
   /** The team's sheet lines per map of the plan's pool (else per reviewed map), most lines first (ties by name): history, no claim. Empty without a stored review. */
   readiness?: MapReadiness[];
   /** The window the team's veto was read in: its own meta window, else its latest season, or the `window` asked for. Every count/total of its steps is of that window. */
@@ -6724,7 +6729,7 @@ export const getVetoPlanUrl = (team: string,
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export const vetoPlan = async (team: string,
@@ -6784,7 +6789,7 @@ export type VetoPlanQueryError = ErrorOut
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -6801,7 +6806,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -6818,7 +6823,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -6829,7 +6834,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(

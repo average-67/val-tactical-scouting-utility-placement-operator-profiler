@@ -35,6 +35,7 @@ from val_scout.services import (
 )
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
+from val_scout.services.veto import form as veto_form
 from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
@@ -150,8 +151,13 @@ def _features(
         out = _windows_of_teams(conn, *groups)
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
-    with phase("rating"):
+    with phase("rating and veto form"):
         out += _rating_rows(conn)
+        out += [
+            answer_rows.row(Feature.veto_form, passes.dump(f), team=slug)
+            for slug, f in veto_form.build(conn).items()
+            if _paged(conn, slug)
+        ]
     with phase("review, history and replay"):
         reviews = review.build(conn)
         out += _history_rows(conn, evaluation, reviews)

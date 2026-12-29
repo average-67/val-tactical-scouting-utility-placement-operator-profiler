@@ -1,22 +1,16 @@
-import { type ReactNode, useContext, useRef, useState } from 'react'
-import { Seg } from '@/components/shared/layout'
+import { type ReactNode, useRef, useState } from 'react'
 import { useMedia } from '@/hooks/use-media'
 import { useStuck } from '@/hooks/use-stuck'
 import { FOLD, leave } from '@/lib/app/leave'
-import { WindowKind, windowLabel } from '@/lib/nav/window'
+import { unitCount } from '@/lib/text/units'
+import type { WindowKind } from '@/lib/nav/window'
 import { FilterChip } from './filter-chip'
 import { AllFilters, ClearAll, FilterDialog } from './filter-panel-parts'
-import { Portal, chip } from './filter-portal'
+import { chip } from './filter-portal'
 import { listed, namesOf, windowCount } from './filter-split'
 import { WindowControls } from './window-fields'
 import { windowNames } from './window-parts'
-import {
-  Dropdown as SelectDropdown,
-  Options,
-  Segmented as SelectSegmented,
-  Select as SelectControl,
-  type SelectProps,
-} from './select'
+import { Options, Segmented as SelectSegmented } from './select'
 
 export type Choice = {
   value: string
@@ -46,6 +40,7 @@ export type Field = {
   multi?: boolean
   segmented?: boolean
   required?: boolean
+  disabled?: boolean
   group?: Group
 }
 export type PanelProps = {
@@ -63,16 +58,11 @@ export type PanelProps = {
   actions?: ReactNode
 }
 
-export function Select(p: SelectProps) {
-  const container = useContext(Portal)
-  return <SelectControl {...p} chipStyle={chip} container={container} />
-}
-
 type ControlProps = { f: Field }
 
+/** One row inside an open filter: the name, then its choices. */
 export function Control({ f }: ControlProps) {
   const id = `flt-${f.key}`
-  const container = useContext(Portal)
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span id={id} className="text-label text-muted-foreground">
@@ -81,9 +71,32 @@ export function Control({ f }: ControlProps) {
       {f.segmented ? (
         <SelectSegmented f={f} id={id} labelledBy={id} chipStyle={chip} />
       ) : (
-        <SelectDropdown f={f} chipStyle={chip} container={container} />
+        <FieldChip f={f} bare />
       )}
     </div>
+  )
+}
+
+export const IDLE = 'All'
+
+/** A filter with one list of choices. */
+export function FieldChip({
+  f,
+  idle = IDLE,
+  bare,
+}: ControlProps & { idle?: string; bare?: boolean }) {
+  const picked = f.values.length > 0
+  return (
+    <FilterChip
+      label={f.label}
+      text={listed(namesOf(f), idle)}
+      icon={f.values.length === 1 && f.choices.find((c) => c.value === f.values[0])?.icon}
+      disabled={f.disabled}
+      bare={bare}
+      remove={picked && !f.required ? () => f.onChange([]) : undefined}
+    >
+      {(done) => <Options f={f} done={done} />}
+    </FilterChip>
   )
 }
 
@@ -98,58 +111,18 @@ const Rows = ({ p, fields }: RowsProps) => (
   </div>
 )
 
-type GroupChipProps = {
-  label: string
-  any: string
-  names: string[]
-  reset: () => void
-  children: ReactNode
-}
+type GroupChipProps = { label: string; names: string[]; reset: () => void; children: ReactNode }
 
-const GroupChip = ({ label, any, names, reset, children }: GroupChipProps) => (
+/** A filter with several rows of choices: which games, or who. */
+const GroupChip = ({ label, names, reset, children }: GroupChipProps) => (
   <FilterChip
     label={label}
-    text={listed(names, any)}
-    idle={names.length === 0}
+    text={listed(names, IDLE)}
     remove={names.length > 0 ? reset : undefined}
     wide
   >
-    {children}
+    {() => children}
   </FilterChip>
-)
-
-const OwnChip = ({ f }: ControlProps) => (
-  <FilterChip
-    label={f.label.toLowerCase()}
-    text={`${f.label}: ${listed(namesOf(f), f.any)}`}
-    idle={f.values.length === 0 || f.required}
-    remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
-  >
-    <Options f={f} done={() => {}} />
-  </FilterChip>
-)
-
-const Switch = ({ f }: ControlProps) => (
-  <li className="shrink-0">
-    <Seg
-      label={f.label}
-      value={f.values[0] ?? ''}
-      options={[
-        ['', f.any],
-        ...f.choices.map(
-          (c) =>
-            [
-              c.value,
-              <span key={c.value} className="flex items-center gap-1.5">
-                {c.icon}
-                {c.label}
-              </span>,
-            ] as const,
-        ),
-      ]}
-      onChange={(v) => f.onChange(v ? [v] : [])}
-    />
-  </li>
 )
 
 const inGroup = (p: PanelProps, group?: Group) => p.fields.filter((f) => f.group === group)
@@ -164,40 +137,30 @@ const countOf = (p: PanelProps) =>
   inGroup(p, 'who').flatMap(namesOf).length +
   inGroup(p).flatMap((f) => (f.required ? [] : f.values)).length
 
+/** Always the same order: games, the page's own filters, who. */
 function ChipRow({ p }: { p: PanelProps }) {
-  const [who, own] = [inGroup(p, 'who'), inGroup(p)]
+  const who = inGroup(p, 'who')
   return (
-    <ul aria-label="Active filters" className="flex min-w-0 flex-wrap items-center gap-2">
+    <ul aria-label="Filters in use" className="flex min-w-0 flex-wrap items-center gap-2">
       {p.window && (
-        <GroupChip
-          label="games"
-          any={windowLabel(WindowKind.all)}
-          names={gameNames(p)}
-          reset={() => p.onClear('games')}
-        >
-          <Rows p={p} fields={inGroup(p, 'games')} />
-        </GroupChip>
+        <li>
+          <GroupChip label="Games" names={gameNames(p)} reset={() => p.onClear('games')}>
+            <Rows p={p} fields={inGroup(p, 'games')} />
+          </GroupChip>
+        </li>
       )}
-      {own
-        .filter((f) => !f.segmented)
-        .map((f) => (
-          <OwnChip key={f.key} f={f} />
-        ))}
+      {inGroup(p).map((f) => (
+        <li key={f.key}>
+          <FieldChip f={f} />
+        </li>
+      ))}
       {who.length > 0 && (
-        <GroupChip
-          label="who"
-          any={who[0].any}
-          names={who.flatMap(namesOf)}
-          reset={() => p.onClear('who')}
-        >
-          <Rows fields={who} />
-        </GroupChip>
+        <li>
+          <GroupChip label="Players" names={who.flatMap(namesOf)} reset={() => p.onClear('who')}>
+            <Rows fields={who} />
+          </GroupChip>
+        </li>
       )}
-      {own
-        .filter((f) => f.segmented)
-        .map((f) => (
-          <Switch key={f.key} f={f} />
-        ))}
     </ul>
   )
 }
@@ -209,6 +172,7 @@ export function FilterPanel(p: PanelProps) {
   const stuck = useStuck(bar)
   const { winCount, winText } = windowCount(p)
   const timed = !!p.window
+  const size = p.total ?? winCount
   const count = countOf(p)
   const shut = () =>
     dialog &&
@@ -231,9 +195,9 @@ export function FilterPanel(p: PanelProps) {
     >
       <div className="flex min-h-8 flex-wrap items-center gap-2">
         <span className="sr-only" aria-live="polite">
-          {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
+          {p.total !== undefined ? `${unitCount(p.total, p.unit)}, ` : ''}
           {timed && `${winText}, `}
-          {count} {count === 1 ? 'filter' : 'filters'}
+          {unitCount(count, 'filters')}
         </span>
         {shown &&
           (narrow ? (
@@ -249,7 +213,9 @@ export function FilterPanel(p: PanelProps) {
           dialog={dialog}
           setDialog={setDialog}
           shut={shut}
-          doneText={timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}
+          doneText={
+            timed ? `Show ${size === undefined ? p.unit : unitCount(size, p.unit)}` : 'Done'
+          }
         >
           <Rows p={timed ? p : undefined} fields={p.fields} />
         </FilterDialog>

@@ -1,25 +1,43 @@
+import { type ReactNode, useContext } from 'react'
 import type { SheetMap } from '@/api/generated'
 import { useMapsOperator, Weapon } from '@/api/generated'
 import { MapFloor, MapNames } from '@/components/map/map-floor'
 import { spread } from '@/components/map/mark-logic'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { GoPicture } from '@/components/shared/go'
 import { CastIcon, SideDot } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
 import { weaponImage } from '@/lib/game/val-assets'
+import { useLineup } from '@/hooks/use-lineup'
+import { useLinks } from '@/hooks/use-links'
+import type { Go } from '@/lib/nav/go'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
 import { type MeterRow, metersOf, setupKey } from '@/lib/report/sheet-rows'
-import { live } from '@/lib/stats/shapes'
+import { isFaded, live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { Tile, Tiles } from './report'
+import { EditorCtx } from './dnd'
 import { DragChip, Ed, KeptTile, SheetTitle, TileList } from './kept'
 import { MapArt } from './sheet-model'
 
 type VetoSectionProps = { maps: SheetMap[] }
 
+type ScreenPictureProps = { go: Go; label: string; children: ReactNode }
+
+function ScreenPicture({ go, label, children }: ScreenPictureProps) {
+  const editing = useContext(EditorCtx)?.editing
+  return (
+    <GoPicture go={editing ? undefined : go} label={label}>
+      {children}
+    </GoPicture>
+  )
+}
+
 export function VetoSection({ maps }: VetoSectionProps) {
+  const links = useLinks()
   return (
     <div className="rp-block rp-many">
       <SheetTitle text="Map bans" />
@@ -36,6 +54,7 @@ export function VetoSection({ maps }: VetoSectionProps) {
               drag={{ name: mapTitle(m.map), kind: SlotKind.map }}
               rate={m.veto?.bans}
               unit="series"
+              link={links.map(m.map)}
             />
           ))}
       </Tiles>
@@ -54,6 +73,8 @@ const placed = ({ x, y }: { x: number; y: number }) => ({
 })
 
 export function MapSection({ m, team, window }: MapSectionProps) {
+  const links = useLinks()
+  const { player } = useLineup()
   // only a map with Operator rounds has a timing layer: other maps answer 404
   const timing = useMapsOperator(
     team,
@@ -74,12 +95,14 @@ export function MapSection({ m, team, window }: MapSectionProps) {
         <span className="rp-pic">
           <MapArt map={m.map} />
         </span>
-        <Ed k="title" text={mapTitle(m.map)} as="h2" className="rp-name" />
+        <Ed k="title" text={mapTitle(m.map)} as="h2" go={links.map(m.map)} className="rp-name" />
         <ul className="rp-agents">
           {(m.comp?.comp ?? []).map((a) => (
             <li key={a}>
               <DragChip name={capitalise(a)}>
-                <AgentIcon name={capitalise(a)} size={30} />
+                <ScreenPicture go={links.agent(a, m.map)} label={capitalise(a)}>
+                  <AgentIcon name={capitalise(a)} size={30} />
+                </ScreenPicture>
               </DragChip>
             </li>
           ))}
@@ -119,11 +142,18 @@ export function MapSection({ m, team, window }: MapSectionProps) {
                   rate={d.rounds}
                   className="rp-setup"
                 >
-                  <CastIcon agent={capitalise(d.agent)} ability={d.ability} size={24} />
+                  <ScreenPicture
+                    go={links.ability(d.ability, m.map)}
+                    label={abilityTitle(d.ability)}
+                  >
+                    <CastIcon agent={capitalise(d.agent)} ability={d.ability} size={24} />
+                  </ScreenPicture>
                   <span className="rp-setupname">
                     <SideDot side={d.side} />
                     <Ed k={`place:${setupKey(d)}`} text={place} />
-                    <span className="rp-lab">{sideWord(d.side)}</span>
+                    <span className="rp-lab">
+                      {abilityTitle(d.ability)}, {sideWord(d.side)}
+                    </span>
                   </span>
                   <Share share={d.rounds} unit="rounds" compact percent />
                 </KeptTile>
@@ -135,7 +165,15 @@ export function MapSection({ m, team, window }: MapSectionProps) {
       <ul className="rp-meters">
         <TileList>
           {metersOf(m).map((x) => (
-            <Meter key={x.k} {...x} />
+            <Meter
+              key={x.k}
+              {...x}
+              go={
+                x.k === 'operator' && m.operator.main_holder
+                  ? player(m.operator.main_holder, m.map)
+                  : undefined
+              }
+            />
           ))}
         </TileList>
       </ul>
@@ -143,12 +181,17 @@ export function MapSection({ m, team, window }: MapSectionProps) {
   )
 }
 
-function Meter({ k, label, share }: MeterRow) {
+type MeterProps = MeterRow & { go?: Go }
+
+function Meter({ k, label, share, go }: MeterProps) {
   return (
     <KeptTile k={k} label={label} rate={share} className="rp-meter">
-      <Ed k={`label:${k}`} text={label} className="rp-lab" />
+      <Ed k={`label:${k}`} text={label} go={go} className="rp-lab" />
       <span className="rp-bar" aria-hidden>
-        <i style={{ width: `${(100 * share.count) / share.total}%` }} />
+        <i
+          className={isFaded(share) ? 'opacity-few' : undefined}
+          style={{ width: `${(100 * share.count) / share.total}%` }}
+        />
       </span>
       <Share share={share} unit="rounds" compact percent />
     </KeptTile>

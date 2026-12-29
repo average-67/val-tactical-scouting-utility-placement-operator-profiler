@@ -1,3 +1,5 @@
+import { createJSONStorage } from 'zustand/middleware'
+
 const area = (session: boolean) => (session ? sessionStorage : localStorage)
 
 export function readStored(key: string, session = false) {
@@ -17,3 +19,9 @@ export function writeStored(key: string, value: string | null, session = false) 
     return false
   }
 }
+
+export const thisVisit = createJSONStorage<never>(() => ({
+  getItem: (k) => readStored(k, true) ?? null,
+  setItem: (k, v) => void writeStored(k, v, true),
+  removeItem: (k) => void writeStored(k, null, true),
+}))

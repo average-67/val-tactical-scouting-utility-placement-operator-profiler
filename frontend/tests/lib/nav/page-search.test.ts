@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest'
 import { pageOf } from '@/lib/nav/nav'
-import { dropTeam, pageSearch, parseSide, renameOpponent } from '@/lib/nav/page-search'
+import {
+  dropTeam,
+  oldReplay,
+  pageSearch,
+  parseSide,
+  renameOpponent,
+  searchFor,
+} from '@/lib/nav/page-search'
 
 it('keeps only the keys a page names and reads an empty window as all games', () => {
   const read = pageSearch('window', 'side')
@@ -18,12 +25,10 @@ it('reads a number in the address as text', () => {
   })
 })
 
-it('keeps the choice of all maps only when it is true', () => {
-  const read = pageSearch('all')
-  expect(read({ all: true })).toEqual({ all: true })
-  // as the address gives it back after a reload
-  expect(read({ all: 'true' })).toEqual({ all: true })
-  expect(read({ all: 'yes' })).toEqual({ all: undefined })
+it('keeps the opened round on the match page only', () => {
+  const all = { match: 'k', matchOn: 'haven', round: '12' }
+  expect(searchFor('match', all)).toMatchObject({ match: 'k', matchOn: 'haven', round: '12' })
+  expect(searchFor('players', all)).not.toHaveProperty('round')
 })
 
 it('drops team from an old query', () => {
@@ -44,6 +49,11 @@ it('turns opponent into vs on Start, Matchup, Veto and Report and drops it elsew
   expect(renameOpponent(undefined, { opponent: 'b' })).toEqual({ vs: 'b' })
   expect(renameOpponent('operator', { opponent: 'b', window: 'all' })).toEqual({ window: 'all' })
   expect(renameOpponent('veto', { opponent: 'b', vs: 'c' })).toEqual({ vs: 'c' })
+})
+
+it('takes the series of an old veto replay link to the match', () => {
+  expect(oldReplay({ replay: '77', window: 'all' })).toEqual({ match: '77', window: 'all' })
+  expect(oldReplay({ window: 'all' })).toBeUndefined()
 })
 
 it('reads a side and drops the both-sides value and anything else', () => {

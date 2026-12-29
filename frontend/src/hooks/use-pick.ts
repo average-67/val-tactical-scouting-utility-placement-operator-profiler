@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import { usePageSearch } from '@/hooks/use-teams'
-import { carry } from '@/lib/nav/carry'
 import type { PageSearch } from '@/lib/nav/page-search'
 
 type PickKey = Exclude<keyof PageSearch, 'all' | 'first'>
@@ -27,8 +26,5 @@ export function useChoice<T extends string>(
 
 export function usePickMap() {
   const navigate = useNavigate()
-  return (map?: string) => {
-    carry('map', map)
-    void navigate({ to: '.', search: (s) => ({ ...s, map, all: undefined }) })
-  }
+  return (map?: string) => void navigate({ to: '.', search: (s) => ({ ...s, map }) })
 }

@@ -14,15 +14,25 @@ import { patchChoices, windowAnswer, windowChoices } from './filter-derive'
 import { WindowKind } from '@/lib/nav/window'
 import { type Choice, type Field, FilterPanel, type Group } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { carry, useCarry } from '@/lib/nav/carry'
+import { useCarry } from '@/lib/nav/carry'
 import { unitCount } from '@/lib/text/units'
 
-export type FilterKey = 'map' | 'against' | 'side' | 'player' | 'agent' | 'holder' | 'onePlayer'
+export type FilterKey =
+  | 'map'
+  | 'oneMap'
+  | 'against'
+  | 'side'
+  | 'player'
+  | 'agent'
+  | 'holder'
+  | 'onePlayer'
 
 type TeamOption = { slug: string; name: string }
 
 type FilterProps = {
   keys: FilterKey[]
+  /** the map on show, when none is picked yet */
+  map?: string
   scope?: Scope
   actions?: ReactNode
 }
@@ -95,11 +105,11 @@ const agentFields = (c: Ctx, one: boolean): Field[] => {
   })
 }
 
-const mapField = (c: Ctx, maps: FiltersOut['maps'] = []): Field => ({
+const mapField = (c: Ctx, maps: FiltersOut['maps'] = [], shown = c.search.map): Field => ({
   key: 'map',
   label: 'Map',
   any: 'All maps',
-  values: c.search.map ? [c.search.map] : [],
+  values: shown ? [shown] : [],
   choices: [...maps]
     .sort((a, b) => b.games - a.games)
     .map((m) => ({
@@ -110,6 +120,8 @@ const mapField = (c: Ctx, maps: FiltersOut['maps'] = []): Field => ({
     })),
   onChange: (v) => c.set({ map: v.at(-1) }),
 })
+
+const countNote = (maps?: number) => (maps ? unitCount(maps) : undefined)
 
 const againstField = (c: Ctx): Field => {
   const shown = [...new Set([c.next, c.search.against].filter((t): t is string => !!t))]
@@ -123,7 +135,7 @@ const againstField = (c: Ctx): Field => {
     choices: shown.map((t) => ({
       value: t,
       label: `Only vs ${c.name(t)}`,
-      note: c.listed.get(t)?.detail ? `${c.listed.get(t)?.detail} maps` : undefined,
+      note: countNote(c.listed.get(t)?.detail),
     })),
     onChange: (v) => c.set({ against: v[0] }),
   }
@@ -133,14 +145,20 @@ const sideField = (c: Ctx): Field => ({
   key: 'side',
   label: 'Side',
   any: 'Both sides',
-  segmented: true,
   values: c.search.side ? [c.search.side] : [],
   choices: SIDE_CHOICES.map((x) => ({ ...x, icon: <SideDot side={x.value} /> })),
   onChange: (v) => c.set({ side: v[0] }),
 })
 
-const valueChoices = (g: FiltersOut | undefined, kind: 'agent' | 'player'): Choice[] =>
-  ((kind === 'agent' ? g?.agents : g?.players) ?? []).map((x) => ({
+// a picked name with no games here stays in the list, so that it can be taken out
+const valueChoices = (
+  g: FiltersOut | undefined,
+  kind: 'agent' | 'player',
+  picked: string[],
+): Choice[] => {
+  const known = (kind === 'agent' ? g?.agents : g?.players) ?? []
+  const gone = picked.filter((p) => !known.some((x) => x.value === p))
+  return [...known, ...(g ? gone.map((value) => ({ value, games: 0 })) : [])].map((x) => ({
     value: x.value,
     label: kind === 'agent' ? capitalise(x.value) : x.value,
     count: x.games,
@@ -151,6 +169,7 @@ const valueChoices = (g: FiltersOut | undefined, kind: 'agent' | 'player'): Choi
         </span>
       ) : undefined,
   }))
+}
 
 function useFilterData(search: Search, team: string) {
   const window = search.window ?? WindowKind.all
@@ -173,7 +192,7 @@ function useFilterData(search: Search, team: string) {
   }
 }
 
-function useFilterFields({ keys, scope }: FilterProps) {
+function useFilterFields({ keys, map, scope }: FilterProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
@@ -181,10 +200,8 @@ function useFilterFields({ keys, scope }: FilterProps) {
   const data = useFilterData(search, team)
   const { f, g, base, listed, inWindow } = data
   const current = search.window ?? WindowKind.all
-  const set = (patch: Record<string, string | undefined>) => {
-    for (const key of ['map', 'vs'] as const) if (key in patch) carry(key, patch[key])
-    return navigate({ to: '.', search: { ...search, ...patch } })
-  }
+  const set = (patch: Record<string, string | undefined>) =>
+    navigate({ to: '.', search: { ...search, ...patch } })
   const next = useCarry((s) => s.vs)
   const ctx: Ctx = {
     next,
@@ -196,10 +213,11 @@ function useFilterFields({ keys, scope }: FilterProps) {
     listed,
     inWindow,
     g: search.map ? g : undefined,
-    choicesOf: (kind) => valueChoices(g, kind),
+    choicesOf: (kind) => valueChoices(g, kind, splitCsv(search[kind])),
   }
   const out: Record<FilterKey, () => Field[]> = {
     map: () => [mapField(ctx, f?.maps)],
+    oneMap: () => [{ ...mapField(ctx, f?.maps, map), required: true }],
     against: () => [againstField(ctx)].filter((x) => x.choices.length > 0),
     side: () => [sideField(ctx)],
     player: () => [playerField(ctx, false)],
@@ -219,15 +237,9 @@ function useFilterFields({ keys, scope }: FilterProps) {
     onClear: (group?: Group) => {
       if (group === 'games') return set({ window: undefined, against: undefined })
       if (group === 'who') return set({ player: undefined, agent: undefined })
-      if (keys.includes('map')) carry('map', undefined)
-      void navigate({
-        to: '.',
-        search: {
-          map: keys.includes('map') ? undefined : search.map,
-          vs: search.vs,
-          all: search.all,
-        },
-      })
+      // the opponent and what the page is about stay: the weapon, the ability
+      const { map: _m, side: _s, player: _p, agent: _a, against: _g, window: _w, ...rest } = search
+      void navigate({ to: '.', search: rest })
     },
   }
 }

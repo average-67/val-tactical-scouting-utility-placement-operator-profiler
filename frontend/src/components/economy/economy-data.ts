@@ -1,14 +1,15 @@
 import type { BuyKind, BuyShare, BuyStyle, BuyVs } from '@/api/generated'
 import { live, pct, percentOf, solid } from '@/lib/stats/shapes'
 
-export const BUY_FILL: Record<BuyKind, string> = {
-  pistol: 'bg-chart-1',
-  eco: 'bg-chart-5',
-  half: 'bg-chart-3',
-  full: 'bg-chart-2 in-data-[theme=light]:bg-chart-4',
+type Buy = Exclude<BuyKind, 'pistol'>
+
+export const BUY_LOOK: Record<Buy, string> = {
+  eco: 'text-chart-5',
+  half: 'text-chart-3',
+  full: 'text-chart-2 in-data-[theme=light]:text-chart-4',
 }
 
-export const BUY_LIMIT: Record<Exclude<BuyKind, 'pistol'>, string> = {
+export const BUY_LIMIT: Record<Buy, string> = {
   eco: 'Team loadout under 10,000 credits',
   half: 'Team loadout of 10,000 to 19,999 credits',
   full: 'Team loadout of 20,000 credits or more',
@@ -31,12 +32,13 @@ export function biggestGap(mix: BuyShare[]): BuyShare | undefined {
 
 export const moreThanLeague = (b: BuyShare) => percentOf(b.rounds) > percentOf(b.league)
 
-export const sideMix = (mix: BuyShare[], side: BuyShare['side']): BuyShare[] =>
-  (['eco', 'half', 'full'] as const).flatMap(
-    (k) => mix.find((b) => b.side === side && b.buy === k) ?? [],
-  )
-
 export const BUYS = ['eco', 'half', 'full'] as const
+
+export const sideMix = (mix: BuyShare[], side: BuyShare['side']) =>
+  BUYS.flatMap((buy) => {
+    const found = mix.find((b) => b.side === side && b.buy === buy)
+    return found ? [{ ...found, buy }] : []
+  })
 
 export const BUY_GUN = { eco: 'classic', half: 'spectre', full: 'vandal' } as const
 
@@ -45,7 +47,7 @@ export const buyGrid = (vs: BuyVs[]): (BuyVs | undefined)[][] =>
   BUYS.map((buy) => BUYS.map((against) => vs.find((v) => v.buy === buy && v.against === against)))
 
 const TINT_FULL = 15 // percentage points
-const TINT_MAX = 45 // % of the colour
+export const TINT_MAX = 45 // % of the colour
 
 export function vsTint(
   c: BuyVs,
@@ -63,7 +65,6 @@ export const STYLE_ROWS = [
   { key: 'won', label: 'Rounds won', unit: 'rounds' },
   { key: 'first_kill', label: 'First kill', unit: 'rounds' },
   { key: 'early_plant', label: 'Plant in the first 40 s', unit: 'attack rounds' },
-  { key: 'operator', label: 'Operator bought', unit: 'rounds' },
 ] as const
 
 const STYLE_GAP = 1
@@ -73,7 +74,7 @@ export function styleEnds(style: BuyStyle[]) {
     .flatMap((s) =>
       STYLE_ROWS.flatMap(({ key }) => {
         const [mine, league] = [s[key], s[`league_${key}` as const]]
-        if (key === 'operator' || !solid(mine) || !solid(league)) return []
+        if (!solid(mine) || !solid(league)) return []
         return [{ buy: s.buy, key, gap: pct(mine) - pct(league) }]
       }),
     )

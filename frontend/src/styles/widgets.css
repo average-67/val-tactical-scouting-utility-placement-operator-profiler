@@ -1,0 +1,161 @@
+@theme {
+  --spacing-bar: 8px;
+  --spacing-bar-sm: 4px;
+  --spacing-stack: 28px;
+  --spacing-line: 2px;
+  --spacing-mark: 10px;
+  --spacing-cell: 44px;
+  --spacing-cell-sm: 28px;
+  --spacing-plot: 208px;
+  --spacing-plot-sm: 80px;
+  --text-mark: 12px;
+  --text-mark--line-height: 16px;
+  --opacity-few: 0.5;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --spacing-plot: 240px;
+  }
+}
+
+@layer base {
+  :is(button, select, summary, [role='button']):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* a gun or an item turns while the pointer is on its tile, row or button */
+  .turn {
+    rotate: var(--turn, 0deg);
+    transition:
+      rotate var(--dur-slow) var(--ease),
+      scale var(--dur-slow) var(--ease);
+  }
+  :is(a, button, li, .turns):is(:hover, :focus-visible) .turn {
+    rotate: calc(var(--turn, 0deg) + var(--by, 9deg));
+    scale: 1.06;
+  }
+  /* the only thing in a tile takes all of its height */
+  [data-few] > .fill:only-child {
+    height: 100%;
+  }
+  [data-few]:has(.opacity-few):not(:has(.few-said)) > .fill:only-child {
+    height: auto;
+  }
+  .fill:only-child > ul:has(> :nth-child(4)) {
+    height: 100%;
+    align-content: space-between;
+  }
+  .go {
+    position: relative;
+    margin: -5px -4px;
+    padding: 5px 4px;
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
+    border-radius: var(--radius-xs);
+  }
+  .go:hover {
+    color: var(--accent-text);
+  }
+  .go-picture {
+    position: relative;
+    display: inline-flex;
+    border-radius: var(--radius-sm);
+    box-shadow:
+      0 0 0 1px var(--card),
+      0 0 0 2px color-mix(in oklab, var(--foreground) 55%, transparent);
+  }
+  .go-picture:hover {
+    box-shadow:
+      0 0 0 1px var(--card),
+      0 0 0 2px var(--brand);
+  }
+  :is(.go, .go-picture)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .go-picture::after {
+    inset: -4px 0;
+  }
+  :is(.go, .go-picture):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .go:focus-visible {
+    outline-offset: -2px;
+  }
+  [data-slot='table'] .go::after {
+    inset: -9px 0;
+  }
+  .go-whole {
+    position: static;
+  }
+  .go-whole::after {
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+  }
+  .go-whole:focus-visible {
+    outline: none;
+  }
+  .go-whole:focus-visible::after {
+    outline: 2px solid var(--ring);
+  }
+}
+
+@layer components {
+  @media (width < 48rem), (pointer: coarse) {
+    .tap {
+      position: relative;
+    }
+    .tap::after {
+      content: '';
+      position: absolute;
+      inset: 50% 0 auto;
+      height: 44px;
+      translate: 0 -50%;
+    }
+  }
+}
+
+.go.truncate {
+  overflow: clip visible;
+  min-width: 0;
+}
+
+@media print {
+  .go {
+    text-decoration: none;
+  }
+  .go-picture {
+    box-shadow: none;
+  }
+}
+
+@layer components {
+  .chosen {
+    background-color: var(--accent-tint);
+    box-shadow: inset 0 0 0 1px var(--brand);
+  }
+}
+
+[data-held] section {
+  content-visibility: visible;
+}
+
+[data-held] :is(.bg-card.rounded-lg, .reveal, h2, h3) {
+  translate: none !important;
+  transition-property: opacity !important;
+}
+
+[data-few]:has(.opacity-few):not(:has(.few-said))::before {
+  content: attr(data-few);
+  display: block;
+  margin-bottom: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+}

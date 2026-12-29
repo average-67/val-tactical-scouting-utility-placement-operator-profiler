@@ -184,6 +184,20 @@ describe('startReveal', () => {
     history.replaceState(null, '', '/')
   })
 
+  it('plays the cards of another page after a click ended the rise on this one', async () => {
+    startReveal({ isFetching: () => 0, subscribe: () => {} })
+    const root = document.documentElement.classList
+    document.body.dispatchEvent(new Event('click', { bubbles: true }))
+    expect(root.contains('rv')).toBe(false)
+    history.replaceState(null, '', '/another')
+    const a = card()
+    document.body.replaceChildren(a)
+    await tick()
+    expect(root.contains('rv')).toBe(true)
+    expect(watched.has(a)).toBe(true)
+    history.replaceState(null, '', '/')
+  })
+
   it('does nothing when the user asks for reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     expect(startReveal({ isFetching: () => 0, subscribe: () => {} })).toBeUndefined()

@@ -12,7 +12,7 @@ it('every agent, map, gun and ability dresses him', () => {
 })
 
 it('holds the real gun or ability, as long as it is against the others', () => {
-  const held = (weapon: string) => forPick({ weapon })?.thing[0] as Picture
+  const held = (weapon: string) => forPick({ weapon })?.thing?.[0] as Picture
   for (const weapon of Object.keys(WEAPON_H)) {
     expect(held(weapon).src, weapon).toBe(`/val/weapon/${weapon}.webp`)
     expect(
@@ -31,8 +31,7 @@ it('comes as the agent, else as the one whose ability it is', () => {
   expect(jett.tip).toBe('Dressed as Jett, with the Operator')
   const viper = forPick({ map: 'icebox', ability: 'snake-bite' })!
   expect(viper.tip).toBe('Dressed as Viper, with snake bite')
-  expect(viper.on).toContain('filters')
-  expect((viper.thing[0] as Picture).src).toBe('/val/ability/snake-bite.webp')
+  expect((viper.thing?.[0] as Picture).src).toBe('/val/ability/snake-bite.webp')
   expect(
     [...ABILITIES].filter((ability) => !forPick({ ability })?.tip?.startsWith('Dressed')),
   ).toEqual([])

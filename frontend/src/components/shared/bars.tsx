@@ -1,9 +1,12 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
-import { isSmall, live } from '@/lib/stats/shapes'
+import { isFaded, live, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+import type { Go } from '@/lib/nav/go'
 import { HoldsUp, type TestedCall } from './holds-up'
+import { Legend } from './legend'
+import { Row, Rows } from './row'
 import { Share } from './share'
 
 export const LineName = ({ at, children }: { at: number; children: ReactNode }) => (
@@ -15,146 +18,213 @@ export const LineName = ({ at, children }: { at: number; children: ReactNode }) 
   </span>
 )
 
-export const LeagueLine = ({ at, ...props }: { at: number } & ComponentProps<'span'>) => (
-  <span {...props} className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${at}%` }} />
+type LeagueLineProps = { at: number; look?: string } & Omit<ComponentProps<'span'>, 'className'>
+
+export const LeagueLine = ({ at, look = 'bg-foreground', ...props }: LeagueLineProps) => (
+  <span {...props} className={cn('absolute -inset-y-1 w-line', look)} style={{ left: `${at}%` }} />
 )
 
-type BarItem = {
+export type League = ShareValue | number | null
+
+const placeOf = (league?: League) =>
+  typeof league === 'number' ? league : live(league) ? pct(league) : undefined
+
+type LineAt = { at: number; look: string }
+
+type ShareBarProps = {
+  share: ShareValue
+  league?: League
+  lines?: LineAt[]
+  fill?: string
+  sm?: boolean
+  name?: string
+  className?: string
+}
+
+export function ShareBar({
+  share,
+  league,
+  lines = [],
+  fill = 'bg-bar',
+  sm,
+  name,
+  className,
+}: ShareBarProps) {
+  const at = placeOf(league)
+  return (
+    <span
+      aria-hidden
+      className={cn('relative block rounded-full bg-track', sm ? 'h-bar-sm' : 'h-bar', className)}
+    >
+      {live(share) && (
+        <span
+          className={cn(
+            'bar-fill absolute inset-y-0 left-0 rounded-full',
+            fill,
+            isFaded(share) && 'opacity-few',
+          )}
+          style={{ width: `${pct(share)}%` }}
+        />
+      )}
+      {at !== undefined && (
+        <LeagueLine at={at}>{name && <LineName at={at}>{name}</LineName>}</LeagueLine>
+      )}
+      {lines.map((line) => (
+        <LeagueLine key={line.look} {...line} />
+      ))}
+    </span>
+  )
+}
+
+/** How a number stands in its column: ten dashes, all of them lit for the most. */
+export const Dashes = ({ part }: { part: number }) => (
+  <span
+    aria-hidden
+    className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_4px,transparent_4px_5.78px)]"
+  >
+    <span className="bar-fill block h-full bg-bar" style={{ width: `${100 * part}%` }} />
+  </span>
+)
+
+export type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
   share?: ShareValue
   rate?: ShareValue
-  ref?: ShareValue | number
+  ref?: League
+  lines?: LineAt[]
   /** First line of the tooltip when the label is not plain text, then one line on what is counted. */
   name?: string
   hint?: string
   unit?: string
   test?: { row?: TestedCall; unit?: string }
   note?: ReactNode
+  more?: ReactNode
   /** Replaces the share on the right, for a share of something nobody counts by hand. */
   text?: ReactNode
+  fill?: string
+  link?: Go
 }
 
 type BarListProps = {
   items: BarItem[]
   hl?: string
+  pinned?: string
+  chosen?: string
   onHover?: (k?: string) => void
   onPick?: (k: string) => void
   refName?: string
+  nameLine?: boolean
   unit?: string
   wide?: boolean
+  stacked?: boolean
+  label?: string
 }
+
+const WIDE_LABEL = '18rem'
 
 export function BarList({
   items,
   hl,
+  pinned = hl,
+  chosen,
   onHover,
   onPick,
   refName = 'league',
+  nameLine = true,
   unit = 'rounds',
   wide,
+  stacked,
+  label,
 }: BarListProps) {
-  const lineOf = (it: BarItem) =>
-    typeof it.ref === 'number'
-      ? it.ref
-      : it.ref && live(it.ref)
-        ? (100 * it.ref.count) / it.ref.total
-        : undefined
-  const named = items.find((it) => lineOf(it) !== undefined)?.key
+  const named = nameLine ? items.find((it) => placeOf(it.ref) !== undefined)?.key : undefined
   return (
-    <ul className={cn('space-y-1', named && 'pt-3')}>
+    <Rows
+      label={label}
+      stacked={stacked}
+      named={!!named}
+      labelWidth={wide ? WIDE_LABEL : undefined}
+    >
       {items.map((it) => {
-        const r = (it.share ?? it.rate) as ShareValue
-        const has = live(r)
-        const w = has ? (100 * r.count) / r.total : 0
-        const tick = lineOf(it)
+        const share = (it.share ?? it.rate) as ShareValue
         const counted = it.unit ?? unit
-        const title = it.name ?? (typeof it.label === 'string' ? it.label : it.key)
-        const text = tip(
-          title,
-          gamesLine(r, counted),
-          againstLine(r, it.ref, refName === 'league' ? 'the league' : refName, counted),
-          it.hint,
-        )
-        const row = cn(
-          'row-live grid w-full grid-cols-[minmax(0,var(--label,10rem))_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
-          wide && 'grid-cols-[minmax(0,18rem)_1fr_8.5rem]',
-          it.key === named && 'max-sm:gap-y-3.5',
-          hl === it.key && 'bg-accent-tint',
-        )
-        const inner = (
-          <>
-            <span className="min-w-0">
-              <span className="flex min-w-0 items-center gap-2">
-                {onPick && <span className="sr-only">Filter by </span>}
-                {it.icon}
-                <span className="line-clamp-3">{it.label}</span>
-                <HoldsUp {...it.test} />
-              </span>
-              {it.note}
-            </span>
-            <span className="relative h-2 rounded-full bg-track">
-              {has && (
-                <span
-                  className="bar-fill absolute inset-y-0 left-0 block rounded-full bg-bar"
-                  style={{
-                    width: `${w}%`,
-                    ...(isSmall(r)
-                      ? {
-                          background:
-                            'repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 6px)',
-                          opacity: 0.5,
-                        }
-                      : {}),
-                  }}
-                />
-              )}
-              {tick !== undefined && (
-                <LeagueLine at={tick} aria-hidden>
-                  {it.key === named && <LineName at={tick}>{refName}</LineName>}
-                </LeagueLine>
-              )}
-            </span>
-            {it.text ? (
-              <span className="text-right whitespace-nowrap">{it.text}</span>
-            ) : (
-              <Share share={r} unit={counted} percent compact className="text-right" />
-            )}
-          </>
-        )
         return (
-          <li
+          <Row
             key={it.key}
-            data-tip={onPick ? undefined : text}
-            onMouseEnter={() => onHover?.(it.key)}
-            onMouseLeave={() => onHover?.(undefined)}
-            className={onPick ? undefined : row}
-          >
-            {onPick ? (
-              <button
-                type="button"
-                data-tip={text}
-                aria-pressed={hl === it.key}
-                onClick={() => onPick(it.key)}
-                className={cn(
-                  row,
-                  'cursor-pointer hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
-                )}
-              >
-                {inner}
-              </button>
-            ) : (
-              inner
+            label={
+              <>
+                {onPick && <span className="sr-only">Filter by </span>}
+                <span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>
+              </>
+            }
+            badge={it.test?.row && <HoldsUp {...it.test} />}
+            link={it.link}
+            icon={it.icon}
+            note={it.note}
+            more={it.more}
+            value={it.text ?? <Share share={share} unit={counted} percent compact={!stacked} />}
+            tip={tip(
+              it.name ?? (typeof it.label === 'string' ? it.label : it.key),
+              gamesLine(share, counted),
+              againstLine(share, it.ref, refName, counted),
+              it.hint,
             )}
-          </li>
+            stacked={stacked}
+            named={it.key === named}
+            on={hl === it.key}
+            pressed={pinned === it.key}
+            chosen={chosen === it.key}
+            onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
+            onPick={onPick && (() => onPick(it.key))}
+          >
+            <ShareBar
+              share={share}
+              league={it.ref}
+              lines={it.lines}
+              fill={it.fill}
+              name={it.key === named ? refName : undefined}
+            />
+          </Row>
         )
       })}
-    </ul>
+    </Rows>
   )
 }
 
-type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: ShareValue; b: ShareValue }
+export type PairItem = {
+  key: string
+  label: ReactNode
+  icon?: ReactNode
+  a: ShareValue
+  b: ShareValue
+  name?: string
+  hint?: string
+  unit?: string
+  note?: ReactNode
+  link?: Go
+}
+
+type PairProps = { a: ShareValue; b: ShareValue; unit?: string }
+
+const PairLines = ({ a, b }: PairProps) => (
+  <span className="grid gap-1">
+    <ShareBar share={a} fill="bg-chart-1" />
+    <ShareBar share={b} fill="bg-chart-2" />
+  </span>
+)
+
+const PairValues = ({ a, b, unit = 'rounds' }: PairProps) =>
+  [a, b].map((s, i) => <Share key={i} share={s} unit={unit} percent compact className="block" />)
+
+export const Pair = (props: PairProps) => (
+  <span className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-x-3 text-right">
+    <PairLines {...props} />
+    <span>
+      <PairValues {...props} />
+    </span>
+  </span>
+)
 
 type PairBarsProps = {
   items: PairItem[]
@@ -162,70 +232,52 @@ type PairBarsProps = {
   unit?: string
   hl?: string
   onHover?: (k?: string) => void
+  onPick?: (k: string) => void
+  label?: string
 }
 
-export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBarsProps) {
-  const bar = (r: ShareValue, cls: string) => {
-    const has = live(r)
-    return (
-      <span className="relative block h-2 rounded-full bg-track">
-        {has && (
-          <span
-            className={cn('bar-fill absolute inset-y-0 left-0 block rounded-full', cls)}
-            style={{
-              width: `${(100 * r.count) / r.total}%`,
-              ...(isSmall(r) ? { opacity: 0.5 } : {}),
-            }}
-          />
-        )}
-      </span>
-    )
-  }
-  const faded = items.some((it) => [it.a, it.b].some((s) => live(s) && isSmall(s)))
+export function PairBars({
+  items,
+  names,
+  unit = 'rounds',
+  hl,
+  onHover,
+  onPick,
+  label,
+}: PairBarsProps) {
+  const few = items.some((it) => [it.a, it.b].some(isFaded))
   return (
-    <>
-      <p className="mb-3 flex flex-wrap items-center gap-4 text-label text-muted-foreground">
-        <span>
-          <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-1" />
-          {names[0]}
-        </span>
-        <span>
-          <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-2" />
-          {names[1]}
-        </span>
-        {faded && <span className="text-faint">faded: fewer than 8</span>}
-      </p>
-      <ul className="space-y-2">
+    <div className="flex h-full flex-col [&>.fill]:grow [&>.fill>ul]:h-full [&>.fill>ul]:content-between">
+      <Legend
+        items={[
+          { name: names[0], look: 'bg-chart-1' },
+          { name: names[1], look: 'bg-chart-2' },
+        ]}
+        few={few && unit}
+      />
+      <Rows label={label}>
         {items.map((it) => (
-          <li
+          <Row
             key={it.key}
-            data-tip={tip(
-              typeof it.label === 'string' ? it.label : it.key,
-              `${names[0]}: ${gamesLine(it.a, unit)}`,
-              `${names[1]}: ${gamesLine(it.b, unit)}`,
+            label={<span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>}
+            link={it.link}
+            icon={it.icon}
+            note={it.note}
+            value={<PairValues a={it.a} b={it.b} unit={unit} />}
+            tip={tip(
+              it.name ?? (typeof it.label === 'string' ? it.label : it.key),
+              `${names[0]}: ${gamesLine(it.a, it.unit ?? unit)}`,
+              `${names[1]}: ${gamesLine(it.b, it.unit ?? unit)}`,
+              it.hint,
             )}
-            onMouseEnter={() => onHover?.(it.key)}
-            onMouseLeave={() => onHover?.(undefined)}
-            className={cn(
-              'row-live grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
-              hl === it.key && 'bg-secondary',
-            )}
+            on={hl === undefined ? undefined : hl === it.key}
+            onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
+            onPick={onPick && (() => onPick(it.key))}
           >
-            <span className="flex min-w-0 items-center gap-2">
-              {it.icon}
-              <span className="line-clamp-3">{it.label}</span>
-            </span>
-            <span className="space-y-1">
-              {bar(it.a, 'bg-chart-1')}
-              {bar(it.b, 'bg-chart-2')}
-            </span>
-            <span className="space-y-0.5 text-right">
-              <Share share={it.a} unit={unit} percent compact className="block" />
-              <Share share={it.b} unit={unit} percent compact className="block" />
-            </span>
-          </li>
+            <PairLines a={it.a} b={it.b} />
+          </Row>
         ))}
-      </ul>
-    </>
+      </Rows>
+    </div>
   )
 }

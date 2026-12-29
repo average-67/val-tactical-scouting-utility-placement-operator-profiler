@@ -70,6 +70,7 @@ export function useMapView({ points, max, side, limit, hover, onHover, selected 
   const active = drawn.find((p) => p.id === hovered) ?? drawn.find((p) => p.id === selected)
   return {
     box,
+    width,
     hovered,
     hasSides: points.some((p) => p.side),
     drawn,

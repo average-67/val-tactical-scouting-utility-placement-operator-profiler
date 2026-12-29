@@ -12,12 +12,13 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { createContext, type ReactNode } from 'react'
+import type { Go } from '@/lib/nav/go'
 import type { BoardRow, Draft, Place, ReportBlockKind } from '@/lib/report/report-store'
 import { moveToken } from '@/lib/report/report-store'
 
 // size: width in sixths of the page
 export type SectionDef = { id: string; title: string; size?: number; render: () => ReactNode }
-export type Entity = { name: string; icon: ReactNode }
+export type Entity = { name: string; icon: ReactNode; go?: Go }
 export type MapChoice = { id: string; label: string; node: ReactNode }
 export type BoardDef = {
   title: string

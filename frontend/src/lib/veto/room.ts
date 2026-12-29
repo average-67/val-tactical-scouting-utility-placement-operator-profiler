@@ -30,11 +30,21 @@ export const habitAt = ({ action, step }: Turn, map?: VetoMap): Share | undefine
         ? map?.first_bans
         : map?.bans
 
-/** The map their history points to. The second bans are not in the plan: they were never tested. */
-export const likelyAt = ({ action, step, who }: Turn, plan: VetoStep[] = []) =>
+/** Our names for the step, most likely first. The second bans are not in the plan: they were never tested. */
+export const namedAt = ({ action, step, who }: Turn, plan: VetoStep[] = []) =>
   action === ban && step > 2
-    ? undefined
-    : (plan.find((s) => s.action === action && s.who === who)?.map ?? undefined)
+    ? []
+    : (plan.find((s) => s.action === action && s.who === who)?.shown ?? [])
+
+/** The map of every step: the one taken, else our first name that no other step has. */
+export function mapsAt(turns: Turn[], plan?: VetoStep[]): (string | undefined)[] {
+  const used = new Set(turns.map((t) => t.map))
+  return turns.map((t) => {
+    const map = t.map ?? namedAt(t, plan).find((m) => !used.has(m))
+    used.add(map)
+    return map
+  })
+}
 
 /** The plan is asked with the team that bans first as its `team`: back to us and them. */
 export const inOurWords = (plan: VetoStep[] | undefined, first: First): VetoStep[] =>

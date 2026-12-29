@@ -16,10 +16,13 @@ export function TeamLayoutError(props: ErrorComponentProps) {
 function TeamListDown() {
   const queryClient = useQueryClient()
   const router = useRouter()
-  useEffect(() => setApiDown(false), [])
+  useEffect(() => {
+    cover(true)
+    return () => cover(false)
+  }, [])
   return (
-    <Card role="alert" className="mt-6 p-(--g)">
-      <h1 className="text-section font-semibold">{API_DOWN_TITLE}</h1>
+    <Card role="alert" className="mt-(--g) p-(--g)">
+      <h1 className="text-lg leading-6 font-bold">{API_DOWN_TITLE}</h1>
       <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
       <Button
         size="touch"
@@ -37,23 +40,29 @@ function TeamListDown() {
 }
 
 let down = false
+let covered = false
 const listeners = new Set<() => void>()
+const tell = () => listeners.forEach((l) => l())
+function cover(value: boolean) {
+  covered = value
+  tell()
+}
 export function setApiDown(value: boolean) {
   if (down === value) return
   down = value
-  listeners.forEach((l) => l())
+  tell()
 }
 
 export function ApiDownBanner() {
   const isDown = useSyncExternalStore(
     (cb) => (listeners.add(cb), () => void listeners.delete(cb)),
-    () => down,
+    () => down && !covered,
   )
   const queryClient = useQueryClient()
   if (!isDown) return null
   return (
-    <Card role="alert" className="mt-6 shadow-1 p-(--g)">
-      <h2 className="text-section font-semibold">{API_DOWN_TITLE}</h2>
+    <Card role="alert" className="mt-(--g) p-(--g)">
+      <h2 className="text-lg leading-6 font-bold">{API_DOWN_TITLE}</h2>
       <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
       <Button
         size="touch"

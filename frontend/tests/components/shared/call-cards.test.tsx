@@ -147,8 +147,10 @@ it('opens the page of the call', () => {
 it.each<[Versus, string]>([
   [{ own: 60, league: 45, percent: true }, '▲ 15 pts'],
   [{ own: 3, league: 4, percent: true }, '▼ 1 pt'],
-  [{ own: 0.378, league: 0.235 }, '▲ 61%'],
-  [{ own: 45, league: 45, percent: true }, 'same as the league'],
+  [{ own: 9.2, league: 8.6, digits: 1 }, '▲ 0.6'],
+  [{ own: 1200, league: 1250, digits: 0 }, '▼ 50'],
+  [{ own: 45, league: 45, percent: true }, 'Same as league'],
+  [{ own: 1.2, league: 1.2, digits: 1 }, 'Same as league'],
 ])('says how far %o is from the league', (versus, text) => {
   const [call] = group('A', 'a').calls
   render(<CallCards groups={[{ name: 'A', calls: [{ ...call, versus }] }]} />)

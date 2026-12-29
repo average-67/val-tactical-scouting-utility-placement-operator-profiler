@@ -8,18 +8,20 @@ import {
   Side,
 } from '@/api/generated'
 import { type Picture, pictured } from '@/components/shared/call-cards'
-import { Glyph } from '@/components/shared/glyph'
-import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/game/val-assets'
-import { isSmall, live, percentOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { Glyph, MarkArt } from '@/components/shared/glyph'
+import { GunArt } from '@/components/shared/icons'
+import type { GlyphName } from '@/lib/game/glyphs'
+import { still } from '@/lib/game/head-art'
+import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
+import { isSmall, live, numberOf, percentOf, percentText } from '@/lib/stats/shapes'
 import { agentKey } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 export const numbers = (share: ShareValue, unit: string, league?: ShareValue | null) => ({
   share,
-  value: isSmall(share) ? `${share.count}/${share.total}` : percentText(share),
-  sample: isSmall(share) ? unit : xOfN(share, unit),
+  ...numberOf(share, unit),
   ...(live(league) && {
-    league: `League ${percentText(league)}`,
+    league: `league ${percentText(league)}`,
     versus: isSmall(share)
       ? undefined
       : { own: percentOf(share), league: percentOf(league), percent: true },
@@ -43,11 +45,7 @@ const onSide = (side: Side | null, art: ReactNode) => ({
 export const gunArt = (side: Side | null, name: string) =>
   onSide(
     side,
-    <img
-      src={weaponImage(name)}
-      alt=""
-      className="absolute inset-y-0 left-[10%] my-auto w-4/5 -rotate-12"
-    />,
+    <GunArt gun={name} className="absolute inset-y-0 left-[10%] my-auto w-4/5 [--turn:-12deg]" />,
   )
 
 const holderArt = (agent: string): Picture =>
@@ -63,8 +61,22 @@ export function flagArt({ kind, subject, side }: Flag): Picture {
   if (kind === AccuracyKind.operator_hold) return gunArt(side, 'operator')
   const name = subject ?? ''
   if (AGENTS.has(agentKey(name))) return holderArt(name)
-  return MAPS.has(name) ? pictured(`/val/map/splash-${name}.webp`) : {}
+  return MAPS.has(name) ? pictured(still(name)) : {}
 }
+
+const MARKS: Partial<Record<HabitKey, GlyphName>> = {
+  pace: 'crosshair',
+  trade: 'skull',
+  operator_gun_buys: 'scope',
+  post_plant: 'spike',
+  spacing: 'pin',
+  pistol: 'crosshair',
+  utility_5: 'smoke',
+  light_buy: 'credits',
+  comp: 'shield',
+}
+
+export const markOf = (key?: HabitKey) => (key && MARKS[key]) ?? 'pin'
 
 export const habitArt = ({ key, side }: Habit) =>
   key === HabitKey.pace
@@ -72,7 +84,10 @@ export const habitArt = ({ key, side }: Habit) =>
     : onSide(
         side,
         <Glyph
-          name="spike"
+          name={markOf(key)}
           className="absolute inset-0 m-auto size-36 text-white/85 drop-shadow-[6px_6px_0_rgb(0_0_0/0.35)]"
         />,
       )
+
+export const habitPicture = (h: Habit, size?: string) =>
+  h.key === HabitKey.pace ? habitArt(h).art : <MarkArt name={markOf(h.key)} size={size} />

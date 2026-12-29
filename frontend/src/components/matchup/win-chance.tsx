@@ -1,21 +1,48 @@
-import { AccuracyKind, type WinEstimate } from '@/api/generated'
-import { Verdict } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useTeamList } from '@/hooks/use-teams'
-import { percentOf } from '@/lib/stats/shapes'
+import { AccuracyKind, usePlayers, type WinEstimate } from '@/api/generated'
+import { detailMaps, fought, kd, kdText } from '@/components/players/fights-data'
+import { facing } from '@/components/shared/faces'
+import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
-
-type WinChanceProps = { w: WinEstimate; team: string; opponent: string }
+import { MapArt } from '@/components/shared/map-image'
+import { TeamName } from '@/components/shared/names'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useLinks } from '@/hooks/use-links'
+import { useTeamList } from '@/hooks/use-teams'
+import { splash } from '@/lib/game/head-art'
+import { ok } from '@/lib/query/api'
+import {
+  GREY_UNDER,
+  live,
+  numberOf,
+  percentOf,
+  percentText,
+  shareText,
+  solid,
+  xOfN,
+} from '@/lib/stats/shapes'
+import { mapTitle } from '@/lib/text/format'
+import type { MapPair } from './matchup-data'
 
 const CLOSE = 15 // percentage points of maps won
 
-const better = ([a, b]: { who: string; won: number }[]) =>
-  Math.abs(a.won - b.won) < CLOSE
-    ? `${a.who} and ${b.who} win about as many of their maps.`
-    : `${a.won > b.won ? a.who : b.who} wins more of its maps.`
+function useLeader(team: string, window?: string) {
+  const players = fought(ok(usePlayers(team, { window }).data)?.players ?? [])
+  const [best] = players
+    .filter((p) => detailMaps(p) >= GREY_UNDER && p.agents[0])
+    .toSorted((a, b) => kd(b.fights) - kd(a.fights))
+  return best && { ...best, team }
+}
 
-export function WinChance({ w, team, opponent }: WinChanceProps) {
+type WinChanceProps = {
+  w: WinEstimate
+  team: string
+  opponent: string
+  window?: string
+  map?: string
+}
+
+/** Who wins more of its maps, with the leading player of each team. */
+export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
   const { name } = useTeamList()
   const { pending, row } = useAccuracyRows()
   const ready = w.kind === AccuracyKind.win_estimate
@@ -23,29 +50,76 @@ export function WinChance({ w, team, opponent }: WinChanceProps) {
     const r = w.records[slug]
     return r ? [{ slug, r }] : []
   })
+  const [a, b] = records.map(({ r }) => (live(r) ? percentOf(r) : 0))
+  const close = Math.abs(a - b) < CLOSE
+  const mine = useLeader(team, window)
+  const theirs = useLeader(opponent, window)
+  const leaders = [mine, theirs].filter((x) => x !== undefined)
   return (
-    <Verdict
-      line={{
-        lead: ready
-          ? better(records.map(({ slug, r }) => ({ who: name(slug), won: percentOf(r) })))
-          : `Not enough maps to say how ${name(team)} would do against ${name(opponent)}.`,
-        rest: (
-          <>
-            {records.map(({ slug, r }, i) => (
-              <span key={slug}>
-                {i > 0 && ', '}
-                {name(slug)} won <Share share={r} unit="maps" percent={ready} />
-              </span>
-            ))}
-            , over all games
-            {ready
-              ? `. Counting who they played, ${name(team)} wins a map between them about ${w.chance}% of the time. `
-              : '. Each team needs 10. '}
-            {!pending && <HoldsUp row={row(w.kind)} unit="maps" />}
-          </>
-        ),
-      }}
-      empty=""
-    />
+    <Hero
+      mark="crosshair"
+      title="Who wins more of their maps?"
+      lead="Over all games, whatever the filter says."
+      name={
+        !ready ? 'Too few maps' : close ? 'About even' : <TeamName slug={a > b ? team : opponent} />
+      }
+      ground={map && splash(map)}
+      {...facing(
+        leaders.map((best) => ({
+          player: best.name,
+          of: best.team,
+          agent: best.agents[0]!.agent,
+          number: `K/D ${kdText(best.fights)}`,
+        })),
+      )}
+      stats={records.map(({ slug, r }) => ({
+        label: `${name(slug)} won`,
+        ...numberOf(r, 'maps'),
+      }))}
+    >
+      <span className="block max-w-[17rem]">
+        {!ready
+          ? `Not enough maps to say how ${name(team)} would do against ${name(opponent)}. Each team needs 10.`
+          : `${close ? 'Both win about as many of their maps.' : `${name(a > b ? team : opponent)} wins more of its maps.`} Between them, our guess is about ${w.chance}% a map for ${name(team)}. `}
+        {ready && !pending && <HoldsUp row={row(w.kind)} unit="maps" />}
+      </span>
+    </Hero>
   )
+}
+
+type EdgeProps = { pairs: MapPair[]; team: string; opponent: string }
+
+/** The map to keep from them and the map to take, by the rounds each team wins there. */
+export function useMapEdges({ pairs, team, opponent }: EdgeProps) {
+  const { name } = useTeamList()
+  const links = useLinks()
+  const both = pairs
+    .flatMap(({ map, t, o }) =>
+      solid(t.rounds) && solid(o?.rounds) ? [{ map, t: t.rounds, o: o.rounds }] : [],
+    )
+    .map((x) => ({ ...x, gap: percentOf(x.t) - percentOf(x.o) }))
+    .toSorted((a, b) => b.gap - a.gap)
+  const [ban, take] = [both[0], both.at(-1)]
+  const tile = (verb: 'ban' | 'pick', x: (typeof both)[number]) => {
+    const [first, second] = verb === 'ban' ? [team, opponent] : [opponent, team]
+    const [own, other] = verb === 'ban' ? [x.t, x.o] : [x.o, x.t]
+    return (
+      <PictureTile
+        key={verb}
+        name={`${name(opponent)} should ${verb}`}
+        call={{
+          page: links.map(x.map),
+          title: mapTitle(x.map),
+          value: percentText(own),
+          sample: `${name(first)} won ${xOfN(own, 'rounds')}`,
+          league: `${name(second)} won ${shareText(other, 'rounds')}`,
+          art: <MapArt map={x.map} />,
+        }}
+      />
+    )
+  }
+  return [
+    ...(ban && ban.gap > 0 ? [tile('ban', ban)] : []),
+    ...(take && take.gap < 0 ? [tile('pick', take)] : []),
+  ]
 }

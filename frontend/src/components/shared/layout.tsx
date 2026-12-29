@@ -1,50 +1,27 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Info } from 'lucide-react'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
+import { TileTools } from './bento'
 import { Glyph } from './glyph'
 import { Hint } from './hint'
+import { fewKey } from './legend'
 import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export type Line = { lead: string; rest: ReactNode }
 
-type VerdictProps = { line?: Line; empty: string; children?: ReactNode }
-
-export const Verdict = ({ line, empty, children }: VerdictProps) => (
-  <Card asChild className="mt-(--g) px-(--g) py-3">
-    <section
-      data-attn="verdict"
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-muted-foreground"
-    >
-      {line ? (
-        <>
-          <p className="text-lg leading-7 font-semibold text-foreground">{line.lead}</p>
-          <div>{line.rest}</div>
-        </>
-      ) : (
-        <p>{empty}</p>
-      )}
-      {children}
-    </section>
-  </Card>
-)
-
-type Grid2Props = { children: ReactNode }
-
-export const Grid2 = ({ children }: Grid2Props) => (
-  <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
-    {children}
-  </div>
-)
-
 type TitleTipProps = { tip?: ReactNode; children: ReactNode }
 
 export const TitleTip = ({ tip, children }: TitleTipProps) =>
   tip ? (
-    <Hint side="right" tip={tip}>
+    <Hint side="right" tip={tip} plain>
       {children}
-      <Info aria-hidden className="ml-2 inline size-3.5 shrink-0 text-faint" />
+      <span className="whitespace-nowrap">
+        &nbsp;
+        <Info aria-hidden className="inline size-3.5 align-[-2px] text-faint" />
+      </span>
     </Hint>
   ) : (
     children
@@ -53,15 +30,34 @@ export const TitleTip = ({ tip, children }: TitleTipProps) =>
 type BlockProps = {
   mark: GlyphName
   title: string
-  lead: ReactNode
-  sub: ReactNode
+  /** behind the title, on hover: what the block says, and how it is counted */
+  lead?: ReactNode
+  sub?: ReactNode
   children: ReactNode
   className?: string
+  test?: ReactNode
   aside?: ReactNode
+  controls?: ReactNode
   busy?: boolean
+  /** a picture behind all of it */
+  art?: ReactNode
+  few?: string
 }
 
-export function Block({ mark, title, sub, lead, children, className, aside, busy }: BlockProps) {
+export function Block({
+  mark,
+  title,
+  sub,
+  lead,
+  children,
+  className,
+  test,
+  aside,
+  controls,
+  busy,
+  art,
+  few,
+}: BlockProps) {
   const tip =
     lead && sub ? (
       <>
@@ -71,40 +67,72 @@ export function Block({ mark, title, sub, lead, children, className, aside, busy
     ) : (
       lead || sub
     )
-  const heading = (
-    <h2 className="flex gap-2.5 max-md:items-center text-lg leading-6 font-bold">
-      <Glyph name={mark} className="size-[18px] shrink-0 md:mt-[3px] text-brand" />
-      <TitleTip tip={tip}>{title}</TitleTip>
-    </h2>
-  )
   return (
     <Card
       asChild
+      data-tone={TONE[mark]}
       data-settling={busy || undefined}
       aria-busy={busy}
       className={cn(
-        'min-w-0 p-(--g) not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
+        'group/tile tile flex min-w-0 flex-col p-(--g) not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
         className,
       )}
     >
       <section>
-        {aside ? (
-          <div className="flex flex-wrap items-center gap-x-2 max-sm:[&>h2]:grow max-sm:[&>h2]:basis-3/4">
-            {heading}
-            {aside}
+        {art && (
+          <div aria-hidden className="absolute inset-0 -z-10">
+            {art}
           </div>
-        ) : (
-          heading
         )}
-        <div className="mt-3.5">{children}</div>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 max-md:in-data-tile:pr-10 md:pointer-coarse:in-data-tile:pr-18">
+          <div
+            className={cn(
+              'flex min-w-0 gap-2.5 text-lg leading-6 max-md:items-center pointer-coarse:min-h-11 pointer-coarse:items-center',
+              art && 'sm:max-w-[60%]',
+            )}
+          >
+            <Glyph name={mark} className="size-[18px] shrink-0 text-tone md:mt-[3px]" />
+            <div className="min-w-0 whitespace-nowrap [text-wrap-style:balance]">
+              <h2 className="inline font-bold">
+                <TitleTip tip={tip}>
+                  <span className="whitespace-normal">{title}</span>
+                </TitleTip>
+              </h2>
+              {test && <span className="ml-0.5 *:align-top">{test}</span>}
+            </div>
+          </div>
+          {aside && <span className="xn">{aside}</span>}
+          <TileTools title={title} />
+        </div>
+        {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}
+        <div data-few={fewKey(few)} className={cn('@container grow', controls ? 'mt-4' : 'mt-3.5')}>
+          {children}
+        </div>
       </section>
     </Card>
   )
 }
 
+type PartProps = { title: ReactNode; note?: ReactNode; children: ReactNode; className?: string }
+
+/** One of several things in a block, under its own small heading. */
+export const Part = ({ title, note, children, className }: PartProps) => (
+  <section className={cn('min-w-0', className)}>
+    <h3 className="mb-2 text-label font-medium text-muted-foreground">
+      {title}
+      {note && <span className="font-normal text-faint">, {note}</span>}
+    </h3>
+    {children}
+  </section>
+)
+
 type NoteProps = { children: ReactNode }
 
 export const Note = ({ children }: NoteProps) => <p className="text-muted-foreground">{children}</p>
+
+export const SubHead = ({ children }: NoteProps) => (
+  <h3 className="mb-2 text-label font-medium text-muted-foreground">{children}</h3>
+)
 
 type SegProps<T extends string> = {
   label: string
@@ -141,7 +169,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
         ref={box}
         value={[value]}
         aria-label={label}
-        className="relative inline-flex w-fit max-w-full flex-wrap items-center"
+        className="relative inline-flex w-fit max-w-full flex-wrap items-center max-md:gap-y-4"
       >
         <span
           ref={pill}
@@ -154,7 +182,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
             value={v}
             onClick={() => onChange(v)}
             className={cn(
-              'relative h-7 rounded-sm px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+              'tap relative h-7 rounded-sm px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
               value === v
                 ? 'font-medium text-foreground'
                 : 'text-muted-foreground hover:text-foreground',

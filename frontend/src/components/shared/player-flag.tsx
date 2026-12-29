@@ -39,13 +39,8 @@ export function Flag({ src, name = '', className = '' }: FlagProps) {
         }}
         width={16}
         height={12}
-        className={`inline-block h-3 w-4 rounded-[2px] object-cover align-baseline ${className}`}
+        className={`inline-block h-3 w-4 max-w-none rounded-[2px] object-cover align-baseline ${className}`}
       />
     </Tip>
   )
-}
-
-export function PlayerRegion({ handle }: { handle?: string | null }) {
-  const { region } = usePlace(handle)
-  return region ? <span className="ml-1.5 text-caption text-faint">{region}</span> : null
 }

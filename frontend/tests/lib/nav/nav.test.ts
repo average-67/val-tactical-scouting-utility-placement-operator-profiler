@@ -14,11 +14,15 @@ describe('teamFromPath', () => {
   })
 })
 
-it('pickTarget drops the window and an opponent that is the picked team', () => {
-  expect(pickTarget('b', 'players', { window: '2025', vs: 'b', map: 'bind' }).search).toEqual({
-    map: 'bind',
-  })
-  expect(pickTarget('b', undefined, { window: '2025', vs: 'c' }).search).toEqual({ vs: 'c' })
+it('pickTarget keeps the opponent, unless it is the picked team', () => {
+  expect(pickTarget('b', 'players', { vs: 'b' }).search).toEqual({})
+  expect(pickTarget('b', undefined, { vs: 'c' }).search).toEqual({ vs: 'c' })
+})
+
+it('pickTarget opens Start from a match, since the picked team did not play it', () => {
+  const { to, search } = pickTarget('b', 'match', { vs: 'c' })
+  expect(to).toBe('/teams/$team')
+  expect(search).toEqual({ vs: 'c' })
 })
 
 describe('a team with results only', () => {

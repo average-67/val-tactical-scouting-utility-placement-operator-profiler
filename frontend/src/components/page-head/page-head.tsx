@@ -2,7 +2,8 @@ import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { Scope } from '@/lib/nav/scope'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -16,6 +17,7 @@ import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
+import { GoLink } from '@/components/shared/go'
 import { Card } from '@/components/ui/card'
 import { HeadWinter } from '@/components/app/winter/scenes'
 
@@ -49,16 +51,19 @@ export function PageHead({
   useEffect(() => rememberTeam(slug), [slug])
   const teamIn = sameTeam ? '' : 'head-sub '
   const scouted = !!slug
+  const start = !slug || tabOf(path) === 'start'
   const name = team?.name ?? slug
+  const heading = title ?? tab?.label ?? ''
   const tabUses = USES[tabOf(path) ?? 'economy']
   const vs = useCarriedSearch(slug, true).vs
   const vsName = useTeamList().name
+  const links = useLinks()
   return (
     <>
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}dark-panel relative flex overflow-hidden p-(--g) lg:min-h-[188px]`}
+          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) ${start ? 'py-(--g) lg:min-h-[188px]' : 'py-5'}`}
         >
           <HeadArt />
           <div
@@ -71,19 +76,24 @@ export function PageHead({
             <div className="min-w-0 flex-[1_1_22rem] self-start">
               {scouted && (
                 <p
-                  className={`${teamIn}mb-2.5 ml-1.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
+                  className={`${teamIn}mb-2.5 ml-1.5 font-label text-label font-medium text-muted-foreground [--hd:120ms]`}
                 >
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-                    <span className="text-brand">{'{'}</span> {name}
+                    <span className="text-brand">{'{'}</span>{' '}
+                    <GoLink go={tabOf(path) === 'start' ? undefined : links.team(slug)}>
+                      {name}
+                    </GoLink>
                     {team?.competition && `, ${team.competition}`}
-                    {map && ` · ${mapTitle(map)}`}
-                    {tabUses.vs && vs && ` · vs ${vsName(vs)}`}{' '}
+                    {map && ' · '}
+                    {map && <GoLink go={links.map(map)}>{mapTitle(map)}</GoLink>}
+                    {tabUses.vs && vs && ' · vs '}
+                    {tabUses.vs && vs && <GoLink go={links.team(vs)}>{vsName(vs)}</GoLink>}{' '}
                     <span className="text-brand">{'}'}</span>
                   </span>
                 </p>
               )}
-              <h1 className="text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
-                <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
+              <h1 className="text-page font-bold break-words">
+                <Heading key={heading} text={heading} />
               </h1>
               {sub && (
                 <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
@@ -94,14 +104,14 @@ export function PageHead({
               )}
               {detail && <ScopeLines window={scope?.window ?? window} map={map} />}
             </div>
-            {slug && !scrim && (
+            {slug && !scrim && start && (
               <TeamKpis team={slug} window={scope?.window ?? window} map={map} still={sameTeam} />
             )}
           </div>
         </Card>
         <HeadWinter />
       </div>
-      {filters && <PageFilters keys={filters} scope={scope} actions={children} />}
+      {filters && <PageFilters keys={filters} map={map} scope={scope} actions={children} />}
       {children && !filters && (
         <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
       )}
@@ -116,7 +126,18 @@ type StatusProps = {
 
 export function Status({ pending, res }: StatusProps) {
   if (pending)
-    return <Skeleton role="status" className="late-in mt-4 h-[520px]" aria-label="Loading" />
+    return (
+      // the shape of the page to come: its answer, and two tiles beside it
+      <div
+        role="status"
+        aria-label="Loading"
+        className="late-in mt-(--g) grid gap-(--g) xl:grid-cols-12"
+      >
+        <Skeleton className="h-[26rem] xl:col-span-8 xl:row-span-2" />
+        <Skeleton className="min-h-40 xl:col-span-4" />
+        <Skeleton className="min-h-40 xl:col-span-4" />
+      </div>
+    )
   if (res && res.status !== 200) {
     const e = errorOf(res)
     return <ErrorNotice code={e?.code} params={e?.params} />

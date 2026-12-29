@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { afterAll, expect, it, vi } from 'vitest'
 import type { UtilityLayer } from '@/api/generated'
 import type { UtilityView } from '@/components/utility/utility-data'
@@ -46,7 +46,7 @@ it('counts hits, not rounds, when one round hits in two squares', () => {
       onBand={none}
     />,
   )
-  const list = container.querySelector('ol')?.textContent
+  const list = screen.getByRole('list').textContent
   expect(list).toContain('20/20 hits')
   expect(list).not.toContain('rounds')
   expect(container.textContent).toContain('once a round in each square')

@@ -1,10 +1,29 @@
+import type { ReactNode } from 'react'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { OperatorOut } from '@/api/generated'
 
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: () =>
+    new Proxy(
+      {},
+      {
+        get:
+          (_, kind: string) =>
+          (...at: string[]) => ({ to: [kind, ...at].join('/') }),
+      },
+    ),
+}))
 
-import { AgentSelectBlock } from '@/components/operator/operator-extras'
+import { LastHoldersBlock } from '@/components/operator/operator-extras'
 
 afterEach(cleanup)
 
@@ -14,8 +33,9 @@ const o = {
 } as unknown as OperatorOut
 
 it('counts the maps for the agent, not for the player who had it last', () => {
-  const { container } = render(<AgentSelectBlock o={o} gun="Odin" />)
-  const line = container.querySelector('ul.space-y-1 li')?.textContent
-  expect(line).toContain('Ace had it last. Jett held it in')
-  expect(line).toContain('their latest map with the Odin too')
+  const { container } = render(<LastHoldersBlock o={o} gun="Odin" />)
+  const line = container.querySelector<HTMLElement>('ul li [data-tip]')
+  expect(line?.textContent).toMatch(/Ace.*3\/9 maps/)
+  expect(line?.dataset.tip).toContain('Held it on Jett: 33% (3/9 maps)')
+  expect(line?.dataset.tip).toContain('Also on their latest map with the Odin')
 })

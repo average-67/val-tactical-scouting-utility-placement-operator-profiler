@@ -1,18 +1,19 @@
+import { Bento, Tile } from '@/components/shared/bento'
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { withoutMap } from '@/lib/nav/without-map'
 import { useHabits, useOverview } from '@/api/generated'
 import type { OverviewOut } from '@/api/generated'
-import { HabitKey } from '@/api/generated'
-import { BonusBlock } from '@/components/economy/bonus-block'
 import { BuyStyleBlock } from '@/components/economy/buy-style'
 import { BuyVsBlock } from '@/components/economy/buy-vs'
 import { BuySidesBlock } from '@/components/economy/buy-sides'
-import { EconomyVerdict } from '@/components/economy/economy-verdict'
+import { EconomyHero, useAfterPistols } from '@/components/economy/economy-answer'
 import { MoneyBlock } from '@/components/economy/money-block'
+import { RoundByRound } from '@/components/economy/round-by-round'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
+import { mapWithMost } from '@/lib/stats/totals'
 
 export const Route = createFileRoute('/teams/$team/economy')({
   validateSearch: pageSearch(...PAGE_KEYS.economy),
@@ -42,25 +43,36 @@ function Economy() {
 type BodyProps = { o: OverviewOut; team: string; window?: string }
 
 function Body({ o, team, window }: BodyProps) {
-  const h = ok(useHabits(team, { window }).data)
+  const after = useAfterPistols(ok(useHabits(team, { window }).data))
   return (
-    <>
-      <EconomyVerdict mix={o.buy_mix} economy={o.economy} />
-      <MoneyBlock key={team} team={team} window={window} maps={o.maps} />
-      <div className="mt-(--g)">
+    <Bento page="economy">
+      <Tile id="answer" span={after.length ? 8 : 12} tall narrow="row">
+        <EconomyHero
+          mix={o.buy_mix}
+          economy={o.economy}
+          map={mapWithMost(o.maps, (m) => m.maps.total)}
+        />
+      </Tile>
+      {after.map((tile) => (
+        <Tile key={tile.key} id={`after-${tile.key}`} span={4} tall={after.length === 1}>
+          {tile}
+        </Tile>
+      ))}
+      <Tile id="rounds" span={12}>
+        <RoundByRound team={team} window={window} />
+      </Tile>
+      <Tile id="money" span={12}>
+        <MoneyBlock key={team} team={team} window={window} maps={o.maps} />
+      </Tile>
+      <Tile id="sides" span={12}>
         <BuySidesBlock mix={o.buy_mix} />
-      </div>
-      <div className="mt-(--g)">
+      </Tile>
+      <Tile id="style" span={12}>
         <BuyStyleBlock style={o.buy_style} />
-      </div>
-      <div className="mt-(--g)">
+      </Tile>
+      <Tile id="versus" span={12}>
         <BuyVsBlock vs={o.buy_vs} pistol={o.pistol} />
-      </div>
-      {h && (
-        <div className="mt-(--g)">
-          <BonusBlock h={h} lightBuy={h.habits.find((x) => x.key === HabitKey.light_buy)} />
-        </div>
-      )}
-    </>
+      </Tile>
+    </Bento>
   )
 }

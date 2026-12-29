@@ -4,20 +4,23 @@ import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'rea
 import { LeagueLine } from '@/components/shared/bars'
 import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion'
-import type { teamTarget } from '@/lib/nav/nav'
+import type { Go } from '@/lib/nav/go'
+import { gapPoints } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+import { GoSign } from './go'
 
 export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
 
-export type Versus = { own: number; league: number; percent?: boolean }
+export type Versus = { own: number; league: number; percent?: boolean; digits?: number }
 
-export type CallPage = ReturnType<typeof teamTarget> & { hash?: string }
+export type CallPage = Go
 
 export type Call = Picture & {
   id: string
   page: CallPage
   title: string
   value: string
+  few?: boolean
   league?: string
   versus?: Versus
   note?: string
@@ -62,7 +65,7 @@ export function cardsOf(groups: CallGroup[], most = CARDS): CallCardProps[] {
 type CallCardsProps = { groups: CallGroup[]; cards?: number; tall?: boolean }
 
 export const CallCards = ({ groups, cards, tall }: CallCardsProps) => (
-  <ul className="grid auto-rows-[1fr_auto] gap-x-3 max-md:-mb-3 max-md:grid-cols-1 md:auto-cols-fr md:grid-flow-col md:grid-rows-[1fr_auto]">
+  <ul className="grid auto-rows-[1fr_auto] gap-x-3 max-md:-mb-3 @max-xl:grid-cols-1 @xl:auto-cols-fr @xl:grid-flow-col @xl:grid-rows-[1fr_auto]">
     {cardsOf(groups, cards).map((g) => (
       <CallCard key={g.calls.map((c) => c.id).join()} {...g} tall={tall} />
     ))}
@@ -110,7 +113,7 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
     return () => clearInterval(timer)
   }, [turning])
   return (
-    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid max-md:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:#fff] in-data-[theme=dark]:[--lift-bg:#10161f] in-data-[theme=dark]:[--muted-foreground:rgb(255_255_255/0.8)] in-data-[theme=dark]:[--ring:#fff]">
+    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid @max-xl:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:#fff] in-data-[theme=dark]:[--lift-bg:#10161f] in-data-[theme=dark]:[--muted-foreground:rgb(255_255_255/0.8)] in-data-[theme=dark]:[--ring:#fff]">
       <ul
         ref={track}
         aria-label={label}
@@ -158,12 +161,12 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
           </li>
         ))}
       </ul>
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2">
-        <span className="rounded-md bg-card px-2.5 py-1.25 text-label font-medium in-data-[theme=dark]:bg-black/60">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2">
+        <span className="rounded-br-md bg-card px-4 py-1.5 text-label font-medium in-data-[theme=dark]:bg-black/60">
           {name}
         </span>
         {calls.length > 1 && (
-          <span className="pointer-events-auto relative flex shrink-0 items-center max-md:-m-2">
+          <span className="pointer-events-auto relative m-2 flex shrink-0 items-center max-md:m-0">
             <span
               aria-hidden
               className="absolute inset-0 rounded-md bg-card in-data-[theme=dark]:bg-black/60 max-md:inset-2"
@@ -206,16 +209,17 @@ const SwapButton = ({ label, onClick, children }: SwapButtonProps) => (
   </Button>
 )
 
-const gapOf = ({ own, league, percent }: Versus) => {
-  const gap = Math.round(Math.abs(percent ? own - league : (own / league - 1) * 100))
-  if (gap === 0) return 'same as the league'
-  return `${own > league ? '▲' : '▼'} ${gap}${percent ? (gap === 1 ? ' pt' : ' pts') : '%'}`
+const gapOf = ({ own, league, percent, digits }: Versus) => {
+  const gap = percent
+    ? gapPoints(own, league)
+    : `${own > league ? '▲' : '▼'} ${Math.abs(own - league).toFixed(digits)}`
+  return gap === 'same' || own === league ? 'Same as league' : gap
 }
 
 function VersusBar({ own, league, percent }: Versus) {
   const full = percent ? 100 : Math.max(own, league) * 1.25
   return (
-    <span aria-hidden className="relative h-1 rounded-full bg-foreground/15">
+    <span aria-hidden className="relative h-bar-sm rounded-full bg-foreground/15">
       <span
         className="absolute inset-y-0 left-0 rounded-full bg-bar"
         style={{ width: `${(100 * own) / full}%` }}
@@ -227,12 +231,13 @@ function VersusBar({ own, league, percent }: Versus) {
 
 const CallText = ({ title, value, league, versus, note, sample, test }: Call) => (
   <div className="relative @container flex flex-col bg-card">
-    <div className="flex flex-1 flex-col px-4 py-2.5 text-[calc(12px*var(--fs,1))] leading-4">
+    <div className="flex flex-1 flex-col px-4 py-2.5 text-caption">
       <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 @3xs:grid-cols-[1fr_auto] @3xs:gap-x-3">
         <h3 className="order-3 col-span-2 text-body leading-5 font-semibold @3xs:order-1 @3xs:col-span-1 @3xs:self-end">
           {title}
+          <GoSign />
         </h3>
-        <p className="order-1 font-label text-xl leading-5 font-bold @3xs:order-2 @3xs:self-end @3xs:text-right">
+        <p className="order-1 font-label text-kpi-sm font-bold @3xs:order-2 @3xs:self-end @3xs:text-right">
           {value}
         </p>
         {league && (
@@ -255,7 +260,7 @@ const CallText = ({ title, value, league, versus, note, sample, test }: Call) =>
         {versus ? (
           <VersusBar {...versus} />
         ) : (
-          <span aria-hidden className="h-1 border-t border-foreground/20" />
+          <span aria-hidden className="h-bar-sm border-t border-foreground/20" />
         )}
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
           <span>{sample}</span>

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Player } from '@/api/generated'
-import { amountText, playersUsage, scaleTo, Use, usageOf } from '@/components/utility/usage-data'
+import { amountText, playersUsage, Use, usageOf } from '@/components/utility/usage-data'
 
 const utility = (maps: number, used = 0, unused = 0) => ({
   maps,
@@ -52,11 +52,4 @@ it('writes big numbers whole, small ones with a decimal, and never hides a rare 
     '10',
     '101',
   ])
-})
-
-it('ends the scale on a round step just above the highest bar', () => {
-  expect(scaleTo(49)).toEqual({ top: 50, ticks: [0, 10, 20, 30, 40, 50] })
-  expect(scaleTo(50).top).toBe(50)
-  expect(scaleTo(84)).toEqual({ top: 100, ticks: [0, 20, 40, 60, 80, 100] })
-  expect(scaleTo(0)).toEqual({ top: 1, ticks: [0, 1] })
 })

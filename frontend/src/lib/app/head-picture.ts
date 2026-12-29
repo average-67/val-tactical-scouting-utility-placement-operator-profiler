@@ -8,8 +8,6 @@ export type HeadPicture = {
   id: string
   pictures?: Picture[]
   slices?: Slice[]
-  /** A click on a slice picks it; on a whole picture it goes back to the slices. */
-  onPick?: (id?: string) => void
 }
 
 const imagesOf = ({ pictures = [], slices = [] }: HeadPicture) =>

@@ -1,23 +1,22 @@
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import SHRINK
+from val_scout.core.rules import FORECAST_FROM, SHRINK
 from val_scout.evaluate.across_events import LIGHT_LEAST
 from val_scout.evaluate.bootstrap import DRAWS, SEED
 from val_scout.evaluate.halves import LEAST
-from val_scout.schemas.enums import HabitKey, VetoWindow
-from val_scout.schemas.evaluation import (
-    Evaluation,
-    RepeatNote,
-    VetoHoldoutNote,
-    VetoScoreNote,
-    VetoWindowNote,
-)
+from val_scout.schemas.enums import HabitKey
 from val_scout.services.operator.timing import WINDOWS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from val_scout.core.evidence import Share
+    from val_scout.schemas.evaluation import (
+        Evaluation,
+        RepeatNote,
+        VetoHoldoutNote,
+        VetoScoreNote,
+    )
 
 LIGHT_PRIOR = SHRINK[HabitKey.light_buy, None]
 SERVED_K = ", ".join(f"{key}{f' {side}' if side else ''} {k}" for (key, side), k in SHRINK.items())
@@ -71,25 +70,22 @@ INTRO = " ".join(
 
 VETO_INTRO = " ".join(
     [
-        "Every series with recorded veto steps is forecast by the veto plan",
-        "(`GET /api/teams/{team}/veto/plan`) from the two teams' earlier series only; the team",
-        "with the lower ID is the plan's team. A ban is a team's first ban, a pick hits when the",
-        "team picked that map, and a step with no map named is `too_few` and counts as a miss.",
-        "n is steps (two teams per series, the decider once), x the hits. Each team is read in",
-        "its own window; a team with no earlier series has no step at all, counted as",
-        "`too_few` here. The league baseline",
-        "names the most common map of every earlier series (first bans, picks, deciders; a map",
-        "already named earlier in the order is skipped) on the same steps, among the maps of the",
-        "latest earlier series (the active pool); the plan names its maps from that pool too.",
-        "A first ban is named after one earlier series; picks and the decider after two, and are",
-        "history, not tested.",
+        "Every series with recorded veto steps is called by the veto plan",
+        "(`GET /api/teams/{team}/veto/plan`) from the series and maps that started before it; the",
+        "team with the lower ID is the plan's team. The settings and weights were chosen on the",
+        "starter data only (no Open Access row), on its series before",
+        f"{FORECAST_FROM:%Y-%m-%d}; only the series from that day on are counted.",
+        "A ban is a team's first ban, a pick hits when the team picked that map. n is steps (two",
+        "teams per series, the decider once), x the steps where the first map named was the one",
+        "played; in two and in three count the steps where it was among the first two or all three",
+        "names. The league baseline names the most common map of every earlier series (first bans,",
+        "picks, deciders) still open in the maps of the latest series.",
         f"The interval is 95%, from {DRAWS} bootstrap draws over whole series (seed {SEED}).",
         "Beats league: yes when the interval of the gain is above 0, worse when below, otherwise",
-        "no difference shown; no interval under 10 series. The first table is the plan as a coach",
-        "sees it: the meta window when the team has 5 earlier maps (verdict habit, first bans",
-        "only), else the season (history). The second table gives the same steps to each window,",
-        "on the steps where the meta window named a map; a window with no map counts as a miss.",
-        "Over all: the window's hits minus the all-history window's on the same steps.",
+        "no difference shown; no interval under 10 series. Before the series: no step is known,",
+        "and each step leaves out the first name of the steps before it. During the veto: the",
+        "real bans and picks before the step are known, as in the replay of a match; the decider",
+        "is called when the second bans start, with three maps open.",
     ]
 )
 
@@ -110,27 +106,19 @@ def _beats(n: VetoScoreNote) -> str:
     return "worse" if n.gain_high < 0 else "no difference shown"
 
 
-def _over_all(n: VetoScoreNote) -> str:
-    if not isinstance(n, VetoWindowNote) or n.over_all is None or n.window != VetoWindow.meta:
-        return "-"
-    return f"{_number(n.over_all)} ({_interval(n.over_all_low, n.over_all_high, _number)})"
-
-
-def _veto_table(head: str, rows_: list[tuple[str, VetoScoreNote]], label: str) -> list[str]:
-    heading = (
-        f"| Step | {label} | Series | Hits | 95% interval | League hits | Gain | 95% interval |"
-    )
+def _veto_table(head: str, notes: list[VetoScoreNote]) -> list[str]:
+    heading = "| Step | Series | Hits | 95% interval | In two | In three | League hits | Gain |"
     out = [
-        heading + " Beats league | Over all |",
-        "| -- | -- | -: | -: | -- | -: | -: | -- | -- | -- |",
+        f"{heading} 95% interval | Beats league |",
+        "| -- | -: | -: | -- | -: | -: | -: | -: | -- | -- |",
     ]
-    for key, n in rows_:
+    for n in notes:
         rate = _interval(n.low, n.high, _share)
         gain = _interval(n.gain_low, n.gain_high, _number)
         out.append(
-            f"| {n.step.value} | {key} | {n.series} | {_hits(n)} | {rate} | "
-            f"{n.league_hits}/{n.steps} | {_number(n.gain)} | {gain} | {_beats(n)} | "
-            f"{_over_all(n)} |"
+            f"| {n.step.value} | {n.series} | {_hits(n)} | {rate} | {n.hits_in_two}/{n.steps} | "
+            f"{n.hits_in_three}/{n.steps} | {n.league_hits}/{n.steps} | {_number(n.gain)} | "
+            f"{gain} | {_beats(n)} |"
         )
     return [head, "", *out, ""]
 
@@ -144,16 +132,8 @@ def _veto_markdown(held: VetoHoldoutNote) -> list[str]:
         "",
         f"Series with recorded veto steps: {held.vetoed_series}; scored: {held.scored_series}.",
         "",
-        *_veto_table(
-            "### The plan by verdict",
-            [(n.verdict.value, n) for n in held.by_verdict],
-            "Verdict",
-        ),
-        *_veto_table(
-            "### One window at a time",
-            [(n.window.value, n) for n in held.by_window],
-            "Window",
-        ),
+        *_veto_table("### Before the series", held.before),
+        *_veto_table("### During the veto", held.live),
     ]
 
 

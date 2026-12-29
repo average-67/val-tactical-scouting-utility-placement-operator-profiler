@@ -26,6 +26,7 @@ ROUTE_OF = {
     Feature.counters: "counters",
     Feature.accuracy: "accuracy",
     Feature.rating: "matchup",  # composed into `win`
+    Feature.veto_form: "veto_plan",  # the names of its steps
     Feature.protect: "flags",  # stored for the flags, no route of its own
     Feature.history: "history",
     Feature.replay: "replay",

@@ -11,7 +11,9 @@ import {
   SlotKind,
   removeToken,
 } from '@/lib/report/report-store'
+import { GoLink } from '@/components/shared/go'
 import { Tip } from '@/components/shared/hint'
+import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 import { Editable } from './own-blocks'
 import { EditorCtx, focusToken, type Entity, type Spot, tokenMove } from './dnd'
@@ -76,9 +78,9 @@ export function Board({ id, rows, setRows, editing }: BoardProps) {
     <div className="ed-board" data-board={id}>
       {editing && (
         <p className="ed-help no-print">
-          Drag a {def?.noun ?? 'name'} to reorder it, move it to another row, or off the board to
-          remove it. Keyboard: focus it, then left and right reorder, up and down change row, Delete
-          removes; or Space picks it up, the arrows move it, Space drops it.
+          Drag {def?.noun ?? 'name'}s to reorder them, move them to another row, or off the board to
+          remove them. Keyboard: focus one, then left and right reorder, up and down change row,
+          Delete removes; or Space picks it up, the arrows move it, Space drops it.
         </p>
       )}
       {rows.map((r, ri) => (
@@ -128,7 +130,7 @@ export function Board({ id, rows, setRows, editing }: BoardProps) {
             block={id}
             r={r}
             editing={editing}
-            icon={(name) => choices(r).find((e) => e.name === name)?.icon}
+            of={(name) => choices(r).find((e) => e.name === name)}
             onKey={(e, i) => onKey(e, ri, i)}
             onRemove={(i) => setRows(removeToken(rows, r.id, i))}
           />
@@ -170,12 +172,12 @@ type TokenRowProps = {
   block: string
   r: BoardRow
   editing: boolean
-  icon: (name: string) => ReactNode
+  of: (name: string) => Entity | undefined
   onKey: (e: KeyboardEvent, i: number) => void
   onRemove: (i: number) => void
 }
 
-function TokenRow({ block, r, editing, icon, onKey, onRemove }: TokenRowProps) {
+function TokenRow({ block, r, editing, of, onKey, onRemove }: TokenRowProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `row:${block}:${r.id}`,
     data: { type: 'row', block, row: r.id, label: r.label, kind: r.kind } satisfies Spot,
@@ -200,7 +202,8 @@ function TokenRow({ block, r, editing, icon, onKey, onRemove }: TokenRowProps) {
             index={i}
             name={name}
             editing={editing}
-            icon={icon(name)}
+            icon={of(name)?.icon}
+            go={editing ? undefined : of(name)?.go}
             onKey={(e) => onKey(e, i)}
             onRemove={() => onRemove(i)}
           />
@@ -224,11 +227,12 @@ type TokenProps = {
   name: string
   editing: boolean
   icon: ReactNode
+  go?: Go
   onKey: (e: KeyboardEvent) => void
   onRemove: () => void
 }
 
-function Token({ block, r, index, name, editing, icon, onKey, onRemove }: TokenProps) {
+function Token({ block, r, index, name, editing, icon, go, onKey, onRemove }: TokenProps) {
   const s = useSortable({
     id: `tok:${block}:${r.id}:${name}`,
     data: {
@@ -271,7 +275,9 @@ function Token({ block, r, index, name, editing, icon, onKey, onRemove }: TokenP
       }
     >
       {icon}
-      <span className="ed-tname">{name}</span>
+      <span className="ed-tname">
+        <GoLink go={go}>{name}</GoLink>
+      </span>
       {badge && (
         <Tip tip={`${badge}: the count on the tile it was copied from`}>
           <span className="ed-badge">{badge}</span>

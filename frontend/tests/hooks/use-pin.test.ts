@@ -1,8 +1,24 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { usePin } from '@/hooks/use-pin'
 
+const left = vi.hoisted(() => ({ pin: undefined as unknown }))
+vi.mock('@/lib/app/kept', () => ({
+  keep: () => undefined,
+  keptHere: (name: string) => left[name as keyof typeof left],
+}))
+
+afterEach(() => {
+  left.pin = undefined
+})
+
 describe('usePin', () => {
+  it('comes back with Back and reload, on the same filters only', () => {
+    left.pin = { key: 'a|b', id: 'x' }
+    expect(renderHook(() => usePin(['a', 'b'])).result.current[0]).toBe('x')
+    expect(renderHook(() => usePin(['a', 'c'])).result.current[0]).toBeUndefined()
+  })
+
   it('holds a pin while the filters stay the same', () => {
     const { result } = renderHook(({ d }) => usePin(d), { initialProps: { d: ['a', 'b'] } })
     act(() => result.current[1]('x'))

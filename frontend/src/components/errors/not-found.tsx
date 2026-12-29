@@ -1,7 +1,7 @@
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Link, useLocation } from '@tanstack/react-router'
 import { type ReactNode } from 'react'
-import { teamFromPath } from '@/lib/nav/nav'
+import { teamFromPath, teamTarget } from '@/lib/nav/nav'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { useRouteTeam } from '@/hooks/use-teams'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -11,8 +11,8 @@ type PanelProps = { title: string; children: ReactNode }
 
 function Panel({ title, children }: PanelProps) {
   return (
-    <Card className="mx-auto mt-16 max-w-xl shadow-1 p-6">
-      <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
+    <Card className="mx-auto mt-16 max-w-xl p-(--g)">
+      <h1 className="text-page font-bold">{title}</h1>
       {children}
     </Card>
   )
@@ -46,7 +46,10 @@ export function NotFound({ tools }: NotFoundProps) {
         There is no page at this address. Go to Start or open one of the tools.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link to="/" className={buttonVariants({ size: 'touch' })}>
+        <Link
+          {...(team ? teamTarget(team) : { to: '/' })}
+          className={buttonVariants({ size: 'touch' })}
+        >
           Start
         </Link>
         {team &&

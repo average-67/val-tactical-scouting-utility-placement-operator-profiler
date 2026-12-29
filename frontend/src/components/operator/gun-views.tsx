@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { Fragment, type ReactNode, useState } from 'react'
 import { FightKind, Side } from '@/api/generated'
 import type { FightCell, FightsLayer, OperatorTimingOut, SightLine } from '@/api/generated'
 import { HeatMap } from '@/components/map/heat-map'
@@ -6,10 +6,14 @@ import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { ReachLayer } from '@/components/map/reach-layer'
 import { BarList } from '@/components/shared/bars'
+import { GoPicture } from '@/components/shared/go'
 import { Gun, GunFace } from '@/components/shared/icons'
-import { Note } from '@/components/shared/layout'
+import { Note, SubHead } from '@/components/shared/layout'
+import { PlayerName } from '@/components/shared/names'
+import { Share } from '@/components/shared/share'
 import { PlaceList } from '@/components/shared/place-list'
 import { useFloor } from '@/hooks/use-floor'
+import { useLinks } from '@/hooks/use-links'
 import { usePick } from '@/hooks/use-pick'
 import { gunReach } from '@/lib/game/guns'
 import { heatCells, heatPlaces } from '@/lib/map/heat'
@@ -21,7 +25,7 @@ import { fightId, fightMarks, fightPoint, gunsAt } from './fights-data'
 import { windowLayers } from './operator-data'
 import { ALL, View } from './use-gun-map'
 
-const PAIR = 'mt-4 grid items-start gap-(--g) lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+const PAIR = 'mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
 
 type GunViewProps = {
   view: View
@@ -71,6 +75,7 @@ type FightsProps = {
 
 function Fights({ map, cells, pick }: FightsProps) {
   const [hover, setHover] = useState<string>()
+  const links = useLinks()
   const noun = pick.kind === FightKind.kill ? 'kills' : 'deaths'
   const marks = fightMarks(cells, pick)
   if (marks.length === 0) return <Empty map={map}>No {noun} recorded here.</Empty>
@@ -89,10 +94,12 @@ function Fights({ map, cells, pick }: FightsProps) {
       />
       <PlaceList
         unit={noun}
+        map={map}
         active={hover}
         onHover={setHover}
         rows={marks.map((c) => {
           const guns = pick.weapon ? [] : gunsAt(cells, c).slice(0, 3)
+          const others = c.by.slice(1)
           return {
             id: fightId(c),
             name: c.callout ?? 'Open ground',
@@ -106,14 +113,24 @@ function Fights({ map, cells, pick }: FightsProps) {
               />
             ),
             player: c.by[0]?.player,
-            what: c.by
-              .slice(1)
-              .map((b) => b.player)
-              .join(', '),
+            what:
+              others.length > 0 &&
+              others.map((b, i) => (
+                <Fragment key={b.player}>
+                  {i > 0 && ', '}
+                  <PlayerName name={b.player} map={map} />
+                </Fragment>
+              )),
             note: guns.length > 0 && (
               <span className="flex items-center gap-3">
                 {guns.map((g) => (
-                  <Gun key={g.weapon} weapon={g.weapon!} width={34} />
+                  <GoPicture
+                    key={g.weapon}
+                    go={links.gun(g.weapon!, map)}
+                    label={capitalise(g.weapon!)}
+                  >
+                    <Gun weapon={g.weapon!} width={34} />
+                  </GoPicture>
                 ))}
               </span>
             ),
@@ -164,14 +181,17 @@ function Holds({ map, t, gun, side }: LayerProps) {
     <div className={PAIR}>
       <MapView map={map} points={points} unit="rounds" quiet hover={hover} onHover={setHover} />
       <div className="min-w-0">
-        <p className="mb-1 text-label text-muted-foreground">Rounds they stood forward, by time</p>
+        <SubHead>Rounds they stood forward, by time</SubHead>
         <BarList
+          stacked
           refName="half"
           hl={String(at)}
           onPick={setPick}
           items={t.windows.map((w, i) => ({
             key: String(i),
-            icon: <span className="w-16 shrink-0 font-medium">{parts[i].label}</span>,
+            name: parts[i].label,
+            text: <Share share={w.rate} unit="rounds" percent compact />,
+            icon: <span className="w-20 shrink-0 font-medium">{parts[i].label}</span>,
             label: (
               <span className="text-muted-foreground">
                 {isSmall(w.rate) ? 'few rounds' : STANCE_LABEL[w.stance]}
@@ -181,9 +201,12 @@ function Holds({ map, t, gun, side }: LayerProps) {
             ref: 50,
           }))}
         />
-        <p className="mt-4 mb-1 text-label text-muted-foreground">
-          Where they stand, {part.label}, of all defence rounds
-        </p>
+        <div className="mt-4">
+          <SubHead>
+            Where they stand, <span className="whitespace-nowrap">{part.label}</span>, of all
+            defence rounds
+          </SubHead>
+        </div>
         <PlaceList
           unit="rounds"
           active={hover}
@@ -253,6 +276,7 @@ function Angles({ map, metre, own, gun }: AnglesProps) {
       <div className="min-w-0">
         <PlaceList
           unit="kills"
+          map={map}
           active={active}
           pinned={pin}
           onHover={setHover}

@@ -1,0 +1,84 @@
+import type { ReactNode } from 'react'
+import type { Share } from '@/api/generated'
+import type { Go } from '@/lib/nav/go'
+import { fraction, isSmall, rateText } from '@/lib/stats/shapes'
+import { cn } from '@/lib/utils'
+import { ShareBar } from './bars'
+import { GoLink, GoSign } from './go'
+
+type PhotoTileProps = {
+  /** fills the tile: `absolute inset-0 -z-10 size-full object-cover` */
+  art: ReactNode
+  above?: ReactNode
+  name: string
+  note?: ReactNode
+  share?: Share
+  bar?: boolean
+  value?: ReactNode
+  sample?: ReactNode
+  tip?: string
+  /** the page it opens, or what a press does; with neither it is a picture */
+  go?: Go
+  onPick?: () => void
+  on?: boolean
+  className?: string
+}
+
+const LOOK =
+  'relative isolate grid h-full w-full content-end overflow-hidden rounded-md border bg-black p-3 text-left text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)] [--accent-text:#fff] [--muted-foreground:rgb(255_255_255/0.8)] focus-visible:outline-2 focus-visible:outline-ring'
+
+/** A thing as its picture, with its one share on it: a map, an agent, a champion. */
+export function PhotoTile(props: PhotoTileProps) {
+  const { art, above, name, note, share, bar, tip, go, onPick, on, className } = props
+  const value = props.value ?? (share && rateText(share))
+  const sample = props.sample ?? (share && !isSmall(share) && fraction(share))
+  const inner = (
+    <>
+      {art}
+      <span className="-m-3 grid bg-linear-to-t from-black/90 via-black/65 via-[calc(100%-1.5rem)] to-transparent p-3 pt-6">
+        {above && <span className="text-caption text-muted-foreground">{above}</span>}
+        <span className="leading-5 font-semibold break-words">
+          <GoLink go={go} whole className="no-underline">
+            {name}
+            {go && <GoSign />}
+          </GoLink>
+        </span>
+        {note && <span className="text-caption text-muted-foreground">{note}</span>}
+        {value && (
+          <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+            <span className="min-w-12 font-label text-kpi-sm font-bold">{value}</span>
+            {sample && <span className="text-caption text-muted-foreground">{sample}</span>}
+          </span>
+        )}
+        {share && bar && <ShareBar share={share} sm className="mt-1.5 bg-white/25" />}
+      </span>
+    </>
+  )
+  if (onPick)
+    return (
+      <button
+        type="button"
+        aria-pressed={!!on}
+        data-tip={tip}
+        onClick={onPick}
+        className={cn(LOOK, 'press', className)}
+      >
+        {inner}
+      </button>
+    )
+  return (
+    <div
+      data-tip={tip}
+      tabIndex={tip && !go ? 0 : undefined}
+      aria-current={on || undefined}
+      className={cn(
+        LOOK,
+        on ? 'border-brand' : 'border-transparent',
+        go && 'turns hover:border-brand',
+        className,
+      )}
+    >
+      {inner}
+    </div>
+  )
+}

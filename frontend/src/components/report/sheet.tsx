@@ -3,7 +3,8 @@ import { APP } from '@/lib/game/app'
 import type { BlockRow } from '@/lib/report/csv'
 import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
-import { roundsFact } from '@/lib/stats/totals'
+import { countText } from '@/lib/stats/shapes'
+import { useLinks } from '@/hooks/use-links'
 import { useDetail, useTeamOption } from '@/hooks/use-teams'
 import { type Meta, Cover, Paper, Tendencies } from './report'
 import { ReportEditor, Sections } from './report-editor'
@@ -43,9 +44,16 @@ export function Sheet({
   const detail = useDetail(team)
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
+  const links = useLinks()
+  const theirLinks = useLinks(opponent)
   const picks = sheetPicks(maps)
   const { rounds, top } = picks
-  const items = tendencyItems(picks, tag, forTag)
+  const items = tendencyItems(picks, {
+    them: tag,
+    us: forTag,
+    links,
+    ourLinks: opponent ? theirLinks : undefined,
+  })
   const sections: (SectionDef & { rows: BlockRow[] })[] = [
     ...(detail
       ? [
@@ -80,9 +88,9 @@ export function Sheet({
       opponent={draftOpponent}
       window={draftWindow}
       sections={sections}
-      pool={agentPool(maps)}
+      pool={agentPool(maps, links)}
       poolLabel="agents"
-      board={sheetBoard(maps)}
+      board={sheetBoard(maps, links)}
       maps={mapChoices(maps)}
     >
       <SheetColours>
@@ -103,8 +111,8 @@ export function Sheet({
             hero={top && <MapArt map={top.map} agent={top.agent} />}
             facts={[
               { label: 'Window', value: meta.window },
-              { label: 'Maps in the pool', value: `${maps.length} maps` },
-              ...(detail ? [{ label: 'Rounds analysed', value: roundsFact(rounds) }] : []),
+              { label: 'Maps in the pool', value: `${maps.length}` },
+              ...(detail ? [{ label: 'Rounds analysed', value: countText(rounds.total) }] : []),
             ]}
           >
             <Sections />

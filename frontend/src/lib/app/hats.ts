@@ -1,4 +1,3 @@
-import type { Feature } from './features'
 import type { Thing } from './things'
 import { light, shade } from './winter-art'
 
@@ -55,6 +54,33 @@ export const HATS = {
       '....llaaaaabb....',
       'l...ccccccddd...b',
       'laaaaaaaaaaaaaabb',
+    ],
+  },
+  fedora: {
+    on: 1,
+    rows: [
+      '......llaaa......',
+      '.....llaaaab.....',
+      '....llaaaaabb....',
+      '....ccccccddd....',
+      '..llaaaaaaaaabb..',
+    ],
+  },
+  bob: {
+    on: 9,
+    rows: [
+      '......llaab......',
+      '....lllaaaabb....',
+      '...laallaaaabb...',
+      '..llaaaaaaaaabb..',
+      '..laallllaaaabb..',
+      '..laaaaaaa.aabb..',
+      '.llaa.aa....abbb.',
+      '.laa.........bbb.',
+      '.laa.........abb.',
+      '.laa.........abb.',
+      '.caa.........abc.',
+      '..aa.........bb..',
     ],
   },
   cap: {
@@ -194,6 +220,18 @@ export const HATS = {
       '..aaa............',
     ],
   },
+  muffs: {
+    on: 6,
+    rows: [
+      '.....aaaaaaa.....',
+      '....l.......b....',
+      '...l.........b...',
+      '..l...........b..',
+      '.lcc.........cdb.',
+      '.ccc.........cdd.',
+      '.lcc.........cdb.',
+    ],
+  },
   tuft: {
     on: 6,
     rows: [
@@ -267,46 +305,39 @@ export const drawn = ([shape, main, trim]: Hat) => ({
   fills: { a: main, l: light(main), b: shade(main), c: trim, d: shade(trim) },
 })
 
-/** What makes him that character and no other: features, and the colour of hair, skin and arms. */
-type Traits = { on?: readonly Feature[]; hair?: string; skin?: string; arms?: string }
-
 /** What he wears and holds, and why. */
-export type Outfit = Traits & { hat: Hat; thing: Thing; coat: string; scarf: string; tip?: string }
+export type Outfit = {
+  hat: Hat
+  /** in his hand when something is picked on the page */
+  thing?: Thing
+  scarf: string
+  tip?: string
+}
 
 export type Style = readonly [
   hat: Hat[0],
   thing: Thing[0],
   main: string,
   trim: string,
-  traits?: Traits,
+  hair?: string,
 ]
 
-const HAIR: Hat[0][] = ['tuft', 'buns', 'mohawk', 'braids', 'ears']
-
-/** One look in two colours, with the traits of who he is. */
-export const outfit = ([hat, held, main, trim, traits]: Style, tip?: string): Outfit => ({
-  hat: [hat, (HAIR.includes(hat) && traits?.hair) || main, trim],
+/** One look in two colours: a hat or a head of hair, a scarf, and what he holds. */
+export const outfit = ([hat, held, main, trim, hair]: Style, tip?: string): Outfit => ({
+  hat: [hat, hair ?? main, trim],
   thing: [held, main, trim],
-  coat: main,
   scarf: trim,
-  ...traits,
   tip,
 })
 
 /** What he may come in when nothing is picked. */
-export const LOOKS: Style[] = [
-  ['santa', 'gift', '#c23a45', '#f3f7fa'],
-  ['top', 'card', '#5b6270', '#d8a63a'],
-  ['wizard', 'book', '#5a62d6', '#f0c24b'],
-  ['crown', 'shield', '#b83f4a', '#f0c24b'],
-  ['ranger', 'bow', '#4c9a5b', '#e5484d'],
-  ['tricorne', 'hook', '#7a5236', '#f0c24b'],
-  ['headset', 'bolt', '#4a5f8a', '#23c4b0'],
-  ['ears', 'lantern', '#e07b3c', '#f6e3d3'],
-  ['hardhat', 'hammer', '#e8b22f', '#f7dc8b'],
-  ['cap', 'flag', '#2f8f9d', '#f0c24b'],
-  ['beanie', 'coin', '#c4506a', '#f0c24b'],
-  ['helmet', 'sword', '#5a7a9a', '#d8a63a'],
+export const LOOKS: Outfit[] = [
+  { hat: ['santa', '#e0384f', '#ffffff'], scarf: '#1fa08c' },
+  { hat: ['beanie', '#2f9d94', '#f3e6d0'], scarf: '#e0384f' },
+  { hat: ['muffs', '#4a4480', '#ff5fa2'], scarf: '#ffc23e' },
+  { hat: ['top', '#33334d', '#e0384f'], scarf: '#e0384f' },
 ]
-/** One of them for the whole visit, the same on every snowman. */
-export const DEFAULT = outfit(LOOKS[Math.floor(Math.random() * LOOKS.length)])
+const first = Math.floor(Math.random() * LOOKS.length)
+/** One of them for the whole visit, and another for the snowman at the foot of the page, beside a penguin in the first hat. */
+export const DEFAULT = LOOKS[first]
+export const OTHER = LOOKS[1 + ((first + 1) % (LOOKS.length - 1))]

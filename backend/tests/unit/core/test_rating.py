@@ -2,7 +2,17 @@ from datetime import UTC, datetime
 
 import pytest
 
-from val_scout.core.rating import READY, START, Fit, Ratings, band_of, rated, walk
+from val_scout.core.rating import (
+    FIT_FROM,
+    READY,
+    START,
+    TEXTBOOK,
+    Fit,
+    Ratings,
+    band_of,
+    rated,
+    walk,
+)
 
 
 def _games(count: int) -> list[dict]:
@@ -15,6 +25,8 @@ def _games(count: int) -> list[dict]:
             "second": "b" if i % 2 else "a",
             "winner": "a",
             "season": 2025,
+            "margin": 0.3,
+            "fits": True,
         }
         for i in range(count)
     ]
@@ -38,7 +50,7 @@ def test_a_new_season_pulls_ratings_back_towards_the_start() -> None:
     ratings = Ratings()
     ratings.enter(2025)
     for _ in range(10):
-        ratings.add("a", "b", first_won=True)
+        ratings.add("a", "b", first_won=True, margin=0.3)
     before = ratings.rating["a"]
     ratings.enter(2026)
     assert START < ratings.rating["a"] < before
@@ -59,7 +71,27 @@ def test_a_game_without_a_season_starts_no_new_season() -> None:
     plain, mixed = Ratings(), Ratings()
     for ratings, seasons in ((plain, (2026, 2026)), (mixed, (2026, 0, 2026))):
         ratings.enter(seasons[0])
-        ratings.add("a", "b", first_won=True)
+        ratings.add("a", "b", first_won=True, margin=0.3)
         for season in seasons[1:]:
             ratings.enter(season)
     assert mixed.rating["a"] == plain.rating["a"] > START
+
+
+def test_a_map_that_may_not_fit_moves_the_ratings_and_not_the_scale() -> None:
+    games = _games(FIT_FROM + 20)
+    fitted, bare = rated(games), rated([g | {"fits": False} for g in games])
+    assert bare.rating == fitted.rating
+    assert bare.fit.scale == TEXTBOOK != fitted.fit.scale
+
+
+def test_a_close_map_moves_less_and_a_new_team_moves_more() -> None:
+    def after(margin: float, *, known: int = 0) -> Ratings:
+        ratings = Ratings()
+        ratings.games["a"] = known
+        ratings.add("a", "b", first_won=True, margin=margin)
+        return ratings
+
+    close, clear = after(0.1), after(0.5)
+    assert START < close.rating["a"] < clear.rating["a"]
+    assert after(0.5, known=50).rating["a"] < clear.rating["a"]
+    assert after(0.5, known=50).rating["b"] == clear.rating["b"]

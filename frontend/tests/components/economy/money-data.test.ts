@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { Money, MoneyLeague } from '@/api/generated'
 import {
   MoneyKind,
-  amountText,
   gapAt,
-  gapText,
   isThin,
   moneyAnswer,
   moneyCaption,
   roundTip,
-  widestGap,
 } from '@/components/economy/money-data'
 
 const credits = (middle: number | null, ...by_round: (number | null)[]) => ({ by_round, middle })
@@ -36,7 +33,7 @@ describe('moneyAnswer', () => {
   it('says how far their gear is from the league, with the sample', () => {
     expect(moneyAnswer(team(), league(), MoneyKind.gear)).toEqual({
       lead: 'In rounds 4 to 11 of a half their gear is worth 2,200 credits less than in the league.',
-      sub: '45 maps, 623 rounds, the league 1938 maps',
+      sub: '45 maps, 623 rounds, the league 1,938 maps',
     })
     const own = league({ name: 'VCT Americas', gear: { ...credits(20_000), clear: true } })
     expect(moneyAnswer(team(), own, MoneyKind.gear).lead).toBe(
@@ -67,7 +64,7 @@ describe('moneyAnswer', () => {
     for (const rest of [chance, none])
       expect(moneyAnswer(team(), rest, MoneyKind.gear)).toEqual({
         lead: 'In rounds 4 to 11 of a half there is no clear gap to the league.',
-        sub: '45 maps, 623 rounds, the league 1938 maps',
+        sub: '45 maps, 623 rounds, the league 1,938 maps',
       })
   })
   it('compares nothing on fewer than 8 maps of either side', () => {
@@ -114,10 +111,10 @@ describe('roundTip', () => {
 
   it('says the number of a round, its gap as printed, and its maps', () => {
     expect(roundTip(...by(21_549, 23_651), MoneyKind.gear, 0)).toBe(
-      'Round 1: gear worth 21,500 credits\n2,200 less than the league (23,700)\n45 maps, the league 1938 maps',
+      'Round 1\nGear value: 21,500\n2,200 less than the league (23,700)\n45 maps, the league 1,938 maps',
     )
     expect(roundTip(...by(12_249, 10_151), MoneyKind.left, 0)).toBe(
-      'Round 1: 12,200 credits left\n2,000 more than the league (10,200)\n45 maps, the league 1938 maps',
+      'Round 1\nCredits left: 12,200\n2,000 more than the league (10,200)\n45 maps, the league 1,938 maps',
     )
     expect(roundTip(...by(20_049, 19_951), MoneyKind.gear, 0)).toContain(
       '\nSame as the league (20,000)\n',
@@ -125,18 +122,18 @@ describe('roundTip', () => {
   })
   it('compares nothing on fewer than 8 maps of either side', () => {
     expect(roundTip(...by(21_500, 23_700, 1), MoneyKind.gear, 0)).toBe(
-      'Round 1: gear worth 21,500 credits\nThe league: 23,700\n1 map, few games, the league 1938 maps',
+      'Round 1\nGear value: 21,500\nThe league: 23,700\n1 map, fewer than 8, the league 1,938 maps',
     )
     expect(roundTip(...by(21_500, 23_700, 45, 7), MoneyKind.gear, 0)).toBe(
-      'Round 1: gear worth 21,500 credits\nThe league: 23,700\n45 maps, the league 7 maps',
+      'Round 1\nGear value: 21,500\nThe league: 23,700\n45 maps, the league 7 maps',
     )
   })
   it('says when one of them has no such round', () => {
     expect(roundTip(...by(null, 23_700, 0), MoneyKind.gear, 0)).toBe(
-      'Round 1: not played\nThe league: 23,700, 1938 maps',
+      'Round 1\nNot played\nThe league: 23,700, 1,938 maps',
     )
     expect(roundTip(...by(21_500, null), MoneyKind.gear, 0)).toBe(
-      'Round 1: gear worth 21,500 credits\n45 maps',
+      'Round 1\nGear value: 21,500\n45 maps',
     )
   })
 })
@@ -148,22 +145,6 @@ describe('gapAt', () => {
     const mine = team({ gear: credits(null, 20_128, null, 20_000) })
     const at = (round: number) => gapAt(mine, rest, MoneyKind.gear, round)
     expect([0, 1, 2].map(at)).toEqual([-2_700, null, null])
-  })
-  it('is written short, with its sign', () => {
-    expect([-2_700, 1_000, 0].map(gapText)).toEqual(['-2.7k', '+1.0k', '0'])
-    expect([20_128, 11_955, 240].map(amountText)).toEqual(['20.1k', '12.0k', '0.2k'])
-  })
-})
-
-describe('widestGap', () => {
-  const round = (gap: number | null, thin = false) => ({ gap, thin })
-
-  it('finds the round furthest from the league, above or below it', () => {
-    expect(widestGap([round(100), round(-2_700), round(2_000)])).toBe(1)
-  })
-  it('passes over rounds on few maps or not played, and finds none in a flat line', () => {
-    expect(widestGap([round(100), round(-2_700, true), round(null)])).toBe(0)
-    expect(widestGap([round(0), round(null)])).toBe(-1)
   })
 })
 

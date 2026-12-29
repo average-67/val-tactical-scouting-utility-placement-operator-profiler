@@ -11,9 +11,12 @@ export const ErrorFix = {
 export type ErrorFix = (typeof ErrorFix)[keyof typeof ErrorFix]
 
 export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
-  no_games_in_window: { text: 'No games for this filter. Try Season or All.', fix: ErrorFix.wider },
+  no_games_in_window: {
+    text: 'No games for this filter. Try a wider window.',
+    fix: ErrorFix.wider,
+  },
   no_round_detail: {
-    text: 'No round detail in this window: these games come from result-only data. Pick an earlier window.',
+    text: 'No round detail in this window: these games come from result-only data. Choose an earlier window.',
     fix: ErrorFix.wider,
   },
   not_recorded: {
@@ -21,12 +24,16 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.wider,
   },
   window_not_found: {
-    text: "This window doesn't exist for this team. Try Season or All.",
+    text: "This window doesn't exist for this team. Try a wider one.",
     fix: ErrorFix.wider,
   },
   team_not_found: {
     text: "This team isn't in the data. Go to Start and choose another team.",
     fix: ErrorFix.start,
+  },
+  opponent_not_found: {
+    text: "That opponent isn't in the data. Pick another team.",
+    fix: ErrorFix.none,
   },
   invalid_opponent: {
     text: 'No comparison: this team has no games in this window, or it is the same team. Pick another team or a wider window.',
@@ -34,14 +41,14 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
   },
   same_team: { text: 'Choose two different teams.', fix: ErrorFix.none },
   map_not_found: { text: "That map isn't in the data. Pick another map.", fix: ErrorFix.reset },
-  map_required: { text: 'Pick a map first.', fix: ErrorFix.none },
+  map_required: { text: 'Choose a map first.', fix: ErrorFix.none },
   invalid_request: {
     text: "That filter combination isn't valid. Reset the filters.",
     fix: ErrorFix.reset,
   },
   not_found: { text: "We couldn't find that. Go back to Start.", fix: ErrorFix.start },
   method_not_allowed: {
-    text: 'The data server refused that request. Reload the page; if it keeps happening, copy the details and send them to us.',
+    text: 'The data server refused that request. Reload the page.',
     fix: ErrorFix.retry,
   },
   rate_limited: {
@@ -61,6 +68,6 @@ export const CUTS: { param: string; key: string[]; label: string; team?: boolean
   { param: 'weapon', key: ['weapon'], label: 'Weapon' },
 ]
 export const REASONS: Record<string, string> = {
-  same_team: 'It is the scouted team: pick a different one.',
+  same_team: 'It is the scouted team: choose a different one.',
   no_games_in_window: 'It has no games in this window.',
 }

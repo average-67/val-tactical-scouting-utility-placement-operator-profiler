@@ -6,10 +6,6 @@ const at = vi.hoisted(() => ({
   picked: {} as Record<string, string>,
   vs: undefined as string | undefined,
 }))
-const navigate = vi.hoisted(() => vi.fn())
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => navigate,
-}))
 vi.mock('@/hooks/use-teams', () => ({
   useScouting: () => ({ slug: 'a', window: 'all', search: { vs: at.vs } }),
   useTeamList: () => ({ name: (s: string) => s.toUpperCase() }),
@@ -34,7 +30,6 @@ vi.mock('@/api/generated', async (real) => ({
 import { useHeadArt } from '@/hooks/use-head-art'
 
 const art = () => renderHook(useHeadArt).result.current!
-const search = () => navigate.mock.lastCall![0].search({ window: 'all', map: 'bind' })
 
 beforeEach(() => {
   at.page = 'utility'
@@ -44,37 +39,26 @@ beforeEach(() => {
 
 it('cuts the banner into the maps of the team, the most played on the right', () => {
   expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Bind, won 50% (5/10 maps)',
-    'Lotus, won 50% (15/30 maps)',
+    'Bind\nWon: 50% (5/10 maps)',
+    'Lotus\nWon: 50% (15/30 maps)',
   ])
-  art().onPick?.('lotus')
-  expect(search()).toEqual({ window: 'all', map: 'lotus' })
 })
 
-it('shows the agent of each player on Players, and picks the player', () => {
+it('shows the agent of each player on Players', () => {
   at.page = 'players'
-  expect(art().slices?.map((s) => s.tip)).toEqual(['P: Jett, won 50% (6/12 maps)'])
-  art().onPick?.('P')
-  expect(search()).toEqual({ window: 'all', map: 'bind', player: 'P' })
+  expect(art().slices?.map((s) => s.tip)).toEqual(['Jett\nP: won 50% (6/12 maps)'])
 })
 
-it('a picked map fills the banner, and a click clears the map', () => {
+it('a picked map fills the banner', () => {
   at.picked = { map: 'lotus' }
   expect(art().pictures).toHaveLength(1)
-  art().onPick?.()
-  expect(search().map).toBeUndefined()
 })
 
 it('tells the record of both teams where a page is about both', () => {
   at.page = 'veto'
   at.vs = 'b'
   expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Bind: A won 50% (5/10 maps), B won 50% (4/8 maps)',
-    'Lotus: A won 50% (15/30 maps), B has not played it',
+    'Bind\nA: won 50% (5/10 maps)\nB: won 50% (4/8 maps)',
+    'Lotus\nA: won 50% (15/30 maps)\nB: has not played it',
   ])
-})
-
-it('a page without a map filter has nothing to pick', () => {
-  at.page = 'economy'
-  expect(art().onPick).toBeUndefined()
 })

@@ -4,7 +4,7 @@ import { hasWeaponImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
 import { AbilityIcon, CastIcon, GunFace, WeaponImage } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { MapFloor, MapNames, MAP_PANEL } from './map-floor'
+import { MapFloor, MapNames, MAP_PANEL, PLATE } from './map-floor'
 import { ActiveTip } from './map-overlay'
 import { markBox, markLabel, nextIndex, sideColour } from './mark-logic'
 import { MAP_LIMIT, MapSide, type MapPoint, isLit, useMapView } from './use-map-view'
@@ -25,10 +25,14 @@ type MapViewProps = {
   limit?: number
   layer?: ReactNode
   quiet?: boolean
-  counts?: Map<string, number>
-  caption?: ReactNode
+  counts?: Map<string, string>
   className?: string
 }
+
+const markProps = (pressed?: boolean) =>
+  pressed === undefined
+    ? ({ role: 'img', tabIndex: 0 } as const)
+    : ({ type: 'button', 'aria-pressed': pressed } as const)
 
 export function MapView({
   map,
@@ -44,13 +48,13 @@ export function MapView({
   limit = MAP_LIMIT,
   layer,
   counts,
-  caption,
   quiet,
   className,
 }: MapViewProps) {
   const view = useMapView({ points, max, side, limit, hover, onHover, selected })
   const { drawn, ordered, active, hovered, names } = view
   const lighted = drawn.some((p) => isLit(p, lit))
+  const Mark = (onSelect ? 'button' : 'span') as 'button'
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
       <div
@@ -65,7 +69,7 @@ export function MapView({
       >
         <MapFloor map={map} />
         {layer}
-        <MapNames map={map} counts={counts} taken={view.taken} />
+        <MapNames map={map} counts={counts} taken={view.taken} width={view.width || undefined} />
         {ordered.map((p, index) => {
           const on = hovered === p.id || selected === p.id || isLit(p, lit)
           const gun = p.weapon && hasWeaponImage(p.weapon) ? p.weapon : undefined
@@ -85,12 +89,11 @@ export function MapView({
             e.preventDefault()
           }
           return (
-            <button
+            <Mark
               key={p.id}
               ref={(el) => view.registerMark(p.id, el)}
-              type="button"
+              {...markProps(onSelect && selected === p.id)}
               aria-label={markLabel(p, unit)}
-              aria-pressed={selected === p.id}
               data-mark=""
               onKeyDown={onKey}
               onClick={(e) => {
@@ -102,7 +105,7 @@ export function MapView({
               onFocus={() => view.set(p.id)}
               onBlur={() => view.set(undefined)}
               className={cn(
-                'absolute grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-sm border-2 border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'absolute grid -translate-x-1/2 -translate-y-1/2 *:pointer-events-none place-items-center rounded-sm border-2 border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 on && 'z-10 outline-2 outline-foreground',
                 (selected || lighted) && !on && 'opacity-40',
               )}
@@ -128,12 +131,15 @@ export function MapView({
               {p.tag && (on || (names.has(p.id) && !hovered)) && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-xs bg-background/80 px-1 text-[11px] leading-3.5 font-medium whitespace-nowrap text-foreground max-sm:hidden"
+                  className={cn(
+                    PLATE,
+                    'pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 font-medium text-foreground max-sm:hidden',
+                  )}
                 >
                   {p.tag}
                 </span>
               )}
-            </button>
+            </Mark>
           )
         })}
         {active && !quiet && (
@@ -145,7 +151,6 @@ export function MapView({
           />
         )}
       </div>
-      {caption && <p className="mt-2 text-caption text-faint">{caption}</p>}
     </div>
   )
 }

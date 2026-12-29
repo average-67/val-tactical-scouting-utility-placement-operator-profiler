@@ -8,7 +8,7 @@ import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
 import { SheetThemePicker } from '@/components/report/sheet-theme'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/shared/section'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
 
@@ -43,9 +43,7 @@ function Report() {
         </span>
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
-      {s && s.maps.length === 0 && (
-        <Card className="mt-(--g) p-4 text-muted-foreground">No map in the predicted pool.</Card>
-      )}
+      {s && s.maps.length === 0 && <EmptyState what="No map in the predicted pool" />}
       {s && draftWindow && s.maps.length > 0 && (
         <Sheet
           maps={s.maps}

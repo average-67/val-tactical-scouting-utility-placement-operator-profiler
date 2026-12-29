@@ -1,15 +1,18 @@
-import { useHistory, usePlayers } from '@/api/generated'
-import { Block } from '@/components/shared/layout'
+import { useHistory } from '@/api/generated'
+import { FailedNote } from '@/components/errors/failed-note'
+import { Select } from '@/components/filters/select'
+import { Block, Note } from '@/components/shared/layout'
+import { Legend } from '@/components/shared/legend'
 import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
-import { Pills } from '@/components/shared/pills'
-import { TeamBadge } from '@/components/teams/team-badge'
+import { TeamPicture } from '@/components/teams/team-picture'
+import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
+import { GREY_UNDER } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
 import { busiest, DuelMode, duelPair, DuelSide } from './duels-data'
-import { VersusTable } from './versus-table'
 
 const MODES: readonly (readonly [DuelMode, string])[] = [
   [DuelMode.all, 'Kills'],
@@ -33,34 +36,63 @@ type DuelsBlockProps = { team: string; opponent: string; window?: string }
 
 export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const [mode, setMode] = useChoice('duels', MODES)
-  const { options, name } = useTeamList()
+  const { name } = useTeamList()
   const q = useHistory(team, { window, opponent })
   const faces = {
-    [DuelSide.ours]: useFaces(team, window),
-    [DuelSide.theirs]: useFaces(opponent, window),
+    [DuelSide.ours]: useFaces(team),
+    [DuelSide.theirs]: useFaces(opponent),
   }
-  const maps = ok(q.data)?.matches.flatMap((s) => s.games) ?? []
+  if (q.isPending) return null
+  const found = ok(q.data)
+  const maps = found?.matches.flatMap((s) => s.games) ?? []
   const duels = maps.flatMap((m) => m.duels)
-  if (duels.length === 0) return null
-  const tag = (slug: string) => options.find((t) => t.slug === slug)?.tag ?? slug
-  const badge = (slug: string) => (
-    <TeamBadge slug={slug} tag={tag(slug)} className="size-7 sm:size-10" />
-  )
+  const title = 'Who wins which duel?'
+  if (duels.length === 0)
+    return (
+      <Block mark="skull" title={title}>
+        {!found ? (
+          <FailedNote res={q.data} />
+        ) : (
+          <Note>
+            {found.matches.length === 0
+              ? `${name(team)} and ${name(opponent)} have not met in this window.`
+              : 'No duels recorded in their meetings.'}
+          </Note>
+        )}
+      </Block>
+    )
+  const badge = (slug: string) => <TeamPicture slug={slug} className="size-7 @md:size-10" />
   const five = (side: DuelSide) => busiest(duels, side).slice(0, SIDE_SIZE).map(faces[side])
+  const [rows, cols] = [five(DuelSide.ours), five(DuelSide.theirs)]
+  const few = rows.some((r) =>
+    cols.some((c) => {
+      const pair = duelPair(duels, r.name, c.name, mode)
+      return !!pair && pair.left.total > 0 && pair.left.total < GREY_UNDER
+    }),
+  )
   return (
     <Block
       mark="skull"
       busy={q.isPlaceholderData}
-      title="Who wins which duel?"
+      title={title}
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
-      sub="The five players of each side who met most. A trade kill comes within 5 s after that player killed a teammate."
-      aside={<Pills value={mode} options={MODES} onPick={setMode} />}
+      sub={`The five players of each side who met most, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
+      controls={
+        <Select
+          label="Show"
+          value={mode}
+          options={MODES.map(([value, label]) => ({ value, label }))}
+          onChange={(v) => setMode(v as DuelMode)}
+          required
+        />
+      }
     >
+      {few && <Legend items={[]} few="kills" />}
       <PairTable
         caption={`${KIND[mode]} between the players of ${name(team)} and ${name(opponent)}`}
         corner={[badge(team), badge(opponent)]}
-        rows={five(DuelSide.ours)}
-        cols={five(DuelSide.theirs)}
+        rows={rows}
+        cols={cols}
         pairOf={(row, col) => {
           const pair = duelPair(duels, row, col, mode)
           return (
@@ -68,25 +100,15 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
           )
         }}
       />
-      <h3 className="mt-8 mb-3 text-section font-semibold">Head to head</h3>
-      <VersusTable
-        duels={duels}
-        teams={{
-          [DuelSide.ours]: { tag: tag(team), faceOf: faces[DuelSide.ours] },
-          [DuelSide.theirs]: { tag: tag(opponent), faceOf: faces[DuelSide.theirs] },
-        }}
-      />
-      <p className="mt-3 text-caption text-faint">
-        Over the {unitCount(maps.length)} these teams played in the window.
-      </p>
     </Block>
   )
 }
 
-function useFaces(team: string, window?: string) {
-  const players = ok(usePlayers(team, { window }).data)?.players ?? []
+function useFaces(team: string) {
+  const { lineup, player } = useLineup(team)
   return (name: string): PairPlayer => ({
     name,
-    agent: players.find((p) => p.name === name)?.agents[0]?.agent,
+    link: player(name),
+    agent: lineup.find((p) => p.name === name)?.agents[0]?.agent,
   })
 }

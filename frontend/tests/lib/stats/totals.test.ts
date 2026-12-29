@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { mapTotals, roundsFact } from '@/lib/stats/totals'
+import { mapTotals } from '@/lib/stats/totals'
 
 const share = (count: number, total: number) => ({ count, total })
 
@@ -10,8 +10,4 @@ it('adds the map and round shares of every row', () => {
   ])
   expect(t.maps).toEqual(share(14, 20))
   expect(t.rounds).toEqual(share(90, 190))
-})
-
-it('prints the round count only', () => {
-  expect(roundsFact(share(30, 90))).toBe('90 rounds')
 })

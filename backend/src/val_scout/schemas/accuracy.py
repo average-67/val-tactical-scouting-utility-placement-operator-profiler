@@ -41,6 +41,11 @@ class AccuracyRow(Out):
         description="holds_up: a flag in /flags; record_only: tested, does not predict the next "
         "games, shown as what happened; too_few_games: too few games to test."
     )
+    in_three: Share | None = Field(
+        default=None,
+        description="Veto rows only: count = steps where one of the three maps named was played; "
+        "`ours` counts the first name alone. total = the same steps.",
+    )
 
 
 class AccuracyHabit(Out):

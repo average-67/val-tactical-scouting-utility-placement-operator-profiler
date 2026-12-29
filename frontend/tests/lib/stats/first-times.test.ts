@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { HistoryMap, HistorySeries, HistoryVeto } from '@/api/generated'
-import { firstAgents, firstMapPicks } from '@/lib/stats/first-times'
+import { firstAgents } from '@/lib/stats/first-times'
 
 const map = (game_number: number, players: [string, string][], agents: string[] = []) =>
   ({
@@ -34,12 +34,4 @@ it('says nothing when a map without player detail had the agent', () => {
   const bare = series('bare', [map(1, [], ['viper'])])
   expect(firstAgents([now, bare, old(20)], 'now')).toEqual([])
   expect(firstAgents([now], 'gone')).toEqual([])
-})
-
-it('marks a map picked for the first time after 10 or more picks', () => {
-  const now = series('now', [], ['split'])
-  const before = (n: number) => series('before', [], Array(n).fill('ascent'))
-  expect(firstMapPicks([now, before(10)], 'now')).toEqual(['split'])
-  expect(firstMapPicks([now, before(9)], 'now')).toEqual([])
-  expect(firstMapPicks([before(10), now], 'now')).toEqual([])
 })

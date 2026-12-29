@@ -28,7 +28,7 @@ const HOLD: readonly [View, string][] = [
   [View.hold, 'Where they wait'],
   [View.heat, 'Time spent'],
 ]
-const FEW = 10
+export const FEW = 10
 const heldGun = (gun?: string) => Object.values(Weapon).find((w) => w === gun)
 export const layeredGun = (gun?: string) => LAYERED.find((w) => w === gun)
 export const shown = (k: GunUse) => k.kills >= FEW || layeredGun(k.gun) !== undefined
@@ -66,6 +66,7 @@ export function useGun(team: string) {
     : weapon && hasWeaponImage(weapon)
       ? weapon
       : Weapon.operator
+  const missing = !!weapon && weapon !== ALL && weapon !== gun
   const pick = (g: string) =>
     navigate({
       to: '.',
@@ -76,7 +77,7 @@ export function useGun(team: string) {
         ...(layeredGun(g) ? {} : { agent: undefined, player: undefined }),
       }),
     })
-  return { gun, held: heldGun(gun), pick, q, o, thin, fq, fights, kills }
+  return { gun, held: heldGun(gun), missing, asked: weapon, pick, q, o, thin, fq, fights, kills }
 }
 export type PickedGun = ReturnType<typeof useGun>
 
@@ -90,7 +91,6 @@ type GunMapInput = {
 }
 
 export function useGunMap({ g, team, map, window, against, side }: GunMapInput) {
-  const on = <T extends { side: Side }>(x: T) => !side || x.side === side
   const layered = layeredGun(g.gun)
   const tq = useMapsOperator(
     team,
@@ -98,9 +98,11 @@ export function useGunMap({ g, team, map, window, against, side }: GunMapInput) 
     { query: { enabled: !!layered } },
   )
   const timing = ok(tq.data)
-  const lines = (g.fights?.sight_lines ?? []).filter((l) => l.weapon === g.gun && on(l))
+  const lines = (g.fights?.sight_lines ?? []).filter(
+    (l) => l.weapon === g.gun && (!side || l.side === side),
+  )
   const views = [...(lines.length ? [AIM] : []), ...(layered ? HOLD : []), ...FIGHTS]
   const [view, setView] = useChoice('show', views)
   const source = view === View.hold || view === View.heat ? tq : g.fq
-  return { timing, lines, views, view, setView, source, on }
+  return { timing, lines, views, view, setView, source }
 }

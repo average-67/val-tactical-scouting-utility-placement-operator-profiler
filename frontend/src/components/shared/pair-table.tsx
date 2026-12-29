@@ -1,13 +1,16 @@
+import { Table } from '@/components/ui/table'
 import { type ReactNode, useState } from 'react'
 import type { Share } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { GoLink } from '@/components/shared/go'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { useMedia } from '@/hooks/use-media'
 import { useAccess } from '@/lib/app/theme'
-import { isSmall, percentOf } from '@/lib/stats/shapes'
+import type { Go } from '@/lib/nav/go'
+import { isSmall, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
-export type PairPlayer = { name: string; agent?: string }
+export type PairPlayer = { name: string; agent?: string; link?: Go }
 export type Pair = { left: Share; right: Share }
 
 type PairTableProps = {
@@ -16,6 +19,7 @@ type PairTableProps = {
   rows: PairPlayer[]
   cols: PairPlayer[]
   pairOf: (row: string, col: string) => (Pair & { tip: string }) | undefined
+  linkOf?: (player: string) => Go
 }
 
 type Lit = { row?: string; col?: string }
@@ -24,9 +28,9 @@ const ROOM_BESIDE = '(min-width: 1536px) and (hover: hover)'
 const MOST_COLS_BESIDE = 5
 
 export const NAME_CELL =
-  'sticky left-0 z-10 border-r bg-[color-mix(in_oklab,var(--raised)_50%,var(--card))] px-3 font-semibold sm:w-48 sm:px-4'
+  'sticky left-0 z-10 border-r bg-[color-mix(in_oklab,var(--raised)_50%,var(--card))] px-3 font-semibold @3xl:w-48'
 
-export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProps) {
+export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairTableProps) {
   const roomy = useMedia(ROOM_BESIDE)
   const normalText = useAccess((a) => a.size === 'normal')
   const beside = roomy && normalText && cols.length <= MOST_COLS_BESIDE
@@ -36,71 +40,63 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
     onPointerLeave: () => setLit({}),
   })
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full border-separate border-spacing-0 text-center">
-        <caption className="sr-only">{caption}</caption>
-        <thead className="bg-raised">
-          <tr>
-            <td
-              className={cn(
-                NAME_CELL,
-                'bg-[linear-gradient(61deg,transparent_50%,var(--raised)_50%)] font-normal',
-              )}
-            >
-              <Dot className="top-0 left-1/4 bg-chart-1" />
-              <Dot className="top-0 left-3/4 bg-chart-2" />
-              <span className="-mx-3 grid grid-cols-2 place-items-center sm:-mx-4">
-                <span>{corner[0]}</span>
-                <span>{corner[1]}</span>
+    <Table>
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr>
+          <td
+            className={cn(
+              NAME_CELL,
+              'bg-[linear-gradient(61deg,transparent_50%,var(--raised)_50%)] font-normal',
+            )}
+          >
+            <Dot className="top-3 left-1/4 bg-chart-1" />
+            <Dot className="top-3 left-3/4 bg-chart-2" />
+            <span className="-mx-3 grid grid-cols-2 place-items-center gap-2 px-2">
+              <span>{corner[0]}</span>
+              <span>{corner[1]}</span>
+            </span>
+          </td>
+          {cols.map((c) => (
+            <th key={c.name} scope="col" className="px-2" {...light({ col: c.name })}>
+              <span className="flex flex-col items-center gap-2">
+                <Face {...c} />
+                <GoLink go={c.link ?? linkOf?.(c.name)}>{c.name}</GoLink>
               </span>
-            </td>
-            {cols.map((c) => (
-              <th
-                key={c.name}
-                scope="col"
-                className="px-2 py-4 font-semibold"
-                {...light({ col: c.name })}
-              >
-                <span className="flex flex-col items-center gap-2">
-                  <Face {...c} />
-                  {c.name}
-                </span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.name}>
-              <th scope="row" className={cn(NAME_CELL, 'border-t')} {...light({ row: r.name })}>
-                <NameTag {...r} />
-              </th>
-              {cols.map((c) => {
-                const pair = pairOf(r.name, c.name)
-                return (
-                  <td
-                    key={c.name}
-                    tabIndex={pair && 0}
-                    data-tip={beside ? undefined : pair?.tip}
-                    data-lit={(beside && (lit.row === r.name || lit.col === c.name)) || undefined}
-                    className={cn(
-                      'group/pair h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 sm:min-w-0',
-                      pair && 'hover:bg-foreground/5',
-                    )}
-                  >
-                    {pair ? (
-                      <Counts {...pair} beside={beside} />
-                    ) : (
-                      r.name !== c.name && <span className="text-faint">—</span>
-                    )}
-                  </td>
-                )
-              })}
-            </tr>
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.name}>
+            <th scope="row" className={cn(NAME_CELL, 'border-t')} {...light({ row: r.name })}>
+              <NameTag {...r}>
+                <GoLink go={r.link ?? linkOf?.(r.name)}>{r.name}</GoLink>
+              </NameTag>
+            </th>
+            {cols.map((c) => {
+              const pair = pairOf(r.name, c.name)
+              return (
+                <td
+                  key={c.name}
+                  tabIndex={pair && 0}
+                  data-tip={beside ? undefined : pair?.tip}
+                  data-lit={(beside && (lit.row === r.name || lit.col === c.name)) || undefined}
+                  className="group/pair h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0"
+                >
+                  {pair ? (
+                    <Counts {...pair} beside={beside} />
+                  ) : (
+                    r.name !== c.name && <span className="text-faint">—</span>
+                  )}
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </Table>
   )
 }
 
@@ -123,7 +119,7 @@ export const Face = ({ name, agent }: PairPlayer) => (
 type NameTagProps = PairPlayer & { children?: ReactNode }
 
 export const NameTag = ({ name, agent, children = name }: NameTagProps) => (
-  <span className="flex items-center gap-2 sm:gap-3">
+  <span className="flex items-center gap-2 @md:gap-3">
     <Face name={name} agent={agent} />
     {children}
   </span>
@@ -139,8 +135,16 @@ export const Gap = ({ n }: GapProps) => (
 )
 
 const LOOK = {
-  left: { won: 'bg-chart-1/50', few: 'bg-chart-1/25', beside: 'right-full mr-1 items-end' },
-  right: { won: 'bg-chart-2/50', few: 'bg-chart-2/25', beside: 'left-full ml-1 items-start' },
+  left: {
+    won: 'bg-[color-mix(in_oklab,var(--chart-1)_40%,var(--track))]',
+    few: 'bg-[color-mix(in_oklab,var(--chart-1)_20%,var(--track))]',
+    beside: 'right-full mr-1 items-end',
+  },
+  right: {
+    won: 'bg-[color-mix(in_oklab,var(--chart-2)_40%,var(--track))]',
+    few: 'bg-[color-mix(in_oklab,var(--chart-2)_20%,var(--track))]',
+    beside: 'left-full ml-1 items-start',
+  },
 } as const
 
 const isLong = (s: Share) => s.total >= 1000
@@ -148,7 +152,7 @@ const isLong = (s: Share) => s.total >= 1000
 type CountsProps = Pair & { beside: boolean }
 
 const Counts = ({ left, right, beside }: CountsProps) => (
-  <span className="inline-flex items-center gap-1.5">
+  <span className="inline-flex items-center gap-1 @3xl:gap-1.5">
     <Count share={left} gap={left.count - right.count} side="left" beside={beside} />
     <span className="text-faint">×</span>
     <Count share={right} gap={right.count - left.count} side="right" beside={beside} />
@@ -160,7 +164,7 @@ type CountProps = { share: Share; gap: number; side: keyof typeof LOOK; beside: 
 const Count = ({ share, gap, side, beside }: CountProps) => (
   <span
     className={cn(
-      'relative grid h-7 min-w-9 place-items-center rounded-xs bg-foreground/8 px-1 font-semibold text-muted-foreground',
+      'relative grid h-cell-sm min-w-8 place-items-center rounded-xs bg-track px-1 text-section font-medium text-muted-foreground tabular-nums @3xl:min-w-11',
       gap > 0 && ['text-foreground', isSmall(share) ? LOOK[side].few : LOOK[side].won],
     )}
   >
@@ -177,7 +181,7 @@ const Count = ({ share, gap, side, beside }: CountProps) => (
       >
         {!isLong(share) && <Gap n={gap} />}
         {!isSmall(share) && (
-          <span className="font-normal text-muted-foreground">{percentOf(share)}%</span>
+          <span className="font-normal text-muted-foreground">{percentText(share)}</span>
         )}
       </span>
     )}
