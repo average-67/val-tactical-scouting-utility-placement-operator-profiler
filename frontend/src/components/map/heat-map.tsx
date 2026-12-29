@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { placeAt } from '@/lib/game/callouts'
-import { countText, percentOf } from '@/lib/stats/shapes'
+import { rateText } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
+import { unitCount } from '@/lib/text/units'
 import { heatPlaces, type HeatSpot } from '@/lib/map/heat'
 import { HeatLayer } from './heat-layer'
 import { HeatLegend } from './heat-legend'
@@ -21,7 +22,7 @@ type HeatMapProps = {
 
 export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
   const top = Math.max(1, ...cells.map((c) => c.count))
-  const counts = new Map(heatPlaces(map, cells, NAMED).map((p) => [p.name, percentOf(p.share)]))
+  const counts = new Map(heatPlaces(map, cells, NAMED).map((p) => [p.name, rateText(p.share)]))
   // the callers build `cells` on every render: repaint only when a number changed
   const key = JSON.stringify(cells)
   const points = useMemo(
@@ -30,7 +31,7 @@ export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
   )
   return (
     <div className="min-w-0">
-      {cells.length > 0 && <HeatLegend max={top} unit={`${unit} in one spot`} />}
+      {cells.length > 0 && <HeatLegend most={`${unitCount(top, unit)} in one spot`} />}
       <MapView
         map={map}
         points={[]}
@@ -50,7 +51,7 @@ export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
                 return (
                   <rect
                     key={`${c.u}|${c.v}`}
-                    data-tip={tip(name, `${countText(c.count)} ${unit}`)}
+                    data-tip={tip(name, unitCount(c.count, unit))}
                     x={c.u * 100 - SIZE / 2}
                     y={c.v * 100 - SIZE / 2}
                     width={SIZE}

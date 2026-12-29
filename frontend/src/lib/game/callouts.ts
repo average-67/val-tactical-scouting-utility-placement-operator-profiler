@@ -22,7 +22,7 @@ export type MapLabel = {
   /** The place itself: the name stands just under or over it. */
   at: { u: number; v: number }
   site: boolean
-  count?: number
+  count?: string
   countOver?: boolean
   box: Taken
 }
@@ -62,7 +62,7 @@ const distance = (box: Taken, { u, v }: Point) =>
   Math.hypot(Math.max(0, Math.abs(box.u - u) - box.w), Math.max(0, Math.abs(box.v - v) - box.h))
 
 const widthOf = ({ text, count }: Placing) => {
-  const said = count ? `${text} ${count}%` : text
+  const said = count ? `${text} ${count}` : text
   const letters = (kind: RegExp) => said.match(kind)?.length ?? 0
   return (
     said.length * PX.letter -
@@ -109,7 +109,7 @@ function spots(l: Placing, width: number): Taken[] {
 export function mapLabels(
   map: string,
   taken: Taken[] = [],
-  counts?: Map<string, number>,
+  counts?: Map<string, string>,
   width = USUAL_WIDTH,
 ): MapLabel[] {
   const all = callouts(map)
@@ -120,9 +120,9 @@ export function mapLabels(
     return { text: site ? name[0] : name, u, v, at: { u, v }, site, count: counts?.get(name) }
   })
   const placed = labels.filter((l) => l.site).map((l) => siteLabel(l, width))
-  const names = labels
-    .filter((l) => !l.site)
-    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.u - b.u)
+  const order = [...(counts?.keys() ?? [])]
+  const rank = (l: Placing) => (l.count ? order.indexOf(l.text) : order.length)
+  const names = labels.filter((l) => !l.site).sort((a, b) => rank(a) - rank(b) || a.u - b.u)
   const dots = new Set(names)
   for (const l of names) {
     const busy = [...taken, ...placed.map((p) => p.box)]

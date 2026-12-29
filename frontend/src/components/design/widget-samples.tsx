@@ -19,6 +19,7 @@ import { Table } from '@/components/ui/table'
 import type { Go } from '@/lib/nav/go'
 import { scaleTo } from '@/lib/stats/scale'
 import { tip } from '@/lib/stats/tip'
+import { signedText } from '@/lib/text/units'
 
 const share = (count: number, total: number) => ({ count, total })
 
@@ -132,8 +133,8 @@ const Gaps = () => (
           label: i + 1,
           gap,
           few: i === 5,
-          text: `${gap > 0 ? '+' : ''}${gap}`,
-          tip: tip(`Step ${i + 1}`, String(gap)),
+          text: signedText(gap),
+          tip: tip(`Step ${i + 1}`, signedText(gap)),
         }))}
       />
     </Sample>
@@ -294,7 +295,7 @@ const Marks = () => (
       />
     </Sample>
     <Sample title="Heatmap">
-      <HeatLegend max={12} unit="games" />
+      <HeatLegend most="12 games" />
     </Sample>
   </>
 )

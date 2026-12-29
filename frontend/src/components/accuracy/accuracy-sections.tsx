@@ -13,7 +13,7 @@ import {
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
-import { countText, isSmall } from '@/lib/stats/shapes'
+import { countText, isFaded } from '@/lib/stats/shapes'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
@@ -144,7 +144,7 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
               { name: 'We', look: 'bg-chart-1' },
               { name: 'Guess', look: 'bg-chart-2' },
             ]}
-            few={paired.some(isSmall) && 'cases'}
+            few={paired.some(isFaded) && 'cases'}
           />
         )}
         <ul className="divide-y divide-border">

@@ -191,7 +191,7 @@ function Holds({ map, t, gun, side }: LayerProps) {
             key: String(i),
             name: parts[i].label,
             text: <Share share={w.rate} unit="rounds" percent compact />,
-            icon: <span className="w-16 shrink-0 font-medium">{parts[i].label}</span>,
+            icon: <span className="w-20 shrink-0 font-medium">{parts[i].label}</span>,
             label: (
               <span className="text-muted-foreground">
                 {isSmall(w.rate) ? 'few rounds' : STANCE_LABEL[w.stance]}

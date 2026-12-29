@@ -40,17 +40,18 @@ function Chain({ icons, map }: ChainProps) {
 }
 
 const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
-  flash_wall: { text: 'Flash and wall within 3 s', test: 'wall_flash_combo' },
-  flash_combo: { text: 'Flash with a wall or a smoke within 3 s', test: 'flash_combos' },
-  flash_smoke: { text: 'Flash and smoke within 3 s' },
-  wall_smoke: { text: 'Wall and smoke within 3 s' },
-  flash_chain: { text: 'Two flashes within 2 s' },
+  flash_wall: { text: 'Flash and wall within 3\u00a0s', test: 'wall_flash_combo' },
+  flash_combo: { text: 'Flash with a wall or a smoke within 3\u00a0s', test: 'flash_combos' },
+  flash_smoke: { text: 'Flash and smoke within 3\u00a0s' },
+  wall_smoke: { text: 'Wall and smoke within 3\u00a0s' },
+  flash_chain: { text: 'Two flashes within 2\u00a0s' },
 }
 
 type Combo = NonNullable<UtilityLayer['combos']>[number]
 type Cast = NonNullable<UtilityLayer['by_time']>[number]
 
-const span = (t: Cast) => (t.end >= 100 ? `${t.start} s on` : `${t.start}-${t.end} s`)
+const span = (t: Cast) =>
+  t.end >= 100 ? `${t.start}\u00a0s and later` : `${t.start} to ${t.end}\u00a0s`
 
 function timeRows(times: Cast[]) {
   const kinds = [...new Set(times.map((t) => t.kind))]

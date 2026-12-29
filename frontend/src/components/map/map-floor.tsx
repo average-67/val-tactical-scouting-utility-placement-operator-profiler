@@ -28,8 +28,8 @@ export function MapFloor({ map, className }: { map: string; className?: string }
 type MapNamesProps = {
   map: string
   taken?: Taken[]
-  /** Percent at a place. */
-  counts?: Map<string, number>
+  /** Share at a place, the biggest first. */
+  counts?: Map<string, string>
   width?: number
   shows?: (box: Taken) => boolean
 }
@@ -53,7 +53,7 @@ const Site = ({ l }: { l: MapLabel }) => (
           l.countOver ? 'bottom-full' : 'top-full',
         )}
       >
-        {l.count}%
+        {l.count}
       </span>
     ) : null}
   </span>
@@ -76,7 +76,7 @@ const Place = ({ l }: { l: MapLabel }) => (
     >
       {SPAWN[l.text] && <span className={cn('mr-1 inline-block size-2', SPAWN[l.text])} />}
       {l.text}
-      {l.count ? ` ${l.count}%` : ''}
+      {l.count ? ` ${l.count}` : ''}
     </span>
   </>
 )

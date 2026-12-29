@@ -33,7 +33,7 @@ export function TimeDots({ rows, marks, format, label, few }: TimeDotsProps) {
   const at = (seconds: number) => `${(100 * (seconds - from)) / (to - from)}%`
   const lookOf = (key: string) => marks.find((m) => m.key === key)?.look
   const named = marks.length > 1 ? marks : []
-  const faded = rows.some((r) => r.few) && few
+  const faded = rows.some((r) => r.few && r.dots.some((d) => d.seconds != null)) && few
   return (
     <>
       {(named.length > 0 || faded) && (

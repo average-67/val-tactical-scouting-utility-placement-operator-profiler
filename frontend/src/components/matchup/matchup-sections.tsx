@@ -28,17 +28,19 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
       sub="All maps, share of each habit's rounds."
       lead="Longer bar: they do it in more rounds."
     >
-      <PairBars
-        names={[them, us]}
-        items={habits.map((h) => ({
-          key: `${h.key}${h.side}`,
-          label: habitName(h),
-          icon: <HabitMark of={h.key} />,
-          unit: habitUnit(h.key),
-          a: h.team,
-          b: h.opponent,
-        }))}
-      />
+      <div className="[--label:12.5rem]">
+        <PairBars
+          names={[them, us]}
+          items={habits.map((h) => ({
+            key: `${h.key}${h.side}`,
+            label: habitName(h),
+            icon: <HabitMark of={h.key} />,
+            unit: habitUnit(h.key),
+            a: h.team,
+            b: h.opponent,
+          }))}
+        />
+      </div>
     </Block>
   )
 }

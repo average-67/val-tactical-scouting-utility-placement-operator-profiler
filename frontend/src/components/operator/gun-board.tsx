@@ -10,7 +10,7 @@ import { Gun } from '@/components/shared/icons'
 import { useLinks } from '@/hooks/use-links'
 import { useChoice, usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { isSmall, percentOf, solid } from '@/lib/stats/shapes'
+import { isFaded, percentOf, solid } from '@/lib/stats/shapes'
 import { gapPoints } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -74,8 +74,8 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
   const word = buy === BuyKind.pistol ? 'Held' : 'Kills'
   const unit = player && word === 'Kills' ? 'kills' : 'rounds'
   const few = player
-    ? own.some((g) => isSmall(g.share))
-    : guns.some((g) => isSmall(g.held) || isSmall(g.won))
+    ? own.some((g) => isFaded(g.share))
+    : guns.some((g) => isFaded(g.held) || isFaded(g.won))
   const compared = !player && guns.some((g) => solid(g.league_held) || solid(g.league_won))
   return (
     <Block
