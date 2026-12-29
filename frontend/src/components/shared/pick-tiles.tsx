@@ -74,7 +74,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                 {t.image}
               </span>
               <span className="min-w-0">
-                <span className="block truncate font-medium">{t.name}</span>
+                <span className="block leading-5 font-medium break-words">{t.name}</span>
                 {(t.note || t.share) && (
                   <span className="flex items-baseline justify-between gap-2 text-caption whitespace-nowrap text-muted-foreground">
                     {t.share ? (
@@ -85,7 +85,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                         <span>{fraction(t.share)}</span>
                       </>
                     ) : (
-                      <span className="truncate">{t.note}</span>
+                      <span className="whitespace-normal">{t.note}</span>
                     )}
                   </span>
                 )}

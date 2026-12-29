@@ -28,11 +28,15 @@ const COLOURS = [
 ] as const
 const CHARTS = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const
 const TYPE = [
-  ['text-page', 'font-heading font-bold', 'Page 40'],
-  ['text-kpi', 'font-heading font-bold', 'Number 28'],
-  ['text-section', 'font-heading font-bold', 'Card title 16'],
+  ['text-answer', 'font-heading font-bold', 'Answer 44'],
+  ['text-page', 'font-heading font-bold', 'Page title 35'],
+  ['text-kpi', 'font-label font-bold', 'Number 28'],
+  ['text-kpi-sm', 'font-label font-bold', 'Small number, few cases 20'],
+  ['text-lg leading-6', 'font-heading font-bold', 'Card title 18'],
+  ['text-section', 'font-heading font-semibold', 'Tile title 16'],
   ['text-body', 'font-sans', 'Sentence 14'],
-  ['text-caption', 'font-label', 'Label and x/n 13'],
+  ['text-caption', 'font-sans', 'Label and count 13'],
+  ['text-mark', 'font-sans', 'On a map 12'],
 ] as const
 const SPACE = [1, 2, 3, 4, 6, 8] as const
 const CORNERS = ['rounded-xs', 'rounded-sm', 'rounded-md', 'rounded-lg'] as const

@@ -21,7 +21,7 @@ export function CompBlock({ agents, rate, map }: CompBlockProps) {
       title={`Which agents do they field on ${mapTitle(map)}?`}
       lead="The five they start the map with most often."
       sub={`${LABEL.comp}.`}
-      aside={<HoldsUp row={row('comp')} unit="maps" />}
+      test={<HoldsUp row={row('comp')} unit="maps" />}
     >
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
         <ul className="flex flex-wrap gap-4">

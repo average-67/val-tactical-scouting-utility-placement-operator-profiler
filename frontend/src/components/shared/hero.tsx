@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { TileTools } from '@/components/shared/bento'
 import type { Call } from '@/components/shared/call-cards'
+import { GoSign } from '@/components/shared/go'
 import { Block } from '@/components/shared/layout'
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -9,7 +10,15 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import type { teamTarget } from '@/lib/nav/nav'
 import { cn } from '@/lib/utils'
 
-export type HeroStat = { label: string; value: ReactNode; sample?: string; tip?: string }
+export type HeroStat = {
+  label: string
+  value: ReactNode
+  sample?: ReactNode
+  /** too few cases for a percent: the count alone, a size smaller */
+  few?: boolean
+  test?: ReactNode
+  tip?: string
+}
 
 type HeroProps = {
   mark: GlyphName
@@ -89,12 +98,13 @@ export const Hero = ({
     }
   >
     <div className="flex h-full max-w-[17rem] flex-col items-start @xl:max-w-[24rem]">
-      <p className="font-heading text-[calc(44px*var(--fs,1))] leading-none font-bold tracking-heading text-balance break-words">
+      <p className="font-heading text-answer font-bold tracking-heading text-balance break-words">
         {name}
       </p>
       {(note || test) && (
-        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
-          {note} {test}
+        <p className="mt-2 text-label text-muted-foreground">
+          {note}
+          {test && <span className="whitespace-nowrap">&nbsp;{test}</span>}
         </p>
       )}
       {children && (
@@ -105,13 +115,18 @@ export const Hero = ({
       {stats.length > 0 && (
         <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col">
           {stats.map((s) => (
-            <div key={s.label} data-tip={s.tip} className="border-t border-foreground/25 pt-2.5">
+            <div
+              key={s.label}
+              data-tip={s.tip}
+              tabIndex={s.tip ? 0 : undefined}
+              className="border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+            >
               <dt className="text-label font-medium">{s.label}</dt>
-              <dd className="mt-1 font-label text-2xl leading-7 font-bold">
-                {s.value}
-                {s.sample && (
-                  <span className="xn block font-sans leading-4 font-normal">{s.sample}</span>
-                )}
+              <dd className="mt-1">
+                <TileNumber few={s.few} test={s.test}>
+                  {s.value}
+                </TileNumber>
+                {s.sample && <span className="xn block leading-4">{s.sample}</span>}
               </dd>
             </div>
           ))}
@@ -134,6 +149,20 @@ export const Hero = ({
   </Block>
 )
 
+type TileNumberProps = { few?: boolean; test?: ReactNode; children: ReactNode }
+
+const TileNumber = ({ few, test, children }: TileNumberProps) => (
+  <span
+    className={cn(
+      'flex min-h-7 items-end gap-2 font-label font-bold tabular-nums',
+      few ? 'text-kpi-sm' : 'text-kpi',
+    )}
+  >
+    <span>{children}</span>
+    {test && <span className="flex h-7 items-center">{test}</span>}
+  </span>
+)
+
 /** One more thing beside the answer: the number on the left, its picture on the right. */
 export const PictureTile = ({ name, call }: { name: string; call: Omit<Call, 'id'> }) => (
   <Card asChild className="group/tile tile turns relative isolate min-h-40 overflow-hidden p-(--g)">
@@ -150,8 +179,13 @@ export const PictureTile = ({ name, call }: { name: string; call: Omit<Call, 'id
         className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       />
       <p className="text-label text-muted-foreground">{name}</p>
-      <h3 className="mt-0.5 max-w-[9rem] font-bold text-pretty @xs:max-w-[12rem]">{call.title}</h3>
-      <p className="mt-2 font-label text-2xl leading-7 font-bold">{call.value}</p>
+      <h3 className="mt-0.5 max-w-[9rem] text-body leading-5 font-semibold text-pretty @xs:max-w-[12rem]">
+        {call.title}
+        <GoSign />
+      </h3>
+      <p className="mt-2">
+        <TileNumber few={call.few}>{call.value}</TileNumber>
+      </p>
       <p className="max-w-[8rem] text-caption text-muted-foreground @xs:max-w-[12rem]">
         {call.sample}
         {call.league && <span className="block">{call.league}</span>}

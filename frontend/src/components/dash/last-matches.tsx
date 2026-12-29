@@ -2,14 +2,14 @@ import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
 import { type ComponentProps, useState } from 'react'
 import type { HistorySeries } from '@/api/generated'
-import { DateText } from '@/components/shared/date-text'
+import { MatchRow } from '@/components/history/match-row'
 import { Block } from '@/components/shared/layout'
-import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { Go } from '@/lib/nav/go'
+import { tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
 const SERIES = 5
@@ -39,7 +39,7 @@ export function LastMatches({
   lead = 'Each one opens the whole match.',
   news,
 }: LastMatchesProps) {
-  const { name, options } = useTeamList()
+  const { name } = useTeamList()
   const links = useLinks()
   const [from, setFrom] = useState(0)
   const shown = matches.slice(from, from + SERIES)
@@ -87,9 +87,12 @@ export function LastMatches({
               }
               on={open === s.key}
               aria-label={`${s.won ? 'Won' : 'Lost'} against ${name(s.opponent)}`}
-              data-tip={`${name(s.opponent)}\n${s.score.count}:${s.score.total - s.score.count}`}
+              data-tip={tip(
+                name(s.opponent),
+                `${s.won ? 'Won' : 'Lost'}: ${s.score.count}:${s.score.total - s.score.count}`,
+              )}
               className={cn(
-                'press grid h-7 w-full place-items-center pointer-coarse:h-10 rounded-sm font-label text-caption font-bold hover:brightness-125 focus-visible:outline-2 focus-visible:outline-ring',
+                'press grid h-7 w-full place-items-center pointer-coarse:h-11 rounded-sm font-label text-caption font-bold focus-visible:outline-2 focus-visible:outline-ring',
                 s.won ? 'bg-positive/20 text-positive' : 'bg-negative/20 text-negative',
                 open === s.key && 'outline-2 outline-current',
               )}
@@ -103,47 +106,20 @@ export function LastMatches({
         {shown.map((s, i) => {
           const first = i === 0 || month(shown[i - 1].date) !== month(s.date)
           return (
-            <li key={s.key}>
+            <li key={s.key} className="flex flex-col">
               {first && (
                 <p className="mt-1 mb-2 flex items-center gap-2 text-label font-medium">
                   <span aria-hidden className="size-1.5 bg-brand" />
                   {month(s.date)}
                 </p>
               )}
-              <Pick
-                go={onOpen ? () => onOpen(s.key) : links.match(s.key)}
+              <MatchRow
+                s={s}
+                go={onOpen ? undefined : links.match(s.key)}
+                onPick={onOpen && (() => onOpen(s.key))}
                 on={open === s.key}
-                className={cn(
-                  'press grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md bg-raised px-2.5 py-2 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
-                  open === s.key && 'bg-secondary',
-                )}
-              >
-                <TeamBadge
-                  slug={s.opponent}
-                  tag={options.find((o) => o.slug === s.opponent)?.tag ?? s.opponent.slice(0, 3)}
-                  className="size-8"
-                />
-                <span className="min-w-0">
-                  <span className="block leading-5 font-semibold text-pretty">
-                    {name(s.opponent)}
-                  </span>
-                  <span className="block text-caption text-muted-foreground">
-                    <DateText date={s.date} />
-                    {news?.[s.date] && `, ${news[s.date]}`}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    'font-label text-section font-bold tabular-nums',
-                    s.won !== null && (s.won ? 'text-positive' : 'text-negative'),
-                  )}
-                >
-                  {s.score.count}:{s.score.total - s.score.count}
-                  <span className="sr-only">
-                    , {s.won === null ? 'level' : s.won ? 'won' : 'lost'}
-                  </span>
-                </span>
-              </Pick>
+                news={news?.[s.date]}
+              />
             </li>
           )
         })}

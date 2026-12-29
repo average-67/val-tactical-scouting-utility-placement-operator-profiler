@@ -45,7 +45,7 @@ export function HoldsUp({ row, unit, label }: HoldsUpProps) {
         aria-label={label ? `${label}: ${word}` : word}
         className="group/test relative ml-0.5 inline-flex items-center text-label text-muted-foreground outline-none before:content-['\200b'] hover:text-foreground max-md:-m-2.5 max-md:-ml-2 max-md:p-2.5"
       >
-        {label && <span className="pr-1.5">{label}</span>}
+        {label && <span className="pr-1.5 whitespace-nowrap">{label}</span>}
         <span className="grid size-6 shrink-0 place-items-center rounded-md border border-input bg-foreground/10 transition group-hover/test:border-brand group-hover/test:bg-accent-tint group-focus-visible/test:outline-2 group-focus-visible/test:outline-ring group-active/test:scale-90">
           <Icon aria-hidden className="size-4" />
         </span>

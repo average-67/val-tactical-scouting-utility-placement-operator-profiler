@@ -94,12 +94,14 @@
   --text-body--line-height: 1.45;
   --text-section: calc(16px * var(--fs, 1));
   --text-section--line-height: calc(22px * var(--fs, 1));
+  --text-kpi-sm: calc(20px * var(--fs, 1));
+  --text-kpi-sm--line-height: calc(24px * var(--fs, 1));
   --text-kpi: calc(28px * var(--fs, 1));
-  --text-kpi--line-height: calc(32px * var(--fs, 1));
-  --text-page: calc(40px * var(--fs, 1));
-  --text-page--line-height: calc(44px * var(--fs, 1));
-  --text-answer: calc(28px * var(--fs, 1));
-  --text-answer--line-height: calc(32px * var(--fs, 1));
+  --text-kpi--line-height: calc(28px * var(--fs, 1));
+  --text-page: calc(35px * var(--fs, 1));
+  --text-page--line-height: 0.95;
+  --text-answer: calc(44px * var(--fs, 1));
+  --text-answer--line-height: calc(44px * var(--fs, 1));
 }
 
 :root, .stage {
@@ -360,10 +362,10 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 
 /* tiles a coach can move */
 .tile { position: relative; transition: border-color var(--dur-fast) var(--ease); }
-@media (hover: hover) { .tile:hover { border-color: var(--line-strong); } }
+@media (hover: hover) { .tile:has(> a):hover { border-color: var(--line-strong); } }
 .tile[data-tone] { background-image: radial-gradient(90% 120% at 100% 0, color-mix(in oklab, var(--tone) var(--wash), transparent), transparent 70%); }
-/* follows the pointer (`Bento`) */
-.tile::before {
+/* only on a tile that opens a page, follows the pointer (`Bento`) */
+.tile:has(> a)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -376,8 +378,8 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   transition: opacity var(--dur) var(--ease);
   pointer-events: none;
 }
-@media (hover: hover) { .tile:hover::before { opacity: 1; } }
-.tile:focus-within::before { opacity: 1; }
+@media (hover: hover) { .tile:has(> a):hover::before { opacity: 1; } }
+.tile:has(> a:focus-visible)::before { opacity: 1; }
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
 [data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 16px; pointer-events: none; }

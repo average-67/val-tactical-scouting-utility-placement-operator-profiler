@@ -4,11 +4,12 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { Gun } from '@/components/shared/icons'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { Plot } from '@/components/shared/plots'
+import { Share } from '@/components/shared/share'
 import { AgentName } from '@/components/shared/names'
 import { Block, SubHead } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useKept } from '@/hooks/use-kept'
-import { countText, fraction, isSmall, percentText, xOfN } from '@/lib/stats/shapes'
+import { countText, xOfN } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -60,19 +61,15 @@ function tierItem(t: TierHold) {
       againstLine(t.held, t.league_held, undefined, 'rounds'),
       `Won: ${gamesLine(t.won, 'rounds')}`,
     ),
-    under: (
+    picture: (
+      <span className="grid h-7 place-items-center">
+        <Gun weapon={TIER_WEAPON[t.tier]} width={64} />
+      </span>
+    ),
+    name,
+    note: (
       <>
-        <span className="grid h-7 place-items-center">
-          <Gun weapon={TIER_WEAPON[t.tier]} width={64} />
-        </span>
-        <span className="text-label font-semibold">{name}</span>
-        {!isSmall(t.won) && (
-          <span className="text-caption text-muted-foreground">won {percentText(t.won)}</span>
-        )}
-        <span className="xn">
-          {isSmall(t.won) && 'won '}
-          {fraction(t.won)}
-        </span>
+        won <Share share={t.won} unit="rounds" percent compact />
       </>
     ),
   }
@@ -94,7 +91,7 @@ export function AgentSelectBlock({ o, gun, map }: AgentSelectProps) {
     <Block
       mark="scope"
       title={`Who will hold the ${gun}?`}
-      aside={<HoldsUp row={row('operator_holder_at_agent_select')} unit="maps" />}
+      test={<HoldsUp row={row('operator_holder_at_agent_select')} unit="maps" />}
       sub="By the league's rounds per map with each agent. The list under it is who held it on each agent last."
       lead="Press the 5 agents they picked."
     >

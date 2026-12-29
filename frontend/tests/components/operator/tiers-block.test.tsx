@@ -29,8 +29,8 @@ const row = (name: string) => screen.getByText(name).closest('li')!
 
 it('shows a class on each side and its rounds won, with the counts in the tooltip', () => {
   render(<TiersBlock o={o} />)
-  expect(row('Sniper').textContent).toBe('839Sniperwon 57%27/47')
-  expect(row('Sniper').querySelector<HTMLElement>('[data-tip]')?.dataset.tip).toBe(
+  expect(row('Sniper').textContent).toBe('839Sniperwon 57% (27/47)')
+  expect(row('Sniper').dataset.tip).toBe(
     [
       'Sniper',
       'Attack: 9% (8/92 rounds)',

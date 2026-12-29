@@ -8,10 +8,7 @@ const url = await vi.hoisted(async () => {
   return create<Record<string, unknown>>(() => ({}))
 })
 type Go = { search: object | ((now: object) => object) }
-type SeriesCardsProps = {
-  matches: HistorySeries[]
-  linkOf: (s: HistorySeries) => (string | undefined)[]
-}
+type MatchRowProps = { go: (string | undefined)[] }
 const go = ({ search }: Go) =>
   url.setState(typeof search === 'function' ? search(url.getState()) : search, true)
 const game = (game_number: number) => ({
@@ -60,14 +57,8 @@ vi.mock('@/components/filters/select', () => ({
 vi.mock('@/hooks/use-links', () => ({
   useLinks: () => ({ match: (...asked: unknown[]) => asked }),
 }))
-vi.mock('@/components/history/series-cards', () => ({
-  SeriesCards: ({ matches, linkOf }: SeriesCardsProps) => (
-    <ul>
-      {matches.map((s) => (
-        <li key={s.key}>{linkOf(s).filter(Boolean).join(' on ')}</li>
-      ))}
-    </ul>
-  ),
+vi.mock('@/components/history/match-row', () => ({
+  MatchRow: ({ go }: MatchRowProps) => go.filter(Boolean).join(' on '),
 }))
 
 import { HistoryList } from '@/components/history/history-list'
@@ -139,4 +130,12 @@ it('lists only the games of a pinned spot, against the opponent of the page', ()
   expect(rows()).toEqual(['c on lotus'])
   expect(asked.mock.calls.every(([p]) => p.opponent === 'c')).toBe(true)
   expect(screen.getByText('Won 0 of 1 series')).toBeTruthy()
+})
+
+it('shows the latest six until all are asked for', () => {
+  byWindow.long = Array.from('abcdefg', (o) => series(o, true))
+  render(<HistoryList team="a" window="long" title="Recent" />)
+  expect(rows()).toHaveLength(6)
+  fireEvent.click(screen.getByRole('button', { name: 'Show all 7' }))
+  expect(rows()).toHaveLength(7)
 })

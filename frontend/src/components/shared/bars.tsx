@@ -77,12 +77,12 @@ export function ShareBar({
 }
 
 /** How a number stands in its column: ten dashes, all of them lit for the most. */
-export const Dashes = ({ part, fill = 'bg-tone' }: { part: number; fill?: string }) => (
+export const Dashes = ({ part }: { part: number }) => (
   <span
     aria-hidden
     className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_4px,transparent_4px_5.78px)]"
   >
-    <span className={cn('bar-fill block h-full', fill)} style={{ width: `${100 * part}%` }} />
+    <span className="bar-fill block h-full bg-bar" style={{ width: `${100 * part}%` }} />
   </span>
 )
 

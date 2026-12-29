@@ -55,7 +55,7 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
       title="Money by round"
       lead={answer?.lead}
       sub={answer?.sub}
-      aside={money && <span className="xn ml-auto">{unitCount(money.maps)}</span>}
+      aside={money && unitCount(money.maps)}
       controls={
         <>
           <Select

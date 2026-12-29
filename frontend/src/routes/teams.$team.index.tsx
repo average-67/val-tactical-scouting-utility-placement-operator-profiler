@@ -84,7 +84,7 @@ function Start() {
             )}
             {o && (
               <Tile id="maps" span={6}>
-                <Maps maps={o.maps} team={team} />
+                <Maps maps={o.maps} />
               </Tile>
             )}
             <Tile id="veto" span={detail ? 8 : 12}>

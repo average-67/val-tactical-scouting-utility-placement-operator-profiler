@@ -20,7 +20,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
 import { GoLink } from '@/components/shared/go'
 import { Card } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
 import { HeadWinter } from '@/components/app/winter/scenes'
 
 type PageHeadProps = {
@@ -83,7 +82,7 @@ export function PageHead({
             <div className="min-w-0 flex-[1_1_22rem] self-start">
               {scouted && (
                 <p
-                  className={`${teamIn}mb-2.5 ml-1.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
+                  className={`${teamIn}mb-2.5 ml-1.5 font-label text-label font-medium text-muted-foreground [--hd:120ms]`}
                 >
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     <span className="text-brand">{'{'}</span>{' '}
@@ -99,12 +98,7 @@ export function PageHead({
                   </span>
                 </p>
               )}
-              <h1
-                className={cn(
-                  'text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words',
-                  start && 'lg:text-[length:calc(56px*var(--fs,1))]',
-                )}
-              >
+              <h1 className="text-page font-bold break-words">
                 <Heading key={heading} text={heading} />
               </h1>
               {sub && (

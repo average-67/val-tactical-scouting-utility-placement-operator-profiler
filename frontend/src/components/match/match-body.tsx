@@ -61,7 +61,7 @@ export function MatchBody() {
                   title={title}
                   lead={lead}
                   sub={sub}
-                  aside={ofGame && <span className="xn ml-auto">{tileOf(game).name}</span>}
+                  aside={ofGame && tileOf(game).name}
                 >
                   <Body s={s} game={game} team={team} />
                 </Block>

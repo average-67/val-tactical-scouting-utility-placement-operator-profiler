@@ -4,7 +4,7 @@ import {
   GREY_UNDER,
   isFaded,
   isSmall,
-  mainNumber,
+  numberOf,
   pct,
   percentText,
   rateText,
@@ -39,11 +39,9 @@ it('writes a rate under 8 cases as its count, and says so', () => {
   expect(rateText(s(4, 8))).toBe('50%')
   expect(rateText(s(4, 6))).toBe('4/6')
   expect(rateText(s(0, 0))).toBe('—')
-  expect(mainNumber(s(4, 6), 'meetings')).toEqual({
-    value: '4/6',
-    sample: 'Fewer than 8 meetings',
-  })
-  expect(mainNumber(s(4, 8), 'meetings')).toEqual({ value: '50%', sample: '4/8 meetings' })
+  expect(numberOf(s(4, 6), 'meetings')).toEqual({ value: '4/6', sample: 'meetings', few: true })
+  expect(numberOf(s(0, 0), 'meetings')).toEqual({ value: '—', sample: 'no meetings', few: true })
+  expect(numberOf(s(4, 8), 'meetings')).toEqual({ value: '50%', sample: '4/8 meetings' })
 })
 
 it('fades only a mark that can be seen', () => {

@@ -28,12 +28,7 @@ export const Figure = ({ value, sample, sm, className }: FigureProps) => (
       className,
     )}
   >
-    <span
-      className={cn(
-        'font-bold',
-        sm ? 'text-xl leading-6' : 'text-kpi leading-none tracking-[-0.02em]',
-      )}
-    >
+    <span className={cn('font-bold', sm ? 'text-kpi-sm' : 'text-kpi tracking-[-0.02em]')}>
       {value}
     </span>
     {sample && <span className="text-label font-medium text-faint">{sample}</span>}
@@ -44,14 +39,7 @@ type ShareFigureProps = { share: ShareValue; className?: string }
 
 export const ShareFigure = ({ share, className }: ShareFigureProps) =>
   isSmall(share) ? (
-    <span
-      className={cn(
-        'font-label text-[length:calc(22px*var(--fs,1))] leading-[calc(28px*var(--fs,1))] font-bold tabular-nums',
-        className,
-      )}
-    >
-      {fraction(share)}
-    </span>
+    <Figure sm value={fraction(share)} className={className} />
   ) : (
     <Figure value={percentText(share)} sample={fraction(share)} className={className} />
   )

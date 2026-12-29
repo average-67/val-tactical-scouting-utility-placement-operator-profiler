@@ -2,9 +2,11 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type GameRef, type HistorySeries, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
+import { FailedNote } from '@/components/errors/failed-note'
 import { ClearAll } from '@/components/filters/filter-panel-parts'
 import { Select } from '@/components/filters/select'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
+import { useTop } from '@/components/shared/use-top'
 import { useLinks } from '@/hooks/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
@@ -16,12 +18,13 @@ import {
   seriesRecord,
 } from '@/lib/text/history-text'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { SeriesCards } from './series-cards'
 import { Skeleton } from '@/components/ui/skeleton'
+import { MatchRow } from './match-row'
 
 type Cut = Pick<PageSearch, 'matchVs' | 'matchMap' | 'matchAgent'>
 const NO_CUT: Cut = { matchVs: undefined, matchMap: undefined, matchAgent: undefined }
 const KEEP = { query: { placeholderData: keepPreviousData } }
+const LATEST = 6
 
 type HistoryListProps = {
   team: string
@@ -86,20 +89,14 @@ export function HistoryList({
   const cuts = Object.values(cut).some(Boolean)
   const links = useLinks(team)
   const oneMap = !!(map || games || cut.matchMap || cut.matchAgent)
+  const { rows, toggle } = useTop('matches', matches, LATEST)
   return (
     <Block
       mark="crosshair"
       busy={q.isPlaceholderData}
       title={title}
-      aside={
-        record &&
-        won.total > 0 && (
-          <span className="xn ml-auto">
-            Won {won.count} of {won.total} series
-          </span>
-        )
-      }
-      lead="The latest five series first. Open one to see the whole match."
+      aside={record && won.total > 0 && `Won ${won.count} of ${won.total} series`}
+      lead="The latest six series first. Each one opens the whole match."
       sub="Counted from the recorded results. This is history, not a forecast."
       controls={
         filters && (
@@ -118,19 +115,22 @@ export function HistoryList({
       )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
+      {!h && !err && q.isError && <FailedNote />}
       {h && matches.length === 0 && (
-        <p className="text-muted-foreground">
-          {cuts || opponent
+        <Note>
+          {cuts || map
             ? 'No series match this filter in this window.'
-            : 'No series in this window.'}
-        </p>
+            : `No series${opponent ? ` against ${name(opponent)}` : ''} in this window.`}
+        </Note>
       )}
-      {matches.length > 0 && (
-        <SeriesCards
-          matches={matches}
-          linkOf={(s) => links.match(s.key, oneMap ? s.games[0]?.map : undefined)}
-        />
-      )}
+      <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">
+        {rows.map((s) => (
+          <li key={s.key}>
+            <MatchRow s={s} go={links.match(s.key, oneMap ? s.games[0]?.map : undefined)} />
+          </li>
+        ))}
+      </ul>
+      {toggle}
     </Block>
   )
 }

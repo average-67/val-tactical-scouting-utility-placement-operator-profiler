@@ -8,7 +8,6 @@ import { Share } from '@/components/shared/share'
 import { AgentArt } from '@/components/shared/agent-icon'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { Ring } from '@/components/shared/plots'
-import { cn } from '@/lib/utils'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
@@ -127,7 +126,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
         {agents.length > 0 && (
           <ul className="grid h-auto! grow grid-cols-2 content-stretch! gap-2 @md:grid-flow-col @md:auto-cols-fr @md:grid-cols-none [&>:last-child:nth-child(odd)]:@max-md:col-span-2">
             {agents.map((a) => (
-              <li key={a.agent} aria-current={a.agent === pick || undefined}>
+              <li key={a.agent}>
                 <PhotoTile
                   go={links.agent(a.agent, map)}
                   tip={tip(capitalise(a.agent), gamesLine(a.held, 'rounds'))}
@@ -135,7 +134,8 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
                   name={capitalise(a.agent)}
                   share={a.held}
                   bar
-                  className={cn('min-h-44', a.agent === pick && 'chosen')}
+                  on={a.agent === pick}
+                  className="min-h-44"
                 />
               </li>
             ))}

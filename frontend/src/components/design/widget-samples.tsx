@@ -101,12 +101,10 @@ function Shares() {
 }
 
 const COUNTS = [
-  { name: 'Taken', look: 'bg-side-1' },
-  { name: 'Won', look: 'bg-positive' },
-  { name: 'Lost', look: 'bg-negative' },
+  { name: 'First', look: 'bg-chart-1' },
+  { name: 'Second', look: 'bg-chart-2' },
+  { name: 'The rest', look: 'bg-chart-5' },
 ]
-
-const COLUMN_TONES = ['bg-gold-tone', 'bg-green-tone', 'bg-violet-tone']
 
 const Pictures = () => (
   <>
@@ -119,22 +117,16 @@ const Pictures = () => (
           key: r.name,
           values: [r.own[0], r.own[0] - 4 - i, 4 + i],
           tip: tip(r.name, `${r.own[0]}/${r.own[1]} games`),
-          under: (
-            <>
-              {picture(r.name, 40, 'rounded-full')}
-              <span className="text-label font-semibold">{r.name}</span>
-              <span className="xn">
-                {r.own[0]}/{r.own[1]}
-              </span>
-            </>
-          ),
+          picture: picture(r.name, 40, 'rounded-full'),
+          name: r.name,
+          note: `${r.own[0]}/${r.own[1]}`,
         }))}
       />
     </Sample>
     <Sample title="For and against" mark={MARKS[0]}>
       <Mirror
         label="For and against"
-        names={['Lost', 'Won']}
+        names={['Against them', 'By them']}
         unit="games"
         rows={ROWS.slice(0, 4).map((r) => ({
           key: r.name,
@@ -184,7 +176,7 @@ const Pictures = () => (
                 <td key={i}>
                   <span className="inline-block w-14">
                     {n}
-                    <Dashes part={n / [31, 30, 54][i]!} fill={COLUMN_TONES[i]} />
+                    <Dashes part={n / [31, 30, 54][i]!} />
                   </span>
                 </td>
               ))}

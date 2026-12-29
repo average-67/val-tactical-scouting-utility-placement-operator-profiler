@@ -5,10 +5,10 @@ import { cn } from '@/lib/utils'
 import { GoLink } from './go'
 
 const LINE =
-  'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-sm px-1.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring'
+  'grid w-full grid-cols-[minmax(min-content,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-sm px-1.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring'
 const LINE_WIDE =
   '@md:grid-cols-[minmax(0,var(--label,10rem))_minmax(0,1fr)_8.5rem] @md:gap-y-1 @md:py-1'
-const LINE_NOTED = 'grid-cols-[auto_minmax(0,1fr)_auto]'
+const LINE_NOTED = 'grid-cols-[auto_minmax(min-content,1fr)_auto]'
 
 type RowsProps = {
   children: ReactNode
@@ -101,7 +101,7 @@ function Cells({ id, ...props }: CellsProps & { id?: string }) {
       >
         {children}
       </span>
-      <span className="text-right whitespace-nowrap">{value}</span>
+      <span className={cn('text-right', !stacked && '@md:whitespace-nowrap')}>{value}</span>
       {under && said}
       {more && (
         <span className="order-1 col-span-full text-caption text-muted-foreground">{more}</span>

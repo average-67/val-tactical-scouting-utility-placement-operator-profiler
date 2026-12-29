@@ -5,12 +5,14 @@ import { LeagueLine } from '@/components/shared/bars'
 import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion'
 import type { Go } from '@/lib/nav/go'
+import { gapPoints } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { GoSign } from './go'
 
 export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
 
-export type Versus = { own: number; league: number; percent?: boolean }
+/** Both numbers as they are shown. */
+export type Versus = { own: number; league: number; percent?: boolean; digits?: number }
 
 export type CallPage = Go
 
@@ -19,6 +21,8 @@ export type Call = Picture & {
   page: CallPage
   title: string
   value: string
+  /** too few cases for a percent: `value` is the count */
+  few?: boolean
   league?: string
   versus?: Versus
   note?: string
@@ -207,10 +211,11 @@ const SwapButton = ({ label, onClick, children }: SwapButtonProps) => (
   </Button>
 )
 
-const gapOf = ({ own, league, percent }: Versus) => {
-  const gap = Math.round(Math.abs(percent ? own - league : (own / league - 1) * 100))
-  if (gap === 0) return 'same as the league'
-  return `${own > league ? '▲' : '▼'} ${gap}${percent ? (gap === 1 ? ' pt' : ' pts') : '%'}`
+const gapOf = ({ own, league, percent, digits }: Versus) => {
+  const gap = percent
+    ? gapPoints(own, league)
+    : `${own > league ? '▲' : '▼'} ${Math.abs(own - league).toFixed(digits)}`
+  return gap === 'same' || own === league ? 'Same as league' : gap
 }
 
 function VersusBar({ own, league, percent }: Versus) {
@@ -234,7 +239,7 @@ const CallText = ({ title, value, league, versus, note, sample, test }: Call) =>
           {title}
           <GoSign />
         </h3>
-        <p className="order-1 font-label text-xl leading-6 font-bold @3xs:order-2 @3xs:self-end @3xs:text-right">
+        <p className="order-1 font-label text-kpi-sm font-bold @3xs:order-2 @3xs:self-end @3xs:text-right">
           {value}
         </p>
         {league && (

@@ -136,12 +136,12 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         lead="Each call beside a plain guess on the same later games."
         sub="Every call was made from earlier games and checked on later ones it had not seen."
         aside={
-          <span className="ml-auto text-label text-muted-foreground">
+          <>
             {total > 0 && `${good} of ${total} better than a guess · `}
             <Link to={tab.to} params={{ team: saved }} search={search} className="go">
               Open {tab.label}
             </Link>
-          </span>
+          </>
         }
       >
         {paired.length > 0 && (

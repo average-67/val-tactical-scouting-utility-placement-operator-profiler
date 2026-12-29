@@ -57,8 +57,8 @@ type Col = {
   key: string
   label: string
   tip: string
-  /** the colour of its dashes: one for each kind of number */
-  fill?: string
+  /** ten dashes under the number: how it stands among the players */
+  dashes?: boolean
   sort: (f: Fights, maps: number) => number
   cell: (f: Fights, maps: number, title: string) => ReactNode
 }
@@ -80,7 +80,7 @@ const COLS: Col[] = [
   },
   {
     key: 'kd',
-    fill: 'bg-gold-tone',
+    dashes: true,
     label: 'K/D',
     tip: 'Kills for each death',
     sort: kd,
@@ -88,7 +88,7 @@ const COLS: Col[] = [
   },
   {
     key: 'adr',
-    fill: 'bg-orange-tone',
+    dashes: true,
     label: 'ADR',
     tip: 'Average damage to the other team a round',
     sort: perRound,
@@ -96,7 +96,7 @@ const COLS: Col[] = [
   },
   {
     key: 'kast',
-    fill: 'bg-green-tone',
+    dashes: true,
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
     sort: (f) => rankOf(f.kast),
@@ -104,7 +104,7 @@ const COLS: Col[] = [
   },
   {
     key: 'head',
-    fill: 'bg-violet-tone',
+    dashes: true,
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
     sort: (f) => rankOf(f.head),
@@ -112,7 +112,7 @@ const COLS: Col[] = [
   },
   {
     key: 'fk',
-    fill: 'bg-blue-tone',
+    dashes: true,
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
     sort: (f) => rankOf(f.first_kills),
@@ -120,7 +120,7 @@ const COLS: Col[] = [
   },
   {
     key: 'fd',
-    fill: 'bg-pink-tone',
+    dashes: true,
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
     sort: (f) => rankOf(f.first_deaths),
@@ -199,10 +199,10 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
               </TableCell>
               {COLS.map((c) => (
                 <TableCell key={c.key} className={num}>
-                  {c.fill ? (
+                  {c.dashes ? (
                     <span className="inline-block w-14">
                       {c.cell(p.fights, detailMaps(p), `${p.name}: ${c.label}`)}
-                      <Dashes fill={c.fill} part={partOf(c, p, rows)} />
+                      <Dashes part={partOf(c, p, rows)} />
                     </span>
                   ) : (
                     c.cell(p.fights, detailMaps(p), `${p.name}: ${c.label}`)

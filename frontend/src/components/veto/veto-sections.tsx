@@ -64,7 +64,7 @@ export function OrderBlock({
         </>
       }
       lead="Press a map to ban or pick it, step by step, as on the day."
-      aside={
+      test={
         opponent &&
         p?.order[0]?.map && <HoldsUp row={row('veto_first_ban')} unit="bans" label="First ban" />
       }

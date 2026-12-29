@@ -18,11 +18,13 @@ export function Share({ share, unit, percent, compact, className }: ShareProps) 
     )
   const small = isSmall(share)
   return (
-    <span className={cn('whitespace-nowrap', small && 'text-muted-foreground', className)}>
+    <span
+      className={cn(!percent && 'whitespace-nowrap', small && 'text-muted-foreground', className)}
+    >
       {percent && !small ? (
         <>
           {percentText(share)}{' '}
-          <span className="xn">
+          <span className="xn whitespace-nowrap">
             ({fraction(share)}
             {!compact && ` ${unit}`})
           </span>
