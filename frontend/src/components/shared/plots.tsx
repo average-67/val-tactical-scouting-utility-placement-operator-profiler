@@ -208,7 +208,7 @@ const RingNumbers = ({ share, league, unit }: RingNumbersProps) => (
     <span className={isSmall(share) ? 'font-label text-kpi-sm font-bold' : 'xn'}>
       {share.total ? fraction(share) : `no ${unit}`}
     </span>
-    {solid(league) && <span className="xn">league {percentText(league)}</span>}
+    {solid(league) && <span className="xn leading-4">league {percentText(league)}</span>}
   </>
 )
 

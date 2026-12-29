@@ -54,7 +54,12 @@ function Utility() {
         pending={map ? q.isPending || sp.isPending : !v.ready}
         res={q.data?.status === 200 ? sp.data : q.data}
       />
-      {noMap && <EmptyState {...noMap} />}
+      {noMap &&
+        ('failed' in noMap ? (
+          <Status pending={false} res={noMap.failed} />
+        ) : (
+          <EmptyState {...noMap} />
+        ))}
       {layer && v.spotsOut && map && (noCell || !drawable) && (
         <NoAbility v={v} map={map} remove={remove} />
       )}

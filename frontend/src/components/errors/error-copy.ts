@@ -11,7 +11,10 @@ export const ErrorFix = {
 export type ErrorFix = (typeof ErrorFix)[keyof typeof ErrorFix]
 
 export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
-  no_games_in_window: { text: 'No games for this filter. Try Season or All.', fix: ErrorFix.wider },
+  no_games_in_window: {
+    text: 'No games for this filter. Try a wider window.',
+    fix: ErrorFix.wider,
+  },
   no_round_detail: {
     text: 'No round detail in this window: these games come from result-only data. Choose an earlier window.',
     fix: ErrorFix.wider,
@@ -21,7 +24,7 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.wider,
   },
   window_not_found: {
-    text: "This window doesn't exist for this team. Try Season or All.",
+    text: "This window doesn't exist for this team. Try a wider one.",
     fix: ErrorFix.wider,
   },
   team_not_found: {

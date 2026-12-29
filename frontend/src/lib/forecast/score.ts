@@ -1,5 +1,7 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import type { Share } from '@/api/generated'
+import { thisVisit } from '@/lib/app/storage'
 
 /** One step of a past series: what was taken, and our names for it from earlier series only. */
 export type Turn = { id: string; taken: string[]; list: string[] }
@@ -28,14 +30,21 @@ type Tally = {
 }
 
 /** Every call since the app was opened, so a score grows from series to series. */
-export const useTally = create<Tally>((set) => ({
-  calls: {},
-  add: (id, call) => set((s) => ({ calls: { ...s.calls, [id]: call } })),
-  drop: (start) =>
-    set((s) => ({
-      calls: Object.fromEntries(Object.entries(s.calls).filter(([id]) => !id.startsWith(start))),
-    })),
-}))
+export const useTally = create<Tally>()(
+  persist(
+    (set) => ({
+      calls: {},
+      add: (id, call) => set((s) => ({ calls: { ...s.calls, [id]: call } })),
+      drop: (start) =>
+        set((s) => ({
+          calls: Object.fromEntries(
+            Object.entries(s.calls).filter(([id]) => !id.startsWith(start)),
+          ),
+        })),
+    }),
+    { name: 'calls', storage: thisVisit },
+  ),
+)
 
 /** You and us over the calls whose id starts with `start`. */
 export function scoreOf(calls: Calls, start: string): { you: Share; us: Share } {

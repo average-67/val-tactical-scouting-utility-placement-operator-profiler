@@ -42,7 +42,8 @@ function useWholeNames({ u, v }: { u: number; v: number }) {
     (box.u - box.w) * size >= left + FADED * w &&
     (box.u + box.w) * size <= left + w &&
     (box.v - box.h) * size >= top + TAGS &&
-    (box.v + box.h) * size <= top + h
+    (box.v + box.h) * size <= top + h &&
+    ((box.u + box.w) * size <= left + w - TAGS || (box.v + box.h) * size <= top + h - TAGS)
   return { window, shows, width: size }
 }
 

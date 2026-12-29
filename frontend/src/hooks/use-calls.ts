@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { useKept } from './use-kept'
 import { calledOf, type Turn, useTally } from '@/lib/forecast/score'
 
 /** Calls the steps of a past series one by one: a step stays closed until you name one, or ask to see them all. */
 export function useCalls<T extends Turn>(turns: T[], series: string) {
   const { calls, add, drop } = useTally()
   const of = (t: T) => calls[`${series}|${t.id}`]
-  const [no, setNo] = useState(turns.filter(of).length)
+  const [no, setNo] = useKept(`step of ${series}`, turns.filter(of).length)
   const [chosen, choose] = useState<string>()
   const turn = turns.at(no)
   const said = turn && of(turn)

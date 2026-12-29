@@ -1,7 +1,8 @@
 import { useFilterValues, useOverview } from '@/api/generated'
 import { errorOf, ok } from '@/lib/query/api'
 
-type NoMap = { what: string; why: string }
+type Answer = { status: number; data: unknown }
+type NoMap = { what: string; why: string } | { failed: Answer }
 
 export function useNoMap(
   page: string,
@@ -34,5 +35,5 @@ export function useNoMap(
   const code = errorOf(res)?.code
   if (code === 'no_games_in_window')
     return { what, why: 'No games for this filter. Try a wider window.' }
-  return { what, why: 'The team overview returned no map. Choose a map in the filters, or reload.' }
+  return { failed: res }
 }
