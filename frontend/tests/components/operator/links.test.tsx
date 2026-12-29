@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { OperatorOut } from '@/api/generated'
 import { GunCard } from '@/components/operator/gun-card'
-import { HolderChain } from '@/components/operator/operator-visuals'
 import { HolderBlock } from '@/components/operator/operator-sections'
 import { GunBoard } from '@/components/operator/gun-board'
 
@@ -83,9 +82,7 @@ it('opens the holder and the agent from the block of holders', () => {
   expect(href(/^Jett/)).toBe('agent/jett/bind')
 })
 
-it('opens the most killing player and an agent of the holder order', () => {
-  render(<GunCard gun="vandal" ranges={[]} by={{ player: 'OXY', agent: 'jett' }} map="bind" />)
+it('opens the player with most kills from the card of a gun', () => {
+  render(<GunCard gun="vandal" by={{ player: 'OXY', agent: 'jett' }} map="bind" />)
   expect(href('OXY')).toBe('player/OXY/bind')
-  render(<HolderChain agents={['neon']} map="bind" />)
-  expect(href('Neon')).toBe('agent/neon/bind')
 })

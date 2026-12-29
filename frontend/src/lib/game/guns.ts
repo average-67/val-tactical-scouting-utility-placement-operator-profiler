@@ -1,4 +1,4 @@
-// Riot's VALORANT Public Content Catalog, release 13.11. `bands`: [from metres, head damage, body damage]; shotgun damage is per pellet.
+// Riot's VALORANT Public Content Catalog, release 13.11.
 type GunClass = 'sniper' | 'heavy' | 'rifle' | 'smg' | 'shotgun' | 'pistol'
 
 type GunFacts = {
@@ -8,7 +8,6 @@ type GunFacts = {
   rate: number
   walls: 'thin' | 'medium' | 'thick'
   zoom?: number
-  bands: [number, number, number][]
 }
 
 export const GUNS: Record<string, GunFacts> = {
@@ -19,10 +18,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 12,
     walls: 'thick',
     zoom: 1.15,
-    bands: [
-      [0, 95, 38],
-      [30, 78, 31],
-    ],
   },
   ares: {
     cls: 'heavy',
@@ -31,10 +26,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 13,
     walls: 'thick',
     zoom: 1.15,
-    bands: [
-      [0, 75, 30],
-      [30, 70, 28],
-    ],
   },
   vandal: {
     cls: 'rifle',
@@ -43,7 +34,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 9.75,
     walls: 'medium',
     zoom: 1.25,
-    bands: [[0, 160, 40]],
   },
   warden: {
     cls: 'rifle',
@@ -52,7 +42,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 7,
     walls: 'thick',
     zoom: 2,
-    bands: [[0, 200, 50]],
   },
   bulldog: {
     cls: 'rifle',
@@ -61,7 +50,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 10,
     walls: 'medium',
     zoom: 1.25,
-    bands: [[0, 116, 35]],
   },
   phantom: {
     cls: 'rifle',
@@ -70,10 +58,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 11,
     walls: 'medium',
     zoom: 1.25,
-    bands: [
-      [0, 156, 39],
-      [20, 140, 35],
-    ],
   },
   judge: {
     cls: 'shotgun',
@@ -81,11 +65,6 @@ export const GUNS: Record<string, GunFacts> = {
     rounds: 5,
     rate: 3.5,
     walls: 'thin',
-    bands: [
-      [0, 34, 17],
-      [10, 20, 10],
-      [15, 14, 7],
-    ],
   },
   bucky: {
     cls: 'shotgun',
@@ -93,11 +72,6 @@ export const GUNS: Record<string, GunFacts> = {
     rounds: 5,
     rate: 1.1,
     walls: 'thin',
-    bands: [
-      [0, 34, 17],
-      [8, 26, 13],
-      [12, 18, 9],
-    ],
   },
   frenzy: {
     cls: 'pistol',
@@ -105,10 +79,6 @@ export const GUNS: Record<string, GunFacts> = {
     rounds: 15,
     rate: 10,
     walls: 'thin',
-    bands: [
-      [0, 78, 26],
-      [20, 63, 21],
-    ],
   },
   classic: {
     cls: 'pistol',
@@ -116,10 +86,6 @@ export const GUNS: Record<string, GunFacts> = {
     rounds: 12,
     rate: 6.75,
     walls: 'thin',
-    bands: [
-      [0, 78, 26],
-      [30, 66, 22],
-    ],
   },
   bandit: {
     cls: 'pistol',
@@ -127,11 +93,6 @@ export const GUNS: Record<string, GunFacts> = {
     rounds: 8,
     rate: 5.1,
     walls: 'medium',
-    bands: [
-      [0, 152, 39],
-      [10, 128, 39],
-      [30, 112, 34],
-    ],
   },
   ghost: {
     cls: 'pistol',
@@ -139,10 +100,6 @@ export const GUNS: Record<string, GunFacts> = {
     rounds: 13,
     rate: 6.75,
     walls: 'medium',
-    bands: [
-      [0, 105, 30],
-      [30, 88, 25],
-    ],
   },
   sheriff: {
     cls: 'pistol',
@@ -150,10 +107,6 @@ export const GUNS: Record<string, GunFacts> = {
     rounds: 6,
     rate: 4,
     walls: 'thick',
-    bands: [
-      [0, 160, 55],
-      [30, 145, 50],
-    ],
   },
   shorty: {
     cls: 'shotgun',
@@ -161,11 +114,6 @@ export const GUNS: Record<string, GunFacts> = {
     rounds: 2,
     rate: 3,
     walls: 'thin',
-    bands: [
-      [0, 22, 11],
-      [7, 12, 6],
-      [15, 6, 3],
-    ],
   },
   operator: {
     cls: 'sniper',
@@ -174,7 +122,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 0.6,
     walls: 'thick',
     zoom: 2.5,
-    bands: [[0, 255, 150]],
   },
   guardian: {
     cls: 'rifle',
@@ -183,7 +130,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 5.25,
     walls: 'thick',
     zoom: 1.5,
-    bands: [[0, 195, 65]],
   },
   outlaw: {
     cls: 'sniper',
@@ -192,7 +138,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 2.75,
     walls: 'thick',
     zoom: 3.5,
-    bands: [[0, 238, 140]],
   },
   marshal: {
     cls: 'sniper',
@@ -201,7 +146,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 1.5,
     walls: 'medium',
     zoom: 3.5,
-    bands: [[0, 202, 101]],
   },
   spectre: {
     cls: 'smg',
@@ -210,11 +154,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 13.33,
     walls: 'thin',
     zoom: 1.15,
-    bands: [
-      [0, 78, 26],
-      [15, 66, 22],
-      [30, 60, 20],
-    ],
   },
   stinger: {
     cls: 'smg',
@@ -223,10 +162,6 @@ export const GUNS: Record<string, GunFacts> = {
     rate: 16,
     walls: 'thin',
     zoom: 1.15,
-    bands: [
-      [0, 68, 27],
-      [15, 57, 23],
-    ],
   },
 }
 

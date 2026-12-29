@@ -1,22 +1,15 @@
 import type { OperatorOut, TierHold } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { HoldsUp } from '@/components/shared/holds-up'
+import { AgentArt } from '@/components/shared/agent-icon'
 import { Gun } from '@/components/shared/icons'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { Plot } from '@/components/shared/plots'
 import { Share } from '@/components/shared/share'
-import { AgentName } from '@/components/shared/names'
-import { Block, SubHead } from '@/components/shared/layout'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useKept } from '@/hooks/use-kept'
+import { Block } from '@/components/shared/layout'
+import { useLineup } from '@/hooks/use-lineup'
 import { countText, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
-import { cn } from '@/lib/utils'
-import { useLineup } from '@/hooks/use-lineup'
-import { AgentArt } from '@/components/shared/agent-icon'
-import { TIER_LABEL, TIER_WEAPON, holderOrder, topTicked } from './operator-data'
-import { HolderChain } from './operator-visuals'
+import { TIER_LABEL, TIER_WEAPON } from './operator-data'
 
 export function TiersBlock({ o }: { o: OperatorOut }) {
   const tiers = o.tiers ?? []
@@ -75,82 +68,37 @@ function tierItem(t: TierHold) {
   }
 }
 
-type AgentSelectProps = { o: OperatorOut; gun: string; map?: string }
+type LastHoldersProps = { o: OperatorOut; gun: string; map?: string }
 
-export function AgentSelectBlock({ o, gun, map }: AgentSelectProps) {
-  const { row } = useAccuracyRows()
+export function LastHoldersBlock({ o, gun, map }: LastHoldersProps) {
   const { player } = useLineup()
-  const [ticked, setTicked] = useKept<string[]>('lineup agents', [])
-  const ranks = o.holder_agents ?? []
   const last = (o.last_holder ?? []).filter((h) => h.maps.count > 1)
-  if (ranks.length === 0 && last.length === 0) return null
-  const pick = topTicked(ranks, ticked)
-  const toggle = (a: string) =>
-    setTicked((t) => (t.includes(a) ? t.filter((x) => x !== a) : t.length < 5 ? [...t, a] : t))
+  if (last.length === 0) return null
   return (
     <Block
       mark="scope"
-      title={`Who will hold the ${gun}?`}
-      test={<HoldsUp row={row('operator_holder_at_agent_select')} unit="maps" />}
-      sub="By the league's rounds per map with each agent. The list under it is who held it on each agent last."
-      lead="Press the 5 agents they picked."
+      title={`Who had the ${gun} last on each agent?`}
+      sub="Maps where a player on that agent had it, out of all their maps. Agents with only one such map are left out."
     >
-      <div className="grid items-start gap-x-8 gap-y-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div>
-          <div role="group" aria-label="Lineup agents" className="flex flex-wrap gap-1.5">
-            {ranks.map((r) => {
-              const on = ticked.includes(r.agent)
-              return (
-                <button
-                  key={r.agent}
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={capitalise(r.agent)}
-                  onClick={() => toggle(r.agent)}
-                  className={cn(
-                    'press rounded-md p-0.5',
-                    ticked.length === 5 && !on && 'opacity-60',
-                  )}
-                >
-                  <AgentIcon name={capitalise(r.agent)} size={40} className="grid" />
-                </button>
-              )
-            })}
-          </div>
-          <p className="mt-2 text-label text-muted-foreground">{ticked.length} of 5 picked</p>
-          {pick && (
-            <p className="mt-3">
-              The player on <AgentName name={pick.agent} map={map} /> holds it most (
-              {countText(pick.rounds)} league rounds in {countText(pick.maps)} maps).
-            </p>
-          )}
-          {pick && <HolderChain agents={holderOrder(ranks, ticked)} map={map} />}
-        </div>
-        {last.length > 0 && (
-          <div>
-            <SubHead>Who had it last on each agent</SubHead>
-            <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4">
-              {last.map((h) => (
-                <li key={h.agent}>
-                  <PhotoTile
-                    go={h.player ? player(h.player, map) : undefined}
-                    tip={tip(
-                      `${h.player ?? 'No handle'} had it last on ${capitalise(h.agent)}`,
-                      `Held it on ${capitalise(h.agent)}: ${gamesLine(h.maps, 'maps')}`,
-                      h.last_map_holder && `Also on their latest map with the ${gun}`,
-                    )}
-                    art={<AgentArt name={h.agent} />}
-                    above={`${capitalise(h.agent)}${h.last_map_holder ? ', latest' : ''}`}
-                    name={h.player ?? 'No handle'}
-                    note={shareText(h.maps, 'maps')}
-                    className="min-h-36"
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+        {last.map((h) => (
+          <li key={h.agent}>
+            <PhotoTile
+              go={h.player ? player(h.player, map) : undefined}
+              tip={tip(
+                `${h.player ?? 'No handle'} had it last on ${capitalise(h.agent)}`,
+                `Held it on ${capitalise(h.agent)}: ${gamesLine(h.maps, 'maps')}`,
+                h.last_map_holder && `Also on their latest map with the ${gun}`,
+              )}
+              art={<AgentArt name={h.agent} />}
+              above={`${capitalise(h.agent)}${h.last_map_holder ? ', latest' : ''}`}
+              name={h.player ?? 'No handle'}
+              note={shareText(h.maps, 'maps')}
+              className="min-h-36"
+            />
+          </li>
+        ))}
+      </ul>
     </Block>
   )
 }

@@ -102,18 +102,10 @@ type GunDetailProps = GunMapProps & { mapped: ReturnType<typeof useGunMap> }
 
 function GunDetail({ g, map, side, mapped }: GunDetailProps) {
   const { gun, kills, fights } = g
-  const { timing, lines, view, source, on } = mapped
+  const { timing, lines, view, source } = mapped
   return (
     <>
-      {gun !== ALL && (
-        <GunCard
-          gun={gun}
-          side={side}
-          map={map}
-          by={kills.find((k) => k.gun === gun)?.by}
-          ranges={(fights?.ranges ?? []).filter((r) => r.weapon === gun && on(r))}
-        />
-      )}
+      {gun !== ALL && <GunCard gun={gun} map={map} by={kills.find((k) => k.gun === gun)?.by} />}
       <p className="mt-3 text-muted-foreground">{READ[view]}</p>
       <div data-few={fewKey(COUNTED[view])} className="few-said mt-3">
         {source.isPending ? (

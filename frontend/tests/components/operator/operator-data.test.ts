@@ -2,26 +2,11 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { OperatorOut, OperatorTimingOut, Share } from '@/api/generated'
-import {
-  holderLine,
-  holderOrder,
-  TIER_WEAPON,
-  topTicked,
-  windowLayers,
-} from '@/components/operator/operator-data'
+import { holderLine, TIER_WEAPON, windowLayers } from '@/components/operator/operator-data'
 
 const rate = (count: number, total = 10): Share => ({ count, total })
 
-describe('agent select rule', () => {
-  const ranks = [
-    { agent: 'jett', rounds: 90, maps: 10 },
-    { agent: 'sova', rounds: 20, maps: 10 },
-  ]
-  it('takes the highest listed of the ticked agents', () => {
-    expect(topTicked(ranks, ['sova', 'jett'])?.agent).toBe('jett')
-    expect(topTicked(ranks, ['sova'])?.agent).toBe('sova')
-    expect(topTicked(ranks, [])).toBeUndefined()
-  })
+describe('operator visuals data', () => {
   it('turns timing cells into minimap cells', () => {
     const t = {
       layer: { grid: 20 },
@@ -37,13 +22,6 @@ describe('agent select rule', () => {
     const [w] = windowLayers(t)
     expect(w.label).toBe('0 to 20\u00a0s')
     expect(w.cells[0]).toMatchObject({ weight: 5, rate: { count: 5, total: 12 } })
-  })
-})
-
-describe('operator visuals data', () => {
-  it('orders ticked agents by the league list', () => {
-    const ranks = [{ agent: 'jett' }, { agent: 'sova' }, { agent: 'omen' }] as never
-    expect(holderOrder(ranks, ['omen', 'jett'])).toEqual(['jett', 'omen'])
   })
   it('has a weapon file for every tier', () => {
     const missing = Object.values(TIER_WEAPON).filter(

@@ -10,7 +10,7 @@ import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { errorOf, ok } from '@/lib/query/api'
 import { timingLine } from '@/components/operator/operator-data'
-import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-extras'
+import { LastHoldersBlock, TiersBlock } from '@/components/operator/operator-extras'
 import { GunMapBlock, GunPickBlock } from '@/components/operator/gun-map'
 import { GunBoard } from '@/components/operator/gun-board'
 import { NotHeld } from '@/components/operator/not-held'
@@ -143,7 +143,7 @@ function Operator() {
           )}
           {o && !boardGun && known && (
             <Tile id="agents" span={12}>
-              <AgentSelectBlock o={o} gun={gun} map={map} />
+              <LastHoldersBlock o={o} gun={gun} map={map} />
             </Tile>
           )}
           {o && (

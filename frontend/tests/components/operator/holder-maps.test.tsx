@@ -22,9 +22,8 @@ vi.mock('@/hooks/use-links', () => ({
       },
     ),
 }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 
-import { AgentSelectBlock } from '@/components/operator/operator-extras'
+import { LastHoldersBlock } from '@/components/operator/operator-extras'
 
 afterEach(cleanup)
 
@@ -34,7 +33,7 @@ const o = {
 } as unknown as OperatorOut
 
 it('counts the maps for the agent, not for the player who had it last', () => {
-  const { container } = render(<AgentSelectBlock o={o} gun="Odin" />)
+  const { container } = render(<LastHoldersBlock o={o} gun="Odin" />)
   const line = container.querySelector<HTMLElement>('ul li [data-tip]')
   expect(line?.textContent).toMatch(/Ace.*3\/9 maps/)
   expect(line?.dataset.tip).toContain('Held it on Jett: 33% (3/9 maps)')

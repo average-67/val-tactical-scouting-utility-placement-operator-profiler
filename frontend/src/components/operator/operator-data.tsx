@@ -1,5 +1,4 @@
 import type {
-  AgentOperatorRank,
   BuyKind,
   OperatorOut,
   OperatorTimingOut,
@@ -53,10 +52,6 @@ export function holderLine(o: OperatorOut, gun: string, cut: HolderCut = {}): Li
   }
 }
 
-export function topTicked(ranks: AgentOperatorRank[], ticked: string[]) {
-  return ranks.find((r) => ticked.includes(r.agent))
-}
-
 export const TIER_LABEL: Record<WeaponTier, string> = {
   sidearm: 'Sidearm',
   smg: 'SMG',
@@ -88,9 +83,6 @@ export const TIER_WEAPON: Record<WeaponTier, string> = {
   sniper: 'operator',
   heavy: 'odin',
 }
-
-export const holderOrder = (ranks: AgentOperatorRank[], ticked: string[]) =>
-  ranks.filter((r) => ticked.includes(r.agent)).map((r) => r.agent)
 
 export function timingLine(
   t: OperatorTimingOut,

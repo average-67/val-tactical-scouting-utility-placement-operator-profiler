@@ -91,7 +91,6 @@ type GunMapInput = {
 }
 
 export function useGunMap({ g, team, map, window, against, side }: GunMapInput) {
-  const on = <T extends { side: Side }>(x: T) => !side || x.side === side
   const layered = layeredGun(g.gun)
   const tq = useMapsOperator(
     team,
@@ -99,9 +98,11 @@ export function useGunMap({ g, team, map, window, against, side }: GunMapInput) 
     { query: { enabled: !!layered } },
   )
   const timing = ok(tq.data)
-  const lines = (g.fights?.sight_lines ?? []).filter((l) => l.weapon === g.gun && on(l))
+  const lines = (g.fights?.sight_lines ?? []).filter(
+    (l) => l.weapon === g.gun && (!side || l.side === side),
+  )
   const views = [...(lines.length ? [AIM] : []), ...(layered ? HOLD : []), ...FIGHTS]
   const [view, setView] = useChoice('show', views)
   const source = view === View.hold || view === View.heat ? tq : g.fq
-  return { timing, lines, views, view, setView, source, on }
+  return { timing, lines, views, view, setView, source }
 }
