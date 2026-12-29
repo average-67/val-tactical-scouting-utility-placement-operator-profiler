@@ -190,7 +190,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 ## Speed
 
 - A page is drawn once its first rows are known: until then a skeleton in the shape of the page stands there, so nothing jumps (layout shift under 0.1).
-- The big picture is for the answer only, and loads first (`fetchPriority`). Small tiles and the page head use the small version of the same picture (`still` in `lib/game/head-art.ts`).
+- The big picture is for the answer only, and loads first (`fetchPriority`). Small tiles and the slices of the page head use the small version of the same picture (`still` in `lib/game/head-art.ts`).
 - Aim: the main content is painted within 2.5 s, with about 2 MB of pictures at most on a first visit.
 
 ## Decoration

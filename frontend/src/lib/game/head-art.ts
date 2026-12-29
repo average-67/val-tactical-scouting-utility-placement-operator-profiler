@@ -10,6 +10,6 @@ export const still = (map: string) => mapImage(map, MapImageKind.list)
 export const COLLAGE = ['haven', 'split', 'lotus', 'breeze', 'pearl', 'bind', 'fracture']
 
 export const picturesOf = (map?: string, agent?: string): Picture[] => [
-  ...(map ? [{ image: still(map), size: 'max(56%, 600px) auto', at: 'right 34%' }] : []),
+  ...(map ? [{ image: splash(map), size: 'max(56%, 600px) auto', at: 'right 34%' }] : []),
   ...(agent ? [{ image: portrait(agent), size: 'auto 150%', at: '86% 6%' }] : []),
 ]
