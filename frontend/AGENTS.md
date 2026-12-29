@@ -23,6 +23,7 @@ React and TypeScript web app for VALORANT coaches: Vite, TanStack Router and Que
 
 The full design rules, with the writing, phone and motion rules, are in [docs/design.md](../docs/design.md).
 
+- Build pages from the parts on `/design` only (`src/components/design/`, live on the dev server): a `Bento` of `Tile`s with one `Block` each, `Verdict` for the answer in the page head, `Track` for every bar. `tests/design-kit.test.ts` keeps it so.
 - Images only from the VALORANT Public Content Catalog (agents, abilities, roles, the Operator, map list images and minimaps), kept in `public/val` with a `SOURCE.md`; one splash or key-art per screen at most, apart from the `CallCards` on Start, the rest at data size. Team logos come from the API's `logo` and `logo_dark` URLs (served from `/logos`), never from files in git. No Riot, game or league logos, Riot fonts, client chrome or Riot-style UI. Colours only from tokens, never hex or rgb in components. Show Riot's legal notice and the GRID notice in the app.
 - Plain words for coaches: verdicts in words, never p, q or r values on the page.
 - Sentence case, one box level, no glass or decorative strips.

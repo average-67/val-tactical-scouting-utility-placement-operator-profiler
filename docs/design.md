@@ -1,8 +1,16 @@
 # Design system
 
-The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them all in the current theme; switch the theme there to check the other one.
+The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them, and under them every part the pages are built from, with real data.
 
 Direction: calm and analytical, cool and neutral, retro through pixel ornaments (dithered bands, pixel art), never through fonts. Dark and light are equal: every surface, including the header and the sidebar, follows the theme.
+
+## The kit
+
+`/design` is the one place to look before drawing anything (`routes/design.tsx`, `components/design/`): plots, tables, cards, controls and states, each with what it is for and what it needs. A switch on top shows every part full, with few games, with none, and loading.
+
+- Pages use only these parts. `tests/design-kit.test.ts` fails when a page draws its own table or its own bar.
+- One bar for every share: `Track`, from zero, the league as a line, faded under 8. `BarList`, `PairBars` and `StatTile` are built on it.
+- A new part goes into the kit first, with its few-games and empty states.
 
 ## Colour
 
@@ -25,6 +33,8 @@ Palette "Ink": a near-black base, one red for the accent and attack, one ice-blu
 | `track` | `#262a31` | `#d3d6da` | the empty part of a bar |
 | `ring` | `#7fc8d6` | `#186573` | keyboard focus |
 | `hard` | `#000000` | `#c4c8cd` | the pixel shadow |
+
+Each block has a tone (`tone-gold`, `-orange`, `-pink`, `-violet`, `-blue`, `-cyan`, `-green`), given by its glyph (`lib/game/tones.ts`): it colours the glyph and the light at the edge of the tile, never a number.
 
 Rules:
 
@@ -53,7 +63,7 @@ Numbers are tabular. Every number shown to coaches carries its sample (`51% (21/
 
 ## Space, corners, borders
 
-- Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8). The space between blocks and inside cards is `--g`: 16 px on a phone, 24 px from 1024 px, 32 px from 1440 px. Blocks sit in one column or two equal ones (`Grid2`); a block left alone on its row takes the whole row, and two on a row end at the same height.
+- Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8). The space between blocks and inside cards is `--g`: 16 px on a phone, 24 px from 1024 px, 32 px from 1440 px. Tiles in one row end at the same height.
 - Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars, dots and the pills that switch a table's numbers.
 - Borders 1 px, `border` colour.
 
@@ -95,13 +105,15 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 ## Pages and the sidebar
 
 - The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
-- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (`TeamKpis`: maps won, rounds won on attack and on defence) sits in the head of every team page, so all heads have one size; only a page that opens with a choice leaves it out.
+- Every page opens the same way: the page head with the answer of the page in one plain sentence under its title (`Verdict`), then the details. The answer is something to plan for, and a number in it carries its count; a page without one keeps a short line on what it is for. Nothing is folded away: a block is worth its place or it goes. The team figures (`TeamKpis`) stand in the head of Start only.
+- Under the head every page is a bento (`Bento`, `Tile` in `shared/bento.tsx`): rows of twelve columns, two tiles a row below 1280 px, one on a phone. The main thing of the page stands first. A coach can drag a tile to another place or give it the whole row; the page remembers it, and "Put the tiles back" undoes it.
+- Each page has its own browser title: the page, the team, the app.
 - The page head does not repeat the filters: the filter bar names the window and the side. A page that counts only maps with round detail says so there: "45 of 91 maps have round detail" (`ScopeLines`).
 - A call with a row in `/accuracy` has a small button that links to that test (`HoldsUp`): a 24 px tile with an `input` border and a light fill (its tap area on phones is 44 px), in it a badge with a check for tested, a clock turning back for history only, a dashed circle for too few games. Its tooltip says the word and the numbers. Nothing is drawn while the row is missing.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - The page head's picture follows the choice: the chosen map's splash, the chosen agent's portrait (a player stands for the agent they play most). With nothing chosen it is cut into the team's own maps, the most played on the right; on Players, the agent of each player. A slice lights up under the pointer and tells its record, of both teams on a page about two (it does not grow: a zoom there was too much); a click picks it where the page can, and a click on the whole picture goes back. A new picture fades in only when it is loaded, so the head never blinks.
 - Start opens on what to do about this opponent (`components/start/answer.tsx`): one sentence, three picture cards (the map to get ready, how their Operator waits, the spot to clear), then the way to the map plan, to Beat the forecast and to the team list. Your side is the opponent in the sidebar, else your team, else Cloud9. A card there is a call, never a fact that asks for nothing.
-- Start is a dashboard (`components/dash/`): the answer on a wide card beside the calls to expect, the last matches on the right, and one `Panel` per question under them: how often they win by side and by buy, their rifle, the fights of an average map, the rounds on each map, the map veto, who opens the round. Twelve columns from `xl`, two from `md`, one on a phone. A panel has a title of a few words and a picture of the numbers: a ring, thin bars (`Bars`), tiles. The last ten series stand beside the title as squares. Only here a tile or a row may carry a soft gradient, in the colour of its result or side, and two call cards a gold or violet one.
+- Start is a bento like the others (`components/dash/`): the answer on a wide tile, with the agent to look out for standing on it, beside the calls to expect, the last matches on the right, and one tile per question under them: how often they win by side and by buy, their rifle, the fights of an average map, the rounds on each map, the map veto, who opens the round. A tile has a title of a few words and a picture of the numbers: a ring, thin bars (`Bars`), tiles. The last ten series stand beside the title as squares. Only here a tile or a row may carry a soft gradient, in the colour of its result or side, and two call cards a gold or violet one.
 - Beat the forecast (`components/forecast/`) is a page with something to do. In a past series you name each map, then see your map, ours and theirs side by side; both sides get one name and know the maps already taken, so the score is fair. Below it you mark the minimap where you expect their utility on defence, then see their three most used spots. That part has no score for us: we would only be repeating the spots we show. It is practice for a coach: no points, streaks or sounds.
 - "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: agents and maps, on attack, on defence (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it; the gap and a line on the bar come with it when the sample is big enough. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade, like the map cards. In the light theme the side has its lighter colour (`chart-3`, `chart-4`).
 - "What do they do most on ...?" on Start uses the same cards, two of them, 380 px high: utility and Operator on one map, up to four calls each, the highest share first. Their picture is a piece of the minimap round the spot (`MapCrop`), with the same marks, walls and areas as on the Utility page, on plain `raised` grey (`tone` on a call).
@@ -111,7 +123,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - The report opens as the full sheet; One page and Veto are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
 - One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. "x of n" stays only in full sentences and places such as "rank 2 of 20".
 - No bare totals: a page says how often, or how many a map, never how many in the whole season.
-- A row that reacts to the pointer must be clickable; otherwise it does not react.
+- A row that reacts to the pointer says more about its number or can be clicked; otherwise it does not react.
 - The sidebar holds one match card (the opponent row and the map row, each opens its chooser). Nav items are one line; only the current item gets its icon tile.
 
 ## Motion
@@ -124,9 +136,9 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - The background is halftone too: dots shrink away from each contour line. It carries no other marks and stays at a few percent of the text colour.
 - Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
 - The veto is played as in the game (`components/veto/veto-room.tsx`, `lib/veto/room.ts`): seven steps on top, seven map banners to press, and beside each what both teams did with that map at this step. The team whose turn it is reads in full colour, the map they took most often is marked, a ban greys out. The address keeps the veto, so it can be shared.
-- From December to February there is winter (`components/app/winter/`): snow on the page head and the team card, a small snowman with a penguin, and at the foot of the sidebar and of the page a few trees and one more of them, the same weight on both sides. Few figures and much empty space: nothing else is added to the scene. The falling background snow lands there and fills the drifts (`lib/app/snowfall.ts`, `snow-land.ts`): it snows harder while snow is missing and eases off when they are full. Nothing grows by itself, and the snow stays while the coach goes from page to page. The motion is slow and soft: long sways, a rare gust, air that moves with the pointer, brushed snow that sinks as powder. The pointer brushes snow off, a drag throws a snowball, and the snowman and the pines react to a click or a hit. It covers no text or number, the menu dims the flakes behind its words, it takes no keyboard focus, and goes away with the snow switch.
-- The snowman (`lib/app/hats.ts`, `features.ts`, `things.ts`, `lib/game/outfit.ts`) dresses as the pick: every agent and map has its own hat or hair, coat, scarf and thing to hold; a picked gun or ability goes into his hand as the real picture, shrunk to pixels, and with no agent picked he comes as the one whose ability it is; with nothing picked he comes in one of the looks of `hats.ts`, a new one on each visit. What a character is known by goes on his face or behind his back (`features.ts`: a mask, a beard, glowing eyes, a cape, wings, a tail), and the colour of skin and arms can change. A new agent gets one line in `outfit.ts`, two or three features at most. What he holds decides the cut of his coat (`COATS`): a gun goes with a trench coat, a blade with a patched vest, magic with a fur collar, and loud hair with vinyl; `cut` names another one. The one at the foot of the page keeps a look of his own. Hover and he lifts what he holds; a click or a snowball makes him use it (swing, shoot, raise), and never changes his clothes. What he holds is drawn as paths (`things.ts`) or is a real picture; both go through the same pixels, and no thing is wider than he is with his arms.
-- The figures (`winter-art.ts`) are drawn like an 80s pixel anime, 2 px to a cell and under 45 px high with the hat: a big head, big eyes with a shine, a blush, three tones per colour with a shade that leans to indigo (`light`, `shade`), and one dark line around each. Only their clothes are cyberpunk: trench coats, vinyl, fur collars, visors. A detective penguin in a trench coat stands beside the snowman on the page head, one with mirrored glasses in the sidebar, one in a clear raincoat under an umbrella at the foot of the page. A click or a snowball sends a penguin sliding on its belly; nobody moves on their own, but all of them answer to the page: the snowman on the page head takes the clothes of the picture last hovered, the one at the foot the next look with every click, the penguins turn to the pointer and change coats, and a click sends a ring of light through the dots behind the page. Apart from the guns and abilities, all are our own pixel drawings.
+- From December to February there is winter (`components/app/winter/`): a string of lights and snow on the page head, snow on the team card, a small snowman with a penguin, and at the foot of the sidebar and of the page a few trees with lights, two presents and one or two more of them. Few figures and much empty space: nothing else is added to the scene. They stand on the snow, however high it lies. The falling background snow lands there and fills the drifts (`lib/app/snowfall.ts`, `snow-land.ts`): it snows harder while snow is missing and eases off when they are full. Nothing grows by itself, and the snow stays while the coach goes from page to page. The motion is slow and soft: long sways, a rare gust, air that moves with the pointer, brushed snow that sinks as powder. The pointer brushes snow off, a drag throws a snowball, and the snowman and the pines react to a click or a hit. It covers no text or number, the menu dims the flakes behind its words, it takes no keyboard focus, and goes away with the snow switch.
+- The snowman (`lib/app/hats.ts`, `things.ts`, `lib/game/outfit.ts`) wears a hat or hair and a scarf in the colours of the pick and holds one thing: every agent and map has a line in `outfit.ts`, and a picked gun or ability goes into his hand as the real picture, shrunk to pixels. No coat, no mask, nothing else on him. The one at the foot of the page keeps a look of his own. What he holds is drawn as paths (`things.ts`) or is a real picture; both go through the same pixels.
+- The figures (`winter-art.ts`) are drawn like an 80s pixel anime, 2 px to a cell and under 45 px high with the hat: a big head, big eyes with a shine, a blush, three tones per colour with a shade that leans to indigo (`light`, `shade`), and one dark line around each. The penguins wear a hat, ear muffs or glasses and a scarf. They answer the page with small moves: they look at the pointer, one of them does a trick now and then after a click somewhere on the page, and a click on one makes it hop, sway or use what it holds. Clothes never change on a click. All are our own pixel drawings.
 - Nothing restarts (`lib/app/view-change.ts`): the old view stays until the new one has its answers, 0.7 s at most. Then another page slides in from the right in 460 ms while the head stays in its place, and after a choice on the same page only what is different fades over.
 - Every time another page opens, also when the coach comes back to it, its cards and headings appear once, as they come into view, then their text rises after them; after a choice on the same page they are there at once. The title comes in only on the first page. Nothing else starts from scrolling: no scroll-scrubbed motion, no parallax, no pinned sections.
 - A new filter changes the figures inside cards that stay in place. If the answer takes over 400 ms, the old figures fade out until it is in.
@@ -150,7 +162,12 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 - The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
 - A headline names the team or the map it speaks about. "They" is the scouted team, never the opponent.
 - A row says what its number counts: "Fewer early first kills", not "They play slow".
-- One fact has one home. Two blocks that count the same thing become one.
+- One fact has one home. Two blocks that count the same thing become one, and a second picture of the same kind on a page needs another question.
+- Everything answers the coach: a tile moves, a row or a mark says more under the pointer, a player, agent or map can be picked. A thing that only looks like a button is a fault.
+
+## Pictures
+
+- A picture has at least twice the pixels of the size it is drawn at. Agents, maps and guns come from the official content catalog in the size they need.
 
 ## Phones
 

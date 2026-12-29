@@ -5,12 +5,10 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { Gun } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { isSmall, live, percentOf, solid, xOfN } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, solid, shareText } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BUYS, BUY_GUN } from './economy-data'
 import { Track } from '@/components/shared/bars'
-
-const textOf = (s: ShareValue) => `${xOfN(s, 'rounds')}${isSmall(s) ? '' : ` (${percentOf(s)}%)`}`
 
 type BuyCardProps = {
   when: string
@@ -23,7 +21,7 @@ type BuyCardProps = {
 
 function BuyCard({ when, title, gun, share, league, test }: BuyCardProps) {
   const few = isSmall(share)
-  const tip = `${title}: ${textOf(share)}${solid(league) ? `, the league ${textOf(league)}` : ''}`
+  const tip = `${title}: ${shareText(share, 'rounds')}${solid(league) ? `, the league ${shareText(league, 'rounds')}` : ''}`
   return (
     <li className="rounded-md bg-raised p-3">
       <div className="flex h-10 items-start justify-between gap-2">

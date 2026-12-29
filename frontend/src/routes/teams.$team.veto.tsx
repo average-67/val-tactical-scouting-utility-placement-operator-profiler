@@ -106,12 +106,14 @@ function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, wind
             first={first}
           />
         </Tile>
-        <Tile id="rates" span={opponent ? 5 : 6} tall={!opponent}>
+        <Tile id="rates" span={opponent ? 5 : 6} tall={!opponent} narrow="tall">
           <MapsBlock maps={v.maps} />
         </Tile>
-        <Tile id="notes" span={6}>
-          <NotesHeldBlock maps={p?.readiness ?? []} />
-        </Tile>
+        {opponent && (
+          <Tile id="notes" span={6}>
+            <NotesHeldBlock maps={p?.readiness ?? []} />
+          </Tile>
+        )}
         <Tile id="against" span={6}>
           <OpponentBansBlock flags={flags} />
         </Tile>

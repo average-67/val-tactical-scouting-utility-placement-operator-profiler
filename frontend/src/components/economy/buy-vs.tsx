@@ -2,7 +2,7 @@ import type { BuyChain, BuyVs, Share } from '@/api/generated'
 import { Hint, Tip } from '@/components/shared/hint'
 import { Gun } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
-import { isSmall, live, percentOf, solid } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, solid, shareText } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { BUYS, BUY_FILL, BUY_GUN, BUY_LIMIT, MIN_GAP, buyGrid, vsTint } from './economy-data'
@@ -11,11 +11,9 @@ const GOOD = `${BUY_FILL.full} text-background in-data-[theme=light]:text-foregr
 
 const lower = (s: string) => s.toLowerCase()
 
-const textOf = (s: Share) => `${s.count}/${s.total}${isSmall(s) ? '' : ` (${percentOf(s)}%)`}`
-
 const vsTip = (c: BuyVs) =>
-  `${BUY[c.buy]} against a ${lower(BUY[c.against])}: won ${textOf(c.won)}${
-    solid(c.league) ? `, the league ${textOf(c.league)}` : ''
+  `${BUY[c.buy]} against a ${lower(BUY[c.against])}: won ${shareText(c.won, 'rounds')}${
+    solid(c.league) ? `, the league ${shareText(c.league, 'rounds')}` : ''
   }${isSmall(c.won) ? '. Too few rounds to read.' : ''}`
 
 type CellProps = { label: string; won?: Share; tip?: string; tint?: ReturnType<typeof vsTint> }
@@ -97,17 +95,17 @@ export function BuyVsBlock({ vs, pistol }: BuyVsBlockProps) {
             {
               label: 'Pistol',
               won: pistol.pistol,
-              tip: `Pistol rounds won: ${textOf(pistol.pistol)}`,
+              tip: `Pistol rounds won: ${shareText(pistol.pistol, 'rounds')}`,
             },
             {
               label: 'Conversion',
               won: pistol.conversion,
-              tip: `Next round won after a won pistol: ${textOf(pistol.conversion)}`,
+              tip: `Next round won after a won pistol: ${shareText(pistol.conversion, 'rounds')}`,
             },
             {
               label: 'Bonus',
               won: pistol.bonus,
-              tip: `Third round won after winning the first two: ${textOf(pistol.bonus)}`,
+              tip: `Third round won after winning the first two: ${shareText(pistol.bonus, 'rounds')}`,
             },
           ]}
         />

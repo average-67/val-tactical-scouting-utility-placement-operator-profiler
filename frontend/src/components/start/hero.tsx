@@ -68,7 +68,7 @@ export const Hero = ({
           <img
             src={figure}
             alt=""
-            className="pointer-events-none absolute -right-40 bottom-0 h-[calc(100%+24px)] max-w-none max-sm:opacity-25 md:max-xl:right-0"
+            className="pointer-events-none absolute -right-40 bottom-0 h-[calc(100%+24px)] max-w-none max-sm:opacity-25 md:max-xl:right-6"
           />
         )}
       </>

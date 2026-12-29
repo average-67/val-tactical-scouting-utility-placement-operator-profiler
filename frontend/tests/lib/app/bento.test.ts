@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'vitest'
 import { inOrder, moveTile, resetTiles, turnTile, useBento } from '@/lib/app/bento'
+import { loneTile } from '@/components/shared/bento'
 
 const IDS = ['a', 'b', 'c']
 const layout = () => useBento.getState().pages.start
@@ -25,4 +26,11 @@ it('puts everything back', () => {
   resetTiles('start')
   expect(layout()).toBeUndefined()
   expect(inOrder(IDS, layout())).toEqual(IDS)
+})
+
+it('gives the whole row to the last tile without a neighbour', () => {
+  expect(loneTile([{ id: 'a' }, { id: 'b' }])).toBeUndefined()
+  expect(loneTile([{ id: 'a' }, { id: 'b', span: 7 }, { id: 'c' }, { id: 'd' }])).toBe('d')
+  expect(loneTile([{ id: 'a', narrow: 'tall' }, { id: 'b' }, { id: 'c' }])).toBeUndefined()
+  expect(loneTile([{ id: 'a', narrow: 'row' }, { id: 'b' }, { id: 'c' }], ['c'])).toBe('b')
 })

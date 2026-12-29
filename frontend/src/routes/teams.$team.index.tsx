@@ -53,7 +53,7 @@ function Start() {
         <Status pending={false} res={ovq.data} />
       ) : (
         <Bento page="start">
-          <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall>
+          <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
             <Answer team={team} window={window} />
           </Tile>
           {first}

@@ -40,12 +40,18 @@ const SPAN = {
 } as const
 export type Span = keyof typeof SPAN
 
+const NARROW = { row: 'md:max-xl:col-span-2', tall: 'md:max-xl:row-span-2' } as const
+
+const spanNow = (span: Span = 6, turned?: boolean): Span => (turned ? (span === 12 ? 6 : 12) : span)
+
 type TileProps = {
   /** its name in the saved layout: keep it when the title changes */
   id: string
   span?: Span
   /** two rows high on a wide screen */
   tall?: boolean
+  /** where a row holds two tiles: the whole row, or two rows high */
+  narrow?: keyof typeof NARROW
   children: ReactNode
 }
 
@@ -55,7 +61,19 @@ type Tools = {
   onTurn: () => void
 }
 const TileCtx = createContext<Tools | undefined>(undefined)
-const PageCtx = createContext('')
+const PageCtx = createContext<{ page: string; lone?: string }>({ page: '' })
+
+/** Where a row holds two tiles, the last one without a neighbour. */
+export function loneTile(tiles: Pick<TileProps, 'id' | 'span' | 'narrow'>[], turned?: string[]) {
+  const halves = tiles.flatMap(({ id, span, narrow }) =>
+    spanNow(span, turned?.includes(id)) > 6 || narrow === 'row'
+      ? []
+      : narrow === 'tall'
+        ? [id, id]
+        : [id],
+  )
+  return halves.length % 2 ? halves.at(-1) : undefined
+}
 
 const nothing = () => null
 const over: CollisionDetection = (args) => {
@@ -98,12 +116,16 @@ export function Bento({ page, className, children }: BentoProps) {
   )
   const ids = tiles.map((t) => t.props.id)
   const order = inOrder(ids, layout)
+  const lone = loneTile(
+    order.map((id) => tiles[ids.indexOf(id)]!.props),
+    layout?.turned,
+  )
   const drop = ({ active, over: at }: DragEndEvent) => {
     if (at && at.id !== active.id)
       glide(() => moveTile(page, ids, String(active.id), String(at.id)))
   }
   return (
-    <PageCtx.Provider value={page}>
+    <PageCtx.Provider value={{ page, lone }}>
       <DndContext sensors={sensors} collisionDetection={over} onDragEnd={drop}>
         <SortableContext items={order} strategy={nothing}>
           <div
@@ -129,11 +151,11 @@ export function Bento({ page, className, children }: BentoProps) {
 }
 
 /** One place in a `Bento`. The `Block` in it draws the grip and the size button. */
-export function Tile({ id, span = 6, tall, children }: TileProps) {
-  const page = useContext(PageCtx)
+export function Tile({ id, span, tall, narrow, children }: TileProps) {
+  const { page, lone } = useContext(PageCtx)
   const turned = useBento((s) => s.pages[page]?.turned?.includes(id))
   const s = useSortable({ id })
-  const now = turned ? (span === 12 ? 6 : 12) : span
+  const now = spanNow(span, turned)
   const lifted = s.transform && s.isDragging
   return (
     <TileCtx.Provider
@@ -156,6 +178,7 @@ export function Tile({ id, span = 6, tall, children }: TileProps) {
           '@container relative min-w-0 empty:hidden *:h-full',
           SPAN[now],
           tall && 'xl:row-span-2',
+          (narrow || lone === id) && NARROW[narrow ?? 'row'],
         )}
       >
         {children}
