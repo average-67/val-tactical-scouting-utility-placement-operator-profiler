@@ -6,7 +6,6 @@ import { GunArt } from '@/components/shared/icons'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { splash } from '@/lib/game/head-art'
-import { teamTarget } from '@/lib/nav/nav'
 import { live, numberOf, pct, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { BUY, sideWord } from '@/lib/text/format'
@@ -63,17 +62,15 @@ type AfterPistolProps = {
   share: Share
   league?: Share | null
   other?: string
-  team: string
   test?: ReactNode
 }
 
-const AfterPistol = ({ name, buy, gun, share, league, other, team, test }: AfterPistolProps) => {
+const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistolProps) => {
   const { value, sample, few } = numberOf(share, 'rounds')
   return (
     <PictureTile
       name={name}
       call={{
-        page: teamTarget(team, 'operator', { weapon: gun }),
         title: buy,
         value,
         few,
@@ -86,16 +83,14 @@ const AfterPistol = ({ name, buy, gun, share, league, other, team, test }: After
   )
 }
 
-type AfterPistolsProps = { h: HabitsOut; team: string }
-
 /** What they buy after a won and after a lost pistol round, as far as it is known. */
-export function useAfterPistols(h: HabitsOut | undefined, team: string) {
+export function useAfterPistols(h?: HabitsOut) {
   const { habitRow } = useAccuracyRows()
   if (!h) return []
-  return afterPistols({ h, team }, <HoldsUp row={habitRow(HabitKey.light_buy)} />)
+  return afterPistols(h, <HoldsUp row={habitRow(HabitKey.light_buy)} />)
 }
 
-function afterPistols({ h, team }: AfterPistolsProps, test: ReactNode) {
+function afterPistols(h: HabitsOut, test: ReactNode) {
   const buys = BUYS.flatMap((k) => {
     const share = h.bonus?.buys[k]
     return live(share) ? [{ k, share }] : []
@@ -115,7 +110,6 @@ function afterPistols({ h, team }: AfterPistolsProps, test: ReactNode) {
             share={most.share}
             league={h.bonus!.league_buys[most.k]}
             other={next?.share.count ? BUY[next.k].toLowerCase() : undefined}
-            team={team}
           />,
         ]
       : []),
@@ -128,7 +122,6 @@ function afterPistols({ h, team }: AfterPistolsProps, test: ReactNode) {
             gun="sheriff"
             share={light.rate}
             league={light.league}
-            team={team}
             test={test}
           />,
         ]

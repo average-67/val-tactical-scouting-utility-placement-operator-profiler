@@ -6,6 +6,7 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { Hint } from '@/components/shared/hint'
 import { Gun } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
+import { AgentName } from '@/components/shared/names'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -13,7 +14,7 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { countText, numberOf, xOfN } from '@/lib/stats/shapes'
+import { countText, numberOf, shareText } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -62,8 +63,8 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
       note={
         main && (
           <>
-            {capitalise(main.agent)} on {xOfN(main.games, 'maps')}
-            {main.won && `, won ${xOfN(main.won, 'of them')}`}
+            <AgentName name={main.agent} map={map} /> on {shareText(main.games, 'maps')}
+            {main.won && `, won ${shareText(main.won, 'maps')}`}
           </>
         )
       }
@@ -132,7 +133,7 @@ export function AgentTile({ p, a }: AgentTileProps) {
         page: teamTarget(team, 'players', { window, map, player: p.name, agent: a.agent }),
         title: capitalise(a.agent),
         ...numberOf(a.won ?? NONE, 'maps won'),
-        league: `On ${xOfN(a.games, 'maps')}${a.fights ? `, K/D ${kdText(a.fights)}` : ''}`,
+        league: `On ${shareText(a.games, 'maps')}${a.fights ? `, K/D ${kdText(a.fights)}` : ''}`,
         art: (
           <img
             src={portrait(a.agent)}

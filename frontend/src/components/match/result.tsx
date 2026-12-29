@@ -39,7 +39,7 @@ export function Result({ s, game, team }: ResultProps) {
       sub={RESULT.sub}
       name={
         <>
-          {name(team)}{' '}
+          <TeamName slug={team} />{' '}
           <span className="whitespace-nowrap">
             {word}{' '}
             <span className={tone}>

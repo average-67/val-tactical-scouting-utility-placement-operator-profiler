@@ -13,6 +13,7 @@ import {
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { MapArt } from '@/components/shared/map-image'
+import { MapName } from '@/components/shared/names'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
@@ -77,7 +78,7 @@ export function useSeriesTiles({ team, opponent, window, turns, plan, veto }: Se
       mark="pin"
       title="Which maps should you prepare?"
       sub="From what both teams banned and picked before. Play the veto below to see it change."
-      name={mapTitle(first.map)}
+      name={<MapName map={first.map} />}
       note={`Map 1, ${who(first.who)}`}
       ground={splash(first.map)}
       stats={won(first.map)}
@@ -162,7 +163,7 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
       mark="pin"
       title={pick ? 'Which map do they pick?' : 'Which map do they ban first?'}
       sub="Out of the series where the map was in the veto."
-      name={main ? mapTitle(main.map) : 'No pattern yet'}
+      name={main ? <MapName map={main.map} /> : 'No pattern yet'}
       ground={main && splash(main.map)}
       stats={
         main && [

@@ -110,7 +110,7 @@ function Body({ m, team, opponent, window, asked }: BodyProps) {
   const chosen = usePageSearch().map
   const pairs = m ? mapPairs(m) : []
   const [mine, theirs] = [useDetail(team), useDetail(opponent)]
-  const edges = useMapEdges({ pairs, team, opponent, window: asked })
+  const edges = useMapEdges({ pairs, team, opponent })
   return (
     <Bento page="matchup" className={cn(!m && 'hidden')}>
       {m?.win && (

@@ -43,7 +43,7 @@ function Economy() {
 type BodyProps = { o: OverviewOut; team: string; window?: string }
 
 function Body({ o, team, window }: BodyProps) {
-  const after = useAfterPistols(ok(useHabits(team, { window }).data), team)
+  const after = useAfterPistols(ok(useHabits(team, { window }).data))
   return (
     <Bento page="economy">
       <Tile id="answer" span={after.length ? 8 : 12} tall narrow="row">

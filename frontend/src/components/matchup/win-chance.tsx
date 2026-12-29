@@ -4,10 +4,11 @@ import { facing } from '@/components/shared/faces'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { MapArt } from '@/components/shared/map-image'
+import { TeamName } from '@/components/shared/names'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
-import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import {
   GREY_UNDER,
@@ -59,7 +60,9 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
       mark="crosshair"
       title="Who wins more of their maps?"
       lead="Over all games, whatever the filter says."
-      name={!ready ? 'Too few maps' : close ? 'About even' : name(a > b ? team : opponent)}
+      name={
+        !ready ? 'Too few maps' : close ? 'About even' : <TeamName slug={a > b ? team : opponent} />
+      }
       ground={map && splash(map)}
       {...facing(
         leaders.map((best) => ({
@@ -84,11 +87,12 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
   )
 }
 
-type EdgeProps = { pairs: MapPair[]; team: string; opponent: string; window?: string }
+type EdgeProps = { pairs: MapPair[]; team: string; opponent: string }
 
 /** The map to keep from them and the map to take, by the rounds each team wins there. */
-export function useMapEdges({ pairs, team, opponent, window }: EdgeProps) {
+export function useMapEdges({ pairs, team, opponent }: EdgeProps) {
   const { name } = useTeamList()
+  const links = useLinks()
   const both = pairs
     .flatMap(({ map, t, o }) =>
       solid(t.rounds) && solid(o?.rounds) ? [{ map, t: t.rounds, o: o.rounds }] : [],
@@ -104,7 +108,7 @@ export function useMapEdges({ pairs, team, opponent, window }: EdgeProps) {
         key={verb}
         name={`${name(opponent)} should ${verb}`}
         call={{
-          page: teamTarget(team, 'veto', { vs: opponent, window }),
+          page: links.map(x.map),
           title: mapTitle(x.map),
           value: percentText(own),
           sample: `${name(first)} won ${xOfN(own, 'rounds')}`,

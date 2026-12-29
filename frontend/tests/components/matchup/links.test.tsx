@@ -7,6 +7,7 @@ import { SideBySide } from '@/components/matchup/side-by-side'
 import { MapsFavourBlock } from '@/components/matchup/matchup-sections'
 import { Meetings } from '@/components/matchup/meetings'
 import { mapPairs } from '@/components/matchup/matchup-data'
+import { useMapEdges } from '@/components/matchup/win-chance'
 
 type LinkProps = { to: string; children: ReactNode; 'aria-label'?: string }
 
@@ -94,6 +95,14 @@ const matchup = { team: side('neT'), opponent: side('trent') } as unknown as Mat
 describe('clicks on head to head', () => {
   it('opens a map from its row', () => {
     render(<MapsFavourBlock them="A" us="B" pairs={mapPairs(matchup)} />)
+    expect(hrefOf('Lotus')).toBe('/maps/lotus')
+  })
+
+  it('opens the map a team should ban', () => {
+    const pair = { map: 'lotus', t: { rounds: { count: 15, total: 20 } }, o: { rounds: share } }
+    const Edges = () => useMapEdges({ pairs: [pair as never], team: 'a', opponent: 'b' })
+    render(<Edges />)
+    expect(screen.queryByText('B should ban')).not.toBeNull()
     expect(hrefOf('Lotus')).toBe('/maps/lotus')
   })
 

@@ -6,6 +6,7 @@ import { Block } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { AgentArt } from '@/components/shared/agent-icon'
+import { AgentName, PlayerName } from '@/components/shared/names'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { Ring } from '@/components/shared/plots'
 import { PlayerFlag } from '@/components/shared/player-flag'
@@ -81,8 +82,23 @@ export function WeaponHero({ g, map, agent, player, line }: WeaponHeroProps) {
       mark="scope"
       title={`Their ${gun} player`}
       sub="Rounds held at the end of the buy phase."
-      name={who ?? (agent ? capitalise(agent) : gun)}
-      note={on && `Most often on ${capitalise(on)}`}
+      name={
+        who ? (
+          <PlayerName name={who} map={map} />
+        ) : agent ? (
+          <AgentName name={agent} map={map} />
+        ) : (
+          gun
+        )
+      }
+      note={
+        who &&
+        on && (
+          <>
+            {agent ? 'On' : 'Most often on'} <AgentName name={on} map={map} />
+          </>
+        )
+      }
       test={
         line && gun === 'Operator' && <HoldsUp row={row('operator_timing_windows')} unit="rounds" />
       }

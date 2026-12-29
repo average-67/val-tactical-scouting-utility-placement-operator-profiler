@@ -11,6 +11,7 @@ import {
 } from '@/api/generated'
 import { Hero } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
+import { MapName } from '@/components/shared/names'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useDetail, useTeamList } from '@/hooks/use-teams'
@@ -20,7 +21,7 @@ import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, shareText } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
@@ -86,8 +87,8 @@ function useNextMap(them: string, us: string, window: string) {
     total: mapTotals(maps).maps.total,
   }
   const note = pick
-    ? `Their likeliest pick${pick.rate ? `, picked in ${xOfN(pick.rate, 'series')} before` : ''}`
-    : `Their most played map: ${xOfN(played, 'maps')}`
+    ? `Their likeliest pick${pick.rate?.count ? `, picked in ${shareText(pick.rate, 'series')} before` : ''}`
+    : `Their most played map: ${shareText(played, 'maps')}`
   const test = pick && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
   const n = pick?.rate?.total
   const early = n && n < GREY_UNDER ? `Only ${n} series so far: ` : ''
@@ -122,7 +123,7 @@ function Plan({ them, us, window }: PlanProps) {
       title={`How should ${name(us)} prepare for ${name(them)}?`}
       lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
       sub="What to expect, not a promise: the badge opens its test on later games."
-      name={mapTitle(map)}
+      name={<MapName map={map} />}
       note={note}
       test={test}
       ground={splash(map)}

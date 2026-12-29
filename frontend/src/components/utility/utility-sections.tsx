@@ -6,6 +6,7 @@ import { teamTarget } from '@/lib/nav/nav'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotKeep } from '@/components/spots/spots-data'
 import { Hero } from '@/components/shared/hero'
+import { AgentName, PlayerName } from '@/components/shared/names'
 import { EmptyState } from '@/components/shared/section'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { splash } from '@/lib/game/head-art'
@@ -74,6 +75,7 @@ export function UtilityHero({ v }: ViewProps) {
   const { spot } = firstSpot(v)
   const [line] = utilityLines(v.lines.filter((l) => allowed.has(l.row.ability)))
   const who = spot?.agent ?? rows[0]?.agent
+  const owner = spot?.owner ?? spot?.players[0]
   return (
     <Hero
       mark="smoke"
@@ -81,10 +83,18 @@ export function UtilityHero({ v }: ViewProps) {
         spot?.side === Side.attacker ? 'What do they set up first?' : 'What should you clear first?'
       }
       lead="The spot they come back to most."
-      name={spot?.callout ?? (who ? capitalise(who) : 'No favourite')}
+      name={spot?.callout ?? (who ? <AgentName name={who} map={map} /> : 'No favourite')}
       note={
-        spot &&
-        `${capitalise(sideWord(spot.side))}, ${spot.owner ?? spot.players[0] ?? capitalise(spot.agent)}`
+        spot && (
+          <>
+            {capitalise(sideWord(spot.side))},{' '}
+            {owner ? (
+              <PlayerName name={owner} map={map} />
+            ) : (
+              <AgentName name={spot.agent} map={map} />
+            )}
+          </>
+        )
       }
       ground={map && splash(map)}
       figure={who && portrait(who)}
