@@ -41,6 +41,7 @@ def habits(out: HabitsOut, cut: RowCut) -> HabitsOut:
             "habits": [h for h in out.habits if h.side == cut.side],
             "bonus": None,
             "macro": out.macro if cut.side == Side.attacker else None,
+            "money": [m for m in out.money if m.side == cut.side],
         }
     )
 

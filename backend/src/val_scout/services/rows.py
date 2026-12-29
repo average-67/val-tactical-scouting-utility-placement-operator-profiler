@@ -55,6 +55,10 @@ def season_of(event: str | None, started_at: datetime | None) -> str:
     return str(started_at.astimezone(UTC).year) if started_at else ""
 
 
+def competition(event: str | None) -> str:
+    return (event or "").split(" - ", maxsplit=1)[0]
+
+
 # team -> its patch ranges (core/ranges.py): from the raw tables, since the windows are built on
 # them. A team with a game of no patch gets none.
 @per_run
@@ -115,7 +119,7 @@ def page_team_ids(conn: Connection) -> frozenset[str] | None:
     found = {
         team
         for team, _, opponent, event in played
-        if (event or "").split(" - ", maxsplit=1)[0] in PAGES or team in home or opponent in home
+        if competition(event) in PAGES or team in home or opponent in home
     }
     return frozenset(found)
 

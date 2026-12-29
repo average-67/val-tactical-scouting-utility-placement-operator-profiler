@@ -3,6 +3,7 @@ from pydantic import Field
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import BuyKind, HabitKey, Side
+from val_scout.schemas.money import Money
 from val_scout.schemas.window import Windowed
 
 
@@ -79,6 +80,12 @@ class HabitsOut(Windowed):
     )
     macro: Macro | None = Field(
         default=None, description="Attack rounds only: null with `side` defender or `comp`."
+    )
+    money: list[Money] = Field(
+        default_factory=list,
+        description="The team's gear and credits left after the buy by round of a half: both "
+        "sides, attack, defence, in that order; a side without a recorded round is left out. "
+        "A record. `side` keeps that side alone.",
     )
     seen_most: list[SeenMost] = Field(
         default_factory=list,

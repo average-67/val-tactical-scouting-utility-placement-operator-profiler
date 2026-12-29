@@ -635,6 +635,16 @@ export const CounterRule = {
   most_played: 'most_played',
 } as const;
 
+/**
+ * Credits of a whole team in one round, on average, by round of a half.
+ */
+export interface Credits {
+  /** Rounds 1 to 12 of a half in order: the first is rounds 1 and 13 of a map; null without such a round. */
+  by_round: (number | null)[];
+  /** Rounds 4 to 11 of a half together: past the pistol and the two rounds it decides, before the last one, where nobody saves; null without such a round. */
+  middle?: number | null;
+}
+
 export type ErrorCode = typeof ErrorCode[keyof typeof ErrorCode];
 
 
@@ -998,6 +1008,52 @@ export interface Macro {
 }
 
 /**
+ * The same for a league, each round weighted as often as the team played it.
+ */
+export interface LeagueCredits {
+  /** Rounds 1 to 12 of a half in order: the first is rounds 1 and 13 of a map; null without such a round. */
+  by_round: (number | null)[];
+  /** The team's `middle` differs by more than chance: over twice the standard error, counted over maps, with 8 or more maps of the team and of the league. */
+  clear: boolean;
+  /** Rounds 4 to 11 of a half together: past the pistol and the two rounds it decides, before the last one, where nobody saves; null without such a round. */
+  middle?: number | null;
+}
+
+/**
+ * The money of the games the team did not play.
+ */
+export interface MoneyLeague {
+  /** As the team's `gear`. */
+  gear: LeagueCredits;
+  /** As the team's `left`. */
+  left: LeagueCredits;
+  /** Maps counted. */
+  maps: number;
+  /** The competition the team played most of its maps of the window in, for example `VCT Americas`; null: every game of the window. */
+  name?: string | null;
+}
+
+/**
+ * The team's gear and credits by round of a half, overtime left out, beside the league's.
+ */
+export interface Money {
+  /** What the weapons, armour and abilities of the five players are worth when the buy phase ends. */
+  gear: Credits;
+  /** Every game first, then the team's own competition when it is not all of the maps counted. */
+  leagues: MoneyLeague[];
+  /** Credits the five players still have when it ends. */
+  left: Credits;
+  /** The team's maps counted. Rounds are numbered as they were decided; a map whose feed mixes attack and defence in a half is left out, here and in the leagues. */
+  maps: number;
+  /** The team's maps behind each value of `by_round`. */
+  maps_by_round: number[];
+  /** The team's rounds behind `middle`. */
+  rounds: number;
+  /** The side the rounds were played on; null for both. */
+  side?: Side | null;
+}
+
+/**
  * One thing the team did in a share of its rounds or maps, from another answer.
  */
 export interface SeenMost {
@@ -1019,6 +1075,8 @@ export interface HabitsOut {
   habits: Habit[];
   /** Attack rounds only: null with `side` defender or `comp`. */
   macro?: Macro | null;
+  /** The team's gear and credits left after the buy by round of a half: both sides, attack, defence, in that order; a side without a recorded round is left out. A record. `side` keeps that side alone. */
+  money?: Money[];
   /** Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample. */
   seen_most?: SeenMost[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
@@ -3972,7 +4030,7 @@ export const getHabitsUrl = (team: string,
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export const habits = async (team: string,
@@ -4032,7 +4090,7 @@ export type HabitsQueryError = ErrorOut
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -4049,7 +4107,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -4066,7 +4124,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -4077,7 +4135,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
