@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 
+const EXACT = { exact: true }
+
 type GoLinkProps = {
   go?: Go
   whole?: boolean
@@ -15,7 +17,12 @@ type GoLinkProps = {
 export function GoLink({ go, whole, label, className, children }: GoLinkProps) {
   if (!go) return className ? <span className={className}>{children}</span> : children
   return (
-    <Link {...go} aria-label={label} className={cn('go', whole && 'go-whole', className)}>
+    <Link
+      {...go}
+      activeOptions={EXACT}
+      aria-label={label}
+      className={cn('go', whole && 'go-whole', className)}
+    >
       {children}
     </Link>
   )
@@ -26,7 +33,12 @@ type GoPictureProps = Omit<GoLinkProps, 'label'> & { label: string }
 export function GoPicture({ go, whole, label, className, children }: GoPictureProps) {
   if (!go) return children
   return (
-    <Link {...go} aria-label={label} className={cn('go-picture', whole && 'go-whole', className)}>
+    <Link
+      {...go}
+      activeOptions={EXACT}
+      aria-label={label}
+      className={cn('go-picture', whole && 'go-whole', className)}
+    >
       {children}
     </Link>
   )

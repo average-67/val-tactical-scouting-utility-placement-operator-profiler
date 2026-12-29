@@ -3,7 +3,8 @@ import { ABILITIES, AGENTS, hasWeaponImage, MAPS } from '@/lib/game/val-assets'
 import { useCarry } from '@/lib/nav/carry'
 import { ok } from '@/lib/query/api'
 import { agentKey, splitCsv } from '@/lib/text/format'
-import { useScouting } from './use-teams'
+import { useMatchPage } from './use-match-page'
+import { useScouting, useTab } from './use-teams'
 
 /** What the page is about: the map, agent, ability and gun picked on it. A picked player stands for the agent they play most. */
 export function useHeadPick() {
@@ -19,8 +20,10 @@ export function useHeadPick() {
   const agent = agentKey(splitCsv(search.agent)[0] ?? own ?? '')
   const [ability] = splitCsv(search.ability)
   const { weapon } = search
+  const { game } = useMatchPage()
+  const maps = useTab() === 'match' ? [game?.map] : [search.map, carried]
   return {
-    map: [search.map, carried].find((m) => !!m && MAPS.has(m)),
+    map: maps.find((m) => !!m && MAPS.has(m)),
     agent: AGENTS.has(agent) ? agent : undefined,
     ability: ability && ABILITIES.has(ability) ? ability : undefined,
     weapon: weapon && hasWeaponImage(weapon) ? weapon : undefined,

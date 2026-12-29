@@ -1,5 +1,7 @@
-import { Button } from '@/components/ui/button'
+import { Link } from '@tanstack/react-router'
+import { Button, buttonVariants } from '@/components/ui/button'
 import type { Calls } from '@/hooks/use-calls'
+import type { Go } from '@/lib/nav/go'
 
 const BIG = 'h-12 w-64 justify-center text-lg font-bold'
 
@@ -9,10 +11,11 @@ type CallBarProps = {
   ask: string
   /** the chosen one as people write it */
   name?: string
+  match: Go
 }
 
 /** The one button of a step: call it, go on, or start over once all are called. */
-export function CallBar({ calls, ask, name }: CallBarProps) {
+export function CallBar({ calls, ask, name, match }: CallBarProps) {
   const { open, over, chosen, score } = calls
   if (open)
     return (
@@ -41,9 +44,14 @@ export function CallBar({ calls, ask, name }: CallBarProps) {
             ? 'Level with our list.'
             : 'Our list read them better.'}
       </p>
-      <Button size="touch" variant="outline" onClick={calls.again}>
-        Call it again
-      </Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button size="touch" variant="outline" onClick={calls.again}>
+          Call it again
+        </Button>
+        <Link {...match} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
+          See the whole match
+        </Link>
+      </div>
     </div>
   )
 }

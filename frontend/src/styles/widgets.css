@@ -37,7 +37,7 @@
   }
   .go-picture {
     position: relative;
-    display: inline-block;
+    display: inline-flex;
     border-radius: var(--radius-sm);
     box-shadow:
       0 0 0 1px var(--card),

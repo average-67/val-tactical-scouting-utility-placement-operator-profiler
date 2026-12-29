@@ -26,6 +26,7 @@ const PAGES = [
   'matchup',
   'forecast',
   'report',
+  'match',
 ] as const
 export type PageName = (typeof PAGES)[number]
 
@@ -47,6 +48,7 @@ export const USES: Record<PageName | 'start', Uses> = {
   matchup: { vs: 'needs' },
   forecast: {},
   report: { vs: 'needs' },
+  match: {},
 }
 
 export const tabOf = (to: string): PageName | 'start' | undefined =>
@@ -167,8 +169,8 @@ export const teamTarget = (
 export const pickTarget = (
   team: string,
   page: PageName | undefined,
-  { window: _window, vs, ...rest }: Record<string, unknown>,
-) => teamTarget(team, page, vs === team ? rest : { ...rest, vs })
+  { window: _window, match: _match, matchOn: _matchOn, vs, ...rest }: Record<string, unknown>,
+) => teamTarget(team, page === 'match' ? undefined : page, vs === team ? rest : { ...rest, vs })
 
 export const chooseTarget = (page?: PageName, search: Record<string, unknown> = {}) => ({
   to: '/teams' as const,

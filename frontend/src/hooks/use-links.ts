@@ -18,7 +18,9 @@ export function useLinks(of?: string) {
     player: (player: string, map?: string) => to('players', { player, map }),
     gun: (weapon: string, map?: string) =>
       to('operator', { weapon, map, all: map ? undefined : true }),
-    ability: (ability: string, map?: string) => to('utility', { ability, map }),
+    ability: (ability: string, map?: string, against?: string) =>
+      to('utility', { ability, map, against }),
     kind: (kind: string, map?: string) => to('utility', { kind, map }),
+    match: (match: string, matchOn?: string) => to('match', { match, matchOn }),
   }
 }

@@ -4,6 +4,7 @@ import { Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useCalls } from '@/hooks/use-calls'
+import { useLinks } from '@/hooks/use-links'
 import { APP } from '@/lib/game/app'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -65,6 +66,7 @@ type CallVetoProps = {
 /** The veto of a past series, one step at a time: name the map, then see it beside ours. */
 export function CallVeto({ replay, series, teams }: CallVetoProps) {
   const { row } = useAccuracyRows()
+  const links = useLinks()
   const turns = vetoTurns(replay)
   const { turn, ...calls } = useCalls(turns)
   if (!turn) return <Note>We made no call on this series.</Note>
@@ -124,7 +126,12 @@ export function CallVeto({ replay, series, teams }: CallVetoProps) {
             </p>
           </Outcome>
         )}
-        <CallBar calls={calls} ask="Choose a map" name={chosen && mapTitle(chosen)} />
+        <CallBar
+          calls={calls}
+          ask="Choose a map"
+          name={chosen && mapTitle(chosen)}
+          match={links.match(series.key)}
+        />
       </div>
     </>
   )

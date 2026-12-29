@@ -6,8 +6,9 @@ vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
+vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))
 
-import { RoundStrip } from '@/components/history/round-strip'
+import { RoundStrip } from '@/components/match/round-strip'
 
 const round = (number: number, rest: Partial<HistoryRound> = {}): HistoryRound => ({
   number,

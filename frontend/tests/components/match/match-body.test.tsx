@@ -1,0 +1,113 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, expect, it, vi } from 'vitest'
+
+const page = vi.hoisted(() => ({ now: {} as Record<string, unknown> }))
+const show = vi.hoisted(() => vi.fn())
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+vi.mock('@/hooks/use-match-page', () => ({
+  useMatchPage: () => ({ team: 'c9', q: {}, show, ...page.now }),
+}))
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: () => ({ team: (slug: string) => ({ to: `/teams/${slug}` }) }),
+}))
+vi.mock('@/hooks/use-teams', () => ({
+  useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
+  useTeamOption: (slug: string) =>
+    slug === 'gone' ? undefined : { name: slug.toUpperCase(), tag: slug },
+}))
+vi.mock('@/components/page-head/page-head', () => ({
+  Status: ({ pending }: { pending: boolean }) => <p>{pending ? 'loading' : 'failed'}</p>,
+}))
+vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
+vi.mock('@/components/match/parts', () => {
+  const part = (text: string, ofGame?: boolean) => ({
+    mark: 'ban',
+    lead: '',
+    sub: '',
+    ofGame,
+    Body: () => <p>{text}</p>,
+  })
+  return {
+    RESULT: { mark: 'ban', lead: '', sub: '' },
+    tileOf: (g: { id: string }) => ({ key: g.id, name: `Tile ${g.id}`, image: null }),
+    PARTS: {
+      draft: part('the draft'),
+      players: part('the players'),
+      timeline: part('the timeline', true),
+      calls: part('the calls'),
+    },
+  }
+})
+
+import { MatchBody } from '@/components/match/match-body'
+
+const ok = { isPending: false, data: { status: 200 } }
+const games = [{ id: '1' }, { id: '2' }]
+const s = {
+  key: 'k',
+  opponent: 'nrg',
+  won: true,
+  date: '2025-01-02',
+  event: 'Cup',
+  score: { count: 2, total: 3 },
+  games,
+}
+const heads = () => screen.queryAllByRole('heading').map((h) => h.textContent)
+
+afterEach(() => {
+  cleanup()
+  show.mockClear()
+})
+
+it('shows the result and the four parts in one order', () => {
+  page.now = { match: 'k', q: ok, s, game: games[0] }
+  render(<MatchBody />)
+  expect(heads()).toEqual(['Result', 'Picks and bans', 'Players', 'Timeline', 'Our calls'])
+  expect(screen.getByText('C9 won')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'NRG' }).getAttribute('href')).toBe('/teams/nrg')
+  expect(screen.getAllByText('Tile 1')).toHaveLength(2)
+  expect(screen.getByText(/^Only 2 of 3/)).toBeTruthy()
+})
+
+it('marks the chosen tile and asks for another one', () => {
+  page.now = { match: 'k', q: ok, s, game: games[1] }
+  render(<MatchBody />)
+  const [first, second] = screen.getAllByRole('button', { name: /Tile/ })
+  expect(second.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(first)
+  expect(show).toHaveBeenCalledWith('1')
+})
+
+it('says when the chosen game is not in the match, and shows no parts', () => {
+  page.now = { match: 'k', q: ok, s }
+  render(<MatchBody />)
+  expect(heads()).toEqual(['Result'])
+  expect(screen.getByText(/^The chosen .* is not in the data for this match\.$/)).toBeTruthy()
+})
+
+it('says when the match is not in the data, or none is chosen', () => {
+  page.now = { match: 'x', q: ok }
+  const { rerender } = render(<MatchBody />)
+  expect(heads()).toEqual(['This match is not in the data'])
+  expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/teams/c9')
+  page.now = {}
+  rerender(<MatchBody />)
+  expect(heads()).toEqual(['No match chosen'])
+})
+
+it('waits for the matches, and says when they do not come', () => {
+  page.now = { match: 'k', q: { isPending: true } }
+  const { rerender } = render(<MatchBody />)
+  expect(screen.getByText('loading')).toBeTruthy()
+  page.now = { match: 'k', q: { isPending: false, data: { status: 500 } } }
+  rerender(<MatchBody />)
+  expect(screen.getByText('failed')).toBeTruthy()
+})

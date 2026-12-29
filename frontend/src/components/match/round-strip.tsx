@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { type HistoryRound, RoundEnd, RoundWinner, Side } from '@/api/generated'
 import { Glyph } from '@/components/shared/glyph'
+import { GoLink, GoPicture } from '@/components/shared/go'
 import { SideDot } from '@/components/shared/icons'
 import { SubHead } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { TeamBadge } from '@/components/teams/team-badge'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { tip } from '@/lib/stats/tip'
@@ -32,19 +34,21 @@ const scoreOf = (rounds: HistoryRound[]) => {
   return `${won}:${rounds.length - won}`
 }
 
-const aboutRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]) => {
-  const won = isWon(r)
+const resultOf = (r: HistoryRound) => {
   const side = sideWord(r.side ?? undefined)
+  return `${isWon(r) ? 'won' : 'lost'}${side && ` on ${side}`}`
+}
+
+const factsOf = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]) => {
   const [who, chance] = r.turning
-    ? [won ? us : them, r.winner_chance_before]
+    ? [isWon(r) ? us : them, r.winner_chance_before]
     : [us, r.chance_before]
-  return tip(
-    `Round ${r.number}: ${us} ${won ? 'won' : 'lost'}${side && ` on ${side}`}`,
+  return [
     r.ended && ENDS[r.ended].word,
     `${scoreOf(rounds.filter((x) => x.number <= r.number))} after it`,
     chance !== null && `${Math.round(chance)}% chance for ${who} before it`,
     r.turning && 'One of the least expected wins',
-  )
+  ].filter((fact) => typeof fact === 'string')
 }
 
 type RoundCellProps = { r: HistoryRound; about: string; open: boolean; onOpen: () => void }
@@ -126,10 +130,13 @@ type RoundStripProps = { rounds: HistoryRound[]; team: string; opponent: string 
 
 export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
   const { name, options } = useTeamList()
+  const links = useLinks()
   const [asked, setAsked] = useState<number>()
   if (rounds.length === 0) return null
   const slugs = [team, opponent]
-  const about = (r: HistoryRound) => aboutRound(r, rounds, slugs.map(name))
+  const facts = (r: HistoryRound) => factsOf(r, rounds, slugs.map(name))
+  const about = (r: HistoryRound) =>
+    tip(`Round ${r.number}: ${name(team)} ${resultOf(r)}`, ...facts(r))
   const open = rounds.find((r) => r.number === asked)
   const parts = PARTS.map(({ from, to, ...part }) => ({
     ...part,
@@ -155,19 +162,21 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
                 </span>
               </SubHead>
               <div className="flex gap-2">
-                <div
-                  aria-hidden
-                  className={cn('grid shrink-0 content-start gap-0.5', i > 0 && '@2xl:hidden')}
-                >
-                  {slugs.map((slug) => (
-                    <span key={slug} className="grid h-6 place-items-center sm:h-7">
-                      <TeamBadge
-                        slug={slug}
-                        tag={options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)}
-                        className="size-5"
-                      />
-                    </span>
-                  ))}
+                <div className={cn('grid shrink-0 content-start gap-0.5', i > 0 && '@2xl:hidden')}>
+                  {slugs.map((slug) => {
+                    const known = options.find((o) => o.slug === slug)
+                    return (
+                      <span key={slug} className="grid h-6 place-items-center px-0.5 sm:h-7">
+                        <GoPicture go={known && links.team(slug)} label={name(slug)}>
+                          <TeamBadge
+                            slug={slug}
+                            tag={known?.tag ?? slug.slice(0, 3)}
+                            className="size-5"
+                          />
+                        </GoPicture>
+                      </span>
+                    )
+                  })}
                 </div>
                 <ol className="grid grow grid-cols-12 gap-0.5 @2xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]">
                   {part.rounds.map((r) => (
@@ -187,7 +196,8 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
       </div>
       {open && (
         <p className="mt-2 text-label" role="status">
-          {about(open).replaceAll('\n', '. ')}.
+          Round {open.number}: <GoLink go={links.team(team)}>{name(team)}</GoLink> {resultOf(open)}.{' '}
+          {facts(open).join('. ')}.
         </p>
       )}
     </div>

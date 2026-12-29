@@ -8,6 +8,10 @@ const url = await vi.hoisted(async () => {
   return create<Record<string, unknown>>(() => ({}))
 })
 type Go = { search: object | ((now: object) => object) }
+type SeriesCardsProps = {
+  matches: HistorySeries[]
+  linkOf: (s: HistorySeries) => (string | undefined)[]
+}
 const go = ({ search }: Go) =>
   url.setState(typeof search === 'function' ? search(url.getState()) : search, true)
 const game = (game_number: number) => ({
@@ -53,92 +57,58 @@ vi.mock('@/components/filters/filter-panel', () => ({
     <input aria-label={p.label} value={p.value} onChange={(e) => p.onChange(e.target.value)} />
   ),
 }))
-vi.mock('@/components/history/series-row', () => ({
-  SeriesArt: () => null,
-  SeriesDetail: ({ s }: { s: HistorySeries }) => <p>{s.games.map((m) => m.game_number).join()}</p>,
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: () => ({ match: (...asked: unknown[]) => asked }),
+}))
+vi.mock('@/components/history/series-cards', () => ({
+  SeriesCards: ({ matches, linkOf }: SeriesCardsProps) => (
+    <ul>
+      {matches.map((s) => (
+        <li key={s.key}>{linkOf(s).filter(Boolean).join(' on ')}</li>
+      ))}
+    </ul>
+  ),
 }))
 
 import { HistoryList } from '@/components/history/history-list'
 
-const jump = vi.fn()
-Element.prototype.scrollIntoView = jump
-let resize = () => {}
-globalThis.ResizeObserver = class {
-  constructor(seen: ResizeObserverCallback) {
-    resize = () => seen([], this)
-  }
-  observe() {
-    resize()
-  }
-  unobserve() {}
-  disconnect() {
-    resize = () => {}
-  }
-}
-
 beforeEach(() => url.setState({}, true))
-afterEach(() => {
-  cleanup()
-  jump.mockClear()
-  vi.unstubAllGlobals()
-})
+afterEach(cleanup)
 
-const tick = () => new Promise((done) => setTimeout(done))
-const rows = () => screen.queryAllByText(/^team /).map((r) => r.textContent)
+const rows = () => screen.queryAllByRole('listitem').map((r) => r.textContent)
 
 it('drops its own filters when the window changes', () => {
   const { rerender } = render(<HistoryList team="a" window="all" title="Recent" />)
   fireEvent.change(screen.getByLabelText('Opponent'), { target: { value: 'b' } })
-  expect(rows()).toEqual(['team b'])
+  expect(rows()).toEqual(['b'])
   rerender(<HistoryList team="a" window="cup" title="Recent" />)
-  expect(rows()).toEqual(['team c'])
+  expect(rows()).toEqual(['c'])
 })
 
-it('puts the open match and the filters in the address', async () => {
-  url.setState({ match: 'gone', matchOn: 'lotus' }, true)
+it('puts the filters in the address', () => {
   render(<HistoryList team="a" window="all" title="Recent" />)
-  fireEvent.click(screen.getByRole('button', { name: /team c/ }))
   fireEvent.change(screen.getByLabelText('Opponent'), { target: { value: 'c' } })
-  expect(url.getState()).toMatchObject({ match: 'c', matchOn: undefined, matchVs: 'c' })
-  await tick()
-  expect(jump).not.toHaveBeenCalled()
+  expect(url.getState()).toMatchObject({ matchVs: 'c' })
   fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
-  fireEvent.click(screen.getByRole('button', { name: /team c/ }))
   expect(Object.values(url.getState()).some(Boolean)).toBe(false)
 })
 
-it('opens a shared address on its match', async () => {
-  url.setState({ match: 'c', matchVs: 'c', matchMap: 'never played' }, true)
+it('reads the filters of a shared address and drops one it does not know', () => {
+  url.setState({ matchVs: 'c', matchMap: 'never played' }, true)
   render(<HistoryList team="a" window="all" title="Recent" />)
-  expect(rows()).toEqual(['team c'])
-  expect(screen.getByRole('button', { name: /team c/ }).getAttribute('aria-expanded')).toBe('true')
-  await tick()
-  expect(jump).toHaveBeenCalledOnce()
+  expect(rows()).toEqual(['c'])
 })
 
-it('holds that match in place while the page above it grows, until the reader moves', async () => {
-  url.setState({ match: 'c' }, true)
+it('opens a match on the map the list is cut to', () => {
+  url.setState({ matchVs: 'c', matchMap: 'lotus' }, true)
   render(<HistoryList team="a" window="all" title="Recent" />)
-  await tick()
-  resize()
-  expect(jump).toHaveBeenCalledTimes(2)
-  fireEvent.wheel(window)
-  resize()
-  expect(jump).toHaveBeenCalledTimes(2)
-})
-
-it('keeps the place a reader came back to', async () => {
-  vi.stubGlobal('scrollY', 900)
-  url.setState({ match: 'c' }, true)
-  render(<HistoryList team="a" window="all" title="Recent" />)
-  await tick()
-  expect(jump).not.toHaveBeenCalled()
+  expect(rows()).toEqual(['c on lotus'])
 })
 
 it('takes no filter from the address where it shows none', () => {
   url.setState({ matchVs: 'c' }, true)
   render(<HistoryList team="a" window="all" title="Recent" filters={false} />)
-  expect(rows()).toEqual(['team b', 'team c', 'team d'])
+  expect(rows()).toEqual(['b', 'c', 'd'])
 })
 
 it('leaves the record out where the page does not want it', () => {
@@ -163,9 +133,7 @@ it('lists only the games of a pinned spot, against the opponent of the page', ()
       title="Maps with this cast"
     />,
   )
-  expect(rows()).toEqual(['team c'])
-  fireEvent.click(screen.getByRole('button', { name: /team c/ }))
-  expect(screen.getByText('2')).toBeTruthy()
+  expect(rows()).toEqual(['c on lotus'])
   expect(asked.mock.calls.every(([p]) => p.opponent === 'c')).toBe(true)
   expect(screen.getByText('Won 0 of 1 series')).toBeTruthy()
 })

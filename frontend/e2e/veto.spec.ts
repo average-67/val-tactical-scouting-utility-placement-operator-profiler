@@ -20,8 +20,15 @@ test('season filter updates the URL and the page', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('replays a past series against the veto order', async ({ page }) => {
+test('opens a past veto on the match page, with our calls', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/veto`, 'Maps')
+  const block = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: /called a past veto/ }) })
+  await block
+    .getByRole('link', { name: /, (won|lost|level) / })
+    .first()
+    .click()
   const steps = page.getByTestId('replay-steps')
   await expect(steps.getByText(/^It was /).first()).toBeVisible()
   await expect(steps.getByText(/^(Right|Wrong|No call)$/).first()).toBeVisible()
