@@ -137,12 +137,13 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - What is chosen is in the address, so a reload, Back and a shared link show the same view. The chosen row wears `.chosen` and comes into view (`useArrival`). Back returns to the place on the page the coach left (`lib/app/hold-place.ts`).
 - When the chosen thing is not in the data, the page says so and shows no other one in its place.
 - In one row a thing is a link once: its name, or its picture when there is no name. A row that is a link can hold other links; the rest of it opens the page of the row.
+- A name takes a press in an area at least 24 px high: `.go` has a padding and the same margin below zero, so no line moves. On a phone a button, a chip and a part of a switch take a tap in an area 44 px high, also where they look smaller (class `tap`).
 - No page of its own, so plain text: a league, an event, a country, a place on a map, a round, a gun class, a buy, a role.
 
 ## Maps
 
 - One floor (`MapFloor`): Riot's minimap image, a little darker than in the game and with a thin outline (inverted on light and on the printed report).
-- The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records", each on a small plate beside its dot. A site is its letter, and the two spawns have a small square in the colour of their side before the name. A name keeps clear of marks and other names: it moves a little up or down, or is left out. A map under 24 rem wide shows the letters only.
+- The names (`MapNames`) lie over whatever is drawn, with a dark (or light) halo, as the game has them: "A Main", "Mid Doors", "Records", each on a small plate beside its dot. A site is its letter, and the two spawns have a small square in the colour of their side before the name. A name keeps clear of marks and other names: it stands above, below, left or right of its dot, or both are left out. A map under 24 rem wide shows the letters only.
 - Marks are an agent with the ability or gun, the player's name under it where there is room. No mark or name covers another, in the app or in the report: the strongest mark keeps its exact place, each next one takes the nearest free place (`spread`). Their size differs only a little, so the numbers are in the tooltip and in the list.
 - What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, the dot is where it ends, dashed is an estimate.
 - Heatmaps (`HeatMap`) are a soft field in `heat-1` to `heat-4` with three contour lines and fine halftone over it, drawn from the 20 by 20 squares: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so walls and names show through. The six busiest places carry their number, the same number as in the list beside the map.

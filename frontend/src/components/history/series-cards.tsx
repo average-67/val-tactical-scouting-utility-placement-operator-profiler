@@ -41,7 +41,7 @@ function SeriesCard({ s, go }: SeriesCardProps) {
           className="size-8"
         />
       </span>
-      <div className="relative w-full">
+      <div className="z-1 w-full">
         <GoLink
           go={go}
           whole

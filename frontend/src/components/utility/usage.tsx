@@ -146,7 +146,9 @@ function useOpen(slug: string, vs?: string, map?: string) {
     return {
       ...teamTarget(slug, page, { ...kept, [key]: value }),
       onClick: (e: MouseEvent) => {
-        if (staysInTab(e) && vs) carryOpponent(vs)
+        if (!staysInTab(e)) return
+        if (vs) carryOpponent(vs)
+        if (here === page) setTimeout(() => scrollTo(0, 0))
       },
     }
   }

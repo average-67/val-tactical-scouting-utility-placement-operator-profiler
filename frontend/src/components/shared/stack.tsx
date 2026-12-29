@@ -56,6 +56,8 @@ const Line = ({ parts, total, few, sm, chosen, onChoose }: LineProps) => (
           <span
             key={key}
             data-tip={tip}
+            role={tip && 'img'}
+            aria-label={tip}
             tabIndex={tip ? 0 : undefined}
             onPointerEnter={() => onChoose(key)}
             onPointerLeave={() => onChoose()}

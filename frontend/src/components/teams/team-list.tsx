@@ -72,7 +72,7 @@ function useLeagueFilter(teams: TeamOption[]) {
       perPlace.set(place.label, { n: (perPlace.get(place.label)?.n ?? 0) + 1, flag: place.flag })
   }
   const listed = places.filter((p) => perPlace.has(p))
-  if (listed.length !== places.length) setPlaces(listed)
+  if (teams.length && listed.length !== places.length) setPlaces(listed)
   const from: Field = {
     key: 'country',
     label: 'Country',

@@ -233,8 +233,6 @@ type PairBarsProps = {
   hl?: string
   onHover?: (k?: string) => void
   onPick?: (k: string) => void
-  wide?: boolean
-  stacked?: boolean
   label?: string
 }
 
@@ -245,8 +243,6 @@ export function PairBars({
   hl,
   onHover,
   onPick,
-  wide,
-  stacked,
   label,
 }: PairBarsProps) {
   const few = items.some((it) => [it.a, it.b].some((s) => live(s) && isSmall(s)))
@@ -259,7 +255,7 @@ export function PairBars({
         ]}
         few={few && unit}
       />
-      <Rows label={label} stacked={stacked} labelWidth={wide ? WIDE_LABEL : undefined}>
+      <Rows label={label}>
         {items.map((it) => (
           <Row
             key={it.key}
@@ -274,7 +270,6 @@ export function PairBars({
               `${names[1]}: ${gamesLine(it.b, it.unit ?? unit)}`,
               it.hint,
             )}
-            stacked={stacked}
             on={hl === undefined ? undefined : hl === it.key}
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
             onPick={onPick && (() => onPick(it.key))}

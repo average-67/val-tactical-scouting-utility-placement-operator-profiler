@@ -158,7 +158,7 @@ it('draws the picks and bans with the map as a link, or says they are missing', 
   )
   expect(href('Bind')).toContain('chosen=bind')
   expect(screen.getAllByRole('listitem')[0].dataset.tip).toBe('NRG banned Bind')
-  expect(screen.getAllByRole('link', { name: 'NRG' })).toHaveLength(1)
+  expect(screen.getAllByRole('link', { name: /^NRG,/ })).toHaveLength(1)
   expect(screen.getByText('Decider')).toBeTruthy()
 })
 
