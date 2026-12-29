@@ -33,8 +33,9 @@ def map_results(conn: Connection) -> list[dict]:
             "season": int(season or 0),
             "map": name,
             "margin": _margin(own, other, won=winner == first),
+            "fits": fits,
         }
-        for game, series, at, first, second, winner, season, name, own, other in (
+        for game, series, at, first, second, winner, season, name, own, other, fits in (
             result_reads.map_results(conn)
         )
     ]

@@ -58,13 +58,11 @@ What it looks at, for each map (`services/veto/form.py`):
 - Pick: how often they picked it, how much they play it and how well they do there, and how little and how badly the opponent does.
 - Decider: both teams' first bans, maps played and rounds there, over the maps still open.
 
-Recent series weigh more. The weights were chosen on the series before July 2026 and scored once on the ones after; `evaluate` counts only those (`FORECAST_FROM`). Change a weight and that day must move too. Left out, because they did not help on the earlier series: the last meeting of the two teams, line-up changes, the maps others ban against them, and the league's favourites as a part of their own.
+Recent series weigh more. The weights and half-lives were chosen on the 90 vetoed series of the starter data, all before July 2026. `evaluate` counts only the series from July 2026 on (`FORECAST_FROM`). Change a weight and that day must move too.
 
-Once the bans and picks are known, three maps are open for the decider, and our first name is right no more often than the league's most common one. The picks before the series are the hardest: a team rarely picks one map twice in a row.
+Nothing is fitted on Open Access rows, by GRID's terms (8.3). They count as a team's earlier series, but the weights and the scale of the win chance come from the starter data (`FIT_SOURCES`).
 
-## Win chance
-
-A rating moves by the round margin, not only by who won. Ratings by player and by map gave no more on the same maps. On series from July 2026 the favourite won as often as before (679 against 674 of 1,184), but the percent is closer to what happened.
+Once the bans and picks are known, three maps are open for the decider, and our first name is not clearly right more often than the league's most common one. The picks before the series are the hardest: a team rarely picks one map twice in a row.
 
 ## Beat the forecast
 

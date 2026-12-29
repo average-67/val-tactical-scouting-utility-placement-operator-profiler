@@ -11,18 +11,18 @@ def _results() -> list[dict]:
             {
                 "game": f"g{i}",
                 "series": f"s{i // 2}",
-                "started_at": datetime(year, 7, 1 + i % 28, i // 28, tzinfo=UTC),
+                "started_at": datetime(year, 1, 1 + i % 28, i // 28, tzinfo=UTC),
                 "first": "abcd"[i % 4],
                 "second": "abcd"[(i + 1) % 4],
                 "winner": min("abcd"[i % 4], "abcd"[(i + 1) % 4]),
-                "margin": 0.3 if "abcd"[i % 4] < "abcd"[(i + 1) % 4] else -0.3,
                 "season": year,
+                "fits": True,
             }
         )
     return out
 
 
-def test_a_stable_league_beats_a_coin_after_the_weights_were_chosen() -> None:
+def test_a_stable_league_beats_a_coin_in_the_latest_season() -> None:
     note, _, bands = win_test(_results())
     assert note.value is not None
     assert note.value > 0
@@ -47,12 +47,12 @@ def test_the_maps_under_ten_have_their_own_test_row() -> None:
             {
                 "game": f"n{i}",
                 "series": f"n{i}",
-                "started_at": datetime(2026, 9, 1 + i, tzinfo=UTC),
+                "started_at": datetime(2026, 2, 1 + i, tzinfo=UTC),
                 "first": "a",
                 "second": "e",
                 "winner": "a",
-                "margin": 0.3,
                 "season": 2026,
+                "fits": True,
             }
         )
     note, under, _ = win_test(results)

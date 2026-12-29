@@ -7,11 +7,9 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from datetime import datetime
 
 START = 1500.0
-K = 48.0  # doubled for a team's first map, back to K as its maps add up
-NEW = 5  # maps
+K = 32.0
 CARRY = 0.25
 READY = 10
 FIT_FROM = 100
@@ -83,15 +81,15 @@ class Ratings:
                 self.rating[team] = START + CARRY * (value - START)
         self.season = season
 
-    def add(self, first: str, second: str, *, first_won: bool, margin: float) -> None:
+    # `fits`: the map may set the scale (its source allows a fit); every map moves the ratings
+    def add(self, first: str, second: str, *, first_won: bool, fits: bool = True) -> None:
         gap = self.gap(first, second)
-        self.gaps.append(gap)
-        self.first_won.append(first_won)
-        # half plus the round margin: 13-11 moves a rating less than 13-3
-        result = min(1.0, max(0.0, 0.5 + margin))
-        move = K * (result - 1 / (1 + math.exp(-TEXTBOOK * gap)))
-        self.rating[first] += move * (1 + 1 / (1 + self.games[first] / NEW))
-        self.rating[second] -= move * (1 + 1 / (1 + self.games[second] / NEW))
+        if fits:
+            self.gaps.append(gap)
+            self.first_won.append(first_won)
+        move = K * (first_won - 1 / (1 + math.exp(-TEXTBOOK * gap)))
+        self.rating[first] += move
+        self.rating[second] -= move
         self.games[first] += 1
         self.games[second] += 1
         self.wins[first if first_won else second] += 1
@@ -105,7 +103,7 @@ class Ratings:
 class Called:
     game: str
     series: str
-    started_at: datetime
+    season: int
     p_first: float
     first_won: bool
     ready: bool
@@ -121,7 +119,7 @@ def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
             Called(
                 game=g["game"],
                 series=g["series"],
-                started_at=g["started_at"],
+                season=g["season"],
                 p_first=ratings.p_first(g["first"], g["second"]),
                 first_won=g["winner"] == g["first"],
                 ready=ratings.ready(g["first"], g["second"]),
@@ -132,7 +130,7 @@ def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
         yield from called
         for g in games:
             ratings.add(
-                g["first"], g["second"], first_won=g["winner"] == g["first"], margin=g["margin"]
+                g["first"], g["second"], first_won=g["winner"] == g["first"], fits=g["fits"]
             )
         ratings.refit()
 
@@ -141,8 +139,6 @@ def rated(results: list[dict[str, Any]]) -> Ratings:
     ratings = Ratings()
     for g in results:
         ratings.enter(g["season"])
-        ratings.add(
-            g["first"], g["second"], first_won=g["winner"] == g["first"], margin=g["margin"]
-        )
+        ratings.add(g["first"], g["second"], first_won=g["winner"] == g["first"], fits=g["fits"])
     ratings.refit()
     return ratings

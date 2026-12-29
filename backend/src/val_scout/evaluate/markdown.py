@@ -73,7 +73,8 @@ VETO_INTRO = " ".join(
         "Every series with recorded veto steps is called by the veto plan",
         "(`GET /api/teams/{team}/veto/plan`) from the series and maps that started before it; the",
         "team with the lower ID is the plan's team. The settings and weights were chosen on the",
-        f"series before {FORECAST_FROM:%Y-%m-%d}; only the series from that day on are counted.",
+        "starter data only (no Open Access row), on its series before",
+        f"{FORECAST_FROM:%Y-%m-%d}; only the series from that day on are counted.",
         "A ban is a team's first ban, a pick hits when the team picked that map. n is steps (two",
         "teams per series, the decider once), x the steps where the first map named was the one",
         "played; in two and in three count the steps where it was among the first two or all three",
@@ -153,7 +154,7 @@ def _curve_markdown(curve: list[Share]) -> list[str]:
 
 
 BANDS_INTRO = (
-    "Map win chance, series from July 2026: how often a team in each band of `chance` won its map, "
+    "Map win chance, latest season: how often a team in each band of `chance` won its map, "
     "both teams "
     "of every map with 10+ earlier maps each counted (x/n maps)."
 )

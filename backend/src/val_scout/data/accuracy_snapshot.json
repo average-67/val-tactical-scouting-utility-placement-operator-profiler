@@ -140,7 +140,7 @@
       "total": 297
     },
     "in_three": {
-      "count": 259,
+      "count": 256,
       "total": 297
     },
     "result": "holds_up"
@@ -148,7 +148,7 @@
   {
     "kind": "veto_pick",
     "ours": {
-      "count": 110,
+      "count": 107,
       "total": 299
     },
     "guess": {
@@ -156,7 +156,7 @@
       "total": 299
     },
     "in_three": {
-      "count": 209,
+      "count": 202,
       "total": 299
     },
     "result": "holds_up"
@@ -164,7 +164,7 @@
   {
     "kind": "veto_decider",
     "ours": {
-      "count": 32,
+      "count": 35,
       "total": 150
     },
     "guess": {
@@ -172,7 +172,7 @@
       "total": 150
     },
     "in_three": {
-      "count": 87,
+      "count": 86,
       "total": 150
     },
     "result": "holds_up"

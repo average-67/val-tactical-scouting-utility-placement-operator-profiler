@@ -10,7 +10,7 @@ from val_scout.schemas.enums import (
 # raise when an exported table or answer changes: an older database then stops at start
 EXPORT_VERSION = 117
 
-# The settings and weights of the veto and win forecasts were chosen on series before this day;
+# The settings and weights of the veto plan were chosen on series before this day;
 # `evaluate` scores them only on the series from it on.
 FORECAST_FROM = datetime(2026, 7, 1, tzinfo=UTC)
 

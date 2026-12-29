@@ -2,7 +2,17 @@ from datetime import UTC, datetime
 
 import pytest
 
-from val_scout.core.rating import READY, START, Fit, Ratings, band_of, rated, walk
+from val_scout.core.rating import (
+    FIT_FROM,
+    READY,
+    START,
+    TEXTBOOK,
+    Fit,
+    Ratings,
+    band_of,
+    rated,
+    walk,
+)
 
 
 def _games(count: int) -> list[dict]:
@@ -14,8 +24,8 @@ def _games(count: int) -> list[dict]:
             "first": "a" if i % 2 else "b",
             "second": "b" if i % 2 else "a",
             "winner": "a",
-            "margin": 0.3 if i % 2 else -0.3,
             "season": 2025,
+            "fits": True,
         }
         for i in range(count)
     ]
@@ -35,25 +45,11 @@ def test_a_map_is_called_before_it_is_in_the_rating() -> None:
     assert called[READY].ready
 
 
-def test_a_clear_win_moves_a_rating_more_than_a_close_one() -> None:
-    clear, close = Ratings(), Ratings()
-    clear.add("a", "b", first_won=True, margin=10 / 16)
-    close.add("a", "b", first_won=True, margin=2 / 24)
-    assert clear.rating["a"] > close.rating["a"] > START
-
-
-def test_a_new_team_moves_faster() -> None:
-    ratings = Ratings()
-    ratings.games["a"] = 50
-    ratings.add("a", "b", first_won=True, margin=0.3)
-    assert START - ratings.rating["b"] > ratings.rating["a"] - START > 0
-
-
 def test_a_new_season_pulls_ratings_back_towards_the_start() -> None:
     ratings = Ratings()
     ratings.enter(2025)
     for _ in range(10):
-        ratings.add("a", "b", first_won=True, margin=0.3)
+        ratings.add("a", "b", first_won=True)
     before = ratings.rating["a"]
     ratings.enter(2026)
     assert START < ratings.rating["a"] < before
@@ -74,7 +70,14 @@ def test_a_game_without_a_season_starts_no_new_season() -> None:
     plain, mixed = Ratings(), Ratings()
     for ratings, seasons in ((plain, (2026, 2026)), (mixed, (2026, 0, 2026))):
         ratings.enter(seasons[0])
-        ratings.add("a", "b", first_won=True, margin=0.3)
+        ratings.add("a", "b", first_won=True)
         for season in seasons[1:]:
             ratings.enter(season)
     assert mixed.rating["a"] == plain.rating["a"] > START
+
+
+def test_a_map_that_may_not_fit_moves_the_ratings_and_not_the_scale() -> None:
+    games = _games(FIT_FROM + 20)
+    fitted, bare = rated(games), rated([g | {"fits": False} for g in games])
+    assert bare.rating == fitted.rating
+    assert bare.fit.scale == TEXTBOOK != fitted.fit.scale

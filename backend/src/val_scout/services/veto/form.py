@@ -1,5 +1,6 @@
 # What both teams' earlier series say about each map of the pool, and which map a step takes next.
-# Settings and weights were chosen on series before `FORECAST_FROM`; evaluate scores the later ones.
+# Settings and weights were chosen once, on the starter data's 90 vetoed series before
+# `FORECAST_FROM` (never on Open Access rows); evaluate scores the later ones.
 
 import math
 from bisect import bisect_left
@@ -26,8 +27,8 @@ POOL = 7  # maps in rotation
 NAMED = 3  # names per step, most likely first
 # a series or map loses half its weight after this many newer ones; the prior is counted in the
 # same unit: series of the league's share, maps of an even share and the team's usual margin
-TEAM_HALF, TEAM_PRIOR = 6, 2
-MAPS_HALF, MAPS_PRIOR = 10, 8
+TEAM_HALF, TEAM_PRIOR = 3, 2
+MAPS_HALF, MAPS_PRIOR = 20, 8
 LEAGUE_HALF, LEAGUE_PRIOR, LEAGUE_LAST = 40, 3, 200
 # an even share of the maps open at a first ban (between the two) and at a pick
 EVEN = {VetoAction.ban: 1 / 6.5, VetoAction.pick: 1 / 4.5}
@@ -43,9 +44,9 @@ class Weights(NamedTuple):
 
 
 WEIGHTS = {
-    VetoAction.ban: Weights(0.36, 1.34, -1.33, -18.48, 1.06, 13.48),
-    VetoAction.pick: Weights(0.44, 0.0, 0.56, 15.47, -0.78, -8.68),
-    VetoAction.decider: Weights(-0.11, 0.0, 0.07, 6.87, 0.07, 6.87),
+    VetoAction.ban: Weights(0.35, 1.33, -0.77, -8.45, 1.14, 10.49),
+    VetoAction.pick: Weights(0.43, 0.0, 0.32, 13.39, -0.5, -6.8),
+    VetoAction.decider: Weights(0.03, 0.0, 0.3, 5.89, 0.3, 5.89),
 }
 
 

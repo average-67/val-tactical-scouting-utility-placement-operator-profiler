@@ -34,6 +34,8 @@ def _dated(table: Table, since: date | None) -> ColumnElement[bool]:
 # Sources that carry round detail (casts, loadouts, positions, kills). Open Access has results only,
 # so a feature built from round detail counts these games alone, numerator and denominator.
 DETAIL_SOURCES = ("grid",)
+# GRID's terms for Open Access (docs/deploy.md, 8.3): nothing is fitted on its rows
+FIT_SOURCES = ("grid",)
 
 
 def only(table: Table, sources: tuple[str, ...] = SOURCES, since: date | None = SINCE) -> Subquery:

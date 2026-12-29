@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from val_scout.dao.build_reads.sources import games
+from val_scout.dao.build_reads.sources import FIT_SOURCES, games
 from val_scout.dao.build_reads.units import season_sql
 
 if TYPE_CHECKING:
@@ -23,6 +23,7 @@ def map_results(conn: Connection) -> CursorResult:
             g.map,
             g.team1_score,
             g.team2_score,
+            g.source.in_(FIT_SOURCES),
         )
         .where(
             g.session_valid == "True",
