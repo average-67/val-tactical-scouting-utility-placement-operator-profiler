@@ -118,7 +118,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
         <div className="flex items-center gap-3">
           <CastIcon agent={capitalise(hunt.agent)} ability={hunt.ability} size={48} />
           <div>
-            <h3 aria-live="polite" className="text-xl leading-7 font-bold">
+            <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
               {hunt.trap
                 ? `Where does ${team} set ${nameOf(hunt)}?`
                 : `From where does ${team} use ${nameOf(hunt)}?`}

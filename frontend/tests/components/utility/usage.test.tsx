@@ -54,6 +54,12 @@ const answer = (name: string, maps: number, smokes: number) => {
 const card = (team: string) =>
   within(screen.getByRole('heading', { name: team }).closest('section')!)
 
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeEach(() => {
   url.setState({ window: 'all' }, true)
   page.answers = { c9: answer('neT', 10, 600), g2: answer('valyn', 20, 800) }
@@ -83,7 +89,7 @@ it('says why a bar is faded, and only then', () => {
   cleanup()
   page.answers.c9 = answer('neT', 7, 60)
   render(<UsageBlock team="c9" />)
-  expect(screen.getByText('Faded: fewer than 8 maps.')).toBeTruthy()
+  expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
 })
 
 it('switches to what was left and keeps that in the address', () => {

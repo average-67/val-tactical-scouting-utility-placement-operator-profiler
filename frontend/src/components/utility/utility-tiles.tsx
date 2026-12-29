@@ -5,20 +5,20 @@ import { PickTiles } from '@/components/shared/pick-tiles'
 import { usePick } from '@/hooks/use-pick'
 import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
-import { shareText } from '@/lib/stats/shapes'
+import { fraction, shareText } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
 
 const about = (r: AbilityRow) =>
-  [
-    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}: ${shareText(r.rounds, 'rounds')}`,
-    r.top_player && `mostly ${r.top_player}`,
+  tip(
+    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}`,
+    shareText(r.rounds, 'rounds'),
+    r.top_player && `Mostly ${r.top_player}`,
     r.median_s !== null &&
-      `usually ${Math.round(r.median_s)} s in (${r.timed.count}/${r.timed.total} casts timed)`,
-    r.buy_phase.total > 0 && `${r.buy_phase.count}/${r.buy_phase.total} casts in the buy phase`,
-  ]
-    .filter(Boolean)
-    .join(', ')
+      `Usually ${Math.round(r.median_s)} s in (${fraction(r.timed)} casts timed)`,
+    r.buy_phase.total > 0 && `${fraction(r.buy_phase)} casts in the buy phase`,
+  )
 
 export function AbilityPicker({ v }: { v: UtilityView }) {
   const { toggle } = usePick('ability')

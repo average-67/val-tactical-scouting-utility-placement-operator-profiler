@@ -11,20 +11,19 @@ export function ScoreLine({ you, us, unit, left }: ScoreLineProps) {
     ['You', you, 'bg-chart-2'],
     [APP.name, us, 'bg-bar'],
   ] as const
+  const none = left ? `0/${left} ${unit}` : 'No calls yet'
   return (
-    <div role="status" className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+    <div role="status" className="grid gap-x-8 gap-y-2 text-label sm:grid-cols-2">
       {rows.map(([who, share, fill]) => (
         <div key={who} className="grid grid-cols-[5rem_1fr_auto] items-center gap-3">
           <span className="font-semibold">{who}</span>
-          <span aria-hidden className="h-2 overflow-hidden rounded-full bg-foreground/15">
+          <span aria-hidden className="h-bar overflow-hidden rounded-full bg-foreground/15">
             <span
               className={cn('block h-full rounded-full', fill)}
               style={{ width: `${pct(share)}%` }}
             />
           </span>
-          <span className="font-label tabular-nums">
-            {share.total ? xOfN(share, unit) : `0 of ${left}`}
-          </span>
+          <span className="font-label tabular-nums">{share.total ? xOfN(share, unit) : none}</span>
         </div>
       ))}
     </div>

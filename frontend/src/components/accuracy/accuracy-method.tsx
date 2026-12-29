@@ -95,7 +95,7 @@ export function GamesTested() {
       <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {GAMES.map((g) => (
           <li key={g.title}>
-            <span className="block font-label text-xl leading-7 font-bold">{g.size}</span>
+            <span className="block font-label text-xl leading-6 font-bold">{g.size}</span>
             <span className="block font-medium">{g.title}</span>
             <span className="block text-label text-muted-foreground">{g.text}</span>
           </li>

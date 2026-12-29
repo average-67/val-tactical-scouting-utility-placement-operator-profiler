@@ -43,10 +43,7 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
     })
   return (
     <>
-      <ul
-        ref={list}
-        className="mt-3 grid scroll-mt-44 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5"
-      >
+      <ul ref={list} className="grid scroll-mt-44 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
         {shown.map((s) => (
           <li key={s.key}>
             <button

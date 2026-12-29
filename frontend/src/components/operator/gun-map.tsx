@@ -40,7 +40,8 @@ export function GunMapBlock(props: GunMapProps) {
       mark="crosshair"
       title={`Where do they fight on ${mapTitle(map)}?`}
       sub="A spot is drawn after 3 kills from it. The view stops where a wall stops the eye."
-      lead="Pick a gun, then what to show."
+      lead="Pick what to show and a gun."
+      controls={<Seg label="Show" value={view} options={views} onChange={setView} />}
     >
       <PickTiles
         label="Guns"
@@ -76,9 +77,6 @@ export function GunMapBlock(props: GunMapProps) {
           ranges={(fights?.ranges ?? []).filter((r) => r.weapon === gun && on(r))}
         />
       )}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Seg label="Show" value={view} options={views} onChange={setView} />
-      </div>
       <p className="mt-3 text-muted-foreground">{READ[view]}</p>
       {source.isPending ? (
         <Skeleton role="status" className="mt-4 h-[420px]" aria-label="Loading" />

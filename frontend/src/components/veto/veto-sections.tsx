@@ -73,7 +73,7 @@ export const MapsBlock = ({ maps }: { maps: VetoMap[] }) => (
   <Block
     mark="ban"
     title="Which maps do they ban and pick?"
-    sub="Out of the series where the map was in the veto. Hover or tap a bar for the counts. Faded: under 8 series."
+    sub="Out of the series where the map was in the veto. Hover or tap a row for the counts. Faded: under 8 series."
     lead="Red: maps they avoid. Blue: maps they want. Most often banned, picked or left as decider first."
   >
     <MapRates maps={maps} />

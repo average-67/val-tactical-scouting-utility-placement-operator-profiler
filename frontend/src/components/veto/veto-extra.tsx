@@ -6,6 +6,13 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { MapImage } from '@/components/shared/map-image'
 import { mapTitle } from '@/lib/text/format'
 
+const LABEL = '[--label:calc(5rem+6rem*var(--fs,1))]'
+
+const mapRow = (map: string) => ({
+  label: <span className="text-lg font-semibold">{mapTitle(map)}</span>,
+  icon: <MapImage map={map} width={72} height={36} />,
+})
+
 type AfterLostProps = { picks: NextMap[] }
 
 export function AfterLostMapBlock({ picks }: AfterLostProps) {
@@ -17,15 +24,17 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
       lead="Longer bar: picked more often after a loss."
       sub="Their own pick in the next game of a series after a lost map."
     >
-      <BarList
-        unit="lost maps"
-        items={picks.map((p) => ({
-          key: p.map,
-          label: mapTitle(p.map),
-          icon: <MapImage map={p.map} width={44} height={20} />,
-          share: p.rate,
-        }))}
-      />
+      <div className={LABEL}>
+        <BarList
+          unit="lost maps"
+          items={picks.map((p) => ({
+            key: p.map,
+            name: mapTitle(p.map),
+            ...mapRow(p.map),
+            share: p.rate,
+          }))}
+        />
+      </div>
     </Block>
   )
 }
@@ -50,18 +59,21 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
       sub="Series where the opponent's first ban took the map."
       lead="Past the league line: opponents take the map away on purpose."
     >
-      <BarList
-        unit="series"
-        refName="league"
-        items={rows.map((f) => ({
-          key: `${f.kind}${f.subject}`,
-          icon: <MapImage map={f.subject ?? ''} width={44} height={20} />,
-          label: `${mapTitle(f.subject ?? '')}, ${BAN_KIND[f.kind as keyof typeof BAN_KIND]}`,
-          share: { count: f.count, total: f.total },
-          ref: f.league ?? undefined,
-          test: { row: row(f.kind), unit: 'series' },
-        }))}
-      />
+      <div className={LABEL}>
+        <BarList
+          unit="series"
+          refName="league"
+          items={rows.map((f) => ({
+            key: `${f.kind}${f.subject}`,
+            name: `${mapTitle(f.subject ?? '')}, ${BAN_KIND[f.kind as keyof typeof BAN_KIND]}`,
+            ...mapRow(f.subject ?? ''),
+            note: BAN_KIND[f.kind as keyof typeof BAN_KIND],
+            share: { count: f.count, total: f.total },
+            ref: f.league ?? undefined,
+            test: { row: row(f.kind), unit: 'series' },
+          }))}
+        />
+      </div>
     </Block>
   )
 }

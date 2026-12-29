@@ -106,15 +106,17 @@ export function UtilityMapBlock(props: Props) {
         mark="smoke"
         title={`Where does their utility go on ${mapTitle(map)}?`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate (the first wall on its line). Smokes placed on the tactical map have no drawing: their landing is not recorded."
-        lead="Pick an ability, then what to show."
+        lead="Pick what to show and an ability."
+        controls={
+          <>
+            <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
+            {show === Show.spots && (
+              <Seg label="When" value={band} options={BANDS} onChange={onBand} />
+            )}
+          </>
+        }
       >
         <AbilityPicker v={v} />
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
-          {show === Show.spots && (
-            <Seg label="When" value={band} options={BANDS} onChange={onBand} />
-          )}
-        </div>
         <p className="mt-3 text-muted-foreground">{READ[show]}</p>
         {show === Show.spots ? (
           <Spots {...props} />

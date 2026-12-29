@@ -4,6 +4,7 @@ import { AbilityIcon } from '@/components/shared/icons'
 import type { MapPoint } from '@/components/map/map-view'
 import { sideWord } from '@/lib/text/format'
 import { SHORT } from '@/lib/stats/habits'
+import { fraction } from '@/lib/stats/shapes'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { errorOf } from '@/lib/query/api'
 
@@ -44,9 +45,7 @@ export const counterPoints = (counters: MatchupCounter[]): MapPoint[] =>
           <li key={n.ability} className="flex items-center gap-1.5 text-muted-foreground">
             <AbilityIcon ability={n.ability} size={14} />
             our {abilityTitle(n.ability).toLowerCase()}{' '}
-            <span className="xn">
-              {n.count.count}/{n.count.total} casts
-            </span>
+            <span className="xn">{fraction(n.count)} casts</span>
           </li>
         ))}
       </ul>
@@ -57,3 +56,8 @@ export const isNoMaps = (res: { status: number; data: unknown } | undefined) => 
   const err = res?.status === 422 ? errorOf(res) : undefined
   return err?.code === 'invalid_opponent' && err.params?.reason === 'no_games_in_window'
 }
+
+export const SIDES = [
+  ['attacker', 'Attack'],
+  ['defender', 'Defence'],
+] as const

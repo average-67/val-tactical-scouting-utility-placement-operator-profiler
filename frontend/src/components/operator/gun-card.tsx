@@ -92,7 +92,7 @@ export function GunCard({ gun, side, ranges, by }: GunCardProps) {
                     className="text-label max-sm:[&_.xn]:hidden"
                   />
                   <span
-                    className={`mt-1 block rounded-t-sm ${side ? (side === 'attacker' ? 'bg-side-1' : 'bg-side-2') : 'bg-primary'}`}
+                    className={`mt-1 block rounded-t-[2px] ${side ? (side === 'attacker' ? 'bg-side-1' : 'bg-side-2') : 'bg-bar'}`}
                     style={{ height: `${Math.max(2, percentOf(kills[k]) * 0.34)}px` }}
                   />
                 </div>

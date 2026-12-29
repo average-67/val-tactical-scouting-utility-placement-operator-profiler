@@ -1,4 +1,5 @@
 import type { Player, Share } from '@/api/generated'
+import { Heat } from '@/components/shared/heat-cell'
 import { live } from '@/lib/stats/shapes'
 
 type BigCell = { share: Share; what: string }
@@ -13,12 +14,12 @@ export const BIG_COLUMNS = [
   'Defuses',
 ]
 
-const shade = (colour: string, step: number) =>
-  `color-mix(in oklab, var(${colour}) ${20 + 10 * step}%, var(--track))`
+const steps = (heat: Heat, columns: readonly number[]) =>
+  columns.map((_, i) => ({ heat, depth: (i + 1) / columns.length }))
 
-export const COLUMN_COLOURS = [
-  ...MULTIKILLS.map((_, i) => shade('--chart-1', i)),
-  ...CLUTCHES.map((_, i) => shade('--chart-2', i)),
+export const COLUMN_HEAT: { heat?: Heat; depth?: number }[] = [
+  ...steps(Heat.often, MULTIKILLS),
+  ...steps(Heat.second, CLUTCHES),
 ]
 
 export function bigRoundsGrid(players: Player[]): BigRow[] {

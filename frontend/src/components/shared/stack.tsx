@@ -57,6 +57,7 @@ const Line = ({ parts, total, sm, chosen, onChoose }: LineProps) => (
             className={cn(
               '@container relative isolate flex min-w-1 items-center justify-center overflow-hidden rounded-[2px] text-label font-medium whitespace-nowrap transition-[opacity,margin] duration-(--dur) ease-(--ease) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
               fill,
+              bright !== undefined && bright < 50 && 'text-white',
               chosen === key && (sm ? '-my-0.5' : '-my-[3px]'),
               chosen && chosen !== key && 'opacity-40',
             )}

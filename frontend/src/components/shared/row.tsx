@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 const LINE =
-  'row-live grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-sm px-1.5 py-1.5 text-left'
+  'row-live grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-sm px-1.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring'
 const LINE_WIDE =
   '@md:grid-cols-[minmax(0,var(--label,10rem))_minmax(0,1fr)_8.5rem] @md:gap-y-1 @md:py-1'
 
@@ -16,7 +16,7 @@ type RowsProps = {
 }
 
 export const Rows = ({ children, label, stacked, named, labelWidth, className }: RowsProps) => (
-  <div className={cn('@container min-w-0', className)}>
+  <div className={cn('@container -mx-1.5 min-w-0', className)}>
     <ul
       aria-label={label}
       className={cn('grid gap-1', named && !stacked && '@md:pt-3')}
@@ -91,6 +91,7 @@ export function Row({
   return (
     <li
       data-tip={onPick ? undefined : tip}
+      tabIndex={tip && !onPick ? 0 : undefined}
       onMouseEnter={onHover && (() => onHover(true))}
       onMouseLeave={onHover && (() => onHover(false))}
       className={onPick ? undefined : look}
@@ -103,10 +104,7 @@ export function Row({
           onClick={onPick}
           onFocus={onHover && (() => onHover(true))}
           onBlur={onHover && (() => onHover(false))}
-          className={cn(
-            look,
-            'min-h-11 cursor-pointer focus-visible:outline-2 focus-visible:outline-ring sm:min-h-0',
-          )}
+          className={cn(look, 'min-h-11 cursor-pointer sm:min-h-0')}
         >
           {cells}
         </button>

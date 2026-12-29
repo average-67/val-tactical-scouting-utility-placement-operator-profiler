@@ -18,6 +18,7 @@ export function scaleTo(most: number, lines = MOST_LINES): Scale {
 const CLOCK_STEPS = [60, 120, 300, 600, 1200]
 
 export function clockScale(seconds: number[], lines = MOST_LINES) {
+  if (seconds.length === 0) return { from: 0, to: 1, ticks: [] }
   const [least, most] = [Math.min(...seconds), Math.max(...seconds)]
   const spans = (step: number) => Math.ceil(most / step) - Math.floor(least / step)
   const step = CLOCK_STEPS.find((s) => spans(s) <= lines) ?? CLOCK_STEPS.at(-1)!

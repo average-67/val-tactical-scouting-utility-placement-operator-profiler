@@ -50,10 +50,8 @@ function Forecast() {
           title="Can you call the maps better than we do?"
           lead="One map each: yours against ours, from earlier series only."
           sub="Both sides know the maps already taken. The second bans are left out: we make no call on them."
-        >
-          {list.length === 0 && <Note>No past series to call yet.</Note>}
-          {series && (
-            <div className="mb-4">
+          controls={
+            series && (
               <Select
                 label="Series"
                 value={series.key}
@@ -66,8 +64,10 @@ function Forecast() {
                   navigate({ to: '.', search: { ...search, series: key }, replace: true })
                 }
               />
-            </div>
-          )}
+            )
+          }
+        >
+          {list.length === 0 && <Note>No past series to call yet.</Note>}
           {series && one.isPending && (
             <Skeleton role="status" aria-label="Loading" className="late-in h-110" />
           )}
@@ -103,8 +103,7 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
       title={`Where does ${name(team)} set traps on ${mapTitle(map)}?`}
       lead="Mark the map, then see the three spots they use most."
       sub="On defence, out of the rounds that agent played. Abilities cast from the defender spawn and smokes are left out."
-    >
-      <div className="mb-4">
+      controls={
         <Select
           label="Map"
           value={map}
@@ -114,7 +113,8 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
             navigate({ to: '.', search: (s) => ({ ...s, map: next }), replace: true })
           }
         />
-      </div>
+      }
+    >
       {spots.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-160" />}
       {spots.data && !found && <FailedNote res={spots.data} />}
       {found &&

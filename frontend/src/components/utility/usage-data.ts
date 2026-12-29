@@ -16,8 +16,6 @@ const KINDS = [
 ] as const
 
 const SHOWN_PLAYERS = 5
-const MOST_LINES = 5
-const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500]
 
 export type Usage = {
   maps: number
@@ -44,9 +42,3 @@ export const playersUsage = (players: Player[], use: Use): PlayerUsage[] =>
 
 export const amountText = (n: number) =>
   n > 0 && n < 0.1 ? '<0.1' : n.toLocaleString('en', { maximumFractionDigits: n < 10 ? 1 : 0 })
-
-export function scaleTo(most: number) {
-  const step = STEPS.find((s) => most <= s * MOST_LINES) ?? STEPS.at(-1)!
-  const lines = Math.max(1, Math.ceil(most / step))
-  return { top: lines * step, ticks: Array.from({ length: lines + 1 }, (_, i) => i * step) }
-}

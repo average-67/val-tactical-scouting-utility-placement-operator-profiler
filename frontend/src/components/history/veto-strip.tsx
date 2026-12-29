@@ -13,18 +13,18 @@ import { cn } from '@/lib/utils'
 const LOOK: Record<VetoAction, { word: string; edge: string; plate: string }> = {
   [VetoAction.ban]: {
     word: 'Ban',
-    edge: 'border-primary',
-    plate: 'bg-primary px-1.5 text-primary-foreground',
+    edge: 'border-chart-1',
+    plate: 'bg-chart-1 px-1.5 text-primary-foreground',
   },
   [VetoAction.pick]: {
     word: 'Pick',
-    edge: 'border-positive',
-    plate: 'bg-positive px-1.5 text-background',
+    edge: 'border-chart-2',
+    plate: 'bg-chart-2 px-1.5 text-background',
   },
   [VetoAction.decider]: {
     word: 'Decider',
-    edge: 'border-line-strong',
-    plate: '',
+    edge: 'border-chart-5',
+    plate: 'bg-chart-5 px-1.5 text-background',
   },
 }
 

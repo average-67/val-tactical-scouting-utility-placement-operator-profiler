@@ -105,7 +105,7 @@ function Steps({ r, team }: StepsProps) {
   const all = ok(useHistory(team, { window: 'all' }).data)?.matches ?? []
   const maps = firstMapPicks(all, r.key)
   return (
-    <div className="mt-4">
+    <div>
       <p className="font-medium">
         {r.hit.total === 0
           ? `Their history named no map against ${name(r.opponent)}.`
@@ -167,17 +167,13 @@ export function Replay({ team, window }: ReplayProps) {
       lead="Pick a past series, then compare each step with our call."
       sub={SUB}
       busy={index.isPlaceholderData || one.isPlaceholderData}
+      controls={series && <SeriesSelect matches={list} value={series} onPick={setPicked} />}
     >
       {index.isPending && loading}
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}
-      {series && <SeriesSelect matches={list} value={series} onPick={setPicked} />}
-      {series && one.isPending && <div className="mt-4">{loading}</div>}
-      {series && !replay && !one.isPending && (
-        <div className="mt-4">
-          <FailedNote res={one.data} />
-        </div>
-      )}
+      {series && one.isPending && loading}
+      {series && !replay && !one.isPending && <FailedNote res={one.data} />}
       {replay && 'steps' in replay && <Steps r={replay} team={team} />}
     </Block>
   )

@@ -91,7 +91,9 @@ it('opens on gear over all maps and both sides, next to every match', () => {
   show()
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
   expect(screen.getByText('45 maps')).toBeTruthy()
-  expect(screen.getByText('Cloud9').parentElement?.textContent).toMatch(/^Cloud9League/)
+  expect(screen.getByText('Cloud9').parentElement?.parentElement?.textContent).toMatch(
+    /^Cloud9League/,
+  )
   expect(screen.getAllByRole('img', { name: /^Round \d+: / })).toHaveLength(12)
   expect(round(10).dataset.tip).toBe(
     'Round 10: gear worth 18,900 credits\n2,000 less than the league (20,900)\n45 maps, the league 100 maps',
@@ -156,9 +158,9 @@ it('asks for one map, fades its few games, and lets go of a map or league that i
   expect(asked.at(-1)).toEqual({ window: 'all', map: 'haven' })
   expect(screen.queryByRole('group', { name: 'League' })).toBeNull()
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
-  expect(marks(1)[0].parentElement?.className).toContain('opacity-65')
+  expect(marks(1)[0].parentElement?.className).toContain('opacity-few')
   expect(marks(1)).toHaveLength(3)
-  expect(screen.getByText('Faded: fewer than 8 maps.')).toBeTruthy()
+  expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
   rerender(<MoneyBlock team="cloud9" window="2024" maps={[maps[1]]} />)
   expect(asked.at(-1)).toEqual({ window: '2024', map: undefined })
 })

@@ -50,7 +50,7 @@ type Person = (typeof PEOPLE)[number]
 
 function PersonCard({ person }: { person: Person }) {
   return (
-    <Card className="flex flex-col shadow-1 p-6">
+    <Card className="flex flex-col p-(--g)">
       <div className="flex items-center gap-4">
         <img
           src={`/team/${person.handle}.webp`}
@@ -78,7 +78,7 @@ function PersonCard({ person }: { person: Person }) {
               target="_blank"
               rel="noreferrer"
               aria-label={`${person.name} on ${l.label}`}
-              className="group flex items-center gap-1.5 rounded-md bg-raised px-3 py-1.5 text-label hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="group flex items-center gap-1.5 rounded-md bg-raised px-2.5 py-1 text-label max-sm:min-h-11 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
               {l.label}
               <ArrowUpRight
@@ -95,13 +95,13 @@ function PersonCard({ person }: { person: Person }) {
 
 export function AboutTeam() {
   return (
-    <section className="mt-6">
+    <section className="mt-(--g)">
       <h2 className={SECTION}>Who built it</h2>
-      <Card className="group shadow-1 p-6">
+      <Card className="group p-(--g)">
         <div className="flex flex-wrap items-center gap-4">
           <TeamMark className="w-20" />
           <div className="min-w-48 flex-1">
-            <h3 className="text-page leading-tight font-semibold">average-67</h3>
+            <h3 className="text-lg leading-6 font-bold">average-67</h3>
             <p className="text-muted-foreground">
               Just an average team with above-average ambitions. Ukraine.
             </p>
@@ -110,7 +110,7 @@ export function AboutTeam() {
             href="https://github.com/average-67"
             target="_blank"
             rel="noreferrer"
-            className="group flex items-center gap-1.5 rounded-md bg-raised px-3 py-1.5 text-label hover:text-foreground"
+            className="group flex items-center gap-1.5 rounded-md bg-raised px-2.5 py-1 text-label max-sm:min-h-11 hover:text-foreground"
           >
             github.com/average-67
             <ArrowUpRight
@@ -124,22 +124,22 @@ export function AboutTeam() {
           the Limit” Hackathon 2026, with JetBrains IDEs, Junie and Air.
         </p>
       </Card>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-(--g) grid gap-(--g) lg:grid-cols-2">
         {PEOPLE.map((p) => (
           <PersonCard key={p.handle} person={p} />
         ))}
       </div>
-      <Card className="mt-(--g) flex flex-wrap items-center gap-4 shadow-1 p-6">
+      <Card className="mt-(--g) flex flex-wrap items-center gap-4 p-(--g)">
         <ScopeMark letter={APP.sibling.letter} size={56} live="hover" />
         <div className="min-w-48 flex-1">
-          <h3 className="text-section font-semibold">Also by us: {APP.sibling.name}</h3>
+          <h3 className="text-lg leading-6 font-bold">Also by us: {APP.sibling.name}</h3>
           <p className="mt-1 max-w-[68ch] text-muted-foreground">{APP.sibling.about}</p>
         </div>
         <a
           href={APP.sibling.repo}
           target="_blank"
           rel="noreferrer"
-          className="group flex items-center gap-1.5 rounded-md bg-raised px-3 py-1.5 text-label hover:text-foreground"
+          className="group flex items-center gap-1.5 rounded-md bg-raised px-2.5 py-1 text-label max-sm:min-h-11 hover:text-foreground"
         >
           {APP.sibling.name} on GitHub
           <ArrowUpRight aria-hidden className="size-3.5 text-faint group-hover:text-accent-text" />

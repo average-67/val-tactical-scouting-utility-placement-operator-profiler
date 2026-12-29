@@ -1,15 +1,9 @@
-import type {
-  AbilityRow,
-  AccuracyKind,
-  ComboKind,
-  Share as ShareValue,
-  UtilityLayer,
-} from '@/api/generated'
+import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import { chainAbilities, kindAbility } from './utility-data'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
-import { CountTile } from '@/components/shared/count-tile'
+import { HeatCell } from '@/components/shared/heat-cell'
 import { Table } from '@/components/ui/table'
 import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
@@ -18,6 +12,7 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useTop } from '@/hooks/use-top'
 import { percentOf, solid, xOfN } from '@/lib/stats/shapes'
 import { kindLabel } from '@/hooks/utility-view'
+import { gamesLine, tip } from '@/lib/stats/tip'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
 
@@ -65,9 +60,6 @@ function timeRows(times: Cast[]) {
         : []),
     ])
 }
-
-const heat = (s: ShareValue, top: number) =>
-  `color-mix(in oklab, var(--chart-1) ${Math.round((50 * percentOf(s)) / top)}%, var(--track))`
 
 export function TimeBlock({ layer, rows }: LayerProps) {
   const { row: acc } = useAccuracyRows()
@@ -118,10 +110,11 @@ export function TimeBlock({ layer, rows }: LayerProps) {
                   const s = r.cells.get(w.start)
                   return (
                     <td key={w.start}>
-                      <CountTile
+                      <HeatCell
+                        sm
                         share={s}
-                        what={`${r.label}, ${span(w)}`}
-                        colour={s && solid(s) ? heat(s, top) : undefined}
+                        tip={s && tip(`${r.label}, ${span(w)}`, gamesLine(s, 'rounds'))}
+                        depth={s ? percentOf(s) / top : 0}
                       />
                     </td>
                   )

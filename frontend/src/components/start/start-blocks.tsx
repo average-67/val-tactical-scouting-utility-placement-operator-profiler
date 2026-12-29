@@ -52,12 +52,12 @@ export function GapList({ children }: GapListProps) {
     <Gaps.Provider value={report}>
       {children}
       {list.length > 0 && (
-        <Card asChild className="mt-8 p-4">
+        <Card asChild className="mt-(--g) p-(--g)">
           <details data-attn="not-enough">
-            <summary className="cursor-pointer text-section font-semibold">
+            <summary className="cursor-pointer font-label text-lg leading-6 font-bold">
               Not enough data yet ({list.length})
             </summary>
-            <p className="mt-1 text-label text-faint">
+            <p className="mt-1 text-label text-muted-foreground">
               Each needs more games in this window; the button beside it widens the window where
               that helps.
             </p>

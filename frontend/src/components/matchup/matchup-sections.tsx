@@ -8,7 +8,7 @@ import { Holders } from './holders'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { Meetings } from './meetings'
-import { habitLabel, sideMapOf } from './matchup-data'
+import { habitLabel, sideMapOf, SIDES } from './matchup-data'
 import type { MapPair, MatchupCounter, MatchupHabit } from './matchup-data'
 
 type Names = { them: string; us: string }
@@ -46,16 +46,19 @@ export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
       lead="Longer bar: they win more of their rounds there."
       sub="Rounds won out of rounds played on the map, most played first."
     >
-      <PairBars
-        names={[them, us]}
-        items={pairs.map(({ map, t, o }) => ({
-          key: map,
-          label: mapTitle(map),
-          icon: <MapImage map={map} width={44} height={20} />,
-          a: t.rounds,
-          b: o?.rounds ?? { count: 0, total: 0 },
-        }))}
-      />
+      <div className="[--label:calc(5rem+6rem*var(--fs,1))]">
+        <PairBars
+          names={[them, us]}
+          items={pairs.map(({ map, t, o }) => ({
+            key: map,
+            name: mapTitle(map),
+            label: <span className="text-lg font-semibold">{mapTitle(map)}</span>,
+            icon: <MapImage map={map} width={72} height={36} />,
+            a: t.rounds,
+            b: o?.rounds ?? { count: 0, total: 0 },
+          }))}
+        />
+      </div>
       {(m.team.operator?.main_holder || m.opponent.operator?.main_holder) && (
         <Holders m={m} names={[them, us]} />
       )}
@@ -93,6 +96,7 @@ export function UtilityMaps({
   const hitMaps = [...new Set(hits.map((c) => c.map))]
   const pickMap = usePickMap()
   const [layer, setLayer] = useChoice('show', LAYERS)
+  const [side, setSide] = useChoice('side', SIDES, 'defender')
   const map = sideMapOf(chosen, sideMaps, hitMaps)
   if (!map) return null
   const pair = { team, opponent, map, window, names: [them, us] as [string, string] }
@@ -102,25 +106,28 @@ export function UtilityMaps({
       title={`Where does utility go on ${mapTitle(map)}?`}
       lead="Pick a map, then what to compare."
       sub={`Side by side: the most repeated spots of each team, on one size scale. Who casts more: the gap between the two teams, any ability. Where they meet: ${them}'s most used defence spots with ${us}'s attack casts within 8 m.`}
+      controls={
+        <>
+          {sideMaps.length > 1 && (
+            <Seg
+              label="Map"
+              value={map}
+              options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
+              onChange={pickMap}
+            />
+          )}
+          <Seg label="Show" value={layer} options={LAYERS} onChange={setLayer} />
+          {layer === Layer.gap && (
+            <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
+          )}
+        </>
+      }
     >
-      <div className="flex flex-wrap gap-2">
-        {sideMaps.length > 1 && (
-          <Seg
-            label="Map"
-            value={map}
-            options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
-            onChange={pickMap}
-          />
-        )}
-        <Seg label="Show" value={layer} options={LAYERS} onChange={setLayer} />
-      </div>
-      <div className="mt-4">
-        {layer === Layer.both && <SideBySide {...pair} />}
-        {layer === Layer.gap && <DifferenceMap key={map} {...pair} />}
-        {layer === Layer.meet && (
-          <Meetings key={map} map={map} hits={hits.filter((c) => c.map === map)} />
-        )}
-      </div>
+      {layer === Layer.both && <SideBySide {...pair} />}
+      {layer === Layer.gap && <DifferenceMap key={map} side={side} {...pair} />}
+      {layer === Layer.meet && (
+        <Meetings key={map} map={map} hits={hits.filter((c) => c.map === map)} />
+      )}
     </Block>
   )
 }

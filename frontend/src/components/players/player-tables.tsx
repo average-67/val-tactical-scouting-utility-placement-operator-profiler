@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { percentOf, solid, xOfN } from '@/lib/stats/shapes'
+import { fraction, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { bestWorst, kdText, strongSide } from './fights-data'
 import type { Fought } from './fights-data'
@@ -25,8 +25,8 @@ type RoundsProps = { share: Share; unit: string }
 export const Rounds = ({ share, unit }: RoundsProps) => (
   <Tip tip={xOfN(share, unit)}>
     <span className="whitespace-nowrap tabular-nums">
-      {share.count}/{share.total}
-      {solid(share) && <span className="xn"> ({percentOf(share)}%)</span>}
+      {fraction(share)}
+      {solid(share) && <span className="xn"> ({percentText(share)})</span>}
     </span>
   </Tip>
 )
@@ -71,7 +71,10 @@ type LineProps = {
 
 const Line = ({ label, tip, what, figure, rest }: LineProps) => (
   <TableRow>
-    <TableHead scope="row" className="px-2 font-normal text-muted-foreground">
+    <TableHead
+      scope="row"
+      className="px-2 font-normal text-muted-foreground max-sm:px-1 max-sm:whitespace-normal"
+    >
       {tip ? (
         <Tip tip={tip}>
           <span tabIndex={0}>{label}</span>
@@ -80,9 +83,9 @@ const Line = ({ label, tip, what, figure, rest }: LineProps) => (
         label
       )}
     </TableHead>
-    <TableCell className="px-2 text-left font-medium">{what}</TableCell>
-    <TableCell className="px-2 tabular-nums">{figure}</TableCell>
-    <TableCell className="px-2 whitespace-nowrap text-muted-foreground tabular-nums">
+    <TableCell className="px-2 text-left font-medium max-sm:px-1">{what}</TableCell>
+    <TableCell className="px-2 tabular-nums max-sm:px-1">{figure}</TableCell>
+    <TableCell className="px-2 whitespace-nowrap text-muted-foreground tabular-nums max-sm:px-1">
       {rest}
     </TableCell>
   </TableRow>

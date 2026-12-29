@@ -1,5 +1,5 @@
 import { APP } from '@/lib/game/app'
-import { isSmall, percentOf, type Share, shareText } from './shapes'
+import { countText, isSmall, percentOf, type Share, shareText } from './shapes'
 
 type Line = string | false | null | undefined
 
@@ -24,7 +24,7 @@ export function againstLine(
   const gap = percentOf(s) - Math.round(other)
   const size = `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'}`
   const than = gap === 0 ? 'Same as' : `${size} ${gap > 0 ? 'more' : 'less'} than`
-  const games = typeof league === 'object' && league ? `, ${league.total} ${unit}` : ''
+  const games = typeof league === 'object' && league ? `, ${countText(league.total)} ${unit}` : ''
   return `${than} ${name === 'league' ? 'the league' : name} (${Math.round(other)}%${games})`
 }
 

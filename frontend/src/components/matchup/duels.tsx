@@ -1,7 +1,6 @@
 import { useHistory, usePlayers } from '@/api/generated'
-import { Block } from '@/components/shared/layout'
+import { Block, Seg, SubHead } from '@/components/shared/layout'
 import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
-import { Pills } from '@/components/shared/pills'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
@@ -54,7 +53,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
       title="Who wins which duel?"
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
       sub="The five players of each side who met most. A trade kill comes within 5 s after that player killed a teammate."
-      aside={<Pills value={mode} options={MODES} onPick={setMode} />}
+      controls={<Seg label="Show" value={mode} options={MODES} onChange={setMode} />}
     >
       <PairTable
         caption={`${KIND[mode]} between the players of ${name(team)} and ${name(opponent)}`}
@@ -68,7 +67,9 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
           )
         }}
       />
-      <h3 className="mt-8 mb-3 text-section font-semibold">Head to head</h3>
+      <div className="mt-8">
+        <SubHead>Head to head</SubHead>
+      </div>
       <VersusTable
         duels={duels}
         teams={{

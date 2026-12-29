@@ -19,7 +19,7 @@ export type IconShare = {
 type IconSharesProps = { items: IconShare[]; label: string; fill?: string }
 
 export const IconShares = ({ items, label, fill }: IconSharesProps) => (
-  <ul aria-label={label} className="flex flex-wrap gap-x-3 gap-y-4">
+  <ul aria-label={label} className="flex flex-wrap gap-y-4">
     {items.map(({ key, icon, name, share, league, tip }) => (
       <li
         key={key}
@@ -30,10 +30,12 @@ export const IconShares = ({ items, label, fill }: IconSharesProps) => (
         )}
       >
         {icon}
-        <ShareBar share={share} league={league} fill={fill} sm className="my-1 w-full" />
+        <ShareBar share={share} league={league} fill={fill} sm className="my-1 w-16" />
         <ShareStack share={share} />
         {name && (
-          <span className="max-w-full truncate text-caption text-muted-foreground">{name}</span>
+          <span className="max-w-full truncate px-0.5 text-caption text-muted-foreground">
+            {name}
+          </span>
         )}
       </li>
     ))}

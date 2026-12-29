@@ -1,10 +1,13 @@
 import type { Player } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { BarList } from '@/components/shared/bars'
 import { RoleIcon } from '@/components/shared/icons'
+import { Legend } from '@/components/shared/legend'
 import { PlayerFlag } from '@/components/shared/player-flag'
+import { Share } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
 import { portrait } from '@/lib/game/val-assets'
-import { percentOf } from '@/lib/stats/shapes'
+import { isSmall } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 
 const SHOWN = 5
@@ -44,25 +47,20 @@ function Pool({ p }: { p: Player }) {
         {main && <RoleIcon agent={main} size={14} />}
         {p.played.count}/{p.played.total} maps
       </p>
-      <ul className="relative mt-4 space-y-2 pr-24">
-        {p.agents.slice(0, SHOWN).map((a) => (
-          <li key={a.agent} className="flex items-center gap-3">
-            <AgentIcon name={a.agent} size={28} />
-            <span className="sr-only">{capitalise(a.agent)}</span>
-            <span className="min-w-0 flex-1">
-              <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-track">
-                <span
-                  className="bar-fill block h-full bg-bar"
-                  style={{ width: `${percentOf(a.games)}%` }}
-                />
-              </span>
-              <span className="mt-0.5 block text-caption">
-                {a.games.count}/{a.games.total}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="relative mt-4 pr-24">
+        {p.agents.some((a) => isSmall(a.games)) && <Legend items={[]} few="maps" />}
+        <BarList
+          stacked
+          unit="maps"
+          items={p.agents.slice(0, SHOWN).map((a) => ({
+            key: a.agent,
+            label: capitalise(a.agent),
+            icon: <AgentIcon name={a.agent} size={28} />,
+            share: a.games,
+            text: <Share share={a.games} unit="maps" percent compact />,
+          }))}
+        />
+      </div>
     </Card>
   )
 }

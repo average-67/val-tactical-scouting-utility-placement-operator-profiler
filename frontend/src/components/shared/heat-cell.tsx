@@ -1,5 +1,5 @@
 import type { Share } from '@/api/generated'
-import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { fraction, isSmall, live, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 export const Heat = {
@@ -11,6 +11,7 @@ export const Heat = {
 export type Heat = (typeof Heat)[keyof typeof Heat]
 
 const DEEPEST = 50
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-ring'
 
 type HeatCellProps = {
   share?: Share | null
@@ -39,18 +40,21 @@ export function HeatCell({
     className,
   )
   if (!live(share))
-    return <span className={cn(box, 'text-muted-foreground')}>{sm ? '' : empty}</span>
+    return (
+      <span
+        data-tip={tip}
+        tabIndex={tip ? 0 : undefined}
+        className={cn(box, FOCUS, 'text-muted-foreground')}
+      >
+        {sm ? '' : empty}
+      </span>
+    )
   const few = isSmall(share)
-  const percent = percentOf(share)
   return (
     <span
       data-tip={tip}
       tabIndex={0}
-      className={cn(
-        box,
-        'focus-visible:outline-2 focus-visible:outline-ring',
-        few && 'text-muted-foreground',
-      )}
+      className={cn(box, FOCUS, few && 'text-muted-foreground')}
       style={
         few || depth <= 0
           ? undefined
@@ -67,13 +71,9 @@ export function HeatCell({
         )
       ) : (
         <>
-          {!few && (
-            <span className="block">{percent === 0 && share.count > 0 ? '<1' : percent}%</span>
-          )}
+          {!few && <span className="block">{percentText(share)}</span>}
           {(few || !percentOnly) && (
-            <span className="block text-caption font-normal">
-              {share.count}/{share.total}
-            </span>
+            <span className="block text-caption font-normal">{fraction(share)}</span>
           )}
         </>
       )}

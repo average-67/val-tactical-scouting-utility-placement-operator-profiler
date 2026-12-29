@@ -11,8 +11,8 @@ type PanelProps = { title: string; children: ReactNode }
 
 function Panel({ title, children }: PanelProps) {
   return (
-    <Card className="mx-auto mt-16 max-w-xl shadow-1 p-6">
-      <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
+    <Card className="mx-auto mt-16 max-w-xl p-(--g)">
+      <h1 className="text-page font-bold">{title}</h1>
       {children}
     </Card>
   )

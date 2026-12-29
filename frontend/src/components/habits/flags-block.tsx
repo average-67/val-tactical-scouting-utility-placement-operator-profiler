@@ -15,7 +15,7 @@ import { habitUnit, outstanding } from '@/lib/stats/habits'
 import { rankOf } from '@/lib/stats/shapes'
 
 const Pending = () => (
-  <Skeleton role="status" aria-label="Loading" className="mt-4 h-260 md:h-103" />
+  <Skeleton role="status" aria-label="Loading" className="mt-(--g) h-260 md:h-103" />
 )
 
 type FlagsBlockProps = { team: string; window?: string; bothSides?: boolean }
@@ -66,7 +66,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   if (calls.length === 0) return null
   const on = (side: Side | null) => calls.filter((c) => c.side === side)
   return (
-    <div className="mt-4">
+    <div className="mt-(--g)">
       <Block
         mark="crosshair"
         title="Where do they differ from the league?"

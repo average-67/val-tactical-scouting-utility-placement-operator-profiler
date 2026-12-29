@@ -36,7 +36,7 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
     onPointerLeave: () => setLit({}),
   })
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div className="isolate overflow-x-auto rounded-md border">
       <table className="w-full border-separate border-spacing-0 text-center">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-raised">

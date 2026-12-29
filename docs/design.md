@@ -45,9 +45,10 @@ Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `fon
 | -- | -- | -- |
 | `text-caption`, `text-label` | 13 px | labels, the `x/n` sample size |
 | `text-body` | 14 px | sentences |
-| `text-section` | 16 px | card titles |
+| `text-section` | 16 px | titles of tiles inside a card |
+| `text-lg` | 18 px | card titles |
 | `text-kpi`, `text-answer` | 28 px | one headline number |
-| `text-page` | 40 px | the page title |
+| `text-page` | 40 px | the title of a page without a head; in the head it is 56 px, 35 px on phones |
 
 The bigger the type, the tighter it is set: letter spacing is -4% on the page title, -2% on card titles, none on sentences.
 
@@ -56,7 +57,7 @@ Numbers are tabular. Every number shown to coaches carries its sample (`51% (21/
 ## Space, corners, borders
 
 - Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8). The space between blocks and inside cards is `--g`: 16 px on a phone, 24 px from 1024 px, 32 px from 1440 px. Blocks sit in one column or two equal ones (`Grid2`); a block left alone on its row takes the whole row, and two on a row end at the same height.
-- Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars, dots and the pills that switch a table's numbers.
+- Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars, dots and bars.
 - Borders 1 px, `border` colour.
 
 ## Elevation
@@ -106,9 +107,9 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: agents and maps, on attack, on defence (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it; the gap and a line on the bar come with it when the sample is big enough. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade, like the map cards. In the light theme the side has its lighter colour (`chart-3`, `chart-4`).
 - "What do they do most on ...?" on Start uses the same cards, two of them, 480 px high (`tall`): utility and Operator on one map, up to four calls each, the highest share first. Their picture is a piece of the minimap round the spot (`MapCrop`), with the same marks, walls and areas as on the Utility page, on plain `raised` grey (`tone` on a call).
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
-- Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`). An open card (`SeriesDetail`) is split into boxes on `raised`, each with its own title, in the order it was played: the picks (green) and bans (red) as small tiles, only where they were recorded; every player's kills / deaths / assists on each map; the rounds of the pressed map; the five abilities the team cast most on it. The picks and bans, the players and the abilities lead to the page with more on them.
+- Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`). An open card (`SeriesDetail`) is split into boxes on `raised`, each with its own title, in the order it was played: the bans (`chart-1`), the picks (`chart-2`) and the map left over (`chart-5`) as small tiles, only where they were recorded; every player's kills / deaths / assists on each map; the rounds of the pressed map; the five abilities the team cast most on it. The picks and bans, the players and the abilities lead to the page with more on them.
 - The rounds of a map (`RoundStrip`) are two lanes, as on the game's own scoreboard, the scouted team on top: a round fills the lane of the team that won it, in the colour of the side it won on, and a glyph says how (skull, spike, scissors for a defuse, clock). A ring marks the least expected wins.
-- Utility used and left (`UsageBlock`) is one block on Head to head (both teams, on one scale), Utility and Players: a bar cut into the kinds, the number of each kind per map in its colour, then one stacked bar for each of the five players with the most maps. The pills switch to what was left. A kind opens the Utility page on it, a player the Players page; on that page itself it goes up to the answer. Under 8 maps the bars are faded.
+- Utility used and left (`UsageBlock`) is one block on Head to head (both teams, on one scale), Utility and Players: a `Stack` of the kinds, the number of each kind per map in its colour, then one of the `Columns` for each of the five players with the most maps. The switch in the controls turns to what was left. A kind opens the Utility page on it, a player the Players page; on that page itself it goes up to the answer. Under 8 maps the bars are faded.
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - The report opens as the full sheet; One page and Veto are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
 - One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. "x of n" stays only in full sentences and places such as "rank 2 of 20".
@@ -150,10 +151,37 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
 - The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
-- Money by round is a dumbbell plot of the gap (`money-chart.tsx`), because the amounts of all teams lie close together: the league is the line with the hollow dots, and in each round the team's solid dot hangs below it or stands above it by the difference. The trail between them grows stronger towards the team. Every gap is written at its dot, on phones only the widest, and the amounts stand under the rounds. A round on fewer than 8 maps is faded and gets no number.
+- Money by round is a dumbbell plot of the gap (`GapChart`), because the amounts of all teams lie close together: the league is the line with the hollow dots, and in each round the team's solid dot hangs below it or stands above it by the difference. The trail between them grows stronger towards the team. Every gap is written at its dot, on phones only the widest, and the amounts stand under the rounds. A round on fewer than 8 maps is faded and gets no number.
 - A headline names the team or the map it speaks about. "They" is the scouted team, never the opponent.
 - A row says what its number counts: "Fewer early first kills", not "They play slow".
 - One fact has one home. Two blocks that count the same thing become one.
+
+## Widgets and graphs
+
+One look per job, the same in both apps: the parts below are the same files in the two repos, and only the colours differ. A new card takes one of them. The page `/design` shows each with sample numbers. Their sizes come from `styles/widgets.css`.
+
+| Job | Part | Look |
+| -- | -- | -- |
+| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100%, the league as a 2 px line over it |
+| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right |
+| A gap to the league that is not a share | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
+| A gap over steps in order | `GapChart` | a zero line with hollow dots for the league, solid dots for the team, a trail between them |
+| Parts of a whole | `Stack` | a 28 px bar with the percent inside where it fits, the league as a thin one under it |
+| An amount per step | `Columns` | columns of 16 px at most, thin lines behind them |
+| Moments on a clock | `TimeDots` | one line per row, 10 px dots, hollow for the league |
+| Shares in a grid | `HeatCell` | how often in `chart-1`, better in `positive`, worse in `negative`, half the colour at most |
+| One main number | `Stat` | the number and its sample, the label, the same 8 px bar, the gap in points |
+| Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent over the count |
+| The names of the marks | `Legend`, on a map `HeatLegend` | always above the graph |
+| A long list | `useTop` | "Show all" with the number under it |
+
+- A card reads from the top: title, controls (`controls` on `Block`), legend, graph. A switch never stands in the title row or under the graph.
+- One colour, one meaning: `chart-1` is the scouted team or the first of two parts, `chart-2` the other one, `chart-5` the rest. Won and better than the league are `positive`, lost and worse are `negative`; nothing else takes these two.
+- Few cases look the same everywhere: the mark at half strength, the count without a percent, and a line in the legend that says so.
+- One number format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that is not zero but rounds to it.
+- A row or a tile with a tooltip opens it on hover, touch and keyboard focus.
+- A different size is an option of the part (`sm`, `stacked`), never a second look.
+- A change to one of these files goes into both repos.
 
 ## Phones
 

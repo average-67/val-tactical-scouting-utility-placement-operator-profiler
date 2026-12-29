@@ -40,11 +40,12 @@ const KINDS = [
 ] as const
 const CHARTS = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const
 const TYPE = [
-  ['text-caption', 'caption 12, labels and x/n', 'font-label'],
+  ['text-caption', 'caption 13, labels and x/n', 'font-label'],
   ['text-body', 'body 14, sentences', 'font-sans'],
-  ['text-section', 'section 16, card titles', 'font-heading'],
+  ['text-section', 'section 16, tile titles', 'font-heading'],
+  ['text-lg', 'card title 18', 'font-heading'],
   ['text-kpi', 'KPI 28, one number', 'font-heading'],
-  ['text-page', 'page 40, page title', 'font-heading'],
+  ['text-page', 'page 40, the title of a page without a head', 'font-heading'],
 ] as const
 const SPACE = [1, 2, 3, 4, 6, 8] as const
 const SHADOWS = ['shadow-1', 'shadow-2', 'shadow-3'] as const
@@ -75,8 +76,8 @@ function Swatch({ name, role }: { name: string; role: string }) {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="mt-6 p-6">
-      <h2 className="mb-4 text-section font-semibold">{title}</h2>
+    <Card className="mt-(--g) p-(--g)">
+      <h2 className="mb-3.5 text-lg leading-6 font-bold">{title}</h2>
       {children}
     </Card>
   )

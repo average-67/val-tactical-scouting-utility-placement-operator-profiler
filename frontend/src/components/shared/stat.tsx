@@ -1,7 +1,15 @@
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { APP } from '@/lib/game/app'
-import { GREY_UNDER, isSmall, live, NONE, percentOf } from '@/lib/stats/shapes'
+import {
+  fraction,
+  GREY_UNDER,
+  isSmall,
+  live,
+  NONE,
+  percentOf,
+  percentText,
+} from '@/lib/stats/shapes'
 import { againstLine, gamesLine, gapPoints, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { type League, ShareBar } from './bars'
@@ -37,14 +45,10 @@ export const ShareFigure = ({ share, className }: ShareFigureProps) =>
         className,
       )}
     >
-      {share.count}/{share.total}
+      {fraction(share)}
     </span>
   ) : (
-    <Figure
-      value={`${percentOf(share)}%`}
-      sample={`${share.count}/${share.total}`}
-      className={className}
-    />
+    <Figure value={percentText(share)} sample={fraction(share)} className={className} />
   )
 
 type StatsProps = { children: ReactNode; label?: string }
@@ -53,7 +57,7 @@ export const Stats = ({ children, label }: StatsProps) => (
   <div className="@container">
     <dl
       aria-label={label}
-      className="grid grid-cols-2 gap-3 @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:grid-cols-none [&>:last-child:nth-child(odd)]:@max-2xl:col-span-2"
+      className="-mb-3 grid grid-cols-2 gap-x-3 [&>*]:row-span-4 [&>*]:mb-3 [&>*]:grid-rows-subgrid @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:grid-cols-none [&>:last-child:nth-child(odd)]:@max-2xl:col-span-2"
     >
       {children}
     </dl>
@@ -116,27 +120,30 @@ export function Stat({
     ) : (
       (note ?? (few && `Fewer than ${GREY_UNDER} ${unit}`))
     )
+  const about =
+    text ??
+    (share && tip(title, gamesLine(share, unit), againstLine(share, league, name, unit), hint))
   return (
     <div
-      data-tip={
-        text ??
-        (share && tip(title, gamesLine(share, unit), againstLine(share, league, name, unit), hint))
-      }
-      className="row-live flex min-w-0 flex-col rounded-md bg-raised p-3"
+      data-tip={about}
+      tabIndex={about ? 0 : undefined}
+      className="row-live grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <dt className="order-2 mt-1.5 mb-auto text-label text-muted-foreground">{label}</dt>
-      <dd className="order-1 flex items-start justify-between gap-2">
+      <dt className="row-start-2 mt-1.5 text-label text-muted-foreground max-md:[&>a]:-my-[13px] md:[&>a]:-my-[3px]">
+        {label}
+      </dt>
+      <dd className="row-start-1 flex items-start justify-between gap-2">
         {!share && <Figure value={value} sample={sample} />}
         {counted && <ShareFigure share={share} />}
         {share && !counted && <span className="text-label text-faint">{NONE}</span>}
         {art}
       </dd>
       {share && (
-        <dd className="order-3 mt-3">
+        <dd className="row-start-3 mt-3">
           <ShareBar share={share} league={other} />
         </dd>
       )}
-      {under && <dd className="order-4 mt-2 text-label text-muted-foreground">{under}</dd>}
+      {under && <dd className="row-start-4 mt-2 text-label text-muted-foreground">{under}</dd>}
     </div>
   )
 }

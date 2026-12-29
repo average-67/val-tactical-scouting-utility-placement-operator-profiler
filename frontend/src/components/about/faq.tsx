@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useDataCut } from '@/hooks/use-data-cut'
 import { APP } from '@/lib/game/app'
 import { REPO } from '@/lib/text/notices'
+import { SECTION } from './product'
 
 const link = (to: '/accuracy' | '/privacy' | '/terms', text: string) => (
   <Link to={to} className="text-accent-text hover:underline">
@@ -94,12 +95,12 @@ function useQuestions(): { q: string; a: ReactNode }[] {
 export function AboutFaq() {
   const questions = useQuestions()
   return (
-    <section id="faq" className="mt-10 scroll-mt-6">
-      <h2 className="text-[length:calc(40px*var(--fs,1))] leading-none font-semibold">Questions</h2>
-      <div className="mt-6 border-t border-dashed border-border">
+    <section id="faq" className="mt-(--g) scroll-mt-6">
+      <h2 className={SECTION}>Questions</h2>
+      <div className="border-t border-dashed border-border">
         {questions.map(({ q, a }) => (
           <details key={q} className="group border-b border-dashed border-border">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[length:calc(18px*var(--fs,1))] text-accent-text hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-section text-accent-text hover:text-foreground [&::-webkit-details-marker]:hidden">
               {q}
               <Plus aria-hidden className="size-4 shrink-0 text-faint group-open:hidden" />
               <Minus aria-hidden className="hidden size-4 shrink-0 text-faint group-open:block" />

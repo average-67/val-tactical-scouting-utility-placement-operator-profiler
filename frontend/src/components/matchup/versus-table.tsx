@@ -42,7 +42,7 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
       tabIndex={0}
       role="region"
       aria-label="Head to head"
-      className="overflow-x-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
+      className="isolate overflow-x-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
     >
       <table className="w-full border-separate border-spacing-0 text-center">
         <caption className="sr-only">{name} against each player of the other team</caption>

@@ -131,6 +131,52 @@ it('puts the end ticks and every column on one scale', () => {
   expect(screen.getAllByRole('listitem')[0].dataset.tip).toBe('2 wards')
 })
 
+it('fills a column whose value is under one', () => {
+  const { container } = render(
+    <Columns
+      label="Wards"
+      scale={scaleTo(0.4)}
+      steps={[
+        {
+          key: 'one',
+          tip: '0.4 wards',
+          parts: [
+            { key: 'a', value: 0.1, fill: 'bg-bar' },
+            { key: 'b', value: 0.3, fill: 'bg-track' },
+          ],
+        },
+      ]}
+    />,
+  )
+  const grows = [...container.querySelectorAll<HTMLElement>('[style*="flex-grow"]')].map((e) =>
+    Number(e.style.flexGrow),
+  )
+  expect(grows.reduce((sum, g) => sum + g, 0)).toBeCloseTo(1)
+})
+
+it('keeps the rows of a clock without a single moment, and names faded ones', () => {
+  render(
+    <TimeDots
+      label="Firsts"
+      few="games"
+      format={String}
+      marks={[{ key: 'team', name: 'Team', look: 'bg-bar' }]}
+      rows={[
+        {
+          key: 'dragon',
+          label: 'Dragon',
+          value: '2 games',
+          tip: 'Dragon',
+          few: true,
+          dots: [{ key: 'team', seconds: null }],
+        },
+      ]}
+    />,
+  )
+  expect(screen.getAllByRole('listitem')).toHaveLength(1)
+  expect(screen.getByText('Faded: fewer than 8 games')).toBeTruthy()
+})
+
 it('marks moments on a shared clock and skips unknown ones', () => {
   const { container } = render(
     <TimeDots

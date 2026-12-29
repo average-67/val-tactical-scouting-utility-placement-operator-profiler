@@ -41,6 +41,7 @@ export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
       </div>
       <ul aria-label={label} className={cn('flex', sm && 'gap-px')}>
         {steps.map(({ key, parts, tip, few, foot, link }) => {
+          const total = parts.reduce((sum, p) => sum + p.value, 0)
           const inner = (
             <>
               <span
@@ -56,7 +57,7 @@ export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
                     !sm && 'max-w-4 bg-card',
                     few && 'opacity-few',
                   )}
-                  style={{ height: up(parts.reduce((sum, p) => sum + p.value, 0)) }}
+                  style={{ height: up(total) }}
                 >
                   {parts.map(
                     (p) =>
@@ -64,7 +65,7 @@ export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
                         <span
                           key={p.key}
                           className={cn('min-h-0.5 basis-0 glide rounded-[2px]', p.fill)}
-                          style={{ flexGrow: p.value }}
+                          style={{ flexGrow: p.value / total }}
                         />
                       ),
                   )}

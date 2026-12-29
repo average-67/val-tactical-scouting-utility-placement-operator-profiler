@@ -31,12 +31,6 @@ export function gapAt(money: Money, league: MoneyLeague, kind: MoneyKind, round:
 
 export const gapText = (gap: number) => (gap ? inThousands(gap, { signDisplay: 'always' }) : '0')
 
-export function widestGap(rounds: { gap: number | null; thin: boolean }[]) {
-  const sizes = rounds.map((r) => (r.thin ? 0 : Math.abs(r.gap ?? 0)))
-  const widest = Math.max(...sizes)
-  return widest ? sizes.indexOf(widest) : -1
-}
-
 export function moneyCaption(money: Money, league: MoneyLeague, kind: MoneyKind) {
   const [mine, rest] = [money[kind].middle, league[kind].middle]
   const team = `${capitalise(MIDDLE)}: ${mine == null ? 'not played' : creditsText(mine)}`

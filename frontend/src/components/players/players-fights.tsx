@@ -15,7 +15,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { percentOf, solid, rankOf } from '@/lib/stats/shapes'
+import { fraction, percentText, solid, rankOf } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { detailMaps, kd, kdText, mapRows, perMap, perRound } from './fights-data'
@@ -26,7 +27,7 @@ const num = 'tabular-nums whitespace-nowrap'
 
 function Pct({ share }: { share: ShareValue }) {
   if (!solid(share)) return <Share share={share} unit="rounds" compact />
-  return <Hint tip={`${share.count}/${share.total}`}>{percentOf(share)}%</Hint>
+  return <Hint tip={fraction(share)}>{percentText(share)}</Hint>
 }
 
 type AverageProps = { fights: Fights; maps: number }
@@ -238,7 +239,14 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                 return (
                   <TableCell key={p.name}>
                     <Tip
-                      tip={`${capitalise(line.agent)} on ${line.agent_maps}/${line.won.total} maps; won ${line.won.count}/${line.won.total}; ${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map${line.site_rounds ? `; nearest ${line.site} in ${line.site_rounds.count}/${line.site_rounds.total} defence rounds` : ''}`}
+                      tip={tip(
+                        capitalise(line.agent),
+                        `${line.agent_maps}/${line.won.total} maps`,
+                        `Won ${line.won.count}/${line.won.total}`,
+                        `${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map`,
+                        line.site_rounds &&
+                          `Nearest ${line.site} in ${fraction(line.site_rounds)} defence rounds`,
+                      )}
                     >
                       <span className="flex items-center justify-center gap-1.5" tabIndex={0}>
                         {site ? (

@@ -36,13 +36,13 @@ it('shows the most held guns of a force buy, a pistol among them', () => {
     .getAllByRole('listitem')
     .map((row) => row.textContent ?? '')
   expect(lines.map((line) => line.split('%')[0])).toEqual([
-    'Bulldog30',
+    'Bulldogleague30',
     'Stinger29',
     'Sheriff28',
     'Guardian27',
   ])
-  expect(lines[0]).toContain(
-    'Bulldog: 30% (30/100 player rounds), the league 10% (10/100 player rounds)',
+  expect(within(card('Force buy')).getAllByRole('listitem')[0].dataset.tip).toBe(
+    'Bulldog\n30% (30/100 player rounds)\n20 points more than the league (10%, 100 player rounds)',
   )
 })
 

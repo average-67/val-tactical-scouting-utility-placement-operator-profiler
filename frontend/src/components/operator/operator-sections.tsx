@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Side } from '@/api/generated'
 import type { OperatorOut, Weapon } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { Block, Verdict } from '@/components/shared/layout'
+import { Block, SubHead, Verdict } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
@@ -143,7 +143,7 @@ export function HolderBlock({ o, gun, weapon, side }: HolderBlockProps) {
 
 const Rates = ({ title, children }: { title: string; children: ReactNode }) => (
   <div>
-    <h3 className="mb-2 text-label text-muted-foreground">{title}</h3>
+    <SubHead>{title}</SubHead>
     {children}
   </div>
 )

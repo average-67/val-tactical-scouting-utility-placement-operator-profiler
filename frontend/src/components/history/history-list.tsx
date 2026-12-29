@@ -90,18 +90,20 @@ export function HistoryList({
       }
       lead={`Open one of the latest five for its picks and bans, each player's kills / deaths / assists, every round and the utility they used most.${filters ? ' The filters reach older ones.' : ''}`}
       sub="Counted from the recorded results. This is history, not a forecast. Some series have no picks and bans, or no rounds, on record."
+      controls={
+        filters && (
+          <HistoryFilters
+            cut={cut}
+            fixedMap={!!map}
+            options={opponent ? { ...options, opponents: [] } : options}
+          />
+        )
+      }
     >
-      {filters && (
-        <HistoryFilters
-          cut={cut}
-          fixedMap={!!map}
-          options={opponent ? { ...options, opponents: [] } : options}
-        />
-      )}
-      {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
+      {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && matches.length === 0 && (
-        <p className="mt-3 text-muted-foreground">
+        <p className="text-muted-foreground">
           {cuts || opponent
             ? 'No series match this filter in this window.'
             : 'No series in this window.'}

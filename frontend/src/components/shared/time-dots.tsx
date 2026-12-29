@@ -27,16 +27,17 @@ type TimeDotsProps = {
 
 export function TimeDots({ rows, marks, format, label, few }: TimeDotsProps) {
   const times = rows.flatMap((r) => r.dots.flatMap((d) => d.seconds ?? []))
-  if (times.length === 0) return null
   const { from, to, ticks } = clockScale(times)
   const at = (seconds: number) => `${(100 * (seconds - from)) / (to - from)}%`
   const lookOf = (key: string) => marks.find((m) => m.key === key)?.look
+  const named = marks.length > 1 ? marks : []
+  const faded = rows.some((r) => r.few) && few
   return (
     <>
-      {marks.length > 1 && (
+      {(named.length > 0 || faded) && (
         <Legend
-          items={marks.map(({ name, look }) => ({ name, look, mark: Mark.dot }))}
-          few={rows.some((r) => r.few) && few}
+          items={named.map(({ name, look }) => ({ name, look, mark: Mark.dot }))}
+          few={faded}
         />
       )}
       <Rows label={label}>
@@ -75,22 +76,24 @@ export function TimeDots({ rows, marks, format, label, few }: TimeDotsProps) {
             </span>
           </Row>
         ))}
-        <li
-          aria-hidden
-          className="px-1.5 text-caption text-faint @md:grid @md:grid-cols-[minmax(0,var(--label,10rem))_minmax(0,1fr)_8.5rem] @md:gap-x-3"
-        >
-          <span className="relative mx-3 block h-lh @md:col-start-2">
-            {ticks.map((t) => (
-              <span
-                key={t}
-                className="absolute -translate-x-1/2 @md:@max-2xl:even:hidden"
-                style={{ left: at(t) }}
-              >
-                {format(t)}
-              </span>
-            ))}
-          </span>
-        </li>
+        {ticks.length > 0 && (
+          <li
+            aria-hidden
+            className="px-1.5 text-caption text-faint @md:grid @md:grid-cols-[minmax(0,var(--label,10rem))_minmax(0,1fr)_8.5rem] @md:gap-x-3"
+          >
+            <span className="relative mx-3 block h-lh @md:col-start-2">
+              {ticks.map((t) => (
+                <span
+                  key={t}
+                  className="absolute -translate-x-1/2 @md:@max-2xl:even:hidden"
+                  style={{ left: at(t) }}
+                >
+                  {format(t)}
+                </span>
+              ))}
+            </span>
+          </li>
+        )}
       </Rows>
     </>
   )

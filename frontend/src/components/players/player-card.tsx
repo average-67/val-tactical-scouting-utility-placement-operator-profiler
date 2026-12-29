@@ -9,10 +9,11 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { RoleIcon, WeaponImage } from '@/components/shared/icons'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
+import { Figure } from '@/components/shared/stat'
 import { Card } from '@/components/ui/card'
 import { hasWeaponImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { percentOf, solid } from '@/lib/stats/shapes'
+import { countText, fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { gunsOf, kdText, perRound, snipersOf, specialPistols } from './fights-data'
 import type { Fought, Style } from './fights-data'
@@ -24,17 +25,17 @@ const KIND_WORD: Record<string, string> = {
   sniper: 'sniper rounds',
 }
 
-type StatProps = { label: string; value: ReactNode; tip: string }
+type StatProps = { label: string; value: ReactNode; sample?: ReactNode; tip: string }
 
-const Stat = ({ label, value, tip }: StatProps) => (
+const Stat = ({ label, value, sample, tip }: StatProps) => (
   <div className="min-w-0">
     <Hint tip={tip}>
       <span className="block">
-        <span className="flex items-center gap-1 text-caption text-muted-foreground">
+        <Figure sm value={value} sample={sample} />
+        <span className="mt-1.5 flex items-center gap-1 text-label text-muted-foreground">
           {label}
           <Info aria-hidden className="size-3 shrink-0 text-faint" />
         </span>
-        <span className="block text-section font-semibold tabular-nums">{value}</span>
       </span>
     </Hint>
   </div>
@@ -71,6 +72,8 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
   const { row } = useAccuracyRows()
   const f = p.fights
   const main = p.agents[0]?.agent
+  const xOfKast = fraction(f.kast)
+  const rounds = `${countText(f.rounds)} rounds`
   const role = main ? roleOf(main) : undefined
   const guns = [
     ...gunsOf(p, 'rifle').slice(0, 1),
@@ -112,7 +115,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
                   <Tip tip={s.why}>
                     <span
                       tabIndex={0}
-                      className="inline-block rounded-sm bg-secondary px-2 py-0.5 text-caption font-medium"
+                      className="inline-block rounded-md bg-raised px-2.5 py-1 text-label"
                     >
                       {s.label}
                     </span>
@@ -125,17 +128,14 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
             <Stat
               label="K/D"
               value={kdText(f)}
-              tip={`${f.kills} kills, ${f.deaths} deaths, ${f.rounds} rounds`}
+              tip={`${countText(f.kills)} kills, ${countText(f.deaths)} deaths, ${rounds}`}
             />
-            <Stat
-              label="ADR"
-              value={perRound(f)}
-              tip={`Average damage a round, ${f.rounds} rounds`}
-            />
+            <Stat label="ADR" value={perRound(f)} tip={`Average damage a round, ${rounds}`} />
             <Stat
               label="KAST"
-              value={solid(f.kast) ? `${percentOf(f.kast)}%` : '—'}
-              tip={`${f.kast.count}/${f.kast.total} rounds`}
+              value={isSmall(f.kast) ? xOfKast : percentText(f.kast)}
+              sample={isSmall(f.kast) ? undefined : xOfKast}
+              tip={`${xOfKast} rounds`}
             />
           </div>
           {guns.length > 0 && (
