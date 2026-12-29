@@ -139,7 +139,7 @@ it('draws no track for a measure without a league to compare with', () => {
   expect(tracks.map(Boolean)).toEqual([true, false])
 })
 
-it('gives every part of a ring its share of the ticks, and marks where the parts of the league end', () => {
+it('gives every part of a ring its share of the ticks', () => {
   const part = (key: string, count: number, league: number) => ({
     key,
     name: key,
@@ -154,11 +154,8 @@ it('gives every part of a ring its share of the ticks, and marks where the parts
       parts={[part('save', 10, 50), part('force', 10, 25), part('full', 20, 25)]}
     />,
   )
-  const ticks = [...container.querySelectorAll('rect')]
-  const drawn = (look: string) => ticks.filter((t) => t.classList.contains(look)).length
-  expect(['look-save', 'look-force', 'look-full'].map(drawn)).toEqual([11, 11, 20])
-  const long = ticks.flatMap((t, i) => (t.classList.contains('fill-foreground') ? [i] : []))
-  expect(long).toEqual([22, 33])
+  const drawn = (look: string) => container.querySelectorAll(`rect.${look}`).length
+  expect(['look-save', 'look-force', 'look-full'].map(drawn)).toEqual([11, 11, 22])
   expect(screen.getAllByRole('listitem')[1].textContent).toBe('force25%10/40league 25%')
 })
 

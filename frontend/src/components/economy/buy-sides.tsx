@@ -17,7 +17,7 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
       mark="credits"
       title="Buys by side"
       lead="One ring for each side, one colour for each buy."
-      sub="Pistol rounds are not counted. The long ticks are where the parts of the league end."
+      sub="Pistol rounds are not counted."
       few="rounds"
     >
       <div className="grid gap-8 @2xl:grid-cols-2">

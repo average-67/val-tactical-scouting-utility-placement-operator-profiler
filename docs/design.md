@@ -240,7 +240,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
 | A gap to the league that is not a share | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
 | A gap over steps in order | `GapChart` | a zero line with hollow dots for the league, solid dots for the team, a trail between them |
-| Up to four parts of the one whole a card is about | `SplitRing` | the ring with a colour for each part, a longer tick where a part of the league ends, each part with its number beside it |
+| Up to four parts of the one whole a card is about | `SplitRing` | the ring with a colour for each part, and each part with its number and the league beside it |
 | Parts of a whole in a row, or more than four | `Stack` | a 28 px bar with the percent inside where it fits |
 | An amount per step | `Columns` | columns of 16 px at most, thin lines behind them |
 | Moments on a clock | `TimeDots` | one line per row, 10 px dots, hollow for the league |
