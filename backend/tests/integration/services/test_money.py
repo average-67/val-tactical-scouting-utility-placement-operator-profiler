@@ -66,9 +66,9 @@ def played(tmp_path: Path) -> Iterator[Callable[[Tables], Connection]]:
         return opened[-1][1]
 
     yield connect
-    for engine, conn in opened:
+    for made, conn in opened:
         conn.close()
-        engine.dispose()
+        made.dispose()
 
 
 def _tables() -> Tables:

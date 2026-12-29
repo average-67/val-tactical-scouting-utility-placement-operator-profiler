@@ -201,9 +201,9 @@ def test_a_habits_side_cut_drops_what_has_no_side_or_the_other_one() -> None:
             comp=None,
         )
 
-    zero = Credits(by_round=[])
+    empty = Credits(by_round=[])
     money = [
-        Money(side=side, maps=1, rounds=0, maps_by_round=[], gear=zero, left=zero, leagues=[])
+        Money(side=side, maps=1, rounds=0, maps_by_round=[], gear=empty, left=empty, leagues=[])
         for side in (None, *Side)
     ]
     found = HabitsOut(

@@ -55,8 +55,8 @@ MIDDLE_OF = itemgetter(*MIDDLE)
 
 
 def _sum(found: Iterable[Purse]) -> Purse:
-    zero = Purse(*([0] * REGULATION_ROUNDS for _ in Purse._fields))
-    columns = zip(zero, *found, strict=True)
+    zero = [0] * REGULATION_ROUNDS
+    columns = zip(Purse(zero, zero, zero), *found, strict=True)
     return Purse(*([sum(at) for at in zip(*c, strict=True)] for c in columns))
 
 
