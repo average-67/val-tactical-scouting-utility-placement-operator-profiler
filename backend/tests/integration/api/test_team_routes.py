@@ -231,6 +231,7 @@ def test_veto_plan_without_stored_vetoes_has_no_steps(local: TestClient) -> None
         "team_window": "cup",
         "opponent_window": "cup",
         "gone": [],
+        "pool": [],
         "order": [],
         "readiness": [],
     }
