@@ -137,7 +137,7 @@ export function UtilityMaps({
     >
       {missing ? (
         <EmptyState
-          what={`${mapTitle(map)} is not in the data`}
+          what={`Not both teams played ${mapTitle(map)}`}
           why={`No maps of both ${them} and ${us} on ${mapTitle(map)} with these filters.`}
         />
       ) : (

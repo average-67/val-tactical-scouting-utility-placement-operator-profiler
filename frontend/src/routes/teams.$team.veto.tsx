@@ -9,6 +9,7 @@ import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
+import { MAPS } from '@/lib/game/val-assets'
 import { type First, inOurWords, turnsOf } from '@/lib/veto/room'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/teams/$team/veto')({
 function Veto() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked, gone, first = VetoWho.team, chosen } = Route.useSearch()
-  const goneMaps = splitCsv(gone)
+  const goneMaps = splitCsv(gone).filter((m) => MAPS.has(m))
   const veto = useVeto(team, { window: asked })
   const [one, two] = first === VetoWho.team ? [team, opponent] : [opponent, team]
   const plan = useVetoPlan(

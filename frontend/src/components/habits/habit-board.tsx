@@ -46,7 +46,7 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
       lead="Biggest difference first: bar far from the line, plan for it."
     >
       {chosen && !rows.some((x) => habitId(x) === chosen) && (
-        <Note>The chosen habit is not in the data.</Note>
+        <Note>The chosen habit has no rounds with these filters.</Note>
       )}
       <BarList
         wide

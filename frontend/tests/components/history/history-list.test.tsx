@@ -97,6 +97,9 @@ it('reads the filters of a shared address and drops one it does not know', () =>
   url.setState({ matchVs: 'c', matchMap: 'never played' }, true)
   render(<HistoryList team="a" window="all" title="Recent" />)
   expect(rows()).toEqual(['c'])
+  expect(
+    screen.getByText('No series with Never played in this window, so that filter is off.'),
+  ).toBeTruthy()
 })
 
 it('opens a match on the map the list is cut to', () => {

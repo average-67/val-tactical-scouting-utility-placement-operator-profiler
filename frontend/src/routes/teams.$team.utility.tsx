@@ -7,7 +7,7 @@ import { MapCards } from '@/components/map/map-cards'
 import { useArrival } from '@/hooks/use-arrival'
 import { useMapLinks, usePickMap } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
-import { capitalise, mapTitle } from '@/lib/text/format'
+import { mapTitle } from '@/lib/text/format'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { kindLabel, UtilityClass, useUtilityView } from '@/hooks/utility-view'
@@ -101,8 +101,8 @@ function Utility() {
         <>
           {noKind && !noCell && (
             <EmptyState
-              what={`${capitalise(kindLabel(kind))} is not in the data`}
-              why={`No casts of ${kindLabel(kind)} for ${name(v.team)} on ${mapTitle(map)} with these filters.`}
+              what={`No casts of ${kindLabel(kind).toLowerCase()} on ${mapTitle(map)}`}
+              why={`${name(v.team)} used none of them with these filters.`}
             />
           )}
           {!noKind && !noCell && <UtilityVerdict v={v} />}

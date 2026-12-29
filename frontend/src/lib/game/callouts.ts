@@ -34,11 +34,30 @@ const CHAR = 0.0145
 const PLATE = 0.0186
 const LINE = 0.0188
 const SITE = { w: 0.03, h: 0.032 }
-const SITE_NEAR = [0]
-const NEAR = [0.027, -0.027, 0.055, -0.055]
+const NEAR = [0.027, -0.027]
+const FAR = [0.055, -0.055]
+const BESIDE = 0.012
+const SPAWN_SIGN = 2
 
 const touch = (a: Taken, b: Taken) =>
   Math.abs(a.u - b.u) < a.w + b.w && Math.abs(a.v - b.v) < a.h + b.h
+
+const inside = ({ u, v, w, h }: Taken) => u >= w && u <= 1 - w && v >= h && v <= 1 - h
+
+type Placing = Omit<MapLabel, 'box'>
+
+const letters = ({ text, count }: Placing) =>
+  text.length + (text.endsWith(' spawn') ? SPAWN_SIGN : 0) + (count ? 2 + `${count}`.length : 0)
+
+function spots(l: Placing, size: Pick<Taken, 'w' | 'h'>): Taken[] {
+  const u = Math.min(Math.max(l.u, size.w), 1 - size.w)
+  if (l.site) return [{ ...size, u, v: l.v }]
+  const over = (d: number) => ({ ...size, u, v: l.v + d })
+  const beside = [0, LINE, -LINE].flatMap((d) =>
+    [1, -1].map((side) => ({ ...size, u: l.u + side * (size.w + BESIDE), v: l.v + d })),
+  )
+  return [...NEAR.map(over), ...beside, ...FAR.map(over)].filter(inside)
+}
 
 export function mapLabels(
   map: string,
@@ -48,28 +67,26 @@ export function mapLabels(
   const all = callouts(map)
   // a wide site has two points: one letter, at the first
   const once = all.filter(([name], i) => all.findIndex(([n]) => n === name) === i)
-  const labels: Omit<MapLabel, 'box'>[] = once.map(([name, , u, v]) => {
+  const labels: Placing[] = once.map(([name, , u, v]) => {
     const site = name.endsWith(' Site')
     return { text: site ? name[0] : name, u, v, at: { u, v }, site, count: counts?.get(name) }
   })
-  const rank = (l: Omit<MapLabel, 'box'>) => (l.site ? Infinity : (l.count ?? 0))
+  const rank = (l: Placing) => (l.site ? Infinity : (l.count ?? 0))
   const placed: MapLabel[] = []
-  for (const l of labels.sort((a, b) => (rank(a) === rank(b) ? 0 : rank(b) - rank(a)))) {
+  const first = (a: Placing, b: Placing) => rank(b) - rank(a) || b.text.length - a.text.length
+  for (const l of labels.sort(first)) {
     const size = l.site
       ? SITE
       : {
-          w: ((l.text.length + (l.count ? 2 + `${l.count}`.length : 0)) * CHAR + PLATE) / 2,
+          w: (letters(l) * CHAR + PLATE) / 2,
           h: LINE,
         }
-    const u = Math.min(Math.max(l.u, size.w), 1 - size.w)
-    const free = (l.site ? SITE_NEAR : NEAR)
-      .map((d) => ({ ...size, u, v: l.v + d }))
-      .find((box) =>
-        [...placed.map((p) => p.box), ...(l.site ? [] : taken)].every((b) => !touch(box, b)),
-      )
-    if (!free && !l.site) continue
-    const box = free ?? { ...size, u, v: l.v }
-    placed.push({ ...l, u, v: box.v, box })
+    const near = spots(l, size)
+    const free = near.find((box) =>
+      [...placed.map((p) => p.box), ...(l.site ? [] : taken)].every((b) => !touch(box, b)),
+    )
+    const box = free ?? (l.site ? near[0] : undefined)
+    if (box) placed.push({ ...l, u: box.u, v: box.v, box })
   }
   return placed
 }

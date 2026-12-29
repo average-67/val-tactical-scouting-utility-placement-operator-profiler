@@ -200,6 +200,9 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
           Round {open.number}: <TeamName slug={team} /> {resultOf(open)}. {facts(open).join('. ')}.
         </p>
       )}
+      {pick && !open && (
+        <p className="mt-2 text-muted-foreground">Round {pick} is not in the data for this map.</p>
+      )}
     </div>
   )
 }

@@ -9,9 +9,10 @@ vi.mock('@/hooks/use-teams', () => ({
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))
+const url = vi.hoisted(() => ({ round: undefined as string | undefined }))
 vi.mock('@/hooks/use-pick', () => ({
   usePick: (key: string) => {
-    const [pick, setPick] = useState<string>()
+    const [pick, setPick] = useState(url.round)
     expect(key).toBe('round')
     return { pick, toggle: (v: string) => setPick(pick === v ? undefined : v) }
   },
@@ -67,6 +68,15 @@ it('tells how a round went and the score after it when it is pressed', () => {
   )
   fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
   expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('says when the map did not have the round of the address', () => {
+  url.round = '99'
+  show([round(1)])
+  url.round = undefined
+  expect(screen.getByText('Round 99 is not in the data for this map.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
+  expect(screen.queryByText(/is not in the data/)).toBeNull()
 })
 
 it('gives a turning round the chance of its winner', () => {

@@ -8,7 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { WindowKind } from '@/lib/nav/window'
 
-type ErrorNoticeProps = {
+export type ErrorNoticeProps = {
   code?: string
   params?: Record<string, string | number>
 }

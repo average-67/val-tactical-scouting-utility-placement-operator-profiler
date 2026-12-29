@@ -19,6 +19,31 @@ it('names the sites of every map by their letter and never drops one', () => {
   ).toEqual(['A', 'B', 'C'])
 })
 
+it('names every place of every map: none is cut and no two touch', () => {
+  const missing = [...MAPS].flatMap((m) => {
+    const texts = new Set(mapLabels(m).map((l) => l.text))
+    return copy[m as keyof typeof copy]
+      .map(([name]) => String(name))
+      .filter((name) => !name.endsWith(' Site') && !texts.has(name))
+  })
+  expect(missing).toEqual([])
+  for (const m of MAPS) {
+    const boxes = mapLabels(m)
+      .filter((l) => !l.site)
+      .map((l) => l.box)
+    const touching = boxes.filter((a, i) =>
+      boxes
+        .slice(i + 1)
+        .some((b) => Math.abs(a.u - b.u) < a.w + b.w && Math.abs(a.v - b.v) < a.h + b.h),
+    )
+    expect(touching).toEqual([])
+    for (const b of boxes) {
+      expect(Math.min(b.u - b.w, b.v - b.h)).toBeGreaterThanOrEqual(0)
+      expect(Math.max(b.u + b.w, b.v + b.h)).toBeLessThanOrEqual(1)
+    }
+  }
+})
+
 it('finds a place by its name', () => {
   expect(calloutUv('lotus', 'B Site')).toEqual({ u: 0.4827, v: 0.433 })
   expect(calloutUv('lotus', 'nowhere')).toBeUndefined()

@@ -88,9 +88,9 @@ export function Sheet({
       opponent={draftOpponent}
       window={draftWindow}
       sections={sections}
-      pool={agentPool(maps)}
+      pool={agentPool(maps, links)}
       poolLabel="agents"
-      board={sheetBoard(maps)}
+      board={sheetBoard(maps, links)}
       maps={mapChoices(maps)}
     >
       <SheetColours>

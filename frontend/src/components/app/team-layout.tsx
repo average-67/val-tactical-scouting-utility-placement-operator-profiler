@@ -1,7 +1,9 @@
 import { getRouteApi, Outlet, useLocation } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { NoDetail } from '@/components/teams/no-detail'
+import { Unknown } from '@/components/teams/unknown'
 import { useDetail } from '@/hooks/use-teams'
+import { useUnknown } from '@/hooks/use-unknown'
 import { saveTeam } from '@/lib/nav/carry'
 import { needsDetail } from '@/lib/nav/nav'
 
@@ -11,6 +13,8 @@ export function TeamLayout() {
   const { team } = route.useParams()
   const inside = useLocation({ select: (l) => needsDetail(l.pathname) })
   const detail = useDetail(team)
+  const unknown = useUnknown()
   useEffect(() => saveTeam(team), [team])
-  return inside && !detail ? <NoDetail team={team} /> : <Outlet />
+  if (inside && !detail) return <NoDetail team={team} />
+  return unknown ? <Unknown {...unknown} /> : <Outlet />
 }

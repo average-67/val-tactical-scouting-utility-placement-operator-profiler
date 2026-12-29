@@ -49,8 +49,8 @@ export function VersusTable({ duels, teams }: VersusTableProps) {
           onChange={setPicked}
         />
         <EmptyState
-          what={`${asked} is not in the data`}
-          why={`No duels of ${asked} between these teams with these filters.`}
+          what={`No duels of ${asked}`}
+          why={`${asked} has none between these teams with these filters.`}
         />
       </>
     )

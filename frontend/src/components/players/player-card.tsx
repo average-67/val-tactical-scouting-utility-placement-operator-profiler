@@ -3,7 +3,7 @@ import { ChevronRight, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GunPick } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { Hint, Tip } from '@/components/shared/hint'
+import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
@@ -123,11 +123,9 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {styles.map((s) => (
                 <li key={s.key}>
-                  <Tip tip={s.why}>
-                    <span tabIndex={0} className="inline-block pr-2 text-label">
-                      {s.label}
-                    </span>
-                  </Tip>
+                  <Hint tip={s.why}>
+                    <span className="text-label">{s.label}</span>
+                  </Hint>
                 </li>
               ))}
             </ul>

@@ -137,8 +137,8 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
     >
       {missing && (
         <EmptyState
-          what={`${mapTitle(map)} is not in the data`}
-          why={`No games of ${name(team)} on ${mapTitle(map)} with these filters.`}
+          what={`${name(team)} did not play ${mapTitle(map)}`}
+          why="Pick another map to look for their traps."
         />
       )}
       {!missing && spots.isPending && (

@@ -145,7 +145,7 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
                     aria-pressed={c.key === by}
                     onClick={() => setBy(c.key)}
                     className={cn(
-                      'press cursor-pointer rounded-sm px-2 py-0.5 max-sm:min-h-11',
+                      'press cursor-pointer rounded-sm px-1 py-0.5 max-sm:min-h-11',
                       c.key === by && 'text-accent-text',
                     )}
                   >

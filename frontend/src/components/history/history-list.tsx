@@ -43,6 +43,13 @@ const cutOf = ({ matchVs, matchMap, matchAgent }: Cut, options?: HistoryOptions)
   }
 }
 
+const droppedOf = (asked: Cut, cut: Cut, name: (slug: string) => string) =>
+  [
+    asked.matchVs && !cut.matchVs && name(asked.matchVs),
+    asked.matchMap && !cut.matchMap && mapTitle(asked.matchMap),
+    asked.matchAgent && !cut.matchAgent && capitalise(asked.matchAgent),
+  ].filter(Boolean)
+
 export function HistoryList({
   team,
   window,
@@ -54,12 +61,14 @@ export function HistoryList({
   filters = true,
 }: HistoryListProps) {
   const search = usePageSearch()
+  const { name } = useTeamList()
   const base = { window, opponent, map }
   const all = useHistory(team, base, KEEP)
   const listed = (found: HistorySeries[]) => (games ? onlyGames(found, games) : found)
   const known = ok(all.data)?.matches
   const options = historyOptions(listed(known ?? []))
   const cut = filters ? cutOf(search, known && options) : NO_CUT
+  const dropped = filters && known ? droppedOf(search, cut, name) : []
   const q = useHistory(
     team,
     {
@@ -103,6 +112,11 @@ export function HistoryList({
         )
       }
     >
+      {dropped.length > 0 && (
+        <p className="mb-3 text-muted-foreground">
+          No series with {dropped.join(' or ')} in this window, so that filter is off.
+        </p>
+      )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && matches.length === 0 && (

@@ -128,7 +128,7 @@ export const PAGE_KEYS = {
   match: ['window', 'match', 'matchOn', 'round'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
-export const searchFor = (page: PageName | undefined, raw: Record<string, unknown>) =>
+export const searchFor = (page: PageName | 'start' | undefined, raw: Record<string, unknown>) =>
   pageSearch(...(PAGE_KEYS[page ?? 'start'] as readonly (keyof PageSearch)[]))(raw)
 
 export const teamOf = ({ team }: Record<string, unknown>) =>

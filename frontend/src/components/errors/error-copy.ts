@@ -28,6 +28,10 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     text: "This team isn't in the data. Go to Start and choose another team.",
     fix: ErrorFix.start,
   },
+  opponent_not_found: {
+    text: "That opponent isn't in the data. Pick another team.",
+    fix: ErrorFix.none,
+  },
   invalid_opponent: {
     text: 'No comparison: this team has no games in this window, or it is the same team. Pick another team or a wider window.',
     fix: ErrorFix.wider,
@@ -59,6 +63,8 @@ export const CUTS: { param: string; key: string[]; label: string; team?: boolean
   { param: 'side', key: ['side'], label: 'Side' },
   { param: 'map', key: ['map'], label: 'Map' },
   { param: 'weapon', key: ['weapon'], label: 'Weapon' },
+  { param: 'agent', key: ['agent'], label: 'Agent' },
+  { param: 'player', key: ['player'], label: 'Player' },
 ]
 export const REASONS: Record<string, string> = {
   same_team: 'It is the scouted team: pick a different one.',

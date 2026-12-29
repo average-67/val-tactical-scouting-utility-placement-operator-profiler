@@ -102,7 +102,7 @@ export function tendencyItems(
   return items
 }
 
-export const sheetBoard = (maps: SheetMap[]): BoardDef => ({
+export const sheetBoard = (maps: SheetMap[], links: Links): BoardDef => ({
   title: 'Veto and comps',
   noun: 'agent',
   rows: [
@@ -120,23 +120,28 @@ export const sheetBoard = (maps: SheetMap[]): BoardDef => ({
   entity: [...AGENTS].map((a) => ({
     name: capitalise(a),
     icon: <AgentIcon name={a} size={44} />,
+    go: links.agent(a),
   })),
   map: [...MAPS].map((m) => ({
     name: mapTitle(m),
     icon: <MapImage map={m} {...BIG_MAP} />,
+    go: links.map(m),
   })),
 })
 
-export const agentPool = (maps: SheetMap[]): Entity[] =>
+export const agentPool = (maps: SheetMap[], links: Links): Entity[] =>
   [
     ...new Set([
       ...maps.flatMap((m) => m.comp?.comp ?? []),
       ...maps.flatMap((m) => m.defaults.map((d) => d.agent)),
     ]),
   ]
-    .map(capitalise)
     .sort()
-    .map((name) => ({ name, icon: <AgentIcon name={name} size={32} /> }))
+    .map((agent) => ({
+      name: capitalise(agent),
+      icon: <AgentIcon name={agent} size={32} />,
+      go: links.agent(agent),
+    }))
 
 export const mapChoices = (maps: SheetMap[]): MapChoice[] =>
   maps.map((m) => ({
