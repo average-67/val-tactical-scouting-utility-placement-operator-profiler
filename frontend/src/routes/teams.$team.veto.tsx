@@ -11,7 +11,6 @@ import { live } from '@/lib/stats/shapes'
 import { type First, inOurWords, turnsOf } from '@/lib/veto/room'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
-import { Replay } from '@/components/veto/replay'
 import { NotesHeldBlock, AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
 import { top } from '@/components/veto/veto-top'
 import { AfterCard, MapsBlock, OrderBlock, VetoVerdict } from '@/components/veto/veto-sections'
@@ -121,9 +120,6 @@ function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, wind
         </Tile>
         <Tile id="gone" span={opponent ? 6 : 12}>
           <AfterCard rows={v.after.filter((a) => live(a.rate))} />
-        </Tile>
-        <Tile id="replay" span={12}>
-          <Replay team={team} window={window} />
         </Tile>
       </Bento>
     </>

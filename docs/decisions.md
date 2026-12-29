@@ -56,7 +56,7 @@ The replay of a past series calls each step with the real bans and picks before 
 
 ## Beat the forecast
 
-A coach believes a forecast after testing it. So the veto of a past series can be called step by step, against the one map our history names. Our map for each step comes from earlier series only (`/replay`). The forced second bans are not asked, because we make no call on them.
+A coach believes a forecast after testing it. So the veto of a past series can be called step by step, against the one map our history names. Each answer is shown with the count behind it, and it is the only page that replays a past series: "Just show me" gives the steps without a call. Our map for each step comes from earlier series only (`/replay`). The forced second bans are not asked, because we make no call on them.
 
 A mark on the minimap counts within 10 m of one of the three most used spots of that ability on defence. Smokes and casts from the defender spawn are left out: the place they are cast from says nothing about where to be careful.
 

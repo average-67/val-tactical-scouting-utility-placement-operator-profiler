@@ -19,16 +19,25 @@ type LastMatchesProps = {
   open?: string
   onOpen: (key?: string) => void
   mark: GlyphName
+  title?: string
+  lead?: string
 }
 
 /** The latest series, newest first; the colour of a row is its result. */
-export function LastMatches({ matches, open, onOpen, mark }: LastMatchesProps) {
+export function LastMatches({
+  matches,
+  open,
+  onOpen,
+  mark,
+  title = 'Last matches',
+  lead = 'Pick one to see its maps and picks below.',
+}: LastMatchesProps) {
   const { name, options } = useTeamList()
   const [from, setFrom] = useState(0)
   const shown = matches.slice(from, from + SERIES)
   const latest = matches.filter((s) => s.won !== null).slice(0, FORM)
   return (
-    <Block mark={mark} title="Last matches" lead="Pick one to see its maps and picks below.">
+    <Block mark={mark} title={title} lead={lead}>
       <p className="-mt-1 mb-2 flex items-center justify-between gap-2 text-label text-muted-foreground">
         <span>
           Won{' '}

@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import type { Calls } from '@/hooks/use-calls'
 
-const BIG = 'h-12 w-64 justify-center text-lg font-bold'
+const BIG = 'h-12 w-64 max-w-full justify-center text-lg font-bold'
 
 type CallBarProps = {
   calls: Omit<Calls, 'turn'>
@@ -11,39 +11,49 @@ type CallBarProps = {
   name?: string
 }
 
-/** The one button of a step: call it, go on, or start over once all are called. */
+/** Under a step: call it, then go on; or see the whole series without a guess. */
 export function CallBar({ calls, ask, name }: CallBarProps) {
-  const { open, over, chosen, score } = calls
-  if (open)
-    return (
-      <Button
-        size="touch"
-        disabled={!chosen}
-        onClick={() => calls.call()}
-        className={`${BIG} mx-auto`}
-      >
-        {chosen ? `Call ${name ?? chosen}` : ask}
-      </Button>
-    )
-  if (!over)
-    return (
-      <Button autoFocus size="touch" onClick={calls.next} className={`${BIG} mx-auto`}>
-        Next step
-      </Button>
-    )
-  const gap = score.you.count - score.us.count
+  const { said, chosen } = calls
   return (
-    <div className="grid justify-items-center gap-2">
-      <p className="text-section font-semibold">
-        {gap > 0
-          ? 'You read them better than our list.'
-          : gap === 0
-            ? 'Level with our list.'
-            : 'Our list read them better.'}
-      </p>
-      <Button size="touch" variant="outline" onClick={calls.again}>
-        Call it again
-      </Button>
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {said ? (
+        <Button key="next" autoFocus size="touch" onClick={calls.next} className={BIG}>
+          {calls.no === calls.of ? 'See the whole series' : 'Next step'}
+        </Button>
+      ) : (
+        <>
+          <Button
+            key="call"
+            size="touch"
+            disabled={!chosen}
+            onClick={() => calls.call()}
+            className={BIG}
+          >
+            {chosen ? `Call ${name ?? chosen}` : ask}
+          </Button>
+          <Button size="touch" variant="ghost" onClick={calls.showAll} className="h-12">
+            Just show me
+          </Button>
+        </>
+      )}
     </div>
   )
 }
+
+/** One mark for each step: called right, called wrong, now, still to come. */
+export const StepMarks = ({ calls }: { calls: Omit<Calls, 'turn'> }) => (
+  <div className="flex items-center gap-3">
+    <ol aria-hidden className="flex h-2 min-w-0 flex-1 gap-1">
+      {calls.calls.map((c, i) => (
+        <li
+          key={i}
+          data-mark={c ? (c.you ? 'right' : 'wrong') : i === calls.no - 1 ? 'now' : undefined}
+          className="flex-1 rounded-full bg-foreground/15 transition-colors data-[mark=now]:bg-foreground data-[mark=right]:bg-positive data-[mark=wrong]:bg-negative"
+        />
+      ))}
+    </ol>
+    <p className="text-label text-muted-foreground tabular-nums">
+      {calls.no > calls.of ? `All ${calls.of} steps` : `Call ${calls.no} of ${calls.of}`}
+    </p>
+  </div>
+)

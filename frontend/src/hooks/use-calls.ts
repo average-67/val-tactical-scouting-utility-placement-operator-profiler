@@ -1,31 +1,34 @@
 import { useState } from 'react'
-import { scoreOf, type Turn } from '@/lib/forecast/score'
+import { calledOf, type Turn, useTally } from '@/lib/forecast/score'
 
-/** Calls the steps of a past series one by one: a step stays closed until you have named one. */
-export function useCalls<T extends Turn>(turns: T[]) {
-  const [calls, setCalls] = useState<string[]>([])
-  const [open, setOpen] = useState(true)
+/** Calls the steps of a past series one by one: a step stays closed until you name one, or ask to see them all. */
+export function useCalls<T extends Turn>(turns: T[], series: string) {
+  const { calls, add, drop } = useTally()
+  const of = (t: T) => calls[`${series}|${t.id}`]
+  const [no, setNo] = useState(turns.filter(of).length)
   const [chosen, choose] = useState<string>()
-  const at = open ? calls.length : calls.length - 1
+  const turn = turns.at(no)
+  const said = turn && of(turn)
   return {
-    turn: turns.at(at),
-    no: at + 1,
-    open,
+    turn,
+    no: no + 1,
+    of: turns.length,
+    /** each step of the series, once called */
+    calls: turns.map(of),
+    said,
     chosen,
     choose,
-    said: calls.at(-1) ?? '',
-    score: scoreOf(turns, calls),
-    over: calls.length === turns.length,
     call(name = chosen) {
-      if (!name) return
-      setCalls([...calls, name])
+      if (!turn || !name) return
+      add(`${series}|${turn.id}`, calledOf(turn, name))
       choose(undefined)
-      setOpen(false)
     },
-    next: () => setOpen(true),
+    next: () => setNo(no + 1),
+    showAll: () => setNo(turns.length),
     again() {
-      setCalls([])
-      setOpen(true)
+      drop(`${series}|`)
+      choose(undefined)
+      setNo(0)
     },
   }
 }
