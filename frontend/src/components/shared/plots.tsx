@@ -13,13 +13,11 @@ type PlotItem = {
   values: number[]
   picture?: ReactNode
   name: ReactNode
-  /** what the bars were counted from */
   note?: ReactNode
   tip: string
   go?: Go
 }
 
-/** A long count may break after its slash. */
 const breakable = (note: ReactNode) =>
   typeof note === 'string' ? note.replace('/', '/\u200b') : note
 
@@ -29,11 +27,11 @@ type PlotProps = {
   items: PlotItem[]
   /** said beside the names of the bars */
   note?: ReactNode
+  most?: number
 }
 
 const NUMBER = '1.25rem' // over the highest bar
 
-/** One row where every name has room, else rows of three or four: the class up to so many things. */
 const ROWS = [
   [3, 'auto-cols-fr grid-flow-col'],
   [5, 'grid-cols-3 @2xs:grid-flow-col @2xs:auto-cols-fr @2xs:grid-cols-none'],
@@ -46,8 +44,8 @@ const ROWS = [
 const rowsFor = (things: number) => ROWS.find(([most]) => things <= most)![1]
 
 /** Counts side by side: up to three thin upright bars for up to eight things. They grow with the tile. */
-export function Plot({ label, bars, items, note }: PlotProps) {
-  const most = Math.max(1, ...items.flatMap((it) => it.values))
+export function Plot({ label, bars, items, note, most: beside = 1 }: PlotProps) {
+  const most = Math.max(beside, ...items.flatMap((it) => it.values))
   return (
     <div className="flex flex-col only:h-full">
       <Legend items={bars}>{note && <span className="ml-auto">{note}</span>}</Legend>
@@ -110,7 +108,6 @@ type MirrorRow = {
 
 type MirrorProps = {
   label: string
-  /** what is done to them, and what they do */
   names: [left: string, right: string]
   rows: MirrorRow[]
   unit: string
@@ -190,9 +187,8 @@ type RingProps = {
   unit: string
   /** the same share for everyone else: a longer tick, and a line under the number */
   league?: ShareValue | null
-  /** the class that fills the ticks, for a side */
+  /** the class that fills the ticks, when the tone of the tile would say the wrong thing */
   look?: string
-  /** the page of what the ring is named after, or what a press picks on this page */
   go?: Go
   onPick?: () => void
   on?: boolean

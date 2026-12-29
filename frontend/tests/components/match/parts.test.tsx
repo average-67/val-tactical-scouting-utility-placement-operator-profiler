@@ -46,7 +46,8 @@ vi.mock('@/api/generated', async (load) => ({
 }))
 
 import { OurCalls } from '@/components/match/calls'
-import { PARTS } from '@/components/match/parts'
+import { PARTS, useGameLook } from '@/components/match/parts'
+import { Hero } from '@/components/shared/hero'
 
 const player = (name: string, agent: string, kills: number): MapPlayer => ({
   name,
@@ -106,26 +107,18 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-it('lists both teams by map, tints the chosen one and links players and agents', () => {
+it('draws the fights of both teams on the chosen map and links players and agents', () => {
   show('players')
-  const [ours, theirs] = screen.getAllByRole('table')
-  expect(
-    within(ours)
-      .getAllByRole('columnheader')
-      .map((h) => h.textContent),
-  ).toEqual(['Map', 'OXY', 'neT'])
-  const [, haven, icebox] = within(ours).getAllByRole('row')
-  expect(haven.getAttribute('aria-current')).toBe('true')
-  expect(icebox.getAttribute('aria-current')).toBeNull()
-  expect(within(icebox).getByText('lost')).toBeTruthy()
-  expect(within(haven).getByText('26 / 14 / 6').dataset.tip).toContain(
-    '150 damage a round, 20 rounds',
+  const ours = screen.getByRole('list', { name: 'Kills, deaths and assists of C9' })
+  const theirs = screen.getByRole('list', { name: 'Kills, deaths and assists of NRG' })
+  const [net, oxy] = within(ours).getAllByRole('listitem')
+  expect(net.textContent).toBe('26146neTOmen')
+  expect(net.dataset.tip).toBe(
+    'neT on Omen\nKills: 26\nDeaths: 14\nAssists: 6\nDamage a round: 150\n20 rounds',
   )
-  expect(within(haven).getByRole('link', { name: 'Omen' }).getAttribute('href')).toBe(
+  expect(oxy.textContent).toContain('OXYJett')
+  expect(within(ours).getByRole('link', { name: 'Omen' }).getAttribute('href')).toBe(
     '/teams/c9/players?window=all&map=haven&agent=omen',
-  )
-  expect(within(haven).getByRole('link', { name: 'Haven' }).getAttribute('href')).toContain(
-    'chosen=haven',
   )
   expect(within(theirs).getByRole('link', { name: 's0m' }).getAttribute('href')).toContain(
     '/teams/nrg/players?',
@@ -133,13 +126,22 @@ it('lists both teams by map, tints the chosen one and links players and agents',
   expect(href(/Dark cover/)).toContain('map=haven&against=nrg&ability=dark-cover')
 })
 
+it('keeps one scale for both teams', () => {
+  show('players')
+  const highest = (name: string) =>
+    within(screen.getByRole('list', { name }))
+      .getAllByText(/^\d+$/)
+      .map((n) => (n.nextSibling as HTMLElement).style.height)[0]
+  expect(highest('Kills, deaths and assists of C9')).toContain('calc(1 *')
+  expect(highest('Kills, deaths and assists of NRG')).toContain('calc(0.346')
+})
+
 it('says when the other team or a team without player rows is not in the data', () => {
   data.theirs = {}
   const bare = match({ games: [map(1, 'haven', { players: [], utility: [] })] })
   show('players', bare)
-  expect(screen.queryByRole('table')).toBeNull()
-  expect(screen.getByText(/assists of C9 are not in the data/)).toBeTruthy()
-  expect(screen.getByText(/NRG is not in the data for this match/)).toBeTruthy()
+  expect(screen.getByText('Only the agents of C9 are in the data.')).toBeTruthy()
+  expect(screen.getByText('Only the agents of NRG are in the data.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Jett' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Sova' }).getAttribute('href')).toContain('/teams/nrg/')
   expect(screen.getByText('The utility of this map is not in the data.')).toBeTruthy()
@@ -160,8 +162,34 @@ it('draws the picks and bans with the map as a link, or says they are missing', 
   )
   expect(href('Bind')).toContain('chosen=bind')
   expect(screen.getAllByRole('listitem')[0].dataset.tip).toBe('NRG banned Bind')
-  expect(screen.getAllByRole('link', { name: /^NRG,/ })).toHaveLength(1)
+  expect(screen.getAllByText('NRG')).toHaveLength(1)
   expect(screen.getByText('Decider')).toBeTruthy()
+})
+
+function Look({ s }: { s: HistorySeries }) {
+  const look = useGameLook({ s, game: s.games[0], team: 'c9' })
+  return <Hero mark="crosshair" title="End" name="C9" {...look} />
+}
+
+it('puts the score, the first kills and the best player of each team in the hero', () => {
+  const duel = { player: 'neT', against: 's0m', kills: 3, deaths: 2 }
+  const duels = [
+    { ...duel, first_kills: 8, first_deaths: 5 },
+    { ...duel, player: 'OXY', first_kills: 4, first_deaths: 3 },
+  ] as HistoryMap['duels']
+  const haven = map(1, 'haven', { picked_by: 'opponent', duels })
+  render(<Look s={match({ games: [haven] })} />)
+  expect(screen.getByText('On Haven').nextSibling!.textContent).toBe('13:7picked by NRG')
+  expect(screen.getByText('First kills').nextSibling!.textContent).toBe('60%12/20 rounds')
+  expect(href('neT')).toContain('/teams/c9/players?')
+  expect(screen.getByText('26 kills')).toBeTruthy()
+  expect(href('s0m')).toContain('/teams/nrg/players?')
+  cleanup()
+  data.theirs = {}
+  render(<Look s={match({ games: [map(1, 'haven', { players: [], picked_by: 'both' })] })} />)
+  expect(screen.getByText('On Haven').nextSibling!.textContent).toBe('13:7decider')
+  expect(screen.queryByText('First kills')).toBeNull()
+  expect(screen.queryByText(/kills$/)).toBeNull()
 })
 
 it('says when the rounds of the map are not in the data', () => {

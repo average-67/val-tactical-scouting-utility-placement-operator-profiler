@@ -4,7 +4,7 @@ import { SideDot } from '@/components/shared/icons'
 import { SubHead } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { TeamName } from '@/components/shared/names'
-import { TeamPicture } from '@/components/teams/team-picture'
+import { TeamBadge } from '@/components/teams/team-badge'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
@@ -14,6 +14,7 @@ import { SIDE_LABEL, sideWord } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 const HALF = 12
+const LINE = 6
 const PARTS = [
   { name: 'First half', from: 1, to: HALF },
   { name: 'Second half', from: HALF + 1, to: 2 * HALF },
@@ -64,16 +65,13 @@ function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
   const lane = (took: boolean) => (
     <span
       className={cn(
-        'grid h-6 place-items-center rounded-xs sm:h-7',
+        'grid h-7 place-items-center rounded-xs',
         took ? tone : 'bg-track/30',
         took && r.turning && 'ring-2 ring-foreground',
       )}
     >
       {took && r.ended && (
-        <Glyph
-          name={ENDS[r.ended].glyph}
-          className="size-[13.5px] text-background sm:size-[18px]"
-        />
+        <Glyph name={ENDS[r.ended].glyph} className="size-[18px] text-background" />
       )}
     </span>
   )
@@ -89,10 +87,7 @@ function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
       >
         {lane(won)}
         {lane(!won)}
-        <span
-          aria-hidden
-          className="text-center text-caption text-faint tabular-nums max-sm:hidden"
-        >
+        <span aria-hidden className="text-center text-caption text-faint tabular-nums">
           {r.number}
         </span>
       </button>
@@ -123,6 +118,26 @@ function StripLegend({ rounds }: StripLegendProps) {
         )}
       </ul>
     </Legend>
+  )
+}
+
+type LanesProps = { slugs: string[]; className?: string }
+
+function Lanes({ slugs, className }: LanesProps) {
+  const { name, options } = useTeamList()
+  return (
+    <span className={cn('grid auto-rows-[1.75rem] content-start gap-0.5 pb-5', className)}>
+      {slugs.map((slug) => (
+        <span key={slug} data-tip={name(slug)} className="grid place-items-center">
+          <TeamBadge
+            slug={slug}
+            tag={options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)}
+            className="size-5"
+          />
+          <span className="sr-only">{name(slug)}</span>
+        </span>
+      ))}
+    </span>
   )
 }
 
@@ -160,15 +175,12 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
                   <span className="font-semibold text-foreground">{scoreOf(part.rounds)}</span>
                 </span>
               </SubHead>
-              <div className="flex gap-1 sm:gap-2">
-                <div className={cn('grid shrink-0 content-start gap-0.5', i > 0 && '@2xl:hidden')}>
-                  {slugs.map((slug) => (
-                    <span key={slug} className="grid h-6 place-items-center sm:h-7 sm:px-0.5">
-                      <TeamPicture slug={slug} className="size-4.5 sm:size-5" />
-                    </span>
-                  ))}
+              <div className="flex gap-2">
+                <div className={cn('grid shrink-0 content-start gap-2', i > 0 && '@2xl:hidden')}>
+                  <Lanes slugs={slugs} />
+                  {part.rounds.length > LINE && <Lanes slugs={slugs} className="@md:hidden" />}
                 </div>
-                <ol className="grid grow grid-cols-12 gap-0.5 @2xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]">
+                <ol className="grid grow grid-cols-6 gap-x-0.5 gap-y-2 @md:grid-cols-12 @2xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]">
                   {part.rounds.map((r) => (
                     <RoundCell
                       key={r.number}

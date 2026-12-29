@@ -1,87 +1,90 @@
 import type { HistorySeries } from '@/api/generated'
 import { DateText } from '@/components/shared/date-text'
-import { GoLink } from '@/components/shared/go'
+import { Hero } from '@/components/shared/hero'
 import { Block, Note } from '@/components/shared/layout'
+import { TeamName } from '@/components/shared/names'
 import { PickTiles } from '@/components/shared/pick-tiles'
-import { Figure } from '@/components/shared/stat'
-import { TeamBadge } from '@/components/teams/team-badge'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList, useTeamOption } from '@/hooks/use-teams'
+import { useTeamList } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
+import { unitOf } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
-import { cn } from '@/lib/utils'
 import type { MatchGame } from './part'
-import { RESULT, tileOf } from './parts'
+import { GameNames, RESULT, tileOf, useGameLook } from './parts'
 
-type TeamSideProps = { slug: string }
-
-function TeamSide({ slug }: TeamSideProps) {
-  const team = useTeamOption(slug)
-  const links = useLinks()
-  return (
-    <div className="grid justify-items-center gap-2 text-center">
-      <TeamBadge slug={slug} tag={team?.tag ?? slug.slice(0, 3)} className="size-14" />
-      <GoLink
-        go={team && links.team(slug)}
-        className="font-label text-section font-semibold break-words"
-      >
-        {team?.name ?? slug}
-      </GoLink>
-    </div>
-  )
-}
+const ONE = unitOf(1, APP.unit)
 
 const outcomeOf = (won: boolean | null) =>
   won === null
-    ? { word: 'drew', tone: 'text-muted-foreground' }
+    ? { word: 'drew', tone: undefined }
     : won
       ? { word: 'won', tone: 'text-positive' }
       : { word: 'lost', tone: 'text-negative' }
 
-type ResultProps = {
-  s: HistorySeries
-  game?: MatchGame
-  team: string
-  onShow: (key: string) => void
-}
+type ResultProps = { s: HistorySeries; game?: MatchGame; team: string }
 
-export function Result({ s, game, team, onShow }: ResultProps) {
+export function Result({ s, game, team }: ResultProps) {
   const { name } = useTeamList()
+  const look = useGameLook({ s, game, team })
   const { word, tone } = outcomeOf(s.won)
   const { count, total } = s.score
-  const unit = APP.unit
+  const winners = [
+    { slug: team, games: s.games.filter((g) => g.won) },
+    { slug: s.opponent, games: s.games.filter((g) => g.won === false) },
+  ].filter(({ games }) => games.length > 0)
   return (
-    <Block mark={RESULT.mark} title="Result" lead={RESULT.lead} sub={RESULT.sub}>
-      <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
-        <div className="grid grid-cols-[minmax(0,9rem)_auto_minmax(0,9rem)] items-center gap-x-4 max-sm:w-full max-sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-          <TeamSide slug={team} />
-          <Figure value={`${count} : ${total - count}`} className="whitespace-nowrap" />
-          <TeamSide slug={s.opponent} />
-        </div>
-        <div className="grid gap-0.5 max-sm:w-full max-sm:justify-items-center max-sm:text-center">
-          <p className={cn('text-section font-semibold', tone)}>
-            {name(team)} {word}
-          </p>
-          <p>
-            <DateText date={s.date} />
-          </p>
-          <p className="text-muted-foreground">{s.event}</p>
-        </div>
-      </div>
-      <div className="mt-4 grid gap-3">
-        <PickTiles
-          label={capitalise(unit)}
-          tiles={s.games.map(tileOf)}
-          value={game && tileOf(game).key}
-          onPick={onShow}
-        />
-        {s.games.length < total && (
-          <Note>
-            Only {s.games.length} of {total} {unit} are in the data.
-          </Note>
-        )}
-        {!game && <Note>The chosen {unit.slice(0, -1)} is not in the data for this match.</Note>}
-      </div>
-    </Block>
+    <Hero
+      mark={RESULT.mark}
+      title="How did it end?"
+      lead={RESULT.lead}
+      sub={RESULT.sub}
+      name={
+        <>
+          {name(team)}{' '}
+          <span className="whitespace-nowrap">
+            {word}{' '}
+            <span className={tone}>
+              {count}:{total - count}
+            </span>
+          </span>
+        </>
+      }
+      note={
+        <>
+          against <TeamName slug={s.opponent} />, <DateText date={s.date} />, {s.event}
+        </>
+      }
+      {...look}
+    >
+      {winners.map(({ slug, games }) => (
+        <span key={slug}>
+          {name(slug)} won <GameNames games={games} />.{' '}
+        </span>
+      ))}
+    </Hero>
   )
 }
+
+type ChooseGameProps = { s: HistorySeries; game?: MatchGame; onPick: (key: string) => void }
+
+export const ChooseGame = ({ s, game, onPick }: ChooseGameProps) => (
+  <Block
+    mark={RESULT.choose}
+    title={`Choose a ${ONE}`}
+    lead={`Press a ${ONE}: the cards below show that one.`}
+  >
+    <div className="grid gap-3">
+      <PickTiles
+        label={capitalise(APP.unit)}
+        tiles={s.games.map(tileOf)}
+        value={game && tileOf(game).key}
+        onPick={onPick}
+      />
+      {s.games.length < s.score.total && (
+        <Note>
+          Only {s.games.length} of {s.score.total} {APP.unit} are in the data.
+        </Note>
+      )}
+      {!game && <Note>The chosen {ONE} is not in the data for this match.</Note>}
+    </div>
+  </Block>
+)

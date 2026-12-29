@@ -45,7 +45,7 @@ export function UsedMost({ m, team, opponent }: UsedMostProps) {
                 </GoLink>
                 <span className="flex flex-wrap gap-x-2 text-caption text-muted-foreground">
                   <span className="text-foreground">{unitCount(casts, 'casts')}</span>
-                  <Share share={rounds} unit="rounds" />
+                  <Share share={rounds} unit="rounds" percent />
                 </span>
               </span>
             </li>

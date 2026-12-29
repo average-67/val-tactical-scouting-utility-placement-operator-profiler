@@ -35,7 +35,7 @@ const UNIT = 'steps of the veto'
 const TOOK: Record<VetoAction, (who: string) => string> = {
   ban: (who) => `${who} banned first`,
   pick: (who) => `${who} picked`,
-  decider: () => 'Left for last',
+  decider: () => 'Decider',
 }
 
 type StepProps = { s: ReplayStep; who: string; why?: string }
@@ -74,7 +74,11 @@ function Step({ s, who, why }: StepProps) {
                     map={m}
                     width={80}
                     height={36}
-                    className={cn('rounded-md', taken && 'outline-2 outline-positive')}
+                    className={cn(
+                      'rounded-md',
+                      taken && 'outline-2',
+                      taken && (s.hit ? 'outline-positive' : 'outline-foreground'),
+                    )}
                   />
                 </GoPicture>
                 <span className={cn('mt-0.5 block', !taken && 'text-muted-foreground')}>
@@ -144,7 +148,7 @@ function Calls({ r, team, opponent }: CallsProps) {
         <Block
           mark="crosshair"
           title="How many did we call?"
-          lead="First bans, picks and the map left for last."
+          lead="First bans, picks and the decider."
           sub="Each call was made from earlier series and the real bans and picks before it. The marks below open its test on series it never saw."
         >
           <div className="grid content-start gap-5">
@@ -178,7 +182,7 @@ function Calls({ r, team, opponent }: CallsProps) {
           mark="ban"
           title="What did we say before each step?"
           lead="What was taken, and the three maps we named before it."
-          sub="A green frame marks the map that was taken. A tick means it was our first name."
+          sub="A frame marks the map that was taken, a green one that it was our first name."
         >
           <ol data-testid="replay-steps" className="@container divide-y divide-border">
             {r.steps.map((s) => (

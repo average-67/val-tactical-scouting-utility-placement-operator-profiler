@@ -43,11 +43,12 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
         'grid gap-2',
         strip && 'max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2',
         // a few tiles keep their size, a full row fills the card
-        tiles.length < 5 && !beside
-          ? 'grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]'
-          : beside
-            ? 'grid-cols-[repeat(auto-fit,minmax(10.25rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]'
+        beside
+          ? 'grid-cols-[repeat(auto-fit,minmax(10.25rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]'
+          : tiles.length < 5
+            ? 'grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]'
             : 'grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))]',
+        !beside && tiles.length > 3 && '@max-xs:grid-cols-2',
       )}
     >
       {tiles.map((t) => (
@@ -76,7 +77,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
               <span className="min-w-0">
                 <span className="block leading-5 font-medium break-words">{t.name}</span>
                 {(t.note || t.share) && (
-                  <span className="flex items-baseline justify-between gap-2 text-caption whitespace-nowrap text-muted-foreground">
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-caption whitespace-nowrap text-muted-foreground">
                     {t.share ? (
                       <>
                         {!isSmall(t.share) && (

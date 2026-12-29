@@ -8,7 +8,7 @@ import { useMatchPage } from '@/hooks/use-match-page'
 import { OurCalls } from './calls'
 import type { MatchParts } from './part'
 import { PARTS, tileOf } from './parts'
-import { Result } from './result'
+import { ChooseGame, Result } from './result'
 
 const ORDER: readonly (readonly [keyof MatchParts, string])[] = [
   ['draft', 'Picks and bans'],
@@ -40,8 +40,11 @@ export function MatchBody() {
   return (
     <>
       <Bento page="match-result">
-        <Tile id="result" span={12}>
-          <Result s={s} game={game} team={team} onShow={show} />
+        <Tile id="result" span={8} tall narrow="row">
+          <Result s={s} game={game} team={team} />
+        </Tile>
+        <Tile id="choose" span={4} tall>
+          <ChooseGame s={s} game={game} onPick={show} />
         </Tile>
       </Bento>
       {game && (

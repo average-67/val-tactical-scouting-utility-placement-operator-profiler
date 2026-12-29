@@ -14,15 +14,13 @@ export type HeroStat = {
   label: string
   value: ReactNode
   sample?: ReactNode
-  /** "league 40%", under the sample */
   league?: string
-  /** too few cases for a percent: the count alone, a size smaller */
   few?: boolean
   test?: ReactNode
   tip?: string
 }
 
-type HeroProps = {
+export type HeroProps = {
   mark: GlyphName
   title: string
   lead?: string
@@ -37,6 +35,7 @@ type HeroProps = {
   figure?: string
   /** drawn on the right where no figure stands: a gun, a piece of the map */
   art?: ReactNode
+  labels?: ReactNode[]
   /** up to three numbers under a line */
   stats?: HeroStat[]
   /** where to go from here, the main one first */
@@ -57,6 +56,7 @@ export const Hero = ({
   ground,
   figure,
   art,
+  labels = [],
   stats = [],
   actions = [],
   children,
@@ -99,54 +99,72 @@ export const Hero = ({
       </>
     }
   >
-    <div className="flex h-full max-w-[17rem] flex-col items-start @xl:max-w-[24rem]">
-      <p className="font-heading text-answer font-bold tracking-heading text-balance break-words">
-        {name}
-      </p>
-      {(note || test) && (
-        <p className="mt-2 text-label text-muted-foreground">
-          {note}
-          {test && <span className="whitespace-nowrap">&nbsp;{test}</span>}
+    <div className="relative flex h-full flex-col">
+      <div className="flex max-w-[17rem] grow flex-col items-start @xl:max-w-[24rem]">
+        <p className="font-heading text-answer font-bold tracking-heading text-balance break-words">
+          {name}
         </p>
-      )}
-      {children && (
-        <div data-attn="verdict" className="mt-4 text-section leading-6 font-medium text-pretty">
-          {children}
-        </div>
-      )}
-      {stats.length > 0 && (
-        <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col">
-          {stats.map((s) => (
-            <div
-              key={s.label}
-              data-tip={s.tip}
-              tabIndex={s.tip ? 0 : undefined}
-              className="border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <dt className="text-label font-medium">{s.label}</dt>
-              <dd className="mt-1">
-                <TileNumber few={s.few} test={s.test}>
-                  {s.value}
-                </TileNumber>
-                {s.sample && <span className="xn block leading-4">{s.sample}</span>}
-                {s.league && <span className="xn block leading-4">{s.league}</span>}
-              </dd>
-            </div>
+        {(note || test) && (
+          <p className="mt-2 text-label text-muted-foreground">
+            {note}
+            {test && <span className="whitespace-nowrap">&nbsp;{test}</span>}
+          </p>
+        )}
+        {children && (
+          <div data-attn="verdict" className="mt-4 text-section leading-6 font-medium text-pretty">
+            {children}
+          </div>
+        )}
+        {stats.length > 0 && (
+          <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col">
+            {stats.map((s) => (
+              <div
+                key={s.label}
+                data-tip={s.tip}
+                tabIndex={s.tip ? 0 : undefined}
+                className="border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <dt className="text-label font-medium">{s.label}</dt>
+                <dd className="mt-1">
+                  <TileNumber few={s.few} test={s.test}>
+                    {s.value}
+                  </TileNumber>
+                  {s.sample && <span className="xn block leading-4">{s.sample}</span>}
+                  {s.league && <span className="xn block leading-4">{s.league}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {actions.length > 0 && (
+          <div className={cn('flex flex-wrap gap-2 pt-6', stats.length === 0 && 'mt-auto')}>
+            {actions.map((a, i) => (
+              <Link
+                key={a.label}
+                {...a.to}
+                className={buttonVariants({ variant: i ? 'outline' : 'default', size: 'touch' })}
+              >
+                {a.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+      {labels.length > 0 && (
+        <ul
+          className={cn(
+            'flex flex-wrap gap-2 pt-5 text-label font-medium sm:absolute sm:-right-(--g) sm:-bottom-(--g) sm:grid sm:w-[calc(0.6*(100%+2*var(--g)))] sm:gap-0 sm:pb-3',
+            labels.length > 1
+              ? 'sm:grid-cols-2 sm:justify-items-center sm:pr-[1%] sm:pl-[19%]'
+              : 'sm:justify-items-end sm:pr-3',
+          )}
+        >
+          {labels.map((label, i) => (
+            <li key={i} className="w-fit rounded-sm bg-background/80 px-2 py-0.5">
+              {label}
+            </li>
           ))}
-        </dl>
-      )}
-      {actions.length > 0 && (
-        <div className={cn('flex flex-wrap gap-2 pt-6', stats.length === 0 && 'mt-auto')}>
-          {actions.map((a, i) => (
-            <Link
-              key={a.label}
-              {...a.to}
-              className={buttonVariants({ variant: i ? 'outline' : 'default', size: 'touch' })}
-            >
-              {a.label}
-            </Link>
-          ))}
-        </div>
+        </ul>
       )}
     </div>
   </Block>
@@ -168,9 +186,7 @@ const TileNumber = ({ few, test, children }: TileNumberProps) => (
 
 type PictureTileProps = {
   name: string
-  /** without a page it is only a picture with its number */
   call: Omit<Call, 'id' | 'page'> & Partial<Pick<Call, 'page'>>
-  /** the one the address asks for */
   on?: boolean
 }
 

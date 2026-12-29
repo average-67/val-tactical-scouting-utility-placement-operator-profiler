@@ -36,7 +36,10 @@ vi.mock('@/components/match/parts', () => {
     Body: () => <p>{text}</p>,
   })
   return {
-    RESULT: { mark: 'ban', lead: '', sub: '' },
+    RESULT: { mark: 'ban', choose: 'ban', lead: '', sub: '' },
+    GameNames: ({ games }: { games: { id: string }[] }) => games.map((g) => g.id).join(' and '),
+    useGameLook: ({ game }: { game?: { id: string } }) =>
+      game ? { stats: [{ label: `Look ${game.id}`, value: '13:7' }] } : {},
     tileOf: (g: { id: string }) => ({ key: g.id, name: `Tile ${g.id}`, image: null }),
     PARTS: {
       draft: part('the draft'),
@@ -49,9 +52,16 @@ vi.mock('@/components/match/parts', () => {
 vi.mock('@/components/match/calls', () => ({ OurCalls: () => <p>the calls</p> }))
 
 import { MatchBody } from '@/components/match/match-body'
+import { APP } from '@/lib/game/app'
+import { unitOf } from '@/lib/stats/shapes'
+
+const ONE = unitOf(1, APP.unit)
 
 const ok = { isPending: false, data: { status: 200 } }
-const games = [{ id: '1' }, { id: '2' }]
+const games = [
+  { id: '1', won: true },
+  { id: '2', won: false },
+]
 const s = {
   key: 'k',
   opponent: 'nrg',
@@ -61,7 +71,7 @@ const s = {
   score: { count: 2, total: 3 },
   games,
 }
-const heads = () => screen.queryAllByRole('heading').map((h) => h.textContent)
+const heads = () => screen.queryAllByRole('heading').map((h) => h.textContent!.split('\u00a0')[0])
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -78,8 +88,17 @@ afterEach(() => {
 it('shows the result and the three parts in one order', () => {
   page.now = { match: 'k', q: ok, s, game: games[0] }
   render(<MatchBody />)
-  expect(heads()).toEqual(['Result', 'Picks and bans', 'Players', 'Timeline'])
-  expect(screen.getByText('C9 won')).toBeTruthy()
+  expect(heads()).toEqual([
+    'How did it end?',
+    'Choose a ' + ONE,
+    'Picks and bans',
+    'Players',
+    'Timeline',
+  ])
+  expect(screen.getByText('2:1').closest('p')!.textContent).toBe('C9 won 2:1')
+  expect(screen.getByText('C9 won 1.')).toBeTruthy()
+  expect(screen.getByText('NRG won 2.')).toBeTruthy()
+  expect(screen.getByText('Look 1')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'NRG' }).getAttribute('href')).toBe('/teams/nrg')
   expect(screen.getAllByText('Tile 1')).toHaveLength(2)
   expect(screen.getByText(/^Only 2 of 3/)).toBeTruthy()
@@ -108,7 +127,8 @@ it('marks the chosen tile and asks for another one', () => {
 it('says when the chosen game is not in the match, and shows no parts', () => {
   page.now = { match: 'k', q: ok, s }
   render(<MatchBody />)
-  expect(heads()).toEqual(['Result'])
+  expect(heads()).toEqual(['How did it end?', 'Choose a ' + ONE])
+  expect(screen.queryByText(/^Look/)).toBeNull()
   expect(screen.getByText(/^The chosen .* is not in the data for this match\.$/)).toBeTruthy()
 })
 
