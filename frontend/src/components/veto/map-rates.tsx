@@ -1,14 +1,15 @@
 import type { VetoMap } from '@/api/generated'
-import { GoLink } from '@/components/shared/go'
+import { Note } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { MapImage } from '@/components/shared/map-image'
 import { Stack } from '@/components/shared/stack'
 import { useTop } from '@/components/shared/use-top'
-import type { Go } from '@/lib/nav/go'
+import { useArrival } from '@/hooks/use-arrival'
 import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import type { Share } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
 
 const FILL = {
   first: 'bg-chart-1 text-primary-foreground',
@@ -43,23 +44,36 @@ const textOf = (s: Share) => (isSmall(s) ? fraction(s) : percentText(s))
 
 const POOL = 7
 
-type MapRatesProps = { maps: VetoMap[]; linkOf?: (map: string) => Go }
+type MapRatesProps = { maps: VetoMap[]; chosen?: string }
 
-export function MapRates({ maps, linkOf }: MapRatesProps) {
-  const shown = useTop(mostOften(maps), POOL)
+export function MapRates({ maps, chosen }: MapRatesProps) {
+  const rows = mostOften(maps)
+  const missing = chosen && !rows.some((m) => m.map === chosen) ? chosen : undefined
+  const at = useArrival<HTMLDivElement>(missing)
+  // a chosen map is never behind the button
+  const shown = useTop('map rates', rows, chosen ? rows.length : POOL)
   return (
     <>
+      {missing && (
+        <div ref={at}>
+          <Note>{mapTitle(missing)} was in no veto of this window.</Note>
+        </div>
+      )}
       <Legend items={KEYS} few={maps.some((m) => isSmall(m.bans)) && 'series'} />
-      <ul className="grid gap-2">
+      <ul className="grid gap-1">
         {shown.rows.map((m) => (
-          <MapRow key={m.map} m={m} go={linkOf?.(m.map)} />
+          <MapRow key={m.map} m={m} chosen={m.map === chosen} />
         ))}
       </ul>
       {shown.toggle}
     </>
   )
 }
-function MapRow({ m, go }: { m: VetoMap; go?: Go }) {
+
+type MapRowProps = { m: VetoMap; chosen: boolean }
+
+function MapRow({ m, chosen }: MapRowProps) {
+  const at = useArrival<HTMLLIElement>(chosen)
   const { bans, first_bans: first, picks, decider } = m
   const later = { count: bans.count - first.count, total: bans.total }
   const parts = [
@@ -77,16 +91,18 @@ function MapRow({ m, go }: { m: VetoMap; go?: Go }) {
   ]
   return (
     <li
-      id={m.map}
-      tabIndex={go ? undefined : 0}
+      ref={at}
+      aria-current={chosen || undefined}
+      tabIndex={0}
       data-tip={tip(mapTitle(m.map), ...counts)}
-      className="relative row-live grid grid-cols-[calc(5rem+6rem*var(--fs,1))_minmax(0,1fr)] items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:grid-cols-[minmax(0,1fr)] max-sm:gap-y-1"
+      className={cn(
+        '-mx-1.5 grid grid-cols-[calc(5rem+6rem*var(--fs,1))_minmax(0,1fr)] items-center gap-3 rounded-sm px-1.5 py-0.5 focus-visible:outline-2 focus-visible:outline-ring max-sm:grid-cols-[minmax(0,1fr)] max-sm:gap-y-1',
+        chosen && 'chosen',
+      )}
     >
       <span className="flex items-center gap-2 text-lg font-semibold">
         <MapImage map={m.map} width={72} height={36} />
-        <GoLink go={go} whole>
-          {mapTitle(m.map)}
-        </GoLink>
+        {mapTitle(m.map)}
       </span>
       <span className="sr-only">{counts.join(', ')}</span>
       <div aria-hidden>

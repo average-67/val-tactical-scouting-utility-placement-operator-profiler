@@ -1,5 +1,4 @@
 import { Bento, Tile } from '@/components/shared/bento'
-import { useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { withoutMap } from '@/lib/nav/without-map'
@@ -9,6 +8,7 @@ import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
+import { MAPS } from '@/lib/game/val-assets'
 import { type First, inOurWords, turnsOf } from '@/lib/veto/room'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
@@ -24,8 +24,8 @@ export const Route = createFileRoute('/teams/$team/veto')({
 
 function Veto() {
   const { team } = Route.useParams()
-  const { vs: opponent, window: asked, gone, first = VetoWho.team } = Route.useSearch()
-  const goneMaps = splitCsv(gone)
+  const { vs: opponent, window: asked, gone, first = VetoWho.team, chosen } = Route.useSearch()
+  const goneMaps = splitCsv(gone).filter((m) => MAPS.has(m))
   const veto = useVeto(team, { window: asked })
   const [one, two] = first === VetoWho.team ? [team, opponent] : [opponent, team]
   const plan = useVetoPlan(
@@ -55,6 +55,7 @@ function Veto() {
           window={asked}
           gone={goneMaps}
           first={first}
+          chosen={chosen}
           flags={flags}
           lost={overview?.between_maps.after_lost_map_pick ?? []}
         />
@@ -71,20 +72,19 @@ type BodyProps = {
   team: string
   gone: string[]
   first: First
+  chosen?: string
   lost: NextMap[]
   window?: string
   flags: Flag[]
 }
 
-function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, window }: BodyProps) {
+function Body(props: BodyProps) {
+  const { v, p, planFailed, opponent, team, gone, first, chosen, lost, flags, window } = props
   const turns = turnsOf(v.pool ?? [], gone, first)
   const order = inOurWords(p?.order, first)
   const habit = useVetoTiles({ team, window, veto: v })
   const series = useSeriesTiles({ team, opponent: opponent ?? '', window, turns, plan: order })
   const answer = series ?? habit
-  useEffect(() => {
-    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' })
-  }, [])
   return (
     <Bento page="maps">
       {answer.map((tile, i) => (
@@ -113,7 +113,7 @@ function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, wind
         />
       </Tile>
       <Tile id="rates" span={12}>
-        <MapsBlock maps={v.maps} />
+        <MapsBlock maps={v.maps} chosen={chosen} />
       </Tile>
       {opponent && (
         <Tile id="notes" span={5}>

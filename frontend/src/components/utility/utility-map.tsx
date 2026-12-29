@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { AbilityRow, Spot, StackedRow, UtilityLayer } from '@/api/generated'
 import { Block, Note, Seg } from '@/components/shared/layout'
+import { GoLink } from '@/components/shared/go'
 import { CastIcon } from '@/components/shared/icons'
 import { PlaceList } from '@/components/shared/place-list'
 import { HeatMap } from '@/components/map/heat-map'
@@ -9,6 +10,7 @@ import { ReachLayer } from '@/components/map/reach-layer'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotId, spotShare } from '@/components/spots/spots-data'
 import { useFloor } from '@/hooks/use-floor'
+import { useLinks } from '@/hooks/use-links'
 import { heatCells, heatPlaces, type HeatSpot } from '@/lib/map/heat'
 import { kindLabel } from '@/hooks/utility-view'
 import { abilityTitle, cells, cellToUv } from '@/lib/map/layer'
@@ -96,10 +98,11 @@ type Props = {
   onShow: (s: Show) => void
   band: TimeBand
   onBand: (b: TimeBand) => void
+  missing?: boolean
 }
 
 export function UtilityMapBlock(props: Props) {
-  const { v, map, show, onShow, band, onBand } = props
+  const { v, map, show, onShow, band, onBand, missing } = props
   return (
     <div data-attn="utility-map" className="min-w-0">
       <Block
@@ -108,25 +111,36 @@ export function UtilityMapBlock(props: Props) {
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate (the first wall on its line). Smokes placed on the tactical map have no drawing: their landing is not recorded."
         lead="Pick what to show and an ability."
         controls={
-          <>
-            <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
-            {show === Show.spots && (
-              <Seg label="When" value={band} options={BANDS} onChange={onBand} />
-            )}
-          </>
+          !missing && (
+            <>
+              <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
+              {show === Show.spots && (
+                <Seg label="When" value={band} options={BANDS} onChange={onBand} />
+              )}
+            </>
+          )
         }
       >
-        <AbilityPicker v={v} />
-        <p className="mt-3 text-muted-foreground">{READ[show]}</p>
-        {show === Show.spots ? (
-          <Spots {...props} />
-        ) : show === Show.stacks ? (
-          <Stacks {...props} />
-        ) : (
-          <Heat key={show} {...props} hits={show === Show.hits} />
-        )}
+        <AbilityPicker v={v} none={missing} />
+        {!missing && <Shown {...props} />}
       </Block>
     </div>
+  )
+}
+
+function Shown(props: Props) {
+  const { show } = props
+  return (
+    <>
+      <p className="mt-3 text-muted-foreground">{READ[show]}</p>
+      {show === Show.spots ? (
+        <Spots {...props} />
+      ) : show === Show.stacks ? (
+        <Stacks {...props} />
+      ) : (
+        <Heat key={show} {...props} hits={show === Show.hits} />
+      )}
+    </>
   )
 }
 
@@ -233,6 +247,7 @@ const agentOf = (abilities: AbilityRow[], a: string) =>
   capitalise(abilities.find((r) => r.ability === a)?.agent ?? '')
 
 function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
+  const links = useLinks()
   const list = pickStacks(layer.stacked ?? [], v.side ?? MapSide.both, v.allowed)
   if (list.length === 0)
     return <Note>No area had 3 or more of these casts in 2 rounds or more.</Note>
@@ -280,7 +295,12 @@ function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
               ))}
             </span>
           ),
-          what: s.abilities.map(abilityTitle).join(', '),
+          what: s.abilities.map((a, i) => (
+            <Fragment key={a}>
+              {i > 0 && ', '}
+              <GoLink go={links.ability(a, map)}>{abilityTitle(a)}</GoLink>
+            </Fragment>
+          )),
           note: '3 or more in one round',
         }))}
       />

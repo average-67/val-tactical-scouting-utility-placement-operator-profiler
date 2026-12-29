@@ -28,7 +28,7 @@ const HOLD: readonly [View, string][] = [
   [View.hold, 'Where they wait'],
   [View.heat, 'Time spent'],
 ]
-const FEW = 10
+export const FEW = 10
 const heldGun = (gun?: string) => Object.values(Weapon).find((w) => w === gun)
 export const layeredGun = (gun?: string) => LAYERED.find((w) => w === gun)
 export const shown = (k: GunUse) => k.kills >= FEW || layeredGun(k.gun) !== undefined
@@ -66,6 +66,7 @@ export function useGun(team: string) {
     : weapon && hasWeaponImage(weapon)
       ? weapon
       : Weapon.operator
+  const missing = !!weapon && weapon !== ALL && weapon !== gun
   const pick = (g: string) =>
     navigate({
       to: '.',
@@ -76,7 +77,7 @@ export function useGun(team: string) {
         ...(layeredGun(g) ? {} : { agent: undefined, player: undefined }),
       }),
     })
-  return { gun, held: heldGun(gun), pick, q, o, thin, fq, fights, kills }
+  return { gun, held: heldGun(gun), missing, asked: weapon, pick, q, o, thin, fq, fights, kills }
 }
 export type PickedGun = ReturnType<typeof useGun>
 

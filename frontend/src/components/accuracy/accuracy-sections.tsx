@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { Check, Minus } from 'lucide-react'
 import type { HistoryKind } from '@/api/generated'
 import { Pair } from '@/components/shared/bars'
@@ -17,6 +17,7 @@ import { countText, isSmall } from '@/lib/stats/shapes'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
+import { cn } from '@/lib/utils'
 
 const Mark = ({ good }: { good: boolean }) =>
   good ? (
@@ -39,17 +40,25 @@ function tested(rows: CallRow[], t: Test) {
     .join(' ')
 }
 
+const useAsked = () => useLocation({ select: (at) => at.hash })
+
 type CallProps = { rows: CallRow[]; test: Test }
 
 function Call({ rows, test }: CallProps) {
   const [r] = rows
   const many = rows.length > 1
+  const asked = useAsked()
+  const chosen = !many && asked === r.kind
   const v = verdictOf(r)
   const passed = rows.filter((x) => x.better).length
   return (
     <li
       id={many ? undefined : r.kind}
-      className="grid scroll-mt-6 gap-x-8 gap-y-2 py-4 first:pt-0 last:pb-0 lg:grid-cols-2"
+      aria-current={chosen || undefined}
+      className={cn(
+        'grid scroll-mt-20 lg:scroll-mt-6 gap-x-8 gap-y-2 py-4 lg:grid-cols-2',
+        chosen ? 'chosen -mx-3 rounded-md px-3' : 'first:pt-0 last:pb-0',
+      )}
     >
       <div>
         <h3 className="font-sans font-medium tracking-normal">{test.name}</h3>
@@ -62,12 +71,16 @@ function Call({ rows, test }: CallProps) {
           {many ? `${passed} of ${rows.length} better than a guess` : v.text}
         </p>
         {many && (
-          <ul className="flex flex-wrap gap-2">
+          <ul className="flex flex-wrap gap-x-2 gap-y-1">
             {rows.map((x) => (
               <li
                 key={x.kind}
                 id={x.kind}
-                className="flex scroll-mt-6 items-center gap-1.5 rounded-md bg-raised px-2.5 py-1 text-label"
+                aria-current={asked === x.kind || undefined}
+                className={cn(
+                  'flex scroll-mt-20 lg:scroll-mt-6 items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-label',
+                  asked === x.kind && 'chosen',
+                )}
               >
                 <Mark good={x.better} />
                 {testOf(x.kind).name}
@@ -110,7 +123,7 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
   const groups = grouped(rows)
   const paired = groups.flatMap(([r]) => (r.ours && r.guess ? [r.ours, r.guess] : []))
   return (
-    <div id={tab.key} className="scroll-mt-6">
+    <div id={tab.key} className="scroll-mt-20 lg:scroll-mt-6">
       <Block
         mark={tab.mark}
         title={tab.label}
@@ -160,11 +173,9 @@ export function RecordCard({ kinds }: { kinds: HistoryKind[] }) {
       lead="These only show what happened, so there is no call to check."
       sub="The app marks them as History only."
     >
-      <ul className="flex flex-wrap gap-2 text-label">
+      <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
         {kinds.map((k) => (
-          <li key={k} className="rounded-md bg-raised px-2.5 py-1">
-            {HISTORY[k]}
-          </li>
+          <li key={k}>{HISTORY[k]}</li>
         ))}
       </ul>
     </Block>

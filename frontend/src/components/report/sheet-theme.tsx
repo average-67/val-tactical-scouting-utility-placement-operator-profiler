@@ -46,7 +46,7 @@ function AccentPicker() {
           aria-pressed={a === accent}
           data-tip={a.label}
           onClick={() => setAccent(a)}
-          className="grid size-6 pointer-coarse:size-10 place-items-center rounded-full border border-transparent hover:border-brand focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-foreground"
+          className="tap grid size-6 place-items-center rounded-full border border-transparent hover:border-brand focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-foreground"
         >
           <span
             aria-hidden

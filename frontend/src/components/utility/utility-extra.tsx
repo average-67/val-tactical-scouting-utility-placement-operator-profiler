@@ -1,5 +1,7 @@
 import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
+import { GoLink, GoPicture } from '@/components/shared/go'
 import { AbilityIcon } from '@/components/shared/icons'
+import { useLinks } from '@/hooks/use-links'
 import { chainAbilities, kindAbility } from './utility-data'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
@@ -12,16 +14,25 @@ import { useTop } from '@/components/shared/use-top'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { kindLabel } from '@/hooks/utility-view'
 import { gamesLine, tip } from '@/lib/stats/tip'
+import { abilityTitle } from '@/lib/map/layer'
 
-type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
+type LayerProps = { layer: UtilityLayer; rows: AbilityRow[]; map?: string }
 
-function Chain({ icons }: { icons: string[] }) {
+type ChainProps = { icons: string[]; map?: string }
+
+function Chain({ icons, map }: ChainProps) {
+  const links = useLinks()
   return (
-    <span className="flex items-center" aria-hidden>
+    <span className="flex items-center">
       {icons.map((a, i) => (
         <span key={`${a}${i}`} className="flex items-center">
-          {i > 0 && <span className="h-px w-3 bg-border" />}
-          <AbilityIcon ability={a} size={24} />
+          {i > 0 && <span aria-hidden className="h-px w-3 bg-border" />}
+          <GoPicture
+            go={icons.indexOf(a) === i ? links.ability(a, map) : undefined}
+            label={abilityTitle(a)}
+          >
+            <AbilityIcon ability={a} size={24} />
+          </GoPicture>
         </span>
       ))}
     </span>
@@ -60,7 +71,8 @@ function timeRows(times: Cast[]) {
     ])
 }
 
-export function TimeBlock({ layer, rows }: LayerProps) {
+export function TimeBlock({ layer, rows, map }: LayerProps) {
+  const links = useLinks()
   const { row: acc } = useAccuracyRows()
   const { by_time: times = [], smoke_by: smokes = [] } = layer
   const windows = [...new Map(times.map((t) => [t.start, t])).values()].sort(
@@ -102,7 +114,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
                     {kindAbility(rows, r.kind) && (
                       <AbilityIcon ability={kindAbility(rows, r.kind)!} size={20} />
                     )}
-                    {r.label}
+                    <GoLink go={links.kind(r.kind, map)}>{r.label}</GoLink>
                   </span>
                 </th>
                 {windows.map((w) => {
@@ -125,7 +137,8 @@ export function TimeBlock({ layer, rows }: LayerProps) {
       )}
       {smokes.length > 0 && (
         <p className="mt-3 text-muted-foreground">
-          First smoke out by {smokes[0].by_s} s: <Share share={smokes[0].rounds} unit="rounds" />{' '}
+          First smoke out by {smokes[0].by_s} s:{' '}
+          <Share share={smokes[0].rounds} unit="rounds" percent />{' '}
           <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
         </p>
       )}
@@ -136,9 +149,10 @@ export function TimeBlock({ layer, rows }: LayerProps) {
 const distinctCombos = (combos: Combo[]) =>
   combos.filter((c) => c.rounds.count > 0 && c.combo !== 'flash_combo')
 
-export function CombosBlock({ layer, rows }: LayerProps) {
+export function CombosBlock({ layer, rows, map }: LayerProps) {
   const { row: acc } = useAccuracyRows()
   const combos = useTop(
+    'combos',
     distinctCombos(layer.combos ?? []).sort((a, b) => b.rounds.count - a.rounds.count),
     5,
   )
@@ -159,7 +173,7 @@ export function CombosBlock({ layer, rows }: LayerProps) {
               key: c.combo,
               name: text,
               label: <span className="whitespace-normal">{text}</span>,
-              icon: <Chain icons={chainAbilities(c.combo, rows)} />,
+              icon: <Chain icons={chainAbilities(c.combo, rows)} map={map} />,
               share: c.rounds,
               note: test && <HoldsUp row={acc(test)} unit="rounds" />,
             }

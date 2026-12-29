@@ -9,6 +9,7 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { MapImage } from '@/components/shared/map-image'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useCalls } from '@/hooks/use-calls'
+import { useLinks } from '@/hooks/use-links'
 import { earlier } from '@/lib/forecast/earlier'
 import { APP } from '@/lib/game/app'
 import { splash } from '@/lib/game/head-art'
@@ -16,9 +17,7 @@ import { ok } from '@/lib/query/api'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { poolOf, type VetoTurn, vetoTurns } from '@/lib/veto/turns'
-import { firstAgents } from '@/lib/stats/first-times'
 import { CallBar, StepMarks } from './call-bar'
-import { FirstAgents } from './first-agents'
 import { Mark, Outcome } from './outcome'
 import { SeriesEnd } from './series-end'
 
@@ -87,6 +86,7 @@ type CallVetoProps = {
 /** The veto of a past series, one step at a time: name the map, then see it beside ours and why. */
 export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoProps) {
   const { row } = useAccuracyRows()
+  const links = useLinks()
   const { turn, ...calls } = useCalls(vetoTurns(replay), `${team}|${series.key}`)
   const nameOf: NameOf = (who) => teams[who === VetoWho.opponent ? 1 : 0]
   const { said, chosen, choose } = calls
@@ -178,11 +178,11 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
           page="veto"
           plan="Plan the maps"
           vs={vs}
+          match={links.match(series.key)}
           again={calls.again}
           called={calls.calls.some(Boolean)}
         >
           <Steps turns={vetoTurns(replay)} calls={calls.calls} nameOf={nameOf} why={why} />
-          <FirstAgents rows={firstAgents(matches, series.key)} />
         </SeriesEnd>
       )}
     </div>

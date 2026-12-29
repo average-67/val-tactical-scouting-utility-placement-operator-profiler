@@ -1,6 +1,7 @@
 import type { Player } from '@/api/generated'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { Block } from '@/components/shared/layout'
+import { PlayerName } from '@/components/shared/names'
 import { NAME_CELL, NameTag } from '@/components/shared/pair-table'
 import { Table } from '@/components/ui/table'
 import { gamesLine, tip } from '@/lib/stats/tip'
@@ -40,7 +41,9 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
           {rows.map((r) => (
             <tr key={r.name}>
               <th scope="row" className={NAME_CELL}>
-                <NameTag name={r.name} agent={r.agent} />
+                <NameTag name={r.name} agent={r.agent}>
+                  <PlayerName name={r.name} />
+                </NameTag>
               </th>
               {r.cells.map((c, i) => (
                 <td key={BIG_COLUMNS[i]} className={cn('h-14 px-2', split(i))}>

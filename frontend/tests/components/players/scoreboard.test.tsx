@@ -1,7 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 
 vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
+}))
+vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ player: () => ({}) }) }))
 
 import type { Fought } from '@/components/players/fights-data'
 import { ScoreboardBlock } from '@/components/players/players-fights'
@@ -28,11 +34,10 @@ const player = (name: string, kills: number) =>
     },
   }) as unknown as Fought
 
-const names = () =>
-  screen.getAllByRole('button', { name: /^Filter by/ }).map((b) => b.textContent!.trim())
+const names = () => screen.getAllByRole('link').map((b) => b.textContent!.trim())
 
 it('sorts by a column, and turns round on a second press', () => {
-  render(<ScoreboardBlock players={[player('low', 5), player('high', 30)]} onPick={vi.fn()} />)
+  render(<ScoreboardBlock players={[player('low', 5), player('high', 30)]} />)
   expect(names()).toEqual(['high', 'low'])
   fireEvent.click(screen.getByRole('button', { name: /^K\/D/ }))
   expect(names()).toEqual(['low', 'high'])

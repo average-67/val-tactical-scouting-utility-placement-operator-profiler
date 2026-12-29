@@ -1,10 +1,13 @@
 import { Bento, Tile } from '@/components/shared/bento'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
+import { useArrival } from '@/hooks/use-arrival'
+import { useTeamList } from '@/hooks/use-teams'
+import { mapTitle } from '@/lib/text/format'
 import { EmptyState } from '@/components/shared/section'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { useUtilityView } from '@/hooks/utility-view'
+import { kindLabel, UtilityClass, useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
@@ -29,6 +32,13 @@ function Utility() {
   }
   const remove = activeRemovals({ ...v, clear })
   const spots = useSpotsView(v)
+  const { kind } = Route.useSearch()
+  const { name } = useTeamList()
+  const noCell = !!v.ability && !rowsAll.some((r) => r.ability === v.ability)
+  const noKind = !!kind && kind !== UtilityClass.all && !rowsAll.some((r) => r.cls === kind)
+  const drawable = base.length > 0 || noCell
+  const arrived = noCell || noKind ? undefined : (v.ability ?? kind)
+  const at = useArrival<HTMLDivElement>(arrived, 'start')
   return (
     <>
       <PageHead
@@ -43,44 +53,56 @@ function Utility() {
         res={q.data?.status === 200 ? sp.data : q.data}
       />
       {noMap && <EmptyState {...noMap} />}
-      {layer && v.spotsOut && map && base.length === 0 && (
+      {layer && v.spotsOut && map && (noCell || !drawable) && (
         <NoAbility v={v} map={map} remove={remove} />
       )}
-      {layer && v.spotsOut && map && base.length > 0 && (
+      {layer && v.spotsOut && map && noKind && !noCell && (
+        <EmptyState
+          what={`No casts of ${kindLabel(kind).toLowerCase()} on ${mapTitle(map)}`}
+          why={`${name(v.team)} used none of them with these filters.`}
+        />
+      )}
+      {layer && v.spotsOut && map && drawable && (
         <Bento page="utility">
-          <Tile id="answer" span={8} tall narrow="row">
-            <UtilityHero v={v} />
-          </Tile>
+          {!noKind && !noCell && (
+            <Tile id="answer" span={8} tall narrow="row">
+              <UtilityHero v={v} />
+            </Tile>
+          )}
           <Tile id="combos" span={4}>
-            <CombosBlock layer={layer} rows={rowsAll} />
+            <CombosBlock layer={layer} rows={rowsAll} map={map} />
           </Tile>
           <Tile id="flashes" span={4}>
             <FlashDuelsBlock team={v.team} window={v.window} />
           </Tile>
           <Tile id="map" span={12}>
-            <UtilityMapBlock
-              v={v}
-              map={map}
-              spots={spots.list}
-              show={spots.show}
-              onShow={spots.setShow}
-              band={spots.band}
-              onBand={spots.setBand}
-              layer={layer}
-              metre={v.spotsOut?.metre ?? 0.008}
-              abilities={rowsAll}
-              grid={v.spotsOut?.grid}
-              hover={spots.hover}
-              onHover={spots.setHover}
-              pin={spots.pin}
-              onPin={spots.setPin}
-            />
+            <div ref={at} className="scroll-mt-36">
+              <UtilityMapBlock
+                v={v}
+                map={map}
+                spots={spots.list}
+                show={spots.show}
+                onShow={spots.setShow}
+                band={spots.band}
+                onBand={spots.setBand}
+                layer={layer}
+                metre={v.spotsOut?.metre ?? 0.008}
+                abilities={rowsAll}
+                grid={v.spotsOut?.grid}
+                hover={spots.hover}
+                onHover={spots.setHover}
+                pin={spots.pin}
+                onPin={spots.setPin}
+                missing={noCell || noKind}
+              />
+            </div>
           </Tile>
           {spots.pinned && (
             <Tile id="spot" span={12}>
               <div className="grid gap-4">
                 <SpotDetail
                   s={spots.pinned}
+                  map={map}
                   ability={v.spotsOut?.abilities.find(
                     (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
                   )}
@@ -100,7 +122,7 @@ function Utility() {
             <UsageBlock team={v.team} window={v.window} map={map} />
           </Tile>
           <Tile id="time" span={12}>
-            <TimeBlock layer={layer} rows={rowsAll} />
+            <TimeBlock layer={layer} rows={rowsAll} map={map} />
           </Tile>
         </Bento>
       )}

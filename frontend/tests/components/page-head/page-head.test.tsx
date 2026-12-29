@@ -22,6 +22,7 @@ vi.mock('@/components/page-head/team-kpis', () => ({
 vi.mock('@/hooks/use-teams', () => ({
   useScouting: () => ({ slug: 'a', team: { slug: 'a', name: 'A' }, window: 'all' }),
   useRouteTeam: () => 'a',
+  useTab: () => 'overview',
   usePageSearch: () => state.search,
   useTeamList: () => ({ name: (s: string) => s }),
 }))

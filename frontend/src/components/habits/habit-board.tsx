@@ -3,7 +3,7 @@ import { BarList } from '@/components/shared/bars'
 import { Glyph } from '@/components/shared/glyph'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { usePageSearch } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { teamTarget } from '@/lib/nav/nav'
@@ -11,7 +11,7 @@ import { habitArt, numbers } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
-import { habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
+import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 import { live, numberOf, percentOf, solid } from '@/lib/stats/shapes'
 import { sideWord } from '@/lib/text/format'
 const gapOf = (h: Habit) =>
@@ -43,8 +43,6 @@ const markFor = (name: GlyphName = 'pin') => (
   </span>
 )
 
-const idOf = (h: Habit) => `${h.key}${h.side}`
-
 /** What stands out most, and the next two: the board below leaves them out. */
 export function useHabitTiles(rows: Habit[], team: string, map?: string) {
   const { habitRow } = useAccuracyRows()
@@ -55,7 +53,7 @@ export function useHabitTiles(rows: Habit[], team: string, map?: string) {
   return {
     said: outstanding(rows)
       .slice(0, 3)
-      .map((x) => idOf(x.h)),
+      .map((x) => habitId(x.h)),
     tiles: [
       <Hero
         key="answer"
@@ -79,7 +77,7 @@ export function useHabitTiles(rows: Habit[], team: string, map?: string) {
       </Hero>,
       ...next.map((x) => (
         <PictureTile
-          key={idOf(x.h)}
+          key={habitId(x.h)}
           name={x.h.side ? `On ${sideWord(x.h.side)}` : 'Both sides'}
           call={{
             page: teamTarget(team, 'habits', { window, map, side: x.h.side ?? undefined }),
@@ -94,7 +92,9 @@ export function useHabitTiles(rows: Habit[], team: string, map?: string) {
   }
 }
 
-export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
+type HabitBoardProps = { rows: Habit[]; extra: Extra[]; chosen?: string }
+
+export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
   const { habitRow } = useAccuracyRows()
   return (
     <Block
@@ -103,11 +103,15 @@ export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
       sub="The league is all other teams on the same maps and dates."
       lead="Biggest difference first: a bar far from the line is a habit to plan for."
     >
+      {chosen && !rows.some((x) => habitId(x) === chosen) && (
+        <Note>The chosen habit has no rounds with these filters.</Note>
+      )}
       <BarList
         wide
+        chosen={chosen}
         items={[
           ...byGap(rows).map((x) => ({
-            key: `${x.key}${x.side}`,
+            key: habitId(x),
             icon: markFor(MARKS[x.key]),
             label: habitName(x),
             hint: HELP[x.key],

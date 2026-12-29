@@ -1,12 +1,15 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { type ComponentProps, useState } from 'react'
 import type { HistorySeries } from '@/api/generated'
 import { DateText } from '@/components/shared/date-text'
 import { Block } from '@/components/shared/layout'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
+import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 
 const SERIES = 5
@@ -17,7 +20,8 @@ const month = (date: string) =>
 type LastMatchesProps = {
   matches: HistorySeries[]
   open?: string
-  onOpen: (key?: string) => void
+  /** picks a series here; without it each one opens its match page */
+  onOpen?: (key: string) => void
   mark: GlyphName
   title?: string
   lead?: string
@@ -32,10 +36,11 @@ export function LastMatches({
   onOpen,
   mark,
   title = 'Last matches',
-  lead = 'Pick one to see its maps and picks below.',
+  lead = 'Each one opens the whole match.',
   news,
 }: LastMatchesProps) {
   const { name, options } = useTeamList()
+  const links = useLinks()
   const [from, setFrom] = useState(0)
   const shown = matches.slice(from, from + SERIES)
   const latest = matches.filter((s) => s.won !== null).slice(0, FORM)
@@ -71,15 +76,18 @@ export function LastMatches({
       >
         {latest.map((s) => (
           <li key={s.key}>
-            <button
-              type="button"
-              aria-pressed={open === s.key}
+            <Pick
+              go={
+                onOpen
+                  ? () => {
+                      setFrom(SERIES * Math.floor(matches.indexOf(s) / SERIES))
+                      onOpen(s.key)
+                    }
+                  : links.match(s.key)
+              }
+              on={open === s.key}
               aria-label={`${s.won ? 'Won' : 'Lost'} against ${name(s.opponent)}`}
               data-tip={`${name(s.opponent)}\n${s.score.count}:${s.score.total - s.score.count}`}
-              onClick={() => {
-                setFrom(SERIES * Math.floor(matches.indexOf(s) / SERIES))
-                onOpen(open === s.key ? undefined : s.key)
-              }}
               className={cn(
                 'press grid h-7 w-full place-items-center pointer-coarse:h-10 rounded-sm font-label text-caption font-bold hover:brightness-125 focus-visible:outline-2 focus-visible:outline-ring',
                 s.won ? 'bg-positive/20 text-positive' : 'bg-negative/20 text-negative',
@@ -87,7 +95,7 @@ export function LastMatches({
               )}
             >
               {s.won ? 'W' : 'L'}
-            </button>
+            </Pick>
           </li>
         ))}
       </ul>
@@ -102,10 +110,9 @@ export function LastMatches({
                   {month(s.date)}
                 </p>
               )}
-              <button
-                type="button"
-                aria-expanded={open === s.key}
-                onClick={() => onOpen(open === s.key ? undefined : s.key)}
+              <Pick
+                go={onOpen ? () => onOpen(s.key) : links.match(s.key)}
+                on={open === s.key}
                 className={cn(
                   'press grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md bg-raised px-2.5 py-2 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
                   open === s.key && 'bg-secondary',
@@ -136,7 +143,7 @@ export function LastMatches({
                     , {s.won === null ? 'level' : s.won ? 'won' : 'lost'}
                   </span>
                 </span>
-              </button>
+              </Pick>
             </li>
           )
         })}
@@ -144,6 +151,15 @@ export function LastMatches({
     </Block>
   )
 }
+
+type PickProps = Omit<ComponentProps<'button'>, 'onClick'> & { go: Go | (() => void); on: boolean }
+
+const Pick = ({ go, on, ...look }: PickProps) =>
+  typeof go === 'function' ? (
+    <button type="button" aria-pressed={on} onClick={go} {...look} />
+  ) : (
+    <Link {...go} {...(look as ComponentProps<'a'>)} />
+  )
 
 type TurnProps = { label: string; icon: LucideIcon; disabled: boolean; onClick: () => void }
 

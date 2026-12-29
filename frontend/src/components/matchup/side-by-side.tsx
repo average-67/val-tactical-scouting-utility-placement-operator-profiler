@@ -1,6 +1,7 @@
 import { useSpots } from '@/api/generated'
 import type { SpotsOut } from '@/api/generated'
 import { Note, SubHead } from '@/components/shared/layout'
+import { TeamName } from '@/components/shared/names'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { mapTitle, capitalise } from '@/lib/text/format'
@@ -43,13 +44,14 @@ export function SideBySide({ team, opponent, map, window, names }: SideBySidePro
   const max = Math.max(1, top?.count ?? 1)
   return (
     <div className="grid gap-(--g) @xl:grid-cols-2">
-      <SidePane name={names[0]} map={map} data={sa} res={a} max={max} />
-      <SidePane name={names[1]} map={map} data={sb} res={b} max={max} />
+      <SidePane slug={team} name={names[0]} map={map} data={sa} res={a} max={max} />
+      <SidePane slug={opponent} name={names[1]} map={map} data={sb} res={b} max={max} />
     </div>
   )
 }
 
 type SidePaneProps = {
+  slug: string
   name: string
   map: string
   data?: SpotsOut
@@ -57,10 +59,12 @@ type SidePaneProps = {
   max: number
 }
 
-function SidePane({ name, map, data, res, max }: SidePaneProps) {
+function SidePane({ slug, name, map, data, res, max }: SidePaneProps) {
   return (
     <div>
-      <SubHead>{name}</SubHead>
+      <SubHead>
+        <TeamName slug={slug} />
+      </SubHead>
       {data ? (
         <MapView map={map} points={spotPoints(data)} unit="rounds" max={max} />
       ) : res.isPending ? (

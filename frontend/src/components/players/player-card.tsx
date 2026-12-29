@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
 import type { GunPick } from '@/api/generated'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
@@ -137,30 +138,31 @@ export function AgentTile({ p, a }: AgentTileProps) {
   )
 }
 
-type GunProps = { g: GunPick; player: string }
+type GunProps = { g: GunPick; player: string; map?: string }
 
-function GunRow({ g, player }: GunProps) {
+function GunRow({ g, player, map }: GunProps) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
   return (
     <li>
       <Link
-        {...teamTarget(team, 'operator', { window, weapon: g.weapon, player })}
-        className="press grid min-h-16 grid-cols-[7rem_1fr_auto] items-center gap-4 rounded-md bg-foreground/4 px-3 py-2 no-underline! hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring"
+        {...teamTarget(team, 'operator', { window, map, weapon: g.weapon, player })}
+        className="press grid min-h-16 grid-cols-[7rem_1fr_auto_auto] items-center gap-4 rounded-md bg-foreground/4 px-3 py-2 no-underline! hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span className="flex justify-center">
           <Gun weapon={g.weapon} width={104} />
         </span>
         <span className="font-semibold">{capitalise(g.weapon)}</span>
         <Rounds share={g.rounds} unit={KIND_WORD[g.kind] ?? 'rounds'} />
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </li>
   )
 }
 
-type PlayerGunsProps = { p: Fought; styles: Style[] }
+type PlayerGunsProps = { p: Fought; styles: Style[]; map?: string }
 
-export function PlayerGuns({ p, styles }: PlayerGunsProps) {
+export function PlayerGuns({ p, styles, map }: PlayerGunsProps) {
   const guns = [
     ...gunsOf(p, 'rifle').slice(0, 1),
     ...(styles.some((s) => s.key === 'sniper') ? snipersOf(p) : []),
@@ -176,7 +178,7 @@ export function PlayerGuns({ p, styles }: PlayerGunsProps) {
     >
       <ul className="grid gap-2">
         {guns.map((g) => (
-          <GunRow key={g.weapon} g={g} player={p.name} />
+          <GunRow key={g.weapon} g={g} player={p.name} map={map} />
         ))}
       </ul>
     </Block>

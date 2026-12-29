@@ -1,16 +1,20 @@
 import { Bento, Tile } from '@/components/shared/bento'
 import { createFileRoute, type SearchMiddleware } from '@tanstack/react-router'
 import { type PageSearch, pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
-import { useMapsOperator } from '@/api/generated'
+import { ErrorCode, useMapsOperator } from '@/api/generated'
+import { EmptyState } from '@/components/shared/section'
+import { useArrival } from '@/hooks/use-arrival'
+import { useTeamList } from '@/hooks/use-teams'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { capitalise, splitCsv } from '@/lib/text/format'
-import { ok } from '@/lib/query/api'
+import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
+import { errorOf, ok } from '@/lib/query/api'
 import { timingLine } from '@/components/operator/operator-data'
 import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-extras'
 import { GunMapBlock, GunPickBlock } from '@/components/operator/gun-map'
 import { GunBoard } from '@/components/operator/gun-board'
-import { layeredGun, useGun } from '@/components/operator/use-gun-map'
+import { NotHeld } from '@/components/operator/not-held'
+import { FEW, layeredGun, useGun } from '@/components/operator/use-gun-map'
 import { OperatorSurvival } from '@/components/operator/operator-survival'
 import { HolderBlock, WeaponHero } from '@/components/operator/operator-sections'
 
@@ -30,10 +34,14 @@ export const Route = createFileRoute('/teams/$team/operator')({
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against, agent, player } = Route.useSearch()
+  const { window, map, side, against, agent, player, weapon } = Route.useSearch()
+  const { name } = useTeamList()
   const g = useGun(team)
-  const { q, held, thin, o } = g
+  const { q, held, thin, missing, o } = g
+  const at = useArrival<HTMLDivElement>(missing ? undefined : weapon, 'start')
   const [who] = splitCsv(player)
+  const [role] = splitCsv(agent)
+  const notHeld = !!(who ?? role) && errorOf(q.data)?.code === ErrorCode.no_games_in_window
   const gun = capitalise(g.gun)
   const layered = layeredGun(g.gun)
   const boardGun = held || map ? undefined : g.gun
@@ -57,10 +65,20 @@ function Operator() {
             : ['map', 'against', ...(layered ? (['holder'] as const) : []), 'side']
         }
       />
-      <Status pending={q.isPending && !map} res={q.data} />
+      {notHeld ? (
+        <NotHeld player={who} agent={role} gun={gun} />
+      ) : (
+        <Status pending={q.isPending && !map} res={q.data} />
+      )}
+      {missing && (o || g.fights) && (
+        <EmptyState
+          what={`Too few kills with the ${capitalise(g.asked!)}`}
+          why={`Under ${FEW} for ${name(team)}${map ? ` on ${mapTitle(map)}` : ''} with these filters, so there is nothing to draw.`}
+        />
+      )}
       {(o || map) && (
         <Bento page="weapons">
-          {(o || g.fights) && (
+          {(o || g.fights) && !missing && (
             <Tile id="answer" span={o ? 8 : 12} tall narrow="row">
               <WeaponHero
                 g={g}
@@ -77,7 +95,9 @@ function Operator() {
           )}
           {o && !map && (
             <Tile id="guns" span={4} tall narrow="row">
-              <GunPickBlock g={g} />
+              <div ref={at} className="h-full scroll-mt-36">
+                <GunPickBlock g={g} />
+              </div>
             </Tile>
           )}
           {o && map && (
@@ -87,24 +107,26 @@ function Operator() {
           )}
           {map && (o || q.isPending) && (
             <Tile id="map" span={12}>
-              <GunMapBlock
-                g={g}
-                team={team}
-                map={map}
-                window={window}
-                against={against}
-                side={side}
-              />
+              <div ref={at} className="scroll-mt-36">
+                <GunMapBlock
+                  g={g}
+                  team={team}
+                  map={map}
+                  window={window}
+                  against={against}
+                  side={side}
+                />
+              </div>
             </Tile>
           )}
-          {o && held && !thin && (
+          {o && held && !thin && !missing && (
             <Tile id="holder" span={12}>
-              <HolderBlock o={o} gun={gun} side={side} />
+              <HolderBlock o={o} gun={gun} side={side} map={map} />
             </Tile>
           )}
-          {o && !boardGun && held && !thin && (
+          {o && !boardGun && held && !thin && !missing && (
             <Tile id="agents" span={map ? 12 : 5}>
-              <AgentSelectBlock o={o} gun={gun} />
+              <AgentSelectBlock o={o} gun={gun} map={map} />
             </Tile>
           )}
           {o && !boardGun && !map && (

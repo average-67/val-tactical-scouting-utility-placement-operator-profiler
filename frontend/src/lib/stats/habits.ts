@@ -19,6 +19,8 @@ type HabitRow = { key: HabitKey; side?: string | null }
 export const habitName = ({ key, side }: HabitRow) =>
   `${LABEL[key]}${side && (key === 'pace' || key === 'trade') ? `, ${sideWord(side)}` : ''}`
 
+export const habitId = ({ key, side }: HabitRow) => (side ? `${key}-${side}` : key)
+
 export const HELP: Record<HabitKey, string> = {
   pace: 'Rounds with the first kill in the first 20 s after the buy phase',
   trade: 'Their deaths avenged by a teammate within 5 s',

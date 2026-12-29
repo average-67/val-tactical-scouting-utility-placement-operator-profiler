@@ -1,10 +1,12 @@
 import { type ReactNode, useContext, useEffect, useRef } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
+import type { Go } from '@/lib/nav/go'
 import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
 import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { ScopeMark } from '@/components/app/scope-mark'
 import { followMask } from '@/components/page-head/head-mask'
@@ -12,6 +14,7 @@ import { COVER } from '@/lib/report/draft-ops'
 import { EditorCtx } from './dnd'
 import { Ed, KeptTile, SheetTitle, TileList } from './kept'
 import { EditToggle } from './report-editor'
+import { GoLink } from '@/components/shared/go'
 import { TeamTag } from '@/components/teams/team-tag'
 import { Button } from '@/components/ui/button'
 
@@ -134,6 +137,8 @@ export function Cover({
 }: CoverProps) {
   const picture = useOnCover(COVER.picture.id)
   const numbers = useOnCover(COVER.facts.id)
+  const editing = useContext(EditorCtx)?.editing
+  const links = useLinks()
   const art = useRef<HTMLDivElement>(null)
   useEffect(() => (art.current ? followMask(art.current) : undefined), [picture])
   return (
@@ -147,13 +152,28 @@ export function Cover({
         <div className="rp-who">
           <div>
             {tag && <TeamTag tag={tag} slug={slug} current />}
-            <Ed k="title" text={team} as="h1" className="rp-title" />
+            <Ed
+              k="title"
+              text={team}
+              as="h1"
+              go={slug ? links.team(slug) : undefined}
+              className="rp-title"
+            />
           </div>
           {forTeam && (
             <div>
               <span className="rp-vs">vs</span>
               {forTag ? (
-                <TeamTag tag={forTag} slug={forSlug} name={forTeam} className="rp-foe" />
+                <TeamTag
+                  tag={forTag}
+                  slug={forSlug}
+                  name={
+                    <GoLink go={forSlug && !editing ? links.team(forSlug) : undefined}>
+                      {forTeam}
+                    </GoLink>
+                  }
+                  className="rp-foe"
+                />
               ) : (
                 <strong className="rp-foe">{forTeam}</strong>
               )}
@@ -218,6 +238,7 @@ export type TileLook = {
   rate?: ShareValue
   unit?: string
   drag?: { name: string; kind?: SlotKind }
+  link?: Go
 }
 
 export function Tile({
@@ -232,6 +253,7 @@ export function Tile({
   rate,
   unit = 'rounds',
   drag,
+  link,
 }: TileLook & { k: string }) {
   return (
     <KeptTile
@@ -245,7 +267,7 @@ export function Tile({
       {art && <span className="rp-pic">{art}</span>}
       {label && <Ed k={`${k}:label`} text={label} className="rp-lab" />}
       {icon && <span className="rp-ico">{icon}</span>}
-      <Ed k={`${k}:name`} text={name} as="strong" className="rp-name" />
+      <Ed k={`${k}:name`} text={name} as="strong" go={link} className="rp-name" />
       {typeof sub === 'string' ? (
         <Ed k={`${k}:sub`} text={sub} className="rp-note" />
       ) : (

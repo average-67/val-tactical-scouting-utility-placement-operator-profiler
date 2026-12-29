@@ -59,7 +59,7 @@
   }
   .go-picture {
     position: relative;
-    display: inline-block;
+    display: inline-flex;
     border-radius: var(--radius-sm);
     box-shadow:
       0 0 0 1px var(--card),
@@ -97,6 +97,50 @@
   }
 }
 
+@layer components {
+  @media (width < 48rem) {
+    .tap {
+      position: relative;
+    }
+    .tap::after {
+      content: '';
+      position: absolute;
+      inset: 50% 0 auto;
+      height: 44px;
+      translate: 0 -50%;
+    }
+  }
+}
+
+.go.truncate {
+  overflow: clip visible;
+  min-width: 0;
+}
+
+@media print {
+  .go {
+    text-decoration: none;
+  }
+  .go-picture {
+    box-shadow: none;
+  }
+}
+
+@layer components {
+  .chosen {
+    background-color: var(--accent-tint);
+    box-shadow: inset 0 0 0 1px var(--brand);
+  }
+}
+
+[data-held] section {
+  content-visibility: visible;
+}
+
+[data-held] :is(.bg-card.rounded-lg, .reveal, h2, h3) {
+  translate: none !important;
+  transition-property: opacity !important;
+}
 
 [data-few]:has(.opacity-few):not(:has(.few-said))::before {
   content: attr(data-few);

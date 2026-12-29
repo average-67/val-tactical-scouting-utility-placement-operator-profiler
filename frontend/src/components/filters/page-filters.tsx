@@ -121,6 +121,8 @@ const mapField = (c: Ctx, maps: FiltersOut['maps'] = [], shown = c.search.map): 
   onChange: (v) => c.set({ map: v.at(-1) }),
 })
 
+const countNote = (maps?: number) => (maps ? unitCount(maps) : undefined)
+
 const againstField = (c: Ctx): Field => {
   const shown = [...new Set([c.next, c.search.against].filter((t): t is string => !!t))]
   return {
@@ -133,7 +135,7 @@ const againstField = (c: Ctx): Field => {
     choices: shown.map((t) => ({
       value: t,
       label: `Only vs ${c.name(t)}`,
-      note: c.listed.get(t)?.detail ? `${c.listed.get(t)?.detail} maps` : undefined,
+      note: countNote(c.listed.get(t)?.detail),
     })),
     onChange: (v) => c.set({ against: v[0] }),
   }

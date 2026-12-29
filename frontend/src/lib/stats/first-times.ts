@@ -1,6 +1,7 @@
-import type { HistorySeries } from '@/api/generated'
+import { type HistorySeries, VetoAction, VetoWho } from '@/api/generated'
 
 const MIN_MAPS = 20
+const MIN_PICKS = 10
 
 export type FirstAgent = { map: string; agent: string; player: string; before: number }
 
@@ -28,4 +29,15 @@ export function firstAgents(matches: HistorySeries[], key: string): FirstAgent[]
       return theirs >= MIN_MAPS && !known ? [{ map: g.map, agent, player, before: theirs }] : []
     })
   })
+}
+
+const picksOf = (s: HistorySeries) =>
+  s.veto.filter((v) => v.who === VetoWho.team && v.kind === VetoAction.pick).map((v) => v.map)
+
+/** The maps the team picked in the series and in none of its 10 or more earlier picks. */
+export function firstMapPicks(matches: HistorySeries[], key: string): string[] {
+  const cut = split(matches, key)
+  const before = cut?.older.flatMap(picksOf) ?? []
+  if (!cut || before.length < MIN_PICKS) return []
+  return picksOf(cut.now).filter((map) => !before.includes(map))
 }

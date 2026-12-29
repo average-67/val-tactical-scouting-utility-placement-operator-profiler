@@ -26,9 +26,9 @@ export type PageSearch = {
   spike?: string
   duels?: string
   use?: string
-  replay?: string
   match?: string
   matchOn?: string
+  round?: string
   matchVs?: string
   matchMap?: string
   matchAgent?: string
@@ -66,9 +66,9 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   spike: text,
   duels: text,
   use: text,
-  replay: text,
   match: text,
   matchOn: text,
+  round: text,
   matchVs: text,
   matchMap: text,
   matchAgent: text,
@@ -83,10 +83,10 @@ export const pageSearch =
   (raw: Record<string, unknown>) =>
     Object.fromEntries(keys.map((k) => [k, READ[k](raw[k])])) as Pick<PageSearch, K>
 
-const MATCHES = ['match', 'matchOn', 'matchVs', 'matchMap', 'matchAgent'] as const
+const MATCHES = ['matchVs', 'matchMap', 'matchAgent'] as const
 
 export const PAGE_KEYS = {
-  start: ['window', 'map', 'side', 'vs', ...MATCHES],
+  start: ['window', 'map', 'side', 'vs'],
   operator: [
     'window',
     'map',
@@ -116,15 +116,16 @@ export const PAGE_KEYS = {
   ],
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
   players: ['window', 'map', 'player', 'agent', 'use'],
-  habits: ['window', 'map', 'side', 'spike'],
+  habits: ['window', 'map', 'side', 'spike', 'chosen'],
   economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague'],
-  veto: ['window', 'vs', 'chosen', 'gone', 'first', 'replay'],
-  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use', ...MATCHES],
+  veto: ['window', 'vs', 'chosen', 'gone', 'first'],
+  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use'],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
+  match: ['window', 'match', 'matchOn', 'round'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
-export const searchFor = (page: PageName | undefined, raw: Record<string, unknown>) =>
+export const searchFor = (page: PageName | 'start' | undefined, raw: Record<string, unknown>) =>
   pageSearch(...(PAGE_KEYS[page ?? 'start'] as readonly (keyof PageSearch)[]))(raw)
 
 export const teamOf = ({ team }: Record<string, unknown>) =>

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import { type ComponentProps, useEffect, useRef } from 'react'
+import { useKept } from '@/hooks/use-kept'
 import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 import { GoSign } from '@/components/shared/go'
@@ -27,9 +28,9 @@ const placeOf = (t: TeamOption) => teamPlace(t)?.label ?? ''
 const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
 
 function useLeagueFilter(teams: TeamOption[]) {
-  const [regions, setRegions] = useState<string[]>([])
-  const [leagues, setLeagues] = useState<string[]>([])
-  const [places, setPlaces] = useState<string[]>([])
+  const [regions, setRegions] = useKept<string[]>('team regions', [])
+  const [leagues, setLeagues] = useKept<string[]>('team leagues', [])
+  const [places, setPlaces] = useKept<string[]>('team countries', [])
   const region: Field = {
     key: 'region',
     label: 'Region',
@@ -101,8 +102,8 @@ type TeamListProps = {
 
 export function TeamList({ teams, linkOf }: TeamListProps) {
   const { fields, kept } = useLeagueFilter(teams)
-  const [query, setQuery] = useState('')
-  const [shown, setShown] = useState(STEP)
+  const [query, setQuery] = useKept('team search', '')
+  const [shown, setShown] = useKept('teams shown', STEP)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

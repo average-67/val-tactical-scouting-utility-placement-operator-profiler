@@ -129,7 +129,7 @@ function Plan({ them, us, window }: PlanProps) {
       ground={splash(map)}
       figure={spot && portrait(spot.agent)}
       actions={[
-        { label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us }) },
+        { label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us, window, chosen: map }) },
         { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
       ]}
     >

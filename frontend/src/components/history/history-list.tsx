@@ -5,6 +5,7 @@ import { ErrorNotice } from '@/components/errors/error-notice'
 import { ClearAll } from '@/components/filters/filter-panel-parts'
 import { Select } from '@/components/filters/select'
 import { Block } from '@/components/shared/layout'
+import { useLinks } from '@/hooks/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { errorOf, ok } from '@/lib/query/api'
@@ -42,6 +43,13 @@ const cutOf = ({ matchVs, matchMap, matchAgent }: Cut, options?: HistoryOptions)
   }
 }
 
+const droppedOf = (asked: Cut, cut: Cut, name: (slug: string) => string) =>
+  [
+    asked.matchVs && !cut.matchVs && name(asked.matchVs),
+    asked.matchMap && !cut.matchMap && mapTitle(asked.matchMap),
+    asked.matchAgent && !cut.matchAgent && capitalise(asked.matchAgent),
+  ].filter(Boolean)
+
 export function HistoryList({
   team,
   window,
@@ -53,12 +61,14 @@ export function HistoryList({
   filters = true,
 }: HistoryListProps) {
   const search = usePageSearch()
+  const { name } = useTeamList()
   const base = { window, opponent, map }
   const all = useHistory(team, base, KEEP)
   const listed = (found: HistorySeries[]) => (games ? onlyGames(found, games) : found)
   const known = ok(all.data)?.matches
   const options = historyOptions(listed(known ?? []))
   const cut = filters ? cutOf(search, known && options) : NO_CUT
+  const dropped = filters && known ? droppedOf(search, cut, name) : []
   const q = useHistory(
     team,
     {
@@ -74,6 +84,8 @@ export function HistoryList({
   const won = seriesRecord(matches)
   const err = errorOf(q.data)
   const cuts = Object.values(cut).some(Boolean)
+  const links = useLinks(team)
+  const oneMap = !!(map || games || cut.matchMap || cut.matchAgent)
   return (
     <Block
       mark="crosshair"
@@ -87,8 +99,8 @@ export function HistoryList({
           </span>
         )
       }
-      lead={`Open one of the latest five for its picks and bans, each player's kills / deaths / assists, every round and the utility they used most.${filters ? ' The filters reach older ones.' : ''}`}
-      sub="Counted from the recorded results. This is history, not a forecast. Some series have no picks and bans, or no rounds, on record."
+      lead="The latest five series first. Open one to see the whole match."
+      sub="Counted from the recorded results. This is history, not a forecast."
       controls={
         filters && (
           <HistoryFilters
@@ -99,6 +111,11 @@ export function HistoryList({
         )
       }
     >
+      {dropped.length > 0 && (
+        <p className="mb-3 text-muted-foreground">
+          No series with {dropped.join(' or ')} in this window, so that filter is off.
+        </p>
+      )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && matches.length === 0 && (
@@ -108,7 +125,12 @@ export function HistoryList({
             : 'No series in this window.'}
         </p>
       )}
-      {matches.length > 0 && <SeriesCards matches={matches} team={team} />}
+      {matches.length > 0 && (
+        <SeriesCards
+          matches={matches}
+          linkOf={(s) => links.match(s.key, oneMap ? s.games[0]?.map : undefined)}
+        />
+      )}
     </Block>
   )
 }

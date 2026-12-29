@@ -1,13 +1,24 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { HistoryRound } from '@/api/generated'
 
 vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
+  useTeamOption: () => ({}),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
+vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))
+const url = vi.hoisted(() => ({ round: undefined as string | undefined }))
+vi.mock('@/hooks/use-pick', () => ({
+  usePick: (key: string) => {
+    const [pick, setPick] = useState(url.round)
+    expect(key).toBe('round')
+    return { pick, toggle: (v: string) => setPick(pick === v ? undefined : v) }
+  },
+}))
 
-import { RoundStrip } from '@/components/history/round-strip'
+import { RoundStrip } from '@/components/match/round-strip'
 
 const round = (number: number, rest: Partial<HistoryRound> = {}): HistoryRound => ({
   number,
@@ -57,6 +68,15 @@ it('tells how a round went and the score after it when it is pressed', () => {
   )
   fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
   expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('says when the map did not have the round of the address', () => {
+  url.round = '99'
+  show([round(1)])
+  url.round = undefined
+  expect(screen.getByText('Round 99 is not in the data for this map.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
+  expect(screen.queryByText(/is not in the data/)).toBeNull()
 })
 
 it('gives a turning round the chance of its winner', () => {

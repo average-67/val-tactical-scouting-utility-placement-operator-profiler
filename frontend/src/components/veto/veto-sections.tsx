@@ -12,14 +12,16 @@ import { MapRates } from './map-rates'
 import { BansFirst, VetoRoom } from './veto-room'
 import { AfterRows } from './veto-visual'
 
-export const MapsBlock = ({ maps }: { maps: VetoMap[] }) => (
+type MapsBlockProps = { maps: VetoMap[]; chosen?: string }
+
+export const MapsBlock = ({ maps, chosen }: MapsBlockProps) => (
   <Block
     mark="ban"
     title="Which maps do they ban and pick?"
     sub="Out of the series where the map was in the veto. Hover or tap a row for the counts. Faded: under 8 series."
     lead="Red: maps they avoid. Blue: maps they want. Most often banned, picked or left as decider first."
   >
-    <MapRates maps={maps} />
+    <MapRates maps={maps} chosen={chosen} />
   </Block>
 )
 
@@ -103,7 +105,7 @@ const POOL = 7
 type AfterCardProps = { rows: VetoFollow[] }
 
 export function AfterCard({ rows }: AfterCardProps) {
-  const after = useTop(rows, 10)
+  const after = useTop('gone maps', rows)
   return (
     <Block
       className="overflow-x-auto"

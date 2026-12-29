@@ -42,6 +42,15 @@ it('a row opens a page only when it has a link', () => {
   expect(plain.className).not.toContain('row-live')
 })
 
+it('marks the one row the address chose', () => {
+  const items = ['a', 'b'].map((key) => ({ key, label: key, share: { count: 3, total: 10 } }))
+  render(<BarList items={items} chosen="b" />)
+  expect(screen.getAllByRole('listitem').map((row) => row.getAttribute('aria-current'))).toEqual([
+    null,
+    'true',
+  ])
+})
+
 it('puts the tip on the button, so the keyboard reaches it', () => {
   const items = [{ key: 'a', label: 'A', share: { count: 3, total: 10 }, tip: 'more' }]
   const { container } = render(<BarList items={items} onPick={() => {}} />)

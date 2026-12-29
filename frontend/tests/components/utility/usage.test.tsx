@@ -35,6 +35,8 @@ vi.mock('@/api/generated', async (real) => ({
 }))
 vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
+  useTeamOption: (slug: string) => ({ slug }),
+  useRouteTeam: () => 'c9',
   usePageSearch: () => url(),
   useTab: () => page.tab,
 }))
@@ -66,7 +68,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
   page.tab = 'matchup'
   carryOpponent()
 })
@@ -104,8 +105,16 @@ it('opens the utility page on a kind and the players page on a player, with the 
   url.setState({ window: 'all', map: 'lotus' }, true)
   render(<UsageBlock team="c9" opponent="g2" />)
   const href = (name: RegExp) => card('G2').getByRole('link', { name }).getAttribute('href')
-  expect(href(/Smokes/)).toBe('/teams/g2/utility?window=all&map=lotus&kind=smoke')
-  expect(href(/valyn/)).toBe('/teams/g2/players?window=all&map=lotus&player=valyn')
+  expect(href(/Smokes/)).toBe('/teams/g2/utility?window=all&kind=smoke')
+  expect(href(/valyn/)).toBe('/teams/g2/players?window=all&player=valyn')
+  expect(href(/^G2$/)).toContain('/teams/g2')
+})
+
+it('gives the map along when the card is about one', () => {
+  render(<UsageBlock team="c9" map="bind" />)
+  expect(screen.getByRole('link', { name: /neT/ }).getAttribute('href')).toBe(
+    '/teams/c9/players?window=all&map=bind&player=neT',
+  )
 })
 
 it('keeps the other team of the two as the enemy', () => {
@@ -116,9 +125,7 @@ it('keeps the other team of the two as the enemy', () => {
   expect(useCarry.getState().vs).toBe('g2')
 })
 
-it('keeps side and pill on its own page, drops who and what, and goes up to the answer', () => {
-  const up = vi.fn()
-  vi.stubGlobal('scrollTo', up)
+it('keeps side and pill on its own page and drops who and what', () => {
   page.tab = 'utility'
   const picked = { agent: 'sova', player: 'v1c', ability: 'recon-bolt' }
   url.setState({ map: 'bind', side: 'attacker', use: 'used', ...picked }, true)
@@ -128,11 +135,6 @@ it('keeps side and pill on its own page, drops who and what, and goes up to the 
   expect(kind.getAttribute('href')).toBe(
     '/teams/c9/utility?map=bind&side=attacker&use=used&kind=smoke',
   )
-  fireEvent.click(screen.getByRole('link', { name: /neT/ }))
-  fireEvent.click(kind, { ctrlKey: true })
-  expect(up).not.toHaveBeenCalled()
-  fireEvent.click(kind)
-  expect(up).toHaveBeenCalledWith(0, 0)
 })
 
 it('shows nothing when one of the two teams has no round detail', () => {

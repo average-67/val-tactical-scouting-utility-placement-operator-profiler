@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
 import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { ShareBar } from './bars'
 
-type PickTile = {
+export type PickTile = {
   key: string
   name: string
   image: ReactNode
@@ -24,8 +24,17 @@ type PickTilesProps = {
 }
 
 export function PickTiles({ label, tiles, value, onPick, onHover, beside }: PickTilesProps) {
+  const row = useRef<HTMLUListElement>(null)
+  useLayoutEffect(() => {
+    const box = row.current?.getBoundingClientRect()
+    const chosen = row.current?.querySelector('[aria-pressed=true]')?.getBoundingClientRect()
+    if (!row.current || !box || !chosen) return
+    row.current.scrollLeft +=
+      Math.min(0, chosen.left - box.left) + Math.max(0, chosen.right - box.right)
+  }, [value])
   return (
     <ul
+      ref={row}
       aria-label={label}
       className={cn(
         'grid gap-2 max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2',

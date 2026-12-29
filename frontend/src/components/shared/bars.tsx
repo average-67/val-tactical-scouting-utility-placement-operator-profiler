@@ -111,6 +111,7 @@ type BarListProps = {
   items: BarItem[]
   hl?: string
   pinned?: string
+  chosen?: string
   onHover?: (k?: string) => void
   onPick?: (k: string) => void
   refName?: string
@@ -127,6 +128,7 @@ export function BarList({
   items,
   hl,
   pinned = hl,
+  chosen,
   onHover,
   onPick,
   refName = 'league',
@@ -172,6 +174,7 @@ export function BarList({
             named={it.key === named}
             on={hl === it.key}
             pressed={pinned === it.key}
+            chosen={chosen === it.key}
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
             onPick={onPick && (() => onPick(it.key))}
           >

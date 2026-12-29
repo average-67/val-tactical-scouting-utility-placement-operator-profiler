@@ -3,19 +3,14 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useHabits, useOverview, HabitKey } from '@/api/generated'
 import type { HabitsOut } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { Block } from '@/components/shared/layout'
-import { RoleIcon } from '@/components/shared/icons'
-import { Share } from '@/components/shared/share'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { EmptyState } from '@/components/shared/section'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { mapTitle, capitalise } from '@/lib/text/format'
+import { mapTitle } from '@/lib/text/format'
+import { CompBlock } from '@/components/habits/comp-block'
 import { SpikeBlock } from '@/components/habits/spike'
 import { HabitBoard, useHabitTiles } from '@/components/habits/habit-board'
-import { LABEL } from '@/lib/stats/habits'
+import { habitId } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 import { mapWithMost } from '@/lib/stats/totals'
@@ -27,7 +22,7 @@ export const Route = createFileRoute('/teams/$team/habits')({
 
 function Habits() {
   const { team } = Route.useParams()
-  const { window, map, side } = Route.useSearch()
+  const { window, map, side, chosen } = Route.useSearch()
   const q = useHabits(team, { window, map, side })
   const h = ok(q.data)
   const navigate = useNavigate()
@@ -58,17 +53,16 @@ function Habits() {
           }
         />
       )}
-      {h && !empty && <Body h={h} team={team} window={window} map={map} />}
+      {h && !empty && <Body h={h} team={team} window={window} map={map} chosen={chosen} />}
     </>
   )
 }
 
-type BodyProps = { h: HabitsOut; team: string; window?: string; map?: string }
+type BodyProps = { h: HabitsOut; team: string; window?: string; map?: string; chosen?: string }
 
-function Body({ h, team, window, map }: BodyProps) {
+function Body({ h, team, window, map, chosen }: BodyProps) {
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp && x.key !== HabitKey.light_buy)
-  const { row } = useAccuracyRows()
   const overview = ok(useOverview(team, { window }).data)
   const lead = overview?.between_maps.half_lead_held
   const most = mapWithMost(overview?.maps, (m) => m.maps.total)
@@ -88,7 +82,9 @@ function Body({ h, team, window, map }: BodyProps) {
       ))}
       <Tile id="board" span={12}>
         <HabitBoard
-          rows={rows.filter((x) => !said.includes(`${x.key}${x.side}`))}
+          rows={rows.filter((x) => !said.includes(habitId(x)))}
+          // the ones that stand out are the tiles on top
+          chosen={chosen && said.includes(chosen) ? undefined : chosen}
           extra={[
             ...(h.macro
               ? [
@@ -124,30 +120,7 @@ function Body({ h, team, window, map }: BodyProps) {
       </Tile>
       {comp?.comp && (
         <Tile id="five" span={12}>
-          <Block
-            mark="shield"
-            title={`Which agents do they field on ${mapTitle(map ?? '')}?`}
-            lead="The five they start the map with most often."
-            sub={`${LABEL.comp}.`}
-            aside={<HoldsUp row={row('comp')} unit="maps" />}
-          >
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-              <ul className="flex flex-wrap gap-4">
-                {comp.comp.map((a) => (
-                  <li key={a} className="flex flex-col items-center gap-1">
-                    <AgentIcon name={a} size={64} />
-                    <span className="flex items-center gap-1 text-label text-muted-foreground">
-                      <RoleIcon agent={a} size={14} />
-                      {capitalise(a)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-muted-foreground">
-                Played in <Share share={comp.rate} unit="maps" percent />
-              </p>
-            </div>
-          </Block>
+          <CompBlock agents={comp.comp} rate={comp.rate} map={map ?? ''} />
         </Tile>
       )}
     </Bento>

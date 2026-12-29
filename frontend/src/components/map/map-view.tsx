@@ -29,6 +29,11 @@ type MapViewProps = {
   className?: string
 }
 
+const markProps = (pressed?: boolean) =>
+  pressed === undefined
+    ? ({ role: 'img', tabIndex: 0 } as const)
+    : ({ type: 'button', 'aria-pressed': pressed } as const)
+
 export function MapView({
   map,
   points,
@@ -49,6 +54,7 @@ export function MapView({
   const view = useMapView({ points, max, side, limit, hover, onHover, selected })
   const { drawn, ordered, active, hovered, names } = view
   const lighted = drawn.some((p) => isLit(p, lit))
+  const Mark = (onSelect ? 'button' : 'span') as 'button'
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
       <div
@@ -63,7 +69,7 @@ export function MapView({
       >
         <MapFloor map={map} />
         {layer}
-        <MapNames map={map} counts={counts} taken={view.taken} />
+        <MapNames map={map} counts={counts} taken={view.taken} width={view.width || undefined} />
         {ordered.map((p, index) => {
           const on = hovered === p.id || selected === p.id || isLit(p, lit)
           const gun = p.weapon && hasWeaponImage(p.weapon) ? p.weapon : undefined
@@ -83,12 +89,11 @@ export function MapView({
             e.preventDefault()
           }
           return (
-            <button
+            <Mark
               key={p.id}
               ref={(el) => view.registerMark(p.id, el)}
-              type="button"
+              {...markProps(onSelect && selected === p.id)}
               aria-label={markLabel(p, unit)}
-              aria-pressed={selected === p.id}
               data-mark=""
               onKeyDown={onKey}
               onClick={(e) => {
@@ -100,7 +105,7 @@ export function MapView({
               onFocus={() => view.set(p.id)}
               onBlur={() => view.set(undefined)}
               className={cn(
-                'absolute grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-sm border-2 border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm border-2 border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 on && 'z-10 outline-2 outline-foreground',
                 (selected || lighted) && !on && 'opacity-40',
               )}
@@ -131,7 +136,7 @@ export function MapView({
                   {p.tag}
                 </span>
               )}
-            </button>
+            </Mark>
           )
         })}
         {active && !quiet && (

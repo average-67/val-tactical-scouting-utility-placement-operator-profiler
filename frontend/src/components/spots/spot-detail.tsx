@@ -1,5 +1,7 @@
 import type { AbilityRow, Spot } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
+import { GoLink } from '@/components/shared/go'
+import { useLinks } from '@/hooks/use-links'
 import { Block } from '@/components/shared/layout'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -12,9 +14,10 @@ const BUY_ORDER = ['pistol', 'eco', 'half', 'full'] as const
 const buyRows = (by: NonNullable<Spot['by_buy']>) =>
   BUY_ORDER.flatMap((k) => (by[k] ? [{ key: k, label: BUY[k], share: by[k] }] : []))
 
-type SpotDetailProps = { s: Spot; ability?: AbilityRow }
+type SpotDetailProps = { s: Spot; ability?: AbilityRow; map?: string }
 
-export function SpotDetail({ s, ability }: SpotDetailProps) {
+export function SpotDetail({ s, ability, map }: SpotDetailProps) {
+  const links = useLinks()
   const { row } = useAccuracyRows()
   const title = `${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)}${s.callout ? `, near ${s.callout}` : ''}`
   return (
@@ -54,8 +57,11 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
         )}
         {ability?.games?.length ? (
           <div>
-            Every {abilityTitle(ability.ability).toLowerCase()} cast on this map:{' '}
-            <Share share={ability.rounds} unit="rounds" />
+            Every{' '}
+            <GoLink go={links.ability(ability.ability, map)}>
+              {abilityTitle(ability.ability).toLowerCase()}
+            </GoLink>{' '}
+            cast on this map: <Share share={ability.rounds} unit="rounds" />
           </div>
         ) : null}
       </div>

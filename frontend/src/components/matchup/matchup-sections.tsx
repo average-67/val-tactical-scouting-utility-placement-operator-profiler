@@ -1,6 +1,8 @@
 import { Block, Seg } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
+import { EmptyState } from '@/components/shared/section'
+import { useLinks } from '@/hooks/use-links'
 import { useChoice, usePickMap } from '@/hooks/use-pick'
 import { habitName, habitUnit } from '@/lib/stats/habits'
 import { mapTitle } from '@/lib/text/format'
@@ -39,6 +41,7 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
 type MapsFavourProps = Names & { pairs: MapPair[] }
 
 export function MapsFavourBlock({ pairs, them, us }: MapsFavourProps) {
+  const links = useLinks()
   return (
     <Block
       mark="pin"
@@ -52,6 +55,7 @@ export function MapsFavourBlock({ pairs, them, us }: MapsFavourProps) {
           key: map,
           label: mapTitle(map),
           icon: <MapImage map={map} width={44} height={20} />,
+          link: links.map(map),
           a: t.rounds,
           b: o?.rounds ?? { count: 0, total: 0 },
         }))}
@@ -91,7 +95,8 @@ export function UtilityMaps({
   const pickMap = usePickMap()
   const [layer, setLayer] = useChoice('show', LAYERS)
   const [side, setSide] = useChoice('side', SIDES, 'defender')
-  const map = sideMapOf(chosen, sideMaps, hitMaps)
+  const missing = !!chosen && sideMaps.length > 0 && !sideMaps.includes(chosen)
+  const map = missing ? chosen : sideMapOf(chosen, sideMaps, hitMaps)
   if (!map) return null
   const pair = { team, opponent, map, window, names: [them, us] as [string, string] }
   return (
@@ -102,7 +107,7 @@ export function UtilityMaps({
       sub={`Side by side: the most repeated spots of each team, on one size scale. Who casts more: the gap between the two teams, any ability. Where they meet: ${them}'s most used defence spots with ${us}'s attack casts within 8 m.`}
       controls={
         <>
-          {sideMaps.length > 1 && (
+          {(missing || sideMaps.length > 1) && (
             <Seg
               label="Map"
               value={map}
@@ -111,16 +116,31 @@ export function UtilityMaps({
             />
           )}
           <Seg label="Show" value={layer} options={LAYERS} onChange={setLayer} />
-          {layer === Layer.gap && (
+          {!missing && layer === Layer.gap && (
             <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
           )}
         </>
       }
     >
-      {layer === Layer.both && <SideBySide {...pair} />}
-      {layer === Layer.gap && <DifferenceMap key={map} side={side} {...pair} />}
-      {layer === Layer.meet && (
-        <Meetings key={map} map={map} hits={hits.filter((c) => c.map === map)} />
+      {missing ? (
+        <EmptyState
+          what={`Not both teams played ${mapTitle(map)}`}
+          why={`No maps of both ${them} and ${us} on ${mapTitle(map)} with these filters.`}
+        />
+      ) : (
+        <>
+          {layer === Layer.both && <SideBySide {...pair} />}
+          {layer === Layer.gap && <DifferenceMap key={map} side={side} {...pair} />}
+          {layer === Layer.meet && (
+            <Meetings
+              key={map}
+              team={team}
+              opponent={opponent}
+              map={map}
+              hits={hits.filter((c) => c.map === map)}
+            />
+          )}
+        </>
       )}
     </Block>
   )

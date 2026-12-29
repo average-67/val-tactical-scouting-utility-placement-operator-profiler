@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { useKept } from '@/hooks/use-kept'
 
-export function useTop<T>(items: T[], limit = 10) {
-  const [all, setAll] = useState(false)
+export function useTop<T>(name: string, items: T[], limit = 10) {
+  const [all, setAll] = useKept(`all ${name}`, false)
   return {
     rows: all ? items : items.slice(0, limit),
     toggle:

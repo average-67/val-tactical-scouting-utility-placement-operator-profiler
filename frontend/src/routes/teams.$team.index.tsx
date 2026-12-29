@@ -1,17 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
 import { useHistory, useOverview } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
 import { MapVeto, Maps, Openings, Players, Rounds, TopRifle } from '@/components/dash/widgets'
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
-import { SeriesDetail } from '@/components/history/series-row'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Answer, useWaits } from '@/components/start/answer'
 import { PictureTile } from '@/components/shared/hero'
 import { Bento, Tile } from '@/components/shared/bento'
-import { DateText } from '@/components/shared/date-text'
-import { Block } from '@/components/shared/layout'
 import { useStart } from '@/hooks/use-start'
 import { useDetail, useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -30,12 +26,10 @@ function Start() {
   const ovq = useOverview(team, { window })
   const hq = useHistory(team, { window })
   const matches = ok(hq.data)?.matches ?? []
-  const [open, setOpen] = useState<string>()
   const teams = useTeamList()
   const o = ok(ovq.data)
   const waits = useWaits(team, window)
   const detail = useDetail(team)
-  const series = matches.find((s) => s.key === open)
   const loading = !waits || hq.isPending || !o
   const [first, second] = (waits ?? []).map((w, i) => (
     <Tile key={i} id={`waits-${i + 1}`} span={3} tall={waits?.length === 1}>
@@ -64,7 +58,7 @@ function Start() {
             {first}
             {matches.length > 0 && (
               <Tile id="matches" span={3} tall>
-                <LastMatches mark="clock" matches={matches} open={open} onOpen={setOpen} />
+                <LastMatches mark="clock" matches={matches} />
               </Tile>
             )}
             {second}
@@ -76,21 +70,6 @@ function Start() {
             {detail && (
               <Tile id="rifle" span={5}>
                 <TopRifle team={team} window={window} map={map} />
-              </Tile>
-            )}
-            {series && (
-              <Tile id="series" span={12}>
-                <Block
-                  mark="crosshair"
-                  title={`Against ${teams.name(series.opponent)}`}
-                  aside={
-                    <span className="xn">
-                      <DateText date={series.date} />
-                    </span>
-                  }
-                >
-                  <SeriesDetail s={series} team={team} />
-                </Block>
               </Tile>
             )}
             {detail && (

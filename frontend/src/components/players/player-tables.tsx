@@ -2,6 +2,7 @@ import { Shield, Sword } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { type MapFights, type Share, Side, type SideFights } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
+import { MapName } from '@/components/shared/names'
 import { Share as ShareText } from '@/components/shared/share'
 import { still } from '@/lib/game/head-art'
 import { countText, xOfN } from '@/lib/stats/shapes'
@@ -46,7 +47,7 @@ type PlaceProps = { label: string; tip?: string; map: string; figure: ReactNode;
 const Place = ({ label, tip, map, figure, rest }: PlaceProps) => (
   <li
     data-tip={tip}
-    className="relative isolate flex min-h-36 flex-col overflow-hidden rounded-md p-3 text-white"
+    className="relative isolate flex min-h-36 flex-col overflow-hidden rounded-md p-3 text-white [--accent-text:#fff]"
   >
     <img
       src={still(map)}
@@ -56,7 +57,9 @@ const Place = ({ label, tip, map, figure, rest }: PlaceProps) => (
     />
     <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/15" />
     <span className="w-fit rounded-sm bg-black/60 px-2 py-0.5 text-label">{label}</span>
-    <span className="mt-auto font-heading text-lg leading-6 font-bold">{mapTitle(map)}</span>
+    <span className="mt-auto font-heading text-lg leading-6 font-bold">
+      <MapName map={map} />
+    </span>
     <span className="flex flex-wrap items-baseline gap-x-2">
       {figure}
       <span className="text-caption text-white/80 [&_*]:text-inherit">{rest}</span>

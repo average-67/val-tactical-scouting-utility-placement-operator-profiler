@@ -19,7 +19,7 @@ type Variant = { variant?: keyof typeof variants; size?: keyof typeof sizes }
 
 function buttonVariants({ variant = 'default', size = 'default' }: Variant = {}) {
   return cn(
-    'rounded-md focus-visible:outline-2 focus-visible:outline-ring',
+    'tap rounded-md focus-visible:outline-2 focus-visible:outline-ring',
     variants[variant],
     sizes[size],
   )

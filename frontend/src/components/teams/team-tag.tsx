@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { TeamBadge } from './team-badge'
 
 type TeamTagProps = {
   tag: string
   slug?: string
-  name?: string
+  name?: ReactNode
   current?: boolean
   className?: string
 }

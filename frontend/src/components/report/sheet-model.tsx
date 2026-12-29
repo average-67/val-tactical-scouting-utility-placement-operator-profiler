@@ -2,6 +2,7 @@ import type { SheetMap } from '@/api/generated'
 import { Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon } from '@/components/shared/icons'
+import type { useLinks } from '@/hooks/use-links'
 import { MapImage } from '@/components/shared/map-image'
 import { abilityTitle } from '@/lib/map/layer'
 import { AGENTS, MAPS, MapImageKind, portrait, weaponImage } from '@/lib/game/val-assets'
@@ -23,7 +24,14 @@ export const MapArt = ({ map, agent }: { map: string; agent?: string }) => (
 
 const mapDrag = (map: string) => ({ name: mapTitle(map), kind: SlotKind.map })
 
-export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tendency[] {
+type Links = ReturnType<typeof useLinks>
+
+type TendencyNames = { them?: string; us?: string; links?: Links; ourLinks?: Links }
+
+export function tendencyItems(
+  picks: SheetPicks,
+  { them = 'They', us = 'We', links, ourLinks }: TendencyNames = {},
+): Tendency[] {
   const { likelyBan, top, operator: held, bestPlant, hit, bestPistol } = picks
   const items: Tendency[] = []
   if (likelyBan)
@@ -35,6 +43,7 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
       rate: likelyBan.veto.bans,
       unit: 'series',
       drag: mapDrag(likelyBan.map),
+      link: links?.map(likelyBan.map),
     })
   if (top)
     items.push({
@@ -45,6 +54,7 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
       sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`,
       rate: top.early,
       unit: 'casts',
+      link: links?.ability(top.ability, top.map),
     })
   if (held)
     items.push({
@@ -56,6 +66,9 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
       name: held.operator.main_holder ?? 'A player',
       sub: mapTitle(held.map),
       rate: held.hold,
+      link: held.operator.main_holder
+        ? links?.player(held.operator.main_holder, held.map)
+        : undefined,
     })
   if (bestPlant)
     items.push({
@@ -64,6 +77,7 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
       name: mapTitle(bestPlant.map),
       rate: bestPlant.post_plant.rate,
       drag: mapDrag(bestPlant.map),
+      link: links?.map(bestPlant.map),
     })
   if (hit) {
     const ours = hit.clear_with[0]
@@ -75,6 +89,7 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
       sub: `Their ${abilityTitle(hit.ability).toLowerCase()}, ${mapTitle(hit.map)}`,
       rate: ours.count,
       unit: 'casts',
+      link: ourLinks?.ability(ours.ability, hit.map),
     })
   } else if (bestPistol)
     items.push({
@@ -83,11 +98,12 @@ export function tendencyItems(picks: SheetPicks, them = 'They', us = 'We'): Tend
       name: mapTitle(bestPistol.map),
       rate: bestPistol.pistol.rate,
       drag: mapDrag(bestPistol.map),
+      link: links?.map(bestPistol.map),
     })
   return items
 }
 
-export const sheetBoard = (maps: SheetMap[]): BoardDef => ({
+export const sheetBoard = (maps: SheetMap[], links: Links): BoardDef => ({
   title: 'Veto and comps',
   noun: 'agent',
   rows: [
@@ -105,23 +121,28 @@ export const sheetBoard = (maps: SheetMap[]): BoardDef => ({
   entity: [...AGENTS].map((a) => ({
     name: capitalise(a),
     icon: <AgentIcon name={a} size={44} />,
+    go: links.agent(a),
   })),
   map: [...MAPS].map((m) => ({
     name: mapTitle(m),
     icon: <MapImage map={m} {...BIG_MAP} />,
+    go: links.map(m),
   })),
 })
 
-export const agentPool = (maps: SheetMap[]): Entity[] =>
+export const agentPool = (maps: SheetMap[], links: Links): Entity[] =>
   [
     ...new Set([
       ...maps.flatMap((m) => m.comp?.comp ?? []),
       ...maps.flatMap((m) => m.defaults.map((d) => d.agent)),
     ]),
   ]
-    .map(capitalise)
     .sort()
-    .map((name) => ({ name, icon: <AgentIcon name={name} size={32} /> }))
+    .map((agent) => ({
+      name: capitalise(agent),
+      icon: <AgentIcon name={agent} size={32} />,
+      go: links.agent(agent),
+    }))
 
 export const mapChoices = (maps: SheetMap[]): MapChoice[] =>
   maps.map((m) => ({

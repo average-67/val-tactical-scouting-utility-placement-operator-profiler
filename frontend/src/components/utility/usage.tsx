@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { MouseEvent } from 'react'
 import { usePlayers } from '@/api/generated'
 import { Columns } from '@/components/shared/columns'
+import { TeamName } from '@/components/shared/names'
 import { Block, Seg } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { Face } from '@/components/shared/pair-table'
@@ -89,7 +90,7 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
         )}
       >
         {sides.map((side) => (
-          <TeamUsage key={side.slug} {...side} use={use} scale={scale} />
+          <TeamUsage key={side.slug} {...side} map={map} use={use} scale={scale} />
         ))}
       </div>
     </Block>
@@ -99,22 +100,25 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
 type TeamUsageProps = {
   slug: string
   vs?: string
+  map?: string
   whole: Usage
   players: PlayerUsage[]
   use: Use
   scale: Scale
 }
 
-function TeamUsage({ slug, vs, whole, players, use, scale }: TeamUsageProps) {
-  const { options, name } = useTeamList()
-  const open = useOpen(slug, vs)
+function TeamUsage({ slug, vs, map, whole, players, use, scale }: TeamUsageProps) {
+  const { options } = useTeamList()
+  const open = useOpen(slug, vs, map)
   const tag = options.find((t) => t.slug === slug)?.tag ?? slug
   return (
     <section className="@container min-w-0">
       <div className="flex items-center gap-3">
         <TeamBadge slug={slug} tag={tag} className="size-10" />
         <div className="min-w-0 grow">
-          <h3 className="truncate text-section font-semibold">{name(slug)}</h3>
+          <h3 className="truncate text-section font-semibold">
+            <TeamName slug={slug} />
+          </h3>
           <p className="text-caption text-muted-foreground">{unitCount(whole.maps)}</p>
         </div>
         <p className="shrink-0 text-right">
@@ -133,19 +137,16 @@ function TeamUsage({ slug, vs, whole, players, use, scale }: TeamUsageProps) {
 const PAGE_OF = { kind: 'utility', player: 'players' } as const
 const OWN_PICKS: PageSearch = { agent: undefined, player: undefined, ability: undefined }
 
-function useOpen(slug: string, vs?: string) {
+function useOpen(slug: string, vs?: string, map?: string) {
   const here = useTab()
   const search = usePageSearch()
   return (key: keyof typeof PAGE_OF, value: string) => {
     const page = PAGE_OF[key]
-    const kept =
-      here === page ? { ...search, ...OWN_PICKS } : { window: search.window, map: search.map }
+    const kept = here === page ? { ...search, ...OWN_PICKS } : { window: search.window, map }
     return {
       ...teamTarget(slug, page, { ...kept, [key]: value }),
       onClick: (e: MouseEvent) => {
-        if (!staysInTab(e)) return
-        if (vs) carryOpponent(vs)
-        if (here === page) scrollTo(0, 0)
+        if (staysInTab(e) && vs) carryOpponent(vs)
       },
     }
   }
@@ -185,7 +186,7 @@ function Kinds({ open, whole, use }: KindsProps) {
               >
                 {amountText(count / maps)}
               </span>
-              <span className="block text-caption wrap-anywhere text-muted-foreground in-aria-[current=page]:text-accent-text">
+              <span className="block text-caption wrap-anywhere text-muted-foreground underline underline-offset-3 in-aria-[current=page]:text-accent-text">
                 {kindLabel(kind)}
               </span>
             </Link>
