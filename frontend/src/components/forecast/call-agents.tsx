@@ -112,8 +112,8 @@ export const AgentCalls = ({ maps, calls = {} }: AgentCallsProps) => (
                     <PlayerName name={a.player} map={m.map} />
                   </span>
                   <span className="flex items-center gap-1">
-                    <Mark right={a.hit} /> {a.hit ? 'Called' : 'Ours'}
-                    {!a.hit && <AgentIcon name={a.shown[0]} size={20} />}
+                    <Mark right={a.hit} /> {a.hit ? 'Called' : a.shown.length ? 'Ours' : 'No call'}
+                    {!a.hit && a.shown.length > 0 && <AgentIcon name={a.shown[0]} size={20} />}
                   </span>
                   {you && (
                     <span className="flex items-center gap-1">

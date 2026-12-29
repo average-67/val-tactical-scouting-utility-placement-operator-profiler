@@ -226,7 +226,7 @@ function Calls({ r, team, opponent }: CallsProps) {
             mark="crosshair"
             title="Which agents did we call?"
             lead="What each player took, and what we had said."
-            sub="Our call is the five of their last time on the map. Maps they had not played before are left out."
+            sub="Our call is the five of their last time on the map, less what the players before had already taken. Maps they had not played before are left out."
           >
             <div>
               <AgentCalls maps={maps} />

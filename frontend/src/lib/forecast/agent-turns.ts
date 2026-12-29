@@ -36,7 +36,9 @@ export const agentTurns = (r: ReplayOut): AgentTurn[] =>
 
 export const lastTime = ({ days, won }: LastTime, to = '') =>
   [
-    days === 0 ? 'their latest map' : `${days} ${days === 1 ? 'day' : 'days'} before${to}`,
+    days === 0
+      ? 'the day of their latest map'
+      : `${days} ${days === 1 ? 'day' : 'days'} before${to}`,
     won === true && 'won',
     won === false && 'lost',
   ]

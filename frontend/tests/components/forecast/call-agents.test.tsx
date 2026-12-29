@@ -31,6 +31,7 @@ const replay = {
       agents: [
         { player: 'Ace', played: 'jett', shown: ['raze', 'jett'], hit: false },
         { player: 'Bee', played: 'miks', shown: ['miks'], hit: true },
+        { player: 'Cid', played: 'sage', shown: [], hit: false },
       ],
     },
   ],
@@ -54,6 +55,7 @@ it('hides each agent until it is called, then shows the whole five', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Miks' }))
   fireEvent.click(screen.getByRole('button', { name: 'Call Miks' }))
   fireEvent.click(screen.getByRole('button', { name: 'See the whole series' }))
-  expect(screen.getByText(/had 1\/2 agents right/)).toBeTruthy()
+  expect(screen.getByText(/had 1\/3 agents right/)).toBeTruthy()
   expect(screen.getByAltText('raze')).toBeTruthy()
+  expect(screen.getByText('No call')).toBeTruthy()
 })

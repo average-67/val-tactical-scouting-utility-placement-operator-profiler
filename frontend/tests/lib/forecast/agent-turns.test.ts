@@ -32,7 +32,7 @@ it('asks for each player we named an agent for, with the team-mates shown before
 it('says how long ago they last played the map, and how it went', () => {
   expect(lastTime({ days: 1, won: true, recent: true })).toBe('1 day before, won')
   expect(lastTime({ days: 118, won: false, recent: false })).toBe('118 days before, lost')
-  expect(lastTime({ days: 0, won: null, recent: true })).toBe('their latest map')
+  expect(lastTime({ days: 0, won: null, recent: true })).toBe('the day of their latest map')
 })
 
 const series = (key: string, map: string, agent: string) =>
