@@ -33,3 +33,9 @@ it('starts anew on the same page of the other team', () => {
   expect(links.player('leaf').params).toEqual({ team: 'g2' })
   expect(chosenIn(links.player('leaf'))).toEqual({ window: '2025', player: 'leaf' })
 })
+
+it('opens another team on the same games, and never against itself', () => {
+  const links = on('players', { window: '2025' })
+  expect(chosenIn(links.team('nrg'))).toEqual({ window: '2025', vs: 'g2' })
+  expect(chosenIn(links.team('g2'))).toEqual({ window: '2025' })
+})

@@ -64,3 +64,11 @@ it('turns to older matches and back', () => {
   fireEvent.click(turn('Older matches'))
   expect(turn('Older matches').disabled).toBe(true)
 })
+
+it('starts at the newest again when the games change', () => {
+  const { rerender } = render(<LastMatches mark="crosshair" matches={matches} />)
+  fireEvent.click(turn('Older matches'))
+  expect(screen.queryByText('Team 0')).toBeNull()
+  rerender(<LastMatches mark="crosshair" matches={matches.slice(0, 4)} />)
+  expect(screen.queryByText('Team 0')).not.toBeNull()
+})

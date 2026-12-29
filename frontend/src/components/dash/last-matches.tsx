@@ -41,7 +41,10 @@ export function LastMatches({
 }: LastMatchesProps) {
   const { name } = useTeamList()
   const links = useLinks()
-  const [from, setFrom] = useState(0)
+  const list = matches.map((s) => s.key).join()
+  const [turned, setTurned] = useState({ list, from: 0 })
+  const from = turned.list === list ? turned.from : 0
+  const turnTo = (start: number) => setTurned({ list, from: start })
   const shown = matches.slice(from, from + SERIES)
   const latest = matches.filter((s) => s.won !== null).slice(0, FORM)
   return (
@@ -59,13 +62,13 @@ export function LastMatches({
               label="Newer matches"
               icon={ChevronLeft}
               disabled={from === 0}
-              onClick={() => setFrom(from - SERIES)}
+              onClick={() => turnTo(from - SERIES)}
             />
             <Turn
               label="Older matches"
               icon={ChevronRight}
               disabled={from + SERIES >= matches.length}
-              onClick={() => setFrom(from + SERIES)}
+              onClick={() => turnTo(from + SERIES)}
             />
           </span>
         )}
@@ -80,7 +83,7 @@ export function LastMatches({
               go={
                 onOpen
                   ? () => {
-                      setFrom(SERIES * Math.floor(matches.indexOf(s) / SERIES))
+                      turnTo(SERIES * Math.floor(matches.indexOf(s) / SERIES))
                       onOpen(s.key)
                     }
                   : links.match(s.key)

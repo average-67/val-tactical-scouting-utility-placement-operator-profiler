@@ -39,7 +39,7 @@ const WHOLE = 'All maps, both sides'
 export function Rounds({ o, team, window, cut }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
   const links = useLinks()
-  const economy = teamTarget(team, 'economy')
+  const economy = teamTarget(team, 'economy', { window })
   const tiles = [
     { mark: 'crosshair' as const, label: 'Pistol rounds won', share: o.pistol.pistol, go: economy },
     {

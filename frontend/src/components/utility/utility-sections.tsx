@@ -2,7 +2,7 @@ import { AccuracyKind, Side, type Spot } from '@/api/generated'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { utilityCalls } from '@/components/start/answer-calls'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { teamTarget } from '@/lib/nav/nav'
+import { useLinks } from '@/hooks/use-links'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotKeep } from '@/components/spots/spots-data'
 import { Hero } from '@/components/shared/hero'
@@ -48,10 +48,9 @@ function firstSpot({ rows, spotsOut, side: asked, agent, player, ability }: Util
 /** The next spots after the headline, on its side, each with its piece of the map. */
 export function useNextSpots(v: UtilityView) {
   const { row } = useAccuracyRows()
+  const links = useLinks(v.team)
   const { kept, spot } = firstSpot(v)
   if (!v.map || !v.spotsOut || !spot) return []
-  const page = (ability: string) =>
-    teamTarget(v.team, 'utility', { window: v.window, map: v.map, side: v.side, ability })
   const found: Spot[] = [spot]
   for (let i = 0; i < 2; i++) {
     const others = kept.filter(
@@ -62,7 +61,11 @@ export function useNextSpots(v: UtilityView) {
   }
   return found
     .slice(1)
-    .flatMap((s) => utilityCalls({ ...v.spotsOut!, spots: [s] }, v.map!, s.side, page))
+    .flatMap((s) =>
+      utilityCalls({ ...v.spotsOut!, spots: [s] }, v.map!, s.side, (ability) =>
+        links.ability(ability, v.map),
+      ),
+    )
     .map((call) => ({
       name: spot.side === Side.attacker ? 'Then expect' : 'Then clear',
       call: { ...call, test: <HoldsUp row={row(AccuracyKind.spots_own)} /> },
