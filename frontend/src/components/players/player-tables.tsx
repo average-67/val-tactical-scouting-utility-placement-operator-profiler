@@ -18,7 +18,7 @@ import { bestWorst, kdText, strongSide } from './fights-data'
 import type { Fought } from './fights-data'
 import { SiteBadge, siteOf } from './site-badge'
 
-const num = 'text-center tabular-nums'
+const num = 'tabular-nums'
 
 type RoundsProps = { share: Share; unit: string }
 
@@ -43,8 +43,8 @@ export const AgentsTable = ({ agents }: Pick<Fought, 'agents'>) => (
     </TableHeader>
     <TableBody>
       {agents.slice(0, 3).map((a) => (
-        <TableRow key={a.agent} className="last:border-b-0">
-          <TableCell className="py-1.5">
+        <TableRow key={a.agent}>
+          <TableCell>
             <span className="flex items-center gap-2.5 font-medium">
               <AgentIcon name={a.agent} size={26} />
               {capitalise(a.agent)}
@@ -70,8 +70,8 @@ type LineProps = {
 }
 
 const Line = ({ label, tip, what, figure, rest }: LineProps) => (
-  <TableRow className="last:border-b-0">
-    <TableHead scope="row" className="pr-3 font-normal text-muted-foreground">
+  <TableRow>
+    <TableHead scope="row" className="px-2 font-normal text-muted-foreground">
       {tip ? (
         <Tip tip={tip}>
           <span tabIndex={0}>{label}</span>
@@ -80,9 +80,11 @@ const Line = ({ label, tip, what, figure, rest }: LineProps) => (
         label
       )}
     </TableHead>
-    <TableCell className="h-9 pr-3 font-medium">{what}</TableCell>
-    <TableCell className={num}>{figure}</TableCell>
-    <TableCell className="pl-3 text-center text-muted-foreground tabular-nums">{rest}</TableCell>
+    <TableCell className="px-2 text-left font-medium">{what}</TableCell>
+    <TableCell className="px-2 tabular-nums">{figure}</TableCell>
+    <TableCell className="px-2 whitespace-nowrap text-muted-foreground tabular-nums">
+      {rest}
+    </TableCell>
   </TableRow>
 )
 

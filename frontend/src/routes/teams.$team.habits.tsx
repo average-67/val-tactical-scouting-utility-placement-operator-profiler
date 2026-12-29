@@ -71,7 +71,7 @@ function Body({ h, team, window, map }: BodyProps) {
   const lead = ok(useOverview(team, { window }).data)?.between_maps.half_lead_held
   return (
     <Bento page="habits">
-      <Tile id="board" span={7}>
+      <Tile id="board" span={6}>
         <HabitBoard
           rows={rows}
           extra={[
@@ -104,7 +104,7 @@ function Body({ h, team, window, map }: BodyProps) {
           ]}
         />
       </Tile>
-      <Tile id="spike" span={5}>
+      <Tile id="spike" span={6}>
         <SpikeBlock team={team} window={window} map={map} />
       </Tile>
       {comp?.comp && (

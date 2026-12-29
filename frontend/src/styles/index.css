@@ -357,7 +357,13 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
   @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
-  :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }
+  [data-slot='table'] :is(th, td) { padding: 0.5rem 0.75rem; }
+  [data-slot='table'] thead { background: var(--raised); }
+  [data-slot='table'] thead :is(th, td) { padding-block: 0.875rem; font-weight: 600; }
+  [data-slot='table'] tbody :is(th, td) { height: 3rem; border-top: 1px solid var(--border); }
+  [data-slot='table'] tbody:not(thead ~ tbody) > tr:first-child > * { border-top: 0; }
+  [data-slot='table'] tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--border); background: color-mix(in oklab, var(--raised) 50%, var(--card)); text-align: left; white-space: nowrap; }
+  [data-slot='table'] tr:is(.row-live:hover, .bg-accent-tint, .bg-accent) > :first-child:not([colspan]) { background: color-mix(in oklab, var(--accent-text) 12%, var(--card)); }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -20; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength); }
   h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }

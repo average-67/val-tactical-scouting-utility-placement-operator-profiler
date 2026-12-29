@@ -37,71 +37,64 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
     onPointerLeave: () => setLit({}),
   })
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <Table className="w-full border-separate border-spacing-0 text-center">
-        <caption className="sr-only">{caption}</caption>
-        <thead className="bg-raised">
-          <tr>
-            <td
-              className={cn(
-                NAME_CELL,
-                'bg-[linear-gradient(61deg,transparent_50%,var(--raised)_50%)] font-normal',
-              )}
-            >
-              <Dot className="top-0 left-1/4 bg-chart-1" />
-              <Dot className="top-0 left-3/4 bg-chart-2" />
-              <span className="-mx-3 grid grid-cols-2 place-items-center gap-2 px-2 @3xl:-mx-4">
-                <span>{corner[0]}</span>
-                <span>{corner[1]}</span>
+    <Table>
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr>
+          <td
+            className={cn(
+              NAME_CELL,
+              'bg-[linear-gradient(61deg,transparent_50%,var(--raised)_50%)] font-normal',
+            )}
+          >
+            <Dot className="top-0 left-1/4 bg-chart-1" />
+            <Dot className="top-0 left-3/4 bg-chart-2" />
+            <span className="-mx-3 grid grid-cols-2 place-items-center gap-2 px-2 @3xl:-mx-4">
+              <span>{corner[0]}</span>
+              <span>{corner[1]}</span>
+            </span>
+          </td>
+          {cols.map((c) => (
+            <th key={c.name} scope="col" className="px-2" {...light({ col: c.name })}>
+              <span className="flex flex-col items-center gap-2">
+                <Face {...c} />
+                {c.name}
               </span>
-            </td>
-            {cols.map((c) => (
-              <th
-                key={c.name}
-                scope="col"
-                className="px-2 py-4 font-semibold"
-                {...light({ col: c.name })}
-              >
-                <span className="flex flex-col items-center gap-2">
-                  <Face {...c} />
-                  {c.name}
-                </span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.name}>
-              <th scope="row" className={cn(NAME_CELL, 'border-t')} {...light({ row: r.name })}>
-                <NameTag {...r} />
-              </th>
-              {cols.map((c) => {
-                const pair = pairOf(r.name, c.name)
-                return (
-                  <td
-                    key={c.name}
-                    tabIndex={pair && 0}
-                    data-tip={beside ? undefined : pair?.tip}
-                    data-lit={(beside && (lit.row === r.name || lit.col === c.name)) || undefined}
-                    className={cn(
-                      'group/pair h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0',
-                      pair && 'hover:bg-foreground/5',
-                    )}
-                  >
-                    {pair ? (
-                      <Counts {...pair} beside={beside} />
-                    ) : (
-                      r.name !== c.name && <span className="text-faint">—</span>
-                    )}
-                  </td>
-                )
-              })}
-            </tr>
+            </th>
           ))}
-        </tbody>
-      </Table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.name}>
+            <th scope="row" className={cn(NAME_CELL, 'border-t')} {...light({ row: r.name })}>
+              <NameTag {...r} />
+            </th>
+            {cols.map((c) => {
+              const pair = pairOf(r.name, c.name)
+              return (
+                <td
+                  key={c.name}
+                  tabIndex={pair && 0}
+                  data-tip={beside ? undefined : pair?.tip}
+                  data-lit={(beside && (lit.row === r.name || lit.col === c.name)) || undefined}
+                  className={cn(
+                    'group/pair h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0',
+                    pair && 'hover:bg-foreground/5',
+                  )}
+                >
+                  {pair ? (
+                    <Counts {...pair} beside={beside} />
+                  ) : (
+                    r.name !== c.name && <span className="text-faint">—</span>
+                  )}
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </Table>
   )
 }
 
