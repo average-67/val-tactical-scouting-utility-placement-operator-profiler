@@ -1,9 +1,9 @@
 import type { Share } from '@/api/generated'
+import { Track } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { APP } from '@/lib/game/app'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { ENOUGH, scoreOf, useTally } from '@/lib/forecast/score'
-import { pct } from '@/lib/stats/shapes'
 
 const verdict = (you: Share, us: Share) =>
   you.total === 0
@@ -45,15 +45,7 @@ export function ScoreTile({ team, mark }: ScoreTileProps) {
                 {share.total ? `${share.count}/${share.total}` : '–'}
               </span>
             </p>
-            <span
-              aria-hidden
-              className="mt-1.5 block h-2 overflow-hidden rounded-full bg-foreground/15"
-            >
-              <span
-                className={`block h-full rounded-full transition-[width] duration-500 ${fill}`}
-                style={{ width: `${share.total ? pct(share) : 0}%` }}
-              />
-            </span>
+            <Track share={share} fill={fill} className="mt-1.5" />
           </div>
         ))}
         <p className="text-muted-foreground">{verdict(you, us)}</p>

@@ -14,7 +14,7 @@ import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accu
 import { percentOf, type Share } from '@/lib/stats/shapes'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
-import { cn } from '@/lib/utils'
+import { Track } from '@/components/shared/bars'
 
 const count = (n: number) => n.toLocaleString('en-US')
 
@@ -23,12 +23,7 @@ type ResultProps = { who: string; share: Share; ours?: boolean }
 const Result = ({ who, share, ours }: ResultProps) => (
   <span className="grid grid-cols-[3rem_1fr_9.5rem] items-center gap-3">
     <span className={ours ? 'font-medium' : 'text-muted-foreground'}>{who}</span>
-    <span className="relative block h-2 overflow-hidden rounded-full bg-track">
-      <span
-        className={cn('bar-fill absolute inset-y-0 left-0', ours ? 'bg-chart-1' : 'bg-chart-2')}
-        style={{ width: `${percentOf(share)}%` }}
-      />
-    </span>
+    <Track share={share} fill={ours ? 'bg-chart-1' : 'bg-chart-2'} />
     <span className={ours ? undefined : 'text-muted-foreground'}>
       <b className="font-medium">{percentOf(share)}%</b> {count(share.count)}/{count(share.total)}
     </span>

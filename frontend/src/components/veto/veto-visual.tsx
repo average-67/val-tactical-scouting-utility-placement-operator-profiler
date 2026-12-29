@@ -3,9 +3,9 @@ import type { VetoFollow } from '@/api/generated'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { mapTitle } from '@/lib/text/format'
-import { isSmall, live } from '@/lib/stats/shapes'
+
 import { shareTip } from '@/lib/stats/tip'
-import { cn } from '@/lib/utils'
+import { Track } from '@/components/shared/bars'
 
 export function AfterRows({ rows }: { rows: VetoFollow[] }) {
   return (
@@ -30,17 +30,7 @@ export function AfterRows({ rows }: { rows: VetoFollow[] }) {
             <MapImage map={a.then} width={44} height={22} />
             <span className="truncate">{mapTitle(a.then)}</span>
           </span>
-          <span className="relative h-2 rounded-full bg-track @max-md:col-span-2">
-            {live(a.rate) && (
-              <span
-                className={cn(
-                  'bar-fill absolute inset-y-0 left-0 block bg-bar',
-                  isSmall(a.rate) && 'opacity-50',
-                )}
-                style={{ width: `${(100 * a.rate.count) / a.rate.total}%` }}
-              />
-            )}
-          </span>
+          <Track share={a.rate} className="@max-md:col-span-2" />
           <Share share={a.rate} unit="series" percent className="text-right @max-md:col-span-1" />
         </li>
       ))}

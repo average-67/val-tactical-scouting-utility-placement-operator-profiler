@@ -3,6 +3,7 @@ import type { Share as ShareValue } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
 import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
+import { Track } from './bars'
 
 type PickTile = {
   key: string
@@ -75,12 +76,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                 )}
               </span>
               {t.share && !isSmall(t.share) && (
-                <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-track">
-                  <span
-                    className="bar-fill block h-full bg-bar"
-                    style={{ width: `${percentOf(t.share)}%` }}
-                  />
-                </span>
+                <Track share={t.share} className="absolute inset-x-0 bottom-0 h-1 rounded-none" />
               )}
             </button>
           </Tip>

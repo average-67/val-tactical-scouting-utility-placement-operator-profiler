@@ -8,7 +8,7 @@ import { isSmall, live, percentOf, shareText, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { BUYS, STYLE_ROWS, styleEnds } from './economy-data'
-import { LeagueLine } from '@/components/shared/bars'
+import { Track } from '@/components/shared/bars'
 
 type BuyStyleBlockProps = { style: BuyStyle[] }
 
@@ -59,15 +59,11 @@ function Row({ label, unit, mine, league, buy, end, dim }: RowProps) {
             {solid(mine) ? `${percentOf(mine)}%` : '—'}
           </span>
         </div>
-        <div className="relative mt-1.5 h-2 rounded-full bg-track">
-          {live(mine) && (
-            <span
-              className="absolute inset-y-0 left-0 block rounded-full bg-bar"
-              style={{ width: `${percentOf(mine)}%`, opacity: dim || isSmall(mine) ? 0.5 : 1 }}
-            />
-          )}
-          {solid(league) && <LeagueLine at={percentOf(league)} />}
-        </div>
+        <Track
+          share={mine}
+          line={solid(league) ? percentOf(league) : undefined}
+          className={cn('mt-1.5', dim && 'opacity-50')}
+        />
         <p className="xn mt-1">
           {mine.count}/{mine.total} {unit}
         </p>

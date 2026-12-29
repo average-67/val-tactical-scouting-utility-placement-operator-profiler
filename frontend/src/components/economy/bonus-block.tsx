@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import type { Habit, HabitsOut, Share as ShareValue } from '@/api/generated'
-import { LeagueLine } from '@/components/shared/bars'
 import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Gun } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { isSmall, live, percent, percentOf, solid, xOfN } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, solid, xOfN } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BUYS, BUY_GUN } from './economy-data'
+import { Track } from '@/components/shared/bars'
 
 const textOf = (s: ShareValue) => `${xOfN(s, 'rounds')}${isSmall(s) ? '' : ` (${percentOf(s)}%)`}`
 
@@ -41,13 +41,11 @@ function BuyCard({ when, title, gun, share, league, test }: BuyCardProps) {
             {few ? '-' : `${percentOf(share)}%`}
           </span>
         </div>
-        <div className="relative mt-3 h-2 rounded-full bg-track">
-          <span
-            className="absolute inset-y-0 left-0 rounded-full bg-bar"
-            style={{ width: `${percent(share)}%`, opacity: few ? 0.5 : 1 }}
-          />
-          {solid(league) && <LeagueLine at={percentOf(league)} />}
-        </div>
+        <Track
+          share={share}
+          line={solid(league) ? percentOf(league) : undefined}
+          className="mt-3"
+        />
       </Hint>
     </li>
   )

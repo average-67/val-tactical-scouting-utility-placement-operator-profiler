@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
-import { isSmall, live } from '@/lib/stats/shapes'
+import { isSmall, live, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { HoldsUp, type TestedCall } from './holds-up'
@@ -17,6 +17,37 @@ export const LineName = ({ at, children }: { at: number; children: ReactNode }) 
 
 export const LeagueLine = ({ at, ...props }: { at: number } & ComponentProps<'span'>) => (
   <span {...props} className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${at}%` }} />
+)
+
+type TrackProps = {
+  share: ShareValue
+  /** the league, 0 to 100 */
+  line?: number
+  /** the name over that line */
+  name?: ReactNode
+  fill?: string
+  /** 0 to 100, when the bar is not the share itself */
+  width?: number
+  className?: string
+}
+
+/** The one bar of a share: from zero, the league as a line, faded under 8. */
+export const Track = ({ share, line, name, fill = 'bg-bar', width, className }: TrackProps) => (
+  <span aria-hidden className={cn('relative block h-2 rounded-full bg-track', className)}>
+    {live(share) && (
+      <span
+        className={cn(
+          'bar-fill absolute inset-y-0 left-0 rounded-[inherit]',
+          fill,
+          isSmall(share) && 'opacity-50',
+        )}
+        style={{ width: `${width ?? pct(share)}%` }}
+      />
+    )}
+    {line !== undefined && (
+      <LeagueLine at={line}>{name && <LineName at={line}>{name}</LineName>}</LeagueLine>
+    )}
+  </span>
 )
 
 type BarItem = {
@@ -72,8 +103,6 @@ export function BarList({
     >
       {items.map((it) => {
         const r = (it.share ?? it.rate) as ShareValue
-        const has = live(r)
-        const w = has ? (100 * r.count) / r.total : 0
         const tick = lineOf(it)
         const counted = it.unit ?? unit
         const title = it.name ?? (typeof it.label === 'string' ? it.label : it.key)
@@ -100,28 +129,7 @@ export function BarList({
               </span>
               {it.note}
             </span>
-            <span className="relative h-2 rounded-full bg-track">
-              {has && (
-                <span
-                  className="bar-fill absolute inset-y-0 left-0 block rounded-full bg-bar"
-                  style={{
-                    width: `${w}%`,
-                    ...(isSmall(r)
-                      ? {
-                          background:
-                            'repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 6px)',
-                          opacity: 0.5,
-                        }
-                      : {}),
-                  }}
-                />
-              )}
-              {tick !== undefined && (
-                <LeagueLine at={tick} aria-hidden>
-                  {it.key === named && <LineName at={tick}>{refName}</LineName>}
-                </LeagueLine>
-              )}
-            </span>
+            <Track share={r} line={tick} name={it.key === named && refName} />
             {it.text ? (
               <span className="text-right whitespace-nowrap">{it.text}</span>
             ) : (
@@ -171,22 +179,6 @@ type PairBarsProps = {
 }
 
 export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBarsProps) {
-  const bar = (r: ShareValue, cls: string) => {
-    const has = live(r)
-    return (
-      <span className="relative block h-2 rounded-full bg-track">
-        {has && (
-          <span
-            className={cn('bar-fill absolute inset-y-0 left-0 block rounded-full', cls)}
-            style={{
-              width: `${(100 * r.count) / r.total}%`,
-              ...(isSmall(r) ? { opacity: 0.5 } : {}),
-            }}
-          />
-        )}
-      </span>
-    )
-  }
   const faded = items.some((it) => [it.a, it.b].some((s) => live(s) && isSmall(s)))
   return (
     <div className="flex flex-col only:h-full">
@@ -222,8 +214,8 @@ export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBar
               <span className="line-clamp-3">{it.label}</span>
             </span>
             <span className="space-y-1">
-              {bar(it.a, 'bg-chart-1')}
-              {bar(it.b, 'bg-chart-2')}
+              <Track share={it.a} fill="bg-chart-1" />
+              <Track share={it.b} fill="bg-chart-2" />
             </span>
             <span className="space-y-0.5 text-right">
               <Share share={it.a} unit={unit} percent compact className="block" />

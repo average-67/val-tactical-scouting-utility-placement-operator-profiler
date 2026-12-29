@@ -3,10 +3,10 @@ import type { Share } from '@/api/generated'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import type { teamTarget } from '@/lib/nav/nav'
-import { isSmall, live, percentOf, percentText } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf, percentText, solid } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
-import { LeagueLine } from './bars'
+import { Track } from './bars'
 import { Glyph } from './glyph'
 
 export type Bar = readonly [label: string, fill: string]
@@ -49,6 +49,9 @@ export const COLUMN =
 export const UNDER =
   'grid w-full grid-cols-1 justify-items-center gap-1 border-t border-border pt-2.5'
 
+/** "31/48", or "no games" when there are none. */
+const counted = (s: Share, unit: string) => (s.total ? `${s.count}/${s.total}` : `no ${unit}`)
+
 const TICKS = 44
 
 type RingProps = { share: Share; label: string; unit: string }
@@ -76,9 +79,11 @@ export function Ring({ share, label, unit }: RingProps) {
       </svg>
       <span className="grid justify-items-center">
         <span className="text-label text-muted-foreground">{label}</span>
-        <span className="font-label text-[28px] leading-8 font-bold">{percentText(share)}</span>
-        <span className="xn">
-          {share.count}/{share.total}
+        {solid(share) && (
+          <span className="font-label text-[28px] leading-8 font-bold">{percentText(share)}</span>
+        )}
+        <span className={solid(share) ? 'xn' : 'font-label text-xl leading-7 font-bold'}>
+          {counted(share, unit)}
         </span>
       </span>
     </div>
@@ -115,18 +120,10 @@ export function StatTile({ mark, label, share, unit, league, note, to }: StatTil
         {!isSmall(share) && (
           <span className="font-label text-xl leading-7 font-bold">{percentText(share)}</span>
         )}
-        <span className="xn">
-          {share.count}/{share.total}
-        </span>
+        <span className="xn">{counted(share, unit)}</span>
       </span>
       {line !== undefined && !isSmall(share) && (
-        <span aria-hidden className="relative mt-1.5 mb-0.5 block h-1.5 rounded-full bg-track">
-          <span
-            className="bar-fill absolute inset-y-0 left-0 rounded-full bg-bar"
-            style={{ width: `${percentOf(share)}%` }}
-          />
-          <LeagueLine at={line} />
-        </span>
+        <Track share={share} line={line} className="mt-1.5 mb-0.5 h-1.5" />
       )}
       {line !== undefined && !isSmall(share) && (
         <span className="hidden text-caption text-faint @[11rem]:block">

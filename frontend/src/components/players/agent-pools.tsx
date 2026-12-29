@@ -4,8 +4,8 @@ import { RoleIcon } from '@/components/shared/icons'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Card } from '@/components/ui/card'
 import { portrait } from '@/lib/game/val-assets'
-import { percentOf } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
+import { Track } from '@/components/shared/bars'
 
 const SHOWN = 5
 
@@ -50,12 +50,7 @@ function Pool({ p }: { p: Player }) {
             <AgentIcon name={a.agent} size={28} />
             <span className="sr-only">{capitalise(a.agent)}</span>
             <span className="min-w-0 flex-1">
-              <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-track">
-                <span
-                  className="bar-fill block h-full bg-bar"
-                  style={{ width: `${percentOf(a.games)}%` }}
-                />
-              </span>
+              <Track share={a.games} className="h-1.5" />
               <span className="mt-0.5 block text-caption">
                 {a.games.count}/{a.games.total}
               </span>

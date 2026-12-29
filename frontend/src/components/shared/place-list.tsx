@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
-import { LeagueLine, LineName } from '@/components/shared/bars'
+
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { SideDot } from '@/components/shared/icons'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
+import { Track } from './bars'
 
 type PlaceRow = {
   id: string
@@ -51,32 +52,17 @@ export function PlaceList({ rows, unit, active, pinned, onHover, onPick }: Place
                 </span>
                 <Share share={r.share} unit={unit} percent />
               </span>
-              <span
-                className={cn(
-                  'relative mt-1.5 block h-1.5 rounded-full bg-track',
-                  r.id === named && 'mt-4',
-                )}
-              >
-                <span
-                  className={cn(
-                    'bar-fill absolute inset-y-0 left-0 rounded-full',
-                    !r.side ? 'bg-primary' : r.side === 'attacker' ? 'bg-side-1' : 'bg-side-2',
-                  )}
-                  style={{
-                    width: `${r.league ? percentOf(r.share) : (100 * r.share.count) / top}%`,
-                  }}
-                />
-                {r.league && solid(r.league) && (
-                  <LeagueLine at={percentOf(r.league)}>
-                    {r.id === named && (
-                      <span aria-hidden>
-                        <LineName at={percentOf(r.league)}>league</LineName>
-                      </span>
-                    )}
-                    <span className="sr-only">League {percentOf(r.league)}%</span>
-                  </LeagueLine>
-                )}
-              </span>
+              <Track
+                share={r.share}
+                width={r.league ? undefined : (100 * r.share.count) / top}
+                line={r.league && solid(r.league) ? percentOf(r.league) : undefined}
+                name={r.id === named && 'league'}
+                fill={!r.side ? undefined : r.side === 'attacker' ? 'bg-side-1' : 'bg-side-2'}
+                className={cn('mt-1.5 h-1.5', r.id === named && 'mt-4')}
+              />
+              {r.league && solid(r.league) && (
+                <span className="sr-only">League {percentOf(r.league)}%</span>
+              )}
               {(r.what || r.note || r.player) && (
                 <span
                   className={cn(
