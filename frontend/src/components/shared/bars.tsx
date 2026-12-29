@@ -252,7 +252,7 @@ export function PairBars({
               it.hint,
             )}
             stacked={stacked}
-            on={hl === it.key}
+            on={hl === undefined ? undefined : hl === it.key}
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
             onPick={onPick && (() => onPick(it.key))}
           >

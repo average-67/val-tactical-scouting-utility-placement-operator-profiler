@@ -5,6 +5,7 @@ export type StackPart = {
   key: string
   count: number
   fill: string
+  short?: string
   text?: string
   tip?: string
   bright?: number
@@ -37,10 +38,15 @@ type LineProps = Pick<StackProps, 'parts' | 'total' | 'sm'> & {
   onChoose: (key?: string) => void
 }
 
+const roomFor = (text: string, short?: string) => {
+  if (short) return '@min-[3.5rem]:inline'
+  return text.length < 3 ? '@min-[1.625rem]:inline' : '@min-[2.25rem]:inline'
+}
+
 const Line = ({ parts, total, sm, chosen, onChoose }: LineProps) => (
   <div className={cn('flex gap-0.5 rounded-[2px] bg-track', sm ? 'h-bar' : 'h-stack')}>
     {parts.map(
-      ({ key, count, fill, text, tip, bright }) =>
+      ({ key, count, fill, short, text, tip, bright }) =>
         count > 0 && (
           <span
             key={key}
@@ -63,16 +69,8 @@ const Line = ({ parts, total, sm, chosen, onChoose }: LineProps) => (
                 style={{ width: `${100 - bright}%` }}
               />
             )}
-            {!sm && text && (
-              <span
-                className={cn(
-                  'hidden px-1',
-                  text.length < 3 ? '@min-[1.625rem]:inline' : '@min-[2.25rem]:inline',
-                )}
-              >
-                {text}
-              </span>
-            )}
+            {!sm && short}
+            {!sm && text && <span className={cn('hidden px-1', roomFor(text, short))}>{text}</span>}
           </span>
         ),
     )}

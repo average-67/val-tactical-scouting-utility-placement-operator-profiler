@@ -99,7 +99,7 @@ export function Row({
         <button
           type="button"
           data-tip={tip}
-          aria-pressed={!!pressed}
+          aria-pressed={pressed}
           onClick={onPick}
           onFocus={onHover && (() => onHover(true))}
           onBlur={onHover && (() => onHover(false))}

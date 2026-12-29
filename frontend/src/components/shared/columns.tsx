@@ -47,6 +47,9 @@ export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
                 aria-hidden
                 className={cn('relative flex w-full items-end justify-center', plot)}
               >
+                {!sm && (
+                  <span className="absolute inset-y-0 border-l border-dotted border-line-strong" />
+                )}
                 <span
                   className={cn(
                     'relative flex w-full glide flex-col gap-0.5',

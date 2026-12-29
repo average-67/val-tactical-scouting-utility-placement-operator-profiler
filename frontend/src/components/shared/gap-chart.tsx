@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { LEAGUE_DOT, Legend, Mark } from './legend'
 
 const TEAM_DOT = 'bg-bar'
+const ROOM_ON_PHONES = 6
 
 export type GapStep = {
   key: string
@@ -35,6 +36,7 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
   const unit = 100 / Math.max(least, top - Math.min(0, ...gaps))
   const widest = widestGap(steps)
   const amounts = steps.some((s) => s.amount !== undefined)
+  const roomy = steps.length <= ROOM_ON_PHONES
   return (
     <>
       <Legend
@@ -53,8 +55,9 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
             {...step}
             zero={top * unit}
             unit={unit}
-            widest={i === widest}
+            onPhones={roomy || i === widest}
             amounts={amounts}
+            roomy={roomy}
           />
         ))}
       </div>
@@ -66,11 +69,24 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
 type StepProps = Omit<GapStep, 'key'> & {
   zero: number
   unit: number
-  widest: boolean
+  onPhones: boolean
   amounts: boolean
+  roomy: boolean
 }
 
-function Step({ label, gap, text, amount, few, tip, zero, unit, widest, amounts }: StepProps) {
+function Step({
+  label,
+  gap,
+  text,
+  amount,
+  few,
+  tip,
+  zero,
+  unit,
+  onPhones,
+  amounts,
+  roomy,
+}: StepProps) {
   const less = gap != null && gap < 0
   const end = zero - (gap ?? 0) * unit
   return (
@@ -100,7 +116,7 @@ function Step({ label, gap, text, amount, few, tip, zero, unit, widest, amounts 
               className={cn(
                 'glide absolute left-1/2 -translate-x-1/2 font-label font-bold text-foreground',
                 less ? 'translate-y-2.5' : '-translate-y-[calc(100%+10px)]',
-                !widest && 'max-sm:hidden',
+                !onPhones && 'max-sm:hidden',
               )}
               style={{ top: `${end}%` }}
             >
@@ -110,7 +126,11 @@ function Step({ label, gap, text, amount, few, tip, zero, unit, widest, amounts 
         </span>
       </span>
       {label}
-      {amounts && <span className="h-lh text-muted-foreground max-sm:hidden">{amount}</span>}
+      {amounts && (
+        <span className={cn('h-lh text-muted-foreground', !roomy && 'max-sm:hidden')}>
+          {amount}
+        </span>
+      )}
     </span>
   )
 }
