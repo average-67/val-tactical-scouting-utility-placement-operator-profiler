@@ -17,9 +17,10 @@ from val_scout.dao.build_schema import metadata
 from val_scout.ingest.game import read_series
 from val_scout.ingest.open_access import OpenAccessSource, fill_patches
 from val_scout.ingest.overlap import OverlapCheck
+from val_scout.ingest.players import join_players, same_players
 from val_scout.ingest.report import IngestReport
 from val_scout.ingest.rows import SeriesRows
-from val_scout.ingest.teams import joined_aliases, liquipedia_names, rename
+from val_scout.ingest.teams import liquipedia_names, rename, same_teams
 
 if TYPE_CHECKING:
     from collections import Counter
@@ -394,13 +395,15 @@ def ingest(data: Path, db: Path, workers: int = 1, open_access: Path | None = No
     check = OverlapCheck()
     extra = open_access_rows(open_access, {g["series_id"] for g in listed}, check)
     names = liquipedia_names()
-    rename(found, names)
-    others = [*(extra["games"] if extra else []), *check.seen.get("games", [])]
-    alias = joined_aliases(found["games"], others, names)
-    for rows in (extra or {}, check.seen):
+    # both sources share their IDs. A second source's team that only has a starter team's name is
+    # another one: "University War" plays Challengers, its women's team Game Changers.
+    alias = same_teams(found["games"], names)
+    for rows in (found, extra or {}, check.seen):
         rename(rows, names, alias)
     extra = extra and of_starter_teams(extra, found["games"])
+    people = same_players([*found["rosters"], *(extra["rosters"] if extra else [])])
     for rows in (found, extra or {}, check.seen):
+        join_players(rows, people)
         release_map_names(rows)
     tables = {name: ordered(rows, SORT[name]) for name, rows in found.items()}
     for name, build in DERIVED.items():

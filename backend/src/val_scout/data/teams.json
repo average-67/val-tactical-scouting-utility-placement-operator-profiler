@@ -21,7 +21,6 @@
     "AXE": "Axe",
     "Ballerina Cappucina": "Ballerina Cappuccina",
     "Barça eSports": "Barça eSports GC",
-    "Barões da Academia": "Team Liquid Brazil",
     "Bitfix": "Bitfix Gaming",
     "BNK FearX": "FearX",
     "BOARS": "Boars Gaming",
@@ -412,6 +411,11 @@
     "ballerina-cappuccina": {
       "tag": "CAPU",
       "country": "br",
+      "region": "Brazil"
+    },
+    "baroes-da-academia": {
+      "country": "br",
+      "tag": "BDA",
       "region": "Brazil"
     },
     "barca-esports": {

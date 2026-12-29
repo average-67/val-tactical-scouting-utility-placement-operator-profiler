@@ -1935,6 +1935,10 @@
       "region": "Middle East"
     },
     "sarah": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "sarah-2": {
       "country": "gb",
       "region": "Europe"
     },

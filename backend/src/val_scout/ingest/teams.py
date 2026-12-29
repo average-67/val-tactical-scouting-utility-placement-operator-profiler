@@ -27,30 +27,18 @@ def liquipedia_names() -> dict[str, str]:
 
 
 # GRID IDs whose latest names map to one name are one team, kept under the first ID.
-def same_teams(
-    games: list[dict[str, Any]], names: dict[str, str], preferred: frozenset[str] = frozenset()
-) -> dict[str, str]:
+def same_teams(games: list[dict[str, Any]], names: dict[str, str]) -> dict[str, str]:
     latest: dict[str, str] = {}
     for g in sorted(
         games, key=lambda game: (game["started_at"] is not None, game["started_at"] or EPOCH)
     ):
         for a in (1, 2):
             if (gid := g[f"team{a}_id"]) and (name := g[f"team{a}_name"]):
-                latest[gid] = names.get(name, name)
+                latest[gid] = names.get(name, name.strip())
     first: dict[str, str] = {}
-    for gid, name in sorted(latest.items(), key=lambda item: (item[0] not in preferred, item[0])):
+    for gid, name in sorted(latest.items()):
         first.setdefault(name, gid)
     return {gid: first[name] for gid, name in latest.items() if first[name] != gid}
-
-
-# The aliases of a second source's rows, once the starter's rows are renamed: its IDs join the
-# starter's team of the same name, and the starter's own IDs never move.
-def joined_aliases(
-    starter: list[dict[str, Any]], other: list[dict[str, Any]], names: dict[str, str]
-) -> dict[str, str]:
-    ids = frozenset(g[f"team{a}_id"] for g in starter for a in (1, 2) if g[f"team{a}_id"])
-    pooled = same_teams([*starter, *other], names, ids)
-    return {gid: to for gid, to in pooled.items() if gid not in ids}
 
 
 def rename(tables: Tables, names: dict[str, str], alias: dict[str, str] | None = None) -> None:
@@ -66,4 +54,4 @@ def rename(tables: Tables, names: dict[str, str], alias: dict[str, str] | None =
             for c in ids:
                 r[c] = alias.get(r[c], r[c])
             for c in shown:
-                r[c] = names.get(r[c], r[c])
+                r[c] = names.get(r[c], r[c] and r[c].strip())

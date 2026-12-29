@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from val_scout.ingest.teams import joined_aliases, liquipedia_names, rename
+from val_scout.ingest.teams import liquipedia_names, rename
 
 NAMES = {"Alpha (2)": "Alpha GC", "Bravo Old": "Bravo"}
 
@@ -56,16 +56,6 @@ def test_every_name_maps_to_a_name() -> None:
     assert all(k.strip() and v.strip() and v == v.strip() for k, v in names.items())
 
 
-def test_a_second_source_joins_the_starter_teams_and_never_moves_them() -> None:
-    starter = [game("g1", 1, ("5", "Bravo"), ("6", "Charlie"))]
-    other = [
-        game("o1", 2, ("1", "Bravo Old"), ("9", "Delta")),
-        game("o2", 3, ("7", "Bravo"), ("9", "Delta")),
-    ]
-    alias = joined_aliases(starter, other, NAMES)
-    assert alias == {"1": "5", "7": "5"}
-
-
 def test_every_team_column_of_the_event_tables_is_joined() -> None:
     t = tables()
     t["damage_events"] = [{"attacker_team": "4", "victim_team": "5"}]
@@ -75,3 +65,9 @@ def test_every_team_column_of_the_event_tables_is_joined() -> None:
     assert t["damage_events"] == [{"attacker_team": "3", "victim_team": "5"}]
     assert t["orb_captures"] == [{"team_id": "3"}]
     assert t["game_team"] == [{"team_id": "5", "opp_id": "3", "opp_name": "Bravo"}]
+
+
+def test_another_team_with_a_starter_teams_name_stays_another_team() -> None:
+    t = {"games": [game("o1", 2, ("7", "Bravo "), ("9", "Delta"))]}
+    rename(t, NAMES, {})
+    assert (t["games"][0]["team1_id"], t["games"][0]["team1_name"]) == ("7", "Bravo")
