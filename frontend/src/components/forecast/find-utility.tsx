@@ -40,7 +40,7 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
       {onMark && (
         <button
           type="button"
-          aria-label={`Mark a place on ${mapTitle(map)}: tap it, or use the arrow keys`}
+          aria-label={`Mark a place on ${mapTitle(map)}: press it, or use the arrow keys`}
           onKeyDown={move}
           onClick={(e) => {
             // a press of Enter or Space has no place on the map
@@ -140,7 +140,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
           {open
             ? said
               ? `Your mark: ${placeAt(map, said.u, said.v)}`
-              : 'Tap the map where you expect it.'
+              : 'Press the map where you expect it.'
             : near
               ? `Found it, at ${near.callout ?? 'their spot'}.`
               : `Not there. They like ${hunt.spots[0].callout ?? 'another spot'} most.`}

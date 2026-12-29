@@ -3,7 +3,7 @@ import { BuyKind } from '@/api/generated'
 import { Verdict } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
-import { percentOf, solid } from '@/lib/stats/shapes'
+import { percentOf, percentText, solid } from '@/lib/stats/shapes'
 import { sideWord } from '@/lib/text/format'
 import { BUY_VERB, biggestGap, moreThanLeague } from './economy-data'
 
@@ -18,7 +18,7 @@ export function EconomyVerdict({ mix, economy }: EconomyVerdictProps) {
       lead: `They ${BUY_VERB[gap.buy]} ${moreThanLeague(gap) ? 'more' : 'less'} than the league on ${sideWord(gap.side)}.`,
       rest: (
         <>
-          <Share share={gap.rounds} unit="rounds" percent />, the league {percentOf(gap.league)}%.
+          <Share share={gap.rounds} unit="rounds" percent />, the league {percentText(gap.league)}.
         </>
       ),
     })

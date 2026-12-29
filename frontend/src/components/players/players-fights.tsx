@@ -131,7 +131,7 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
       mark="crosshair"
       title="Player stats"
       sub="Every round of the window."
-      lead="Tap a column to sort, a name to open that player, a percent or an average to see its count."
+      lead="Press a column to sort or a name to open that player. Point at a percent or an average to see its count."
       className="mt-(--g)"
     >
       <Table label="Player stats" className="min-w-[920px]">

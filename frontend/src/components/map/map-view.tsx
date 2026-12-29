@@ -4,7 +4,7 @@ import { hasWeaponImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
 import { AbilityIcon, CastIcon, GunFace, WeaponImage } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { MapFloor, MapNames, MAP_PANEL } from './map-floor'
+import { MapFloor, MapNames, MAP_PANEL, PLATE } from './map-floor'
 import { ActiveTip } from './map-overlay'
 import { markBox, markLabel, nextIndex, sideColour } from './mark-logic'
 import { MAP_LIMIT, MapSide, type MapPoint, isLit, useMapView } from './use-map-view'
@@ -131,7 +131,10 @@ export function MapView({
               {p.tag && (on || (names.has(p.id) && !hovered)) && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-xs bg-background/80 px-1 text-mark font-medium whitespace-nowrap text-foreground max-sm:hidden"
+                  className={cn(
+                    PLATE,
+                    'pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 font-medium text-foreground max-sm:hidden',
+                  )}
                 >
                   {p.tag}
                 </span>

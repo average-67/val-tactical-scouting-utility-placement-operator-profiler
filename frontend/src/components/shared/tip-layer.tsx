@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { bubbleClass, OPEN_DELAY_MS } from './hint'
+import { cn } from '@/lib/utils'
+import { bubbleOf, OPEN_DELAY_MS } from './hint'
 
 type Bubble = { text: string; x: number; y: number; below: boolean }
 
@@ -82,7 +83,7 @@ export function TipLayer() {
     <div
       id={ID}
       role="tooltip"
-      className={`${bubbleClass} no-print pointer-events-none fixed w-max first-line:font-semibold`}
+      className={cn(bubbleOf(tip.text), 'no-print pointer-events-none fixed w-max')}
       style={{ left: tip.x, top: tip.y, translate: `-50% ${tip.below ? '0' : '-100%'}` }}
     >
       {tip.text}

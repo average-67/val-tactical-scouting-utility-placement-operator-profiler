@@ -7,8 +7,10 @@ import {
   isSmall,
   live,
   NONE,
+  pct,
   percentOf,
   percentText,
+  wholePercent,
 } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, gapPoints, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
@@ -66,7 +68,7 @@ export const Stats = ({ children, label }: StatsProps) => (
 
 const leagueOf = (league?: League) => {
   if (typeof league === 'number') return league
-  return live(league) && !isSmall(league) ? percentOf(league) : undefined
+  return live(league) && !isSmall(league) ? pct(league) : undefined
 }
 
 type VersusProps = { share: ShareValue; league: number; name: string }
@@ -78,7 +80,7 @@ function Versus({ share, league, name }: VersusProps) {
       <span className="font-medium text-foreground">{gap === 'same' ? 'Same as' : gap}</span>{' '}
       <span className="whitespace-nowrap">
         {gap !== 'same' && 'vs '}
-        {name} {Math.round(league)}%
+        {name} {wholePercent(league)}
       </span>
     </>
   )

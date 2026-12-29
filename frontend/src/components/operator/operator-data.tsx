@@ -23,7 +23,7 @@ export const mapNumberRows = ({ by_map_number: n }: OperatorOut) =>
   n
     ? [
         { key: 'early', label: 'Full buy, maps 1 and 2', share: n.early },
-        { key: 'late', label: 'Full buy, map 3 on', share: n.late },
+        { key: 'late', label: 'Full buy, map 3 and later', share: n.late },
       ]
     : []
 

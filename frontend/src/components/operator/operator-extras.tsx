@@ -23,7 +23,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
       mark="credits"
       title="What do they buy?"
       lead="Bars: how often at least one player had a gun of this class after the buy."
-      sub="Under each class: how many of those rounds they won, both sides together. Hover or tap a row for the counts."
+      sub="Under each class: how many of those rounds they won, both sides together. Point at a row for the counts."
     >
       <div className="[--label:12.5rem]">
         <PairBars names={[SIDE_LABEL.attacker, SIDE_LABEL.defender]} items={tiers.map(tierItem)} />
@@ -69,7 +69,7 @@ export function AgentSelectBlock({ o, gun, map }: AgentSelectProps) {
       title={`Who will hold the ${gun}?`}
       aside={<HoldsUp row={row('operator_holder_at_agent_select')} unit="maps" />}
       sub="By the league's rounds per map with each agent. The list under it is who held it on each agent last."
-      lead="Tap the 5 agents they picked."
+      lead="Press the 5 agents they picked."
     >
       <div role="group" aria-label="Lineup agents" className="flex flex-wrap gap-1 max-md:gap-y-4">
         {ranks.map((r) => (

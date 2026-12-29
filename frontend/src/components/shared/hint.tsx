@@ -14,10 +14,10 @@ import { cn } from '@/lib/utils'
 export const OPEN_DELAY_MS = 300
 const CLOSE_DELAY_MS = 150
 
-export const bubbleClass =
+const bubbleClass =
   'z-50 max-w-[min(320px,calc(100vw-24px))] rounded-md border border-border bg-popover px-3 py-2 text-label whitespace-pre-line text-popover-foreground shadow-3 animate-in fade-in-0'
 
-const bubbleOf = (tip: ReactNode) =>
+export const bubbleOf = (tip: ReactNode) =>
   cn(bubbleClass, typeof tip === 'string' && tip.includes('\n') && 'first-line:font-semibold')
 
 const place = { align: 'center', sideOffset: 6, collisionPadding: 12 } as const

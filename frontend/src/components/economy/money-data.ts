@@ -1,6 +1,6 @@
 import type { Money, MoneyLeague } from '@/api/generated'
 import { countText, GREY_UNDER } from '@/lib/stats/shapes'
-import { FEW, gapLine, tip } from '@/lib/stats/tip'
+import { fewNote, gapLine, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { toHundred, unitCount } from '@/lib/text/units'
 
@@ -35,13 +35,13 @@ export function roundTip(money: Money, league: MoneyLeague, kind: MoneyKind, rou
   const title = `Round ${round + 1}`
   if (mine == null)
     return tip(`${title}: not played`, theirs && `${theirs}, ${unitCount(league.maps)}`)
-  const few = money.maps_by_round[round] < GREY_UNDER
+  const maps = money.maps_by_round[round]
   return tip(
     `${title}: ${kind === MoneyKind.gear ? `gear worth ${creditsText(mine)} credits` : `${creditsText(mine)} credits left`}`,
     isThin(money, league, round)
       ? theirs
       : gapLine(toHundred(mine), rest == null ? rest : toHundred(rest), creditsText, beside),
-    `${unitCount(money.maps_by_round[round])}${few ? FEW : ''}${rest == null ? '' : leagueMaps(league)}`,
+    `${unitCount(maps)}${fewNote(maps)}${rest == null ? '' : leagueMaps(league)}`,
   )
 }
 

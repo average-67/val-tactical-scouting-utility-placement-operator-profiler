@@ -6,7 +6,7 @@ import { PlayerFlag } from '@/components/shared/player-flag'
 import { useMedia } from '@/hooks/use-media'
 import { useAccess } from '@/lib/app/theme'
 import type { Go } from '@/lib/nav/go'
-import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { isSmall, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 export type PairPlayer = { name: string; agent?: string; link?: Go }
@@ -179,7 +179,7 @@ const Count = ({ share, gap, side, beside }: CountProps) => (
       >
         {!isLong(share) && <Gap n={gap} />}
         {!isSmall(share) && (
-          <span className="font-normal text-muted-foreground">{percentOf(share)}%</span>
+          <span className="font-normal text-muted-foreground">{percentText(share)}</span>
         )}
       </span>
     )}

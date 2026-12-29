@@ -3,7 +3,8 @@ import { CastIcon, WeaponImage } from '@/components/shared/icons'
 import type { Taken } from '@/lib/game/callouts'
 import { hasWeaponImage } from '@/lib/game/val-assets'
 import type { Reach } from '@/lib/map/reach'
-import { MapFloor, MapNames } from './map-floor'
+import { cn } from '@/lib/utils'
+import { MapFloor, MapNames, PLATE } from './map-floor'
 import { layOut, markBox, sideColour } from './mark-logic'
 import { ReachLayer } from './reach-layer'
 import type { MapPoint } from './use-map-view'
@@ -86,7 +87,12 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
                 <WeaponImage weapon={p.weapon} width={w - 4} className="bg-primary-foreground" />
               )}
               {p.tag && names.has(p.id) && (
-                <span className="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-xs bg-background/80 px-1 text-mark font-medium whitespace-nowrap text-foreground">
+                <span
+                  className={cn(
+                    PLATE,
+                    'absolute top-full left-1/2 mt-0.5 -translate-x-1/2 font-medium text-foreground',
+                  )}
+                >
                   {p.tag}
                 </span>
               )}

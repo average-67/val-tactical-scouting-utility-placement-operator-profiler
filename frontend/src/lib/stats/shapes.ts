@@ -30,10 +30,10 @@ export const xOfN = (s: Share, unit: string = APP.unit) =>
 
 export const NONE = 'none in this window'
 
-export const percentText = (s: Share) => {
-  if (s.total === 0) return '—'
-  return s.count > 0 && percentOf(s) === 0 ? '<1%' : `${percentOf(s)}%`
-}
+export const wholePercent = (value: number) =>
+  value > 0 && value < 0.5 ? '<1%' : `${Math.round(value)}%`
+
+export const percentText = (s: Share) => (s.total === 0 ? '—' : wholePercent(pct(s)))
 
 export const rateText = (s: Share) => (live(s) && isSmall(s) ? fraction(s) : percentText(s))
 

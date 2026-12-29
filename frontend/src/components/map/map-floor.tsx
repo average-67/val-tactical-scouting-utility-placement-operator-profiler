@@ -38,7 +38,7 @@ const SPAWN: Record<string, string> = {
   'Attacker spawn': 'bg-side-1',
   'Defender spawn': 'bg-side-2',
 }
-const PLATE = 'rounded-xs bg-background/75 px-1 leading-[1.35]'
+export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
 
 const Site = ({ l }: { l: MapLabel }) => (
   <span className="absolute -translate-x-1/2 -translate-y-1/2" style={at(l)}>
@@ -49,7 +49,7 @@ const Site = ({ l }: { l: MapLabel }) => (
       <span
         className={cn(
           PLATE,
-          'absolute left-1/2 -translate-x-1/2 text-caption font-semibold text-foreground',
+          'absolute left-1/2 -translate-x-1/2 font-semibold text-foreground',
           l.countOver ? 'bottom-full' : 'top-full',
         )}
       >
@@ -68,7 +68,7 @@ const Place = ({ l }: { l: MapLabel }) => (
     <span
       className={cn(
         PLATE,
-        'absolute -translate-x-1/2 -translate-y-1/2 text-mark whitespace-nowrap text-foreground/90 @max-[24rem]:hidden',
+        'absolute -translate-x-1/2 -translate-y-1/2 text-foreground/90 @max-[24rem]:hidden',
         l.count && 'font-semibold text-foreground',
         SPAWN[l.text] && 'font-semibold',
       )}

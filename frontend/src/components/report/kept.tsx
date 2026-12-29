@@ -149,7 +149,7 @@ export function KeptTile({ k, label, drag, rate, unit, className, children }: Ke
         s.isDragging && 'ed-dragging',
       )}
     >
-      <Tip tip="Drag to move or copy it; a click moves it one place earlier">
+      <Tip tip="Drag to move or copy it, press to move it one place earlier">
         <button
           type="button"
           ref={s.setActivatorNodeRef}

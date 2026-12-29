@@ -1,5 +1,5 @@
 import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
-import { FEW } from '@/lib/stats/tip'
+import { fewNote } from '@/lib/stats/tip'
 import { sideWord } from '@/lib/text/format'
 import { AbilityIcon } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -32,7 +32,7 @@ export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) 
             <span className="xn">
               {fraction(p.rate)} {unit}
             </span>
-            {isSmall(p.rate) && FEW}
+            {fewNote(p.rate.total)}
           </>
         ) : (
           <span className="xn">
@@ -45,7 +45,7 @@ export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) 
       {p.tip}
       {pinnable && (
         <div className="mt-1 text-caption text-faint">
-          {pinned ? 'Pinned: click to unpin' : 'Click to pin'}
+          {pinned ? 'Pinned: press to unpin' : 'Press to pin'}
         </div>
       )}
     </MapTip>

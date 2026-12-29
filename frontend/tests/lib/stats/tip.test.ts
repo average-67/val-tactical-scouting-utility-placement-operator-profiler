@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { againstLine, gamesLine, gapLine, shareTip, tip } from '@/lib/stats/tip'
+import { countText } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, gapLine, pointsLine, shareTip, tip } from '@/lib/stats/tip'
 
 const s = (count: number, total: number) => ({ count, total })
 
@@ -19,6 +20,9 @@ it('gives the gap to the league only when both sides have enough games', () => {
   )
   expect(againstLine(s(12, 20), 61)).toBe('1 point less than the league (61%)')
   expect(againstLine(s(12, 20), 60)).toBe('Same as the league (60%)')
+  expect(againstLine(s(0, 2000), s(9, 3110), undefined, 'games')).toBe(
+    'Same as the league (<1%, 3,110 games)',
+  )
   expect(againstLine(s(12, 20), s(1, 5))).toBeUndefined()
   expect(againstLine(s(3, 5), s(1, 5))).toBeUndefined()
 })
@@ -35,5 +39,8 @@ it('says the gap of a measure in its own unit', () => {
   const one = (v: number) => v.toFixed(1)
   expect(gapLine(9.1, 8.8, one)).toBe('0.3 more than the league (8.8)')
   expect(gapLine(8.81, 8.8, one)).toBe('Same as the league (8.8)')
+  expect(gapLine(9.23, 8.58, one)).toBe('0.6 more than the league (8.6)')
+  expect(gapLine(1100, 2900, countText)).toBe('1,800 less than the league (2,900)')
+  expect(pointsLine(27.4, 20.5, 'the role')).toBe('6 points more than the role (21%)')
   expect(gapLine(8, null, one)).toBeUndefined()
 })

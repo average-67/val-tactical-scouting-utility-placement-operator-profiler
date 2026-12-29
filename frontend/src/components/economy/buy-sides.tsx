@@ -5,7 +5,7 @@ import { Legend } from '@/components/shared/legend'
 import { Stack } from '@/components/shared/stack'
 import { SideDot } from '@/components/shared/icons'
 import { Share } from '@/components/shared/share'
-import { isSmall, percentOf } from '@/lib/stats/shapes'
+import { isSmall, percentText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { BUY, SIDE_LABEL } from '@/lib/text/format'
 import { BUY_FILL, BUY_LIMIT, sideMix } from './economy-data'
@@ -24,7 +24,7 @@ const limitOf = (buy: BuyKind) => (buy === 'pistol' ? undefined : BUY_LIMIT[buy]
 const teamPart = (b: BuyShare) => ({
   ...partOf(b),
   count: b.rounds.count,
-  text: isSmall(b.rounds) ? undefined : `${percentOf(b.rounds)}%`,
+  text: isSmall(b.rounds) ? undefined : percentText(b.rounds),
   tip: tip(
     BUY[b.buy],
     gamesLine(b.rounds, 'rounds'),
