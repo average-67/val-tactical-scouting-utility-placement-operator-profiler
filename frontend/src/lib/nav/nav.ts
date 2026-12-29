@@ -12,7 +12,6 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import type { MouseEvent } from 'react'
 import type { PageSearch } from './page-search'
 
 const START = '/teams/$team'
@@ -164,8 +163,6 @@ export const teamTarget = (
   params: { team },
   search: search as PageSearch,
 })
-
-export const staysInTab = (e: MouseEvent) => !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
 
 export const pickTarget = (
   team: string,

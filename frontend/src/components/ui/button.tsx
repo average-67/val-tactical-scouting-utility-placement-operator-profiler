@@ -6,9 +6,7 @@ const off = 'disabled:border-transparent disabled:bg-track disabled:text-muted-f
 const variants = {
   default: `bg-primary text-primary-foreground not-disabled:hover:opacity-90 ${off}`,
   outline: `border border-border bg-card not-disabled:hover:border-brand ${off}`,
-  secondary: `bg-raised not-disabled:hover:bg-accent-tint ${off}`,
   ghost: 'not-disabled:hover:bg-accent-tint disabled:text-faint',
-  link: 'text-accent-text underline underline-offset-2 disabled:text-faint',
 }
 
 const sizes = {

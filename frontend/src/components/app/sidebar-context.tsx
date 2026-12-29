@@ -1,12 +1,12 @@
-import { Link, useLocation, useMatches } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronsUpDown, LayoutGrid, Swords } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useFilterValues } from '@/api/generated'
 import { MapImage } from '@/components/shared/map-image'
 import { Flag } from '@/components/shared/player-flag'
 import { TeamBadge } from '@/components/teams/team-badge'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
-import { useCarry } from '@/lib/nav/carry'
 import { pageOf, tabOf, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
@@ -14,19 +14,6 @@ import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
 import { unitCount } from '@/lib/text/units'
-
-export function useCarriedSearch(team?: string, shown = false) {
-  const search = usePageSearch()
-  const { map, vs } = useCarry()
-  // the leaf route's own search lists every key it takes, set or not
-  const takes = useMatches({ select: (m) => Object.keys(m.at(-1)?.search ?? {}) })
-  const own = (key: 'map' | 'vs') => shown && takes.includes(key)
-  const opponent = own('vs') ? search.vs : (search.vs ?? vs)
-  return {
-    map: own('map') ? search.map : (search.map ?? map),
-    vs: opponent === team ? undefined : opponent,
-  }
-}
 
 type RowProps = {
   to: '/teams/$team/opponent' | '/teams/$team/map'

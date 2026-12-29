@@ -5,12 +5,11 @@ import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { Table } from '@/components/ui/table'
-import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useTop } from '@/hooks/use-top'
-import { percentOf, solid, xOfN } from '@/lib/stats/shapes'
+import { useTop } from '@/components/shared/use-top'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import { kindLabel } from '@/hooks/utility-view'
 import { gamesLine, tip } from '@/lib/stats/tip'
 
@@ -126,12 +125,7 @@ export function TimeBlock({ layer, rows }: LayerProps) {
       )}
       {smokes.length > 0 && (
         <p className="mt-3 text-muted-foreground">
-          First smoke out by {smokes[0].by_s} s:{' '}
-          {solid(smokes[0].rounds) ? (
-            <Hint tip={xOfN(smokes[0].rounds, 'rounds')}>{percentOf(smokes[0].rounds)}%</Hint>
-          ) : (
-            <Share share={smokes[0].rounds} unit="rounds" />
-          )}{' '}
+          First smoke out by {smokes[0].by_s} s: <Share share={smokes[0].rounds} unit="rounds" />{' '}
           <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
         </p>
       )}

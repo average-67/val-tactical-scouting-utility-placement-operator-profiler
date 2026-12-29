@@ -62,7 +62,7 @@ function Terms() {
               Read and share what you find; please don't scrape the site or copy the data out in
               bulk. Numbers come from recorded matches and can be wrong, so each one shows the games
               behind it, and the{' '}
-              <Link to="/accuracy" className="text-accent-text hover:underline">
+              <Link to="/accuracy" className="go">
                 Accuracy
               </Link>{' '}
               page shows how often our lists held. Use it to prepare, not to bet. It comes as is,

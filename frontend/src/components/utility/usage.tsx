@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { MouseEvent } from 'react'
 import { usePlayers } from '@/api/generated'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { Columns } from '@/components/shared/columns'
 import { Block, Seg } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
@@ -12,7 +12,8 @@ import { useChoice } from '@/hooks/use-pick'
 import { usePageSearch, useTab, useTeamList } from '@/hooks/use-teams'
 import { kindLabel } from '@/hooks/utility-view'
 import { carry } from '@/lib/nav/carry'
-import { staysInTab, teamTarget } from '@/lib/nav/nav'
+import { staysInTab } from '@/lib/nav/go'
+import { teamTarget } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
 import { scaleTo, type Scale } from '@/lib/stats/scale'
@@ -37,7 +38,7 @@ const TITLE = {
 const PER_MAP = { [Use.used]: 'Used per map', [Use.unused]: 'Unused per map' }
 
 const LINK =
-  'tap rounded-sm !no-underline hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
+  'tap rounded-sm no-underline hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
 
 const KIND_FILL: Record<string, string> = {
   smoke: 'bg-(--kind-smoke)',

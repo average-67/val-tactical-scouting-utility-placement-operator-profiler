@@ -1,8 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react'
+import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
+import { GoLink } from './go'
 
 const LINE =
-  'row-live grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-sm px-1.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring'
+  'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-sm px-1.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring'
 const LINE_WIDE =
   '@md:grid-cols-[minmax(0,var(--label,10rem))_minmax(0,1fr)_8.5rem] @md:gap-y-1 @md:py-1'
 
@@ -51,7 +53,11 @@ type RowProps = {
   pressed?: boolean
   onHover?: (on: boolean) => void
   onPick?: () => void
+  link?: Go
+  badge?: ReactNode
 }
+
+const LIVE = 'row-live min-h-11 sm:min-h-0'
 
 export function Row({
   label,
@@ -67,6 +73,8 @@ export function Row({
   pressed = on,
   onHover,
   onPick,
+  link,
+  badge,
 }: RowProps) {
   const look = cn(LINE, !stacked && LINE_WIDE, on && 'bg-accent-tint')
   const cells = (
@@ -74,7 +82,12 @@ export function Row({
       <span className="flex min-w-0 items-center gap-2">
         {icon}
         <span className="min-w-0">
-          <span className="flex min-w-0 items-center gap-2">{label}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <GoLink go={link} whole>
+              {label}
+            </GoLink>
+            {badge && <span className="relative z-2">{badge}</span>}
+          </span>
           {note && <span className="block text-caption text-muted-foreground">{note}</span>}
         </span>
       </span>
@@ -96,10 +109,10 @@ export function Row({
   return (
     <li
       data-tip={onPick ? undefined : tip}
-      tabIndex={tip && !onPick ? 0 : undefined}
+      tabIndex={tip && !onPick && !link ? 0 : undefined}
       onMouseEnter={onHover && (() => onHover(true))}
       onMouseLeave={onHover && (() => onHover(false))}
-      className={onPick ? undefined : look}
+      className={onPick ? undefined : cn(look, link && ['relative', LIVE])}
     >
       {onPick ? (
         <button
@@ -111,8 +124,9 @@ export function Row({
           onBlur={onHover && (() => onHover(false))}
           className={cn(
             look,
-            'min-h-11 cursor-pointer sm:min-h-0',
-            pressed && 'inset-ring-1 inset-ring-brand',
+            LIVE,
+            'inset-ring-1',
+            pressed ? 'inset-ring-brand' : 'inset-ring-border',
           )}
         >
           {cells}

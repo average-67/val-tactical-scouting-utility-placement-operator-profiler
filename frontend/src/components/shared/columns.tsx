@@ -1,7 +1,8 @@
-import { Link, type LinkProps } from '@tanstack/react-router'
-import type { MouseEvent, ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import type { Scale } from '@/lib/stats/scale'
 import { cn } from '@/lib/utils'
+import type { Go } from '@/lib/nav/go'
 
 export type ColumnPart = { key: string; value: number; fill: string }
 
@@ -11,7 +12,7 @@ export type ColumnStep = {
   tip: string
   few?: boolean
   foot?: ReactNode
-  link?: LinkProps & { onClick?: (e: MouseEvent) => void }
+  link?: Go
 }
 
 type ColumnsProps = {
@@ -23,7 +24,7 @@ type ColumnsProps = {
 }
 
 const LINK =
-  'tap rounded-sm !no-underline hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
+  'tap rounded-sm underline underline-offset-3 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
 
 export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
   const plot = sm ? 'h-plot-sm' : 'h-plot'
@@ -76,11 +77,7 @@ export function Columns({ steps, scale, label, sm, ends }: ColumnsProps) {
           )
           const look = 'flex w-full min-w-0 flex-col items-center gap-2'
           return (
-            <li
-              key={key}
-              data-tip={link ? undefined : tip}
-              className={cn('relative min-w-0 flex-1', !link && 'row-live rounded-xs')}
-            >
+            <li key={key} data-tip={link ? undefined : tip} className="relative min-w-0 flex-1">
               {link ? (
                 <Link {...link} data-tip={tip} className={cn(LINK, look, 'pb-1.5')}>
                   {inner}

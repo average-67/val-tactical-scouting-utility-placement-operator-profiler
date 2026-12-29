@@ -12,6 +12,7 @@ export type PageSearch = {
   agent?: string
   ability?: string
   gone?: string
+  chosen?: string
   /** who bans first in the veto, when it is not the team itself */
   first?: First
   weapon?: string
@@ -54,6 +55,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   agent: text,
   ability: text,
   gone: text,
+  chosen: text,
   first: (v) => (v === VetoWho.opponent ? v : undefined),
   weapon: text,
   all: (v) => (v === true || v === 'true' ? true : undefined),
@@ -119,7 +121,7 @@ export const PAGE_KEYS = {
   players: ['window', 'map', 'player', 'agent', 'use'],
   habits: ['window', 'map', 'side', 'spike'],
   economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague'],
-  veto: ['window', 'vs', 'gone', 'first', 'replay'],
+  veto: ['window', 'vs', 'chosen', 'gone', 'first', 'replay'],
   matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use', ...MATCHES],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],

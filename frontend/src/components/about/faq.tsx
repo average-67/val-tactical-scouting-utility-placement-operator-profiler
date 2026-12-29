@@ -7,7 +7,7 @@ import { REPO } from '@/lib/text/notices'
 import { SECTION } from './product'
 
 const link = (to: '/accuracy' | '/privacy' | '/terms', text: string) => (
-  <Link to={to} className="text-accent-text hover:underline">
+  <Link to={to} className="go">
     {text}
   </Link>
 )
@@ -59,12 +59,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       a: (
         <>
           Open an issue on{' '}
-          <a
-            href={`${REPO}/issues/new/choose`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-accent-text hover:underline"
-          >
+          <a href={`${REPO}/issues/new/choose`} target="_blank" rel="noreferrer" className="go">
             GitHub
           </a>{' '}
           and pick a form: bug, data problem, player request or idea. Labels such as data,
@@ -77,12 +72,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       a: (
         <>
           Yes. {APP.sibling.about} Its code is on{' '}
-          <a
-            href={APP.sibling.repo}
-            target="_blank"
-            rel="noreferrer"
-            className="text-accent-text hover:underline"
-          >
+          <a href={APP.sibling.repo} target="_blank" rel="noreferrer" className="go">
             GitHub
           </a>
           .

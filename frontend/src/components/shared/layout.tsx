@@ -50,7 +50,7 @@ type TitleTipProps = { tip?: ReactNode; children: ReactNode }
 
 export const TitleTip = ({ tip, children }: TitleTipProps) =>
   tip ? (
-    <Hint side="right" tip={tip}>
+    <Hint side="right" tip={tip} plain>
       {children}
       <Info aria-hidden className="ml-2 inline size-3.5 shrink-0 text-faint" />
     </Hint>
@@ -129,9 +129,7 @@ type NoteProps = { children: ReactNode }
 export const Note = ({ children }: NoteProps) => <p className="text-muted-foreground">{children}</p>
 
 export const SubHead = ({ children }: NoteProps) => (
-  <h3 className="mb-2 text-label font-medium text-muted-foreground max-md:[&>a]:-my-[13px] md:[&>a]:-my-[3px]">
-    {children}
-  </h3>
+  <h3 className="mb-2 text-label font-medium text-muted-foreground">{children}</h3>
 )
 
 type SegProps<T extends string> = {

@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 
-vi.mock('@tanstack/react-router', () => ({ useMatch: () => ({ fullPath: '/teams/$team/' }) }))
-vi.mock('@/components/app/sidebar-context', () => ({ useCarriedSearch: () => ({}) }))
+type LinkProps = { to: string; params: { team: string }; children: ReactNode }
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, params, children }: LinkProps) => (
+    <a href={to.replace('$team', params.team)}>{children}</a>
+  ),
+  useMatch: () => ({ fullPath: '/teams/$team/' }),
+}))
+vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({}) }))
 vi.mock('@/components/errors/error-notice', () => ({ ErrorNotice: () => null }))
 vi.mock('@/components/filters/page-filters', () => ({ PageFilters: () => null }))
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
@@ -43,6 +51,7 @@ it('says how many of the played maps have round detail, on a page that counts on
   const { rerender } = render(<PageHead detail />)
   expect(screen.getByText('21 of 27 maps have round detail')).toBeTruthy()
   rerender(<PageHead detail map="haven" />)
+  expect(screen.getByRole('link', { name: 'Haven' }).getAttribute('href')).toBe('/teams/a/veto')
   expect(screen.getByText('8 of 14 maps have round detail')).toBeTruthy()
   rerender(<PageHead detail map="lotus" />)
   expect(screen.queryByText(/round detail/)).toBeNull()

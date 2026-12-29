@@ -27,9 +27,10 @@ type HintProps = {
   children: ReactNode
   side?: 'top' | 'right'
   wide?: boolean
+  plain?: boolean
 }
 
-export function Hint({ tip, children, side = 'top', wide }: HintProps) {
+export function Hint({ tip, children, side = 'top', wide, plain }: HintProps) {
   const narrow = !!globalThis.matchMedia?.('(max-width: 639px)').matches
   const [open, setOpen] = useState(false)
   const tipId = useId()
@@ -61,6 +62,7 @@ export function Hint({ tip, children, side = 'top', wide }: HintProps) {
           className={cn(
             'rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring',
             wide ? 'block' : 'inline-block max-md:inline-flex max-md:min-h-11 max-md:items-center',
+            !plain && 'underline decoration-dotted underline-offset-4',
           )}
         >
           {children}

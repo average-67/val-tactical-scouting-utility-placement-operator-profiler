@@ -2,7 +2,7 @@ import type { MapRecord } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
-import { useTop } from '@/hooks/use-top'
+import { useTop } from '@/components/shared/use-top'
 import { gamesLine } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
 

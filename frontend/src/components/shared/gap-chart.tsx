@@ -102,7 +102,7 @@ function Step({
       tabIndex={0}
       aria-label={tip.replaceAll('\n', '. ')}
       data-tip={tip}
-      className="flex min-w-0 flex-1 flex-col rounded-sm text-center text-faint hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex min-w-0 flex-1 flex-col rounded-sm text-center text-faint focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span className="relative my-7 grow">
         <span className="glide absolute inset-x-0 h-px bg-chart-5" style={{ top: `${zero}%` }} />

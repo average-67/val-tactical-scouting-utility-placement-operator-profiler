@@ -10,7 +10,7 @@ type LegalPageProps = { title: string; updated: string; sections: LegalSection[]
 
 export function Ext({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="text-accent-text hover:underline">
+    <a href={href} target="_blank" rel="noreferrer" className="go">
       {children}
     </a>
   )
@@ -22,7 +22,7 @@ export function Contacts() {
       {CONTACTS.map((c) => (
         <li key={c.email}>
           {c.name}:{' '}
-          <a href={`mailto:${c.email}`} className="break-words text-accent-text hover:underline">
+          <a href={`mailto:${c.email}`} className="go break-words">
             {c.email}
           </a>
         </li>

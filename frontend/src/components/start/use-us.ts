@@ -1,4 +1,4 @@
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { useTeamList } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
 import { useMyTeam } from '@/lib/nav/carry'

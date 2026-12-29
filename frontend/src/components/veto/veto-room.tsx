@@ -176,10 +176,10 @@ export function VetoRoom({ team, opponent, window, pool, maps, turns, plan, gone
         </p>
         {gone.length > 0 && (
           <>
-            <Button variant="ghost" size="touch" onClick={() => take(gone.slice(0, -1))}>
+            <Button variant="outline" size="touch" onClick={() => take(gone.slice(0, -1))}>
               Undo
             </Button>
-            <Button variant="ghost" size="touch" onClick={() => take([])}>
+            <Button variant="outline" size="touch" onClick={() => take([])}>
               Start again
             </Button>
           </>

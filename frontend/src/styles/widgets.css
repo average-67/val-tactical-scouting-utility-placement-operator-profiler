@@ -20,10 +20,61 @@
 }
 
 @layer base {
-  :is(button, select, summary):not(:disabled) {
+  :is(button, select, summary, [role='button']):not(:disabled, [aria-disabled='true']) {
     cursor: pointer;
   }
 }
+
+@layer components {
+  .go {
+    position: relative;
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
+    border-radius: var(--radius-xs);
+  }
+  .go:hover {
+    color: var(--accent-text);
+  }
+  .go-picture {
+    position: relative;
+    display: inline-block;
+    border-radius: var(--radius-sm);
+    box-shadow:
+      0 0 0 1px var(--card),
+      0 0 0 2px color-mix(in oklab, var(--foreground) 55%, transparent);
+  }
+  .go-picture:hover {
+    box-shadow:
+      0 0 0 1px var(--card),
+      0 0 0 2px var(--brand);
+  }
+  :is(.go, .go-picture)::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  :is(.go, .go-picture):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  [data-slot='table'] .go::after {
+    inset: -14px 0;
+  }
+  .go-whole {
+    position: static;
+  }
+  .go-whole::after {
+    inset: 0;
+    border-radius: inherit;
+  }
+  .go-whole:focus-visible {
+    outline: none;
+  }
+  .go-whole:focus-visible::after {
+    outline: 2px solid var(--ring);
+  }
+}
+
 
 [data-few]:has(.opacity-few):not(:has(.few-said))::before {
   content: attr(data-few);

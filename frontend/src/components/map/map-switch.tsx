@@ -31,9 +31,7 @@ export function MapSwitch({ played, map, onPick, onAll, noAll }: MapSwitchProps)
       />
       {noAll && (
         <Hint tip={noAll}>
-          <span className="text-label text-faint underline decoration-dotted underline-offset-4">
-            Why not all maps?
-          </span>
+          <span className="text-label text-faint">Why not all maps?</span>
         </Hint>
       )}
     </div>

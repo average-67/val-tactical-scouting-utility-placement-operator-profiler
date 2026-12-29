@@ -30,7 +30,7 @@ type StatProps = { label: string; value: ReactNode; sample?: ReactNode; tip: str
 
 const Stat = ({ label, value, sample, tip }: StatProps) => (
   <div className="min-w-0">
-    <Hint tip={tip}>
+    <Hint tip={tip} plain>
       <span className="block">
         <Figure sm value={value} sample={sample} />
         <span className="mt-1.5 flex items-center gap-1 text-label text-muted-foreground">

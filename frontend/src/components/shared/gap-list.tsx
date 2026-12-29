@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { LeagueLine, LineName } from './bars'
+import type { Go } from '@/lib/nav/go'
 import { Against, Row, Rows } from './row'
 
 export type GapItem = {
@@ -14,6 +15,7 @@ export type GapItem = {
   games: string
   tip: string
   small?: boolean
+  link?: Go
 }
 
 const LEAST_PART_OF_LEAGUE = 0.1
@@ -63,6 +65,7 @@ export function GapList({ items, name = 'league', least, label, stacked }: GapLi
         <Row
           key={it.key}
           label={<span className="line-clamp-3">{it.label}</span>}
+          link={it.link}
           icon={it.icon}
           value={<Against text={it.text} league={it.leagueText} sample={it.games} few={it.small} />}
           tip={it.tip}

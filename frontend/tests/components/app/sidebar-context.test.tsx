@@ -1,7 +1,8 @@
 import { render, renderHook, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
-import { SidebarContext, useCarriedSearch } from '@/components/app/sidebar-context'
+import { SidebarContext } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 
 const filters = vi.hoisted(() => ({ value: undefined as unknown }))
 const page = vi.hoisted(() => ({ search: {} }))

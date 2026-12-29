@@ -122,7 +122,7 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
           const mine = tally(calls)
           return (
             <li key={t.key} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3">
-              <Link to="/accuracy" hash={t.key} className="underline underline-offset-2">
+              <Link to="/accuracy" hash={t.key} className="go">
                 {t.label}
               </Link>
               <span aria-hidden className="flex flex-wrap gap-1">

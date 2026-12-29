@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/shared/section'
 import { carry } from '@/lib/nav/carry'
 import { usePageMap } from '@/hooks/page-scope'
 import { useNoMap } from '@/hooks/use-no-map'
-import { usePickMap } from '@/hooks/use-pick'
+import { useMapLinks, usePickMap } from '@/hooks/use-pick'
 import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
@@ -48,6 +48,7 @@ function Operator() {
   const { played, ready } = usePageMap(against)
   const noMap = useNoMap('Weapons', team, window, against, map)
   const pickMap = usePickMap()
+  const mapLink = useMapLinks()
   const pickAll = () => {
     carry('map')
     void navigate({ search: (s) => ({ ...s, map: undefined, all: true }) })
@@ -94,7 +95,7 @@ function Operator() {
             played={played}
             selected="none"
             all={[...played.values()].reduce<number>((sum, n) => sum + (n ?? 0), 0)}
-            onPick={(m) => (m ? pickMap(m) : pickAll())}
+            linkOf={mapLink}
           />
         </Block>
       )}

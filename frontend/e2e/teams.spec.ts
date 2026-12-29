@@ -7,7 +7,7 @@ desktopDark()
 test('teams list loads with Cloud9 first', async ({ page }) => {
   const errors = await smoke(page, '/teams', 'Choose the team to scout')
   await expect(
-    page.getByRole('main').getByRole('list').last().getByRole('button').first(),
+    page.getByRole('main').getByRole('list').last().getByRole('link').first(),
   ).toContainText('Cloud9')
   expect(errors).toEqual([])
 })
@@ -16,8 +16,8 @@ test('search filters the team list', async ({ page }) => {
   const errors = watch(page)
   await open(page, '/teams')
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
-  await expect(page.getByRole('button', { name: /Sentinels/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Cloud9/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Sentinels/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Cloud9/ })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -40,7 +40,7 @@ test('a team opens its Start page', async ({ page }) => {
     .getByRole('main')
     .getByRole('list')
     .last()
-    .getByRole('button', { name: /^Cloud9/ })
+    .getByRole('link', { name: /^Cloud9/ })
     .click()
   await expect(page).toHaveURL(/\/teams\/cloud9(\?|$)/)
   await expect(page.getByRole('heading', { level: 1, name: 'Scouting Cloud9' })).toBeVisible()

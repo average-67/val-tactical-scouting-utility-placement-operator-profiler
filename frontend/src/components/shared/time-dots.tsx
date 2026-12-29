@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { clockScale } from '@/lib/stats/scale'
 import { cn } from '@/lib/utils'
+import type { Go } from '@/lib/nav/go'
 import { Legend, type LegendItem, Mark } from './legend'
 import { Row, Rows } from './row'
 
@@ -15,6 +16,7 @@ export type TimeRow = {
   dots: TimeDot[]
   few?: boolean
   tip: string
+  link?: Go
 }
 
 type TimeDotsProps = {
@@ -45,6 +47,7 @@ export function TimeDots({ rows, marks, format, label, few }: TimeDotsProps) {
           <Row
             key={r.key}
             label={<span className="line-clamp-3">{r.label}</span>}
+            link={r.link}
             icon={r.icon}
             note={r.note}
             value={r.value}

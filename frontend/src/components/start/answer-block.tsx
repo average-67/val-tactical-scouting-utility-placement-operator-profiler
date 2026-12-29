@@ -45,7 +45,7 @@ export const AnswerBlock = ({
       <Link {...forecast} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
         Beat the forecast
       </Link>
-      <Link {...chooseTarget()} className={buttonVariants({ variant: 'ghost', size: 'touch' })}>
+      <Link {...chooseTarget()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
         Scout another team
       </Link>
     </div>

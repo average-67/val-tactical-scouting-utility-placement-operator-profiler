@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion'
 import type { teamTarget } from '@/lib/nav/nav'
 import { cn } from '@/lib/utils'
+import { GoSign } from './go'
 
 export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
 
@@ -158,12 +159,12 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
           </li>
         ))}
       </ul>
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2">
-        <span className="rounded-md bg-card px-2.5 py-1.25 text-label font-medium in-data-[theme=dark]:bg-black/60">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2">
+        <span className="rounded-br-md bg-card px-4 py-1.5 text-label font-medium in-data-[theme=dark]:bg-black/60">
           {name}
         </span>
         {calls.length > 1 && (
-          <span className="pointer-events-auto relative flex shrink-0 items-center max-md:-m-2">
+          <span className="pointer-events-auto relative m-2 flex shrink-0 items-center max-md:m-0">
             <span
               aria-hidden
               className="absolute inset-0 rounded-md bg-card in-data-[theme=dark]:bg-black/60 max-md:inset-2"
@@ -231,6 +232,7 @@ const CallText = ({ title, value, league, versus, note, sample, test }: Call) =>
       <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 @3xs:grid-cols-[1fr_auto] @3xs:gap-x-3">
         <h3 className="order-3 col-span-2 text-body leading-5 font-semibold @3xs:order-1 @3xs:col-span-1 @3xs:self-end">
           {title}
+          <GoSign />
         </h3>
         <p className="order-1 font-label text-xl leading-6 font-bold @3xs:order-2 @3xs:self-end @3xs:text-right">
           {value}

@@ -17,7 +17,7 @@ vi.mock('@/hooks/use-accuracy', () => ({
     row: () => undefined,
   }),
 }))
-vi.mock('@/hooks/use-top', () => ({ useTop: (rows: unknown[]) => ({ rows }) }))
+vi.mock('@/components/shared/use-top', () => ({ useTop: (rows: unknown[]) => ({ rows }) }))
 vi.mock('@/components/shared/bars', () => ({ BarList: () => null }))
 
 import { FlagsBlock } from '@/components/habits/flags-block'

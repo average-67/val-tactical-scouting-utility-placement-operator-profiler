@@ -184,13 +184,9 @@ function Design() {
           <Button variant="outline" className="px-3 py-1.5">
             Outline
           </Button>
-          <Button variant="secondary" className="px-3 py-1.5">
-            Secondary
-          </Button>
           <Button variant="ghost" className="px-3 py-1.5">
             Ghost
           </Button>
-          <Button variant="link">Link</Button>
           <TeamBadge slug="cloud9" tag="C9" className="size-10" />
           <TeamBadge slug="design-sample" tag="AT" className="size-10" />
         </div>

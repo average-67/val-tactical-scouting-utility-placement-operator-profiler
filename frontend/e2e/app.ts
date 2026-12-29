@@ -7,7 +7,7 @@ const pickMap = async (p: Page) => {
   await p.getByRole('heading', { name: 'Choose the map' }).waitFor()
   await p
     .getByRole('main')
-    .getByRole('button', { name: /^Haven/ })
+    .getByRole('link', { name: /^Haven/ })
     .click()
 }
 

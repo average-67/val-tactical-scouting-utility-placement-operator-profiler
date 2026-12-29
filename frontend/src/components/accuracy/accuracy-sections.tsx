@@ -14,7 +14,7 @@ import {
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
 import { countText, isSmall } from '@/lib/stats/shapes'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
 
@@ -119,12 +119,7 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         aside={
           <span className="ml-auto text-label text-muted-foreground">
             {total > 0 && `${good} of ${total} better than a guess · `}
-            <Link
-              to={tab.to}
-              params={{ team: saved }}
-              search={search}
-              className="underline underline-offset-2"
-            >
+            <Link to={tab.to} params={{ team: saved }} search={search} className="go">
               Open {tab.label}
             </Link>
           </span>

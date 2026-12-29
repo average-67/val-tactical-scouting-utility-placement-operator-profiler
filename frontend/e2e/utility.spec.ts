@@ -9,7 +9,7 @@ test('asks for a map, then shows round detail', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/utility`, 'Utility')
   await page
     .getByRole('main')
-    .getByRole('button', { name: /^Lotus/ })
+    .getByRole('link', { name: /^Lotus/ })
     .click()
   await expect(page).toHaveURL(/map=lotus/)
   await expect(

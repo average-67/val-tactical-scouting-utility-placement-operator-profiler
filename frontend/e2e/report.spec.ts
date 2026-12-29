@@ -20,7 +20,7 @@ test('opponent picker sets the opponent', async ({ page }) => {
   await page.getByRole('link', { name: 'Choose the next opponent' }).click()
   await page
     .getByRole('main')
-    .getByRole('button', { name: /Sentinels/ })
+    .getByRole('link', { name: /Sentinels/ })
     .click()
   await expect(page).toHaveURL(/vs=sentinels/)
   await expect(page.getByRole('heading', { level: 1, name: 'Cloud9 vs Sentinels' })).toBeVisible()

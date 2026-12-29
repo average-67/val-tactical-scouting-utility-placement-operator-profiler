@@ -393,7 +393,7 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 html[data-size="large"] { --fs: 1.125; }
 html[data-size="larger"] { --fs: 1.25; }
 /* links inside running text are underlined so colour is not the only cue */
-main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
+main :is(p, li) a:is(:not([class]), [class='active']) { text-decoration: underline 1px; text-underline-offset: 3px; }
 
 @media print {
   @page {

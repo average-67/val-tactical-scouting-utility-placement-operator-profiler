@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Fights, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { Hint, Tip } from '@/components/shared/hint'
+import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { PlayerFlag } from '@/components/shared/player-flag'
@@ -28,17 +28,22 @@ const num = 'tabular-nums whitespace-nowrap'
 
 function Pct({ share }: { share: ShareValue }) {
   if (!solid(share)) return <Share share={share} unit="rounds" compact />
-  return <Hint tip={fraction(share)}>{percentText(share)}</Hint>
+  return (
+    <span tabIndex={0} data-tip={fraction(share)}>
+      {percentText(share)}
+    </span>
+  )
 }
 
 type AverageProps = { fights: Fights; maps: number }
 
 const Average = ({ fights, maps }: AverageProps) => (
-  <Hint
-    tip={`${[fights.kills, fights.deaths, fights.assists].map(countText).join(' / ')} in ${unitCount(maps)}`}
+  <span
+    tabIndex={0}
+    data-tip={`${[fights.kills, fights.deaths, fights.assists].map(countText).join(' / ')} in ${unitCount(maps)}`}
   >
     {perMap(fights, maps).join(' / ')}
-  </Hint>
+  </span>
 )
 
 type Col = {

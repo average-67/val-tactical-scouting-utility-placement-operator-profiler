@@ -3,6 +3,7 @@ import type { Share as ShareValue } from '@/api/generated'
 import { isSmall, live, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+import type { Go } from '@/lib/nav/go'
 import { HoldsUp, type TestedCall } from './holds-up'
 import { Legend } from './legend'
 import { Row, Rows } from './row'
@@ -93,6 +94,7 @@ export type BarItem = {
   /** Replaces the share on the right, for a share of something nobody counts by hand. */
   text?: ReactNode
   fill?: string
+  link?: Go
 }
 
 type BarListProps = {
@@ -142,9 +144,10 @@ export function BarList({
               <>
                 {onPick && <span className="sr-only">Filter by </span>}
                 <span className="line-clamp-3">{it.label}</span>
-                <HoldsUp {...it.test} />
               </>
             }
+            badge={it.test?.row && <HoldsUp {...it.test} />}
+            link={it.link}
             icon={it.icon}
             note={it.note}
             more={it.more}
@@ -186,6 +189,7 @@ export type PairItem = {
   hint?: string
   unit?: string
   note?: ReactNode
+  link?: Go
 }
 
 type PairProps = { a: ShareValue; b: ShareValue; unit?: string }
@@ -247,6 +251,7 @@ export function PairBars({
           <Row
             key={it.key}
             label={<span className="line-clamp-3">{it.label}</span>}
+            link={it.link}
             icon={it.icon}
             note={it.note}
             value={<PairValues a={it.a} b={it.b} unit={unit} />}

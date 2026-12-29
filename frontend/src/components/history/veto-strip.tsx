@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { type HistoryVeto, VetoAction, VetoWho } from '@/api/generated'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { MapImage } from '@/components/shared/map-image'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
@@ -48,7 +48,7 @@ export function VetoStrip({ steps, team, opponent }: VetoStripProps) {
               aria-label={`${mapTitle(v.map)} ${word}: ${sentence}`}
               data-tip={tip(sentence, `Open how often ${name(team)} bans and picks it`)}
               className={cn(
-                'tap relative flex h-12 flex-col justify-between overflow-hidden rounded-md border bg-black px-2 py-1 text-white !no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+                'tap relative flex h-12 flex-col justify-between overflow-hidden rounded-md border bg-black px-2 py-1 text-white no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                 edge,
               )}
             >

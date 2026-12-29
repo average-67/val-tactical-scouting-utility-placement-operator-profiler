@@ -5,6 +5,7 @@ import { BarList, PairBars } from '@/components/shared/bars'
 import { Columns } from '@/components/shared/columns'
 import { GapChart } from '@/components/shared/gap-chart'
 import { GapList } from '@/components/shared/gap-list'
+import { GoLink, GoPicture, GoSign } from '@/components/shared/go'
 import { Heat, HeatCell } from '@/components/shared/heat-cell'
 import { IconShares } from '@/components/shared/icon-shares'
 import { LEAGUE_DOT, Legend } from '@/components/shared/legend'
@@ -12,7 +13,10 @@ import { Block, Grid2, Seg, SubHead, Verdict } from '@/components/shared/layout'
 import { Stack } from '@/components/shared/stack'
 import { Stat, Stats } from '@/components/shared/stat'
 import { TimeDots } from '@/components/shared/time-dots'
+import { Hint } from '@/components/shared/hint'
+import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
+import type { Go } from '@/lib/nav/go'
 import { scaleTo } from '@/lib/stats/scale'
 import { tip } from '@/lib/stats/tip'
 
@@ -180,6 +184,46 @@ const Steps = () => (
   </>
 )
 
+const TEAMS: Go = { to: '/teams' }
+
+const TILE = 'relative rounded-md bg-raised p-3 font-mono text-section font-semibold'
+
+const Clicks = () => (
+  <>
+    <Sample title="Opens a page">
+      <div className="grid gap-4">
+        <p>
+          <GoLink go={TEAMS}>A name</GoLink> in a sentence, and a word with{' '}
+          <Hint tip="The note behind the word.">a note</Hint>
+        </p>
+        <div className={TILE}>
+          <GoLink go={TEAMS} whole className="no-underline">
+            A card
+            <GoSign />
+          </GoLink>
+        </div>
+        <span>
+          <GoPicture go={TEAMS} label="A picture">
+            <Shield aria-hidden className="size-10 rounded-sm bg-raised p-2" />
+          </GoPicture>
+        </span>
+        <Button variant="outline" size="touch" className="w-fit">
+          A button
+        </Button>
+        <BarList unit="games" items={BARS.slice(0, 2).map((b) => ({ ...b, link: TEAMS }))} />
+      </div>
+    </Sample>
+    <Sample title="Only to read">
+      <div className="grid gap-4">
+        <p>A name in a sentence</p>
+        <div className={TILE}>A card</div>
+        <Shield aria-hidden className="size-10 rounded-sm bg-raised p-2" />
+        <BarList unit="games" items={BARS.slice(0, 2)} />
+      </div>
+    </Sample>
+  </>
+)
+
 const Marks = () => (
   <>
     <Sample title="Moments on a clock">
@@ -262,6 +306,7 @@ export const WidgetSamples = () => (
       more={[{ lead: 'A second finding', rest: 'goes under it.' }]}
     />
     <Grid2>
+      <Clicks />
       <Shares />
       <Gaps />
       <Steps />

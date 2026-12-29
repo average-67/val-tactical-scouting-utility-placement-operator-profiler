@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/shared/section'
 import { Block, Grid2 } from '@/components/shared/layout'
 import { MapSwitch } from '@/components/map/map-switch'
 import { MapCards } from '@/components/map/map-cards'
-import { usePickMap } from '@/hooks/use-pick'
+import { useMapLinks, usePickMap } from '@/hooks/use-pick'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { kindLabel, UtilityClass, useUtilityView } from '@/hooks/utility-view'
@@ -24,10 +24,11 @@ export const Route = createFileRoute('/teams/$team/utility')({
   component: Utility,
 })
 
-type PickAMapProps = { v: UtilityView; onPick: (map?: string) => void }
+type PickAMapProps = { v: UtilityView }
 
-function PickAMap({ v, onPick }: PickAMapProps) {
+function PickAMap({ v }: PickAMapProps) {
   const { kind } = Route.useSearch()
+  const mapLink = useMapLinks()
   const asked = kind && v.cls !== UtilityClass.all && `${kindLabel(v.cls)}: which`
   return (
     <>
@@ -41,7 +42,7 @@ function PickAMap({ v, onPick }: PickAMapProps) {
         <MapCards
           maps={[...v.played].filter(([, n]) => n).map(([m]) => m)}
           played={v.played}
-          onPick={onPick}
+          linkOf={mapLink}
         />
       </Block>
       <div className="mt-(--g)">
@@ -82,7 +83,7 @@ function Utility() {
         res={q.data?.status === 200 ? sp.data : q.data}
       />
       {noMap && <EmptyState {...noMap} />}
-      {!map && !noMap && v.ready && <PickAMap v={v} onPick={pickMap} />}
+      {!map && !noMap && v.ready && <PickAMap v={v} />}
       {layer && v.spotsOut && map && base.length === 0 && (
         <NoAbility v={v} map={map} remove={remove} />
       )}

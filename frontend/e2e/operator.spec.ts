@@ -9,7 +9,7 @@ test('asks for a map, then shows who holds the gun', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/operator`, 'Weapons')
   await page
     .getByRole('main')
-    .getByRole('button', { name: /^Haven/ })
+    .getByRole('link', { name: /^Haven/ })
     .click()
   await expect(page).toHaveURL(/map=haven/)
   await expect(page.getByText('Rounds won with', { exact: true })).toBeVisible()

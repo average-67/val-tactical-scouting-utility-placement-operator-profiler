@@ -29,6 +29,19 @@ it('gives the test icon a tooltip of its own, beside the one of its row', async 
   expect(tip.textContent).toContain('History only')
 })
 
+it('a row opens a page only when it has a link', () => {
+  const items = [
+    { key: 'a', label: 'Lotus', share: { count: 3, total: 10 }, link: { to: '/teams' as const } },
+    { key: 'b', label: 'B', share: { count: 3, total: 10 } },
+  ]
+  render(<BarList items={items} />)
+  expect(screen.getAllByRole('link')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: 'Lotus' }).getAttribute('href')).toBe('/teams')
+  const [linked, plain] = screen.getAllByRole('listitem')
+  expect(linked.className).toContain('row-live')
+  expect(plain.className).not.toContain('row-live')
+})
+
 it('puts the tip on the button, so the keyboard reaches it', () => {
   const items = [{ key: 'a', label: 'A', share: { count: 3, total: 10 }, tip: 'more' }]
   const { container } = render(<BarList items={items} onPick={() => {}} />)
