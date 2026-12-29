@@ -73,7 +73,7 @@ export function GunMapBlock(props: GunMapProps) {
           {
             key: ALL,
             name: 'All guns',
-            image: <Gun weapon="vandal" width={76} />,
+            image: <Gun weapon="vandal" name="All guns" width={76} />,
             note: fights && `${(total / Math.max(fights.games, 1)).toFixed(0)} kills a map`,
           },
           ...kills

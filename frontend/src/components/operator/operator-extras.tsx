@@ -56,7 +56,7 @@ function tierItem(t: TierHold) {
     ),
     picture: (
       <span className="grid h-7 place-items-center">
-        <Gun weapon={TIER_WEAPON[t.tier]} width={64} />
+        <Gun weapon={TIER_WEAPON[t.tier]} name={name} width={64} />
       </span>
     ),
     name,

@@ -188,13 +188,15 @@ export const WeaponImage = ({
   />
 )
 
+type GunProps = { weapon: string; width: number; name?: string }
+
 /** A gun in a row or a tile, shaded like `GunArt`; `WeaponImage` is its shape alone, for a mark on colour. */
-export const Gun = ({ weapon, width }: { weapon: string; width: number }) =>
+export const Gun = ({ weapon, width, name = capitalise(weapon) }: GunProps) =>
   hasWeaponImage(weapon) ? (
-    <Tip tip={capitalise(weapon)}>
+    <Tip tip={name}>
       <img
         src={weaponImage(weapon)}
-        alt={capitalise(weapon)}
+        alt={name}
         width={Math.round(Math.min(width, (0.42 * width * 512) / WEAPON_H[weapon]))}
         className={cn('turn shrink-0', shade(weapon))}
       />

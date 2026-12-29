@@ -46,7 +46,7 @@ function Group({ title, gun, tip, cells }: GroupProps) {
           <Hint tip={tip}>{title}</Hint>
         </h3>
         <span aria-hidden className="opacity-60">
-          <Gun weapon={gun} width={88} />
+          <Gun weapon={gun} name={title} width={88} />
         </span>
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-1">
