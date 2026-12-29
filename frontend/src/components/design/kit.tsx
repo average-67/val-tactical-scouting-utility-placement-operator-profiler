@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/table'
 import { useWinter } from '@/hooks/use-winter'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { MARKS, picture, ROWS, SIDES, UNIT } from './sample'
 import { Spec, useSample } from './spec'
 
@@ -274,9 +275,10 @@ export function Marks() {
             {(Object.keys(GLYPHS) as GlyphName[]).map((g) => (
               <li
                 key={g}
+                data-tone={TONE[g]}
                 className="grid justify-items-center gap-2 rounded-md bg-raised py-3 text-caption text-muted-foreground"
               >
-                <Glyph name={g} className="size-7 text-brand" />
+                <Glyph name={g} className="size-7 text-tone" />
                 {g}
               </li>
             ))}

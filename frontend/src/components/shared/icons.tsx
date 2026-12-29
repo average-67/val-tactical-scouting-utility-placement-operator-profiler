@@ -138,6 +138,23 @@ export function RoleIcon({ agent, size = 18, className }: RoleIconProps) {
   ) : null
 }
 
+type GunArtProps = { gun: string; className?: string }
+
+/** A gun as a picture. It turns while the pointer is on its tile. */
+export const GunArt = ({
+  gun,
+  className = 'absolute inset-0 m-auto w-11/12 max-w-[30rem] [--turn:-12deg]',
+}: GunArtProps) => (
+  <img
+    src={weaponImage(gun)}
+    alt=""
+    className={cn(
+      'turn drop-shadow-[0_10px_12px_rgb(0_0_0/0.45)] in-data-[theme=light]:brightness-35',
+      className,
+    )}
+  />
+)
+
 type WeaponImageProps = {
   weapon?: keyof typeof WEAPON_H
   width?: number
@@ -154,7 +171,7 @@ export const WeaponImage = ({
     w={width}
     h={Math.round((width * WEAPON_H[weapon]) / 512)}
     label={capitalise(weapon)}
-    className={cn('bg-foreground', className)}
+    className={cn('turn bg-foreground', className)}
   />
 )
 

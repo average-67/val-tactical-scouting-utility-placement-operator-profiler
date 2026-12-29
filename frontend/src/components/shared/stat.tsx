@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { APP } from '@/lib/game/app'
+import type { GlyphName } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import {
   fraction,
   GREY_UNDER,
@@ -13,6 +15,7 @@ import {
 import { againstLine, gamesLine, gapPoints, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { type League, ShareBar } from './bars'
+import { Glyph } from './glyph'
 
 type FigureProps = { value: ReactNode; sample?: ReactNode; sm?: boolean; className?: string }
 
@@ -54,10 +57,10 @@ export const ShareFigure = ({ share, className }: ShareFigureProps) =>
 type StatsProps = { children: ReactNode; label?: string }
 
 export const Stats = ({ children, label }: StatsProps) => (
-  <div className="@container">
+  <div className="@container fill">
     <dl
       aria-label={label}
-      className="-mb-3 grid grid-cols-2 gap-x-3 [&>*]:row-span-4 [&>*]:mb-3 [&>*]:grid-rows-subgrid @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:grid-cols-none [&>:last-child:nth-child(odd)]:@max-2xl:col-span-2"
+      className="-mb-3 grid h-[calc(100%+0.75rem)] auto-rows-[auto_auto_1fr_auto] grid-cols-2 gap-x-3 [&>*]:row-span-4 [&>*]:mb-3 [&>*]:grid-rows-subgrid @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:grid-cols-none [&>:last-child:nth-child(odd)]:@max-2xl:col-span-2"
     >
       {children}
     </dl>
@@ -103,6 +106,8 @@ function underOf({ share, league, name, unit, note }: UnderProps) {
 }
 
 type StatProps = {
+  /** its own subject: the sign in the corner and its colour */
+  mark?: GlyphName
   label: ReactNode
   share?: ShareValue
   value?: ReactNode
@@ -118,6 +123,7 @@ type StatProps = {
 }
 
 export function Stat({
+  mark,
   label,
   share,
   value,
@@ -128,7 +134,7 @@ export function Stat({
   title = typeof label === 'string' ? label : '',
   hint,
   note,
-  art,
+  art = mark && <Glyph name={mark} className="size-6 shrink-0 text-tone" />,
   tip: text,
 }: StatProps) {
   const other = leagueOf(league)
@@ -139,6 +145,7 @@ export function Stat({
     (share && tip(title, gamesLine(share, unit), againstLine(share, league, name, unit), hint))
   return (
     <div
+      data-tone={mark && TONE[mark]}
       data-tip={about}
       tabIndex={about ? 0 : undefined}
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
@@ -151,7 +158,7 @@ export function Stat({
         {art}
       </dd>
       {share && (
-        <dd className="row-start-3 mt-3">
+        <dd className="row-start-3 mt-3 self-end">
           <ShareBar share={share} league={other} />
         </dd>
       )}

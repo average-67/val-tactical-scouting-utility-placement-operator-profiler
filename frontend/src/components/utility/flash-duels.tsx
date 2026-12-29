@@ -1,5 +1,5 @@
 import { useOverview } from '@/api/generated'
-import { PairBars } from '@/components/shared/bars'
+import { Ring } from '@/components/shared/plots'
 import { Block } from '@/components/shared/layout'
 import { ok } from '@/lib/query/api'
 
@@ -15,11 +15,10 @@ export function FlashDuelsBlock({ team, window }: FlashDuelsProps) {
       lead="Over all their maps in this window."
       sub="First duels won, by whether a teammate flashed in the 2 s before the kill."
     >
-      <PairBars
-        names={['With a flash', 'Without a flash']}
-        unit="first duels"
-        items={[{ key: 'duels', label: 'First duels won', a: d.with_flash, b: d.without_flash }]}
-      />
+      <div className="grid h-full grid-cols-2 place-items-center gap-4">
+        <Ring label="With a flash" share={d.with_flash} unit="first duels" />
+        <Ring label="Without a flash" share={d.without_flash} unit="first duels" />
+      </div>
     </Block>
   )
 }

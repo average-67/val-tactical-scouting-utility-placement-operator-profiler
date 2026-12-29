@@ -14,23 +14,16 @@ import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/use-pick'
 import { splash } from '@/lib/game/head-art'
-import { AGENTS, portrait, weaponImage } from '@/lib/game/val-assets'
+import { AGENTS, portrait } from '@/lib/game/val-assets'
 import { numberOf, sumShares } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { gunLine } from './fights-data'
 import { ALL, type PickedGun } from './use-gun-map'
 import { buyRows, handsChanged, holderLine, mapNumberRows } from './operator-data'
+import { GunArt } from '@/components/shared/icons'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-
-const GunArt = ({ gun }: { gun: string }) => (
-  <img
-    src={weaponImage(gun)}
-    alt=""
-    className="absolute inset-0 m-auto w-11/12 max-w-[30rem] -rotate-12 in-data-[theme=light]:brightness-35"
-  />
-)
 
 const stat = (label: string, share: ShareValue, unit: string, league?: ShareValue | null) => ({
   label,

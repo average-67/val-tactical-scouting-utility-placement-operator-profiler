@@ -64,7 +64,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   const on = (side: Side | null) => calls.filter((c) => c.side === side)
   return (
     <Block
-      mark="crosshair"
+      mark="scope"
       title="Where do they differ from the league?"
       lead={`Only what kept coming back in later games.${bothSides ? ' Both sides.' : ''}`}
       sub="Only calls that beat a plain guess on later games. A line on the bar is the league."

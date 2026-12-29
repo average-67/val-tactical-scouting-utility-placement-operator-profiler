@@ -1,6 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Info } from 'lucide-react'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
 import { TileTools } from './bento'
 import { Glyph } from './glyph'
@@ -61,13 +62,14 @@ export function Block({
     )
   const heading = (
     <h2 className="flex min-w-0 gap-2.5 text-lg leading-6 font-bold max-md:items-center">
-      <Glyph name={mark} className="size-[18px] shrink-0 text-brand md:mt-[3px]" />
+      <Glyph name={mark} className="size-[18px] shrink-0 text-tone md:mt-[3px]" />
       <TitleTip tip={tip}>{title}</TitleTip>
     </h2>
   )
   return (
     <Card
       asChild
+      data-tone={TONE[mark]}
       data-settling={busy || undefined}
       aria-busy={busy}
       className={cn(

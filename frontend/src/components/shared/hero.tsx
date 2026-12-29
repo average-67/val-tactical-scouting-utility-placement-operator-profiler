@@ -55,7 +55,7 @@ export const Hero = ({
     title={title}
     lead={lead}
     sub={sub}
-    className="relative isolate overflow-x-clip not-print:[content-visibility:visible]"
+    className="turns relative isolate overflow-x-clip not-print:[content-visibility:visible]"
     art={
       <>
         <div className="absolute inset-0 overflow-hidden rounded-lg">
@@ -136,7 +136,7 @@ export const Hero = ({
 
 /** One more thing beside the answer: the number on the left, its picture on the right. */
 export const PictureTile = ({ name, call }: { name: string; call: Omit<Call, 'id'> }) => (
-  <Card asChild className="group/tile tile relative isolate min-h-40 overflow-hidden p-(--g)">
+  <Card asChild className="group/tile tile turns relative isolate min-h-40 overflow-hidden p-(--g)">
     <section>
       <div
         aria-hidden

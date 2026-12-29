@@ -26,6 +26,28 @@
 }
 
 @layer components {
+  /* a gun or an item turns while the pointer is on its tile, row or button */
+  .turn {
+    rotate: var(--turn, 0deg);
+    transition:
+      rotate var(--dur-slow) var(--ease),
+      scale var(--dur-slow) var(--ease);
+  }
+  :is(a, button, li, .turns):is(:hover, :focus-visible) .turn {
+    rotate: calc(var(--turn, 0deg) + var(--by, 9deg));
+    scale: 1.06;
+  }
+  /* the only thing in a tile takes all of its height */
+  [data-few] > .fill:only-child {
+    height: 100%;
+  }
+  [data-few]:has(.opacity-few):not(:has(.few-said)) > .fill:only-child {
+    height: auto;
+  }
+  .fill:only-child > ul:has(> :nth-child(4)) {
+    height: 100%;
+    align-content: space-between;
+  }
   .go {
     position: relative;
     text-decoration: underline 1px;

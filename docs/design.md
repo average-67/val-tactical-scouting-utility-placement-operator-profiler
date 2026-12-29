@@ -14,7 +14,7 @@ Direction: calm and analytical, cool and neutral, retro through pixel ornaments 
 
 ## Colour
 
-One ladder of twelve greys (`--ink-1` to `--ink-12`), the same in both apps, and red for the accent and attack, ice-blue for defence. The light theme is a soft grey, never white, with near-black text and the accent darkened until it passes AA. One accent marks what matters: no colour per topic, no coloured light on the tiles. Components use the role names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), the same in both apps, and red for the accent and attack, ice-blue for defence. The light theme is a soft grey, never white, with near-black text and the accent darkened until it passes AA. One accent marks what matters: bars, buttons and the chosen thing. Beside it each subject has a tone, set by its mark (see Tones). Components use the role names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
@@ -50,6 +50,22 @@ Rules:
 - A kind of utility keeps its colour and its place: smokes, flashes, mollies and slows, recon, placeables, walls, ultimates, other. Each reads at 3:1 on `card`, and two neighbours stay apart for colour-blind eyes too: check both when one changes.
 - A team badge without a logo takes the team's own colour (`teams.json`), else one of `badge-1` to `badge-10`.
 - Text on any surface keeps WCAG AA contrast (4.5:1, 3:1 for 18 px and up).
+
+### Tones
+
+A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has one colour on every page. The tone colours the mark, a faint wash in the tile's corner (`--wash`), the dashes in a table, a ring and heat cells. It never says good or bad, and it never replaces a word. Every tone passes 4.5:1 on a tile in both themes.
+
+| Tone | Dark | Light | Marks |
+| -- | -- | -- | -- |
+| gold | `#f0c95c` | `#7a5600` | flash, credits |
+| orange | `#ff9f4d` | `#a8450a` | crosshair, spike |
+| pink | `#ff7ab8` | `#b0226b` | ban, skull |
+| violet | `#b195ff` | `#6a3fc4` | scope, smoke |
+| blue | `#74aaff` | `#1f5fc0` | shield |
+| cyan | `#4fd8e8` | `#07677a` | pin, scissors |
+| green | `#62db90` | `#1a6b3c` | clock |
+
+Pick the plot by the question: `Rows` for one share a row, `Plot` (upright bars) for two or three counts per name, `Mirror` for two shares that pull against each other, `Ring` for one or two shares alone, `Dashes` under a number in a table, `RoundStrip` for the rounds of a map, `HeatCell`s for a grid. Guns turn a little under the pointer (`.turn` in `widgets.css`), and a soft light follows the pointer along a tile's edge. With reduced motion neither glides.
 
 ## Type
 

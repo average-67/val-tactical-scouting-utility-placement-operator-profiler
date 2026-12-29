@@ -3,7 +3,7 @@ import { fraction, isSmall, live, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 export const Heat = {
-  often: 'var(--chart-1)',
+  often: 'var(--tone)',
   second: 'var(--chart-2)',
   better: 'var(--positive)',
   worse: 'var(--negative)',

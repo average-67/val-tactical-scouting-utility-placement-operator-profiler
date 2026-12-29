@@ -10,6 +10,7 @@ import { teamTarget } from '@/lib/nav/nav'
 import { habitArt, numbers } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 import { live, numberOf, percentOf, solid } from '@/lib/stats/shapes'
 import { sideWord } from '@/lib/text/format'
@@ -37,7 +38,9 @@ const MARKS: Partial<Record<HabitKey, GlyphName>> = {
 }
 
 const markFor = (name: GlyphName = 'pin') => (
-  <Glyph name={name} className="size-[18px] shrink-0 text-brand" />
+  <span data-tone={TONE[name]} className="shrink-0 text-tone">
+    <Glyph name={name} className="size-[18px]" />
+  </span>
 )
 
 const idOf = (h: Habit) => `${h.key}${h.side}`

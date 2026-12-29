@@ -76,6 +76,16 @@ export function ShareBar({
   )
 }
 
+/** How a number stands in its column: ten dashes, all of them lit for the most. */
+export const Dashes = ({ part, fill = 'bg-tone' }: { part: number; fill?: string }) => (
+  <span
+    aria-hidden
+    className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_4px,transparent_4px_5.78px)]"
+  >
+    <span className={cn('bar-fill block h-full', fill)} style={{ width: `${100 * part}%` }} />
+  </span>
+)
+
 export type BarItem = {
   key: string
   label: ReactNode
@@ -216,8 +226,6 @@ export const Pair = (props: PairProps) => (
 type PairBarsProps = {
   items: PairItem[]
   names: [string, string]
-  /** off when the block names the two colours itself */
-  legend?: boolean
   unit?: string
   hl?: string
   onHover?: (k?: string) => void

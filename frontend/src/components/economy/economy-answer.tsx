@@ -2,22 +2,14 @@ import type { ReactNode } from 'react'
 import type { BuyKind, BuyRecord, BuyShare, HabitsOut, Share } from '@/api/generated'
 import { HabitKey } from '@/api/generated'
 import { Hero, PictureTile } from '@/components/shared/hero'
+import { GunArt } from '@/components/shared/icons'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { splash } from '@/lib/game/head-art'
-import { weaponImage } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
 import { live, percentOf, percentText, rankOf, solid, xOfN } from '@/lib/stats/shapes'
 import { BUY, sideWord } from '@/lib/text/format'
 import { biggestGap, BUYS, BUY_GUN, BUY_LIMIT, BUY_VERB, moreThanLeague } from './economy-data'
-
-const GunArt = ({ gun }: { gun: string }) => (
-  <img
-    src={weaponImage(gun)}
-    alt=""
-    className="absolute inset-0 m-auto w-11/12 max-w-[30rem] -rotate-12 in-data-[theme=light]:brightness-35"
-  />
-)
 
 type EconomyHeroProps = { mix: BuyShare[]; economy: BuyRecord[]; map?: string }
 

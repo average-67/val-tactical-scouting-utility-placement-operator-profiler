@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Fights, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { ShareBar } from '@/components/shared/bars'
+import { Dashes } from '@/components/shared/bars'
 import { Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
@@ -30,9 +30,8 @@ const num = 'tabular-nums whitespace-nowrap'
 function Pct({ share }: { share: ShareValue }) {
   if (!solid(share)) return <Share share={share} unit="rounds" compact />
   return (
-    <span tabIndex={0} data-tip={fraction(share)} className="block">
+    <span tabIndex={0} data-tip={fraction(share)}>
       {percentText(share)}
-      <ShareBar share={share} sm className="mx-auto mt-1 w-16" />
     </span>
   )
 }
@@ -52,6 +51,8 @@ type Col = {
   key: string
   label: string
   tip: string
+  /** the colour of its dashes: one for each kind of number */
+  fill?: string
   sort: (f: Fights, maps: number) => number
   cell: (f: Fights, maps: number) => ReactNode
 }
@@ -73,6 +74,7 @@ const COLS: Col[] = [
   },
   {
     key: 'kd',
+    fill: 'bg-gold-tone',
     label: 'K/D',
     tip: 'Kills for each death',
     sort: kd,
@@ -80,6 +82,7 @@ const COLS: Col[] = [
   },
   {
     key: 'adr',
+    fill: 'bg-orange-tone',
     label: 'ADR',
     tip: 'Average damage to the other team a round',
     sort: perRound,
@@ -87,6 +90,7 @@ const COLS: Col[] = [
   },
   {
     key: 'kast',
+    fill: 'bg-green-tone',
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
     sort: (f) => rankOf(f.kast),
@@ -94,6 +98,7 @@ const COLS: Col[] = [
   },
   {
     key: 'head',
+    fill: 'bg-violet-tone',
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
     sort: (f) => rankOf(f.head),
@@ -101,6 +106,7 @@ const COLS: Col[] = [
   },
   {
     key: 'fk',
+    fill: 'bg-blue-tone',
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
     sort: (f) => rankOf(f.first_kills),
@@ -108,12 +114,17 @@ const COLS: Col[] = [
   },
   {
     key: 'fd',
+    fill: 'bg-pink-tone',
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
     sort: (f) => rankOf(f.first_deaths),
     cell: (f) => <Pct share={f.first_deaths} />,
   },
 ]
+
+const partOf = ({ sort }: Col, p: Fought, all: Fought[]) =>
+  Math.max(0, sort(p.fights, detailMaps(p))) /
+  Math.max(0.01, ...all.map((x) => sort(x.fights, detailMaps(x))))
 
 type PickPlayer = (name: string) => void
 
@@ -188,7 +199,14 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
               </TableCell>
               {COLS.map((c) => (
                 <TableCell key={c.key} className={num}>
-                  {c.cell(p.fights, detailMaps(p))}
+                  {c.fill ? (
+                    <span className="inline-block w-14">
+                      {c.cell(p.fights, detailMaps(p))}
+                      <Dashes fill={c.fill} part={partOf(c, p, rows)} />
+                    </span>
+                  ) : (
+                    c.cell(p.fights, detailMaps(p))
+                  )}
                 </TableCell>
               ))}
             </TableRow>
