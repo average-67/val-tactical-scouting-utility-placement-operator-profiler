@@ -55,4 +55,4 @@ def detail_game_ids(conn: Connection) -> CursorResult:
 
 def team_events(conn: Connection) -> CursorResult:
     gt = game_team.c
-    return conn.execute(select(gt.team_id, gt.team_name, gt.opp_id, gt.event).distinct())
+    return conn.execute(select(gt.team_id, gt.team_name, gt.opp_id, gt.event, gt.source).distinct())

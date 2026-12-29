@@ -42,8 +42,9 @@ class Settings:
     open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
     # the sources `evaluate` and `export` read from the build database
     sources: tuple[str, ...] = (GRID,)
-    # games before this day are not read (None: all); the leagues or events whose teams get team
-    # pages, and every team that played Cloud9 (empty: every team); `quick` presets both
+    # games before this day are not read (None: all); whose teams get team pages (empty: every
+    # team): `starter`, the teams of the starter data, or leagues and events, with every team that
+    # played Cloud9; `quick` presets both
     since: date | None = None
     pages: tuple[str, ...] = ()
     quick: bool = False

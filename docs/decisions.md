@@ -88,6 +88,8 @@ A counter appears only when its habit's test held up and the share is high enoug
 
 It has results, comps and vetoes for many more maps, without positions, casts or kills. Its rows share the tables of the starter data and carry a `source`. The default stays `grid`, so adding them changes no answer until someone asks for it. Where both sources hold a map, scores matched on 368 of 368.
 
+`ingest` keeps only its games in which a team of the starter data plays, and only those teams get pages. A coach finds the teams of this hackathon, each with its whole record. The cost: a count over a league we hold only partly covers our teams' games in it.
+
 ## Running the pipeline
 
 `ingest`, `evaluate` and `export` use 6 workers, and only one of them runs at a time across both apps, under 8 GB of memory. The full export of December 27, 2026 took 80 minutes with 2 workers and at most 7.1 GB. DuckDB writes what does not fit to the temporary folder: where `/tmp` is in memory, set `TMPDIR` to a folder on disk.

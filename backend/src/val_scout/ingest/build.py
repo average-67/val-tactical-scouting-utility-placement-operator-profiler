@@ -340,6 +340,17 @@ def open_access_rows(folder: Path | None, listed: set[str], check: OverlapCheck)
     return OpenAccessSource(folder).read(listed, check.add)
 
 
+# the series of a second source in which a team of the starter data plays
+def of_starter_teams(extra: Tables, starter: list[Row]) -> Tables:
+    ours = {g[f"team{a}_id"] for g in starter for a in (1, 2)} - {None}
+    games = [g for g in extra["games"] if {g["team1_id"], g["team2_id"]} & ours]
+    kept = {g[key] for g in games for key in ("series_id", "game_id")}
+    return {
+        name: [r for r in rows if r.get("series_id", r.get("game_id")) in kept]
+        for name, rows in extra.items()
+    }
+
+
 def add_open_access(
     tables: Tables, extra: Tables, check: OverlapCheck, report: IngestReport
 ) -> None:
@@ -388,6 +399,7 @@ def ingest(data: Path, db: Path, workers: int = 1, open_access: Path | None = No
     alias = joined_aliases(found["games"], others, names)
     for rows in (extra or {}, check.seen):
         rename(rows, names, alias)
+    extra = extra and of_starter_teams(extra, found["games"])
     for rows in (found, extra or {}, check.seen):
         release_map_names(rows)
     tables = {name: ordered(rows, SORT[name]) for name, rows in found.items()}

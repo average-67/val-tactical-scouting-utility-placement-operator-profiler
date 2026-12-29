@@ -241,5 +241,10 @@ def test_the_pages_are_the_page_event_teams_and_everyone_who_played_cloud9(
     monkeypatch.setattr(rows_service, "PAGES", ("VCT EMEA",))
     with engine.connect() as db:
         assert rows_service.page_team_ids(db) == {"x", "y", "w", "z"}
+        monkeypatch.setattr(rows_service, "PAGES", ("starter",))
+        run_cache.clear()
+        starter = rows_service.page_team_ids(db)
+        assert starter
+        assert starter >= {"x", "y", "w", "z", "v", "u"}
     run_cache.clear()
     engine.dispose()

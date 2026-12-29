@@ -51,7 +51,7 @@ def test_the_scope_has_defaults_and_the_quick_preset(monkeypatch: pytest.MonkeyP
         monkeypatch.delenv(name, raising=False)
     found = settings.Settings.from_env()
     assert found.since == settings.SINCE
-    assert "VCT EMEA" in found.pages
+    assert found.pages == ("starter",)
     monkeypatch.setenv("VAL_SCOUT_SINCE", "")
     monkeypatch.setenv("VAL_SCOUT_PAGE_EVENTS", "")
     found = settings.Settings.from_env()

@@ -8,8 +8,9 @@ from datetime import UTC, datetime
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
+from val_scout.core.game import STARTER
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
-from val_scout.core.settings import Settings
+from val_scout.core.settings import GRID, Settings
 from val_scout.core.windows import ALL, FACING, facing
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.dao.build_reads import units as units_read
@@ -106,19 +107,22 @@ def range_plan(conn: Connection) -> dict[str, TeamRanges]:
     return out
 
 
-# the IDs of the teams with a page: those with a game in a page event, and every team that played
-# Cloud9; None when no page events are set (every team). Every game still counts in the league
-# figures and the tests: only the opponent windows are made for these teams alone.
+# the IDs of the teams with a page: those of the starter data, or those with a game in a page event
+# and every team that played Cloud9; None when no pages are set (every team). Every game still
+# counts in the league figures and the tests: only the opponent windows are made for these teams
+# alone.
 @per_run
 @cache
 def page_team_ids(conn: Connection) -> frozenset[str] | None:
     if not PAGES:
         return None
     played = kept_reads.team_events(conn).all()
+    if STARTER in PAGES:
+        return frozenset(team for team, *_, source in played if source == GRID)
     home = {team for team, name, *_ in played if name == HOME}
     found = {
         team
-        for team, _, opponent, event in played
+        for team, _, opponent, event, _ in played
         if competition(event) in PAGES or team in home or opponent in home
     }
     return frozenset(found)

@@ -91,6 +91,17 @@ def test_open_access_is_a_second_source(grid_dir: Folder, tmp_path: Folder) -> N
     assert report.counts["rows:games"] == 1
 
 
+def test_only_series_of_a_starter_team_are_added(grid_dir: Folder, tmp_path: Folder) -> None:
+    other = open_access_state("other", "n2")
+    for game in other["games"]:
+        for t in (*game["teams"], *(t for r in game["segments"] for t in r["teams"])):
+            t["id"] = t["name"] = f"new {t['id']}"
+    folder = tmp_path / "oa"
+    write_states(folder, {"new": open_access_state("new", "n1"), "other": other})
+    report = ingest(grid_dir, tmp_path / "build.duckdb", workers=1, open_access=folder)
+    assert report.counts["open_access:series_added"] == 1
+
+
 def test_a_team_with_a_listed_sixth_player_keeps_its_comp(
     grid_dir: Folder, tmp_path: Folder
 ) -> None:
