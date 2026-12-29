@@ -28,6 +28,8 @@
 @layer components {
   .go {
     position: relative;
+    margin: -5px -4px;
+    padding: 5px 4px;
     text-decoration: underline 1px;
     text-underline-offset: 3px;
     border-radius: var(--radius-xs);
@@ -51,20 +53,27 @@
   :is(.go, .go-picture)::after {
     content: '';
     position: absolute;
+    inset: 0;
+  }
+  .go-picture::after {
     inset: -4px 0;
   }
   :is(.go, .go-picture):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  .go:focus-visible {
+    outline-offset: -2px;
+  }
   [data-slot='table'] .go::after {
-    inset: -14px 0;
+    inset: -9px 0;
   }
   .go-whole {
     position: static;
   }
   .go-whole::after {
     inset: 0;
+    z-index: 1;
     border-radius: inherit;
   }
   .go-whole:focus-visible {

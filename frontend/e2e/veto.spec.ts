@@ -25,10 +25,11 @@ test('opens a past veto on the match page, with our calls', async ({ page }) => 
   const block = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: /called a past veto/ }) })
-  await block
-    .getByRole('link', { name: /, (won|lost|level) / })
+  const card = block
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: /, (won|lost|level) / }) })
     .first()
-    .click()
+  await card.click({ position: { x: 100, y: 16 } })
   const steps = page.getByTestId('replay-steps')
   await expect(steps.getByText(/^It was /).first()).toBeVisible()
   await expect(steps.getByText(/^(Right|Wrong|No call)$/).first()).toBeVisible()

@@ -224,7 +224,7 @@ button.ed-pin { cursor: grab; touch-action: none; }
   .ed-token, .ed-slot { width: calc((100% - 4mm) / 3); }
 }
 
-@media screen and (pointer: coarse) {
+@media screen {
   .rp-tile :is(.rp-name, .rp-note):has(.go) { padding-block: 3px; }
 }
 @media print {

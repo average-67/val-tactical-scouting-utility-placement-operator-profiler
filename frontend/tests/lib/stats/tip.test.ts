@@ -13,15 +13,22 @@ it('gives a share its games, and a percent only from 8 games', () => {
   expect(gamesLine(s(0, 0), 'games')).toBe('None in this window')
 })
 
-it('compares with the league only when both sides have enough games', () => {
+it('gives the gap to the league only when both sides have enough games', () => {
   expect(againstLine(s(12, 20), s(50, 100), undefined, 'games')).toBe(
     '10 points more than the league (50%, 100 games)',
   )
   expect(againstLine(s(12, 20), 61)).toBe('1 point less than the league (61%)')
   expect(againstLine(s(12, 20), 60)).toBe('Same as the league (60%)')
-  expect(againstLine(s(3, 5), 50)).toBeUndefined()
   expect(againstLine(s(12, 20), s(1, 5))).toBeUndefined()
-  expect(shareTip('Baron', s(3, 5), 50, 'games')).toBe('Baron\n3/5 games, few games')
+  expect(againstLine(s(3, 5), s(1, 5))).toBeUndefined()
+})
+
+it('gives the number of the league alone when their own games are few', () => {
+  expect(againstLine(s(3, 5), 50)).toBe('The league: 50%')
+  expect(againstLine(s(0, 0), 50, 'the league on blue side')).toBe('The league on blue side: 50%')
+  expect(shareTip('Baron', s(3, 5), s(100, 200), 'games')).toBe(
+    'Baron\n3/5 games, few games\nThe league: 50% (200 games)',
+  )
 })
 
 it('says the gap of a measure in its own unit', () => {

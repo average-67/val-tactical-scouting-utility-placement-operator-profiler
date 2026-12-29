@@ -70,6 +70,8 @@ afterEach(() => {
   cleanup()
   page.tab = 'matchup'
   carry('vs')
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 it('sets both teams side by side, each per map and with its own maps', () => {
@@ -124,7 +126,10 @@ it('keeps the other team of the two as the enemy', () => {
   expect(useCarry.getState().vs).toBe('g2')
 })
 
-it('keeps side and pill on its own page and drops who and what', () => {
+it('keeps side and pill on its own page, drops who and what, and goes up to the answer', () => {
+  const up = vi.fn()
+  vi.stubGlobal('scrollTo', up)
+  vi.useFakeTimers()
   page.tab = 'utility'
   const picked = { agent: 'sova', player: 'v1c', ability: 'recon-bolt' }
   url.setState({ map: 'bind', side: 'attacker', use: 'used', ...picked }, true)
@@ -134,6 +139,14 @@ it('keeps side and pill on its own page and drops who and what', () => {
   expect(kind.getAttribute('href')).toBe(
     '/teams/c9/utility?map=bind&side=attacker&use=used&kind=smoke',
   )
+  fireEvent.click(screen.getByRole('link', { name: /neT/ }))
+  fireEvent.click(kind, { ctrlKey: true })
+  vi.runAllTimers()
+  expect(up).not.toHaveBeenCalled()
+  fireEvent.click(kind)
+  expect(up).not.toHaveBeenCalled()
+  vi.runAllTimers()
+  expect(up).toHaveBeenCalledWith(0, 0)
 })
 
 it('shows nothing when one of the two teams has no round detail', () => {

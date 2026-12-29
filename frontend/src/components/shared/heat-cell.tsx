@@ -19,25 +19,12 @@ type HeatCellProps = {
   heat?: Heat
   depth?: number
   sm?: boolean
-  percentOnly?: boolean
-  empty?: string
-  className?: string
 }
 
-export function HeatCell({
-  share,
-  tip,
-  heat = Heat.often,
-  depth = 0,
-  sm,
-  percentOnly,
-  empty = '—',
-  className,
-}: HeatCellProps) {
+export function HeatCell({ share, tip, heat = Heat.often, depth = 0, sm }: HeatCellProps) {
   const box = cn(
     'relative grid place-content-center rounded-xs bg-track text-center text-section font-medium tabular-nums',
     sm ? 'mx-auto h-cell-sm w-cell' : 'min-h-cell min-w-16 px-1',
-    className,
   )
   if (!live(share))
     return (
@@ -46,7 +33,7 @@ export function HeatCell({
         tabIndex={tip ? 0 : undefined}
         className={cn(box, FOCUS, 'text-muted-foreground')}
       >
-        {sm ? '' : empty}
+        {sm ? '' : '—'}
       </span>
     )
   const few = isSmall(share)
@@ -72,9 +59,7 @@ export function HeatCell({
       ) : (
         <>
           {!few && <span className="block">{percentText(share)}</span>}
-          {(few || !percentOnly) && (
-            <span className="block text-caption font-normal">{fraction(share)}</span>
-          )}
+          <span className="block text-caption font-normal">{fraction(share)}</span>
         </>
       )}
     </span>

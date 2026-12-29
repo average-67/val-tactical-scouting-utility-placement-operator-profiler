@@ -1,10 +1,8 @@
 import { useHistory } from '@/api/generated'
-import { GoPicture } from '@/components/shared/go'
 import { Block, Seg, SubHead } from '@/components/shared/layout'
 import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
-import { TeamBadge } from '@/components/teams/team-badge'
+import { TeamPicture } from '@/components/teams/team-picture'
 import { useLineup } from '@/hooks/use-lineup'
-import { useLinks } from '@/hooks/use-links'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
@@ -36,7 +34,6 @@ type DuelsBlockProps = { team: string; opponent: string; window?: string }
 export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const [mode, setMode] = useChoice('duels', MODES)
   const { options, name } = useTeamList()
-  const links = useLinks()
   const q = useHistory(team, { window, opponent })
   const faces = {
     [DuelSide.ours]: useFaces(team),
@@ -46,11 +43,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const duels = maps.flatMap((m) => m.duels)
   if (duels.length === 0) return null
   const tag = (slug: string) => options.find((t) => t.slug === slug)?.tag ?? slug
-  const badge = (slug: string) => (
-    <GoPicture go={links.team(slug)} label={name(slug)}>
-      <TeamBadge slug={slug} tag={tag(slug)} className="size-7 sm:size-10" />
-    </GoPicture>
-  )
+  const badge = (slug: string) => <TeamPicture slug={slug} className="size-7 sm:size-10" />
   const five = (side: DuelSide) => busiest(duels, side).slice(0, SIDE_SIZE).map(faces[side])
   return (
     <Block

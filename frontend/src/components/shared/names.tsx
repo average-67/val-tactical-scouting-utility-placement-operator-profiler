@@ -4,17 +4,13 @@ import { useTeamList, useTeamOption } from '@/hooks/use-teams'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { GoLink } from './go'
 
-type TeamNameProps = { slug: string; className?: string }
+type TeamNameProps = { slug: string }
 
-export function TeamName({ slug, className }: TeamNameProps) {
+export function TeamName({ slug }: TeamNameProps) {
   const team = useTeamOption(slug)
   const links = useLinks()
   const { name } = useTeamList()
-  return (
-    <GoLink go={team && links.team(slug)} className={className}>
-      {name(slug)}
-    </GoLink>
-  )
+  return <GoLink go={team && links.team(slug)}>{name(slug)}</GoLink>
 }
 
 type MapNameProps = { map: string; className?: string }

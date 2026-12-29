@@ -48,19 +48,13 @@ export const GapBar = ({ width, more, small, name }: GapBarProps) => (
   </span>
 )
 
-type GapListProps = {
-  items: GapItem[]
-  name?: string
-  least?: number
-  label?: string
-  stacked?: boolean
-}
+type GapListProps = { items: GapItem[]; name?: string; least?: number }
 
-export function GapList({ items, name = 'league', least, label, stacked }: GapListProps) {
+export function GapList({ items, name = 'league', least }: GapListProps) {
   const widths = gapWidths(items, least)
   const named = items.find((it) => it.league !== null)?.key
   return (
-    <Rows label={label} stacked={stacked} named={!!named}>
+    <Rows named={!!named}>
       {items.map((it, i) => (
         <Row
           key={it.key}
@@ -69,7 +63,6 @@ export function GapList({ items, name = 'league', least, label, stacked }: GapLi
           icon={it.icon}
           value={<Against text={it.text} league={it.leagueText} sample={it.games} few={it.small} />}
           tip={it.tip}
-          stacked={stacked}
           named={it.key === named}
         >
           {it.league !== null && (

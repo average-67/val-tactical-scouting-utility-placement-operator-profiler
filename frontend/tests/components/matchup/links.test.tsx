@@ -135,7 +135,7 @@ describe('clicks on head to head and Start', () => {
     render(<DuelsBlock team="a" opponent="b" />)
     expect(hrefOf('neT')).toBe('/a/players/neT')
     expect(hrefOf('trent')).toBe('/b/players/trent')
-    expect(hrefOf('A')).toBe('/teams/a')
+    expect(hrefOf('A, a')).toBe('/teams/a')
   })
 
   it('opens a team from its name over its map', () => {

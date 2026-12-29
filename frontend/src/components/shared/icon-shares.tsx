@@ -19,15 +19,15 @@ export type IconShare = {
   link?: Go
 }
 
-type IconSharesProps = { items: IconShare[]; label: string; fill?: string; picks?: boolean }
+type IconSharesProps = { items: IconShare[]; label: string; fill?: string }
 
-export const IconShares = ({ items, label, fill, picks }: IconSharesProps) => (
+export const IconShares = ({ items, label, fill }: IconSharesProps) => (
   <ul aria-label={label} className="flex flex-wrap gap-y-4">
     {items.map(({ key, icon, name, share, league, tip, link }) => (
       <li
         key={key}
         data-tip={tip}
-        tabIndex={picks || link ? undefined : 0}
+        tabIndex={link ? undefined : 0}
         className={cn(
           'relative -my-1 grid w-[4.5rem] content-start justify-items-center gap-1 rounded-sm py-1 focus-visible:outline-2 focus-visible:outline-ring',
           link && 'row-live',

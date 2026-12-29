@@ -1,4 +1,5 @@
 import { APP } from '@/lib/game/app'
+import { capitalise } from '@/lib/text/format'
 import { countText, isSmall, percentOf, type Share, shareText } from './shapes'
 
 type Line = string | false | null | undefined
@@ -11,7 +12,7 @@ export const gamesLine = (s: Share, unit?: string) =>
 
 type League = Share | number | null
 
-/** "9 points more than the league (50%, 200 games)"; nothing under 8 games on either side. */
+/** "9 points more than the league (50%, 200 games)"; under 8 games of their own only "The league: 50% (200 games)". */
 export function againstLine(
   s: Share,
   league?: League,
@@ -20,12 +21,15 @@ export function againstLine(
 ) {
   const other =
     typeof league === 'number' ? league : league && !isSmall(league) ? percentOf(league) : undefined
-  if (other === undefined || isSmall(s)) return undefined
+  if (other === undefined) return undefined
+  const who = name === 'league' ? 'the league' : name
+  const share = `${Math.round(other)}%`
+  const games = typeof league === 'object' && league ? `${countText(league.total)} ${unit}` : ''
+  if (isSmall(s)) return `${capitalise(who)}: ${share}${games && ` (${games})`}`
   const gap = percentOf(s) - Math.round(other)
   const size = `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'}`
   const than = gap === 0 ? 'Same as' : `${size} ${gap > 0 ? 'more' : 'less'} than`
-  const games = typeof league === 'object' && league ? `, ${countText(league.total)} ${unit}` : ''
-  return `${than} ${name === 'league' ? 'the league' : name} (${Math.round(other)}%${games})`
+  return `${than} ${who} (${share}${games && `, ${games}`})`
 }
 
 export function gapPoints(own: number, league: number) {

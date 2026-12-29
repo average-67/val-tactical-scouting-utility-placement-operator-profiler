@@ -1,8 +1,8 @@
 import { type HistoryVeto, VetoAction, VetoWho } from '@/api/generated'
-import { GoLink, GoPicture } from '@/components/shared/go'
+import { GoLink } from '@/components/shared/go'
 import { Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
-import { TeamBadge } from '@/components/teams/team-badge'
+import { TeamPicture } from '@/components/teams/team-picture'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { vetoSentence } from '@/lib/text/history-text'
@@ -19,11 +19,10 @@ const LOOK: Record<VetoAction, { word: string; plate: string }> = {
 type VetoTileProps = { step: HistoryVeto; team: string; opponent: string }
 
 function VetoTile({ step, team, opponent }: VetoTileProps) {
-  const { name, options } = useTeamList()
+  const { name } = useTeamList()
   const links = useLinks()
   const { word, plate } = LOOK[step.kind]
   const slug = step.who === VetoWho.team ? team : opponent
-  const known = options.find((o) => o.slug === slug)
   return (
     <li
       data-tip={vetoSentence(step, name(team), name(opponent))}
@@ -40,16 +39,12 @@ function VetoTile({ step, team, opponent }: VetoTileProps) {
       </span>
       <GoLink
         go={links.map(step.map)}
-        className="relative w-fit max-w-full text-label font-semibold [--accent-text:#fff] [--ring:#fff]"
+        className="relative w-fit max-w-full text-label font-semibold [--accent-text:var(--color-white)] [--ring:var(--color-white)]"
       >
         {mapTitle(step.map)}
       </GoLink>
-      <span className="relative flex items-center gap-2 pl-0.5 [--card:#000] [--foreground:#fff]">
-        {step.who !== VetoWho.both && (
-          <GoPicture go={known && links.team(slug)} label={name(slug)}>
-            <TeamBadge slug={slug} tag={known?.tag ?? slug.slice(0, 3)} className="size-5" />
-          </GoPicture>
-        )}
+      <span className="relative flex items-center gap-2 pl-0.5 [--card:var(--color-black)] [--foreground:var(--color-white)]">
+        {step.who !== VetoWho.both && <TeamPicture slug={slug} className="size-5" />}
         <span className={cn('rounded-xs text-caption leading-4 font-semibold', plate)}>{word}</span>
       </span>
     </li>

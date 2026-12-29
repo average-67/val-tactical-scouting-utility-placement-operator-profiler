@@ -1,12 +1,10 @@
 import { type HistoryRound, RoundEnd, RoundWinner, Side } from '@/api/generated'
 import { Glyph } from '@/components/shared/glyph'
-import { GoPicture } from '@/components/shared/go'
 import { SideDot } from '@/components/shared/icons'
 import { SubHead } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { TeamName } from '@/components/shared/names'
-import { TeamBadge } from '@/components/teams/team-badge'
-import { useLinks } from '@/hooks/use-links'
+import { TeamPicture } from '@/components/teams/team-picture'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
@@ -130,8 +128,7 @@ function StripLegend({ rounds }: StripLegendProps) {
 type RoundStripProps = { rounds: HistoryRound[]; team: string; opponent: string }
 
 export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
-  const { name, options } = useTeamList()
-  const links = useLinks()
+  const { name } = useTeamList()
   const { pick, toggle } = usePick('round')
   if (rounds.length === 0) return null
   const slugs = [team, opponent]
@@ -164,20 +161,11 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
               </SubHead>
               <div className="flex gap-2">
                 <div className={cn('grid shrink-0 content-start gap-0.5', i > 0 && '@2xl:hidden')}>
-                  {slugs.map((slug) => {
-                    const known = options.find((o) => o.slug === slug)
-                    return (
-                      <span key={slug} className="grid h-6 place-items-center px-0.5 sm:h-7">
-                        <GoPicture go={known && links.team(slug)} label={name(slug)}>
-                          <TeamBadge
-                            slug={slug}
-                            tag={known?.tag ?? slug.slice(0, 3)}
-                            className="size-5"
-                          />
-                        </GoPicture>
-                      </span>
-                    )
-                  })}
+                  {slugs.map((slug) => (
+                    <span key={slug} className="grid h-6 place-items-center px-0.5 sm:h-7">
+                      <TeamPicture slug={slug} className="size-5" />
+                    </span>
+                  ))}
                 </div>
                 <ol className="grid grow grid-cols-12 gap-0.5 @2xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]">
                   {part.rounds.map((r) => (

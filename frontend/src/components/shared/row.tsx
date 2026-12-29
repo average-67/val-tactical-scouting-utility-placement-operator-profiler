@@ -15,11 +15,10 @@ type RowsProps = {
   stacked?: boolean
   named?: boolean
   labelWidth?: string
-  className?: string
 }
 
-export const Rows = ({ children, label, stacked, named, labelWidth, className }: RowsProps) => (
-  <div className={cn('@container -mx-1.5 min-w-0', className)}>
+export const Rows = ({ children, label, stacked, named, labelWidth }: RowsProps) => (
+  <div className="@container -mx-1.5 min-w-0">
     <ul
       aria-label={label}
       className={cn('grid gap-1', named && !stacked && '@md:pt-3')}
@@ -40,48 +39,22 @@ export const Against = ({ text, league, sample, few }: AgainstProps) => (
   </span>
 )
 
-type RowProps = {
+type CellsProps = {
   label: ReactNode
   value: ReactNode
   children: ReactNode
-  tip?: string
   icon?: ReactNode
   note?: ReactNode
   more?: ReactNode
+  badge?: ReactNode
   stacked?: boolean
   named?: boolean
-  on?: boolean
-  pressed?: boolean
-  onHover?: (on: boolean) => void
-  onPick?: () => void
   link?: Go
-  chosen?: boolean
-  badge?: ReactNode
 }
 
-const LIVE = 'row-live min-h-11 sm:min-h-0'
-
-export function Row({
-  label,
-  value,
-  children,
-  tip,
-  icon,
-  note,
-  more,
-  stacked,
-  named,
-  on,
-  pressed = on,
-  onHover,
-  onPick,
-  link,
-  chosen = false,
-  badge,
-}: RowProps) {
-  const at = useArrival<HTMLLIElement>(chosen)
-  const look = cn(LINE, !stacked && LINE_WIDE, on && 'bg-accent-tint', chosen && 'chosen')
-  const cells = (
+function Cells(props: CellsProps) {
+  const { label, value, children, icon, note, more, badge, stacked, named, link } = props
+  return (
     <>
       <span className="flex min-w-0 items-center gap-2">
         {icon}
@@ -110,14 +83,41 @@ export function Row({
       )}
     </>
   )
+}
+
+const LIVE = 'row-live min-h-11 sm:min-h-0'
+
+type RowProps = CellsProps & {
+  tip?: string
+  on?: boolean
+  pressed?: boolean
+  onHover?: (on: boolean) => void
+  onPick?: () => void
+  chosen?: boolean
+}
+
+export function Row({
+  tip,
+  on,
+  pressed = on,
+  onHover,
+  onPick,
+  chosen = false,
+  ...cells
+}: RowProps) {
+  const at = useArrival<HTMLLIElement>(chosen)
+  const { stacked, link } = cells
+  const look = cn(LINE, !stacked && LINE_WIDE, on && 'bg-accent-tint', chosen && 'chosen')
+  const enter = onHover && (() => onHover(true))
+  const leave = onHover && (() => onHover(false))
   return (
     <li
       ref={at}
       aria-current={chosen || undefined}
       data-tip={onPick ? undefined : tip}
       tabIndex={tip && !onPick && !link ? 0 : undefined}
-      onMouseEnter={onHover && (() => onHover(true))}
-      onMouseLeave={onHover && (() => onHover(false))}
+      onMouseEnter={enter}
+      onMouseLeave={leave}
       className={onPick ? undefined : cn(look, link && ['relative', LIVE])}
     >
       {onPick ? (
@@ -126,8 +126,8 @@ export function Row({
           data-tip={tip}
           aria-pressed={pressed}
           onClick={onPick}
-          onFocus={onHover && (() => onHover(true))}
-          onBlur={onHover && (() => onHover(false))}
+          onFocus={enter}
+          onBlur={leave}
           className={cn(
             look,
             LIVE,
@@ -135,10 +135,10 @@ export function Row({
             pressed ? 'inset-ring-brand' : 'inset-ring-border',
           )}
         >
-          {cells}
+          <Cells {...cells} />
         </button>
       ) : (
-        cells
+        <Cells {...cells} />
       )}
     </li>
   )
