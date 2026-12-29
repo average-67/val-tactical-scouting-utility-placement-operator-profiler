@@ -10,7 +10,7 @@ import { Table } from '@/components/ui/table'
 import { PlaceList } from '@/components/shared/place-list'
 import { Share, ShareStack } from '@/components/shared/share'
 import { heatCells } from '@/lib/map/heat'
-import { usePickMap } from '@/hooks/use-pick'
+import { useChoice, usePickMap } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
 import { isSmall, live, percentOf, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
@@ -27,7 +27,7 @@ const letter = (site: string) => site[0]
 type SpikeBlockProps = { team: string; window?: string; map?: string }
 
 export function SpikeBlock({ team, window, map }: SpikeBlockProps) {
-  const [side, setSide] = useState<Side>(Side.attacker)
+  const [side, setSide] = useChoice('spike', SIDES)
   const s = ok(useSpike(team, { window }).data)
   if (!s) return null
   const rows = s.maps.filter((m) => !map || m.map === map)

@@ -2,6 +2,8 @@ from val_scout.core.abilities import (
     CLASS_OF,
     CLASSES,
     MOVEMENT,
+    NOT_UTILITY,
+    ULTIMATES,
     kind_of,
     rule_kind,
     rule_smoke,
@@ -21,6 +23,11 @@ def test_walls_are_their_own_kind_and_movement_is_other() -> None:
 def test_every_kind_is_a_class_and_an_ultimate_slot_wins() -> None:
     assert set(CLASS_OF.values()) <= set(CLASSES)
     assert utility_class("blaze", "ULTIMATE") == "ultimate"
+
+
+def test_an_ability_is_an_ultimate_a_kind_or_no_utility() -> None:
+    assert not ULTIMATES & (set(CLASS_OF) | NOT_UTILITY)
+    assert NOT_UTILITY & set(CLASS_OF) == {"stars"}
 
 
 def test_every_agent_has_one_role() -> None:

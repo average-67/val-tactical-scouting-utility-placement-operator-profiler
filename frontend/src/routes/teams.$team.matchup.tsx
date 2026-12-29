@@ -18,6 +18,7 @@ import { HistoryList } from '@/components/history/history-list'
 import { useMapEdges, WinChance } from '@/components/matchup/win-chance'
 import { isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
 import { HabitsBlock, MapsFavourBlock, UtilityMaps } from '@/components/matchup/matchup-sections'
+import { UsageBlock } from '@/components/utility/usage'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 
@@ -135,6 +136,9 @@ function Body({ m, team, opponent, window, asked }: BodyProps) {
       )}
       <Tile id="duels" span={12}>
         <DuelsBlock team={team} opponent={opponent} window={asked} />
+      </Tile>
+      <Tile id="usage" span={12}>
+        <UsageBlock team={team} opponent={opponent} window={window} />
       </Tile>
       {m && (mine || theirs) && (
         <Tile id="utility" span={12}>

@@ -1,77 +1,180 @@
 import { useState } from 'react'
-import type { HistoryRound } from '@/api/generated'
-import { RoundWinner } from '@/api/generated'
+import { type HistoryRound, RoundEnd, RoundWinner, Side } from '@/api/generated'
+import { Glyph } from '@/components/shared/glyph'
+import { SideDot } from '@/components/shared/icons'
+import { TeamBadge } from '@/components/teams/team-badge'
+import { useTeamList } from '@/hooks/use-teams'
+import type { GlyphName } from '@/lib/game/glyphs'
 import { tip } from '@/lib/stats/tip'
+import { SIDE_LABEL, sideWord } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
-const chanceText = (chance: number | null) =>
-  chance === null ? 'no chance known' : `${Math.round(chance)}% chance before`
+const HALF = 12
+const PARTS = [
+  { name: 'First half', from: 1, to: HALF },
+  { name: 'Second half', from: HALF + 1, to: 2 * HALF },
+  { name: 'Overtime', from: 2 * HALF + 1, to: Infinity },
+]
 
-const scoreAfter = (rounds: HistoryRound[], n: number) => {
-  const upto = rounds.filter((r) => r.number <= n)
-  const won = upto.filter((r) => r.winner === RoundWinner.team).length
-  return `${won}:${upto.length - won}`
+const ENDS: Record<RoundEnd, { glyph: GlyphName; word: string }> = {
+  [RoundEnd.elimination]: { glyph: 'skull', word: 'Elimination' },
+  [RoundEnd.spike]: { glyph: 'spike', word: 'Spike exploded' },
+  [RoundEnd.defuse]: { glyph: 'scissors', word: 'Spike defused' },
+  [RoundEnd.time]: { glyph: 'clock', word: 'Time ran out' },
 }
 
-type RoundStripProps = { rounds: HistoryRound[]; team: string }
+const isWon = (r: HistoryRound) => r.winner === RoundWinner.team
 
-export function RoundStrip({ rounds, team }: RoundStripProps) {
-  const [open, setOpen] = useState<number>()
-  if (rounds.length === 0) return null
-  const turning = rounds.filter((r) => r.turning)
-  const sel = rounds.find((r) => r.number === open)
+const scoreOf = (rounds: HistoryRound[]) => {
+  const won = rounds.filter(isWon).length
+  return `${won}:${rounds.length - won}`
+}
+
+const aboutRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]) => {
+  const won = isWon(r)
+  const side = sideWord(r.side ?? undefined)
+  const [who, chance] = r.turning
+    ? [won ? us : them, r.winner_chance_before]
+    : [us, r.chance_before]
+  return tip(
+    `Round ${r.number}: ${us} ${won ? 'won' : 'lost'}${side && ` on ${side}`}`,
+    r.ended && ENDS[r.ended].word,
+    `${scoreOf(rounds.filter((x) => x.number <= r.number))} after it`,
+    chance !== null && `${Math.round(chance)}% chance for ${who} before it`,
+    r.turning && 'One of the least expected wins',
+  )
+}
+
+type RoundCellProps = { r: HistoryRound; about: string; open: boolean; onOpen: () => void }
+
+function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
+  const won = isWon(r)
+  const tone =
+    r.side === null
+      ? 'bg-foreground'
+      : (r.side === Side.attacker) === won
+        ? 'bg-side-1'
+        : 'bg-side-2'
+  const lane = (took: boolean) => (
+    <span
+      className={cn(
+        'grid h-6 place-items-center rounded-xs sm:h-7',
+        took ? tone : 'bg-track/30',
+        took && r.turning && 'ring-2 ring-foreground',
+      )}
+    >
+      {took && r.ended && (
+        <Glyph
+          name={ENDS[r.ended].glyph}
+          className="size-[13.5px] text-background sm:size-[18px]"
+        />
+      )}
+    </span>
+  )
   return (
-    <div className="mt-1.5 @md:col-span-2">
-      <ol
-        className="flex flex-wrap gap-0.5"
-        aria-label={`Rounds of the map, filled where ${team} won, ringed where the odds were against the winner`}
+    <li>
+      <button
+        type="button"
+        aria-pressed={open}
+        aria-label={about.replaceAll('\n', ', ')}
+        data-tip={about}
+        onClick={onOpen}
+        className="grid w-full cursor-pointer gap-0.5 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-pressed:bg-accent-tint aria-pressed:ring-2 aria-pressed:ring-brand"
       >
-        {rounds.map((r) => {
-          const won = r.winner === RoundWinner.team
+        {lane(won)}
+        {lane(!won)}
+        <span
+          aria-hidden
+          className="text-center text-caption text-faint tabular-nums max-sm:hidden"
+        >
+          {r.number}
+        </span>
+      </button>
+    </li>
+  )
+}
+
+type RoundStripProps = { rounds: HistoryRound[]; team: string; opponent: string }
+
+export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
+  const { name, options } = useTeamList()
+  const [asked, setAsked] = useState<number>()
+  if (rounds.length === 0) return null
+  const slugs = [team, opponent]
+  const about = (r: HistoryRound) => aboutRound(r, rounds, slugs.map(name))
+  const open = rounds.find((r) => r.number === asked)
+  const parts = PARTS.map(({ from, to, ...part }) => ({
+    ...part,
+    rounds: rounds.filter((r) => r.number >= from && r.number <= to),
+  })).filter((part) => part.rounds.length > 0)
+  return (
+    <div className="@container">
+      <div className="flex flex-col gap-x-5 gap-y-4 @2xl:flex-row">
+        {parts.map((part, i) => {
+          const side = i < 2 ? part.rounds[0].side : null
           return (
-            <li key={r.number}>
-              <button
-                type="button"
-                aria-pressed={open === r.number}
-                data-tip={tip(
-                  `Round ${r.number}: ${won ? 'won' : 'lost'}`,
-                  chanceText(r.chance_before),
-                  r.turning && 'A turning round',
-                )}
-                onClick={() => setOpen(open === r.number ? undefined : r.number)}
-                className={cn(
-                  'block size-3.5 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring',
-                  won ? 'bg-bar' : 'bg-track',
-                  r.turning && 'ring-2 ring-foreground',
-                  open === r.number && 'outline-2 outline-offset-1 outline-foreground',
-                )}
-              >
-                <span className="sr-only">
-                  Round {r.number}: {won ? 'won' : 'lost'}, {chanceText(r.chance_before)}
-                  {r.turning && ', turning round'}
-                </span>
-              </button>
-            </li>
+            <section
+              key={part.name}
+              style={{ '--n': part.rounds.length } as React.CSSProperties}
+              className="min-w-0 @2xl:min-w-24 @2xl:max-w-[calc(var(--n)*3rem+1.75rem)] @2xl:grow-(--n) @2xl:basis-0"
+            >
+              <h4 className="mb-1.5 flex items-center gap-1.5 text-label whitespace-nowrap text-muted-foreground">
+                {side && <SideDot side={side} />}
+                {side ? SIDE_LABEL[side] : part.name}
+                <span className="font-semibold text-foreground">{scoreOf(part.rounds)}</span>
+              </h4>
+              <div className="flex gap-2">
+                <div
+                  aria-hidden
+                  className={cn('grid shrink-0 content-start gap-0.5', i > 0 && '@2xl:hidden')}
+                >
+                  {slugs.map((slug) => (
+                    <span key={slug} className="grid h-6 place-items-center sm:h-7">
+                      <TeamBadge
+                        slug={slug}
+                        tag={options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)}
+                        className="size-5"
+                      />
+                    </span>
+                  ))}
+                </div>
+                <ol className="grid grow grid-cols-12 gap-0.5 @2xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]">
+                  {part.rounds.map((r) => (
+                    <RoundCell
+                      key={r.number}
+                      r={r}
+                      about={about(r)}
+                      open={r === open}
+                      onOpen={() => setAsked(r === open ? undefined : r.number)}
+                    />
+                  ))}
+                </ol>
+              </div>
+            </section>
           )
         })}
-      </ol>
-      {sel && (
-        <p className="mt-1 text-label" role="status">
-          Round {sel.number}: {sel.winner === RoundWinner.team ? 'won' : 'lost'} by {team}, score{' '}
-          {scoreAfter(rounds, sel.number)} after it, {chanceText(sel.chance_before)}.
+      </div>
+      {open && (
+        <p className="mt-2 text-label" role="status">
+          {about(open).replaceAll('\n', '. ')}.
         </p>
       )}
-      {turning.length > 0 && (
-        <p className="mt-1 text-caption text-faint">
-          Ringed: the {turning.length === 1 ? 'round' : `${turning.length} rounds`} the win chance
-          called least likely for the winner
-          {' ('}
-          {turning
-            .map((r) => `round ${r.number}, winner ${chanceText(r.winner_chance_before)}`)
-            .join('; ')}
-          )
-        </p>
-      )}
+      <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
+        {Object.values(RoundEnd)
+          .filter((end) => rounds.some((r) => r.ended === end))
+          .map((end) => (
+            <li key={end} className="flex items-center gap-1.5">
+              <Glyph name={ENDS[end].glyph} className="size-[13.5px]" />
+              {ENDS[end].word}
+            </li>
+          ))}
+        {rounds.some((r) => r.turning) && (
+          <li className="flex items-center gap-2 pl-0.5">
+            <span aria-hidden className="size-2.5 rounded-xs ring-2 ring-foreground" />
+            Least expected wins
+          </li>
+        )}
+      </ul>
     </div>
   )
 }

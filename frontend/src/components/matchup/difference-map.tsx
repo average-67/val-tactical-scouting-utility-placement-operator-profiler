@@ -6,6 +6,7 @@ import { Note, Seg } from '@/components/shared/layout'
 import type { MapPoint } from '@/components/map/map-view'
 import { MapView } from '@/components/map/map-view'
 import { Share } from '@/components/shared/share'
+import { useChoice } from '@/hooks/use-pick'
 import { cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 
@@ -45,7 +46,7 @@ const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
 }
 
 export function DifferenceMap({ team, opponent, map, window, names }: DifferenceMapProps) {
-  const [side, setSide] = useState<(typeof SIDES)[number][0]>('defender')
+  const [side, setSide] = useChoice('side', SIDES, 'defender')
   const [hover, setHover] = useState<string>()
   const q = useMatchup(team, { opponent, window, map })
   const rows = (ok(q.data)?.difference ?? [])

@@ -162,6 +162,13 @@ class RoundWinner(StrEnum):
     opponent = "opponent"
 
 
+class RoundEnd(StrEnum):
+    elimination = "elimination"
+    spike = "spike"
+    defuse = "defuse"
+    time = "time"
+
+
 class VetoWho(StrEnum):
     team = "team"
     opponent = "opponent"

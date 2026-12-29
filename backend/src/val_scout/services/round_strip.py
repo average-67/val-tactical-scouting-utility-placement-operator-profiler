@@ -8,7 +8,7 @@ from val_scout.core.rules import (
     ROUND_SIDE_MIN,
     TURNING_ROUNDS,
 )
-from val_scout.schemas.enums import RoundWinner
+from val_scout.schemas.enums import RoundEnd, RoundWinner
 from val_scout.schemas.history import HistoryRound
 
 if TYPE_CHECKING:
@@ -16,6 +16,12 @@ if TYPE_CHECKING:
 
 SECONDS_PER_DAY = 86400
 MATCH_POINT = 12  # rounds won: from it, in regulation, the score state is match point
+ENDED = {
+    "opponentEliminated": RoundEnd.elimination,
+    "bombExploded": RoundEnd.spike,
+    "bombDefused": RoundEnd.defuse,
+    "timeExpired": RoundEnd.time,
+}
 
 type Key = tuple[str, int, str]  # game, round, team
 
@@ -106,7 +112,9 @@ def strip(
     return [
         HistoryRound(
             number=r.round,
+            side=r.side,
             winner=RoundWinner.team if r.won else RoundWinner.opponent,
+            ended=ENDED.get(r.win_type),
             chance_before=_percent(chance.get((game, r.round, team))),
             winner_chance_before=_percent(winner_chance[r.round]) if r.round in turning else None,
             turning=r.round in turning,

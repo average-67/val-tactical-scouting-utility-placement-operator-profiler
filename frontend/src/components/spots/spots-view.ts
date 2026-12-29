@@ -3,7 +3,8 @@ import { MapSide } from '@/components/map/use-map-view'
 import type { SpotFilters } from '@/components/spots/spots-data'
 import { numberSpots, spotId, spotKeep } from '@/components/spots/spots-data'
 import type { UtilityView } from '@/components/utility/utility-data'
-import { pickSpots, Show, TimeBand } from '@/components/utility/utility-map'
+import { BANDS, pickSpots, Show, SHOWS } from '@/components/utility/utility-map'
+import { useChoice } from '@/hooks/use-pick'
 import { usePin } from '@/hooks/use-pin'
 
 export function useSpotsView(v: UtilityView) {
@@ -11,8 +12,8 @@ export function useSpotsView(v: UtilityView) {
   const side = sideParam ?? MapSide.both
   const filters: SpotFilters = { side, agent, player, ability }
   const [hover, setHover] = useState<string>()
-  const [show, setShow] = useState<Show>(Show.spots)
-  const [band, setBand] = useState<TimeBand>(TimeBand.any)
+  const [show, setShow] = useChoice('show', SHOWS)
+  const [band, setBand] = useChoice('when', BANDS)
   const [pin, setPin] = usePin([
     team,
     window,

@@ -23,6 +23,9 @@ export function useOpponent(team?: string, shown = false) {
   return opponent === team ? undefined : opponent
 }
 
+/** What goes along to another page: only the opponent. */
+export const useCarriedSearch = (team?: string, shown = false) => ({ vs: useOpponent(team, shown) })
+
 type RowProps = {
   team: string
   search: Record<string, unknown>

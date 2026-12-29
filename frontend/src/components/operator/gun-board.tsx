@@ -1,9 +1,10 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { BuyKind, usePlayers } from '@/api/generated'
 import type { GunWin, Share } from '@/api/generated'
 import { Block, Seg } from '@/components/shared/layout'
 import { Gun } from '@/components/shared/icons'
 import { Hint } from '@/components/shared/hint'
+import { useChoice, usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
 import { isSmall, percentOf, solid, xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
@@ -54,15 +55,14 @@ type GunBoardProps = {
 }
 
 export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProps) {
-  const [picked, setBuy] = useState<(typeof KINDS)[number][0]>()
+  const { pick: who = asked } = usePick('who')
   const data = ok(usePlayers(team, { window, map }).data)
   const rows = data?.gun_wins ?? []
   const players = data?.players.filter((p) => p.guns.length > 0 || p.weapon_kills.length > 0) ?? []
-  if (rows.length === 0 && players.length === 0) return null
   const isPistol = players.some((p) => p.guns.some((g) => g.kind === 'pistol' && g.weapon === gun))
-  const player = players.find((p) => p.name === asked)
-  const asBefore = player && picked === BuyKind.half ? undefined : picked
-  const buy = asBefore ?? (isPistol ? BuyKind.pistol : BuyKind.full)
+  const [buy, setBuy] = useChoice('buy', KINDS, isPistol ? BuyKind.pistol : BuyKind.full)
+  if (rows.length === 0 && players.length === 0) return null
+  const player = players.find((p) => p.name === who)
   const guns = chosenFirst(boardOf(rows, buy), gun)
   const own = player ? chosenFirst(playerGuns(player, buy), gun).slice(0, SHOWN) : []
   const [first] = player ? own : guns

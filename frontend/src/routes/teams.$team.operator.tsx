@@ -1,6 +1,6 @@
 import { Bento, Tile } from '@/components/shared/bento'
-import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { createFileRoute, type SearchMiddleware } from '@tanstack/react-router'
+import { type PageSearch, pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMapsOperator } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
@@ -14,8 +14,17 @@ import { layeredGun, useGun } from '@/components/operator/use-gun-map'
 import { OperatorSurvival } from '@/components/operator/operator-survival'
 import { HolderBlock, WeaponHero } from '@/components/operator/operator-sections'
 
+type BoardSearch = Pick<PageSearch, 'player' | 'weapon' | 'who' | 'buy'>
+
+const freshBoard: SearchMiddleware<BoardSearch> = ({ search, next }) => {
+  const then = next(search)
+  const same = then.player === search.player && then.weapon === search.weapon
+  return same ? then : { ...then, who: undefined, buy: undefined }
+}
+
 export const Route = createFileRoute('/teams/$team/operator')({
   validateSearch: pageSearch(...PAGE_KEYS.operator),
+  search: { middlewares: [freshBoard] },
   component: Operator,
 })
 

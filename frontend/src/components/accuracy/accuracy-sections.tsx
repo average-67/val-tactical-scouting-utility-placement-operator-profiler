@@ -12,6 +12,7 @@ import {
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
 import { percentOf, type Share } from '@/lib/stats/shapes'
+import { useCarriedSearch } from '@/components/app/sidebar-context'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
 import { Track } from '@/components/shared/bars'
@@ -117,6 +118,7 @@ type TabGroupProps = {
 
 export function TabGroup({ tab, rows }: TabGroupProps) {
   const saved = getSavedTeam() ?? CLOUD9
+  const search = useCarriedSearch(saved, true)
   const { good, total } = tally(rows)
   const groups = grouped(rows)
   return (
@@ -129,7 +131,12 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         aside={
           <span className="text-label text-muted-foreground">
             {total > 0 && `${good} of ${total} better than a guess · `}
-            <Link to={tab.to} params={{ team: saved }} className="underline underline-offset-2">
+            <Link
+              to={tab.to}
+              params={{ team: saved }}
+              search={search}
+              className="underline underline-offset-2"
+            >
               Open {tab.label}
             </Link>
           </span>

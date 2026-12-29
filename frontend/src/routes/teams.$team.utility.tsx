@@ -13,6 +13,7 @@ import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
 import { FlashDuelsBlock } from '@/components/utility/flash-duels'
+import { UsageBlock } from '@/components/utility/usage'
 import { useSpotsView } from '@/components/spots/spots-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({
@@ -95,6 +96,9 @@ function Utility() {
               </div>
             </Tile>
           )}
+          <Tile id="usage" span={12}>
+            <UsageBlock team={v.team} window={v.window} map={map} />
+          </Tile>
           <Tile id="time" span={12}>
             <TimeBlock layer={layer} rows={rowsAll} />
           </Tile>

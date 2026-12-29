@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { expect, it } from 'vitest'
 import { useSettling } from '@/hooks/use-settling'
 
-const mount = (path: string) => {
+const mount = (path: string, meta?: Record<string, unknown>) => {
   const client = new QueryClient()
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -15,6 +15,7 @@ const mount = (path: string) => {
         queryKey: [path],
         queryFn: () => new Promise<string>(() => {}),
         placeholderData: 'old',
+        meta,
       })
       return { old: q.isPlaceholderData, settling: useSettling() }
     },
@@ -35,3 +36,9 @@ it.each(['/api/teams/a/history', '/api/teams/a/replay/x', '/api/draft/board'])(
     expect(page.current.settling).toBe(false)
   },
 )
+
+it('leaves an answer to the card that asked to fade alone', async () => {
+  const page = mount('/api/teams/a/habits', { ownFade: true })
+  await waitFor(() => expect(page.current.old).toBe(true))
+  expect(page.current.settling).toBe(false)
+})

@@ -314,3 +314,61 @@ def test_objective_events_clock_and_timeouts_become_rows(tmp_path: Path) -> None
         (r["round"], r["freeze_seconds"], r["live_seconds"], r["end_seconds"])
         for r in rows.round_times
     ] == [(1, 30.0, 20.0, 22.0)]
+
+
+FREEZE_END, ROUND_END = "round-ended-freezetime", "game-ended-round"
+
+
+def held(points: int, side: str = "defender", charges: dict[str, int] | None = None) -> dict:
+    abilities = [{"id": a, "charges": n} for a, n in (charges or {}).items()]
+    p1 = {**player("p1", ["melee"]), "abilities": abilities, "ultimatePoints": points}
+    return {"games": [{"id": G, "teams": [{"id": "A", "side": side, "players": [p1]}]}]}
+
+
+def at_mark(kind: str, points: int, **charges: int) -> dict:
+    return {"type": kind, "seriesState": held(points, charges=charges)}
+
+
+def begins(number: int, points: int, side: str = "defender") -> dict:
+    segments = [{"sequenceNumber": number}]
+    actor = {"id": G, "stateDelta": {"segments": segments}}
+    return {**started(f"r{number}", held(points, side)), "actor": actor}
+
+
+def rounds_of(tmp_path: Path, *events: dict) -> list[tuple]:
+    write(tmp_path / "f.zst", feed_of(*events))
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    return [(lo["round"], lo.get("unused"), lo.get("ult")) for lo in rows.loadouts]
+
+
+def test_the_end_of_a_round_tells_the_charges_left_and_a_used_ultimate(tmp_path: Path) -> None:
+    unparsed_use = at_mark("player-picked-up", 0, smoke=1, molly=0)
+    assert rounds_of(
+        tmp_path,
+        begins(1, 6),
+        at_mark(FREEZE_END, 6, smoke=2, flash=1, molly=1),
+        unparsed_use,
+        at_mark(ROUND_END, 1),
+        begins(2, 1),
+        at_mark(FREEZE_END, 1, smoke=2, flash=1),
+        at_mark(ROUND_END, 3, smoke=0),
+        begins(3, 3),
+        at_mark(FREEZE_END, 3, smoke=2),
+    ) == [(1, "smoke:1,flash:1", True), (2, "flash:1", False), (3, None, None)]
+
+
+def test_an_ultimate_still_up_at_the_end_of_a_round_counts_for_it_unless_the_sides_change(
+    tmp_path: Path,
+) -> None:
+    pit = {"viper's-pit": 1}
+    assert rounds_of(
+        tmp_path,
+        begins(1, 0),
+        at_mark(FREEZE_END, 0, smoke=1),
+        at_mark(ROUND_END, 9, **pit),
+        begins(2, 0),
+        at_mark(FREEZE_END, 0, smoke=1),
+        at_mark(ROUND_END, 9, **pit),
+        begins(3, 0, side="attacker"),
+        at_mark(FREEZE_END, 0),
+    ) == [(1, "smoke:1", True), (2, "smoke:1,viper's-pit:1", False), (3, None, None)]

@@ -15,4 +15,6 @@ export const TONE: Record<GlyphName, Tone> = {
   credits: 'gold',
   pin: 'cyan',
   skull: 'pink',
+  scissors: 'pink',
+  clock: 'cyan',
 }

@@ -15,6 +15,7 @@ import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/pl
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
 import { FaceRow } from '@/components/players/players-sections'
+import { UsageBlock } from '@/components/utility/usage'
 
 export const Route = createFileRoute('/teams/$team/players')({
   validateSearch: pageSearch(...PAGE_KEYS.players),
@@ -49,6 +50,8 @@ function Players() {
       <Status pending={q.isPending} res={q.data} />
       {p && inside && (
         <Body
+          team={team}
+          window={window}
           roster={roster}
           players={snipersFirst(matching(roster))}
           map={map}
@@ -61,13 +64,15 @@ function Players() {
 }
 
 type BodyProps = {
+  team: string
+  window?: string
   roster: Fought[]
   players: Fought[]
   map?: string
   asked?: string
 }
 
-function Body({ roster, players, map, asked }: BodyProps) {
+function Body({ team, window, roster, players, map, asked }: BodyProps) {
   const style = styles(roster)
   const navigate = Route.useNavigate()
   const setOpen = (player: string) =>
@@ -100,6 +105,9 @@ function Body({ roster, players, map, asked }: BodyProps) {
             </Tile>
             <Tile id="stats" span={12}>
               <ScoreboardBlock players={players} onPick={setOpen} />
+            </Tile>
+            <Tile id="usage" span={12}>
+              <UsageBlock team={team} window={window} map={map} />
             </Tile>
             <Tile id="agents" span={12}>
               <MapAgentsBlock players={players} />

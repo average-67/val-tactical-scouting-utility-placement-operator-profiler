@@ -113,7 +113,12 @@ TOOLS = (
         "sheet",
         {"opponent": OPPONENT},
     ),
-    _team("get_players", "A team's players with their agent pools.", "players", {"map": MAP}),
+    _team(
+        "get_players",
+        "A team's players with their agent pools, and the utility they use and leave unused.",
+        "players",
+        {"map": MAP},
+    ),
     _team(
         "get_habits",
         "A team's habits against the league.",

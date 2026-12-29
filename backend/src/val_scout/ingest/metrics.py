@@ -3,6 +3,8 @@
 
 import bisect
 
+from val_scout.core.abilities import ULTIMATES
+
 FAR = 1500.0  # cm: an attacker this far from the spike at the plant counts as spread out
 # snipers, the Odin (the brief asks for it) and the Judge
 SNIPERS = frozenset({"operator", "outlaw", "marshal", "odin", "judge"})
@@ -11,6 +13,14 @@ OPERATOR_PRICE = 4500  # credits: a player who spent at least this in the buy ph
 
 def sniper(items: list[str]) -> str | None:
     return next((i for i in items if i in SNIPERS), None)
+
+
+def unused(abilities: list[dict]) -> str:
+    return ",".join(f"{a['id']}:{a['charges']}" for a in abilities if a.get("charges"))
+
+
+def without_ultimate(charges: str) -> str:
+    return ",".join(c for c in charges.split(",") if c.partition(":")[0] not in ULTIMATES)
 
 
 # seconds since the end of the buy phase (negative in it); None before the buy phase ends

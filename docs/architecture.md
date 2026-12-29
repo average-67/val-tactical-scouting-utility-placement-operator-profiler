@@ -55,6 +55,7 @@ Every error is `{"code": "...", "params": {...}}`.
 ## Links in the app
 
 - The team is in the path, `/teams/<team>/<page>`. Filters are search parameters, and each page declares the ones it reads.
+- Only the map and the next opponent go along from page to page (`useCarriedSearch`). Every other filter, a block's own switches (`useChoice`) and the open match stay in the address of their page, so a copied link opens the same view. A card still links with the filters behind its own number. Economy, Maps and Match report count every map, so their address never holds one (`withoutMap`).
 - `vs` is the opponent on a page about two teams. `against` narrows a page about one team to its maps against one opponent.
 - Report edits stay in the browser (local storage). A shared link carries the selection, not the notes.
 
@@ -69,6 +70,8 @@ Every layer is counted in cells of a 20 by 20 grid over Riot's minimap image: `c
 - An event type reads `actor-action-target`. A `!` before the action reverses an earlier event, as in `series-!started-game`.
 - Count only games with `session_valid = True`. IDs are strings; positions are in centimetres.
 - Loadouts (`inventory.items`) are reliable in the full state at `round-ended-freezetime`.
+- The full state at `game-ended-round` tells the charges each player had left (`loadouts.unused`).
+- Seven ultimates never or hardly ever show as a cast (Astra, Chamber, Jett, Neon, Phoenix, Reyna, Veto). A used ultimate (`loadouts.ult`) is read from `ultimatePoints`, which falls when one is used. One that is still up when the round ends (half of all Viper's Pits, some of the ultimates without a cast) costs its points only at the next round start, where the supplement logs such a Pit too. It stays unseen in the last round of a map, and at half time and in overtime, where everyone's points start again.
 - `val-ability-supplements/` has the exact position and aim of each cast; join `grid_event_id` to the event `id`.
 - VCT Americas 2025 positions come once per second, not five times.
 

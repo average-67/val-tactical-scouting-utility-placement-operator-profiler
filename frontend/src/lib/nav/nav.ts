@@ -12,6 +12,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
+import type { MouseEvent } from 'react'
 import type { PageSearch } from './page-search'
 
 const START = '/teams/$team'
@@ -166,6 +167,7 @@ export const teamTarget = (
 /** Another team on the same page: the opponent stays, the filters go. */
 export const pickTarget = (team: string, page?: PageName, vs?: string) =>
   teamTarget(team, page, vs === team ? {} : { vs })
+export const staysInTab = (e: MouseEvent) => !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
 
 export const chooseTarget = (page?: PageName, search: Record<string, unknown> = {}) => ({
   to: '/teams' as const,

@@ -10,6 +10,7 @@ import { Gun, GunFace } from '@/components/shared/icons'
 import { Note } from '@/components/shared/layout'
 import { PlaceList } from '@/components/shared/place-list'
 import { useFloor } from '@/hooks/use-floor'
+import { usePick } from '@/hooks/use-pick'
 import { gunReach } from '@/lib/game/guns'
 import { heatCells, heatPlaces } from '@/lib/map/heat'
 import { cells as layerCells } from '@/lib/map/layer'
@@ -147,8 +148,8 @@ function Holds({ map, t, gun, side }: LayerProps) {
   const [hover, setHover] = useState<string>()
   const parts = windowLayers(t)
   const first = parts.findIndex((p) => p.cells.length > 0)
-  const [picked, setPicked] = useState<number>()
-  const at = picked ?? Math.max(first, 0)
+  const { pick, setPick } = usePick('when')
+  const at = parts[Number(pick)] ? Number(pick) : Math.max(first, 0)
   if (side === Side.attacker || first < 0)
     return (
       <Empty map={map}>
@@ -167,7 +168,7 @@ function Holds({ map, t, gun, side }: LayerProps) {
         <BarList
           refName="half"
           hl={String(at)}
-          onPick={(k) => setPicked(Number(k))}
+          onPick={setPick}
           items={t.windows.map((w, i) => ({
             key: String(i),
             icon: <span className="w-16 shrink-0 font-medium">{parts[i].label}</span>,

@@ -999,6 +999,43 @@
         "title": "CounterRule",
         "type": "string"
       },
+      "Credits": {
+        "description": "Credits of a whole team in one round, on average, by round of a half.",
+        "properties": {
+          "by_round": {
+            "description": "Rounds 1 to 12 of a half in order: the first is rounds 1 and 13 of a map; null without such a round.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "By Round",
+            "type": "array"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rounds 4 to 11 of a half together: past the pistol and the two rounds it decides, before the last one, where nobody saves; null without such a round.",
+            "title": "Middle"
+          }
+        },
+        "required": [
+          "by_round"
+        ],
+        "title": "Credits",
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "team_not_found",
@@ -1870,6 +1907,14 @@
             ],
             "description": "Attack rounds only: null with `side` defender or `comp`."
           },
+          "money": {
+            "description": "The team's gear and credits left after the buy by round of a half: both sides, attack, defence, in that order; a side without a recorded round is left out. A record. `side` keeps that side alone.",
+            "items": {
+              "$ref": "#/components/schemas/Money"
+            },
+            "title": "Money",
+            "type": "array"
+          },
           "seen_most": {
             "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample.",
             "items": {
@@ -2042,6 +2087,14 @@
             "title": "Their Agents",
             "type": "array"
           },
+          "utility": {
+            "description": "The team's 5 most cast abilities on the map, without the ones that only move the caster, Astra's stars, Chamber's pistol and Reyna's Dismiss, most casts first (ties by rounds, then name); empty without round detail.",
+            "items": {
+              "$ref": "#/components/schemas/MapUtility"
+            },
+            "title": "Utility",
+            "type": "array"
+          },
           "won": {
             "anyOf": [
               {
@@ -2066,7 +2119,8 @@
           "their_agents",
           "rounds",
           "players",
-          "duels"
+          "duels",
+          "utility"
         ],
         "title": "HistoryMap",
         "type": "object"
@@ -2125,10 +2179,32 @@
             "description": "The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over every team's earlier days, its own too. Null when they had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only.",
             "title": "Chance Before"
           },
+          "ended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoundEnd"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it was won: the other team eliminated, the spike exploded (spike) or defused, or the time ran out; null when the data has none."
+          },
           "number": {
             "description": "Round number on the map, from 1.",
             "title": "Number",
             "type": "integer"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's side; null when the data has none."
           },
           "turning": {
             "description": "True for the 3 rounds of the map the chance called least likely for the team that won them (under 50%).",
@@ -2154,7 +2230,9 @@
         },
         "required": [
           "number",
+          "side",
           "winner",
+          "ended",
           "chance_before",
           "winner_chance_before",
           "turning"
@@ -2355,6 +2433,33 @@
         "title": "Kind",
         "type": "string"
       },
+      "KindUse": {
+        "description": "One kind of utility: what was used and what was left.",
+        "properties": {
+          "kind": {
+            "description": "Utility class: placeable | recon | smoke | wall | stall | flash | ultimate | other.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "unused": {
+            "description": "Charges still in hand when a round ended, of players alive or dead, added up over the rounds: a charge kept for the next round counts again there.",
+            "title": "Unused",
+            "type": "integer"
+          },
+          "used": {
+            "description": "Casts, buy phase included; for `ultimate`, the rounds a player used one in, added up over the players.",
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "used",
+          "unused"
+        ],
+        "title": "KindUse",
+        "type": "object"
+      },
       "LastHolder": {
         "description": "Who held the weapon on one agent the last time the team did.",
         "properties": {
@@ -2392,6 +2497,49 @@
           "last_map_holder"
         ],
         "title": "LastHolder",
+        "type": "object"
+      },
+      "LeagueCredits": {
+        "description": "The same for a league, each round weighted as often as the team played it.",
+        "properties": {
+          "by_round": {
+            "description": "Rounds 1 to 12 of a half in order: the first is rounds 1 and 13 of a map; null without such a round.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "By Round",
+            "type": "array"
+          },
+          "clear": {
+            "description": "The team's `middle` differs by more than chance: over twice the standard error, counted over maps, with 8 or more maps of the team and of the league.",
+            "title": "Clear",
+            "type": "boolean"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rounds 4 to 11 of a half together: past the pistol and the two rounds it decides, before the last one, where nobody saves; null without such a round.",
+            "title": "Middle"
+          }
+        },
+        "required": [
+          "by_round",
+          "clear"
+        ],
+        "title": "LeagueCredits",
         "type": "object"
       },
       "Lurk": {
@@ -2825,6 +2973,38 @@
         "title": "MapRecord",
         "type": "object"
       },
+      "MapUtility": {
+        "description": "One ability of the team on one map: how often it was cast.",
+        "properties": {
+          "ability": {
+            "description": "The ability.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "agent": {
+            "description": "The agent whose ability it is.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "casts": {
+            "description": "Times it was cast, the buy phase included.",
+            "title": "Casts",
+            "type": "integer"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds with a cast of it; total = rounds played on the map."
+          }
+        },
+        "required": [
+          "ability",
+          "agent",
+          "casts",
+          "rounds"
+        ],
+        "title": "MapUtility",
+        "type": "object"
+      },
       "MatchupOut": {
         "description": "One team against the next opponent in the window: maps, habits, Operator, counters.",
         "properties": {
@@ -2921,6 +3101,103 @@
           "operator"
         ],
         "title": "MatchupSide",
+        "type": "object"
+      },
+      "Money": {
+        "description": "The team's gear and credits by round of a half, overtime left out, beside the league's.",
+        "properties": {
+          "gear": {
+            "$ref": "#/components/schemas/Credits",
+            "description": "What the weapons, armour and abilities of the five players are worth when the buy phase ends."
+          },
+          "leagues": {
+            "description": "Every game first, then the team's own competition when it is not all of the maps counted.",
+            "items": {
+              "$ref": "#/components/schemas/MoneyLeague"
+            },
+            "title": "Leagues",
+            "type": "array"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Credits",
+            "description": "Credits the five players still have when it ends."
+          },
+          "maps": {
+            "description": "The team's maps counted. Rounds are numbered as they were decided; a map whose feed mixes attack and defence in a half is left out, here and in the leagues.",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "maps_by_round": {
+            "description": "The team's maps behind each value of `by_round`.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Maps By Round",
+            "type": "array"
+          },
+          "rounds": {
+            "description": "The team's rounds behind `middle`.",
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the rounds were played on; null for both."
+          }
+        },
+        "required": [
+          "maps",
+          "rounds",
+          "maps_by_round",
+          "gear",
+          "left",
+          "leagues"
+        ],
+        "title": "Money",
+        "type": "object"
+      },
+      "MoneyLeague": {
+        "description": "The money of the games the team did not play.",
+        "properties": {
+          "gear": {
+            "$ref": "#/components/schemas/LeagueCredits",
+            "description": "As the team's `gear`."
+          },
+          "left": {
+            "$ref": "#/components/schemas/LeagueCredits",
+            "description": "As the team's `left`."
+          },
+          "maps": {
+            "description": "Maps counted.",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The competition the team played most of its maps of the window in, for example `VCT Americas`; null: every game of the window.",
+            "title": "Name"
+          }
+        },
+        "required": [
+          "maps",
+          "gear",
+          "left"
+        ],
+        "title": "MoneyLeague",
         "type": "object"
       },
       "Multikill": {
@@ -3554,6 +3831,17 @@
             "title": "Trades",
             "type": "array"
           },
+          "utility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtilityUse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without round detail."
+          },
           "weapon_kills": {
             "description": "His kills by weapon, most first (ties by name).",
             "items": {
@@ -3578,7 +3866,8 @@
           "weapon_kills",
           "trades",
           "guns",
-          "big_rounds"
+          "big_rounds",
+          "utility"
         ],
         "title": "Player",
         "type": "object"
@@ -3713,6 +4002,17 @@
             "title": "Players",
             "type": "array"
           },
+          "utility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtilityUse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of everyone who played for the team in the slice, listed in `players` or not; null without round detail."
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
@@ -3721,6 +4021,7 @@
         "required": [
           "players",
           "gun_wins",
+          "utility",
           "window",
           "games"
         ],
@@ -3949,6 +4250,16 @@
           "sentinel"
         ],
         "title": "Role",
+        "type": "string"
+      },
+      "RoundEnd": {
+        "enum": [
+          "elimination",
+          "spike",
+          "defuse",
+          "time"
+        ],
+        "title": "RoundEnd",
         "type": "string"
       },
       "RoundWinner": {
@@ -5206,6 +5517,30 @@
           "games"
         ],
         "title": "UtilityLayer",
+        "type": "object"
+      },
+      "UtilityUse": {
+        "description": "Utility used and left over, by kind. A record, not a forecast.",
+        "properties": {
+          "kinds": {
+            "description": "In class order; a kind neither used nor left is absent. Movement abilities, Astra's stars, Chamber's pistol and Reyna's Dismiss are not counted.",
+            "items": {
+              "$ref": "#/components/schemas/KindUse"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "maps": {
+            "description": "Maps with round detail these numbers were counted on.",
+            "title": "Maps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "maps",
+          "kinds"
+        ],
+        "title": "UtilityUse",
         "type": "object"
       },
       "ValueGames": {
@@ -6752,7 +7087,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.",
         "operationId": "habits",
         "parameters": [
           {
@@ -8788,7 +9123,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which agents each player played on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds).",
+        "description": "Decision: which agents each player played on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.",
         "operationId": "players",
         "parameters": [
           {

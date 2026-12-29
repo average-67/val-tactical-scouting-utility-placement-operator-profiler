@@ -18,38 +18,13 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), the same in both apps, and
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#08090c` | `#989da6` | the page |
-| `card` | `#13151b` | `#b3b7be` | tiles |
-| `raised` | `#1b1e26` | `#c0c4ca` | chips, popovers, inputs |
-| `secondary` | `#262a33` | `#a5aab2` | the chosen part of a segment |
-| `border` | `#282c36` | `#9ba0a9` | 1 px lines |
-| `line-strong` | `#3c424f` | `#7f858f` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#08090b` | text |
-| `muted-foreground` | `#a8afba` | `#20252b` | secondary text |
-| `faint` | `#868e99` | `#30363e` | labels, hints |
-| `brand` | `#ff5a66` | `#a3142a` | accent, selected |
-| `accent-text` | `#ff5a66` | `#6f0d1a` | text in the accent colour |
-| `side-1` | `#ff5a66` | `#8c1226` | attack |
-| `side-2` | `#7fc8d6` | `#0b4854` | defence |
-| `chart-1` | `#ff5a66` | `#a3142a` | first series |
-| `chart-2` | `#7fc8d6` | `#0f5a69` | second series |
-| `chart-3` | `#c7303f` | `#cf5a67` | third series |
-| `positive` | `#5bd68a` | `#0b4727` | win, as text |
-| `negative` | `#f59896` | `#74180c` | loss, as text |
-| `win` | `#5bd68a` | `#17734a` | win, as the fill of a bar or a square |
-| `loss` | `#f59896` | `#a8321f` | loss, as the fill of a bar or a square |
-| `track` | `#2b303b` | `#979ca5` | the empty part of a bar |
-| `ring` | `#7fc8d6` | `#0b4854` | keyboard focus |
-| `hard` | `#000000` | `#7f858f` | the pixel shadow |
-
-`.stage` keeps the dark values in both themes. The sidebar, the page head, the footer and every tile with a picture behind it use it, so pictures look the same in both themes and the frame never changes.
-
-Each block has a tone (`tone-gold`, `-orange`, `-pink`, `-violet`, `-blue`, `-cyan`, `-green`), given by its glyph (`lib/game/tones.ts`): it colours the glyph and the light at the edge of the tile, never a number. `--wash` sets how strong that light is: 7% on dark, 9% on grey.
+| @KEEP@@ |  |  |  |
 
 Rules:
 
 - Red means the accent or attack, ice-blue means defence; never use them for anything else.
 - Chart series go in order `chart-1` to `chart-5`.
+- A kind of utility keeps its colour and its place: smokes, flashes, mollies and slows, recon, placeables, walls, ultimates, other. Each reads at 3:1 on `card`, and two neighbours stay apart for colour-blind eyes too: check both when one changes.
 - A team badge without a logo takes the team's own colour (`teams.json`), else one of `badge-1` to `badge-10`.
 - Text on any surface keeps WCAG AA contrast (4.5:1, 3:1 for 18 px and up).
 
@@ -126,9 +101,11 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Start is a bento like the others (`components/dash/`): the answer on a wide tile, with the agent to look out for standing on it, beside the calls to expect, the last matches on the right, and one tile per question under them: how often they win by side and by buy, their rifle, the fights of an average map, the rounds on each map, the map veto, who opens the round. A tile has a title of a few words and a picture of the numbers: a ring, thin bars (`Bars`), tiles. The last ten series stand over the list as squares with W or L, each a way to its match. Only here a tile or a row may carry a soft gradient, in the colour of its result or side, and two call cards a gold or violet one.
 - Beat the forecast (`components/forecast/`) is a page with something to do. In a past series you name each map, then see your map, ours and theirs side by side; both sides get one name and know the maps already taken, so the score is fair. Below it you mark the minimap where you expect their utility on defence, then see their three most used spots. That part has no score for us: we would only be repeating the spots we show. It is practice for a coach: no points, streaks or sounds.
 - "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: agents and maps, on attack, on defence (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it; the gap and a line on the bar come with it when the sample is big enough. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade, like the map cards. In the light theme the side has its lighter colour (`chart-3`, `chart-4`).
-- "What do they do most on ...?" on Start uses the same cards, two of them, 380 px high: utility and Operator on one map, up to four calls each, the highest share first. Their picture is a piece of the minimap round the spot (`MapCrop`), with the same marks, walls and areas as on the Utility page, on plain `raised` grey (`tone` on a call).
+- "What do they do most on ...?" on Start uses the same cards, two of them, 480 px high (`tall`): utility and Operator on one map, up to four calls each, the highest share first. Their picture is a piece of the minimap round the spot (`MapCrop`), with the same marks, walls and areas as on the Utility page, on plain `raised` grey (`tone` on a call).
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
-- Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`).
+- Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`). An open card (`SeriesDetail`) is split into boxes on `raised`, each with its own title, in the order it was played: the picks (green) and bans (red) as small tiles, only where they were recorded; every player's kills / deaths / assists on each map; the rounds of the pressed map; the five abilities the team cast most on it. The picks and bans, the players and the abilities lead to the page with more on them.
+- The rounds of a map (`RoundStrip`) are two lanes, as on the game's own scoreboard, the scouted team on top: a round fills the lane of the team that won it, in the colour of the side it won on, and a glyph says how (skull, spike, scissors for a defuse, clock). A ring marks the least expected wins.
+- Utility used and left (`UsageBlock`) is one block on Head to head (both teams, on one scale), Utility and Players: a bar cut into the kinds, the number of each kind per map in its colour, then one stacked bar for each of the five players with the most maps. The pills switch to what was left. A kind opens the Utility page on it, a player the Players page; on that page itself it goes up to the answer. Under 8 maps the bars are faded.
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - The report opens as the full sheet; One page and Veto are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark; the light one is a soft grey on a screen and prints white, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
 - One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. "x of n" stays only in full sentences and places such as "rank 2 of 20".
@@ -170,6 +147,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
 - The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
+- Money by round is a dumbbell plot of the gap (`money-chart.tsx`), because the amounts of all teams lie close together: the league is the line with the hollow dots, and in each round the team's solid dot hangs below it or stands above it by the difference. The trail between them grows stronger towards the team. Every gap is written at its dot, on phones only the widest, and the amounts stand under the rounds. A round on fewer than 8 maps is faded and gets no number.
 - A headline names the team or the map it speaks about. "They" is the scouted team, never the opponent.
 - A row says what its number counts: "Fewer early first kills", not "They play slow".
 - One fact has one home. Two blocks that count the same thing become one, and a second picture of the same kind on a page needs another question.

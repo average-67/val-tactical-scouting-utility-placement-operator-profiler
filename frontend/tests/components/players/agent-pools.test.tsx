@@ -26,6 +26,7 @@ const player = (name: string, agents: [string, number][]): Player => ({
   weapon_kills: [],
   trades: [],
   big_rounds: null,
+  utility: null,
 })
 
 it('shows how often each player played each agent, with the maps behind it', () => {

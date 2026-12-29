@@ -1,6 +1,8 @@
 import { Bento, Tile } from '@/components/shared/bento'
+import { useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { withoutMap } from '@/lib/nav/without-map'
 import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
 import { VetoWho } from '@/api/generated'
 import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
@@ -16,6 +18,7 @@ import { AfterCard, MapsBlock, OrderBlock } from '@/components/veto/veto-section
 
 export const Route = createFileRoute('/teams/$team/veto')({
   validateSearch: pageSearch(...PAGE_KEYS.veto),
+  search: withoutMap,
   component: Veto,
 })
 
@@ -79,6 +82,9 @@ function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, wind
   const habit = useVetoTiles({ team, window, veto: v })
   const series = useSeriesTiles({ team, opponent: opponent ?? '', window, turns, plan: order })
   const answer = series ?? habit
+  useEffect(() => {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' })
+  }, [])
   return (
     <Bento page="maps">
       {answer.map((tile, i) => (

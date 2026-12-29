@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { useOpponent } from '@/components/app/sidebar-context'
+import { useCarriedSearch, useOpponent } from '@/components/app/sidebar-context'
 import { carryOpponent } from '@/lib/nav/carry'
 
 const page = vi.hoisted(() => ({ search: {} as { vs?: string; map?: string } }))
@@ -33,4 +33,9 @@ it('shows what the page itself names, also when that is nobody', () => {
 it('never sets a team against itself', () => {
   act(() => carryOpponent('g2'))
   expect(opponent()).toBeUndefined()
+})
+
+it('takes only the next opponent along to another page', () => {
+  page.search = { map: 'haven', vs: 'nrg' }
+  expect(renderHook(() => useCarriedSearch('c9', true)).result.current).toEqual({ vs: 'nrg' })
 })

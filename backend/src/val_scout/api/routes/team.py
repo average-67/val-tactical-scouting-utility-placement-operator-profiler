@@ -88,7 +88,9 @@ def router() -> APIRouter:
         "alone. "
         "`operator_survival`: the rounds he was not killed in while holding the Operator, "
         "beside the players of the games the team did not play (null with a map or without "
-        "Operator rounds).",
+        "Operator rounds). "
+        "`utility`: how much utility of each kind the team and each player used, and how many "
+        "charges were left when the rounds ended.",
         responses=MAP_ERRORS,
     )
     def players(
@@ -125,8 +127,10 @@ def router() -> APIRouter:
         "with a map, the top comp. Each with the team's count/total and that of "
         "the games the team did not play in the same window and map; whether it came back in "
         "later games: "
-        "/api/accuracy. `side` "
-        "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
+        "/api/accuracy. `money` is a record: the team's gear and credits by round of a half beside "
+        "the league's. `side` "
+        "keeps the habits and the money counted on that side; the habits of both sides (pistol, "
+        "comp) go.",
         responses=MAP_ERRORS,
     )
     def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: HabitsCut) -> Response:

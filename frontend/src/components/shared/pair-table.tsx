@@ -107,7 +107,7 @@ export const Dot = ({ className }: DotProps) => (
   />
 )
 
-const Face = ({ name, agent }: PairPlayer) => (
+export const Face = ({ name, agent }: PairPlayer) => (
   <span className="relative shrink-0">
     <AgentIcon name={agent ?? name} size={32} className="block rounded-full" />
     <PlayerFlag handle={name} className="absolute -top-0.5 left-5" />

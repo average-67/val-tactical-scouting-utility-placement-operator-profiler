@@ -17,16 +17,34 @@ export type PageSearch = {
   weapon?: string
   /** the past series to call */
   series?: string
+  show?: string
+  when?: string
+  kind?: string
+  who?: string
+  buy?: string
+  spike?: string
+  duels?: string
+  use?: string
+  replay?: string
+  match?: string
+  matchOn?: string
+  matchVs?: string
+  matchMap?: string
+  matchAgent?: string
+  money?: string
+  moneyMap?: string
+  moneySide?: string
+  moneyLeague?: string
 }
 
 export const parseSide = (v: unknown) =>
   typeof v === 'string' && Object.hasOwn(Side, v) ? (v as Side) : undefined
 
-const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
+const text = (v: unknown) =>
+  typeof v === 'string' || typeof v === 'number' ? String(v) : undefined
 
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
-  window: (v) =>
-    (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : 'all',
+  window: (v) => text(v) || 'all',
   vs: text,
   against: text,
   map: text,
@@ -38,6 +56,24 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   first: (v) => (v === VetoWho.opponent ? v : undefined),
   weapon: text,
   series: text,
+  show: text,
+  when: text,
+  kind: text,
+  who: text,
+  buy: text,
+  spike: text,
+  duels: text,
+  use: text,
+  replay: text,
+  match: text,
+  matchOn: text,
+  matchVs: text,
+  matchMap: text,
+  matchAgent: text,
+  money: text,
+  moneyMap: text,
+  moneySide: text,
+  moneyLeague: text,
 }
 
 export const pageSearch =
@@ -45,16 +81,43 @@ export const pageSearch =
   (raw: Record<string, unknown>) =>
     Object.fromEntries(keys.map((k) => [k, READ[k](raw[k])])) as Pick<PageSearch, K>
 
+const MATCHES = ['match', 'matchOn', 'matchVs', 'matchMap', 'matchAgent'] as const
+
 export const PAGE_KEYS = {
-  start: ['window', 'map', 'side', 'vs'],
-  operator: ['window', 'map', 'side', 'against', 'weapon', 'agent', 'player'],
-  utility: ['window', 'map', 'side', 'against', 'agent', 'player', 'ability'],
+  start: ['window', 'map', 'side', 'vs', ...MATCHES],
+  operator: [
+    'window',
+    'map',
+    'side',
+    'against',
+    'weapon',
+    'agent',
+    'player',
+    'show',
+    'when',
+    'who',
+    'buy',
+  ],
+  utility: [
+    'window',
+    'map',
+    'side',
+    'against',
+    'agent',
+    'player',
+    'ability',
+    'show',
+    'when',
+    'kind',
+    'use',
+    ...MATCHES,
+  ],
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
-  players: ['window', 'map', 'player', 'agent'],
-  habits: ['window', 'map', 'side'],
-  economy: ['window'],
-  veto: ['window', 'vs', 'gone', 'first'],
-  matchup: ['window', 'vs'],
+  players: ['window', 'map', 'player', 'agent', 'use'],
+  habits: ['window', 'map', 'side', 'spike'],
+  economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague'],
+  veto: ['window', 'vs', 'gone', 'first', 'replay'],
+  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use', ...MATCHES],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>

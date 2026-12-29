@@ -220,6 +220,14 @@
   --chart-4: #3f8d9c;
   --chart-5: var(--ink-9);
   --ring: #7fc8d6;
+  --kind-smoke: #419aef;
+  --kind-flash: #b99b0f;
+  --kind-stall: #c05f2f;
+  --kind-recon: #1bba73;
+  --kind-placeable: #8664ea;
+  --kind-wall: #1c8c77;
+  --kind-ultimate: #cc60bc;
+  --kind-other: var(--ink-11);
 }
 /* The light theme is grey, never white: the same page as the dark one with the lamp on. What holds a picture keeps the dark inks (`.stage`). */
 html[data-theme="light"] {
@@ -277,6 +285,14 @@ html[data-game="val"][data-theme="light"] {
   --chart-4: #4a98a7;
   --chart-5: var(--ink-9);
   --ring: #0b4854;
+  --kind-smoke: #3a60da;
+  --kind-flash: #b08d01;
+  --kind-stall: #804908;
+  --kind-recon: #3c824d;
+  --kind-placeable: #9b7af1;
+  --kind-wall: #30a399;
+  --kind-ultimate: #b13ea0;
+  --kind-other: var(--ink-9);
 }
 
 [data-mark="l"] { --brand: #0be0cf; --gold: #dfc590; }

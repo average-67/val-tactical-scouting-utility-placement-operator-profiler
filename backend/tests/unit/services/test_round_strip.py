@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from val_scout.schemas.enums import RoundWinner
+from val_scout.schemas.enums import RoundEnd, RoundWinner, Side
 from val_scout.services import round_strip
 
 
@@ -15,7 +15,8 @@ def _game(game: str, day: int, a_won: tuple[bool, ...]) -> list[SimpleNamespace]
     for n, won in enumerate(a_won, 1):
         for team, side, w in (("a", "attacker", won), ("b", "defender", not won)):
             row = {"game_id": game, "round": n, "team_id": team, "side": side, "won": w}
-            out.append(SimpleNamespace(**row, buy="full", series_id=f"s{day}", started_at=at))
+            rest = {"buy": "full", "win_type": None, "series_id": f"s{day}", "started_at": at}
+            out.append(SimpleNamespace(**row, **rest))
     return out
 
 
@@ -59,3 +60,12 @@ def test_the_strip_marks_the_round_called_least_likely_for_its_winner() -> None:
     assert [r.turning for r in strip] == [False, False, True]
     # round 3 went to b: its own chance, not the 63.9 of the losing team
     assert [r.winner_chance_before for r in strip] == [None, None, 36.1]
+
+
+def test_a_round_has_the_teams_side_and_how_it_ended() -> None:
+    mine = [r for r in league() if r.game_id == "g1" and r.team_id == "b"]
+    for r, kind in zip(mine, ("bombExploded", "timeExpired", None), strict=True):
+        r.win_type = kind
+    strip = round_strip.strip(mine, "g1", "b", "a", {})
+    assert [r.side for r in strip] == [Side.defender] * 3
+    assert [r.ended for r in strip] == [RoundEnd.spike, RoundEnd.time, None]

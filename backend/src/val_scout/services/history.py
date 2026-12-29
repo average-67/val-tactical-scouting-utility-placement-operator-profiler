@@ -2,6 +2,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Share
+from val_scout.core.rules import TOP_ABILITIES_PER_MAP
 from val_scout.core.windows import ALL, OPPONENT
 from val_scout.dao.build_reads import history as history_reads
 from val_scout.dao.build_reads import kept as kept_reads
@@ -14,6 +15,7 @@ from val_scout.schemas.history import (
     HistoryRound,
     HistorySeries,
     HistoryVeto,
+    MapUtility,
     StoredHistory,
 )
 from val_scout.services import fights, round_strip, rows
@@ -137,6 +139,9 @@ class _Maps:
         self.holders = _holders(conn, self.slugs)
         self.players = fights.map_players(conn)
         self.duels = fights.map_duels(conn)
+        self.casts: dict[tuple[str, str], list[Row]] = defaultdict(list)
+        for r in history_reads.map_casts(conn):
+            self.casts[r.team_id, r.game_id].append(r)
         self.steps: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
         for series, by, action, m in veto_reads.steps(conn):
             self.steps[series].append((by, action, m))
@@ -161,6 +166,15 @@ class _Maps:
             rounds=strip,
             players=self.players.get((self.ids[team], r.game_id), []),
             duels=self.duels.get((self.ids[team], r.game_id), []),
+            utility=[
+                MapUtility(
+                    ability=c.ability,
+                    agent=c.agent,
+                    casts=c.casts,
+                    rounds=Share(count=c.rounds, total=len(strip)),
+                )
+                for c in self.casts[self.ids[team], r.game_id][:TOP_ABILITIES_PER_MAP]
+            ],
         )
 
 

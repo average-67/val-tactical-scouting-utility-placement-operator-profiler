@@ -635,6 +635,16 @@ export const CounterRule = {
   most_played: 'most_played',
 } as const;
 
+/**
+ * Credits of a whole team in one round, on average, by round of a half.
+ */
+export interface Credits {
+  /** Rounds 1 to 12 of a half in order: the first is rounds 1 and 13 of a map; null without such a round. */
+  by_round: (number | null)[];
+  /** Rounds 4 to 11 of a half together: past the pistol and the two rounds it decides, before the last one, where nobody saves; null without such a round. */
+  middle?: number | null;
+}
+
 export type ErrorCode = typeof ErrorCode[keyof typeof ErrorCode];
 
 
@@ -998,6 +1008,52 @@ export interface Macro {
 }
 
 /**
+ * The same for a league, each round weighted as often as the team played it.
+ */
+export interface LeagueCredits {
+  /** Rounds 1 to 12 of a half in order: the first is rounds 1 and 13 of a map; null without such a round. */
+  by_round: (number | null)[];
+  /** The team's `middle` differs by more than chance: over twice the standard error, counted over maps, with 8 or more maps of the team and of the league. */
+  clear: boolean;
+  /** Rounds 4 to 11 of a half together: past the pistol and the two rounds it decides, before the last one, where nobody saves; null without such a round. */
+  middle?: number | null;
+}
+
+/**
+ * The money of the games the team did not play.
+ */
+export interface MoneyLeague {
+  /** As the team's `gear`. */
+  gear: LeagueCredits;
+  /** As the team's `left`. */
+  left: LeagueCredits;
+  /** Maps counted. */
+  maps: number;
+  /** The competition the team played most of its maps of the window in, for example `VCT Americas`; null: every game of the window. */
+  name?: string | null;
+}
+
+/**
+ * The team's gear and credits by round of a half, overtime left out, beside the league's.
+ */
+export interface Money {
+  /** What the weapons, armour and abilities of the five players are worth when the buy phase ends. */
+  gear: Credits;
+  /** Every game first, then the team's own competition when it is not all of the maps counted. */
+  leagues: MoneyLeague[];
+  /** Credits the five players still have when it ends. */
+  left: Credits;
+  /** The team's maps counted. Rounds are numbered as they were decided; a map whose feed mixes attack and defence in a half is left out, here and in the leagues. */
+  maps: number;
+  /** The team's maps behind each value of `by_round`. */
+  maps_by_round: number[];
+  /** The team's rounds behind `middle`. */
+  rounds: number;
+  /** The side the rounds were played on; null for both. */
+  side?: Side | null;
+}
+
+/**
  * One thing the team did in a share of its rounds or maps, from another answer.
  */
 export interface SeenMost {
@@ -1019,6 +1075,8 @@ export interface HabitsOut {
   habits: Habit[];
   /** Attack rounds only: null with `side` defender or `comp`. */
   macro?: Macro | null;
+  /** The team's gear and credits left after the buy by round of a half: both sides, attack, defence, in that order; a side without a recorded round is left out. A record. `side` keeps that side alone. */
+  money?: Money[];
   /** Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample. */
   seen_most?: SeenMost[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
@@ -1116,6 +1174,16 @@ export interface MapPlayer {
   rounds: number;
 }
 
+export type RoundEnd = typeof RoundEnd[keyof typeof RoundEnd];
+
+
+export const RoundEnd = {
+  elimination: 'elimination',
+  spike: 'spike',
+  defuse: 'defuse',
+  time: 'time',
+} as const;
+
 export type RoundWinner = typeof RoundWinner[keyof typeof RoundWinner];
 
 
@@ -1130,14 +1198,32 @@ export const RoundWinner = {
 export interface HistoryRound {
   /** The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over every team's earlier days, its own too. Null when they had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only. */
   chance_before: number | null;
+  /** How it was won: the other team eliminated, the spike exploded (spike) or defused, or the time ran out; null when the data has none. */
+  ended: RoundEnd | null;
   /** Round number on the map, from 1. */
   number: number;
+  /** The team's side; null when the data has none. */
+  side: Side | null;
   /** True for the 3 rounds of the map the chance called least likely for the team that won them (under 50%). */
   turning: boolean;
   /** The team that won the round. */
   winner: RoundWinner;
   /** On a `turning` round: the chance the round's winner had before it, in percent, counted like `chance_before`. Each team's chance is counted on its own, so the two need not add up to 100. Null on every other round. */
   winner_chance_before: number | null;
+}
+
+/**
+ * One ability of the team on one map: how often it was cast.
+ */
+export interface MapUtility {
+  /** The ability. */
+  ability: string;
+  /** The agent whose ability it is. */
+  agent: string;
+  /** Times it was cast, the buy phase included. */
+  casts: number;
+  /** count = rounds with a cast of it; total = rounds played on the map. */
+  rounds: Share;
 }
 
 /**
@@ -1164,6 +1250,8 @@ export interface HistoryMap {
   score: Share;
   /** The opponent's agents on the map, by name. */
   their_agents: string[];
+  /** The team's 5 most cast abilities on the map, without the ones that only move the caster, Astra's stars, Chamber's pistol and Reyna's Dismiss, most casts first (ties by rounds, then name); empty without round detail. */
+  utility: MapUtility[];
   /** True when the team won the map; null when unknown. */
   won: boolean | null;
 }
@@ -1275,6 +1363,18 @@ export const Kind = {
   flash: 'flash',
   other: 'other',
 } as const;
+
+/**
+ * One kind of utility: what was used and what was left.
+ */
+export interface KindUse {
+  /** Utility class: placeable | recon | smoke | wall | stall | flash | ultimate | other. */
+  kind: string;
+  /** Charges still in hand when a round ended, of players alive or dead, added up over the rounds: a charge kept for the next round counts again there. */
+  unused: number;
+  /** Casts, buy phase included; for `ultimate`, the rounds a player used one in, added up over the players. */
+  used: number;
+}
 
 /**
  * Who held the weapon on one agent the last time the team did.
@@ -1707,6 +1807,16 @@ export interface Trade {
 }
 
 /**
+ * Utility used and left over, by kind. A record, not a forecast.
+ */
+export interface UtilityUse {
+  /** In class order; a kind neither used nor left is absent. Movement abilities, Astra's stars, Chamber's pistol and Reyna's Dismiss are not counted. */
+  kinds: KindUse[];
+  /** Maps with round detail these numbers were counted on. */
+  maps: number;
+}
+
+/**
  * The kills a player made with one weapon.
  */
 export interface WeaponKills {
@@ -1748,6 +1858,8 @@ export interface Player {
   sides: SideFights[];
   /** The teammates who traded his deaths, most first (ties by name). */
   trades: Trade[];
+  /** Null without round detail. */
+  utility: UtilityUse | null;
   /** His kills by weapon, most first (ties by name). */
   weapon_kills: WeaponKills[];
 }
@@ -1789,6 +1901,8 @@ export interface PlayersOut {
   gun_wins: GunWin[];
   /** Up to 7, most maps first (ties by name). */
   players: Player[];
+  /** Of everyone who played for the team in the slice, listed in `players` or not; null without round detail. */
+  utility: UtilityUse | null;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
 }
@@ -3916,7 +4030,7 @@ export const getHabitsUrl = (team: string,
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export const habits = async (team: string,
@@ -3976,7 +4090,7 @@ export type HabitsQueryError = ErrorOut
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -3993,7 +4107,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -4010,7 +4124,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -4021,7 +4135,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and that of the games the team did not play in the same window and map; whether it came back in later games: /api/accuracy. `money` is a record: the team's gear and credits by round of a half beside the league's. `side` keeps the habits and the money counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -5356,7 +5470,7 @@ export const getPlayersUrl = (team: string,
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds).
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export const players = async (team: string,
@@ -5416,7 +5530,7 @@ export type PlayersQueryError = ErrorOut
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds).
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5433,7 +5547,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds).
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5450,7 +5564,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds).
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5461,7 +5575,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds).
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(

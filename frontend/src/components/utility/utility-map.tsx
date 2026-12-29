@@ -21,7 +21,7 @@ import { AbilityPicker } from './utility-tiles'
 export const TimeBand = { any: 'any', early: 'early', mid: 'mid', late: 'late' } as const
 export type TimeBand = (typeof TimeBand)[keyof typeof TimeBand]
 
-const BANDS: readonly (readonly [TimeBand, string])[] = [
+export const BANDS: readonly (readonly [TimeBand, string])[] = [
   [TimeBand.any, 'Any time'],
   [TimeBand.early, '0 to 20 s'],
   [TimeBand.mid, '20 to 40 s'],
@@ -33,7 +33,7 @@ const LIST_LENGTH = 8
 export const Show = { spots: 'spots', heat: 'heat', hits: 'hits', stacks: 'stacks' } as const
 export type Show = (typeof Show)[keyof typeof Show]
 
-const SHOWS: readonly (readonly [Show, string])[] = [
+export const SHOWS: readonly (readonly [Show, string])[] = [
   [Show.spots, 'Usual spots'],
   [Show.heat, 'All casts'],
   [Show.hits, 'Where it hits'],
