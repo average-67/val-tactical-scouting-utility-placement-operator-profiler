@@ -100,7 +100,7 @@ export function KdaTable({ games, team, shown, onShow }: KdaTableProps) {
                   <TableCell key={player} className="px-0 py-1.5">
                     {p ? (
                       <Link
-                        {...teamTarget(team, 'players', { window, map: m.map, player })}
+                        {...teamTarget(team, 'players', { ...carried, window, map: m.map, player })}
                         data-tip={kdaTip(p, m.map)}
                         className={cn(
                           linkClass,

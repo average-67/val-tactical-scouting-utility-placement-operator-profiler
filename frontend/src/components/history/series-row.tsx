@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { HistoryMap, HistorySeries } from '@/api/generated'
+import { useCarriedSearch } from '@/components/app/sidebar-context'
 import { KdaTable } from '@/components/history/kda-table'
 import { RoundStrip } from '@/components/history/round-strip'
 import { VetoStrip } from '@/components/history/veto-strip'
@@ -44,6 +45,7 @@ type MapProps = { m: HistoryMap; team: string; opponent: string }
 function UsedMost({ m, team, opponent }: MapProps) {
   const { name } = useTeamList()
   const { window } = usePageSearch()
+  const carried = useCarriedSearch(team, true)
   const onUtility = useTab() === 'utility'
   if (m.utility.length === 0) return null
   return (
@@ -54,7 +56,13 @@ function UsedMost({ m, team, opponent }: MapProps) {
           return (
             <li key={ability}>
               <Link
-                {...teamTarget(team, 'utility', { window, map: m.map, ability, against: opponent })}
+                {...teamTarget(team, 'utility', {
+                  ...carried,
+                  window,
+                  map: m.map,
+                  ability,
+                  against: opponent,
+                })}
                 onClick={(e) => onUtility && staysInTab(e) && scrollTo(0, 0)}
                 data-tip={tip(
                   `${capitalise(agent)}'s ${abilityTitle(ability).toLowerCase()}`,
@@ -105,6 +113,7 @@ type SeriesDetailProps = { s: HistorySeries; team: string }
 export function SeriesDetail({ s, team }: SeriesDetailProps) {
   const { pick, setPick } = usePick('matchOn')
   const shown = s.games.find((m) => m.map === pick) ?? s.games[0]
+  const fights = s.games.some((m) => m.players.length > 0)
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       {s.veto.length > 0 && (
@@ -112,7 +121,7 @@ export function SeriesDetail({ s, team }: SeriesDetailProps) {
           <VetoStrip steps={s.veto} team={team} opponent={s.opponent} />
         </Part>
       )}
-      <Part title="Kills / deaths / assists">
+      <Part title={fights ? 'Kills / deaths / assists' : 'Maps'}>
         <KdaTable games={s.games} team={team} shown={shown} onShow={(m) => setPick(m.map)} />
       </Part>
       <MapDetail key={shown.map} m={shown} team={team} opponent={s.opponent} />

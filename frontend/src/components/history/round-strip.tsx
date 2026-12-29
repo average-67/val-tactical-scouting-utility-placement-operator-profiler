@@ -41,6 +41,7 @@ const aboutRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[
     r.ended && ENDS[r.ended].word,
     `${scoreOf(rounds.filter((x) => x.number <= r.number))} after it`,
     chance !== null && `${Math.round(chance)}% chance for ${who} before it`,
+    r.turning && 'One of the least expected wins',
   )
 }
 

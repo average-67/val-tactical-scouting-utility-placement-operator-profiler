@@ -64,10 +64,12 @@ it('gives a turning round the chance of its winner', () => {
   show([
     round(1, { ...turning, chance_before: 22.3 }),
     round(2, { ...turning, winner: 'opponent', chance_before: 80 }),
+    round(3, { chance_before: 80 }),
   ])
   expect(screen.getByRole('button', { name: /^Round 1.* 22% chance for C9/ })).toBeTruthy()
   expect(screen.getByRole('button', { name: /^Round 2.* 22% chance for NRG/ })).toBeTruthy()
   expect(screen.getByText('Least expected wins')).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: /One of the least expected wins$/ })).toHaveLength(2)
 })
 
 it('explains only the marks that are on this map', () => {

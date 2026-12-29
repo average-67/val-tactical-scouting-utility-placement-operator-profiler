@@ -1192,7 +1192,7 @@ export interface HistoryMap {
   score: Share;
   /** The opponent's agents on the map, by name. */
   their_agents: string[];
-  /** The team's 5 most cast abilities on the map, without the ones that only move the caster, Astra's stars and Chamber's pistol, most casts first (ties by rounds, then name); empty without round detail. */
+  /** The team's 5 most cast abilities on the map, without the ones that only move the caster, Astra's stars, Chamber's pistol and Reyna's Dismiss, most casts first (ties by rounds, then name); empty without round detail. */
   utility: MapUtility[];
   /** True when the team won the map; null when unknown. */
   won: boolean | null;

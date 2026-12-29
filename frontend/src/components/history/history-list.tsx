@@ -89,7 +89,7 @@ export function HistoryList({
         )
       }
       lead={`Open one of the latest five for its picks and bans, each player's kills / deaths / assists, every round and the utility they used most.${filters ? ' The filters reach older ones.' : ''}`}
-      sub="Counted from the recorded results. This is history, not a forecast. Some series have no picks and bans on record."
+      sub="Counted from the recorded results. This is history, not a forecast. Some series have no picks and bans, or no rounds, on record."
     >
       {filters && (
         <HistoryFilters

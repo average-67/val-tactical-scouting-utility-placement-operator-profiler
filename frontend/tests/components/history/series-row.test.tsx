@@ -107,7 +107,7 @@ it('lists each player on each map and opens the player from a cell', () => {
   ])
   const [, haven] = screen.getAllByRole('row')
   const cell = within(haven).getByRole('link', { name: /26 \/ 14 \/ 6/ })
-  expect(cell.getAttribute('href')).toBe('/teams/c9/players?window=all&map=haven&player=neT')
+  expect(cell.getAttribute('href')).toBe('/teams/c9/players?map=haven&vs=g2&window=all&player=neT')
   expect(cell.dataset.tip).toContain('150 damage a round, 20 rounds')
 })
 
@@ -133,7 +133,9 @@ it('goes up to the new numbers when a tile is pressed on the utility page itself
 it('shows the first map until another one is pressed', () => {
   show(match())
   expect(screen.getByRole('heading', { name: 'Rounds on Haven' })).toBeTruthy()
-  expect(hrefs()).toContain('/teams/c9/utility?window=all&map=haven&ability=dark-cover&against=nrg')
+  expect(hrefs()).toContain(
+    '/teams/c9/utility?map=haven&vs=g2&window=all&ability=dark-cover&against=nrg',
+  )
   const icebox = screen.getByRole('button', { name: 'Icebox, lost 13:7' })
   expect(icebox.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(icebox)
@@ -162,6 +164,7 @@ it('draws the picks and bans only where they were recorded', () => {
 
 it('names the agents of a team whose players were not recorded', () => {
   show(match({ games: [map(1, 'haven', { players: [], utility: [], rounds: [] })] }))
+  expect(screen.getByRole('heading', { name: 'Maps' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Agents on Haven' })).toBeTruthy()
   expect(screen.getByText('C9 played')).toBeTruthy()
   expect(screen.getByText('NRG played')).toBeTruthy()
