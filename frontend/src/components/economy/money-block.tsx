@@ -82,6 +82,7 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
         <Skeleton role="status" aria-label="Loading" className="late-in mt-4 h-84 lg:h-72" />
       )}
       {err && <ErrorNotice code={err.code} params={err.params} />}
+      {found && !money && <p className="mt-4 text-muted-foreground">No rounds to show here.</p>}
       {money && league && (
         <MoneyChart team={name(team)} money={money} league={league} kind={kind} />
       )}

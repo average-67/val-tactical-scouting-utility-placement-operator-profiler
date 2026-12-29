@@ -220,6 +220,14 @@ it('reads an address it does not know as the usual view', () => {
   expect(asked.at(-1)).toEqual({ window: 'all', map: undefined })
 })
 
+it('says so when no round of a map could be counted', () => {
+  answers.haven = []
+  url.setState({ moneyMap: 'haven' }, true)
+  show()
+  expect(screen.getByText('No rounds to show here.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Map: Haven' })).toBeTruthy()
+})
+
 it('draws nothing for a window without round detail', () => {
   const { container } = render(<MoneyBlock team="cloud9" maps={[maps[2]]} />)
   expect(container.innerHTML).toBe('')
