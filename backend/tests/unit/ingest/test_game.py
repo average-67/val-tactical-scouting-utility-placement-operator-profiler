@@ -316,6 +316,48 @@ def test_objective_events_clock_and_timeouts_become_rows(tmp_path: Path) -> None
     ] == [(1, 30.0, 20.0, 22.0)]
 
 
+def plant(eid: str, *, by_team: bool) -> dict:
+    player_actor = {"type": "player", "id": "p1"}
+    state = {"teamId": "B", "game": {"position": {"x": 7, "y": 8}}}
+    return {
+        "id": eid,
+        "type": f"{'team' if by_team else 'player'}-completed-plantBomb",
+        "actor": {"type": "team", "id": "B", "state": {}}
+        if by_team
+        else {**player_actor, "state": state},
+        "target": {"id": "plantBomb"},
+    }
+
+
+def test_a_plant_without_a_planter_is_still_a_plant(tmp_path: Path) -> None:
+    write(
+        tmp_path / "f.zst",
+        [
+            *FEED[:2],
+            env("2025-01-01T00:00:45.000Z", plant("e1", by_team=True)),
+            *FEED[2:],
+        ],
+    )
+    (found,) = read_series("s", tmp_path / "f.zst", None, {G}).plants
+    assert (found["team_id"], found["round"], found["t"]) == ("B", 1, 15.0)
+    unknown = ("player_id", "x", "y", "attackers_alive", "attackers_far")
+    assert [found[k] for k in unknown] == [None] * 5
+
+
+def test_a_reversed_team_plant_is_dropped(tmp_path: Path) -> None:
+    undo = {"type": "team-!completed-plantBomb", "revertedEventId": "e1"}
+    feed = [
+        *FEED[:2],
+        env("2025-01-01T00:00:45.000Z", plant("e1", by_team=True)),
+        env("2025-01-01T00:00:46.000Z", undo),
+        env("2025-01-01T00:00:50.000Z", plant("e2", by_team=False)),
+        *FEED[2:],
+    ]
+    write(tmp_path / "f.zst", feed)
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    assert [(p["player_id"], p["x"], p["t"]) for p in rows.plants] == [("p1", 7, 20.0)]
+
+
 FREEZE_END, ROUND_END = "round-ended-freezetime", "game-ended-round"
 
 

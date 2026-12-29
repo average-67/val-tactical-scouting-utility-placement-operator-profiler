@@ -23,6 +23,7 @@ WANTED = (
     "team-won-round",
     "player-killed-player",
     "player-completed-plantBomb",
+    "team-completed-plantBomb",
     "player-used-ability",
     "team-banned-map",
     "team-picked-map",
@@ -40,6 +41,7 @@ REVERSALS = (
     "player-!used-ability",
     "player-!killed-player",
     "player-!completed-plantBomb",
+    "team-!completed-plantBomb",
     "team-!won-round",
     "game-!started-round",
     "series-!started-game",
@@ -452,18 +454,34 @@ class FeedReader:
             for p in t.get("players") or []
         ]
         alive, far = spacing(pos, mates)
+        self._plant(
+            e,
+            at,
+            self.current,
+            {
+                "attackers_alive": alive,
+                "attackers_far": far,
+                "player_id": e["actor"]["id"],
+                "team_id": team,
+                "x": pos.get("x"),
+                "y": pos.get("y"),
+            },
+        )
+
+    # a plant the feed credits to the team alone, never beside a player's: no planter, no place
+    def _team_completed_plantBomb(self, e: dict, at: float) -> None:  # noqa: N802 (GRID name)
+        if self.current is not None:
+            planter = dict.fromkeys(("attackers_alive", "attackers_far", "player_id", "x", "y"))
+            self._plant(e, at, self.current, {**planter, "team_id": e["actor"]["id"]})
+
+    def _plant(self, e: dict, at: float, r: Round, who: dict) -> None:
         self.plants.append(
             {
                 "eid": e.get("id"),
-                "attackers_alive": alive,
-                "attackers_far": far,
-                "game_id": self.current.game_id,
-                "round": self.current.number,
+                "game_id": r.game_id,
+                "round": r.number,
                 "t": self._clock(at),
-                "player_id": e["actor"]["id"],
-                "team_id": e["actor"]["state"].get("teamId"),
-                "x": pos.get("x"),
-                "y": pos.get("y"),
+                **who,
             }
         )
 
