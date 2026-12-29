@@ -91,7 +91,9 @@ export function SiteFooter() {
             className="group mt-5 flex w-fit items-center gap-2 text-label text-muted-foreground"
           >
             <TeamMark className="w-8" />
-            <span className="go whitespace-nowrap">Made by average-67</span>
+            <span className="go">
+              Made by <span className="whitespace-nowrap">average-67</span>
+            </span>
           </a>
         </div>
         {COLUMNS.map((c) => (
@@ -108,10 +110,10 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="mx-auto mt-14 max-w-[1360px] px-4 sm:px-6 lg:px-8 min-[90rem]:px-12">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-14 font-mono text-caption text-faint uppercase">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-24 font-mono text-caption text-faint uppercase">
           <span>
             © 2026 {APP.name} by{' '}
-            <a href="https://github.com/average-67" className="go">
+            <a href="https://github.com/average-67" className="go whitespace-nowrap">
               average-67
             </a>
           </span>

@@ -107,7 +107,7 @@
 }
 
 @layer components {
-  @media (width < 48rem) {
+  @media (width < 48rem), (pointer: coarse) {
     .tap {
       position: relative;
     }
