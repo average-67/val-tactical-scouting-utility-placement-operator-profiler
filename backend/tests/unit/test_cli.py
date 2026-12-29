@@ -20,13 +20,10 @@ def test_serve_without_data_exits(tmp_path: Path, capsys: pytest.CaptureFixture[
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "::", "192.168.1.5"])  # noqa: S104
-def test_serve_beyond_this_machine_needs_a_password(
+def test_serve_beyond_this_machine_needs_no_password(
     host: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("VAL_SCOUT_PASSWORD", raising=False)
-    assert main(["serve", "--host", host]) == 1
-    assert "VAL_SCOUT_PASSWORD" in capsys.readouterr().err
-    monkeypatch.setenv("VAL_SCOUT_PASSWORD", "sky")
     assert main(["serve", "--host", host]) == 1  # no database in the tests
     assert "export" in capsys.readouterr().err
 

@@ -20,7 +20,7 @@ export default defineRailway(() => {
       limitOverride: { containers: { cpu: 1, memoryBytes: 1024 ** 3 } }, // under 700 MiB with the pages of every team open
     },
     volumeMounts: { "/data": data },
-    env: { VAL_SCOUT_PASSWORD: preserve() }, // set in the dashboard, never in git
+    env: { VAL_SCOUT_PASSWORD: preserve() }, // optional: set in the dashboard, never in git
   });
   return project("vantage", { resources: [data, app] });
 });

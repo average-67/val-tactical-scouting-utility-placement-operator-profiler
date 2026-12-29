@@ -13,7 +13,7 @@ Everything has a default; a local run needs none of these.
 | `VAL_SCOUT_SOURCES` | `grid` | Sources `evaluate` and `export` read: `grid`, `open_access` |
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database `export` writes and the API reads |
 | `VAL_SCOUT_LOGOS` | `logos/` beside the app database | Team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos` |
-| `VAL_SCOUT_PASSWORD` | unset | Password for the whole app except `/api/health` (HTTP Basic, any user name). `serve` needs it on any address but this machine's own; ten wrong ones block an address for a minute |
+| `VAL_SCOUT_PASSWORD` | unset | Optional password for the whole app except `/api/health` (HTTP Basic, any user name). Without it the app is open to everyone who has the address. Ten wrong ones block an address for a minute |
 | `VAL_SCOUT_CORS_ORIGINS` | local pages; none with a password | Browser origins allowed to call the API, comma-separated |
 | `VAL_SCOUT_RATE_LIMIT` | `1200` | API requests per minute per client; pages and images do not count |
 | `VAL_SCOUT_CLIENT_IP_HEADER` | unset; `x-real-ip` in the image | Proxy header that names the client |
@@ -28,9 +28,9 @@ One Docker image serves the React app and the API. Deploys are by hand, because 
 
 **Once:**
 
-1. Install Railway's tool (`npm install -g @railway/cli`), then `railway login`. File uploads go over SSH: `railway ssh keys add` registers your public key.
+1. Install Railway's tool (`npm install -g @railway/cli --allow-scripts=@railway/cli`; npm 12 skips its download step without the flag), then `railway login`. File uploads go over SSH: `railway ssh keys add` registers your public key.
 1. Create the project, `railway link`, `npm install`, `railway config apply` ([.railway/railway.ts](../.railway/railway.ts): service `vantage`, volume `vantage-data` at `/data`, Amsterdam, at most 1 vCPU and 1 GB).
-1. In the dashboard, set `VAL_SCOUT_PASSWORD` first, then generate a domain. Without the password the app does not start there.
+1. In the dashboard, generate a domain. The site is open to everyone; to close it, set `VAL_SCOUT_PASSWORD` first.
 
 **Each time:**
 
