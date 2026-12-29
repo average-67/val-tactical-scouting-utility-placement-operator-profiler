@@ -3,6 +3,7 @@ import { type MapRecord, Side, useHabits } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/select'
 import { GapChart } from '@/components/shared/gap-chart'
+import { SideName } from '@/components/shared/icons'
 import { Block, Note, Seg } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useChoice, usePick } from '@/hooks/use-pick'
@@ -13,7 +14,7 @@ import { gapInThousands, inThousands, unitCount } from '@/lib/text/units'
 import { MoneyKind, gapAt, halfOf, isThin, moneyAnswer, moneyCaption, roundTip } from './money-data'
 
 const SIDES = [
-  ['', 'Both'],
+  ['', 'Both sides'],
   [Side.attacker, SIDE_LABEL.attacker],
   [Side.defender, SIDE_LABEL.defender],
 ] as const
@@ -67,7 +68,14 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
             }))}
             onChange={setMap}
           />
-          <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
+          <Seg
+            label="Side"
+            value={side}
+            options={SIDES.map(
+              ([v, both]) => [v, v ? <SideName key={v} side={v} /> : both] as const,
+            )}
+            onChange={setSide}
+          />
           <Seg label="Show" value={kind} options={KINDS} onChange={setKind} />
           {leagues.length > 1 && (
             <Seg

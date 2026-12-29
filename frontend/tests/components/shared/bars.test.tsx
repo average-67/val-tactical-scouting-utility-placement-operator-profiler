@@ -42,6 +42,17 @@ it('a row opens a page only when it has a link', () => {
   expect(plain.className).not.toContain('row-live')
 })
 
+it('picks with the whole row and leaves a link in it on its own', () => {
+  const onPick = vi.fn()
+  const row = { key: 'a', label: 'A Main', share: { count: 3, total: 10 } }
+  const note = <a href="/players">neT</a>
+  render(<BarList stacked items={[{ ...row, icon: 'x', note }]} onPick={onPick} />)
+  const button = screen.getByRole('button', { name: /A Main/ })
+  button.click()
+  expect(onPick).toHaveBeenCalledWith('a')
+  expect(button.contains(screen.getByRole('link', { name: 'neT' }))).toBe(false)
+})
+
 it('marks the one row the address chose', () => {
   const items = ['a', 'b'].map((key) => ({ key, label: key, share: { count: 3, total: 10 } }))
   render(<BarList items={items} chosen="b" />)

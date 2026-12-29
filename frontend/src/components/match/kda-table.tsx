@@ -86,7 +86,7 @@ export function KdaTable({ label, games, team, shown }: KdaTableProps) {
   const names = [...new Set(games.flatMap((m) => m.players.map((p) => p.name)))].toSorted()
   return (
     <div className="rounded-md bg-card">
-      <Table label={label} className="min-w-[43rem] table-fixed">
+      <Table label={label} className="min-w-[48rem] table-fixed sm:min-w-[54rem]">
         <TableHeader>
           <TableRow>
             <TableHead className="w-28 sm:w-56">Map</TableHead>

@@ -122,7 +122,7 @@ describe('roundTip', () => {
   })
   it('compares nothing on fewer than 8 maps of either side', () => {
     expect(roundTip(...by(21_500, 23_700, 1), MoneyKind.gear, 0)).toBe(
-      'Round 1: gear worth 21,500 credits\nThe league: 23,700\n1 map, few games, the league 1,938 maps',
+      'Round 1: gear worth 21,500 credits\nThe league: 23,700\n1 map, fewer than 8, the league 1,938 maps',
     )
     expect(roundTip(...by(21_500, 23_700, 45, 7), MoneyKind.gear, 0)).toBe(
       'Round 1: gear worth 21,500 credits\nThe league: 23,700\n45 maps, the league 7 maps',

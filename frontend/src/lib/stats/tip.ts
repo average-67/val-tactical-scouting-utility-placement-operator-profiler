@@ -1,14 +1,16 @@
 import { APP } from '@/lib/game/app'
 import { capitalise } from '@/lib/text/format'
-import { countText, isSmall, percentOf, type Share, shareText } from './shapes'
+import { countText, GREY_UNDER, isSmall, percentOf, type Share, shareText } from './shapes'
 
 type Line = string | false | null | undefined
 
 /** The text of a `data-tip`: what the number is, then a line each for its games, the league and what it means. */
 export const tip = (title: string, ...lines: Line[]) => [title, ...lines.filter(Boolean)].join('\n')
 
+export const FEW = `, fewer than ${GREY_UNDER}`
+
 export const gamesLine = (s: Share, unit?: string) =>
-  s.total === 0 ? 'None in this window' : `${shareText(s, unit)}${isSmall(s) ? ', few games' : ''}`
+  s.total === 0 ? 'None in this window' : `${shareText(s, unit)}${isSmall(s) ? FEW : ''}`
 
 type League = Share | number | null
 

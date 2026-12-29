@@ -53,13 +53,13 @@ export const PlaceList = ({ rows, unit, map, active, pinned = '', ...on }: Place
       ref: league,
       fill: side && FILL[side],
       note: (player || what || note) && (
-        <span className="flex flex-wrap items-center gap-x-3">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {(player || what) && (
             <span>
               {player && (
                 <>
                   <PlayerFlag handle={player} />
-                  {on.onPick ? player : <PlayerName name={player} map={map} />}
+                  <PlayerName name={player} map={map} />
                 </>
               )}
               {player && what && ', '}

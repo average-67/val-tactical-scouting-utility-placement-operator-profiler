@@ -9,7 +9,7 @@ const COUNT_LOOK = 'bg-muted-foreground/18 text-muted-foreground'
 
 export const siteOf = (place?: string | null) => place?.match(/^[ABC](?= )/)?.[0]
 
-type SiteBadgeProps = { site: string; said: string }
+type SiteBadgeProps = { site: string; said?: string }
 
 export const SiteBadge = ({ site, said }: SiteBadgeProps) => (
   <span
@@ -18,7 +18,7 @@ export const SiteBadge = ({ site, said }: SiteBadgeProps) => (
       SITE_LOOK[site] ?? COUNT_LOOK,
     )}
   >
-    <span className="sr-only">{said} </span>
+    {said && <span className="sr-only">{said} </span>}
     <span>{site}</span>
   </span>
 )

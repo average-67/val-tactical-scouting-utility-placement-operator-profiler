@@ -105,7 +105,7 @@ export function MapView({
               onFocus={() => view.set(p.id)}
               onBlur={() => view.set(undefined)}
               className={cn(
-                'absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm border-2 border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'absolute grid -translate-x-1/2 -translate-y-1/2 *:pointer-events-none place-items-center rounded-sm border-2 border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 on && 'z-10 outline-2 outline-foreground',
                 (selected || lighted) && !on && 'opacity-40',
               )}

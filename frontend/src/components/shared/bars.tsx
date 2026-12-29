@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
-import { isSmall, live, pct } from '@/lib/stats/shapes'
+import { isFaded, live, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
@@ -61,7 +61,7 @@ export function ShareBar({
           className={cn(
             'bar-fill absolute inset-y-0 left-0 rounded-full',
             fill,
-            isSmall(share) && 'opacity-few',
+            isFaded(share) && 'opacity-few',
           )}
           style={{ width: `${pct(share)}%` }}
         />
@@ -155,7 +155,7 @@ export function BarList({
             label={
               <>
                 {onPick && <span className="sr-only">Filter by </span>}
-                <span className="line-clamp-3">{it.label}</span>
+                <span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>
               </>
             }
             badge={it.test?.row && <HoldsUp {...it.test} />}
@@ -245,7 +245,7 @@ export function PairBars({
   onPick,
   label,
 }: PairBarsProps) {
-  const few = items.some((it) => [it.a, it.b].some((s) => live(s) && isSmall(s)))
+  const few = items.some((it) => [it.a, it.b].some(isFaded))
   return (
     <>
       <Legend
@@ -259,7 +259,7 @@ export function PairBars({
         {items.map((it) => (
           <Row
             key={it.key}
-            label={<span className="line-clamp-3">{it.label}</span>}
+            label={<span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>}
             link={it.link}
             icon={it.icon}
             note={it.note}

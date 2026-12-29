@@ -8,6 +8,7 @@ export type GapItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
+  badge?: ReactNode
   value: number
   league: number | null
   text: string
@@ -40,7 +41,7 @@ export const GapBar = ({ width, more, small, name }: GapBarProps) => (
       className={cn(
         'bar-fill absolute inset-y-0 bg-bar',
         more ? 'left-1/2 rounded-r-full' : 'right-1/2 rounded-l-full',
-        small && 'opacity-few',
+        small && width > 0 && 'opacity-few',
       )}
       style={{ width: `${width}%` }}
     />
@@ -52,15 +53,16 @@ type GapListProps = { items: GapItem[]; name?: string; least?: number }
 
 export function GapList({ items, name = 'league', least }: GapListProps) {
   const widths = gapWidths(items, least)
-  const named = items.find((it) => it.league !== null)?.key
+  const named = name ? items.find((it) => it.league !== null)?.key : undefined
   return (
     <Rows named={!!named}>
       {items.map((it, i) => (
         <Row
           key={it.key}
-          label={<span className="line-clamp-3">{it.label}</span>}
+          label={<span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>}
           link={it.link}
           icon={it.icon}
+          badge={it.badge}
           value={<Against text={it.text} league={it.leagueText} sample={it.games} few={it.small} />}
           tip={it.tip}
           named={it.key === named}

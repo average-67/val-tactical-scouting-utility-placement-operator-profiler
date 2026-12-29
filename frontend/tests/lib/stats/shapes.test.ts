@@ -2,9 +2,12 @@ import { expect, it } from 'vitest'
 import {
   fraction,
   GREY_UNDER,
+  isFaded,
   isSmall,
+  mainNumber,
   pct,
   percentText,
+  rateText,
   shareText,
   xOfN,
 } from '@/lib/stats/shapes'
@@ -27,4 +30,21 @@ it('flags a small sample', () => {
   expect(isSmall(s(1, GREY_UNDER - 1))).toBe(true)
   expect(isSmall(s(1, GREY_UNDER))).toBe(false)
   expect(pct(s(1, 0))).toBe(0)
+})
+
+it('writes a rate under 8 cases as its count, and says so', () => {
+  expect(rateText(s(4, 8))).toBe('50%')
+  expect(rateText(s(4, 6))).toBe('4/6')
+  expect(rateText(s(0, 0))).toBe('—')
+  expect(mainNumber(s(4, 6), 'meetings')).toEqual({
+    value: '4/6',
+    sample: 'Fewer than 8 meetings',
+  })
+  expect(mainNumber(s(4, 8), 'meetings')).toEqual({ value: '50%', sample: '4/8 meetings' })
+})
+
+it('fades only a mark that can be seen', () => {
+  expect(isFaded(s(1, GREY_UNDER - 1))).toBe(true)
+  expect(isFaded(s(0, GREY_UNDER - 1))).toBe(false)
+  expect(isFaded(s(1, GREY_UNDER))).toBe(false)
 })

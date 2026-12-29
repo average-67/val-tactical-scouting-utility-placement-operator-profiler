@@ -36,7 +36,9 @@ type GapChartProps = {
 export function GapChart({ names, steps, least, axis, caption, few }: GapChartProps) {
   const gaps = steps.map((s) => s.gap ?? 0)
   const top = Math.max(0, ...gaps)
-  const unit = 100 / Math.max(least, top - Math.min(0, ...gaps))
+  const span = top - Math.min(0, ...gaps)
+  const room = Math.max(least, span)
+  const unit = 100 / room
   const widest = widestGap(steps)
   const roomy = fitsPhones(steps.map((s) => s.text))
   const amounts = steps.some((s) => s.amount !== undefined)
@@ -57,7 +59,7 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
           <Step
             key={key}
             {...step}
-            zero={top * unit}
+            zero={(top + (room - span) / 2) * unit}
             unit={unit}
             roomy={roomy}
             widest={i === widest}

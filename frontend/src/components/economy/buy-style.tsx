@@ -1,14 +1,15 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { BuyStyle } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
+import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
 import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { solid } from '@/lib/stats/shapes'
+import { isFaded, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
-import { BUYS, STYLE_ROWS, styleEnds } from './economy-data'
+import { BUY_LIMIT, BUYS, STYLE_ROWS, styleEnds } from './economy-data'
 
 type BuyStyleBlockProps = { style: BuyStyle[] }
 
@@ -58,6 +59,7 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
   const { row } = useAccuracyRows()
   if (style.length === 0) return null
   const ends = styleEnds(style)
+  const few = style.some((s) => STYLE_ROWS.some((r) => isFaded(s[r.key])))
   return (
     <Block
       mark="credits"
@@ -66,14 +68,15 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
       lead="The white line is the league. Arrow up: their best against it. Arrow down: their worst."
       aside={<HoldsUp row={row('overview_economy_across_events')} unit="rounds" />}
     >
-      <Legend items={[LEAGUE_LINE]} />
+      <Legend items={[LEAGUE_LINE]} few={few && 'rounds'} />
       <div className="grid gap-3 @lg:grid-cols-3">
-        {' '}
         {BUYS.map((b) => {
           const s = style.find((x) => x.buy === b)
           return (
             <section key={b} aria-label={BUY[b]} className="rounded-md bg-raised p-3">
-              <h3 className="mb-3 text-section font-semibold">{BUY[b]}</h3>
+              <h3 className="mb-3 text-section font-semibold">
+                <Hint tip={BUY_LIMIT[b]}>{BUY[b]}</Hint>
+              </h3>
               {s ? <Tile s={s} ends={ends} /> : <Note>No rounds with this buy.</Note>}
             </section>
           )

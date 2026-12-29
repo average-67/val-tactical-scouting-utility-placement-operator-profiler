@@ -37,6 +37,7 @@ type BlockProps = {
   busy?: boolean
   /** a picture behind all of it */
   art?: ReactNode
+  few?: string
 }
 
 export function Block({
@@ -50,6 +51,7 @@ export function Block({
   controls,
   busy,
   art,
+  few,
 }: BlockProps) {
   const tip =
     lead && sub ? (
@@ -89,7 +91,7 @@ export function Block({
           <TileTools title={title} />
         </div>
         {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}
-        <div data-few={fewKey()} className={cn('@container grow', controls ? 'mt-4' : 'mt-3.5')}>
+        <div data-few={fewKey(few)} className={cn('@container grow', controls ? 'mt-4' : 'mt-3.5')}>
           {children}
         </div>
       </section>

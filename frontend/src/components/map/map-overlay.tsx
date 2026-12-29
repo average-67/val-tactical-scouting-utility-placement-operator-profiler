@@ -1,4 +1,5 @@
 import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
+import { FEW } from '@/lib/stats/tip'
 import { sideWord } from '@/lib/text/format'
 import { AbilityIcon } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -25,11 +26,13 @@ export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) 
           p.value
         ) : p.rate ? (
           <>
-            <span className="font-medium text-foreground">{percentText(p.rate)}</span>{' '}
+            {!isSmall(p.rate) && (
+              <span className="font-medium text-foreground">{percentText(p.rate)} </span>
+            )}
             <span className="xn">
               {fraction(p.rate)} {unit}
             </span>
-            {isSmall(p.rate) && ', few games'}
+            {isSmall(p.rate) && FEW}
           </>
         ) : (
           <span className="xn">

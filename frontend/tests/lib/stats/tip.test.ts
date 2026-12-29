@@ -9,7 +9,7 @@ it('puts the title first and leaves empty lines out', () => {
 
 it('gives a share its games, and a percent only from 8 games', () => {
   expect(gamesLine(s(12, 20), 'games')).toBe('60% (12/20 games)')
-  expect(gamesLine(s(3, 5), 'games')).toBe('3/5 games, few games')
+  expect(gamesLine(s(3, 5), 'games')).toBe('3/5 games, fewer than 8')
   expect(gamesLine(s(0, 0), 'games')).toBe('None in this window')
 })
 
@@ -27,7 +27,7 @@ it('gives the number of the league alone when their own games are few', () => {
   expect(againstLine(s(3, 5), 50)).toBe('The league: 50%')
   expect(againstLine(s(0, 0), 50, 'the league on blue side')).toBe('The league on blue side: 50%')
   expect(shareTip('Baron', s(3, 5), s(100, 200), 'games')).toBe(
-    'Baron\n3/5 games, few games\nThe league: 50% (200 games)',
+    'Baron\n3/5 games, fewer than 8\nThe league: 50% (200 games)',
   )
 })
 

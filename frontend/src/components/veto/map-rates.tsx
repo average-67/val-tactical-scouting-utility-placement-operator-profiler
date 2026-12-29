@@ -1,16 +1,19 @@
 import type { VetoMap } from '@/api/generated'
+import { GoLink } from '@/components/shared/go'
 import { Note } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { MapImage } from '@/components/shared/map-image'
 import { Stack } from '@/components/shared/stack'
 import { useTop } from '@/components/shared/use-top'
 import { useArrival } from '@/hooks/use-arrival'
-import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
+import { useLinks } from '@/hooks/use-links'
+import { isSmall, rateText } from '@/lib/stats/shapes'
 import type { Share } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
+const POOL = 7
 const FILL = {
   first: 'bg-chart-1 text-primary-foreground',
   later:
@@ -39,10 +42,6 @@ export const mostOften = (maps: VetoMap[]) =>
     .toSorted((a, b) => partOf(b) - partOf(a) || b.bans.count - a.bans.count)
 
 const line = (name: string, s: Share) => `${name}: ${gamesLine(s, 'series')}`
-
-const textOf = (s: Share) => (isSmall(s) ? fraction(s) : percentText(s))
-
-const POOL = 7
 
 type MapRatesProps = { maps: VetoMap[]; chosen?: string }
 
@@ -74,13 +73,14 @@ type MapRowProps = { m: VetoMap; chosen: boolean }
 
 function MapRow({ m, chosen }: MapRowProps) {
   const at = useArrival<HTMLLIElement>(chosen)
+  const links = useLinks()
   const { bans, first_bans: first, picks, decider } = m
   const later = { count: bans.count - first.count, total: bans.total }
   const parts = [
-    { key: 'first', count: first.count, fill: FILL.first, text: textOf(first) },
-    { key: 'later', count: later.count, fill: FILL.later, text: textOf(later) },
-    { key: 'pick', count: picks.count, fill: FILL.pick, text: textOf(picks) },
-    { key: 'decider', count: decider.count, fill: FILL.decider, text: textOf(decider) },
+    { key: 'first', count: first.count, fill: FILL.first, text: rateText(first) },
+    { key: 'later', count: later.count, fill: FILL.later, text: rateText(later) },
+    { key: 'pick', count: picks.count, fill: FILL.pick, text: rateText(picks) },
+    { key: 'decider', count: decider.count, fill: FILL.decider, text: rateText(decider) },
   ]
   const counts = [
     line('Banned', bans),
@@ -93,16 +93,17 @@ function MapRow({ m, chosen }: MapRowProps) {
     <li
       ref={at}
       aria-current={chosen || undefined}
-      tabIndex={0}
       data-tip={tip(mapTitle(m.map), ...counts)}
       className={cn(
-        '-mx-1.5 grid grid-cols-[calc(5rem+6rem*var(--fs,1))_minmax(0,1fr)] items-center gap-3 rounded-sm px-1.5 py-0.5 focus-visible:outline-2 focus-visible:outline-ring max-sm:grid-cols-[minmax(0,1fr)] max-sm:gap-y-1',
+        'relative row-live -mx-1.5 grid grid-cols-[calc(5rem+6rem*var(--fs,1))_minmax(0,1fr)] items-center gap-3 rounded-sm px-1.5 py-0.5 max-sm:grid-cols-[minmax(0,1fr)] max-sm:gap-y-1',
         chosen && 'chosen',
       )}
     >
       <span className="flex items-center gap-2 text-lg font-semibold">
         <MapImage map={m.map} width={72} height={36} />
-        {mapTitle(m.map)}
+        <GoLink go={links.map(m.map)} whole>
+          {mapTitle(m.map)}
+        </GoLink>
       </span>
       <span className="sr-only">{counts.join(', ')}</span>
       <div aria-hidden>

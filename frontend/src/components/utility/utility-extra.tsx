@@ -167,24 +167,27 @@ export function CombosBlock({ layer, rows, map }: LayerProps) {
       mark="flash"
       title="Which utility do they combine?"
       lead="Longer bar: they do it in more rounds."
-      sub="Rounds with the pair of casts within 3 s, two flashes within 2 s, out of their rounds with any utility cast."
+      sub="Rounds with the pair of casts, out of their rounds with any utility cast."
+      few="rounds"
     >
       {combos.rows.length === 0 ? (
         <Note>No combo for this filter.</Note>
       ) : (
-        <BarList
-          items={combos.rows.map((c) => {
-            const { text, test } = COMBOS[c.combo]
-            return {
-              key: c.combo,
-              name: text,
-              label: <span className="whitespace-normal">{text}</span>,
-              icon: <Chain icons={chainAbilities(c.combo, rows)} map={map} />,
-              share: c.rounds,
-              note: test && <HoldsUp row={acc(test)} unit="rounds" />,
-            }
-          })}
-        />
+        <div className="[--label:14rem]">
+          <BarList
+            items={combos.rows.map((c) => {
+              const { text, test } = COMBOS[c.combo]
+              return {
+                key: c.combo,
+                name: text,
+                label: <span className="whitespace-normal">{text}</span>,
+                icon: <Chain icons={chainAbilities(c.combo, rows)} map={map} />,
+                share: c.rounds,
+                test: { row: test && acc(test), unit: 'rounds' },
+              }
+            })}
+          />
+        </div>
       )}
       {combos.toggle}
     </Block>

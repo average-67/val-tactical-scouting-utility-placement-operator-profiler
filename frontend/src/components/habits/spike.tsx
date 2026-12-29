@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Side, useSpike } from '@/api/generated'
 import type { SpikeMap, SpikeSide } from '@/api/generated'
 import { HeatMap } from '@/components/map/heat-map'
+import { SiteBadge } from '@/components/players/site-badge'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { IconShares } from '@/components/shared/icon-shares'
@@ -17,7 +18,7 @@ import { heatCells } from '@/lib/map/heat'
 import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, isSmall, live, percentOf, shareText } from '@/lib/stats/shapes'
+import { GREY_UNDER, live, percentOf, rateText, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
@@ -87,11 +88,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
           rows={s.sites.map((x) => ({
             id: x.site,
             name: x.site,
-            icon: (
-              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-foreground text-lg font-bold text-background">
-                {letter(x.site)}
-              </span>
-            ),
+            icon: <SiteBadge site={letter(x.site)} />,
             side: s.side,
             share: x.planted,
             league: x.league,
@@ -150,9 +147,7 @@ const siteParts = (s: SpikeSide) =>
       count: x.planted.count,
       fill: SITE_FILL[letter(x.site)],
       short: letter(x.site),
-      text: isSmall(x.planted)
-        ? `${x.planted.count}/${x.planted.total}`
-        : `${percentOf(x.planted)}%`,
+      text: rateText(x.planted),
       bright: live(x.won) ? percentOf(x.won) : undefined,
       tip: tip(
         x.site,

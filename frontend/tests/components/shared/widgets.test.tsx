@@ -99,6 +99,14 @@ describe('GapChart', () => {
     expect(screen.getByLabelText('Step 1. 100')).toBeTruthy()
   })
 
+  it('leaves the same room above and below when the gaps are small', () => {
+    const steps = [step('1', 0), step('2', 2)]
+    const { container } = render(
+      <GapChart names={['Team', 'League']} least={10} axis="Step" steps={steps} />,
+    )
+    expect(container.querySelector<HTMLElement>('.h-px')?.style.top).toBe('60%')
+  })
+
   it('writes every number while they fit on a phone, and only clear ones when they do not', () => {
     const draw = (n: number) => {
       cleanup()
