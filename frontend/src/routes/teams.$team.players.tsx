@@ -14,6 +14,7 @@ import { PlayerCard } from '@/components/players/player-card'
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
 import { FaceRow, PlayersVerdict } from '@/components/players/players-sections'
+import { UsageBlock } from '@/components/utility/usage'
 
 export const Route = createFileRoute('/teams/$team/players')({
   validateSearch: pageSearch(...PAGE_KEYS.players),
@@ -48,6 +49,8 @@ function Players() {
       <Status pending={q.isPending} res={q.data} />
       {p && inside && (
         <Body
+          team={team}
+          window={window}
           roster={roster}
           players={snipersFirst(matching(roster))}
           map={map}
@@ -60,13 +63,15 @@ function Players() {
 }
 
 type BodyProps = {
+  team: string
+  window?: string
   roster: Fought[]
   players: Fought[]
   map?: string
   asked?: string
 }
 
-function Body({ roster, players, map, asked }: BodyProps) {
+function Body({ team, window, roster, players, map, asked }: BodyProps) {
   const style = styles(roster)
   const navigate = Route.useNavigate()
   const setOpen = (player: string) =>
@@ -83,6 +88,9 @@ function Body({ roster, players, map, asked }: BodyProps) {
         </div>
       )}
       <ScoreboardBlock players={players} onPick={setOpen} />
+      <div className="mt-(--g)">
+        <UsageBlock team={team} window={window} map={map} />
+      </div>
       <div className="mt-(--g)">
         <BigRoundsBlock players={players} />
       </div>

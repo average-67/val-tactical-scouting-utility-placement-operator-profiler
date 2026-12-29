@@ -7,21 +7,49 @@ import { MapCards } from '@/components/map/map-cards'
 import { usePickMap } from '@/hooks/use-pick'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { useUtilityView } from '@/hooks/utility-view'
+import { kindLabel, UtilityClass, useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
-import type { SearchKey } from '@/components/utility/utility-data'
+import type { SearchKey, UtilityView } from '@/components/utility/utility-data'
 import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
 import { NoAbility, UtilityVerdict } from '@/components/utility/utility-sections'
 import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
 import { FlashDuelsBlock } from '@/components/utility/flash-duels'
+import { UsageBlock } from '@/components/utility/usage'
 import { useSpotsView } from '@/components/spots/spots-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({
   validateSearch: pageSearch(...PAGE_KEYS.utility),
   component: Utility,
 })
+
+type PickAMapProps = { v: UtilityView; onPick: (map?: string) => void }
+
+function PickAMap({ v, onPick }: PickAMapProps) {
+  const { kind } = Route.useSearch()
+  const asked = kind && v.cls !== UtilityClass.all && `${kindLabel(v.cls)}: which`
+  return (
+    <>
+      <Block
+        mark="pin"
+        title={`${asked || 'Which'} map do you want to see?`}
+        lead="Most played first."
+        sub="Where utility lands only makes sense on one map."
+        className="mt-(--g)"
+      >
+        <MapCards
+          maps={[...v.played].filter(([, n]) => n).map(([m]) => m)}
+          played={v.played}
+          onPick={onPick}
+        />
+      </Block>
+      <div className="mt-(--g)">
+        <UsageBlock team={v.team} window={v.window} />
+      </div>
+    </>
+  )
+}
 
 function Utility() {
   const v = useUtilityView()
@@ -54,21 +82,7 @@ function Utility() {
         res={q.data?.status === 200 ? sp.data : q.data}
       />
       {noMap && <EmptyState {...noMap} />}
-      {!map && !noMap && v.ready && (
-        <Block
-          mark="pin"
-          title="Which map do you want to see?"
-          lead="Most played first."
-          sub="Where utility lands only makes sense on one map."
-          className="mt-(--g)"
-        >
-          <MapCards
-            maps={[...v.played].filter(([, n]) => n).map(([m]) => m)}
-            played={v.played}
-            onPick={pickMap}
-          />
-        </Block>
-      )}
+      {!map && !noMap && v.ready && <PickAMap v={v} onPick={pickMap} />}
       {layer && v.spotsOut && map && base.length === 0 && (
         <NoAbility v={v} map={map} remove={remove} />
       )}
@@ -112,6 +126,9 @@ function Utility() {
               />
             </div>
           )}
+          <div className="mt-(--g)">
+            <UsageBlock team={v.team} window={v.window} map={map} />
+          </div>
           <div className="mt-(--g)">
             <TimeBlock layer={layer} rows={rowsAll} />
           </div>

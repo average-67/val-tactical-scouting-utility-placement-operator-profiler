@@ -16,6 +16,7 @@ import { HeadToHead } from '@/components/matchup/head-to-head'
 import { WinChance } from '@/components/matchup/win-chance'
 import { isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
 import { HabitsBlock, MapsFavourBlock, UtilityMaps } from '@/components/matchup/matchup-sections'
+import { UsageBlock } from '@/components/utility/usage'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 
@@ -112,6 +113,7 @@ function Body({ m, team, opponent, window }: BodyProps) {
         <MapsFavourBlock m={m} pairs={pairs} them={them} us={us} />
         {mine && theirs && <HabitsBlock habits={m.habits} them={them} us={us} />}
       </div>
+      <UsageBlock team={team} opponent={opponent} window={window} />
       {(mine || theirs) && (
         <UtilityMaps
           team={team}
