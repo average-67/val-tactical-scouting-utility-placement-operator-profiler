@@ -43,15 +43,6 @@ it('removes vs when the error names it and against is also set', () => {
   expect(navigate.mock.calls[0][0].search).toEqual({ vs: undefined, against: 'b' })
 })
 
-it('names the player nobody has rounds of, and takes only that player off', () => {
-  navigate.mockClear()
-  search = { map: 'haven', player: 'Nobody' }
-  show('no_games_in_window', { player: 'Nobody' })
-  expect(screen.getByText('No games for Player: Nobody.')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Player: Nobody' }))
-  expect(navigate.mock.calls[0][0].search).toEqual({ map: 'haven', player: undefined })
-})
-
 it('says the vetoes were not recorded and offers every game', () => {
   navigate.mockClear()
   search = { window: 'patch-12.09' }

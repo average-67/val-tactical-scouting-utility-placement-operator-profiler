@@ -63,8 +63,6 @@ export const CUTS: { param: string; key: string[]; label: string; team?: boolean
   { param: 'side', key: ['side'], label: 'Side' },
   { param: 'map', key: ['map'], label: 'Map' },
   { param: 'weapon', key: ['weapon'], label: 'Weapon' },
-  { param: 'agent', key: ['agent'], label: 'Agent' },
-  { param: 'player', key: ['player'], label: 'Player' },
 ]
 export const REASONS: Record<string, string> = {
   same_team: 'It is the scouted team: pick a different one.',

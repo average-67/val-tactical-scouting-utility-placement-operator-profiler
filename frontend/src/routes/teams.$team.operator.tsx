@@ -1,7 +1,6 @@
 import { createFileRoute, type SearchMiddleware } from '@tanstack/react-router'
 import { type PageSearch, pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
-import { useMapsOperator } from '@/api/generated'
-import type { OperatorOut } from '@/api/generated'
+import { ErrorCode, type OperatorOut, useMapsOperator } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { MapSwitch } from '@/components/map/map-switch'
 import { MapCards } from '@/components/map/map-cards'
@@ -14,7 +13,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { useMapLinks, usePickMap } from '@/hooks/use-pick'
 import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
-import { ok } from '@/lib/query/api'
+import { errorOf, ok } from '@/lib/query/api'
 import { gunLine } from '@/components/operator/fights-data'
 import { timingLine } from '@/components/operator/operator-data'
 import { AgentSelectBlock, TiersBlock } from '@/components/operator/operator-extras'
@@ -23,6 +22,7 @@ import { GunBoard } from '@/components/operator/gun-board'
 import { GunBuys } from '@/components/operator/gun-buys'
 import { ALL, FEW, layeredGun, useGun } from '@/components/operator/use-gun-map'
 import { Block, Grid2, Verdict } from '@/components/shared/layout'
+import { NotHeld } from '@/components/operator/not-held'
 import { HolderBlock, OperatorVerdict } from '@/components/operator/operator-sections'
 
 type BoardSearch = Pick<PageSearch, 'player' | 'weapon' | 'who' | 'buy'>
@@ -58,6 +58,8 @@ function Operator() {
     void navigate({ search: (s) => ({ ...s, map: undefined, all: true }) })
   }
   const [who] = splitCsv(player)
+  const [role] = splitCsv(agent)
+  const notHeld = open && !!(who ?? role) && errorOf(q.data)?.code === ErrorCode.no_games_in_window
   const gun = capitalise(g.gun)
   const layered = layeredGun(g.gun)
   const boardGun = held || map ? undefined : g.gun
@@ -84,7 +86,11 @@ function Operator() {
         }
       />
       {open && ready && <MapSwitch played={played} map={map} onPick={pickMap} onAll={pickAll} />}
-      <Status pending={open ? q.isPending && !map : !ready} res={open ? q.data : undefined} />
+      {notHeld ? (
+        <NotHeld player={who} agent={role} gun={gun} />
+      ) : (
+        <Status pending={open ? q.isPending && !map : !ready} res={open ? q.data : undefined} />
+      )}
       {noMap && !open && <EmptyState {...noMap} />}
       {!open && !noMap && ready && (
         <Block

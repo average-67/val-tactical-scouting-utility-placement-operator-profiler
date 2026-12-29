@@ -167,7 +167,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
         ref={box}
         value={[value]}
         aria-label={label}
-        className="relative inline-flex w-fit max-w-full flex-wrap items-center"
+        className="relative inline-flex w-fit max-w-full flex-wrap items-center max-md:gap-y-4"
       >
         <span
           ref={pill}
@@ -180,7 +180,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
             value={v}
             onClick={() => onChange(v)}
             className={cn(
-              'relative h-7 rounded-sm px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+              'tap relative h-7 rounded-sm px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
               value === v
                 ? 'font-medium text-foreground'
                 : 'text-muted-foreground hover:text-foreground',

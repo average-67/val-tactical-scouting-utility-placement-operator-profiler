@@ -71,7 +71,7 @@ export function AgentSelectBlock({ o, gun, map }: AgentSelectProps) {
       sub="By the league's rounds per map with each agent. The list under it is who held it on each agent last."
       lead="Tap the 5 agents they picked."
     >
-      <div role="group" aria-label="Lineup agents" className="flex flex-wrap gap-1">
+      <div role="group" aria-label="Lineup agents" className="flex flex-wrap gap-1 max-md:gap-y-4">
         {ranks.map((r) => (
           <button
             key={r.agent}
@@ -79,7 +79,7 @@ export function AgentSelectBlock({ o, gun, map }: AgentSelectProps) {
             aria-pressed={ticked.includes(r.agent)}
             onClick={() => toggle(r.agent)}
             className={cn(
-              'press flex items-center gap-1 rounded-md px-2 py-1 text-label',
+              'tap press flex items-center gap-1 rounded-md px-2 py-1 text-label',
               ticked.includes(r.agent) ? 'text-foreground' : 'text-muted-foreground',
             )}
           >

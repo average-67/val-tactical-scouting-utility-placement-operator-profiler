@@ -46,7 +46,7 @@ function SeriesCard({ s, go }: SeriesCardProps) {
           go={go}
           whole
           label={`${opponent}, ${word} ${s.score.count}:${lost}, ${dateTip(s.date)}, ${s.event}`}
-          className="font-label text-2xl leading-7 font-bold no-underline"
+          className="font-label text-2xl leading-7 font-bold whitespace-nowrap no-underline"
         >
           {s.score.count} : {lost}
           <GoSign />

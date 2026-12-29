@@ -9,6 +9,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@/hooks/use-teams', () => ({
   usePageSearch: () => here.search,
+  useRouteTeam: () => 'c9',
   useTeamList: () => ({ list: here.list }),
 }))
 
@@ -26,6 +27,12 @@ it('names an opponent of the address that the data does not have', () => {
   expect(on('/veto', { vs: 'nobody' })).toEqual(nobody)
   expect(on('/utility', { against: 'nobody' })).toEqual(nobody)
   expect(on('/veto', { vs: 'nrg' })).toBeUndefined()
+})
+
+it('takes no team as its own opponent', () => {
+  const same = { code: 'same_team', params: { opponent: 'c9' } }
+  expect(on('/veto', { vs: 'c9' })).toEqual(same)
+  expect(on('', { vs: 'c9' })).toEqual(same)
 })
 
 it('names a map of the address that the data does not have', () => {
