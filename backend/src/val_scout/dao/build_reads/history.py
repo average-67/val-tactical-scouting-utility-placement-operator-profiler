@@ -1,9 +1,18 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from val_scout.dao.build_reads.joins import in_game
-from val_scout.dao.build_reads.sources import comps, game_team, games, series_team, team_round
+from val_scout.core.abilities import NOT_UTILITY
+from val_scout.dao.build_reads.joins import in_game, in_round
+from val_scout.dao.build_reads.sources import (
+    casts,
+    comps,
+    detail_team_round,
+    game_team,
+    games,
+    series_team,
+    team_round,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -66,10 +75,24 @@ def team_rounds(conn: Connection) -> Sequence[Row]:
             tr.side,
             tr.won,
             tr.buy,
+            func.max(tr.win_type).over(partition_by=(tr.game_id, tr.round)).label("win_type"),
             games.c.series_id,
             games.c.started_at,
         )
         .join_from(team_round, games, tr.game_id == games.c.game_id)
         .order_by(tr.game_id, tr.round, tr.team_id)
+    )
+    return conn.execute(query).all()
+
+
+def map_casts(conn: Connection) -> Sequence[Row]:
+    c = casts.c
+    n, rounds = func.count().label("casts"), func.count(c.round.distinct()).label("rounds")
+    query = (
+        select(c.game_id, c.team_id, c.ability, func.min(c.agent).label("agent"), n, rounds)
+        .join_from(casts, detail_team_round, in_round(c))
+        .where(c.ability.not_in(sorted(NOT_UTILITY)))
+        .group_by(c.game_id, c.team_id, c.ability)
+        .order_by(c.game_id, c.team_id, n.desc(), rounds.desc(), c.ability)
     )
     return conn.execute(query).all()

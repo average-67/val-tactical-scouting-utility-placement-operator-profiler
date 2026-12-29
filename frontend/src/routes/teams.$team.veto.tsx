@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -82,6 +83,9 @@ function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, wind
   const who = useTeamList().name(team)
   const turns = turnsOf(v.pool ?? [], gone, first)
   const order = inOurWords(p?.order, first)
+  useEffect(() => {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' })
+  }, [])
   return (
     <>
       <VetoVerdict

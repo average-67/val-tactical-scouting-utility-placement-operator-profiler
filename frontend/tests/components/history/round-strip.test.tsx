@@ -1,40 +1,87 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import type { HistoryRound } from '@/api/generated'
+
+vi.mock('@/hooks/use-teams', () => ({
+  useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
+}))
+vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
+
 import { RoundStrip } from '@/components/history/round-strip'
 
-const round = (number: number, winner: 'team' | 'opponent', turning = false): HistoryRound => ({
+const round = (number: number, rest: Partial<HistoryRound> = {}): HistoryRound => ({
   number,
-  winner,
-  turning,
-  chance_before: number === 2 ? null : 31.4,
-  winner_chance_before: turning ? 22.3 : null,
+  winner: 'team',
+  side: number > 12 ? 'defender' : 'attacker',
+  ended: 'elimination',
+  turning: false,
+  chance_before: null,
+  winner_chance_before: null,
+  ...rest,
 })
+const upTo = (n: number, rest?: Partial<HistoryRound>) =>
+  Array.from({ length: n }, (_, i) => round(i + 1, rest))
+
+const show = (rounds: HistoryRound[]) =>
+  render(<RoundStrip rounds={rounds} team="c9" opponent="nrg" />)
+const headings = () => screen.getAllByRole('heading').map((h) => h.textContent)
 
 afterEach(cleanup)
 
-it('marks every round and names the turning ones with their chance', () => {
-  render(
-    <RoundStrip
-      team="Cloud9"
-      rounds={[round(1, 'team'), round(2, 'opponent'), round(3, 'team', true)]}
-    />,
+it('splits a map into halves by side, with the score of each, and overtime', () => {
+  show([
+    ...upTo(12),
+    ...Array.from({ length: 12 }, (_, i) => round(i + 13, { winner: 'opponent' })),
+    round(25),
+    round(26, { side: 'attacker' }),
+  ])
+  expect(headings()).toEqual(['Attack12:0', 'Defence0:12', 'Overtime2:0'])
+  expect(screen.getAllByRole('button')).toHaveLength(26)
+})
+
+it('names the halves when the data has no sides', () => {
+  show(upTo(13, { side: null, ended: null }))
+  expect(headings()).toEqual(['First half12:0', 'Second half1:0'])
+  expect(screen.queryAllByRole('listitem', { name: '' })).toHaveLength(13)
+})
+
+it('tells how a round went and the score after it when it is pressed', () => {
+  show([round(1, { chance_before: 64.2 }), round(2, { winner: 'opponent', ended: 'defuse' })])
+  fireEvent.click(screen.getByRole('button', { name: /^Round 2/ }))
+  expect(screen.getByRole('status').textContent).toBe(
+    'Round 2: C9 lost on attack. Spike defused. 1:1 after it.',
   )
-  expect(screen.getAllByRole('listitem')).toHaveLength(3)
-  expect(screen.getByText(/Round 2: lost, no chance known/)).toBeTruthy()
-  expect(screen.getByText(/Ringed: the round .*\(round 3, winner 22% chance before\)/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
+  expect(screen.getByRole('status').textContent).toBe(
+    'Round 1: C9 won on attack. Elimination. 1:0 after it. 64% chance for C9 before it.',
+  )
+  fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
+  expect(screen.queryByRole('status')).toBeNull()
 })
 
-it('gives a turning round the team lost the chance of its winner, and counts the rounds', () => {
-  const lost = { ...round(1, 'opponent', true), chance_before: 80 }
-  render(<RoundStrip team="Cloud9" rounds={[lost, round(3, 'team', true)]} />)
+it('gives a turning round the chance of its winner', () => {
+  const turning = { turning: true, winner_chance_before: 22.3 }
+  show([
+    round(1, { ...turning, chance_before: 22.3 }),
+    round(2, { ...turning, winner: 'opponent', chance_before: 80 }),
+    round(3, { chance_before: 80 }),
+  ])
+  expect(screen.getByRole('button', { name: /^Round 1.* 22% chance for C9/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Round 2.* 22% chance for NRG/ })).toBeTruthy()
+  expect(screen.getByText('Least expected wins')).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: /One of the least expected wins$/ })).toHaveLength(2)
+})
+
+it('explains only the marks that are on this map', () => {
+  show([round(1), round(2, { ended: 'time' })])
+  const legend = screen.getAllByRole('list').at(-1)!
   expect(
-    screen.getByText(/Ringed: the 2 rounds .*\(round 1, winner 22% .*; round 3, winner 22% /),
-  ).toBeTruthy()
+    within(legend)
+      .getAllByRole('listitem')
+      .map((x) => x.textContent),
+  ).toEqual(['Elimination', 'Time ran out'])
 })
 
-it('shows a round summary with the running score when a cell is clicked', () => {
-  render(<RoundStrip team="Cloud9" rounds={[round(1, 'team'), round(2, 'opponent')]} />)
-  fireEvent.click(screen.getAllByRole('button')[1])
-  expect(screen.getByRole('status').textContent).toMatch(/Round 2: lost by Cloud9, score 1:1/)
+it('draws nothing without rounds', () => {
+  expect(show([]).container.innerHTML).toBe('')
 })

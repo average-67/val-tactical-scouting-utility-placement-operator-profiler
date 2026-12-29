@@ -26,6 +26,11 @@ export type PageSearch = {
   spike?: string
   duels?: string
   replay?: string
+  match?: string
+  matchOn?: string
+  matchVs?: string
+  matchMap?: string
+  matchAgent?: string
 }
 
 export const parseSide = (v: unknown) =>
@@ -56,6 +61,11 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   spike: text,
   duels: text,
   replay: text,
+  match: text,
+  matchOn: text,
+  matchVs: text,
+  matchMap: text,
+  matchAgent: text,
 }
 
 export const pageSearch =
@@ -63,8 +73,10 @@ export const pageSearch =
   (raw: Record<string, unknown>) =>
     Object.fromEntries(keys.map((k) => [k, READ[k](raw[k])])) as Pick<PageSearch, K>
 
+const MATCHES = ['match', 'matchOn', 'matchVs', 'matchMap', 'matchAgent'] as const
+
 export const PAGE_KEYS = {
-  start: ['window', 'map', 'side', 'vs'],
+  start: ['window', 'map', 'side', 'vs', ...MATCHES],
   operator: [
     'window',
     'map',
@@ -90,13 +102,14 @@ export const PAGE_KEYS = {
     'show',
     'when',
     'kind',
+    ...MATCHES,
   ],
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
   players: ['window', 'map', 'player', 'agent'],
   habits: ['window', 'map', 'side', 'spike'],
   economy: ['window'],
   veto: ['window', 'vs', 'gone', 'first', 'replay'],
-  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who'],
+  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', ...MATCHES],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>

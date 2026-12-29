@@ -2042,6 +2042,14 @@
             "title": "Their Agents",
             "type": "array"
           },
+          "utility": {
+            "description": "The team's 5 most cast abilities on the map, without the ones that only move the caster, Astra's stars, Chamber's pistol and Reyna's Dismiss, most casts first (ties by rounds, then name); empty without round detail.",
+            "items": {
+              "$ref": "#/components/schemas/MapUtility"
+            },
+            "title": "Utility",
+            "type": "array"
+          },
           "won": {
             "anyOf": [
               {
@@ -2066,7 +2074,8 @@
           "their_agents",
           "rounds",
           "players",
-          "duels"
+          "duels",
+          "utility"
         ],
         "title": "HistoryMap",
         "type": "object"
@@ -2125,10 +2134,32 @@
             "description": "The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over every team's earlier days, its own too. Null when they had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only.",
             "title": "Chance Before"
           },
+          "ended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoundEnd"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it was won: the other team eliminated, the spike exploded (spike) or defused, or the time ran out; null when the data has none."
+          },
           "number": {
             "description": "Round number on the map, from 1.",
             "title": "Number",
             "type": "integer"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's side; null when the data has none."
           },
           "turning": {
             "description": "True for the 3 rounds of the map the chance called least likely for the team that won them (under 50%).",
@@ -2154,7 +2185,9 @@
         },
         "required": [
           "number",
+          "side",
           "winner",
+          "ended",
           "chance_before",
           "winner_chance_before",
           "turning"
@@ -2823,6 +2856,38 @@
           "detail"
         ],
         "title": "MapRecord",
+        "type": "object"
+      },
+      "MapUtility": {
+        "description": "One ability of the team on one map: how often it was cast.",
+        "properties": {
+          "ability": {
+            "description": "The ability.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "agent": {
+            "description": "The agent whose ability it is.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "casts": {
+            "description": "Times it was cast, the buy phase included.",
+            "title": "Casts",
+            "type": "integer"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds with a cast of it; total = rounds played on the map."
+          }
+        },
+        "required": [
+          "ability",
+          "agent",
+          "casts",
+          "rounds"
+        ],
+        "title": "MapUtility",
         "type": "object"
       },
       "MatchupOut": {
@@ -3949,6 +4014,16 @@
           "sentinel"
         ],
         "title": "Role",
+        "type": "string"
+      },
+      "RoundEnd": {
+        "enum": [
+          "elimination",
+          "spike",
+          "defuse",
+          "time"
+        ],
+        "title": "RoundEnd",
         "type": "string"
       },
       "RoundWinner": {

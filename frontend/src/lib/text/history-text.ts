@@ -2,15 +2,6 @@ import type { GameRef, HistorySeries, HistoryVeto, Share } from '@/api/generated
 import { VetoAction, VetoWho } from '@/api/generated'
 import { mapTitle } from '@/lib/text/format'
 
-export const pickedWord = (by: VetoWho | null | undefined, team: string, opponent: string) =>
-  by === VetoWho.team
-    ? `picked by ${team}`
-    : by === VetoWho.opponent
-      ? `picked by ${opponent}`
-      : by
-        ? VetoAction.decider
-        : ''
-
 export const vetoSentence = (step: HistoryVeto, team: string, opponent: string) => {
   const map = mapTitle(step.map)
   if (step.kind === VetoAction.decider) return `${map} left over`
@@ -33,7 +24,7 @@ export const seriesRecord = (matches: HistorySeries[]): Share => ({
   total: matches.filter((s) => s.won !== null).length,
 })
 
-type HistoryOptions = { opponents: string[]; maps: string[]; agents: string[] }
+export type HistoryOptions = { opponents: string[]; maps: string[]; agents: string[] }
 
 const sorted = (set: Set<string>) => [...set].sort((a, b) => a.localeCompare(b))
 

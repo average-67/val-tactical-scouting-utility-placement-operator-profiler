@@ -37,6 +37,7 @@ export const MapRates = ({ maps }: { maps: VetoMap[] }) => (
       {mostOften(maps).map((m) => (
         <li
           key={m.map}
+          id={m.map}
           className="grid grid-cols-[calc(5rem+6rem*var(--fs,1))_1fr] items-center gap-3 max-sm:grid-cols-1 max-sm:gap-y-1"
         >
           <span className="flex items-center gap-2 text-lg font-semibold">

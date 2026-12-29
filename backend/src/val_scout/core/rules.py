@@ -6,7 +6,7 @@ from val_scout.schemas.enums import (
 )
 
 # raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 112
+EXPORT_VERSION = 113
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -91,6 +91,7 @@ ROUND_CELL_MIN = (
 ROUND_SIDE_MIN = 100  # earlier team-rounds a side needs; the cell's rate is shrunk to the side's
 ROUND_SHRINK = 10  # pseudo-rounds of the side rate in that blend
 TURNING_ROUNDS = 3
+TOP_ABILITIES_PER_MAP = 5
 LIGHT_RECENT_TEST = "habit_light_buy_recent"
 LIGHT_RECENT_SERIES = 3
 LIGHT_RECENT_WEIGHT = 10  # pseudo-rounds of the shrunk rate in that blend

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from support import build_db
 from support.build_db import ACE, DOT, OSCAR, TANGO
 from val_scout.schemas.common import GameRef
-from val_scout.schemas.enums import HistoryHow, VetoAction, VetoWho, Weapon
+from val_scout.schemas.enums import HistoryHow, RoundEnd, VetoAction, VetoWho, Weapon
 from val_scout.schemas.spots import Spot, SpotsOut
 from val_scout.services import history, rows
 from val_scout.services.operator import holds
@@ -232,3 +232,57 @@ def test_each_map_lists_its_rounds_with_the_winner_and_no_chance_on_a_small_leag
     assert {r.winner for r in played.rounds} <= {"team", "opponent"}
     # the fixture league is far under the model's floors: no chance, nothing turning
     assert all(r.chance_before is None and not r.turning for r in played.rounds)
+
+
+def test_a_round_ends_the_same_way_for_both_teams(tmp_path: Path) -> None:
+    found = build_db.tables()
+    kinds = {1: "opponentEliminated", 2: "bombExploded", 3: "bombDefused"}
+    for r in found["team_round"]:
+        r["win_type"] = kinds.get(r["round"]) if r["won"] else None
+    engine = build_db.write(tmp_path / "ends.duckdb", found)
+    with engine.connect() as conn:
+        stored = _stored(conn)
+    engine.dispose()
+    attack, defence = ["attacker"] * 2, ["defender"] * 2
+    for team, sides in (("tango", attack + defence), ("oscar", defence + attack)):
+        played = stored[team].matches[-1].games[0].rounds
+        assert [r.side for r in played] == sides
+        assert [r.ended for r in played] == [
+            RoundEnd.elimination,
+            RoundEnd.spike,
+            RoundEnd.defuse,
+            None,
+        ]
+
+
+def test_a_map_has_the_teams_five_most_cast_abilities(tmp_path: Path) -> None:
+    found = build_db.tables()
+
+    def cast(ability: str, *rounds: int, team: str = TANGO, slot: str = "ABILITY_1") -> None:
+        found["casts"] += [
+            {"game_id": "g1", "round": r, "t": -5.0, "team_id": team, "player_id": "p1"}
+            | {"ability": ability, "agent": "jett", "slot": slot}
+            for r in rounds
+        ]
+
+    cast("dark-cover", 1, 1, 2, 3)
+    cast("shear", 1, 1, 2)
+    cast("arc-rose", 1, 2, 3)
+    cast("cloudburst", 4)
+    cast("blade-storm", 4, slot="ULTIMATE")
+    cast("cyber-cage", 4)
+    cast("tailwind", 1, 1, 1, 1, 1, 1)
+    cast("stars", 1, 1, 1, 1, 1, 1, slot="PASSIVE")
+    cast("haunt", 1, 2, 3, 4, 4, 4, team=OSCAR)
+    engine = build_db.write(tmp_path / "casts.duckdb", found)
+    with engine.connect() as conn:
+        games = _stored(conn)["tango"].matches[-1].games
+    engine.dispose()
+    assert [(u.ability, u.casts, u.rounds.count, u.rounds.total) for u in games[0].utility] == [
+        ("dark-cover", 4, 3, 4),
+        ("arc-rose", 3, 3, 4),
+        ("shear", 3, 2, 4),
+        ("blade-storm", 1, 1, 4),
+        ("cloudburst", 1, 1, 4),
+    ]
+    assert games[1].utility == []
