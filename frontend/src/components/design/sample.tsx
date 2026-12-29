@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AgentIcon } from '@/components/shared/agent-icon'
+import { AgentArt, AgentIcon } from '@/components/shared/agent-icon'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
@@ -13,6 +13,7 @@ export const MARKS = ['crosshair', 'scope', 'spike', 'credits'] as const satisfi
 export const picture = (name: string, size: number, className?: string): ReactNode => (
   <AgentIcon name={name.toLowerCase()} size={size} className={cn('rounded-md', className)} />
 )
+export const photo = (name: string): ReactNode => <AgentArt name={name} />
 export const ROWS = [
   { name: 'Jett', own: [31, 48], other: [22, 51] },
   { name: 'Omen', own: [24, 48], other: [30, 51] },

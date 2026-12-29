@@ -11,7 +11,8 @@ import { kindLabel, UtilityClass, useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
-import { NoAbility, UtilityHero } from '@/components/utility/utility-sections'
+import { PictureTile } from '@/components/shared/hero'
+import { NoAbility, useNextSpots, UtilityHero } from '@/components/utility/utility-sections'
 import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
@@ -32,6 +33,7 @@ function Utility() {
   }
   const remove = activeRemovals({ ...v, clear })
   const spots = useSpotsView(v)
+  const next = useNextSpots(v)
   const { kind } = Route.useSearch()
   const { name } = useTeamList()
   const noCell = !!v.ability && !rowsAll.some((r) => r.ability === v.ability)
@@ -65,15 +67,19 @@ function Utility() {
       {layer && v.spotsOut && map && drawable && (
         <Bento page="utility">
           {!noKind && !noCell && (
-            <Tile id="answer" span={8} tall narrow="row">
+            <Tile id="answer" span={6} tall narrow="row">
               <UtilityHero v={v} />
             </Tile>
           )}
-          <Tile id="combos" span={4}>
+          {!noKind &&
+            !noCell &&
+            next.map((n, i) => (
+              <Tile key={n.call.id} id={`next-${i + 1}`} span={next.length === 1 ? 6 : 3}>
+                <PictureTile {...n} />
+              </Tile>
+            ))}
+          <Tile id="combos" span={6} tall={next.length === 0}>
             <CombosBlock layer={layer} rows={rowsAll} map={map} />
-          </Tile>
-          <Tile id="flashes" span={4}>
-            <FlashDuelsBlock team={v.team} window={v.window} />
           </Tile>
           <Tile id="map" span={12}>
             <div ref={at} className="scroll-mt-36">
@@ -118,8 +124,11 @@ function Utility() {
               </div>
             </Tile>
           )}
-          <Tile id="usage" span={12}>
+          <Tile id="usage" span={8}>
             <UsageBlock team={v.team} window={v.window} map={map} />
+          </Tile>
+          <Tile id="flashes" span={4}>
+            <FlashDuelsBlock team={v.team} window={v.window} />
           </Tile>
           <Tile id="time" span={12}>
             <TimeBlock layer={layer} rows={rowsAll} map={map} />

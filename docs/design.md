@@ -65,7 +65,7 @@ A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has on
 | cyan | `#4fd8e8` | `#07677a` | pin, scissors |
 | green | `#62db90` | `#1a6b3c` | clock |
 
-Pick the plot by the question: `Rows` for one share a row, `Plot` (upright bars) for two or three counts per name, `Mirror` for two shares that pull against each other, `Ring` for one or two shares alone, `Dashes` under a number in a table, `RoundStrip` for the rounds of a map, `HeatCell`s for a grid. Guns turn a little under the pointer (`.turn` in `widgets.css`), and a soft light follows the pointer along a tile's edge. With reduced motion neither glides.
+Pick the plot by the question: `Rows` for one share a row, `Plot` (upright bars) for two or three counts per name, `Mirror` for two shares that pull against each other, `Ring` for one or two shares alone (the long tick is the league), `PhotoTile` for a few things that have a picture and one share each, `Dashes` under a number in a table, `RoundStrip` for the rounds of a map, `HeatCell`s for a grid. Guns turn a little under the pointer (`.turn` in `widgets.css`), and a soft light follows the pointer along a tile's edge. With reduced motion neither glides.
 
 ## Type
 

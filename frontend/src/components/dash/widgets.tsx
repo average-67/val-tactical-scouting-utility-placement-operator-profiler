@@ -11,9 +11,9 @@ import {
 import { detailMaps, fought, perMap } from '@/components/players/fights-data'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block } from '@/components/shared/layout'
-import { ShareBar } from '@/components/shared/bars'
 import { GoLink } from '@/components/shared/go'
 import { GunArt } from '@/components/shared/icons'
+import { PhotoTile } from '@/components/shared/photo-tile'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Mirror, Plot } from '@/components/shared/plots'
 import { Stat, Stats } from '@/components/shared/stat'
@@ -231,30 +231,25 @@ export const Maps = ({ maps, team }: MapsProps) => (
     <ul className="grid grid-cols-2 gap-2 @md:grid-cols-3">
       {maps.slice(0, MAPS).map((m) => (
         <li key={m.map}>
-          <Link
-            {...teamTarget(team, 'utility', { map: m.map })}
-            data-tip={tip(
+          <PhotoTile
+            go={teamTarget(team, 'utility', { map: m.map })}
+            tip={tip(
               mapTitle(m.map),
               gamesLine(m.rounds, 'rounds'),
               `Maps won: ${gamesLine(m.maps, 'maps')}`,
             )}
-            className="press relative isolate grid h-[118px] no-underline! content-end overflow-hidden rounded-lg p-3 text-white focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <img
-              src={mapImage(m.map, MapImageKind.list)}
-              alt=""
-              className="absolute inset-0 -z-10 size-full object-cover"
-            />
-            <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/15" />
-            <span className="font-semibold">{mapTitle(m.map)}</span>
-            <span className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-label text-xl leading-6 font-bold">
-                {percentText(m.rounds)}
-              </span>
-              <span className="text-caption text-white/80">{fraction(m.rounds)}</span>
-            </span>
-            <ShareBar share={m.rounds} sm className="mt-1.5 bg-white/25" />
-          </Link>
+            art={
+              <img
+                src={mapImage(m.map, MapImageKind.list)}
+                alt=""
+                className="absolute inset-0 -z-10 size-full object-cover"
+              />
+            }
+            name={mapTitle(m.map)}
+            share={m.rounds}
+            bar
+            className="min-h-[118px]"
+          />
         </li>
       ))}
     </ul>

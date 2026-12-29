@@ -16,7 +16,7 @@ import { GunBoard } from '@/components/operator/gun-board'
 import { NotHeld } from '@/components/operator/not-held'
 import { FEW, layeredGun, useGun } from '@/components/operator/use-gun-map'
 import { OperatorSurvival } from '@/components/operator/operator-survival'
-import { HolderBlock, WeaponHero } from '@/components/operator/operator-sections'
+import { HolderBlock, HoldTimes, WeaponHero } from '@/components/operator/operator-sections'
 
 type BoardSearch = Pick<PageSearch, 'player' | 'weapon' | 'who' | 'buy'>
 
@@ -43,6 +43,8 @@ function Operator() {
   const [role] = splitCsv(agent)
   const notHeld = !!(who ?? role) && errorOf(q.data)?.code === ErrorCode.no_games_in_window
   const gun = capitalise(g.gun)
+  const known = held && !thin && !missing
+  const lives = known && held === 'operator'
   const layered = layeredGun(g.gun)
   const boardGun = held || map ? undefined : g.gun
   const spec = ok(
@@ -68,7 +70,7 @@ function Operator() {
       {notHeld ? (
         <NotHeld player={who} agent={role} gun={gun} />
       ) : (
-        <Status pending={q.isPending && !map} res={q.data} />
+        <Status pending={q.isPending} res={q.data} />
       )}
       {missing && (o || g.fights) && (
         <EmptyState
@@ -76,10 +78,10 @@ function Operator() {
           why={`Under ${FEW} for ${name(team)}${map ? ` on ${mapTitle(map)}` : ''} with these filters, so there is nothing to draw.`}
         />
       )}
-      {(o || map) && (
+      {(o || (map && !q.isPending)) && (
         <Bento page="weapons">
           {(o || g.fights) && !missing && (
-            <Tile id="answer" span={o ? 8 : 12} tall narrow="row">
+            <Tile id="answer" span={o ? (map ? 7 : 8) : 12} tall narrow="row">
               <WeaponHero
                 g={g}
                 map={map}
@@ -101,11 +103,11 @@ function Operator() {
             </Tile>
           )}
           {o && map && (
-            <Tile id="classes" span={4} tall>
+            <Tile id="classes" span={5} tall>
               <TiersBlock o={o} />
             </Tile>
           )}
-          {map && (o || q.isPending) && (
+          {map && o && (
             <Tile id="map" span={12}>
               <div ref={at} className="scroll-mt-36">
                 <GunMapBlock
@@ -119,24 +121,29 @@ function Operator() {
               </div>
             </Tile>
           )}
-          {o && held && !thin && !missing && (
-            <Tile id="holder" span={12}>
-              <HolderBlock o={o} gun={gun} side={side} map={map} />
+          {o && known && (
+            <Tile id="holder" span={7}>
+              <HolderBlock o={o} gun={gun} map={map} />
             </Tile>
           )}
-          {o && !boardGun && held && !thin && !missing && (
-            <Tile id="agents" span={map ? 12 : 5}>
-              <AgentSelectBlock o={o} gun={gun} map={map} />
+          {o && known && (
+            <Tile id="times" span={5}>
+              <HoldTimes o={o} gun={gun} side={side} />
             </Tile>
           )}
           {o && !boardGun && !map && (
-            <Tile id="classes" span={7}>
+            <Tile id="classes" span={lives ? 7 : 12}>
               <TiersBlock o={o} />
             </Tile>
           )}
-          {o && held === 'operator' && !thin && (
-            <Tile id="survival" span={12}>
+          {o && lives && (
+            <Tile id="survival" span={map ? 12 : 5}>
               <OperatorSurvival team={team} window={window} map={map} />
+            </Tile>
+          )}
+          {o && !boardGun && known && (
+            <Tile id="agents" span={12}>
+              <AgentSelectBlock o={o} gun={gun} map={map} />
             </Tile>
           )}
           {o && (

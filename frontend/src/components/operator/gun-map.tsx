@@ -128,7 +128,7 @@ export function GunPickBlock({ g }: { g: PickedGun }) {
           ...held.map((w) => ({
             key: w.weapon as string,
             name: capitalise(w.weapon),
-            image: <Gun weapon={w.weapon} width={76} />,
+            image: <Gun weapon={w.weapon} width={96} />,
             share: w.held,
             tip: shareTip(
               `${capitalise(w.weapon)}: rounds they had one`,

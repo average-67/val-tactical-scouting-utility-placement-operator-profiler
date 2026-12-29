@@ -10,6 +10,7 @@ import { Heat, HeatCell } from '@/components/shared/heat-cell'
 import { IconShares } from '@/components/shared/icon-shares'
 import { LEAGUE_DOT, Legend } from '@/components/shared/legend'
 import { Block, Seg, SubHead } from '@/components/shared/layout'
+import { PhotoTile } from '@/components/shared/photo-tile'
 import { Mirror, Plot, Ring } from '@/components/shared/plots'
 import { Stack } from '@/components/shared/stack'
 import { Stat, Stats } from '@/components/shared/stat'
@@ -21,7 +22,7 @@ import type { Go } from '@/lib/nav/go'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
 import { scaleTo } from '@/lib/stats/scale'
 import { tip } from '@/lib/stats/tip'
-import { MARKS, picture, ROWS } from './sample'
+import { MARKS, photo, picture, ROWS } from './sample'
 
 const share = (count: number, total: number) => ({ count, total })
 
@@ -145,9 +146,24 @@ const Pictures = () => (
     </Sample>
     <Sample title="The one share it is about" mark={MARKS[2]}>
       <div className="grid h-full grid-cols-2 place-items-center gap-4">
-        <Ring label="Won" share={share(29, 48)} unit="games" />
+        <Ring label="Won" share={share(29, 48)} unit="games" league={share(500, 1000)} />
         <Ring label="Few games" share={share(3, 6)} unit="games" />
       </div>
+    </Sample>
+    <Sample title="A thing as its picture" mark={MARKS[2]}>
+      <ul className="grid h-full grid-cols-3 gap-2">
+        {ROWS.slice(0, 3).map((r) => (
+          <li key={r.name}>
+            <PhotoTile
+              art={photo(r.name)}
+              name={r.name}
+              share={share(r.own[0], r.own[1])}
+              bar
+              className="min-h-44"
+            />
+          </li>
+        ))}
+      </ul>
     </Sample>
     <Sample title="Who has the most of it?" mark={MARKS[3]}>
       <Table label="Dashes under numbers">

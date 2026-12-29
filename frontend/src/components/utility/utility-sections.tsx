@@ -1,4 +1,8 @@
-import { Side } from '@/api/generated'
+import { AccuracyKind, Side, type Spot } from '@/api/generated'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { utilityCalls } from '@/components/start/answer-calls'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { teamTarget } from '@/lib/nav/nav'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotKeep } from '@/components/spots/spots-data'
 import { Hero } from '@/components/shared/hero'
@@ -31,12 +35,42 @@ export function NoAbility({ v, map, remove }: NoAbilityProps) {
   )
 }
 
-/** The spot they come back to most, and whose it is. */
-export function UtilityHero({ v }: ViewProps) {
-  const { rows, allowed, map, spotsOut, side = MapSide.both, agent, player, ability } = v
+/** The spot of the headline, and the ones it was picked from. */
+function firstSpot({ rows, spotsOut, side: asked, agent, player, ability }: UtilityView) {
+  const side = asked ?? MapSide.both
   const kept = (spotsOut?.spots ?? []).filter(spotKeep({ side, agent, player, ability }))
   const theirs = side === MapSide.both ? kept.filter((x) => x.side === Side.defender) : kept
-  const spot = headlineSpot(rows, theirs) ?? headlineSpot(rows, kept)
+  return { kept, spot: headlineSpot(rows, theirs) ?? headlineSpot(rows, kept) }
+}
+
+/** The next spots after the headline, on its side, each with its piece of the map. */
+export function useNextSpots(v: UtilityView) {
+  const { row } = useAccuracyRows()
+  const { kept, spot } = firstSpot(v)
+  if (!v.map || !v.spotsOut || !spot) return []
+  const page = (ability: string) =>
+    teamTarget(v.team, 'utility', { window: v.window, map: v.map, side: v.side, ability })
+  const found: Spot[] = [spot]
+  for (let i = 0; i < 2; i++) {
+    const others = kept.filter(
+      (s) => s.side === spot.side && !found.some((f) => f.ability === s.ability),
+    )
+    const one = headlineSpot(v.rows, others)
+    if (one) found.push(one)
+  }
+  return found
+    .slice(1)
+    .flatMap((s) => utilityCalls({ ...v.spotsOut!, spots: [s] }, v.map!, s.side, page))
+    .map((call) => ({
+      name: spot.side === Side.attacker ? 'Then expect' : 'Then clear',
+      call: { ...call, test: <HoldsUp row={row(AccuracyKind.spots_own)} /> },
+    }))
+}
+
+/** The spot they come back to most, and whose it is. */
+export function UtilityHero({ v }: ViewProps) {
+  const { rows, allowed, map } = v
+  const { spot } = firstSpot(v)
   const [line] = utilityLines(v.lines.filter((l) => allowed.has(l.row.ability)))
   const who = spot?.agent ?? rows[0]?.agent
   return (

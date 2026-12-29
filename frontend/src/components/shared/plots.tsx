@@ -2,8 +2,8 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
-import { fraction, isSmall, pct, percentText } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { fraction, isSmall, pct, percentText, solid } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { GoLink } from './go'
 import { Legend, type LegendItem } from './legend'
@@ -174,17 +174,28 @@ export function Mirror({
 
 const TICKS = 44
 
-type RingProps = { share: ShareValue; label: string; unit: string }
+type RingProps = {
+  share: ShareValue
+  label: string
+  unit: string
+  /** the same share for everyone else: a longer tick, and a line under the number */
+  league?: ShareValue | null
+  /** the class that fills the ticks, when the tone of the tile would say the wrong thing */
+  look?: string
+  onPick?: () => void
+  on?: boolean
+}
 
 /** The one share a tile is about, as a ring of ticks like the scope of the logo. */
-export function Ring({ share, label, unit }: RingProps) {
+export function Ring({ share, label, unit, league, look = 'fill-tone', onPick, on }: RingProps) {
   const lit = Math.round((TICKS * pct(share)) / 100)
-  return (
-    <div
-      data-tip={tip(label, gamesLine(share, unit))}
-      tabIndex={0}
-      className="relative grid aspect-square w-full max-w-36 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
-    >
+  const other = solid(league) ? league : undefined
+  const at = other && Math.round((TICKS * pct(other)) / 100) % TICKS
+  const about = tip(label, gamesLine(share, unit), againstLine(share, other, 'the league', unit))
+  const box =
+    'relative grid aspect-square w-full max-w-36 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring'
+  const inner = (
+    <>
       <svg aria-hidden viewBox="-50 -50 100 100" className="absolute inset-0">
         {Array.from({ length: TICKS }, (_, i) => (
           <rect
@@ -192,9 +203,9 @@ export function Ring({ share, label, unit }: RingProps) {
             x={-1.6}
             y={-49}
             width={3.2}
-            height={9}
+            height={i === at ? 14 : 9}
             transform={`rotate(${(360 * i) / TICKS})`}
-            className={i < lit ? 'fill-tone' : 'fill-foreground/12'}
+            className={i === at ? 'fill-foreground' : i < lit ? look : 'fill-foreground/12'}
           />
         ))}
       </svg>
@@ -206,7 +217,23 @@ export function Ring({ share, label, unit }: RingProps) {
         <span className={isSmall(share) ? 'font-label text-xl font-bold' : 'xn'}>
           {share.total ? fraction(share) : `no ${unit}`}
         </span>
+        {other && <span className="xn">league {percentText(other)}</span>}
       </span>
+    </>
+  )
+  return onPick ? (
+    <button
+      type="button"
+      aria-pressed={!!on}
+      data-tip={about}
+      onClick={onPick}
+      className={cn(box, 'hover:bg-foreground/6', on && 'bg-accent-tint')}
+    >
+      {inner}
+    </button>
+  ) : (
+    <div data-tip={about} tabIndex={0} className={box}>
+      {inner}
     </div>
   )
 }

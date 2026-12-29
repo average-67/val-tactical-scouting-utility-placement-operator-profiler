@@ -93,7 +93,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
     >
       {none && <Note>{none}</Note>}
       {(few || compared) && <Legend items={compared ? [LEAGUE_LINE] : []} few={few && unit} />}
-      <ul className="grid grid-cols-2 gap-x-6 gap-y-5 @3xl:grid-cols-4">
+      <ul className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
         {' '}
         {player
           ? own.map((g) => (
@@ -143,20 +143,25 @@ function GunCard({ weapon, map, chosen, aside, children }: GunCardProps) {
   return (
     <li
       aria-current={chosen || undefined}
-      className={cn('-m-2 min-w-0 rounded-md p-2', chosen && 'chosen')}
+      className={cn(
+        'min-w-0 rounded-md bg-raised p-3 @max-md:grid @max-md:grid-cols-[7rem_minmax(0,1fr)] @max-md:items-center @max-md:gap-x-4',
+        chosen && 'chosen',
+      )}
     >
       <div className="relative row-live -mx-1.5 rounded-sm px-1.5 pb-1">
-        <div className="flex h-16 items-center">
-          <Gun weapon={weapon} width={118} />
+        <div className="grid h-20 place-items-center">
+          <Gun weapon={weapon} width={150} />
         </div>
-        <p className="flex items-baseline justify-between gap-2">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-2">
           <span className="font-medium">
             <GoLink go={links.gun(weapon, map)} whole className="no-underline">
               {capitalise(weapon)}
             </GoLink>
             <GoSign />
           </span>
-          {aside && <span className="text-label text-muted-foreground">{aside}</span>}
+          {aside && (
+            <span className="text-label whitespace-nowrap text-muted-foreground">{aside}</span>
+          )}
         </p>
       </div>
       {children}

@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Side, type OperatorOut } from '@/api/generated'
+import type { OperatorOut } from '@/api/generated'
 import { GunCard } from '@/components/operator/gun-card'
 import { HolderChain } from '@/components/operator/operator-visuals'
 import { HolderBlock } from '@/components/operator/operator-sections'
@@ -78,9 +78,9 @@ it('opens the holder and the agent from the block of holders', () => {
     hold: { attacker: share, defender: share },
     league_hold: { attacker: share, defender: share },
   } as unknown as OperatorOut
-  render(<HolderBlock o={o} gun="Operator" side={Side.attacker} map="bind" />)
+  render(<HolderBlock o={o} gun="Operator" map="bind" />)
   expect(href('OXY')).toBe('player/OXY/bind')
-  expect(href('Jett')).toBe('agent/jett/bind')
+  expect(href(/^Jett/)).toBe('agent/jett/bind')
 })
 
 it('opens the most killing player and an agent of the holder order', () => {
