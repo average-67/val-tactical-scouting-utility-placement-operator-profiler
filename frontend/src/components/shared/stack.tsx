@@ -7,7 +7,6 @@ export type StackPart = {
   fill: string
   text?: string
   tip?: string
-  /** Percent of the part that stays bright, the rest is darker. */
   bright?: number
 }
 

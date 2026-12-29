@@ -27,6 +27,16 @@ export const Rows = ({ children, label, stacked, named, labelWidth, className }:
   </div>
 )
 
+type AgainstProps = { text: ReactNode; league?: string; sample?: ReactNode; few?: boolean }
+
+export const Against = ({ text, league, sample, few }: AgainstProps) => (
+  <span className={cn('block', few && 'text-muted-foreground')}>
+    {text}
+    {league && <span className="xn"> league {league}</span>}
+    {sample && <span className="block text-caption text-muted-foreground">{sample}</span>}
+  </span>
+)
+
 type RowProps = {
   label: ReactNode
   value: ReactNode

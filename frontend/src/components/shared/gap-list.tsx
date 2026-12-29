@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { LeagueLine, LineName } from './bars'
-import { Row, Rows } from './row'
+import { Against, Row, Rows } from './row'
 
 export type GapItem = {
   key: string
@@ -67,13 +67,7 @@ export function GapList({ items, name = 'league', least, label, stacked }: GapLi
           key={it.key}
           label={<span className="line-clamp-3">{it.label}</span>}
           icon={it.icon}
-          value={
-            <span className={cn('block', it.small && 'text-muted-foreground')}>
-              {it.text}
-              {it.leagueText && <span className="xn"> league {it.leagueText}</span>}
-              <span className="block text-caption text-muted-foreground">{it.games}</span>
-            </span>
-          }
+          value={<Against text={it.text} league={it.leagueText} sample={it.games} few={it.small} />}
           tip={it.tip}
           stacked={stacked}
           named={it.key === named}

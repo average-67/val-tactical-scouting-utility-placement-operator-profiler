@@ -17,12 +17,10 @@ export const LineName = ({ at, children }: { at: number; children: ReactNode }) 
   </span>
 )
 
-export const LeagueLine = ({ at, ...props }: { at: number } & ComponentProps<'span'>) => (
-  <span
-    {...props}
-    className="absolute -inset-y-1 w-line bg-foreground"
-    style={{ left: `${at}%` }}
-  />
+type LeagueLineProps = { at: number; look?: string } & Omit<ComponentProps<'span'>, 'className'>
+
+export const LeagueLine = ({ at, look = 'bg-foreground', ...props }: LeagueLineProps) => (
+  <span {...props} className={cn('absolute -inset-y-1 w-line', look)} style={{ left: `${at}%` }} />
 )
 
 export type League = ShareValue | number | null
@@ -30,16 +28,27 @@ export type League = ShareValue | number | null
 const placeOf = (league?: League) =>
   typeof league === 'number' ? league : live(league) ? pct(league) : undefined
 
+type LineAt = { at: number; look: string }
+
 type ShareBarProps = {
   share: ShareValue
   league?: League
+  lines?: LineAt[]
   fill?: string
   sm?: boolean
   name?: string
   className?: string
 }
 
-export function ShareBar({ share, league, fill = 'bg-bar', sm, name, className }: ShareBarProps) {
+export function ShareBar({
+  share,
+  league,
+  lines = [],
+  fill = 'bg-bar',
+  sm,
+  name,
+  className,
+}: ShareBarProps) {
   const at = placeOf(league)
   return (
     <span
@@ -59,6 +68,9 @@ export function ShareBar({ share, league, fill = 'bg-bar', sm, name, className }
       {at !== undefined && (
         <LeagueLine at={at}>{name && <LineName at={at}>{name}</LineName>}</LeagueLine>
       )}
+      {lines.map((line) => (
+        <LeagueLine key={line.look} {...line} />
+      ))}
     </span>
   )
 }
@@ -70,6 +82,7 @@ export type BarItem = {
   share?: ShareValue
   rate?: ShareValue
   ref?: League
+  lines?: LineAt[]
   /** First line of the tooltip when the label is not plain text, then one line on what is counted. */
   name?: string
   hint?: string
@@ -148,6 +161,7 @@ export function BarList({
             <ShareBar
               share={share}
               league={it.ref}
+              lines={it.lines}
               fill={it.fill}
               name={it.key === named ? refName : undefined}
             />
@@ -168,6 +182,27 @@ export type PairItem = {
   hint?: string
   note?: ReactNode
 }
+
+type PairProps = { a: ShareValue; b: ShareValue; unit?: string }
+
+const PairLines = ({ a, b }: PairProps) => (
+  <span className="grid gap-1">
+    <ShareBar share={a} fill="bg-chart-1" />
+    <ShareBar share={b} fill="bg-chart-2" />
+  </span>
+)
+
+const PairValues = ({ a, b, unit = 'rounds' }: PairProps) =>
+  [a, b].map((s, i) => <Share key={i} share={s} unit={unit} percent compact className="block" />)
+
+export const Pair = (props: PairProps) => (
+  <span className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-center gap-x-3 text-right">
+    <PairLines {...props} />
+    <span>
+      <PairValues {...props} />
+    </span>
+  </span>
+)
 
 type PairBarsProps = {
   items: PairItem[]
@@ -209,9 +244,7 @@ export function PairBars({
             label={<span className="line-clamp-3">{it.label}</span>}
             icon={it.icon}
             note={it.note}
-            value={[it.a, it.b].map((s, i) => (
-              <Share key={i} share={s} unit={unit} percent compact className="block" />
-            ))}
+            value={<PairValues a={it.a} b={it.b} unit={unit} />}
             tip={tip(
               it.name ?? (typeof it.label === 'string' ? it.label : it.key),
               `${names[0]}: ${gamesLine(it.a, unit)}`,
@@ -223,10 +256,7 @@ export function PairBars({
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
             onPick={onPick && (() => onPick(it.key))}
           >
-            <span className="grid gap-1">
-              <ShareBar share={it.a} fill="bg-chart-1" />
-              <ShareBar share={it.b} fill="bg-chart-2" />
-            </span>
+            <PairLines a={it.a} b={it.b} />
           </Row>
         ))}
       </Rows>

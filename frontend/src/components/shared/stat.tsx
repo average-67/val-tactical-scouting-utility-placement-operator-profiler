@@ -84,7 +84,6 @@ type StatProps = {
   value?: ReactNode
   sample?: ReactNode
   league?: League
-  /** What the line on the bar is. */
   name?: string
   unit?: string
   title?: string

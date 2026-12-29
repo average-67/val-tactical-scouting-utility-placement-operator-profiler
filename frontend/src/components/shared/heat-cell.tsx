@@ -16,9 +16,7 @@ type HeatCellProps = {
   share?: Share | null
   tip?: string
   heat?: Heat
-  /** 0 to 1: how deep the colour is. */
   depth?: number
-  /** One count in a small square, the percent only in the tooltip. */
   sm?: boolean
   percentOnly?: boolean
   empty?: string

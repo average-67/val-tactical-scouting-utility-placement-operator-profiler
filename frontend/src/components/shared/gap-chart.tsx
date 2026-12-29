@@ -23,7 +23,6 @@ export function widestGap(steps: Pick<GapStep, 'gap' | 'few'>[]) {
 type GapChartProps = {
   names: [string, string]
   steps: GapStep[]
-  /** The smallest span of gaps that may fill the graph. */
   least: number
   axis: ReactNode
   caption?: ReactNode
