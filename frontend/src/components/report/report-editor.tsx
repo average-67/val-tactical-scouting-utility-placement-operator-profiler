@@ -89,7 +89,7 @@ export function Sections() {
           )
         })}
         {editing && order.length === 0 && (
-          <p className="ed-empty no-print">An empty sheet. Drag a block here, or click one.</p>
+          <p className="ed-empty no-print">An empty sheet. Drag a block here, or press one.</p>
         )}
       </div>
     </SortableContext>

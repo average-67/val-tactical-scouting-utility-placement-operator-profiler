@@ -8,6 +8,7 @@ import { Share } from '@/components/shared/share'
 import { isSmall, percentText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { BUY, SIDE_LABEL } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { BUY_FILL, BUY_LIMIT, sideMix } from './economy-data'
 
 const BUY_TEXT: Record<BuyKind, string> = {
@@ -55,7 +56,7 @@ function SideRow({ side, rows }: { side: Side; rows: BuyShare[] }) {
             </span>
           ))}
         >
-          <span className="text-label text-muted-foreground">{total} rounds</span>
+          <span className="text-label text-muted-foreground">{unitCount(total, 'rounds')}</span>
         </Hint>
       </div>
       <Stack

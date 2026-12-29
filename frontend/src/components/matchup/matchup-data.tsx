@@ -2,7 +2,7 @@ import { Side } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import type { MapPoint } from '@/components/map/map-view'
-import { fraction } from '@/lib/stats/shapes'
+import { xOfN } from '@/lib/stats/shapes'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { errorOf } from '@/lib/query/api'
 
@@ -40,7 +40,7 @@ export const counterPoints = (counters: MatchupCounter[]): MapPoint[] =>
           <li key={n.ability} className="flex items-center gap-1.5 text-muted-foreground">
             <AbilityIcon ability={n.ability} size={14} />
             our {abilityTitle(n.ability).toLowerCase()}{' '}
-            <span className="xn">{fraction(n.count)} casts</span>
+            <span className="xn">{xOfN(n.count, 'casts')}</span>
           </li>
         ))}
       </ul>

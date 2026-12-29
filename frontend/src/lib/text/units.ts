@@ -1,8 +1,8 @@
 import { APP } from '@/lib/game/app'
-import { countText } from '@/lib/stats/shapes'
+import { countText, unitOf } from '@/lib/stats/shapes'
 
 export const unitCount = (n: number, unit: string = APP.unit) =>
-  `${countText(n)} ${n === 1 ? unit.slice(0, -1) : unit}`
+  `${countText(n)} ${unitOf(n, unit)}`
 
 export const signedText = (n: number) =>
   Math.round(n).toLocaleString('en-US', { signDisplay: 'exceptZero' })

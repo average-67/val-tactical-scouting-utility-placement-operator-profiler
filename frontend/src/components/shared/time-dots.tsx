@@ -70,7 +70,7 @@ export function TimeDots({ rows, marks, format, label, few }: TimeDotsProps) {
                       className={cn(
                         'absolute top-1/2 size-mark -translate-1/2 rounded-full',
                         lookOf(d.key),
-                        r.few && 'opacity-few',
+                        r.few && d.key !== 'league' && 'opacity-few',
                       )}
                       style={{ left: at(d.seconds) }}
                     />

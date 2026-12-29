@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useKept } from '@/hooks/use-kept'
-import { countText, fraction, percentText, solid, rankOf } from '@/lib/stats/shapes'
+import { countText, percentText, solid, rankOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -249,11 +249,11 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                     <Tip
                       tip={tip(
                         capitalise(line.agent),
-                        `${line.agent_maps}/${line.won.total} maps`,
-                        `Won ${line.won.count}/${line.won.total}`,
-                        `${perMap(line.fights, line.won.total).slice(0, 2).join(' kills and ')} deaths a map`,
+                        `Played: ${gamesLine({ count: line.agent_maps, total: line.won.total })}`,
+                        `Won: ${gamesLine(line.won)}`,
+                        `Kills and deaths a map: ${perMap(line.fights, line.won.total).slice(0, 2).join(' and ')}`,
                         line.site_rounds &&
-                          `Nearest ${line.site} in ${fraction(line.site_rounds)} defence rounds`,
+                          `Nearest ${line.site}: ${gamesLine(line.site_rounds, 'defence rounds')}`,
                       )}
                     >
                       <span className="flex items-center justify-center gap-1.5" tabIndex={0}>

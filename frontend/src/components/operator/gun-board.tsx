@@ -189,7 +189,7 @@ const GunBars = ({ weapon, unit, rows }: GunBarsProps) => (
         name: `${capitalise(weapon)}: ${label.toLowerCase()}`,
         share,
         ref: solid(league) ? league : undefined,
-        text: <Share share={share} unit={unit} percent compact />,
+        text: <Share share={share} unit={unit} percent compact className="max-sm:[&_.xn]:block" />,
       }))}
     />
   </div>

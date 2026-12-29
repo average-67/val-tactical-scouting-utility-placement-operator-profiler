@@ -51,7 +51,7 @@ function Segment<T extends string>(props: {
             title={name}
             onClick={() => props.onChange(value)}
             className={cn(
-              'grid h-7 min-w-8 place-items-center rounded px-1.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent-tint aria-pressed:text-foreground',
+              'grid h-7 min-w-8 place-items-center rounded px-1.5 text-muted-foreground max-md:h-11 max-md:min-w-11 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent-tint aria-pressed:text-foreground',
               size,
             )}
           >
@@ -78,7 +78,7 @@ function Switch({ icon: Icon, label, on, onToggle, children }: SwitchProps) {
       role="switch"
       aria-checked={on}
       onClick={onToggle}
-      className="group flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left text-label text-muted-foreground hover:bg-accent-tint hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-checked:text-foreground"
+      className="group flex w-full items-center gap-2 rounded-md px-1 py-1.5 max-md:min-h-11 text-left text-label text-muted-foreground hover:bg-accent-tint hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-checked:text-foreground"
     >
       <Icon
         aria-hidden
@@ -155,7 +155,7 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
           align="end"
           sideOffset={compact ? 8 : rail ? 22 : 28}
           collisionPadding={12}
-          className="z-50 grid w-60 gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)"
+          className="z-50 grid w-60 gap-2 max-md:gap-1 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)"
         >
           <Segment
             label="Theme"
@@ -184,6 +184,7 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
           />
           <Slider
             label="Animation speed"
+            className="max-md:data-[orientation=horizontal]:h-11"
             min={LEVEL.min}
             max={LEVEL.max}
             step={LEVEL.step}

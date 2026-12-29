@@ -5,19 +5,19 @@ import { PickTiles } from '@/components/shared/pick-tiles'
 import { usePick } from '@/hooks/use-pick'
 import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
-import { fraction, shareText } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { xOfN } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
 
 const about = (r: AbilityRow) =>
   tip(
     `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}`,
-    shareText(r.rounds, 'rounds'),
+    gamesLine(r.rounds, 'rounds'),
     r.top_player && `Mostly ${r.top_player}`,
     r.median_s !== null &&
-      `Usually ${Math.round(r.median_s)} s in (${fraction(r.timed)} casts timed)`,
-    r.buy_phase.total > 0 && `${fraction(r.buy_phase)} casts in the buy phase`,
+      `Usually ${Math.round(r.median_s)} s in (${xOfN(r.timed, 'casts')} timed)`,
+    r.buy_phase.total > 0 && `In the buy phase: ${gamesLine(r.buy_phase, 'casts')}`,
   )
 
 type AbilityPickerProps = { v: UtilityView; none?: boolean }

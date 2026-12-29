@@ -14,8 +14,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Share as ShareText } from '@/components/shared/share'
-import { countText, xOfN } from '@/lib/stats/shapes'
+import { gamesLine } from '@/lib/stats/tip'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { bestWorst, kdText, strongSide } from './fights-data'
 import type { Fought } from './fights-data'
 import { SiteBadge, siteOf } from './site-badge'
@@ -25,7 +26,7 @@ const num = 'tabular-nums'
 type RoundsProps = { share: Share; unit: string }
 
 export const Rounds = ({ share, unit }: RoundsProps) => (
-  <Tip tip={xOfN(share, unit)}>
+  <Tip tip={gamesLine(share, unit)}>
     <span>
       <ShareText share={share} unit={unit} percent compact />
     </span>
@@ -105,7 +106,7 @@ const SideIcon = ({ side }: { side: Side }) =>
 
 const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   <Tip
-    tip={`On ${sideWord(side)}: ${countText(fights.kills)} kills, ${countText(fights.deaths)} deaths, ${countText(fights.rounds)} rounds`}
+    tip={`On ${sideWord(side)}: ${unitCount(fights.kills, 'kills')}, ${unitCount(fights.deaths, 'deaths')}, ${unitCount(fights.rounds, 'rounds')}`}
   >
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <SideIcon side={side} />

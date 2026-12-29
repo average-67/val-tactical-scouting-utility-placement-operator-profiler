@@ -14,8 +14,9 @@ import { Figure } from '@/components/shared/stat'
 import { Card } from '@/components/ui/card'
 import { hasWeaponImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { countText, fraction, isSmall, percentText } from '@/lib/stats/shapes'
+import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { gunsOf, kdText, perRound, snipersOf, specialPistols } from './fights-data'
 import type { Fought, Style } from './fights-data'
 import { AgentsTable, HabitsTable, Rounds, SidesLine } from './player-tables'
@@ -81,7 +82,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
   const f = p.fights
   const main = p.agents[0]?.agent
   const xOfKast = fraction(f.kast)
-  const rounds = `${countText(f.rounds)} rounds`
+  const rounds = unitCount(f.rounds, 'rounds')
   const role = main ? roleOf(main) : undefined
   const guns = [
     ...gunsOf(p, 'rifle').slice(0, 1),
@@ -134,7 +135,7 @@ export function PlayerCard({ p, styles, map }: PlayerCardProps) {
             <Stat
               label="K/D"
               value={kdText(f)}
-              tip={`${countText(f.kills)} kills, ${countText(f.deaths)} deaths, ${rounds}`}
+              tip={`${unitCount(f.kills, 'kills')}, ${unitCount(f.deaths, 'deaths')}, ${rounds}`}
             />
             <Stat label="ADR" value={perRound(f)} tip={`Average damage a round, ${rounds}`} />
             <Stat

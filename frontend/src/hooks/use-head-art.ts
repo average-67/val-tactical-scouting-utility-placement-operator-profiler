@@ -4,7 +4,7 @@ import { COLLAGE, picturesOf, splash } from '@/lib/game/head-art'
 import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
 import { USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { shareText } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { agentKey, capitalise, mapTitle } from '@/lib/text/format'
 import { useHeadPick } from './use-head-pick'
 import { useScouting, useTab, useTeamList } from './use-teams'
@@ -37,19 +37,31 @@ export function useHeadArt(): HeadPicture | undefined {
   if ((byPlayer ? roster : overview).isPending || (rival && theirs.isPending)) return undefined
   const them = ok(theirs.data)
   const record = (m: MapRow) => {
-    const won = (row: MapRow) => `won ${shareText(row.maps, 'maps')}`
-    const other = them?.maps.find((x) => x.map === m.map)
-    if (!them) return `${mapTitle(m.map)}, ${won(m)}`
-    return `${mapTitle(m.map)}: ${name(slug)} ${won(m)}, ${name(rival)} ${other ? won(other) : 'has not played it'}`
+    if (!them) return tip(mapTitle(m.map), `Won: ${gamesLine(m.maps)}`)
+    const other = them.maps.find((x) => x.map === m.map)
+    return tip(
+      mapTitle(m.map),
+      `${name(slug)}: won ${gamesLine(m.maps)}`,
+      `${name(rival)}: ${other ? `won ${gamesLine(other.maps)}` : 'has not played it'}`,
+    )
   }
 
   const slices: Slice[] = byPlayer
     ? (ok(roster.data)?.players ?? []).flatMap((p) => {
         const top = p.agents.find((a) => AGENTS.has(agentKey(a.agent)))
         if (!top) return []
-        const won = top.won ? `, won ${shareText(top.won, 'maps')}` : ''
-        const tip = `${p.name}: ${capitalise(top.agent)}${won}`
-        return [{ id: p.name, image: portrait(top.agent), size: 'auto 150%', at: 'center 5%', tip }]
+        return [
+          {
+            id: p.name,
+            image: portrait(top.agent),
+            size: 'auto 150%',
+            at: 'center 5%',
+            tip: tip(
+              capitalise(top.agent),
+              top.won ? `${p.name}: won ${gamesLine(top.won)}` : p.name,
+            ),
+          },
+        ]
       })
     : [...(ok(overview.data)?.maps ?? [])]
         .filter((m) => m.maps.total && MAPS.has(m.map))

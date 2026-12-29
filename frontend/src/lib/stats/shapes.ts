@@ -25,8 +25,10 @@ export const countText = (n: number) => n.toLocaleString('en-US')
 
 export const fraction = (s: Share) => `${countText(s.count)}/${countText(s.total)}`
 
-export const xOfN = (s: Share, unit: string = APP.unit) =>
-  `${fraction(s)} ${unit === APP.unit && s.total === 1 ? unit.slice(0, -1) : unit}`
+export const unitOf = (n: number, unit: string) =>
+  n === 1 && unit !== 'series' ? unit.replace(/s(?= won$|$)/, '') : unit
+
+export const xOfN = (s: Share, unit: string = APP.unit) => `${fraction(s)} ${unitOf(s.total, unit)}`
 
 export const NONE = 'none in this window'
 

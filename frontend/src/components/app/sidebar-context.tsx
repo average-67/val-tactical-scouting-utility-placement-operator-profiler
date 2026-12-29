@@ -29,6 +29,8 @@ type RowProps = {
   need?: boolean
 }
 
+const LONG_TITLE = 16
+
 function ContextRow({
   to,
   team,
@@ -67,7 +69,8 @@ function ContextRow({
       <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
         <span
           className={cn(
-            'block truncate font-semibold group-hover:text-brand-2',
+            'font-semibold group-hover:text-brand-2',
+            title.length > LONG_TITLE ? 'line-clamp-2 whitespace-normal' : 'block truncate',
             (empty || off) && 'font-medium text-muted-foreground',
           )}
         >
@@ -135,7 +138,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
                 <span className="truncate">
                   {met
                     ? `${unitCount(met)} met`
-                    : f && `Not met ${search.window === 'all' ? 'yet' : 'in this window'}`}
+                    : f && (search.window === 'all' ? 'Not met yet' : 'No maps met')}
                 </span>
               </span>
             ) : (
@@ -164,7 +167,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
             mapState === 'need' ? (
               <span className={need}>Pick a map</span>
             ) : (
-              played !== undefined && <span className={caption}>{played} maps played</span>
+              played !== undefined && <span className={caption}>{unitCount(played)} played</span>
             )
           }
         />

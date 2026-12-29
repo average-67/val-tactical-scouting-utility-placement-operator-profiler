@@ -52,6 +52,8 @@ it('shows the text of the row when a button in it gets the keyboard, and names i
   act(() => void vi.advanceTimersByTime(1))
   expect(screen.getByRole('tooltip').textContent).toBe('Eclipse')
   expect(button.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id)
+  fireEvent.scroll(document)
+  expect(screen.getByRole('tooltip').textContent).toBe('Eclipse')
   fireEvent.focusOut(button)
   expect(screen.queryByRole('tooltip')).toBeNull()
   expect(button.hasAttribute('aria-describedby')).toBe(false)

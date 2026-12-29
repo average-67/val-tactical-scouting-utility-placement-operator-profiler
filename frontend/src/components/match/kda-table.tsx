@@ -14,13 +14,14 @@ import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 
 const kdaTip = (p: MapPlayer, map: string) =>
   tip(
     `${p.name} on ${mapTitle(map)}`,
-    `${p.kills} kills, ${p.deaths} deaths, ${p.assists} assists`,
-    `${Math.round(p.damage / Math.max(p.rounds, 1))} damage a round, ${p.rounds} rounds`,
+    `${unitCount(p.kills, 'kills')}, ${unitCount(p.deaths, 'deaths')}, ${unitCount(p.assists, 'assists')}`,
+    `${Math.round(p.damage / Math.max(p.rounds, 1))} damage a round, ${unitCount(p.rounds, 'rounds')}`,
   )
 
 const resultOf = (won: boolean | null) =>

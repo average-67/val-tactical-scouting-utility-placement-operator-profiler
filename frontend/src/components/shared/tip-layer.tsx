@@ -59,6 +59,11 @@ export function TipLayer() {
       if (!focused.hasAttribute('aria-describedby')) focused.setAttribute('aria-describedby', ID)
     }
     const hide = () => show(null, 0, 0)
+    const scroll = () => {
+      if (!on || !described) return hide()
+      const box = on.getBoundingClientRect()
+      setTip(placed(on, box.left + box.width / 2))
+    }
     const leave = (e: PointerEvent) => e.pointerType !== 'touch' && hide()
     const blur = (e: FocusEvent) => tipOf(e.target) === on && hide()
     const key = (e: KeyboardEvent) => e.key === 'Escape' && hide()
@@ -66,7 +71,7 @@ export function TipLayer() {
     document.addEventListener('focusin', focus)
     document.addEventListener('focusout', blur)
     document.addEventListener('keydown', key)
-    document.addEventListener('scroll', hide, { capture: true, passive: true })
+    document.addEventListener('scroll', scroll, { capture: true, passive: true })
     document.documentElement.addEventListener('pointerleave', leave)
     return () => {
       window.clearTimeout(timer)
@@ -74,7 +79,7 @@ export function TipLayer() {
       document.removeEventListener('focusin', focus)
       document.removeEventListener('focusout', blur)
       document.removeEventListener('keydown', key)
-      document.removeEventListener('scroll', hide, { capture: true })
+      document.removeEventListener('scroll', scroll, { capture: true })
       document.documentElement.removeEventListener('pointerleave', leave)
     }
   }, [])

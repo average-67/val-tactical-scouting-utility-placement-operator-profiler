@@ -40,11 +40,6 @@ type LineProps = Pick<StackProps, 'parts' | 'total' | 'few' | 'sm'> & {
   onChoose: (key?: string) => void
 }
 
-const roomFor = (text: string, short?: string) => {
-  if (short) return 'pl-1 @min-[2.75rem]:inline'
-  return text.length < 3 ? '@min-[1.125rem]:inline' : '@min-[1.75rem]:inline'
-}
-
 const labelAt = (bright = 100) =>
   bright < 50 ? { right: 0, width: `${100 - bright}%` } : { left: 0, width: `${bright}%` }
 
@@ -86,14 +81,13 @@ const Line = ({ parts, total, few, sm, chosen, onChoose }: LineProps) => (
             {!sm && (
               <span
                 className={cn(
-                  '@container absolute inset-y-0 flex items-center justify-center',
+                  'absolute inset-y-0 overflow-hidden px-0.5 text-center leading-(--spacing-stack) whitespace-normal before:inline-block',
                   bright !== undefined && bright < 50 && 'text-white',
                   few && 'text-foreground',
                 )}
                 style={labelAt(bright)}
               >
-                {short}
-                {text && <span className={cn('hidden', roomFor(text, short))}>{text}</span>}
+                {[short, text].filter(Boolean).join(' ')}
               </span>
             )}
           </span>

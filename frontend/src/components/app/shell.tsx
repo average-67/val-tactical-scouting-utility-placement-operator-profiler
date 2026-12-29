@@ -65,6 +65,8 @@ function Brand() {
   )
 }
 
+const LONG_NAME = 13
+
 type TeamCardProps = { team: string; rail?: boolean }
 
 function TeamCard({ team, rail = false }: TeamCardProps) {
@@ -74,6 +76,7 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const current = options.find((t) => t.slug === team)
   const place = current && teamPlace(current)
+  const name = current?.name ?? team
   return (
     <SidebarGroup className="relative">
       <CardWinter rail={rail} />
@@ -88,8 +91,13 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
         <span className="sr-only">Change team, scouting </span>
         <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
         <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
-          <span className="block truncate text-section font-semibold group-hover:text-brand-2">
-            {current?.name ?? team}
+          <span
+            className={cn(
+              'text-section font-semibold group-hover:text-brand-2',
+              name.length > LONG_NAME ? 'line-clamp-2 whitespace-normal' : 'block truncate',
+            )}
+          >
+            {name}
           </span>
           {place && (
             <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">

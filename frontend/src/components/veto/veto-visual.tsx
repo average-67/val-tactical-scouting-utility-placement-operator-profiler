@@ -29,7 +29,7 @@ export function AfterRows({ rows }: AfterRowsProps) {
         key: `${a.gone}${a.then}`,
         name: `${mapTitle(a.then)} after ${mapTitle(a.gone)} is gone`,
         label: (
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <MapName map={a.gone} go={links.map(a.gone)} />
             <ArrowRight aria-label="then picks" className="size-4 shrink-0 text-faint" />
             <MapName map={a.then} go={links.map(a.then)} />

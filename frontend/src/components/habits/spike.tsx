@@ -18,7 +18,7 @@ import { heatCells } from '@/lib/map/heat'
 import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, live, percentOf, rateText, shareText } from '@/lib/stats/shapes'
+import { GREY_UNDER, live, percentOf, rateText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
@@ -93,7 +93,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
             side: s.side,
             share: x.planted,
             league: x.league,
-            what: `${wonText(s)}: ${shareText(x.won, 'rounds')}`,
+            what: `${wonText(s)}: ${gamesLine(x.won, 'rounds')}`,
           }))}
         />
         <BarList

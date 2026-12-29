@@ -8,6 +8,7 @@ import { TeamPicture } from '@/components/teams/team-picture'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { wholePercent } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { SIDE_LABEL, sideWord } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -44,8 +45,8 @@ const factsOf = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]) 
     : [us, r.chance_before]
   return [
     r.ended && ENDS[r.ended].word,
-    `${scoreOf(rounds.filter((x) => x.number <= r.number))} after it`,
-    chance !== null && `${Math.round(chance)}% chance for ${who} before it`,
+    `Score after it: ${scoreOf(rounds.filter((x) => x.number <= r.number))}`,
+    chance !== null && `Chance for ${who} before it: ${wholePercent(chance)}`,
     r.turning && 'One of the least expected wins',
   ].filter((fact) => typeof fact === 'string')
 }

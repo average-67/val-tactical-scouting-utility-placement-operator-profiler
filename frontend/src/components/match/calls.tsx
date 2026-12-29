@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { type FirstAgent, firstAgents, firstMapPicks } from '@/lib/stats/first-times'
 import { ok } from '@/lib/query/api'
 import { mapTitle } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import type { MatchPartProps } from './part'
 
@@ -119,7 +120,7 @@ function Steps({ r, team }: StepsProps) {
           <>Their history named no map against {opponent}.</>
         ) : (
           <>
-            Their history named {r.hit.count} of {r.hit.total} maps right against {opponent}.
+            Their history named {r.hit.count} of {unitCount(r.hit.total)} right against {opponent}.
           </>
         )}
       </p>

@@ -39,7 +39,7 @@ export function Flag({ src, name = '', className = '' }: FlagProps) {
         }}
         width={16}
         height={12}
-        className={`inline-block h-3 w-4 rounded-[2px] object-cover align-baseline ${className}`}
+        className={`inline-block h-3 w-4 max-w-none rounded-[2px] object-cover align-baseline ${className}`}
       />
     </Tip>
   )

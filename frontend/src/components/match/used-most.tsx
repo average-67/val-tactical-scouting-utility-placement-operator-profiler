@@ -8,6 +8,7 @@ import { useLinks } from '@/hooks/use-links'
 import { abilityTitle } from '@/lib/map/layer'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 type UsedMostProps = { m: HistoryMap; team: string; opponent: string }
 
@@ -27,7 +28,7 @@ export function UsedMost({ m, team, opponent }: UsedMostProps) {
               key={ability}
               data-tip={tip(
                 `${capitalise(agent)}'s ${abilityTitle(ability).toLowerCase()}`,
-                `${casts} casts${caster ? ` by ${caster}` : ''}`,
+                `${unitCount(casts, 'casts')}${caster ? ` by ${caster}` : ''}`,
                 gamesLine(rounds, 'rounds'),
               )}
               className="relative flex items-center gap-3 rounded-md border border-transparent bg-raised p-3 hover:border-brand hover:bg-accent-tint"
@@ -43,7 +44,7 @@ export function UsedMost({ m, team, opponent }: UsedMostProps) {
                   <GoSign />
                 </GoLink>
                 <span className="flex flex-wrap gap-x-2 text-caption text-muted-foreground">
-                  <span className="text-foreground">{casts} casts</span>
+                  <span className="text-foreground">{unitCount(casts, 'casts')}</span>
                   <Share share={rounds} unit="rounds" />
                 </span>
               </span>

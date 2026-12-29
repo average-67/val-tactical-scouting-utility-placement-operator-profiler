@@ -210,7 +210,7 @@ export function Dropdown({ f, className, chipStyle, container }: DropdownProps) 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        className={cn(chipStyle(f.values.length > 0), 'max-w-[16rem]', className)}
+        className={cn(chipStyle(f.values.length > 0), 'max-w-[min(20rem,100%)]', className)}
         aria-label={`${f.label}: ${names.join(', ') || f.any}`}
       >
         <span className="truncate">
@@ -252,7 +252,7 @@ export function Select({
     return (
       <span
         aria-disabled
-        className={cn(chipStyle(false, true), 'max-w-[16rem]', className)}
+        className={cn(chipStyle(false, true), 'max-w-[min(20rem,100%)]', className)}
         aria-label={`${label}: ${options.find((o) => o.value === value)?.label ?? f.any}`}
       >
         <span className="truncate">{options.find((o) => o.value === value)?.label ?? f.any}</span>

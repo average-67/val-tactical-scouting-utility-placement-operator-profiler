@@ -10,7 +10,7 @@ import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
 import { portrait } from '@/lib/game/val-assets'
-import { isSmall } from '@/lib/stats/shapes'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -59,7 +59,7 @@ function Pool({ p, chosen }: PoolProps) {
       </h2>
       <p className="relative mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
         {main && <RoleIcon agent={main} size={14} />}
-        {p.played.count}/{p.played.total} maps
+        {xOfN(p.played)}
       </p>
       <div className="relative mt-4 pr-24">
         {p.agents.some((a) => isSmall(a.games)) && <Legend items={[]} few="maps" />}

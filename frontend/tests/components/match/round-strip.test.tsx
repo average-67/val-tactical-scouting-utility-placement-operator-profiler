@@ -60,11 +60,11 @@ it('tells how a round went and the score after it when it is pressed', () => {
   show([round(1, { chance_before: 64.2 }), round(2, { winner: 'opponent', ended: 'defuse' })])
   fireEvent.click(screen.getByRole('button', { name: /^Round 2/ }))
   expect(screen.getByRole('status').textContent).toBe(
-    'Round 2: C9 lost on attack. Spike defused. 1:1 after it.',
+    'Round 2: C9 lost on attack. Spike defused. Score after it: 1:1.',
   )
   fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
   expect(screen.getByRole('status').textContent).toBe(
-    'Round 1: C9 won on attack. Elimination. 1:0 after it. 64% chance for C9 before it.',
+    'Round 1: C9 won on attack. Elimination. Score after it: 1:0. Chance for C9 before it: 64%.',
   )
   fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
   expect(screen.queryByRole('status')).toBeNull()
@@ -86,8 +86,12 @@ it('gives a turning round the chance of its winner', () => {
     round(2, { ...turning, winner: 'opponent', chance_before: 80 }),
     round(3, { chance_before: 80 }),
   ])
-  expect(screen.getByRole('button', { name: /^Round 1.* 22% chance for C9/ })).toBeTruthy()
-  expect(screen.getByRole('button', { name: /^Round 2.* 22% chance for NRG/ })).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: /^Round 1.* Chance for C9 before it: 22%/ }),
+  ).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: /^Round 2.* Chance for NRG before it: 22%/ }),
+  ).toBeTruthy()
   expect(screen.getByText('Least expected wins')).toBeTruthy()
   expect(screen.getAllByRole('button', { name: /One of the least expected wins$/ })).toHaveLength(2)
 })
