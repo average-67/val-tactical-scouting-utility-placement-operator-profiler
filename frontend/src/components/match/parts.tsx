@@ -1,7 +1,6 @@
 import { MapImage } from '@/components/shared/map-image'
 import type { PickTile } from '@/components/shared/pick-tiles'
 import { mapTitle } from '@/lib/text/format'
-import { OurCalls } from './calls'
 import type { MatchGame, MatchParts } from './part'
 import { Players } from './players'
 import { Timeline } from './timeline'
@@ -17,7 +16,6 @@ export const tileOf = (m: MatchGame): PickTile => ({
 })
 
 export const RESULT = {
-  span: 6,
   mark: 'crosshair',
   lead: 'Choose a map: the parts below show that one.',
   sub: 'Counted from the recorded result. This is history, not a forecast.',
@@ -45,12 +43,5 @@ export const PARTS: MatchParts = {
     sub: 'Counted from the recorded rounds. The chances are a record, not a forecast.',
     ofGame: true,
     Body: Timeline,
-  },
-  calls: {
-    span: 6,
-    mark: 'pin',
-    lead: 'Our call for each ban and pick, made before it happened.',
-    sub: 'Each step is called from their earlier series and the real bans and picks before it, then checked against the map they took. One earlier series is enough to name a map here. A frame marks a first time: a map the team had not picked in 10 or more picks here, or an agent the player had not played for this team in 20 or more maps here.',
-    Body: OurCalls,
   },
 }

@@ -16,4 +16,4 @@ export type MatchPart = {
   Body: (p: MatchPartProps) => ReactNode
 }
 
-export type MatchParts = Record<'draft' | 'players' | 'timeline' | 'calls', MatchPart>
+export type MatchParts = Record<'draft' | 'players' | 'timeline', MatchPart>

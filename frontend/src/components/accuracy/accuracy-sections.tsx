@@ -13,7 +13,7 @@ import {
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
-import { countText, isSmall } from '@/lib/stats/shapes'
+import { countText, fraction, isSmall, percentText } from '@/lib/stats/shapes'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
@@ -94,6 +94,12 @@ function Call({ rows, test }: CallProps) {
             <span className="sr-only">We, then the plain guess:</span>
             <Pair a={r.ours} b={r.guess} />
           </div>
+        )}
+        {r.in_three && (
+          <p className="text-label">
+            One of our three names was right in <strong>{percentText(r.in_three)}</strong>{' '}
+            <span className="xn">{fraction(r.in_three)}</span>
+          </p>
         )}
       </div>
     </li>

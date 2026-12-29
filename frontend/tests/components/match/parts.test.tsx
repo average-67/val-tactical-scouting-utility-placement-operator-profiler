@@ -38,12 +38,14 @@ vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'g
 vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
 vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => data.theirs }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
+vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 vi.mock('@/api/generated', async (load) => ({
   ...(await load<typeof import('@/api/generated')>()),
   useHistory: () => ({ data: { status: 200, data: { matches: [] } } }),
   useReplay: () => ({ isPending: false, data: { status: 200, data: data.replay } }),
 }))
 
+import { OurCalls } from '@/components/match/calls'
 import { PARTS } from '@/components/match/parts'
 
 const player = (name: string, agent: string, kills: number): MapPlayer => ({
@@ -169,7 +171,7 @@ it('says when the rounds of the map are not in the data', () => {
 })
 
 it('shows our calls only for a match that has a replay, each name a link once', () => {
-  show('calls')
+  render(<OurCalls s={match()} game={match().games[0]} team="c9" />)
   expect(screen.getByText(/We made no call for this match/)).toBeTruthy()
   cleanup()
   data.replay = {
@@ -182,7 +184,7 @@ it('shows our calls only for a match that has a replay, each name a link once', 
         step: 1,
         who: 'team',
         kind: 'ban',
-        shown: ['bind'],
+        shown: ['bind', 'lotus'],
         played: ['bind'],
         hit: true,
         running: { count: 1, total: 1 },
@@ -190,8 +192,9 @@ it('shows our calls only for a match that has a replay, each name a link once', 
       },
     ],
   } satisfies ReplayOut
-  show('calls', match({ replay: true }))
-  expect(screen.getByText('Right')).toBeTruthy()
+  render(<OurCalls s={match({ replay: true })} game={match().games[0]} team="c9" />)
+  expect(screen.getByLabelText('right')).toBeTruthy()
+  expect(screen.getByText('C9 banned first')).toBeTruthy()
   expect(screen.getAllByRole('link', { name: 'Bind' })).toHaveLength(1)
-  expect(href('C9')).toContain('/teams/c9')
+  expect(href('Lotus')).toContain('chosen=lotus')
 })

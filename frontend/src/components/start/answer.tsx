@@ -20,7 +20,7 @@ import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { percentText, xOfN } from '@/lib/stats/shapes'
+import { xOfN } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
@@ -78,21 +78,18 @@ function useNextMap(them: string, us: string, window: string) {
   const pick = step(VetoAction.pick)
   const ban = step(VetoAction.ban)
   const maps = ok(overview.data)?.maps ?? []
-  const picked = !!pick?.map && !!pick.rate
-  const map = picked ? pick.map! : mapWithMost(maps, (m) => m.maps.total)
+  const map = pick ? pick.map : mapWithMost(maps, (m) => m.maps.total)
   const pending = plan.isPending || overview.isPending
   if (!map) return { pending }
-  const first =
-    picked && ban?.map && ban.rate ? { map: mapTitle(ban.map), rate: ban.rate } : undefined
   const played = {
     count: maps.find((m) => m.map === map)?.maps.total ?? 0,
     total: mapTotals(maps).maps.total,
   }
-  const note = picked
-    ? `Their likeliest pick: ${percentText(pick.rate!)} (${xOfN(pick.rate!, 'series')})`
+  const note = pick
+    ? `Their likeliest pick${pick.rate ? `, picked in ${xOfN(pick.rate, 'series')} before` : ''}`
     : `Their most played map: ${xOfN(played, 'maps')}`
-  const test = picked && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
-  return { pending, map, note, test, first: first?.map, does: picked ? 'picks' : 'plays' }
+  const test = pick && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
+  return { pending, map, note, test, first: ban && mapTitle(ban.map), pick: !!pick }
 }
 
 /** What waits on the map to get ready, up to two calls; undefined while they load. */
@@ -112,7 +109,7 @@ type PlanProps = { them: string; us: string; window: string }
 function Plan({ them, us, window }: PlanProps) {
   const { name } = useTeamList()
   const next = useNextMap(them, us, window)
-  const { map, note, test, first, does } = next
+  const { map, note, test, first, pick } = next
   const { pending, operator, forward, spot, trap } = useWaiting(them, map, window)
   if (next.pending || pending)
     return <Skeleton role="status" aria-label="Loading" className="h-105" />
@@ -133,7 +130,9 @@ function Plan({ them, us, window }: PlanProps) {
         { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
       ]}
     >
-      {name(them)} {does} it most{first && `, and bans ${first} first`}.
+      {pick
+        ? `${name(them)} is most likely to pick it${first ? `, and to ban ${first} first` : ''}.`
+        : `${name(them)} plays it most.`}
       {(operator || trap) && (
         <>
           {' '}

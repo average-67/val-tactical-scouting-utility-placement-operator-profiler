@@ -41,6 +41,11 @@ const TOOK: Record<VetoAction, (who: string) => string> = {
   decider: () => 'Left for last',
 }
 
+const place = ({ taken, list }: VetoTurn) => {
+  const at = list.findIndex((m) => taken.includes(m))
+  return at > 0 ? `It was our ${at === 1 ? '2nd' : '3rd'} name.` : undefined
+}
+
 type TileProps = { map: string; gone?: string; chosen: boolean; onClick: () => void }
 
 const MapTile = ({ map, gone, chosen, onClick }: TileProps) => (
@@ -140,7 +145,7 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
                   right: said.us,
                 },
               ]}
-              why={why(turn)}
+              why={[place(turn), why(turn)].filter(Boolean).join(' ')}
             >
               <p className="flex items-center gap-2 text-label text-muted-foreground">
                 How often our calls are right
@@ -238,7 +243,9 @@ const Steps = ({ turns, calls, nameOf, why }: StepsProps) => (
             </span>
           </span>
           {!us && why(turn) && (
-            <span className="mt-1.5 text-caption text-white/80">{why(turn)}</span>
+            <span className="mt-1.5 text-caption text-white/80">
+              {[place(turn), why(turn)].filter(Boolean).join(' ')}
+            </span>
           )}
         </li>
       )

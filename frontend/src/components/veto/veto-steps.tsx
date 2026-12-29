@@ -17,7 +17,7 @@ type VetoStepsProps = {
   tagOf: (who: VetoWho) => string
 }
 
-/** The seven steps in a row: who, what, and the map that went, or the one their history points to. */
+/** The seven steps in a row: who, what, and the map that went, or our first name for it. */
 export const VetoSteps = ({ turns, now, plan, slugOf, nameOf, tagOf }: VetoStepsProps) => (
   <ol
     data-testid="veto-order"

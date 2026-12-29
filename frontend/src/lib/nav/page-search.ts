@@ -29,6 +29,8 @@ export type PageSearch = {
   match?: string
   matchOn?: string
   round?: string
+  /** on Match: what we called instead of what happened */
+  tab?: 'calls'
   matchVs?: string
   matchMap?: string
   matchAgent?: string
@@ -69,6 +71,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   match: text,
   matchOn: text,
   round: text,
+  tab: (v) => (v === 'calls' ? v : undefined),
   matchVs: text,
   matchMap: text,
   matchAgent: text,
@@ -122,7 +125,7 @@ export const PAGE_KEYS = {
   matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use'],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
-  match: ['window', 'match', 'matchOn', 'round'],
+  match: ['window', 'match', 'matchOn', 'round', 'tab'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
 export const searchFor = (page: PageName | 'start' | undefined, raw: Record<string, unknown>) =>

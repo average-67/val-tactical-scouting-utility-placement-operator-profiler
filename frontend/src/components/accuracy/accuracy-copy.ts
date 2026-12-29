@@ -47,19 +47,19 @@ const operator = (name: string): Test => ({ ...FAMILIES.operator, name, family: 
 const TESTS: Record<AccuracyKind, Test> = {
   veto_first_ban: {
     name: 'First ban of the veto',
-    right: 'Right when they banned the map we named.',
+    right: 'Right when they banned the first map we named.',
     on: 'first bans',
     guess: 'the map all teams ban first most often',
   },
   veto_pick: {
     name: 'Map pick',
-    right: 'Right when they picked the map we named.',
+    right: 'Right when they picked the first map we named.',
     on: 'picks',
     guess: 'the map all teams pick most often',
   },
   veto_decider: {
     name: 'Decider',
-    right: 'Right when the map we named was left for last.',
+    right: 'Right when the first map we named was left for last.',
     on: 'deciders',
     guess: 'the map most often left for last',
   },
