@@ -4,7 +4,7 @@ import { MapImage } from '@/components/shared/map-image'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { likelyAt, type Turn } from '@/lib/veto/room'
+import { mapsAt, type Turn } from '@/lib/veto/room'
 
 const WORD = { ban: 'Ban', pick: 'Pick', decider: 'Decider' } as const
 
@@ -24,8 +24,8 @@ export const VetoSteps = ({ turns, now, plan, slugOf, nameOf, tagOf }: VetoSteps
     aria-label="Steps of the veto"
     className="grid grid-cols-7 gap-2 @max-md:grid-cols-4"
   >
-    {turns.map((t) => {
-      const map = t.map ?? likelyAt(t, plan)
+    {mapsAt(turns, plan).map((map, i) => {
+      const t = turns[i]
       const ban = t.action === VetoAction.ban
       return (
         <li

@@ -36,8 +36,15 @@ export const namedAt = ({ action, step, who }: Turn, plan: VetoStep[] = []) =>
     ? []
     : (plan.find((s) => s.action === action && s.who === who)?.shown ?? [])
 
-export const likelyAt = (turn: Turn, plan?: VetoStep[]): string | undefined =>
-  namedAt(turn, plan)[0]
+/** The map of every step: the one taken, else our first name that no other step has. */
+export function mapsAt(turns: Turn[], plan?: VetoStep[]): (string | undefined)[] {
+  const used = new Set(turns.map((t) => t.map))
+  return turns.map((t) => {
+    const map = t.map ?? namedAt(t, plan).find((m) => !used.has(m))
+    used.add(map)
+    return map
+  })
+}
 
 /** The plan is asked with the team that bans first as its `team`: back to us and them. */
 export const inOurWords = (plan: VetoStep[] | undefined, first: First): VetoStep[] =>

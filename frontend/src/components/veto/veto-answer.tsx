@@ -18,7 +18,7 @@ import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { live, numberOf, percentText, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
-import { likelyAt, type Turn } from '@/lib/veto/room'
+import { mapsAt, type Turn } from '@/lib/veto/room'
 import { top } from './veto-top'
 
 const recordOn = (o: OverviewOut | undefined, map: string) =>
@@ -28,13 +28,13 @@ const stat = (label: string, share?: Share | null, unit = 'maps'): HeroStat[] =>
   live(share) ? [{ label, ...numberOf(share, unit) }] : []
 
 /** The maps of the series, in the order they are played: by the veto on this page, else the likely ones. */
-const seriesOf = (turns: Turn[], plan: VetoStep[]) =>
-  turns
-    .filter((t) => t.action !== VetoAction.ban)
-    .flatMap((t) => {
-      const map = t.map ?? likelyAt(t, plan)
-      return map ? [{ map, who: t.who, sure: !!t.map }] : []
-    })
+const seriesOf = (turns: Turn[], plan: VetoStep[]) => {
+  const maps = mapsAt(turns, plan)
+  return turns.flatMap((t, i) => {
+    const map = maps[i]
+    return map && t.action !== VetoAction.ban ? [{ map, who: t.who, sure: !!t.map }] : []
+  })
+}
 
 const listed = (maps: string[]) => `${maps.slice(0, -1).join(', ')} and ${maps.at(-1)}`
 
