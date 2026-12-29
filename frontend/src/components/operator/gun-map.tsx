@@ -3,6 +3,7 @@ import { FailedNote } from '@/components/errors/failed-note'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Gun } from '@/components/shared/icons'
 import { Block, Seg } from '@/components/shared/layout'
+import { fewKey } from '@/components/shared/legend'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { MIN_HELD } from '@/lib/game/weapons'
 import { gamesLine, shareTip, tip } from '@/lib/stats/tip'
@@ -51,7 +52,6 @@ export function GunMapBlock(props: GunMapProps) {
       title={`Where do they fight on ${mapTitle(map)}?`}
       sub="A spot is drawn after 3 kills from it. The view stops where a wall stops the eye."
       lead="Pick what to show and a gun."
-      few={COUNTED[view]}
       controls={!g.missing && <Seg label="Show" value={view} options={views} onChange={setView} />}
     >
       <PickTiles
@@ -102,21 +102,23 @@ function GunDetail({ g, map, side, mapped }: GunDetailProps) {
         />
       )}
       <p className="mt-3 text-muted-foreground">{READ[view]}</p>
-      {source.isPending ? (
-        <Skeleton role="status" className="mt-4 h-[420px]" aria-label="Loading" />
-      ) : !ok(source.data) ? (
-        <FailedNote res={source.data} />
-      ) : (
-        <GunView
-          view={view}
-          map={map}
-          gun={gun}
-          side={side}
-          fights={fights}
-          timing={timing}
-          lines={lines}
-        />
-      )}
+      <div data-few={fewKey(COUNTED[view])} className="few-said mt-3">
+        {source.isPending ? (
+          <Skeleton role="status" className="mt-4 h-[420px]" aria-label="Loading" />
+        ) : !ok(source.data) ? (
+          <FailedNote res={source.data} />
+        ) : (
+          <GunView
+            view={view}
+            map={map}
+            gun={gun}
+            side={side}
+            fights={fights}
+            timing={timing}
+            lines={lines}
+          />
+        )}
+      </div>
     </>
   )
 }

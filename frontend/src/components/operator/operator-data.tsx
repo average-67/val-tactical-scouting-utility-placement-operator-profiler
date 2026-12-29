@@ -69,7 +69,7 @@ export const TIER_LABEL: Record<WeaponTier, string> = {
 // the share's total is the team's defence rounds
 export const windowLayers = (t: OperatorTimingOut) =>
   t.windows.map((w) => ({
-    label: `${w.start_s}–${w.end_s} s`,
+    label: `${w.start_s} to ${w.end_s} s`,
     total: w.no_operator_alive.total,
     cells: w.cells.map((c): MapPoint => ({
       id: String(c.cell),

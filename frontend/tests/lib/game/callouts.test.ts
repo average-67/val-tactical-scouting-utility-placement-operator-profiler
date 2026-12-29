@@ -20,7 +20,7 @@ it('names the sites of every map by their letter and never drops one', () => {
 })
 
 const WIDE = 532
-const LOTUS_SITES = new Map(['A Site', 'B Site', 'C Site'].map((name) => [name, 46]))
+const LOTUS_SITES = new Map(['A Site', 'B Site', 'C Site'].map((name) => [name, '46%']))
 const namesOf = (labels: MapLabel[]) => labels.filter((l) => !l.site)
 const over = (a: Taken, b: Taken) =>
   Math.abs(a.u - b.u) < a.w + b.w && Math.abs(a.v - b.v) < a.h + b.h
@@ -68,7 +68,7 @@ it('keeps names off the percent of a site, and the percent on the map', () => {
   const sites = lotus.filter((l) => l.site)
   expect(sites.map((l) => l.countOver)).toEqual([false, false, false])
   expect(namesOf(lotus).filter((l) => sites.some((s) => over(s.box, l.box)))).toEqual([])
-  const [low] = mapLabels('abyss', [], new Map([['B Site', 53]]), WIDE).filter((l) => l.count)
+  const [low] = mapLabels('abyss', [], new Map([['B Site', '53%']]), WIDE).filter((l) => l.count)
   expect(low).toMatchObject({ text: 'B', countOver: true })
 })
 

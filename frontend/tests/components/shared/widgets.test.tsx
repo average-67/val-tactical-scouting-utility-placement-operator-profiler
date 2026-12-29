@@ -193,8 +193,8 @@ it('fills a column whose value is under one', () => {
   expect(grows.reduce((sum, g) => sum + g, 0)).toBeCloseTo(1)
 })
 
-it('keeps the rows of a clock without a single moment, and names faded ones', () => {
-  render(
+it('keeps the rows of a clock without a single moment, and names only faded dots', () => {
+  const firsts = (seconds: number | null) => (
     <TimeDots
       label="Firsts"
       few="games"
@@ -207,12 +207,15 @@ it('keeps the rows of a clock without a single moment, and names faded ones', ()
           value: '2 games',
           tip: 'Dragon',
           few: true,
-          dots: [{ key: 'team', seconds: null }],
+          dots: [{ key: 'team', seconds }],
         },
       ]}
-    />,
+    />
   )
+  const { rerender } = render(firsts(null))
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
+  expect(screen.queryByText(/^Faded/)).toBeNull()
+  rerender(firsts(300))
   expect(screen.getByText('Faded: fewer than 8 games')).toBeTruthy()
 })
 

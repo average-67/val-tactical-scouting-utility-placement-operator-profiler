@@ -3,6 +3,7 @@ import type { AbilityRow, Spot, StackedRow, UtilityLayer } from '@/api/generated
 import { Block, Note, Seg } from '@/components/shared/layout'
 import { GoLink } from '@/components/shared/go'
 import { CastIcon } from '@/components/shared/icons'
+import { fewKey } from '@/components/shared/legend'
 import { PlaceList } from '@/components/shared/place-list'
 import { HeatMap } from '@/components/map/heat-map'
 import { MapView } from '@/components/map/map-view'
@@ -113,7 +114,6 @@ export function UtilityMapBlock(props: Props) {
         title={`Where does their utility go on ${mapTitle(map)}?`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate (the first wall on its line). Smokes placed on the tactical map have no drawing: their landing is not recorded."
         lead="Pick what to show and an ability."
-        few={countedIn(show)}
         controls={
           !missing && (
             <>
@@ -137,13 +137,15 @@ function Shown(props: Props) {
   return (
     <>
       <p className="mt-3 text-muted-foreground">{READ[show]}</p>
-      {show === Show.spots ? (
-        <Spots {...props} />
-      ) : show === Show.stacks ? (
-        <Stacks {...props} />
-      ) : (
-        <Heat key={show} {...props} hits={show === Show.hits} />
-      )}
+      <div data-few={fewKey(countedIn(show))} className="few-said mt-3">
+        {show === Show.spots ? (
+          <Spots {...props} />
+        ) : show === Show.stacks ? (
+          <Stacks {...props} />
+        ) : (
+          <Heat key={show} {...props} hits={show === Show.hits} />
+        )}
+      </div>
     </>
   )
 }

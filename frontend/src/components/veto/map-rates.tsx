@@ -58,7 +58,7 @@ export function MapRates({ maps, chosen }: MapRatesProps) {
           <Note>{mapTitle(missing)} was in no veto of this window.</Note>
         </div>
       )}
-      <Legend items={KEYS} few={maps.some((m) => isSmall(m.bans)) && 'series'} />
+      <Legend items={KEYS} few={rows.some((m) => isSmall(m.bans) && partOf(m) > 0) && 'series'} />
       <ul className="grid gap-1">
         {shown.rows.map((m) => (
           <MapRow key={m.map} m={m} chosen={m.map === chosen} />

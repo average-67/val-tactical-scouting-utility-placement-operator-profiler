@@ -51,6 +51,7 @@ export function SpikeBlock({ team, window, map }: SpikeBlockProps) {
       title={map ? `Spike plants on ${mapTitle(map)}` : 'Spike plants'}
       sub="Rounds with a plant, the site it went down on, and the rounds this team won after it: on attack they held it, on defence they took the site back."
       lead="Which site, when, and who wins after it."
+      few="plants"
       controls={<Seg label="Spike" value={side} options={SIDES} onChange={setSide} />}
     >
       {map ? (
@@ -159,7 +160,7 @@ const siteParts = (s: SpikeSide) =>
 
 const plantsOf = (s: SpikeSide) => s.sites.reduce((sum, x) => sum + x.planted.count, 0)
 
-const isFew = (s: SpikeSide) => plantsOf(s) < GREY_UNDER
+const isFew = (s: SpikeSide) => plantsOf(s) > 0 && plantsOf(s) < GREY_UNDER
 
 function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
   const planted = (m: SpikeMap) => m.sides.find((s) => s.side === Side.attacker)?.planted.count ?? 0

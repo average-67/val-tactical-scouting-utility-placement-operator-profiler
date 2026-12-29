@@ -25,7 +25,7 @@ type MapViewProps = {
   limit?: number
   layer?: ReactNode
   quiet?: boolean
-  counts?: Map<string, number>
+  counts?: Map<string, string>
   className?: string
 }
 
