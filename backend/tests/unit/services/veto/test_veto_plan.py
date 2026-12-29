@@ -90,7 +90,13 @@ def test_the_count_beside_a_name_is_what_the_team_did_in_the_window() -> None:
 
 def test_without_a_stored_form_there_is_no_step() -> None:
     out = veto_plan.compose(None, MINE, THEIRS, team_window=META, opponent_window=META)
-    assert (out.order, out.readiness) == ([], [])
+    assert (out.pool, out.order, out.readiness) == ([], [], [])
+
+
+def test_the_plan_says_which_maps_its_steps_choose_from() -> None:
+    out = plan(gone=("icebox", "bind"))
+    assert out.pool == sorted(POOL)
+    assert {m for s in out.order for m in s.shown} <= set(out.pool)
 
 
 def test_a_map_already_gone_is_named_by_no_step() -> None:

@@ -141,6 +141,11 @@ class VetoPlanOut(Out):
         "season, or the `window` asked for. Every count/total of its steps is of that window."
     )
     opponent_window: str = Field(description="As `team_window`, for the opponent.")
+    pool: list[str] = Field(
+        default=[],
+        description="The maps in rotation, by name: those of the league's latest veto. The steps "
+        "name no other map. Empty when no veto was recorded at all.",
+    )
     gone: list[str] = Field(
         default=[],
         description="The maps taken in the veto so far (`gone`), in the order given; no step "

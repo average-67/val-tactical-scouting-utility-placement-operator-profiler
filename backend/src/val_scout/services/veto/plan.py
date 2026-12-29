@@ -101,6 +101,7 @@ def compose(  # noqa: PLR0913 (two teams with a form, a record and a window each
     return VetoPlanOut(
         team_window=team_window,
         opponent_window=opponent_window,
+        pool=sorted(pool or ()),
         gone=list(dict.fromkeys(gone)),
         order=[
             VetoStep(

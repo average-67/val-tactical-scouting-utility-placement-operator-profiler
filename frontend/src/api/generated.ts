@@ -2441,6 +2441,8 @@ export interface VetoPlanOut {
   opponent_window: string;
   /** Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when no veto was recorded at all or no map is left. */
   order: VetoStep[];
+  /** The maps in rotation, by name: those of the league's latest veto. The steps name no other map. Empty when no veto was recorded at all. */
+  pool?: string[];
   /** The team's sheet lines per map of the plan's pool (else per reviewed map), most lines first (ties by name): history, no claim. Empty without a stored review. */
   readiness?: MapReadiness[];
   /** The window the team's veto was read in: its own meta window, else its latest season, or the `window` asked for. Every count/total of its steps is of that window. */

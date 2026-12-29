@@ -5758,6 +5758,15 @@
             "title": "Order",
             "type": "array"
           },
+          "pool": {
+            "default": [],
+            "description": "The maps in rotation, by name: those of the league's latest veto. The steps name no other map. Empty when no veto was recorded at all.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Pool",
+            "type": "array"
+          },
           "readiness": {
             "default": [],
             "description": "The team's sheet lines per map of the plan's pool (else per reviewed map), most lines first (ties by name): history, no claim. Empty without a stored review.",

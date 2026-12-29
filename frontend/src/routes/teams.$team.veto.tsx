@@ -4,7 +4,7 @@ import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { withoutMap } from '@/lib/nav/without-map'
 import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
 import { VetoWho } from '@/api/generated'
-import type { Flag, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
+import type { Flag, MapReadiness, NextMap, VetoOut, VetoPlanOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
@@ -38,10 +38,16 @@ function Veto() {
     { opponent: two ?? '', window: asked, gone: goneMaps },
     { query: { enabled: !!team && !!opponent } },
   )
+  const own = useVetoPlan(
+    team,
+    { opponent: opponent ?? '', window: asked, gone: [] },
+    { query: { enabled: !!team && !!opponent } },
+  )
   const flags = ok(useCounters(team, { window: asked }).data)?.flags ?? []
   const overview = ok(useOverview(team, { window: asked }).data)
   const v = ok(veto.data)
   const p = ok(plan.data)
+  const loading = veto.isPending || (!!opponent && plan.isPending)
   return (
     <>
       <PageHead
@@ -49,8 +55,8 @@ function Veto() {
         scope={scopeOf(veto.data)}
         filters={[]}
       />
-      <Status pending={veto.isPending} res={veto.data} />
-      {v && (
+      <Status pending={loading} res={veto.data} />
+      {v && !loading && (
         <Body
           v={v}
           p={p}
@@ -63,6 +69,7 @@ function Veto() {
           chosen={chosen}
           flags={flags}
           lost={overview?.between_maps.after_lost_map_pick ?? []}
+          notes={ok(own.data)?.readiness ?? []}
         />
       )}
     </>
@@ -79,13 +86,16 @@ type BodyProps = {
   first: First
   chosen?: string
   lost: NextMap[]
+  notes: MapReadiness[]
   window?: string
   flags: Flag[]
 }
 
 function Body(props: BodyProps) {
-  const { v, p, planFailed, opponent, team, gone, first, chosen, lost, flags, window } = props
-  const turns = turnsOf(v.pool ?? [], gone, first)
+  const { v, p, planFailed, opponent, team, gone, first, chosen, lost, notes, flags, window } =
+    props
+  const pool = p?.pool?.length ? p.pool : (v.pool ?? [])
+  const turns = turnsOf(pool, gone, first)
   const order = inOurWords(p?.order, first)
   const habit = useVetoTiles({ team, window, veto: v })
   const series = useSeriesTiles({
@@ -97,7 +107,7 @@ function Body(props: BodyProps) {
     veto: v.maps,
   })
   const answer = series ?? habit
-  const noted = !!opponent && !!p?.readiness?.some((m) => live(m.lines_held))
+  const noted = !!opponent && notes.some((m) => live(m.lines_held))
   const followed = lost.some((p) => p.rate.count > 1)
   const banned = banFlags(flags).length > 0
   return (
@@ -120,7 +130,8 @@ function Body(props: BodyProps) {
           opponent={opponent}
           team={team}
           window={window}
-          veto={v}
+          pool={pool}
+          maps={v.maps}
           turns={turns}
           plan={order}
           gone={gone}
@@ -152,7 +163,7 @@ function Body(props: BodyProps) {
       )}
       {opponent && (
         <Tile id="notes" span={followed ? 6 : 12}>
-          <NotesHeldBlock maps={p?.readiness ?? []} />
+          <NotesHeldBlock maps={notes} />
         </Tile>
       )}
       <Tile id="lost" span={noted ? 6 : 12}>

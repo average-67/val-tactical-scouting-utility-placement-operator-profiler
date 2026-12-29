@@ -1,5 +1,4 @@
 import {
-  AccuracyKind,
   type OverviewOut,
   type Share,
   useOverview,
@@ -11,10 +10,8 @@ import {
   VetoWho,
 } from '@/api/generated'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
-import { HoldsUp } from '@/components/shared/holds-up'
 import { MapArt } from '@/components/shared/map-image'
 import { MapName } from '@/components/shared/names'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
@@ -120,7 +117,6 @@ type HabitProps = AnswerProps & { veto: VetoOut }
 /** What they do in any veto: the map they pick, the one they ban first, the one that is left. */
 export function useVetoTiles({ team, window, veto }: HabitProps) {
   const { name } = useTeamList()
-  const { row } = useAccuracyRows()
   const links = useLinks()
   const own = ok(useOverview(team, { window }).data)
   const ban = top(veto.maps, (m) => m.first_bans)
@@ -140,7 +136,6 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
             label: 'They ban first',
             map: ban.map,
             share: ban.first_bans,
-            test: <HoldsUp row={row(AccuracyKind.veto_first_ban)} unit="bans" label="First ban" />,
           },
         ]
       : []),
@@ -151,7 +146,6 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
             label: 'Most often the decider',
             map: left.map,
             share: left.decider,
-            test: undefined,
           },
         ]
       : []),
@@ -167,14 +161,7 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
       ground={main && splash(main.map)}
       stats={
         main && [
-          ...stat(
-            pick ? 'Picked' : 'Banned first',
-            pick ? pick.picks : main.first_bans,
-            'series',
-          ).map((s) => ({
-            ...s,
-            test: pick && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />,
-          })),
+          ...stat(pick ? 'Picked' : 'Banned first', pick ? pick.picks : main.first_bans, 'series'),
           ...stat('Won on it', recordOn(own, main.map)),
           ...stat('Rounds won', own?.maps.find((m) => m.map === main.map)?.rounds, 'rounds'),
         ]
@@ -194,7 +181,6 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
           value: percentText(s.share),
           sample: xOfN(s.share, 'series'),
           art: <MapArt map={s.map} />,
-          test: s.test,
         }}
       />
     )),

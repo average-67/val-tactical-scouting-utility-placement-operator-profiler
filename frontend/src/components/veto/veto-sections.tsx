@@ -1,5 +1,5 @@
 import { VetoWho } from '@/api/generated'
-import type { VetoFollow, VetoMap, VetoOut, VetoPlanOut, VetoStep } from '@/api/generated'
+import type { VetoFollow, VetoMap, VetoPlanOut, VetoStep } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -31,7 +31,8 @@ type OrderBlockProps = {
   opponent?: string
   team: string
   window?: string
-  veto: VetoOut
+  pool: string[]
+  maps: VetoMap[]
   turns: Turn[]
   plan: VetoStep[]
   gone: string[]
@@ -44,7 +45,8 @@ export function OrderBlock({
   opponent,
   team,
   window,
-  veto: { pool = [], maps },
+  pool,
+  maps,
   turns,
   plan,
   gone,
