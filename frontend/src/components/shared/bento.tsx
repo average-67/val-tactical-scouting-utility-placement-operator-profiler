@@ -14,6 +14,7 @@ import { GripVertical, Maximize2, Minimize2 } from 'lucide-react'
 import {
   Children,
   type ComponentProps,
+  type CSSProperties,
   createContext,
   isValidElement,
   type ReactElement,
@@ -83,7 +84,11 @@ const over: CollisionDetection = (args) => {
 /** Let the tiles glide to their new places. */
 const glide = (change: () => void) => {
   if (stillMotion() || !document.startViewTransition) return change()
-  document.startViewTransition(() => flushSync(change))
+  const root = document.documentElement
+  root.dataset.glide = ''
+  void document
+    .startViewTransition(() => flushSync(change))
+    .finished.finally(() => delete root.dataset.glide)
 }
 
 type BentoProps = {
@@ -159,10 +164,12 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
         data-tile={id}
         data-over={(s.isOver && !s.isDragging) || undefined}
         data-lifted={s.isDragging || undefined}
-        style={{
-          viewTransitionName: `tile-${id}`,
-          translate: lifted ? `${s.transform!.x}px ${s.transform!.y}px` : undefined,
-        }}
+        style={
+          {
+            '--tile': `tile-${id}`,
+            translate: lifted ? `${s.transform!.x}px ${s.transform!.y}px` : undefined,
+          } as CSSProperties
+        }
         className={cn(
           '@container relative min-w-0 empty:hidden *:h-full',
           SPAN[now],
