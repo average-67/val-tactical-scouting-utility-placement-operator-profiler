@@ -111,10 +111,10 @@ function Body({ team, window, roster, players, map, asked }: BodyProps) {
               <AgentTile p={open} a={a} />
             </Tile>
           ))}
-          <Tile id="guns" span={5}>
+          <Tile id="guns" span={6}>
             <PlayerGuns p={open} styles={known} map={map} />
           </Tile>
-          <Tile id="places" span={7}>
+          <Tile id="places" span={6}>
             <PlayerPlaces p={open} map={map} />
           </Tile>
           <Tile id="stats" span={12}>

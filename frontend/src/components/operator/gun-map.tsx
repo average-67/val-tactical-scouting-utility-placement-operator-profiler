@@ -126,7 +126,7 @@ export function GunPickBlock({ g }: { g: PickedGun }) {
   return (
     <Block
       mark="crosshair"
-      title="Which gun do you want to see?"
+      title="Pick a gun"
       lead="The cards below follow the gun."
       sub="Share of their rounds with the gun held at the end of the buy phase."
     >

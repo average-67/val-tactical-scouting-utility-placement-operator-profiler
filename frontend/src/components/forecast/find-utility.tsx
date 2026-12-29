@@ -123,7 +123,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
           <MarkLayer map={map} mark={said} onMark={open ? setMark : undefined} onDone={call} />
         }
       />
-      <div className="grid gap-4">
+      <div className="grid gap-4 self-center">
         <div className="flex items-center gap-3">
           <CastIcon agent={capitalise(hunt.agent)} ability={hunt.ability} size={48} />
           <div>

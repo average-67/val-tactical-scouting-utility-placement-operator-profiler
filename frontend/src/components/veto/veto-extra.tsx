@@ -53,7 +53,7 @@ export function NotesHeldBlock({ maps }: NotesHeldProps) {
   return (
     <Block
       mark="pin"
-      title="Do our notes on a map hold?"
+      title="Do our notes hold?"
       lead="Longer bar: more of what we noted came true."
       sub="The notes of past match reports on the map, checked in the series that followed."
     >
@@ -88,7 +88,7 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
   return (
     <Block
       mark="ban"
-      title="Do opponents ban their best maps?"
+      title="Best maps banned?"
       sub="Series where the opponent's first ban took the map."
       lead="Past the league line: opponents take the map away on purpose."
       few="series"

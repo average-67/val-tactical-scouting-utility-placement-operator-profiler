@@ -81,7 +81,7 @@ function Operator() {
       {(o || (map && !q.isPending)) && (
         <Bento page="weapons">
           {(o || g.fights) && !missing && (
-            <Tile id="answer" span={o ? (map ? 7 : 8) : 12} tall narrow="row">
+            <Tile id="answer" span={o ? (map ? 6 : 8) : 12} tall narrow="row">
               <WeaponHero
                 g={g}
                 map={map}
@@ -103,7 +103,7 @@ function Operator() {
             </Tile>
           )}
           {o && map && (
-            <Tile id="classes" span={5} tall>
+            <Tile id="classes" span={6} tall>
               <TiersBlock o={o} />
             </Tile>
           )}
@@ -122,22 +122,22 @@ function Operator() {
             </Tile>
           )}
           {o && known && (
-            <Tile id="holder" span={7}>
+            <Tile id="holder" span={6}>
               <HolderBlock o={o} gun={gun} map={map} />
             </Tile>
           )}
           {o && known && (
-            <Tile id="times" span={5}>
+            <Tile id="times" span={6}>
               <HoldTimes o={o} gun={gun} side={side} />
             </Tile>
           )}
           {o && !boardGun && !map && (
-            <Tile id="classes" span={lives ? 7 : 12}>
+            <Tile id="classes" span={lives ? 8 : 12}>
               <TiersBlock o={o} />
             </Tile>
           )}
           {o && lives && (
-            <Tile id="survival" span={map ? 12 : 5}>
+            <Tile id="survival" span={map ? 12 : 4}>
               <OperatorSurvival team={team} window={window} map={map} />
             </Tile>
           )}

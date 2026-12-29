@@ -63,12 +63,12 @@ function Start() {
             )}
             {second}
             {o && (
-              <Tile id="rounds" span={7}>
+              <Tile id="rounds" span={6}>
                 <Rounds o={o} team={team} window={window} cut={!!(map || side)} />
               </Tile>
             )}
             {detail && (
-              <Tile id="rifle" span={5}>
+              <Tile id="rifle" span={6}>
                 <TopRifle team={team} window={window} map={map} />
               </Tile>
             )}
@@ -78,20 +78,20 @@ function Start() {
               </Tile>
             )}
             {detail && (
-              <Tile id="fights" span={7}>
+              <Tile id="fights" span={6}>
                 <Players team={team} window={window} map={map} />
               </Tile>
             )}
             {o && (
-              <Tile id="maps" span={5}>
+              <Tile id="maps" span={6}>
                 <Maps maps={o.maps} team={team} />
               </Tile>
             )}
-            <Tile id="veto" span={detail ? 7 : 12}>
+            <Tile id="veto" span={detail ? 8 : 12}>
               <MapVeto team={team} window={window} />
             </Tile>
             {detail && (
-              <Tile id="openings" span={5}>
+              <Tile id="openings" span={4}>
                 <Openings team={team} window={window} map={map} />
               </Tile>
             )}

@@ -124,14 +124,14 @@ function Utility() {
               </div>
             </Tile>
           )}
-          <Tile id="usage" span={8}>
+          <Tile id="usage" span={12}>
             <UsageBlock team={v.team} window={v.window} map={map} />
+          </Tile>
+          <Tile id="time" span={8}>
+            <TimeBlock layer={layer} rows={rowsAll} map={map} />
           </Tile>
           <Tile id="flashes" span={4}>
             <FlashDuelsBlock team={v.team} window={v.window} />
-          </Tile>
-          <Tile id="time" span={12}>
-            <TimeBlock layer={layer} rows={rowsAll} map={map} />
           </Tile>
         </Bento>
       )}

@@ -50,16 +50,16 @@ const MapTile = ({ map, gone, chosen, onClick }: TileProps) => (
     aria-pressed={chosen}
     onClick={onClick}
     className={cn(
-      'group press relative h-28 w-full overflow-hidden rounded-lg bg-black ring-1 ring-white/15 focus-visible:outline-2 focus-visible:outline-ring',
+      'group press relative h-full min-h-28 w-full overflow-hidden rounded-lg bg-black ring-1 ring-white/15 focus-visible:outline-2 focus-visible:outline-ring',
       chosen && 'ring-3 ring-brand',
       !gone && 'hover:ring-2 hover:ring-foreground/70',
     )}
   >
     <MapImage
       map={map}
-      height={112}
+      height={180}
       className={cn(
-        'block !w-full transition-transform duration-300',
+        'block !h-full !w-full transition-transform duration-300',
         gone ? 'opacity-30 grayscale' : 'group-hover:scale-105',
       )}
     />
@@ -152,7 +152,10 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
               <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
                 {ASKS[turn.step.kind](nameOf(turn.step.who))}
               </h3>
-              <ul aria-label="Maps" className="my-auto grid grid-cols-2 gap-3 @lg:grid-cols-12">
+              <ul
+                aria-label="Maps"
+                className="grid grow auto-rows-fr grid-cols-2 gap-3 @lg:grid-cols-12"
+              >
                 {poolOf(series).map((map, i, { length }) => (
                   <li
                     key={map}

@@ -23,7 +23,7 @@ export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
   return (
     <Block
       mark="scope"
-      title="Who lives with the Operator?"
+      title="Who lives with it?"
       lead="More of the ring: they survive more of the rounds they hold it."
       sub="Rounds they were not killed in, out of the rounds they held the Operator at the end of the buy phase. The long tick is all other players."
     >

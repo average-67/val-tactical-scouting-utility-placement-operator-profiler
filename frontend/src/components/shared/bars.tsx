@@ -247,7 +247,7 @@ export function PairBars({
 }: PairBarsProps) {
   const few = items.some((it) => [it.a, it.b].some(isFaded))
   return (
-    <>
+    <div className="flex h-full flex-col [&>.fill]:grow [&>.fill>ul]:h-full [&>.fill>ul]:content-between">
       <Legend
         items={[
           { name: names[0], look: 'bg-chart-1' },
@@ -278,6 +278,6 @@ export function PairBars({
           </Row>
         ))}
       </Rows>
-    </>
+    </div>
   )
 }

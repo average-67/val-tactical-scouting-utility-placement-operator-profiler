@@ -98,7 +98,7 @@ function Body(props: BodyProps) {
           {tile}
         </Tile>
       ))}
-      <Tile id="room" span={opponent ? 7 : 12} tall={!!opponent}>
+      <Tile id="room" span={opponent ? 8 : 12} tall={!!opponent}>
         <OrderBlock
           p={p}
           planFailed={planFailed}
@@ -116,14 +116,14 @@ function Body(props: BodyProps) {
         <MapsBlock maps={v.maps} chosen={chosen} />
       </Tile>
       {opponent && (
-        <Tile id="notes" span={5}>
+        <Tile id="notes" span={4}>
           <NotesHeldBlock maps={p?.readiness ?? []} />
         </Tile>
       )}
-      <Tile id="against" span={5}>
+      <Tile id="against" span={4}>
         <OpponentBansBlock flags={flags} />
       </Tile>
-      <Tile id="gone" span={!opponent ? 7 : lost.some((p) => p.rate.count > 1) ? 6 : 12}>
+      <Tile id="gone" span={!opponent ? 8 : lost.some((p) => p.rate.count > 1) ? 6 : 12}>
         <AfterCard rows={v.after.filter((a) => live(a.rate))} />
       </Tile>
       <Tile id="lost" span={opponent ? 6 : 12}>
