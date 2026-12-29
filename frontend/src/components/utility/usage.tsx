@@ -181,7 +181,7 @@ function Kinds({ open, whole, use }: KindsProps) {
             >
               <span
                 className="block font-label text-xl leading-6 font-bold"
-                style={{ color: `var(--kind-${kind})` }}
+                style={{ color: `color-mix(in oklab, var(--kind-${kind}) 75%, var(--foreground))` }}
               >
                 {amountText(count / maps)}
               </span>

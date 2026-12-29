@@ -10,7 +10,7 @@ export const Heat = {
 } as const
 export type Heat = (typeof Heat)[keyof typeof Heat]
 
-const DEEPEST = 50
+const DEEPEST = 40
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-ring'
 
 type HeatCellProps = {

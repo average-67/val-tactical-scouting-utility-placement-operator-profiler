@@ -73,7 +73,7 @@ describe('HeatCell', () => {
       </>,
     )
     const [tinted, plain, zero] = container.children
-    expect((tinted as HTMLElement).getAttribute('style')).toContain('25%')
+    expect((tinted as HTMLElement).getAttribute('style')).toContain('20%')
     expect(plain.getAttribute('style')).toBeNull()
     expect(zero.textContent).toBe('0')
   })

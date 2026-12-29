@@ -59,7 +59,7 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
                 s={s}
                 className="absolute inset-0 size-full object-cover object-[50%_18%]"
               />
-              <span className="absolute inset-0 bg-linear-to-b from-black/35 via-black/25 to-black/85" />
+              <span className="absolute inset-0 bg-linear-to-b from-black/35 via-black/60 to-black/85" />
               <span className="relative grid size-11 place-items-center rounded-md bg-card p-1.5">
                 <TeamBadge
                   slug={s.opponent}

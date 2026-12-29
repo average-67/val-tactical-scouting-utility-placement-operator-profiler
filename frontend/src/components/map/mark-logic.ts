@@ -25,7 +25,7 @@ export function markBox(p: MapPoint, top: number): Size {
 const GAP = 5
 const STEP = 3
 const STEPS = 60
-const NAME = { h: 14, below: 2, letter: 7.8, pad: 8 }
+const NAME = { h: 16, below: 2, letter: 7.8, pad: 8 }
 
 const line = Array.from({ length: 2 * STEPS + 1 }, (_, i) => (i - STEPS) * STEP)
 const NEAREST = line

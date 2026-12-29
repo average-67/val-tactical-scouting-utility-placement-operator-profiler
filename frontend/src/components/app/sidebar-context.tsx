@@ -152,7 +152,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
                 </span>
               </span>
             ) : (
-              <span className={caption}>Choose the next opponent</span>
+              <span className={caption}>Pick an opponent</span>
             )
           }
         />

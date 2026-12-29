@@ -23,17 +23,19 @@ export type MapLabel = {
   at: { u: number; v: number }
   site: boolean
   count?: number
+  box: Taken
 }
 
 // middle and half width and height, 0..1
 export type Taken = { u: number; v: number; w: number; h: number }
 
 // share of a map 430 px wide, the smallest that carries names
-const CHAR = 0.0115
-const LINE = 0.013
+const CHAR = 0.0145
+const PLATE = 0.0186
+const LINE = 0.0188
 const SITE = { w: 0.03, h: 0.032 }
 const SITE_NEAR = [0]
-const NEAR = [0.021, -0.021, 0.045, -0.045]
+const NEAR = [0.027, -0.027, 0.055, -0.055]
 
 const touch = (a: Taken, b: Taken) =>
   Math.abs(a.u - b.u) < a.w + b.w && Math.abs(a.v - b.v) < a.h + b.h
@@ -46,24 +48,28 @@ export function mapLabels(
   const all = callouts(map)
   // a wide site has two points: one letter, at the first
   const once = all.filter(([name], i) => all.findIndex(([n]) => n === name) === i)
-  const labels = once.map(([name, , u, v]) => {
+  const labels: Omit<MapLabel, 'box'>[] = once.map(([name, , u, v]) => {
     const site = name.endsWith(' Site')
     return { text: site ? name[0] : name, u, v, at: { u, v }, site, count: counts?.get(name) }
   })
-  const rank = (l: MapLabel) => (l.site ? Infinity : (l.count ?? 0))
+  const rank = (l: Omit<MapLabel, 'box'>) => (l.site ? Infinity : (l.count ?? 0))
   const placed: MapLabel[] = []
-  const boxes: Taken[] = []
   for (const l of labels.sort((a, b) => (rank(a) === rank(b) ? 0 : rank(b) - rank(a)))) {
     const size = l.site
       ? SITE
-      : { w: ((l.text.length + (l.count ? 2 + `${l.count}`.length : 0)) * CHAR) / 2, h: LINE }
+      : {
+          w: ((l.text.length + (l.count ? 2 + `${l.count}`.length : 0)) * CHAR + PLATE) / 2,
+          h: LINE,
+        }
     const u = Math.min(Math.max(l.u, size.w), 1 - size.w)
     const free = (l.site ? SITE_NEAR : NEAR)
       .map((d) => ({ ...size, u, v: l.v + d }))
-      .find((box) => [...boxes, ...(l.site ? [] : taken)].every((b) => !touch(box, b)))
+      .find((box) =>
+        [...placed.map((p) => p.box), ...(l.site ? [] : taken)].every((b) => !touch(box, b)),
+      )
     if (!free && !l.site) continue
-    placed.push({ ...l, u, v: free?.v ?? l.v })
-    boxes.push(free ?? { ...size, u, v: l.v })
+    const box = free ?? { ...size, u, v: l.v }
+    placed.push({ ...l, u, v: box.v, box })
   }
   return placed
 }

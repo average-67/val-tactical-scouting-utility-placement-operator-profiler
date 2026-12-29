@@ -112,7 +112,7 @@ function Design() {
           ))}
         </ul>
         <h3 className="mt-5 mb-3 text-caption font-label text-faint">Chart series, in order</h3>
-        <ul className="grid grid-cols-5 gap-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {CHARTS.map((name) => (
             <Swatch key={name} name={name} role="" />
           ))}

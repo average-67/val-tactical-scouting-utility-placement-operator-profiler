@@ -1,12 +1,14 @@
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
+const off = 'disabled:border-transparent disabled:bg-track disabled:text-muted-foreground'
+
 const variants = {
-  default: 'bg-primary text-primary-foreground hover:opacity-90',
-  outline: 'border border-border bg-card hover:border-brand',
-  secondary: 'bg-raised hover:bg-accent-tint',
-  ghost: 'hover:bg-accent-tint',
-  link: 'text-accent-text hover:underline',
+  default: `bg-primary text-primary-foreground not-disabled:hover:opacity-90 ${off}`,
+  outline: `border border-border bg-card not-disabled:hover:border-brand ${off}`,
+  secondary: `bg-raised not-disabled:hover:bg-accent-tint ${off}`,
+  ghost: 'not-disabled:hover:bg-accent-tint disabled:text-faint',
+  link: 'text-accent-text underline underline-offset-2 disabled:text-faint',
 }
 
 const sizes = {
@@ -19,7 +21,7 @@ type Variant = { variant?: keyof typeof variants; size?: keyof typeof sizes }
 
 function buttonVariants({ variant = 'default', size = 'default' }: Variant = {}) {
   return cn(
-    'rounded-md focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
+    'rounded-md focus-visible:outline-2 focus-visible:outline-ring',
     variants[variant],
     sizes[size],
   )
