@@ -85,7 +85,7 @@ export function Ring({ share, label, unit }: RingProps) {
   )
 }
 
-const gap = (points: number) =>
+export const gap = (points: number) =>
   points === 0 ? 'Even' : `${points > 0 ? '▲' : '▼'} ${Math.abs(points)} pts`
 
 type StatTileProps = {

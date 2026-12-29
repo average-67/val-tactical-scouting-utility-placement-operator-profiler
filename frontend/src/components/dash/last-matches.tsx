@@ -21,6 +21,8 @@ type LastMatchesProps = {
   mark: GlyphName
   title?: string
   lead?: string
+  /** what was new for the team, by day */
+  news?: Record<string, string>
 }
 
 /** The latest series, newest first; the colour of a row is its result. */
@@ -31,6 +33,7 @@ export function LastMatches({
   mark,
   title = 'Last matches',
   lead = 'Pick one to see its maps and picks below.',
+  news,
 }: LastMatchesProps) {
   const { name, options } = useTeamList()
   const [from, setFrom] = useState(0)
@@ -99,6 +102,7 @@ export function LastMatches({
                   <span className="block truncate font-semibold">{name(s.opponent)}</span>
                   <span className="block text-caption text-muted-foreground">
                     <DateText date={s.date} />
+                    {news?.[s.date] && `, ${news[s.date]}`}
                   </span>
                 </span>
                 <span className="font-label text-section font-bold tabular-nums">
