@@ -42,7 +42,7 @@ export const pictured = (
   art: <img src={src} alt="" className={cn('absolute max-w-none', place)} />,
 })
 
-type CallCardProps = CallGroup & { label: string }
+type CallCardProps = CallGroup & { label: string; tall?: boolean }
 
 const CARDS = 3
 
@@ -59,12 +59,12 @@ export function cardsOf(groups: CallGroup[], most = CARDS): CallCardProps[] {
   })
 }
 
-type CallCardsProps = { groups: CallGroup[]; cards?: number }
+type CallCardsProps = { groups: CallGroup[]; cards?: number; tall?: boolean }
 
-export const CallCards = ({ groups, cards }: CallCardsProps) => (
+export const CallCards = ({ groups, cards, tall }: CallCardsProps) => (
   <ul className="grid auto-rows-[1fr_auto] gap-x-3 max-md:-mb-3 max-md:grid-cols-1 md:auto-cols-fr md:grid-flow-col md:grid-rows-[1fr_auto]">
     {cardsOf(groups, cards).map((g) => (
-      <CallCard key={g.calls.map((c) => c.id).join()} {...g} />
+      <CallCard key={g.calls.map((c) => c.id).join()} {...g} tall={tall} />
     ))}
   </ul>
 )
@@ -75,7 +75,7 @@ const stepOf = (el: HTMLElement) => el.scrollWidth / el.children.length
 
 const slideOf = (el: HTMLElement) => Math.round(el.scrollLeft / stepOf(el))
 
-function CallCard({ name, label, calls }: CallCardProps) {
+function CallCard({ name, label, calls, tall }: CallCardProps) {
   const track = useRef<HTMLUListElement>(null)
   const heading = useRef<number>(null)
   const finger = useRef<{ x: number; y: number }>(null)
@@ -149,7 +149,7 @@ function CallCard({ name, label, calls }: CallCardProps) {
             <div
               className={cn(
                 'relative @container overflow-hidden',
-                c.tone ? 'min-h-62' : 'min-h-42',
+                c.tone ? (tall ? 'min-h-87' : 'min-h-62') : 'min-h-42',
               )}
             >
               {c.art}

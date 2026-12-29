@@ -77,7 +77,7 @@ export function Answers({ window: shown }: AnswersProps = {}) {
     gap('How they hold the Operator', operator.length, 'Their Operator rounds', [held, timing]),
   )
   if (waiting)
-    return <Skeleton role="status" aria-label="Loading" className="mt-(--g) h-213 md:h-115" />
+    return <Skeleton role="status" aria-label="Loading" className="mt-(--g) h-263 md:h-140" />
   if (!map || utility.length + operator.length === 0) return null
   return (
     <div className="mt-(--g)">
@@ -88,6 +88,7 @@ export function Answers({ window: shown }: AnswersProps = {}) {
         sub={`${mapParam ? '' : 'This is their most played Operator map, or their most played map if they never hold one. '}A utility spot counts rounds where the caster stood within 3.5 m of it.`}
       >
         <CallCards
+          tall
           cards={2}
           groups={[
             { name: 'Utility', calls: utility },
