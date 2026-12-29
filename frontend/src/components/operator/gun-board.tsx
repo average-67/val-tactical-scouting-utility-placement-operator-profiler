@@ -14,13 +14,8 @@ import { isFaded, percentOf, solid } from '@/lib/stats/shapes'
 import { gapPoints } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { chosenFirst, playerGuns } from './guns-data'
+import { chosenFirst, gunsOfBuy, KINDS, playerGuns } from './guns-data'
 
-const KINDS = [
-  [BuyKind.full, 'Full buys'],
-  [BuyKind.half, 'Force buys'],
-  [BuyKind.pistol, 'Pistol rounds'],
-] as const
 const PLAYER_KINDS = [
   [BuyKind.full, 'Kills'],
   [BuyKind.pistol, 'Pistol rounds'],
@@ -42,11 +37,7 @@ const TEXT = {
   },
 }
 
-export const boardOf = (rows: GunWin[], buy: BuyKind) =>
-  rows
-    .filter((g) => g.buy === buy && g.held.count > 0)
-    .sort((a, b) => b.held.count - a.held.count || a.weapon.localeCompare(b.weapon))
-    .slice(0, SHOWN)
+export const boardOf = (rows: GunWin[], buy: BuyKind) => gunsOfBuy(rows, buy).slice(0, SHOWN)
 
 type GunBoardProps = {
   team: string

@@ -41,6 +41,8 @@ export function gunKills(cells: FightCell[]): GunUse[] {
 
 export const allKills = (kills: GunUse[]) => kills.reduce((n, k) => n + k.kills, 0)
 
+export const placeWord = (at: number) => (at === 0 ? 'main' : `number ${at + 1}`)
+
 export function gunLine(
   kills: GunUse[],
   gun: string | undefined,
@@ -52,7 +54,7 @@ export function gunLine(
   if (!k?.kills) return undefined
   const close = sumShares(ranges.filter((r) => r.weapon === k.gun).map((r) => r.close))
   return {
-    lead: `The ${capitalise(k.gun)} is their ${at === 0 ? 'main' : `number ${at + 1}`} gun on ${mapTitle(map)}.`,
+    lead: `The ${capitalise(k.gun)} is their ${placeWord(at)} gun on ${mapTitle(map)}.`,
     kills: { count: k.kills, total: allKills(kills) },
     close,
   }

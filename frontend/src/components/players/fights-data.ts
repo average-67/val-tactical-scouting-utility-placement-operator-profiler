@@ -35,6 +35,12 @@ export function strongSide(p: Player): Side | undefined {
   return kd(atk.fights) >= kd(def.fights) ? Side.attacker : Side.defender
 }
 
+export const KIND_WORD: Record<string, string> = {
+  rifle: 'rifle rounds',
+  pistol: 'pistol rounds',
+  sniper: 'sniper rounds',
+}
+
 export const gunsOf = (p: Player, kind: GunPick['kind']) => p.guns.filter((g) => g.kind === kind)
 
 export const snipersOf = (p: Player): GunPick[] => {

@@ -10,7 +10,8 @@ import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { BUY, capitalise } from '@/lib/text/format'
-import { shareText, solid } from '@/lib/stats/shapes'
+import { numberOf, shareText, solid } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 
 export const buyRows = (o: OperatorOut) =>
   (Object.keys(BUY) as BuyKind[]).flatMap((b) => {
@@ -31,6 +32,17 @@ export const handsChanged = (o: OperatorOut): ShareValue =>
     (s, m) => ({ count: s.count + m.changes_hands.count, total: s.total + m.changes_hands.total }),
     { count: 0, total: 0 },
   )
+
+export const stat = (
+  label: string,
+  share: ShareValue,
+  unit: string,
+  league?: ShareValue | null,
+) => ({
+  label,
+  ...numberOf(share, unit),
+  tip: tip(label, gamesLine(share, unit), againstLine(share, league, 'the league', unit)),
+})
 
 type HolderCut = { agent?: string; player?: string }
 

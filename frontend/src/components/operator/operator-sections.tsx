@@ -1,5 +1,5 @@
 import { Side } from '@/api/generated'
-import type { OperatorOut, Share as ShareValue } from '@/api/generated'
+import type { OperatorOut } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Hero } from '@/components/shared/hero'
 import { Block } from '@/components/shared/layout'
@@ -15,30 +15,34 @@ import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/use-pick'
 import { splash } from '@/lib/game/head-art'
 import { AGENTS, portrait } from '@/lib/game/val-assets'
-import { numberOf, sumShares } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { sumShares } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { gunLine } from './fights-data'
-import { ALL, type PickedGun } from './use-gun-map'
-import { buyRows, handsChanged, holderLine, mapNumberRows } from './operator-data'
+import { ALL, layeredGun, type PickedGun } from './use-gun-map'
+import { buyRows, handsChanged, holderLine, mapNumberRows, stat } from './operator-data'
 import { GunArt } from '@/components/shared/icons'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 
-const stat = (label: string, share: ShareValue, unit: string, league?: ShareValue | null) => ({
-  label,
-  ...numberOf(share, unit),
-  tip: tip(label, gamesLine(share, unit), againstLine(share, league, 'the league', unit)),
-})
-
 type WeaponHeroProps = { g: PickedGun; map?: string; agent?: string; player?: string; line?: Line }
 
 /** The gun of the page: who holds it and what it wins them. */
-export function WeaponHero({ g, map, agent, player, line }: WeaponHeroProps) {
+export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHeroProps) {
   const { row } = useAccuracyRows()
+  const { lineup } = useLineup()
   const { o, held, thin, kills, fights } = g
+  const splits = !!layeredGun(g.gun)
+  const agent = splits ? role : undefined
+  const player = splits ? one : undefined
+  const whole = !splits && lineup.some((p) => p.name === one) && (
+    <>
+      {' '}
+      These are the team's numbers. {one}'s own are in "Guns {one} uses" below.
+    </>
+  )
   const gun = capitalise(g.gun)
   if (!o || !held || thin) {
     const said =
@@ -62,7 +66,10 @@ export function WeaponHero({ g, map, agent, player, line }: WeaponHeroProps) {
         }
       >
         {said ? (
-          said.lead
+          <>
+            {said.lead}
+            {whole}
+          </>
         ) : held && rounds ? (
           <>
             Held in <Share share={rounds} unit="rounds" percent />, too few to say who holds it and
@@ -115,6 +122,7 @@ export function WeaponHero({ g, map, agent, player, line }: WeaponHeroProps) {
         <>
           {line && `${said.lead} `}
           {said.rest}
+          {whole}
         </>
       )}
     </Hero>

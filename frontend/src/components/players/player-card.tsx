@@ -23,6 +23,7 @@ import {
   detailMaps,
   gunsOf,
   kdText,
+  KIND_WORD,
   perMap,
   perRound,
   snipersOf,
@@ -32,11 +33,6 @@ import type { Fought, Style } from './fights-data'
 import { Places, SidesLine } from './player-tables'
 
 const NONE = { count: 0, total: 0 }
-const KIND_WORD: Record<string, string> = {
-  rifle: 'rifle rounds',
-  pistol: 'pistol rounds',
-  sniper: 'sniper rounds',
-}
 
 type PlayerHeroProps = { p: Fought; styles: Style[]; map?: string }
 
