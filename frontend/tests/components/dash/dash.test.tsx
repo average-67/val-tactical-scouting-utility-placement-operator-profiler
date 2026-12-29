@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { HistorySeries } from '@/api/generated'
 
@@ -25,8 +25,19 @@ it('counts the latest ten and opens the one you pick', () => {
   const open = vi.fn()
   render(<LastMatches mark="crosshair" matches={matches} onOpen={open} />)
   expect(screen.queryByText('6/10')).not.toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /Team 0/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Team 0/ }))
   expect(open).toHaveBeenCalledWith('s0')
+})
+
+it('shows the form as ten squares, each a way to its match', () => {
+  const open = vi.fn()
+  render(<LastMatches mark="crosshair" matches={matches} onOpen={open} />)
+  const form = within(screen.getByRole('list', { name: 'Form, newest first' }))
+  expect(form.getAllByRole('button').map((b) => b.textContent)).toEqual([...'LWWLWWLWWL'])
+  fireEvent.click(form.getByRole('button', { name: 'Won against Team 7' }))
+  expect(open).toHaveBeenCalledWith('s7')
+  // the list turns to the page of that match
+  expect(screen.queryByText('Team 7')).not.toBeNull()
 })
 
 it('turns to older matches and back', () => {

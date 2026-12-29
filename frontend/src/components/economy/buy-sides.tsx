@@ -26,7 +26,7 @@ type BarProps = {
 
 function Stack({ rows, chosen, onChoose, league, thin }: BarProps) {
   return (
-    <div className={cn('flex gap-0.5 bg-track', thin ? 'h-2' : 'h-7')}>
+    <div className={cn('flex gap-0.5 bg-track', thin ? 'h-2.5' : 'h-14')}>
       {rows.map((b) => {
         const s = league ? b.league : b.rounds
         if (s.total === 0 || s.count === 0) return null
@@ -108,7 +108,7 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
       sub="Rounds on that side, split by buy. Pistol rounds are not counted."
       lead="Thick bar: this team. Thin bar: the league."
     >
-      <ul className="grid gap-5 @3xl:grid-cols-2">
+      <ul className="grid gap-6 @3xl:grid-cols-2">
         {sides.map(({ side, rows }) => (
           <SideRow key={side} side={side} rows={rows} />
         ))}

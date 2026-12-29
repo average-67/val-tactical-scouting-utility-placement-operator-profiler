@@ -29,7 +29,6 @@ vi.mock('@/api/generated', async (real) => ({
 }))
 
 import { PageHead } from '@/components/page-head/page-head'
-import { Verdict } from '@/components/shared/layout'
 
 it('shows the team figures after the text on Start, for the window that answered', () => {
   const { container, rerender } = render(<PageHead />)
@@ -40,16 +39,8 @@ it('shows the team figures after the text on Start, for the window that answered
   expect(screen.queryByText(/figures of/)).toBeNull()
 })
 
-it('puts the answer of the page under the heading, in place of the sub line', () => {
-  const { container } = render(
-    <>
-      <PageHead title="Players" sub="Pick a player." />
-      <Verdict line={{ lead: 'OXY leads the team.', rest: '12/20 maps' }} empty="" />
-    </>,
-  )
-  const head = container.querySelector('[data-head]')
-  expect(head?.contains(screen.getByText('OXY leads the team.'))).toBe(true)
-  expect(screen.getByText('Pick a player.').parentElement?.className).toContain(':hidden')
+it('puts the page, the team and the app in the title of the tab', () => {
+  render(<PageHead title="Players" sub="Pick a player." />)
   expect(document.title).toBe('Players | A | Vantage')
 })
 

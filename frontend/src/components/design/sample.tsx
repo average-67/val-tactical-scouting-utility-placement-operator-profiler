@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { splash } from '@/lib/game/head-art'
+import { portrait } from '@/lib/game/val-assets'
+import { MapArt } from '@/components/shared/map-image'
 import { cn } from '@/lib/utils'
 
 /** Examples for `/design`: real agents, made-up numbers. */
@@ -18,3 +21,12 @@ export const ROWS = [
   { name: 'Raze', own: [9, 48], other: [6, 51] },
 ] as const
 export const SIDES = ['Attack', 'Defence'] as const
+export const HERO = {
+  name: 'Split',
+  ground: splash('split'),
+  figure: portrait('omen'),
+  beside: ['haven', 'lotus'].map((map) => ({
+    title: map === 'haven' ? 'Haven' : 'Lotus',
+    art: <MapArt map={map} />,
+  })),
+}

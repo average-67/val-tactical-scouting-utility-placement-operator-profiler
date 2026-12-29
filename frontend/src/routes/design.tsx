@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { ThemeToggle } from '@/components/app/theme-toggle'
+import { Answers } from '@/components/design/answers'
 import { GameKit } from '@/components/design/game-kit'
 import { Cards, Controls, Marks, Plots, States, Tables } from '@/components/design/kit'
 import { type SampleState, SampleStates, STATES } from '@/components/design/spec'
@@ -13,6 +14,7 @@ import { APP } from '@/lib/game/app'
 export const Route = createFileRoute('/design')({ component: Design })
 
 const PARTS = [
+  ['answers', 'Answers', Answers],
   ['plots', 'Plots', Plots],
   ['tables', 'Tables', Tables],
   ['game', 'The game', GameKit],

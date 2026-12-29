@@ -3,16 +3,20 @@ import { expect, it, vi } from 'vitest'
 import { AccuracyKind } from '@/api/generated'
 import { WinChance } from '@/components/matchup/win-chance'
 
+vi.mock('@/api/generated', async (real) => ({
+  ...(await real<object>()),
+  usePlayers: () => ({}),
+}))
 vi.mock('@/hooks/use-teams', () => ({ useTeamList: () => ({ name: (s: string) => s }) }))
 vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ pending: true }) }))
 
-it('says the win chance counts all games, whatever the window of the page', () => {
+it('shows both records, and says so when there are too few maps for a chance', () => {
   const records = { a: { count: 12, total: 20 }, b: { count: 5, total: 20 } }
   const line = (kind: AccuracyKind) =>
     render(<WinChance w={{ chance: 60, kind, records }} team="a" opponent="b" />).container
       .textContent
-  expect(line(AccuracyKind.win_estimate)).toContain('b won 25% (5/20 maps), over all games.')
-  expect(line(AccuracyKind.win_estimate_under_ready)).toContain('over all games.')
+  expect(line(AccuracyKind.win_estimate)).toContain('b won25%5/20 maps')
+  expect(line(AccuracyKind.win_estimate_under_ready)).toContain('Not enough maps')
 })
 
 it('calls a gap under 15 points about the same', () => {
@@ -28,6 +32,6 @@ it('calls a gap under 15 points about the same', () => {
         opponent="b"
       />,
     ).container.textContent
-  expect(text(54)).toContain('a and b win about as many of their maps.')
+  expect(text(54)).toContain('Both win about as many of their maps.')
   expect(text(55)).toContain('a wins more of its maps.')
 })

@@ -149,7 +149,7 @@ export function AgentSelectBlock({ o, gun }: AgentSelectProps) {
             aria-pressed={ticked.includes(r.agent)}
             onClick={() => toggle(r.agent)}
             className={cn(
-              'press flex items-center gap-1 rounded-md px-2 py-1 text-label',
+              'press flex items-center gap-1 rounded-md px-2 py-1 text-label pointer-coarse:min-h-10',
               ticked.includes(r.agent) ? 'text-foreground' : 'text-muted-foreground',
             )}
           >

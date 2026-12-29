@@ -43,11 +43,10 @@ export function LastMatches({
     <Block mark={mark} title={title} lead={lead}>
       <p className="-mt-1 mb-2 flex items-center justify-between gap-2 text-label text-muted-foreground">
         <span>
-          Won{' '}
           <b className="font-label text-foreground">
             {latest.filter((s) => s.won).length}/{latest.length}
           </b>{' '}
-          of the latest
+          won
         </span>
         {matches.length > SERIES && (
           <span className="-my-1.5 flex">
@@ -66,6 +65,32 @@ export function LastMatches({
           </span>
         )}
       </p>
+      <ul
+        aria-label="Form, newest first"
+        className="mb-3 grid grid-cols-5 gap-1 @[17.5rem]:grid-cols-10"
+      >
+        {latest.map((s) => (
+          <li key={s.key}>
+            <button
+              type="button"
+              aria-pressed={open === s.key}
+              aria-label={`${s.won ? 'Won' : 'Lost'} against ${name(s.opponent)}`}
+              data-tip={`${name(s.opponent)}\n${s.score.count}:${s.score.total - s.score.count}`}
+              onClick={() => {
+                setFrom(SERIES * Math.floor(matches.indexOf(s) / SERIES))
+                onOpen(open === s.key ? undefined : s.key)
+              }}
+              className={cn(
+                'press grid h-7 w-full place-items-center pointer-coarse:h-10 rounded-sm font-label text-caption font-bold hover:brightness-125 focus-visible:outline-2 focus-visible:outline-ring',
+                s.won ? 'bg-positive/20 text-positive' : 'bg-negative/20 text-negative',
+                open === s.key && 'outline-2 outline-current',
+              )}
+            >
+              {s.won ? 'W' : 'L'}
+            </button>
+          </li>
+        ))}
+      </ul>
       <ul className="grid gap-1.5">
         {shown.map((s, i) => {
           const first = i === 0 || month(shown[i - 1].date) !== month(s.date)
@@ -99,7 +124,9 @@ export function LastMatches({
                   className="size-8"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{name(s.opponent)}</span>
+                  <span className="block leading-5 font-semibold text-pretty">
+                    {name(s.opponent)}
+                  </span>
                   <span className="block text-caption text-muted-foreground">
                     <DateText date={s.date} />
                     {news?.[s.date] && `, ${news[s.date]}`}

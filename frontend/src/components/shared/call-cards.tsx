@@ -110,7 +110,7 @@ function CallCard({ name, label, calls }: CallCardProps) {
     return () => clearInterval(timer)
   }, [turning])
   return (
-    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid @max-xl:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:#fff] in-data-[theme=dark]:[--lift-bg:#10161f] in-data-[theme=dark]:[--muted-foreground:rgb(255_255_255/0.8)] in-data-[theme=dark]:[--ring:#fff]">
+    <li className="stage relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid @max-xl:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--foreground:#fff] [--muted-foreground:rgb(255_255_255/0.8)] [--ring:#fff]">
       <ul
         ref={track}
         aria-label={label}
@@ -159,15 +159,10 @@ function CallCard({ name, label, calls }: CallCardProps) {
         ))}
       </ul>
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2">
-        <span className="rounded-md bg-card px-2.5 py-1.25 text-label font-medium in-data-[theme=dark]:bg-black/60">
-          {name}
-        </span>
+        <span className="rounded-md bg-black/60 px-2.5 py-1.25 text-label font-medium">{name}</span>
         {calls.length > 1 && (
           <span className="pointer-events-auto relative flex shrink-0 items-center max-md:-m-2">
-            <span
-              aria-hidden
-              className="absolute inset-0 rounded-md bg-card in-data-[theme=dark]:bg-black/60 @max-xl:inset-2"
-            />
+            <span aria-hidden className="absolute inset-0 rounded-md bg-black/60 @max-xl:inset-2" />
             <SwapButton label={`Previous call, ${label}`} onClick={() => press(-1)}>
               <ChevronLeft aria-hidden className="size-4" />
             </SwapButton>

@@ -9,6 +9,7 @@ import {
   VetoAction,
   VetoWho,
 } from '@/api/generated'
+import { Hero } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -23,7 +24,6 @@ import { percentText, xOfN } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
-import { Hero } from './hero'
 import { useUs } from './use-us'
 
 type AnswerProps = { team: string; window: string }
@@ -128,8 +128,10 @@ function Plan({ them, us, window }: PlanProps) {
       test={test}
       ground={splash(map)}
       figure={spot && portrait(spot.agent)}
-      plan={{ label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us }) }}
-      forecast={teamTarget(them, 'forecast', { vs: us, map })}
+      actions={[
+        { label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us }) },
+        { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
+      ]}
     >
       {name(them)} {does} it most{first && `, and bans ${first} first`}.
       {(operator || trap) && (

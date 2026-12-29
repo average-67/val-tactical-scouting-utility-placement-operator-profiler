@@ -1,6 +1,5 @@
 import { Bento, Tile } from '@/components/shared/bento'
 import { createFileRoute } from '@tanstack/react-router'
-import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useCounters, useOverview, useVeto, useVetoPlan } from '@/api/generated'
 import { VetoWho } from '@/api/generated'
@@ -12,8 +11,8 @@ import { type First, inOurWords, turnsOf } from '@/lib/veto/room'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { NotesHeldBlock, AfterLostMapBlock, OpponentBansBlock } from '@/components/veto/veto-extra'
-import { top } from '@/components/veto/veto-top'
-import { AfterCard, MapsBlock, OrderBlock, VetoVerdict } from '@/components/veto/veto-sections'
+import { useSeriesTiles, useVetoTiles } from '@/components/veto/veto-answer'
+import { AfterCard, MapsBlock, OrderBlock } from '@/components/veto/veto-sections'
 
 export const Route = createFileRoute('/teams/$team/veto')({
   validateSearch: pageSearch(...PAGE_KEYS.veto),
@@ -75,55 +74,55 @@ type BodyProps = {
 }
 
 function Body({ v, p, planFailed, opponent, team, gone, first, lost, flags, window }: BodyProps) {
-  const ban = top(v.maps, (m) => m.first_bans)
-  const who = useTeamList().name(team)
   const turns = turnsOf(v.pool ?? [], gone, first)
   const order = inOurWords(p?.order, first)
+  const habit = useVetoTiles({ team, window, veto: v })
+  const series = useSeriesTiles({ team, opponent: opponent ?? '', window, turns, plan: order })
+  const answer = series ?? habit
   return (
-    <>
-      <VetoVerdict
-        who={who}
-        turns={opponent ? turns : []}
-        plan={order}
-        ban={ban}
-        pick={top(
-          v.maps.filter((m) => m.map !== ban?.map),
-          (m) => m.picks,
-        )}
-      />
-      <Bento page="maps">
-        <Tile id="room" span={opponent ? 7 : 12}>
-          <OrderBlock
-            p={p}
-            planFailed={planFailed}
-            opponent={opponent}
-            team={team}
-            window={window}
-            veto={v}
-            turns={turns}
-            plan={order}
-            gone={gone}
-            first={first}
-          />
+    <Bento page="maps">
+      {answer.map((tile, i) => (
+        <Tile
+          key={tile.key}
+          id={i ? `map-${i + 1}` : 'answer'}
+          span={i ? 4 : answer.length > 1 ? 8 : 12}
+          tall={!i || answer.length === 2}
+          narrow={i ? undefined : 'row'}
+        >
+          {tile}
         </Tile>
-        <Tile id="rates" span={opponent ? 5 : 6} tall={!opponent} narrow="tall">
-          <MapsBlock maps={v.maps} />
+      ))}
+      <Tile id="room" span={opponent ? 7 : 12}>
+        <OrderBlock
+          p={p}
+          planFailed={planFailed}
+          opponent={opponent}
+          team={team}
+          window={window}
+          veto={v}
+          turns={turns}
+          plan={order}
+          gone={gone}
+          first={first}
+        />
+      </Tile>
+      <Tile id="rates" span={opponent ? 5 : 6} tall={!opponent} narrow="tall">
+        <MapsBlock maps={v.maps} />
+      </Tile>
+      {opponent && (
+        <Tile id="notes" span={6}>
+          <NotesHeldBlock maps={p?.readiness ?? []} />
         </Tile>
-        {opponent && (
-          <Tile id="notes" span={6}>
-            <NotesHeldBlock maps={p?.readiness ?? []} />
-          </Tile>
-        )}
-        <Tile id="against" span={6}>
-          <OpponentBansBlock flags={flags} />
-        </Tile>
-        <Tile id="lost" span={6}>
-          <AfterLostMapBlock picks={lost} />
-        </Tile>
-        <Tile id="gone" span={opponent ? 6 : 12}>
-          <AfterCard rows={v.after.filter((a) => live(a.rate))} />
-        </Tile>
-      </Bento>
-    </>
+      )}
+      <Tile id="against" span={6}>
+        <OpponentBansBlock flags={flags} />
+      </Tile>
+      <Tile id="lost" span={6}>
+        <AfterLostMapBlock picks={lost} />
+      </Tile>
+      <Tile id="gone" span={opponent ? 6 : 12}>
+        <AfterCard rows={v.after.filter((a) => live(a.rate))} />
+      </Tile>
+    </Bento>
   )
 }

@@ -11,10 +11,10 @@ import { fought, snipersFirst, styles, type Fought } from '@/components/players/
 import { Note } from '@/components/shared/layout'
 import { AgentPools } from '@/components/players/agent-pools'
 import { BigRoundsBlock } from '@/components/players/big-rounds'
-import { PlayerCard } from '@/components/players/player-card'
+import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/players/player-card'
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
-import { FaceRow, PlayersVerdict } from '@/components/players/players-sections'
+import { FaceRow } from '@/components/players/players-sections'
 
 export const Route = createFileRoute('/teams/$team/players')({
   validateSearch: pageSearch(...PAGE_KEYS.players),
@@ -73,31 +73,45 @@ function Body({ roster, players, map, asked }: BodyProps) {
   const setOpen = (player: string) =>
     navigate({ search: (s) => ({ ...s, player }), replace: true, resetScroll: false })
   const open = players.find((x) => x.name === asked) ?? players[0]
+  const known = style.get(open?.name ?? '') ?? []
+  const also = open?.agents.slice(1, 3) ?? []
   return (
     <>
-      <PlayersVerdict players={roster} />
       {roster.length > 0 && players.length === 0 && <Note>No player matches these filters.</Note>}
       {open && (
-        <Bento page="players">
-          <Tile id="player" span={12}>
-            <div className="grid gap-3">
-              <FaceRow players={players} open={open.name} onOpen={setOpen} />
-              <PlayerCard key={open.name} p={open} styles={style.get(open.name) ?? []} map={map} />
-            </div>
-          </Tile>
-          <Tile id="stats" span={12}>
-            <ScoreboardBlock players={players} onPick={setOpen} />
-          </Tile>
-          <Tile id="agents" span={12}>
-            <MapAgentsBlock players={players} />
-          </Tile>
-          <Tile id="rounds" span={12}>
-            <BigRoundsBlock players={players} />
-          </Tile>
-          <Tile id="trades" span={12}>
-            <TradeGridBlock players={players} roster={roster} />
-          </Tile>
-        </Bento>
+        <>
+          <div className="mt-(--g)">
+            <FaceRow players={players} open={open.name} onOpen={setOpen} />
+          </div>
+          <Bento page="players">
+            <Tile id="player" span={also.length ? 8 : 12} tall narrow="row">
+              <PlayerHero key={open.name} p={open} styles={known} map={map} />
+            </Tile>
+            {also.map((a, i) => (
+              <Tile key={a.agent} id={`agent-${i + 2}`} span={4} tall={also.length === 1}>
+                <AgentTile p={open} a={a} />
+              </Tile>
+            ))}
+            <Tile id="guns" span={5}>
+              <PlayerGuns p={open} styles={known} />
+            </Tile>
+            <Tile id="places" span={7}>
+              <PlayerPlaces p={open} map={map} />
+            </Tile>
+            <Tile id="stats" span={12}>
+              <ScoreboardBlock players={players} onPick={setOpen} />
+            </Tile>
+            <Tile id="agents" span={12}>
+              <MapAgentsBlock players={players} />
+            </Tile>
+            <Tile id="rounds" span={12}>
+              <BigRoundsBlock players={players} />
+            </Tile>
+            <Tile id="trades" span={12}>
+              <TradeGridBlock players={players} roster={roster} />
+            </Tile>
+          </Bento>
+        </>
       )}
     </>
   )

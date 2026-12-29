@@ -18,10 +18,7 @@ type VetoStepsProps = {
 
 /** The seven steps in a row: who, what, and the map that went, or the one their history points to. */
 export const VetoSteps = ({ turns, now, plan, slugOf, nameOf }: VetoStepsProps) => (
-  <ol
-    data-testid="veto-order"
-    className="grid grid-cols-7 gap-2 @max-md:flex @max-md:overflow-x-auto @max-md:pb-2"
-  >
+  <ol data-testid="veto-order" className="grid grid-cols-7 gap-2 @max-md:grid-cols-4">
     {turns.map((t) => {
       const map = t.map ?? likelyAt(t, plan)
       const ban = t.action === VetoAction.ban
@@ -30,7 +27,7 @@ export const VetoSteps = ({ turns, now, plan, slugOf, nameOf }: VetoStepsProps) 
           key={t.step}
           aria-current={t === now ? 'step' : undefined}
           className={cn(
-            'min-w-0 rounded-md border border-border p-2 @max-md:w-28 @max-md:shrink-0',
+            'min-w-0 rounded-md border border-border p-2',
             t === now && 'border-brand bg-accent-tint',
           )}
         >

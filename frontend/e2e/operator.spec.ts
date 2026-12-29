@@ -10,7 +10,7 @@ test('opens on every map, then shows who holds the gun on one', async ({ page })
   await expect(mapFilter(page)).toContainText('All')
   await APP.filters[1].act(page)
   await expect(page).toHaveURL(/map=haven/)
-  await expect(page.getByText('Rounds won with', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Their \w+ player$/ })).toBeVisible()
   await expect(
     page
       .getByRole('main')

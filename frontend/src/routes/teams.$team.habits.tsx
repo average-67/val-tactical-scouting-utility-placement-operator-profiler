@@ -14,10 +14,11 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { mapTitle, capitalise } from '@/lib/text/format'
 import { SpikeBlock } from '@/components/habits/spike'
-import { HabitBoard, HabitVerdict } from '@/components/habits/habit-board'
+import { HabitBoard, useHabitTiles } from '@/components/habits/habit-board'
 import { LABEL } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
+import { mapWithMost } from '@/lib/stats/totals'
 
 export const Route = createFileRoute('/teams/$team/habits')({
   validateSearch: pageSearch(...PAGE_KEYS.habits),
@@ -68,76 +69,87 @@ function Body({ h, team, window, map }: BodyProps) {
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp && x.key !== HabitKey.light_buy)
   const { row } = useAccuracyRows()
-  const lead = ok(useOverview(team, { window }).data)?.between_maps.half_lead_held
+  const overview = ok(useOverview(team, { window }).data)
+  const lead = overview?.between_maps.half_lead_held
+  const most = mapWithMost(overview?.maps, (m) => m.maps.total)
+  const { said, tiles } = useHabitTiles(rows, team, map ?? most)
   return (
-    <>
-      <HabitVerdict rows={rows} />
-      <Bento page="habits">
-        <Tile id="board" span={6}>
-          <HabitBoard
-            rows={rows}
-            extra={[
-              ...(h.macro
-                ? [
-                    {
-                      label: 'First kill in the first 20 s',
-                      help: 'Attack rounds whose first kill came in the first 20 s after the buy phase, out of attack rounds with a kill',
-                      share: h.macro.first_kill_before_20,
-                      unit: 'rounds',
-                    },
-                    {
-                      label: 'Plant in the first 40 s',
-                      help: 'Attack rounds with the spike down in the first 40 s after the buy phase',
-                      share: h.macro.plant_before_40,
-                      unit: 'rounds',
-                    },
-                  ]
-                : []),
-              ...(lead && lead.total > 0 && !map
-                ? [
-                    {
-                      label: 'Maps won after leading at half time',
-                      help: 'Maps won, out of the maps where they led after 12 rounds',
-                      share: lead,
-                      unit: 'maps',
-                    },
-                  ]
-                : []),
-            ]}
-          />
+    <Bento page="habits">
+      {tiles.map((tile, i) => (
+        <Tile
+          key={tile.key}
+          id={i ? `next-${i}` : 'answer'}
+          span={i ? 4 : tiles.length > 1 ? 8 : 12}
+          tall={!i || tiles.length === 2}
+          narrow={i ? undefined : 'row'}
+        >
+          {tile}
         </Tile>
-        <Tile id="spike" span={6}>
-          <SpikeBlock team={team} window={window} map={map} />
+      ))}
+      <Tile id="board" span={6}>
+        <HabitBoard
+          rows={rows.filter((x) => !said.includes(`${x.key}${x.side}`))}
+          extra={[
+            ...(h.macro
+              ? [
+                  {
+                    label: 'First kill in the first 20 s',
+                    help: 'Attack rounds whose first kill came in the first 20 s after the buy phase, out of attack rounds with a kill',
+                    share: h.macro.first_kill_before_20,
+                    unit: 'rounds',
+                  },
+                  {
+                    label: 'Plant in the first 40 s',
+                    help: 'Attack rounds with the spike down in the first 40 s after the buy phase',
+                    share: h.macro.plant_before_40,
+                    unit: 'rounds',
+                  },
+                ]
+              : []),
+            ...(lead && lead.total > 0 && !map
+              ? [
+                  {
+                    label: 'Maps won after leading at half time',
+                    help: 'Maps won, out of the maps where they led after 12 rounds',
+                    share: lead,
+                    unit: 'maps',
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </Tile>
+      <Tile id="spike" span={6}>
+        <SpikeBlock team={team} window={window} map={map} />
+      </Tile>
+      {comp?.comp && (
+        <Tile id="five" span={12}>
+          <Block
+            mark="shield"
+            title={`Which agents do they field on ${mapTitle(map ?? '')}?`}
+            lead="The five they start the map with most often."
+            sub={`${LABEL.comp}.`}
+            aside={<HoldsUp row={row('comp')} unit="maps" />}
+          >
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+              <ul className="flex flex-wrap gap-4">
+                {comp.comp.map((a) => (
+                  <li key={a} className="flex flex-col items-center gap-1">
+                    <AgentIcon name={a} size={64} />
+                    <span className="flex items-center gap-1 text-label text-muted-foreground">
+                      <RoleIcon agent={a} size={14} />
+                      {capitalise(a)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground">
+                Played in <Share share={comp.rate} unit="maps" percent />
+              </p>
+            </div>
+          </Block>
         </Tile>
-        {comp?.comp && (
-          <Tile id="five" span={12}>
-            <Block
-              mark="shield"
-              title={`Which agents do they field on ${mapTitle(map ?? '')}?`}
-              lead="The five they start the map with most often."
-              sub={`${LABEL.comp}.`}
-              aside={<HoldsUp row={row('comp')} unit="maps" />}
-            >
-              <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-                <ul className="flex flex-wrap gap-4">
-                  {comp.comp.map((a) => (
-                    <li key={a} className="flex flex-col items-center gap-1">
-                      <AgentIcon name={a} size={64} />
-                      <span className="flex items-center gap-1 text-label text-muted-foreground">
-                        <RoleIcon agent={a} size={14} />
-                        {capitalise(a)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-muted-foreground">
-                  Played in <Share share={comp.rate} unit="maps" percent />
-                </p>
-              </div>
-            </Block>
-          </Tile>
-        )}
-      </Bento>
-    </>
+      )}
+    </Bento>
   )
 }

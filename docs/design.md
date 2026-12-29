@@ -2,7 +2,7 @@
 
 The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them, and under them every part the pages are built from, with real data.
 
-Direction: calm and analytical, cool and neutral, retro through pixel ornaments (dithered bands, pixel art), never through fonts. Dark and light are equal: every surface, including the header and the sidebar, follows the theme.
+Direction: calm and analytical, cool and neutral, retro through pixel ornaments (dithered bands, pixel art), never through fonts. Dark and light are one app: the same frame, the same dark picture tiles and the same accent. Only the page and its tiles change, from near-black to a mid grey.
 
 ## The kit
 
@@ -14,27 +14,37 @@ Direction: calm and analytical, cool and neutral, retro through pixel ornaments 
 
 ## Colour
 
-Palette "Ink": a near-black base, one red for the accent and attack, one ice-blue for defence. The light theme mirrors the dark one at the same contrast: a near-white page, white cards, near-black text, no colour cast. Red text on it is `#8a1c29` (`accent-text`) so it passes AA. Components use the role names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), the same in both apps, and red for the accent and attack, ice-blue for defence. The light theme is a mid grey, never white: near-black text on it, and the accent darkened until it passes AA. Components use the role names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#f1f2f3` | the page |
-| `card` | `#0b0b0d` | `#ffffff` | cards, the header |
-| `raised` | `#151518` | `#e8e9eb` | chips, popovers, inputs |
-| `border` | `#2e333b` | `#c4c8cd` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#aeb3b9` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#0b0c0e` | text |
-| `muted-foreground` | `#a3aab4` | `#2f343b` | secondary text |
-| `faint` | `#808894` | `#565d67` | labels, hints |
-| `brand`, `side-1`, `chart-1` | `#ff5a66` | `#a82636` | accent, selected, attack |
-| `side-2`, `chart-2` | `#7fc8d6` | `#186573` | defence |
-| `positive` | `#5bd68a` | `#17583a` | win |
-| `negative` | `#f59896` | `#8f2819` | loss |
-| `track` | `#262a31` | `#d3d6da` | the empty part of a bar |
-| `ring` | `#7fc8d6` | `#186573` | keyboard focus |
-| `hard` | `#000000` | `#c4c8cd` | the pixel shadow |
+| `background` | `#08090c` | `#989da6` | the page |
+| `card` | `#13151b` | `#b3b7be` | tiles |
+| `raised` | `#1b1e26` | `#c0c4ca` | chips, popovers, inputs |
+| `secondary` | `#262a33` | `#a5aab2` | the chosen part of a segment |
+| `border` | `#282c36` | `#9ba0a9` | 1 px lines |
+| `line-strong` | `#3c424f` | `#7f858f` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#08090b` | text |
+| `muted-foreground` | `#a8afba` | `#20252b` | secondary text |
+| `faint` | `#868e99` | `#30363e` | labels, hints |
+| `brand` | `#ff5a66` | `#a3142a` | accent, selected |
+| `accent-text` | `#ff5a66` | `#6f0d1a` | text in the accent colour |
+| `side-1` | `#ff5a66` | `#8c1226` | attack |
+| `side-2` | `#7fc8d6` | `#0b4854` | defence |
+| `chart-1` | `#ff5a66` | `#a3142a` | first series |
+| `chart-2` | `#7fc8d6` | `#0f5a69` | second series |
+| `chart-3` | `#c7303f` | `#cf5a67` | third series |
+| `positive` | `#5bd68a` | `#0b4727` | win, as text |
+| `negative` | `#f59896` | `#74180c` | loss, as text |
+| `win` | `#5bd68a` | `#17734a` | win, as the fill of a bar or a square |
+| `loss` | `#f59896` | `#a8321f` | loss, as the fill of a bar or a square |
+| `track` | `#2b303b` | `#979ca5` | the empty part of a bar |
+| `ring` | `#7fc8d6` | `#0b4854` | keyboard focus |
+| `hard` | `#000000` | `#7f858f` | the pixel shadow |
 
-Each block has a tone (`tone-gold`, `-orange`, `-pink`, `-violet`, `-blue`, `-cyan`, `-green`), given by its glyph (`lib/game/tones.ts`): it colours the glyph and the light at the edge of the tile, never a number.
+`.stage` keeps the dark values in both themes. The sidebar, the page head, the footer and every tile with a picture behind it use it, so pictures look the same in both themes and the frame never changes.
+
+Each block has a tone (`tone-gold`, `-orange`, `-pink`, `-violet`, `-blue`, `-cyan`, `-green`), given by its glyph (`lib/game/tones.ts`): it colours the glyph and the light at the edge of the tile, never a number. `--wash` sets how strong that light is: 7% on dark, 9% on grey.
 
 Rules:
 
@@ -105,7 +115,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 ## Pages and the sidebar
 
 - The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
-- Every page opens the same way: the page head with the answer of the page in one plain sentence under its title (`Verdict`), then the details. The answer is something to plan for, and a number in it carries its count; a page without one keeps a short line on what it is for. Nothing is folded away: a block is worth its place or it goes. The team figures (`TeamKpis`) stand in the head of Start only.
+- Every page opens the same way: the page head with its title and a short line on what it is for, the filters, then the answer on a wide tile (`Hero` in `shared/hero.tsx`): one name, one plain sentence, up to three numbers with their counts, over the map, agent or gun it is about. Two small tiles stand beside it (`PictureTile`), then the details. The answer is something to plan for. Nothing is folded away: a block is worth its place or it goes. The team figures (`TeamKpis`) stand in the head of Start only.
 - Under the head every page is a bento (`Bento`, `Tile` in `shared/bento.tsx`): rows of twelve columns, two tiles a row below 1280 px, one on a phone. The main thing of the page stands first. A coach can drag a tile to another place or give it the whole row; the page remembers it, and "Put the tiles back" undoes it.
 - Each page has its own browser title: the page, the team, the app.
 - The page head does not repeat the filters: the filter bar names the window and the side. A page that counts only maps with round detail says so there: "45 of 91 maps have round detail" (`ScopeLines`).
@@ -113,14 +123,14 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - The page head's picture follows the choice: the chosen map's splash, the chosen agent's portrait (a player stands for the agent they play most). With nothing chosen it is cut into the team's own maps, the most played on the right; on Players, the agent of each player. A slice lights up under the pointer and tells its record, of both teams on a page about two (it does not grow: a zoom there was too much); a click picks it where the page can, and a click on the whole picture goes back. A new picture fades in only when it is loaded, so the head never blinks.
 - Start opens on what to do about this opponent (`components/start/answer.tsx`): one sentence, three picture cards (the map to get ready, how their Operator waits, the spot to clear), then the way to the map plan, to Beat the forecast and to the team list. Your side is the opponent in the sidebar, else your team, else Cloud9. A card there is a call, never a fact that asks for nothing.
-- Start is a bento like the others (`components/dash/`): the answer on a wide tile, with the agent to look out for standing on it, beside the calls to expect, the last matches on the right, and one tile per question under them: how often they win by side and by buy, their rifle, the fights of an average map, the rounds on each map, the map veto, who opens the round. A tile has a title of a few words and a picture of the numbers: a ring, thin bars (`Bars`), tiles. The last ten series stand beside the title as squares. Only here a tile or a row may carry a soft gradient, in the colour of its result or side, and two call cards a gold or violet one.
+- Start is a bento like the others (`components/dash/`): the answer on a wide tile, with the agent to look out for standing on it, beside the calls to expect, the last matches on the right, and one tile per question under them: how often they win by side and by buy, their rifle, the fights of an average map, the rounds on each map, the map veto, who opens the round. A tile has a title of a few words and a picture of the numbers: a ring, thin bars (`Bars`), tiles. The last ten series stand over the list as squares with W or L, each a way to its match. Only here a tile or a row may carry a soft gradient, in the colour of its result or side, and two call cards a gold or violet one.
 - Beat the forecast (`components/forecast/`) is a page with something to do. In a past series you name each map, then see your map, ours and theirs side by side; both sides get one name and know the maps already taken, so the score is fair. Below it you mark the minimap where you expect their utility on defence, then see their three most used spots. That part has no score for us: we would only be repeating the spots we show. It is practice for a coach: no points, streaks or sounds.
 - "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: agents and maps, on attack, on defence (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it; the gap and a line on the bar come with it when the sample is big enough. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade, like the map cards. In the light theme the side has its lighter colour (`chart-3`, `chart-4`).
 - "What do they do most on ...?" on Start uses the same cards, two of them, 380 px high: utility and Operator on one map, up to four calls each, the highest share first. Their picture is a piece of the minimap round the spot (`MapCrop`), with the same marks, walls and areas as on the Utility page, on plain `raised` grey (`tone` on a call).
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
 - Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`).
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
-- The report opens as the full sheet; One page and Veto are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
+- The report opens as the full sheet; One page and Veto are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark; the light one is a soft grey on a screen and prints white, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
 - One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. "x of n" stays only in full sentences and places such as "rank 2 of 20".
 - No bare totals: a page says how often, or how many a map, never how many in the whole season.
 - A row that reacts to the pointer says more about its number or can be clicked; otherwise it does not react.
@@ -129,7 +139,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 ## Motion
 
 - Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (other entrances).
-- Only the first page of a visit rises card by card, slowly enough to be seen: a card fades in over 600 ms and rises 28 px over 700 ms, 90 ms after the one before; headings and card contents follow it over 700 to 900 ms.
+- Only the first page of a visit rises card by card: a card fades in over 320 ms and rises 28 px over 380 ms, 45 ms after the one before; headings and card contents follow it over about 400 ms. The loading screen before it lasts 0.45 s, longer only while answers are still on their way.
 - A new text size blends in over 400 ms while cards slide to their new place (a view transition, one layout). Browsers without it change at once.
 - One easing: `--ease`, an ease-out curve. Pixel effects step (`steps()`), they do not glide.
 - Under `prefers-reduced-motion: reduce` everything is still.
@@ -174,8 +184,14 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 - Write the phone layout first, then widen it with `sm:`, `md:` and `lg:`. Check at 320, 375, 768 and 1440 px.
 - The page never scrolls sideways. A wide table scrolls inside its own box or turns into cards.
 - Every table has one look, from `components/ui/table.tsx` and the `data-slot="table"` rules in `index.css`: a thin frame, a `raised` header, a line above each row, numbers in the middle, and a tinted first column that stays in place when the table scrolls.
-- A tap target is at least 44 by 44 px. Anything shown on hover is also reachable by tap and by keyboard.
+- A tap target is at least 40 px high for a finger (`pointer-coarse:`) and 24 px for a mouse; main buttons are 44 px. Marks on a map keep their own size. Anything shown on hover is also reachable by tap and by keyboard.
 - Inputs use text of 16 px or more, so iOS does not zoom in.
+
+## Speed
+
+- A page is drawn once its first rows are known: until then a skeleton in the shape of the page stands there, so nothing jumps (layout shift under 0.1).
+- The big picture is for the answer only, and loads first (`fetchPriority`). Small tiles and the page head use the small version of the same picture (`still` in `lib/game/head-art.ts`).
+- Aim: the main content is painted within 2.5 s, with about 2 MB of pictures at most on a first visit.
 
 ## Decoration
 

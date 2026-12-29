@@ -26,7 +26,7 @@ const fights = (kills: number, deaths: number, first: number, clutch = s(0, 0)):
   clutches: clutch,
 })
 const player = (name: string, f: Fights) =>
-  ({ name, fights: f, guns: [], lurks: null }) as unknown as Fought
+  ({ name, fights: f, guns: [], maps: [], lurks: null }) as unknown as Fought
 const map = (name: string, kills: number, deaths: number, maps = 3) =>
   ({ map: name, won: s(1, maps), fights: fights(kills, deaths, 0) }) as MapFights
 

@@ -178,6 +178,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
           '@container relative min-w-0 empty:hidden *:h-full',
           SPAN[now],
           tall && 'xl:row-span-2',
+          tall && narrow === 'row' && 'xl:min-h-[26rem]', // the answer: the page does not jump when it comes
           (narrow || lone === id) && NARROW[narrow ?? 'row'],
         )}
       >

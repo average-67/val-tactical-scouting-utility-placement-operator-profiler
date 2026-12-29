@@ -231,7 +231,7 @@ function PhoneNav() {
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="dark-panel" onClick={closeOnLink}>
+      <SheetContent className="stage" onClick={closeOnLink}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <Sidebar className="relative isolate h-full overflow-y-auto px-4 py-5">
           <SidebarSky />
@@ -270,7 +270,7 @@ export function AppShell() {
         <Sidebar
           data-rail={rail || undefined}
           className={cn(
-            'dark-panel sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
+            'stage sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
             'px-3',
           )}
           style={{ width: rail ? RAIL : width }}
@@ -290,7 +290,7 @@ export function AppShell() {
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="dark-panel sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
+          <header className="stage sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
               <div className="flex items-center gap-1">
                 <PhoneNav />

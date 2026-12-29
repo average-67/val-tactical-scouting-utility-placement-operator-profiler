@@ -8,7 +8,7 @@ import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
-import { NoAbility, UtilityVerdict } from '@/components/utility/utility-sections'
+import { NoAbility, UtilityHero } from '@/components/utility/utility-sections'
 import { UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
@@ -46,59 +46,59 @@ function Utility() {
         <NoAbility v={v} map={map} remove={remove} />
       )}
       {layer && v.spotsOut && map && base.length > 0 && (
-        <>
-          <UtilityVerdict v={v} />
-          <Bento page="utility">
-            <Tile id="map" span={12}>
-              <UtilityMapBlock
-                v={v}
-                map={map}
-                spots={spots.list}
-                show={spots.show}
-                onShow={spots.setShow}
-                band={spots.band}
-                onBand={spots.setBand}
-                layer={layer}
-                metre={v.spotsOut?.metre ?? 0.008}
-                abilities={rowsAll}
-                grid={v.spotsOut?.grid}
-                hover={spots.hover}
-                onHover={spots.setHover}
-                pin={spots.pin}
-                onPin={spots.setPin}
-              />
+        <Bento page="utility">
+          <Tile id="answer" span={8} tall narrow="row">
+            <UtilityHero v={v} />
+          </Tile>
+          <Tile id="combos" span={4}>
+            <CombosBlock layer={layer} rows={rowsAll} />
+          </Tile>
+          <Tile id="flashes" span={4}>
+            <FlashDuelsBlock team={v.team} window={v.window} />
+          </Tile>
+          <Tile id="map" span={12}>
+            <UtilityMapBlock
+              v={v}
+              map={map}
+              spots={spots.list}
+              show={spots.show}
+              onShow={spots.setShow}
+              band={spots.band}
+              onBand={spots.setBand}
+              layer={layer}
+              metre={v.spotsOut?.metre ?? 0.008}
+              abilities={rowsAll}
+              grid={v.spotsOut?.grid}
+              hover={spots.hover}
+              onHover={spots.setHover}
+              pin={spots.pin}
+              onPin={spots.setPin}
+            />
+          </Tile>
+          {spots.pinned && (
+            <Tile id="spot" span={12}>
+              <div className="grid gap-4">
+                <SpotDetail
+                  s={spots.pinned}
+                  ability={v.spotsOut?.abilities.find(
+                    (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
+                  )}
+                />
+                <HistoryList
+                  team={v.team}
+                  window={v.window}
+                  opponent={v.against}
+                  map={map}
+                  games={spots.pinned.games ?? []}
+                  title="Maps with this cast"
+                />
+              </div>
             </Tile>
-            {spots.pinned && (
-              <Tile id="spot" span={12}>
-                <div className="grid gap-4">
-                  <SpotDetail
-                    s={spots.pinned}
-                    ability={v.spotsOut?.abilities.find(
-                      (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
-                    )}
-                  />
-                  <HistoryList
-                    team={v.team}
-                    window={v.window}
-                    opponent={v.against}
-                    map={map}
-                    games={spots.pinned.games ?? []}
-                    title="Maps with this cast"
-                  />
-                </div>
-              </Tile>
-            )}
-            <Tile id="time" span={8} tall>
-              <TimeBlock layer={layer} rows={rowsAll} />
-            </Tile>
-            <Tile id="combos" span={4}>
-              <CombosBlock layer={layer} rows={rowsAll} />
-            </Tile>
-            <Tile id="flashes" span={4}>
-              <FlashDuelsBlock team={v.team} window={v.window} />
-            </Tile>
-          </Bento>
-        </>
+          )}
+          <Tile id="time" span={12}>
+            <TimeBlock layer={layer} rows={rowsAll} />
+          </Tile>
+        </Bento>
       )}
     </>
   )

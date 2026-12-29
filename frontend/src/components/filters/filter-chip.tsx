@@ -45,7 +45,7 @@ export function FilterChip({
           disabled={disabled}
           aria-label={`Edit ${label.toLowerCase()}${text && `: ${text}`}`}
           className={cn(
-            'flex min-w-0 items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60',
+            'flex min-w-0 items-center gap-1.5 rounded-l-md px-2.5 py-1 pointer-coarse:min-h-10 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60',
             !remove && 'rounded-r-md',
           )}
         >

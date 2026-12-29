@@ -3,7 +3,7 @@ const CARD =
   ':is(.bg-card.rounded-lg:not(.chip-in), .reveal, :is(h2, h3):not(.bg-card.rounded-lg *)):not(.reveal *):not(.in)'
 const MAX_HOLD_MS = 1500
 const MAX_STEP = 5
-const RISE_MS = MAX_STEP * 90 + 420 + 800
+const RISE_MS = MAX_STEP * 45 + 160 + 400
 
 type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
 

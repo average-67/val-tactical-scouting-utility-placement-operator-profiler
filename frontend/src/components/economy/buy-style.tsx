@@ -84,7 +84,7 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
       lead="The white line is the league. Arrow up: their best against it. Arrow down: their worst."
       aside={<HoldsUp row={row('overview_economy_across_events')} unit="rounds" />}
     >
-      <div className="grid gap-x-6 gap-y-6 @xl:grid-cols-3">
+      <div className="grid gap-x-6 gap-y-6 @lg:grid-cols-3">
         {BUYS.map((b) => {
           const s = style.find((x) => x.buy === b)
           return (

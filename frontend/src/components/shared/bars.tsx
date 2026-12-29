@@ -50,6 +50,16 @@ export const Track = ({ share, line, name, fill = 'bg-bar', width, className }: 
   </span>
 )
 
+/** How a number stands in its column: ten dashes, all of them lit for the most. */
+export const Dashes = ({ part, fill = 'bg-tone' }: { part: number; fill?: string }) => (
+  <span
+    aria-hidden
+    className="mt-1.5 block h-1 w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_4px,transparent_4px_5.78px)]"
+  >
+    <span className={cn('bar-fill block h-full', fill)} style={{ width: `${100 * part}%` }} />
+  </span>
+)
+
 type BarItem = {
   key: string
   label: ReactNode

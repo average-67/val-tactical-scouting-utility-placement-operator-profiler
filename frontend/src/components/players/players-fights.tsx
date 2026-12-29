@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Fights, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
+import { Dashes } from '@/components/shared/bars'
 import { Hint, Tip } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
@@ -45,6 +46,8 @@ type Col = {
   tip: string
   sort: (f: Fights, maps: number) => number
   cell: (f: Fights, maps: number) => ReactNode
+  /** the colour of its dashes: one for each kind of number */
+  fill?: string
 }
 
 const COLS: Col[] = [
@@ -62,13 +65,21 @@ const COLS: Col[] = [
     sort: (f, maps) => f.kills / Math.max(maps, 1),
     cell: (f, maps) => <Average fights={f} maps={maps} />,
   },
-  { key: 'kd', label: 'K/D', tip: 'Kills for each death', sort: kd, cell: kdText },
+  {
+    key: 'kd',
+    label: 'K/D',
+    tip: 'Kills for each death',
+    sort: kd,
+    cell: kdText,
+    fill: 'bg-gold-tone',
+  },
   {
     key: 'adr',
     label: 'ADR',
     tip: 'Average damage to the other team a round',
     sort: perRound,
     cell: perRound,
+    fill: 'bg-orange-tone',
   },
   {
     key: 'kast',
@@ -76,6 +87,7 @@ const COLS: Col[] = [
     tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
     sort: (f) => rankOf(f.kast),
     cell: (f) => <Pct share={f.kast} />,
+    fill: 'bg-green-tone',
   },
   {
     key: 'head',
@@ -83,6 +95,7 @@ const COLS: Col[] = [
     tip: 'Hits on the head, of all hits on head, body or legs',
     sort: (f) => rankOf(f.head),
     cell: (f) => <Pct share={f.head} />,
+    fill: 'bg-violet-tone',
   },
   {
     key: 'fk',
@@ -90,6 +103,7 @@ const COLS: Col[] = [
     tip: "Rounds the player made the round's first kill",
     sort: (f) => rankOf(f.first_kills),
     cell: (f) => <Pct share={f.first_kills} />,
+    fill: 'bg-blue-tone',
   },
   {
     key: 'fd',
@@ -97,6 +111,7 @@ const COLS: Col[] = [
     tip: "Rounds the player was the round's first death",
     sort: (f) => rankOf(f.first_deaths),
     cell: (f) => <Pct share={f.first_deaths} />,
+    fill: 'bg-pink-tone',
   },
 ]
 
@@ -104,16 +119,18 @@ type PickPlayer = (name: string) => void
 
 export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick: PickPlayer }) {
   const [by, setBy] = useState('kd')
+  const [up, setUp] = useState(false)
   const col = COLS.find((c) => c.key === by)!
   const rows = [...players].sort(
-    (a, b) => col.sort(b.fights, detailMaps(b)) - col.sort(a.fights, detailMaps(a)),
+    (a, b) =>
+      (up ? -1 : 1) * (col.sort(b.fights, detailMaps(b)) - col.sort(a.fights, detailMaps(a))),
   )
   return (
     <Block
       mark="crosshair"
       title="Player stats"
       sub="Every round of the window."
-      lead="Tap a column to sort, a name to see only that player, a percent or an average to see its count."
+      lead="Tap a column to sort, again to turn it round, a name to see only that player, a percent or an average to see its count."
     >
       <Table label="Player stats" className="min-w-[920px]">
         <TableHeader>
@@ -123,19 +140,22 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
               <TableHead
                 key={c.key}
                 className={num}
-                aria-sort={c.key === by ? 'descending' : undefined}
+                aria-sort={c.key === by ? (up ? 'ascending' : 'descending') : undefined}
               >
                 <Tip tip={c.tip}>
                   <button
                     type="button"
-                    onClick={() => setBy(c.key)}
+                    onClick={() => {
+                      setUp(c.key === by && !up)
+                      setBy(c.key)
+                    }}
                     className={cn(
-                      'cursor-pointer hover:text-foreground',
+                      'min-h-6 cursor-pointer hover:text-foreground pointer-coarse:min-h-11',
                       c.key === by && 'text-accent-text',
                     )}
                   >
                     {c.label}
-                    {c.key === by && ' ↓'}
+                    {c.key === by && (up ? ' ↑' : ' ↓')}
                   </button>
                 </Tip>
               </TableHead>
@@ -150,7 +170,7 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
                   type="button"
                   onClick={() => onPick(p.name)}
                   aria-label={`Filter by ${p.name}`}
-                  className="flex cursor-pointer items-center gap-2 font-medium hover:text-accent-text"
+                  className="flex cursor-pointer items-center gap-2 font-medium pointer-coarse:min-h-10 hover:text-accent-text"
                 >
                   <span className="flex -space-x-1.5">
                     {p.agents.slice(0, 3).map((a) => (
@@ -169,6 +189,15 @@ export function ScoreboardBlock({ players, onPick }: { players: Fought[]; onPick
               {COLS.map((c) => (
                 <TableCell key={c.key} className={num}>
                   {c.cell(p.fights, detailMaps(p))}
+                  {c.fill && (
+                    <Dashes
+                      fill={c.fill}
+                      part={
+                        Math.max(0, c.sort(p.fights, detailMaps(p))) /
+                        Math.max(0.01, ...rows.map((r) => c.sort(r.fights, detailMaps(r))))
+                      }
+                    />
+                  )}
                 </TableCell>
               ))}
             </TableRow>

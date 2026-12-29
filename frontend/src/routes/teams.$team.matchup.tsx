@@ -15,10 +15,11 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { DuelsBlock } from '@/components/matchup/duels'
 import { HistoryList } from '@/components/history/history-list'
-import { WinChance } from '@/components/matchup/win-chance'
+import { useMapEdges, WinChance } from '@/components/matchup/win-chance'
 import { isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
 import { HabitsBlock, MapsFavourBlock, UtilityMaps } from '@/components/matchup/matchup-sections'
 import { ok } from '@/lib/query/api'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/teams/$team/matchup')({
   validateSearch: pageSearch(...PAGE_KEYS.matchup),
@@ -65,7 +66,6 @@ function Matchup() {
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
-      {m?.win && opponent && <WinChance w={m.win} team={team} opponent={opponent} />}
       {opponent && opponent !== team && !(q.data && !m) && (
         <Body m={m} team={team} opponent={opponent} window={window} asked={asked} />
       )}
@@ -109,8 +109,20 @@ function Body({ m, team, opponent, window, asked }: BodyProps) {
   const chosen = usePageSearch().map
   const pairs = m ? mapPairs(m) : []
   const [mine, theirs] = [useDetail(team), useDetail(opponent)]
+  const edges = useMapEdges({ pairs, team, opponent, window: asked })
   return (
-    <Bento page="matchup">
+    <Bento page="matchup" className={cn(!m && 'hidden')}>
+      {m?.win && (
+        <Tile id="answer" span={edges.length ? 8 : 12} tall narrow="row">
+          <WinChance w={m.win} team={team} opponent={opponent} window={asked} map={pairs[0]?.map} />
+        </Tile>
+      )}
+      {m?.win &&
+        edges.map((tile) => (
+          <Tile key={tile.key} id={`edge-${tile.key}`} span={4} tall={edges.length === 1}>
+            {tile}
+          </Tile>
+        ))}
       {m && (
         <Tile id="maps" span={mine && theirs ? 6 : 12}>
           <MapsFavourBlock pairs={pairs} them={them} us={us} />

@@ -8,16 +8,16 @@ import { FlagsBlock } from '@/components/habits/flags-block'
 import { SeriesDetail } from '@/components/history/series-row'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Answer, useWaits } from '@/components/start/answer'
-import { Waits } from '@/components/start/hero'
+import { PictureTile } from '@/components/shared/hero'
 import { Bento, Tile } from '@/components/shared/bento'
 import { DateText } from '@/components/shared/date-text'
 import { Block } from '@/components/shared/layout'
 import { useStart } from '@/hooks/use-start'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useDetail, useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/teams/$team/')({
   validateSearch: pageSearch(...PAGE_KEYS.start),
@@ -28,16 +28,18 @@ function Start() {
   const { team, window, side } = useStart()
   const { map } = Route.useSearch()
   const ovq = useOverview(team, { window })
-  const matches = ok(useHistory(team, { window }).data)?.matches ?? []
+  const hq = useHistory(team, { window })
+  const matches = ok(hq.data)?.matches ?? []
   const [open, setOpen] = useState<string>()
   const teams = useTeamList()
   const o = ok(ovq.data)
   const waits = useWaits(team, window)
   const detail = useDetail(team)
   const series = matches.find((s) => s.key === open)
-  const [first, second] = (waits ?? [undefined, undefined]).map((w, i) => (
+  const loading = !waits || hq.isPending || !o
+  const [first, second] = (waits ?? []).map((w, i) => (
     <Tile key={i} id={`waits-${i + 1}`} span={3} tall={waits?.length === 1}>
-      {w ? <Waits {...w} /> : <Skeleton className="min-h-40" />}
+      <PictureTile {...w} />
     </Tile>
   ))
   return (
@@ -52,66 +54,70 @@ function Start() {
       {ovq.data && !o ? (
         <Status pending={false} res={ovq.data} />
       ) : (
-        <Bento page="start">
-          <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
-            <Answer team={team} window={window} />
-          </Tile>
-          {first}
-          {matches.length > 0 && (
-            <Tile id="matches" span={3} tall>
-              <LastMatches mark="crosshair" matches={matches} open={open} onOpen={setOpen} />
+        <>
+          <Status pending={loading} />
+          {/* drawn out of sight until its first rows are known, so that nothing jumps */}
+          <Bento page="start" className={cn(loading && 'hidden')}>
+            <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
+              <Answer team={team} window={window} />
             </Tile>
-          )}
-          {second}
-          {o && (
-            <Tile id="rounds" span={7}>
-              <Rounds o={o} team={team} window={window} cut={!!(map || side)} />
+            {first}
+            {matches.length > 0 && (
+              <Tile id="matches" span={3} tall>
+                <LastMatches mark="crosshair" matches={matches} open={open} onOpen={setOpen} />
+              </Tile>
+            )}
+            {second}
+            {o && (
+              <Tile id="rounds" span={7}>
+                <Rounds o={o} team={team} window={window} cut={!!(map || side)} />
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="rifle" span={5}>
+                <TopRifle team={team} window={window} map={map} />
+              </Tile>
+            )}
+            {series && (
+              <Tile id="series" span={12}>
+                <Block
+                  mark="crosshair"
+                  title={`Against ${teams.name(series.opponent)}`}
+                  aside={
+                    <span className="xn">
+                      <DateText date={series.date} />
+                    </span>
+                  }
+                >
+                  <SeriesDetail s={series} team={team} />
+                </Block>
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="differ" span={12}>
+                <FlagsBlock team={team} window={window} bothSides={!!side} />
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="fights" span={7}>
+                <Players team={team} window={window} map={map} />
+              </Tile>
+            )}
+            {o && (
+              <Tile id="maps" span={5}>
+                <Maps maps={o.maps} team={team} />
+              </Tile>
+            )}
+            <Tile id="veto" span={7}>
+              <MapVeto team={team} window={window} />
             </Tile>
-          )}
-          {detail && (
-            <Tile id="rifle" span={5}>
-              <TopRifle team={team} window={window} map={map} />
-            </Tile>
-          )}
-          {series && (
-            <Tile id="series" span={12}>
-              <Block
-                mark="crosshair"
-                title={`Against ${teams.name(series.opponent)}`}
-                aside={
-                  <span className="xn">
-                    <DateText date={series.date} />
-                  </span>
-                }
-              >
-                <SeriesDetail s={series} team={team} />
-              </Block>
-            </Tile>
-          )}
-          {detail && (
-            <Tile id="differ" span={12}>
-              <FlagsBlock team={team} window={window} bothSides={!!side} />
-            </Tile>
-          )}
-          {detail && (
-            <Tile id="fights" span={7}>
-              <Players team={team} window={window} map={map} />
-            </Tile>
-          )}
-          {o && (
-            <Tile id="maps" span={5}>
-              <Maps maps={o.maps} team={team} />
-            </Tile>
-          )}
-          <Tile id="veto" span={7}>
-            <MapVeto team={team} window={window} />
-          </Tile>
-          {detail && (
-            <Tile id="openings" span={5}>
-              <Openings team={team} window={window} map={map} />
-            </Tile>
-          )}
-        </Bento>
+            {detail && (
+              <Tile id="openings" span={5}>
+                <Openings team={team} window={window} map={map} />
+              </Tile>
+            )}
+          </Bento>
+        </>
       )}
     </>
   )

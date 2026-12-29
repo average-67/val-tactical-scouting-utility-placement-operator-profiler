@@ -176,7 +176,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
               <th scope="row" className="font-medium">
                 <button
                   type="button"
-                  className="flex items-center gap-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  className="flex items-center gap-2 underline-offset-4 pointer-coarse:min-h-10 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   onClick={() => pickMap(map)}
                 >
                   <MapImage map={map} width={56} height={26} />

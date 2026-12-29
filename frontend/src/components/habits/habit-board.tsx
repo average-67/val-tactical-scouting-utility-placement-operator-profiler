@@ -1,12 +1,17 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Glyph } from '@/components/shared/glyph'
-import { Block, Verdict } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
+import { Hero, PictureTile } from '@/components/shared/hero'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { Block } from '@/components/shared/layout'
+import { usePageSearch } from '@/hooks/use-teams'
+import { splash } from '@/lib/game/head-art'
+import { teamTarget } from '@/lib/nav/nav'
+import { habitArt, numbers } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { habitUnit, HELP, LABEL, outstanding } from '@/lib/stats/habits'
-import { live, percentOf, solid } from '@/lib/stats/shapes'
+import { live, numberOf, percentOf, solid } from '@/lib/stats/shapes'
 import { sideWord } from '@/lib/text/format'
 
 const gapOf = (h: Habit) =>
@@ -38,25 +43,55 @@ const markFor = (name: GlyphName = 'pin') => (
 
 const sided = (x: Habit) => (x.key === 'pace' || x.key === 'trade') && x.side
 
-/** The answer of the page: the habit furthest from the league. */
-export function HabitVerdict({ rows }: { rows: Habit[] }) {
-  const [top] = outstanding(rows)
-  return (
-    <Verdict
-      line={
-        top && {
-          lead: `${top.text}${sided(top.h) ? ` on ${sideWord(top.h.side!)}` : ''} than the league.`,
-          rest: (
-            <>
-              <Share share={top.h.rate} unit={habitUnit(top.h.key)} percent />, the league{' '}
-              {percentOf(top.h.league!)}%.{top.note && ` ${top.note}.`}
-            </>
-          ),
+const habitName = (h: Habit) => `${h.key}${h.side}`
+
+/** What stands out most, and the next two: the board below leaves them out. */
+export function useHabitTiles(rows: Habit[], team: string, map?: string) {
+  const { habitRow } = useAccuracyRows()
+  const { window } = usePageSearch()
+  const [top, ...next] = outstanding(rows).slice(0, 3)
+  const test = (h: Habit) => <HoldsUp row={habitRow(h.key, h.side)} />
+  const art = top && habitArt(top.h)
+  return {
+    said: outstanding(rows)
+      .slice(0, 3)
+      .map((x) => habitName(x.h)),
+    tiles: [
+      <Hero
+        key="answer"
+        mark="crosshair"
+        title="What sets them apart?"
+        lead="The habit furthest from the league."
+        sub="The league is all other teams on the same maps and dates."
+        name={top ? top.text : 'Close to the league'}
+        note={top?.h.side && `On ${sideWord(top.h.side)}`}
+        test={top && test(top.h)}
+        ground={map && splash(map)}
+        art={art?.art}
+        stats={
+          top && [
+            { label: 'This team', ...numberOf(top.h.rate, habitUnit(top.h.key)) },
+            { label: 'The league', ...numberOf(top.h.league!, habitUnit(top.h.key)) },
+          ]
         }
-      }
-      empty="They play close to the league."
-    />
-  )
+      >
+        {top ? top.note && `${top.note}.` : 'No habit is far from how other teams play.'}
+      </Hero>,
+      ...next.map((x) => (
+        <PictureTile
+          key={habitName(x.h)}
+          name={x.h.side ? `On ${sideWord(x.h.side)}` : 'Both sides'}
+          call={{
+            page: teamTarget(team, 'habits', { window, map, side: x.h.side ?? undefined }),
+            title: x.text,
+            ...numbers(x.h.rate, habitUnit(x.h.key), x.h.league),
+            art: habitArt(x.h).art,
+            test: test(x.h),
+          }}
+        />
+      )),
+    ],
+  }
 }
 
 export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
@@ -64,9 +99,9 @@ export function HabitBoard({ rows, extra }: { rows: Habit[]; extra: Extra[] }) {
   return (
     <Block
       mark="crosshair"
-      title="How do they differ from the league?"
+      title="The rest against the league"
       sub="The league is all other teams on the same maps and dates."
-      lead="Biggest difference first: bar far from the line, plan for it."
+      lead="Biggest difference first: a bar far from the line is a habit to plan for."
     >
       <BarList
         wide

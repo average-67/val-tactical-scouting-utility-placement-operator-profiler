@@ -1,7 +1,5 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Info } from 'lucide-react'
-import { createPortal } from 'react-dom'
-import { useHeadSlot } from '@/lib/app/head-slot'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
@@ -12,23 +10,6 @@ import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export type Line = { lead: string; rest: ReactNode }
-
-type VerdictProps = { line?: Line; empty: string; children?: ReactNode }
-
-/** The answer of the page in one sentence, in the page head under the title. */
-export function Verdict({ line, empty, children }: VerdictProps) {
-  const slot = useHeadSlot((s) => s.slot)
-  const words = (
-    <div data-attn="verdict" className="max-w-[46rem] text-muted-foreground">
-      <p className="text-xl leading-7 font-semibold text-pretty text-foreground">
-        {line?.lead ?? empty}
-      </p>
-      {line && <div className="mt-1">{line.rest}</div>}
-      {children}
-    </div>
-  )
-  return slot ? createPortal(words, slot) : words
-}
 
 type TitleTipProps = { tip?: ReactNode; children: ReactNode }
 
@@ -175,7 +156,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
             value={v}
             onClick={() => onChange(v)}
             className={cn(
-              'relative h-7 rounded-sm px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+              'relative h-7 rounded-sm px-2.5 text-label pointer-coarse:h-10 focus-visible:outline-2 focus-visible:outline-ring',
               value === v
                 ? 'font-medium text-foreground'
                 : 'text-muted-foreground hover:text-foreground',

@@ -4,6 +4,7 @@ import { MapImage } from '@/components/shared/map-image'
 import { useTeamList } from '@/hooks/use-teams'
 import { RoundStrip } from '@/components/history/round-strip'
 import { ReviewLines } from '@/components/history/review-lines'
+import { still } from '@/lib/game/head-art'
 import { pickedWord, vetoSentence } from '@/lib/text/history-text'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -106,6 +107,4 @@ type SeriesArtProps = { s: HistorySeries; className?: string }
 
 /** The first map of the series. */
 export const SeriesArt = ({ s, className }: SeriesArtProps) =>
-  s.games[0] ? (
-    <img src={`/val/map/splash-${s.games[0].map}.webp`} alt="" className={className} />
-  ) : null
+  s.games[0] ? <img src={still(s.games[0].map)} alt="" className={className} /> : null
