@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { VetoAction, VetoWho } from '@/api/generated'
-import { habitAt, inOurWords, likelyAt, namedAt, turnsOf } from '@/lib/veto/room'
+import { habitAt, inOurWords, mapsAt, namedAt, turnsOf } from '@/lib/veto/room'
 
 const POOL = ['ascent', 'breeze', 'haven', 'lotus', 'split', 'summit', 'sunset']
 const plan = [
@@ -47,7 +47,7 @@ it('shows what fits the step: first bans, picks, then all bans', () => {
 
 it('names a likely map from the plan, but none for the second bans', () => {
   const turns = turnsOf(POOL, [], VetoWho.team)
-  expect(turns.map((t) => likelyAt(t, plan))).toEqual([
+  expect(mapsAt(turns, plan)).toEqual([
     'breeze',
     'ascent',
     'split',
@@ -58,6 +58,11 @@ it('names a likely map from the plan, but none for the second bans', () => {
   ])
   expect(namedAt(turns[0], plan)).toEqual(['breeze', 'lotus'])
   expect(namedAt(turns[4], plan)).toEqual([])
+})
+
+it('never gives one map to two steps, also while an older plan is still shown', () => {
+  const maps = mapsAt(turnsOf(POOL, ['haven', 'split'], VetoWho.team), plan)
+  expect(maps).toEqual(['haven', 'split', 'lotus', undefined, undefined, undefined, undefined])
 })
 
 it('turns the plan around when the opponent bans first', () => {
