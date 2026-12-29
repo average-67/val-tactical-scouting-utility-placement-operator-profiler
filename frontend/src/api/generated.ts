@@ -1116,6 +1116,16 @@ export interface MapPlayer {
   rounds: number;
 }
 
+export type RoundEnd = typeof RoundEnd[keyof typeof RoundEnd];
+
+
+export const RoundEnd = {
+  elimination: 'elimination',
+  spike: 'spike',
+  defuse: 'defuse',
+  time: 'time',
+} as const;
+
 export type RoundWinner = typeof RoundWinner[keyof typeof RoundWinner];
 
 
@@ -1130,14 +1140,32 @@ export const RoundWinner = {
 export interface HistoryRound {
   /** The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over every team's earlier days, its own too. Null when they had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only. */
   chance_before: number | null;
+  /** How it was won: the other team eliminated, the spike exploded (spike) or defused, or the time ran out; null when the data has none. */
+  ended: RoundEnd | null;
   /** Round number on the map, from 1. */
   number: number;
+  /** The team's side; null when the data has none. */
+  side: Side | null;
   /** True for the 3 rounds of the map the chance called least likely for the team that won them (under 50%). */
   turning: boolean;
   /** The team that won the round. */
   winner: RoundWinner;
   /** On a `turning` round: the chance the round's winner had before it, in percent, counted like `chance_before`. Each team's chance is counted on its own, so the two need not add up to 100. Null on every other round. */
   winner_chance_before: number | null;
+}
+
+/**
+ * One ability of the team on one map: how often it was cast.
+ */
+export interface MapUtility {
+  /** The ability. */
+  ability: string;
+  /** The agent whose ability it is. */
+  agent: string;
+  /** Times it was cast, the buy phase included. */
+  casts: number;
+  /** count = rounds with a cast of it; total = rounds played on the map. */
+  rounds: Share;
 }
 
 /**
@@ -1164,6 +1192,8 @@ export interface HistoryMap {
   score: Share;
   /** The opponent's agents on the map, by name. */
   their_agents: string[];
+  /** The team's 5 most cast abilities on the map, without the ones that only move the caster, Astra's stars and Chamber's pistol, most casts first (ties by rounds, then name); empty without round detail. */
+  utility: MapUtility[];
   /** True when the team won the map; null when unknown. */
   won: boolean | null;
 }

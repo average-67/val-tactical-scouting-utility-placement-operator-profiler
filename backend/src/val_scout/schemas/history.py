@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import RoundWinner, VetoAction, VetoWho
+from val_scout.schemas.enums import RoundEnd, RoundWinner, Side, VetoAction, VetoWho
 from val_scout.schemas.window import Windowed
 
 
@@ -19,7 +19,12 @@ class HistoryRound(Out):
     """One round of a map: who won it and the live chance the league's rounds gave the team."""
 
     number: int = Field(description="Round number on the map, from 1.")
+    side: Side | None = Field(description="The team's side; null when the data has none.")
     winner: RoundWinner = Field(description="The team that won the round.")
+    ended: RoundEnd | None = Field(
+        description="How it was won: the other team eliminated, the spike exploded (spike) or "
+        "defused, or the time ran out; null when the data has none."
+    )
     chance_before: float | None = Field(
         description="The team's chance of winning the round in percent, known before it: its "
         "side, both teams' buys and the score, over every team's earlier days, its own too. Null "
@@ -72,6 +77,17 @@ class MapDuel(Out):
     damage_taken: int = Field(description="Damage taken from that player.")
 
 
+class MapUtility(Out):
+    """One ability of the team on one map: how often it was cast."""
+
+    ability: str = Field(description="The ability.")
+    agent: str = Field(description="The agent whose ability it is.")
+    casts: int = Field(description="Times it was cast, the buy phase included.")
+    rounds: Share = Field(
+        description="count = rounds with a cast of it; total = rounds played on the map."
+    )
+
+
 class HistoryMap(Out):
     """One map of a series: how it went and who played what."""
 
@@ -98,6 +114,11 @@ class HistoryMap(Out):
     duels: list[MapDuel] = Field(
         description="Each pair of the team's and the other team's players with a kill or damage "
         "between them, by player then most kills; empty without round detail.",
+    )
+    utility: list[MapUtility] = Field(
+        description="The team's 5 most cast abilities on the map, without the ones that only "
+        "move the caster, Astra's stars and Chamber's pistol, most casts first (ties by rounds, "
+        "then name); empty without round detail.",
     )
 
 
