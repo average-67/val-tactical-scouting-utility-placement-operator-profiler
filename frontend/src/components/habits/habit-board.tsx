@@ -5,9 +5,8 @@ import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
 import { splash } from '@/lib/game/head-art'
-import { habitArt, numbers } from './call-art'
+import { habitPicture, markOf, numbers } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 import { live, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
@@ -24,22 +23,10 @@ export const byGap = (rows: Habit[]) =>
 
 type Extra = { label: string; help: string; share: ShareValue; unit: string }
 
-const MARKS: Partial<Record<HabitKey, GlyphName>> = {
-  pace: 'crosshair',
-  trade: 'skull',
-  operator_gun_buys: 'scope',
-  post_plant: 'spike',
-  spacing: 'pin',
-  pistol: 'crosshair',
-  utility_5: 'smoke',
-  light_buy: 'credits',
-  comp: 'shield',
-}
-
 type HabitMarkProps = { of?: HabitKey }
 
 export function HabitMark({ of }: HabitMarkProps) {
-  const name = (of && MARKS[of]) ?? 'pin'
+  const name = markOf(of)
   return (
     <span data-tone={TONE[name]} className="shrink-0 text-tone">
       <Glyph name={name} className="size-[18px]" />
@@ -52,7 +39,6 @@ export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
   const { habitRow } = useAccuracyRows()
   const [top, ...next] = outstanding(rows).slice(0, 3)
   const test = (h: Habit) => <HoldsUp row={habitRow(h.key, h.side)} />
-  const art = top && habitArt(top.h)
   return {
     said: outstanding(rows)
       .slice(0, 3)
@@ -68,7 +54,7 @@ export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
         note={top?.h.side && `On ${sideWord(top.h.side)}`}
         test={top && test(top.h)}
         ground={map && splash(map)}
-        art={art?.art}
+        art={top && habitPicture(top.h, 'size-44')}
         stats={
           top && [
             {
@@ -93,7 +79,7 @@ export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
           call={{
             title: x.text,
             ...numbers(x.h.rate, habitUnit(x.h.key), x.h.league),
-            art: habitArt(x.h).art,
+            art: habitPicture(x.h),
             test: test(x.h),
           }}
         />

@@ -17,6 +17,7 @@ import {
   onlyGames,
   seriesRecord,
 } from '@/lib/text/history-text'
+import { shareText } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MatchRow } from './match-row'
@@ -95,7 +96,7 @@ export function HistoryList({
       mark="crosshair"
       busy={q.isPlaceholderData}
       title={title}
-      aside={record && won.total > 0 && `Won ${won.count} of ${won.total} series`}
+      aside={record && won.total > 0 && `Won ${shareText(won, 'series')}`}
       lead="The latest six series first. Each one opens the whole match."
       sub="Counted from the recorded results. This is history, not a forecast."
       controls={

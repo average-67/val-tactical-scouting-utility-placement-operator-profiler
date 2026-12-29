@@ -53,7 +53,7 @@ type Combo = NonNullable<UtilityLayer['combos']>[number]
 type Cast = NonNullable<UtilityLayer['by_time']>[number]
 
 const span = (t: Cast) =>
-  t.end >= 100 ? `${t.start}\u00a0s and later` : `${t.start} to ${t.end}\u00a0s`
+  t.end >= 100 ? `${t.start}\u00a0s and\u00a0later` : `${t.start} to ${t.end}\u00a0s`
 
 function timeRows(times: Cast[]) {
   const kinds = [...new Set(times.map((t) => t.kind))]
@@ -95,7 +95,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
       {times.length === 0 ? (
         <Note>No cast by time for this filter.</Note>
       ) : (
-        <Table label="Utility by time" className="min-w-[560px] [&_:is(td,th)]:px-2">
+        <Table label="Utility by time" className="min-w-[580px] [&_:is(td,th)]:px-2">
           <caption className="sr-only">Rounds with a cast, by kind and time</caption>
           <thead>
             <tr>
@@ -146,8 +146,11 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
       {smokes.length > 0 && (
         <p className="mt-3 text-muted-foreground">
           First smoke out by {smokes[0].by_s}&nbsp;s:{' '}
-          <Share share={smokes[0].rounds} unit="rounds" percent />{' '}
-          <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
+          <Share share={smokes[0].rounds} unit="rounds" percent />
+          <span className="whitespace-nowrap">
+            &nbsp;
+            <HoldsUp row={acc('smoke_by_window')} unit="rounds" />
+          </span>
         </p>
       )}
     </Block>

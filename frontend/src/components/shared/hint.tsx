@@ -61,10 +61,14 @@ export function Hint({ tip, children, side = 'top', wide, plain }: HintProps) {
           onBlur={() => setOpen(false)}
           className={cn(
             'rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring',
-            wide
-              ? 'block pointer-coarse:min-h-10'
-              : 'inline-flex min-h-6 items-center pointer-coarse:min-h-11',
-            !plain && 'underline decoration-dotted underline-offset-4',
+            plain
+              ? 'relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5'
+              : [
+                  'underline decoration-dotted underline-offset-4',
+                  wide
+                    ? 'block pointer-coarse:min-h-10'
+                    : 'inline-flex min-h-6 items-center pointer-coarse:min-h-11',
+                ],
           )}
         >
           {children}

@@ -76,25 +76,27 @@ export const Hero = ({
               alt=""
               fetchPriority="high"
               className={cn(
-                'absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent_25%,black_90%)] object-cover object-[50%_25%] max-sm:opacity-20',
+                'absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent_40%,black_90%)] object-cover object-[50%_25%] max-sm:opacity-20',
                 figure || art ? 'opacity-45' : 'opacity-85',
               )}
             />
           )}
           {art && (
-            <div className="absolute inset-y-0 right-0 w-3/5 [mask-image:linear-gradient(to_right,transparent,black_45%)] max-sm:opacity-25">
+            <div className="absolute inset-y-0 right-0 w-3/5 [mask-image:linear-gradient(to_right,transparent_25%,black_65%)] max-sm:opacity-20">
               {art}
             </div>
           )}
         </div>
         {figure && (
-          <img
-            key={figure}
-            src={figure}
-            alt=""
-            fetchPriority="high"
-            className="stand pointer-events-none absolute -right-40 bottom-0 h-[108%] max-h-[31rem] max-w-none max-sm:opacity-25 md:max-xl:right-6 @2xl:-right-14"
-          />
+          <div className="pointer-events-none absolute inset-x-0 -top-12 bottom-0 sm:[mask-image:linear-gradient(to_right,transparent_50%,black_62%)]">
+            <img
+              key={figure}
+              src={figure}
+              alt=""
+              fetchPriority="high"
+              className="stand absolute -right-40 bottom-0 h-[calc((100%-3rem)*1.08)] max-h-[31rem] max-w-none max-sm:opacity-20 md:max-xl:right-6 @2xl:-right-14"
+            />
+          </div>
         )}
       </>
     }
@@ -116,16 +118,16 @@ export const Hero = ({
           </div>
         )}
         {stats.length > 0 && (
-          <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col">
+          <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-[auto_auto]">
             {stats.map((s) => (
               <div
                 key={s.label}
                 data-tip={s.tip}
                 tabIndex={s.tip ? 0 : undefined}
-                className="border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+                className="row-span-2 grid grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <dt className="text-label font-medium">{s.label}</dt>
-                <dd className="mt-1">
+                <dd>
                   <TileNumber few={s.few} test={s.test}>
                     {s.value}
                   </TileNumber>
@@ -204,7 +206,7 @@ export const PictureTile = ({ name, call, on }: PictureTileProps) => (
       <div
         aria-hidden
         className={cn(
-          'absolute inset-y-0 right-0 -z-10 w-1/2 [mask-image:linear-gradient(to_right,transparent,black_70%)] opacity-80',
+          'absolute inset-y-0 right-0 -z-10 w-1/2 [mask-image:linear-gradient(to_right,transparent_20%,black_70%)] opacity-80',
           call.page && 'transition-opacity group-hover/tile:opacity-100',
         )}
       >
@@ -225,7 +227,7 @@ export const PictureTile = ({ name, call, on }: PictureTileProps) => (
       <p className="mt-2">
         <TileNumber few={call.few}>{call.value}</TileNumber>
       </p>
-      <p className="max-w-[8rem] text-caption text-muted-foreground @xs:max-w-[12rem]">
+      <p className="max-w-[8rem] text-caption text-pretty text-muted-foreground @xs:max-w-[12rem]">
         {call.sample}
         {call.league && <span className="block">{call.league}</span>}
       </p>

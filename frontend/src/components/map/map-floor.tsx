@@ -28,7 +28,6 @@ export function MapFloor({ map, className }: { map: string; className?: string }
 type MapNamesProps = {
   map: string
   taken?: Taken[]
-  /** Share at a place, the biggest first. */
   counts?: Map<string, string>
   width?: number
   shows?: (box: Taken) => boolean
@@ -42,7 +41,7 @@ export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowr
 
 const Site = ({ l }: { l: MapLabel }) => (
   <span className="absolute -translate-x-1/2 -translate-y-1/2" style={at(l)}>
-    <span className="font-heading text-[clamp(1.4rem,6.5cqw,2.4rem)] leading-none font-bold text-foreground/90">
+    <span className="font-heading text-[clamp(1.4rem,6.5cqw,2.4rem)] leading-none font-bold text-foreground">
       {l.text}
     </span>
     {l.count ? (

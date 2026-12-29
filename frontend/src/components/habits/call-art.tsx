@@ -8,8 +8,9 @@ import {
   Side,
 } from '@/api/generated'
 import { type Picture, pictured } from '@/components/shared/call-cards'
-import { Glyph } from '@/components/shared/glyph'
+import { Glyph, MarkArt } from '@/components/shared/glyph'
 import { GunArt } from '@/components/shared/icons'
+import type { GlyphName } from '@/lib/game/glyphs'
 import { still } from '@/lib/game/head-art'
 import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
 import { isSmall, live, numberOf, percentOf, percentText } from '@/lib/stats/shapes'
@@ -63,13 +64,30 @@ export function flagArt({ kind, subject, side }: Flag): Picture {
   return MAPS.has(name) ? pictured(still(name)) : {}
 }
 
+const MARKS: Partial<Record<HabitKey, GlyphName>> = {
+  pace: 'crosshair',
+  trade: 'skull',
+  operator_gun_buys: 'scope',
+  post_plant: 'spike',
+  spacing: 'pin',
+  pistol: 'crosshair',
+  utility_5: 'smoke',
+  light_buy: 'credits',
+  comp: 'shield',
+}
+
+export const markOf = (key?: HabitKey) => (key && MARKS[key]) ?? 'pin'
+
 export const habitArt = ({ key, side }: Habit) =>
   key === HabitKey.pace
     ? gunArt(side, side === Side.attacker ? 'vandal' : 'phantom')
     : onSide(
         side,
         <Glyph
-          name="spike"
+          name={markOf(key)}
           className="absolute inset-0 m-auto size-36 text-white/85 drop-shadow-[6px_6px_0_rgb(0_0_0/0.35)]"
         />,
       )
+
+export const habitPicture = (h: Habit, size?: string) =>
+  h.key === HabitKey.pace ? habitArt(h).art : <MarkArt name={markOf(h.key)} size={size} />

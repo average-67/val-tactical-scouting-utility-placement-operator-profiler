@@ -17,12 +17,10 @@ type TitleTipProps = { tip?: ReactNode; children: ReactNode }
 export const TitleTip = ({ tip, children }: TitleTipProps) =>
   tip ? (
     <Hint side="right" tip={tip} plain>
-      <span>
-        {children}
-        <span className="whitespace-nowrap">
-          &nbsp;
-          <Info aria-hidden className="inline size-3.5 align-[-2px] text-faint" />
-        </span>
+      {children}
+      <span className="whitespace-nowrap">
+        &nbsp;
+        <Info aria-hidden className="inline size-3.5 align-[-2px] text-faint" />
       </span>
     </Hint>
   ) : (
@@ -69,12 +67,6 @@ export function Block({
     ) : (
       lead || sub
     )
-  const heading = (
-    <h2 className="flex min-w-0 gap-2.5 text-lg leading-6 font-bold max-md:items-center">
-      <Glyph name={mark} className="size-[18px] shrink-0 text-tone md:mt-[3px]" />
-      <TitleTip tip={tip}>{title}</TitleTip>
-    </h2>
-  )
   return (
     <Card
       asChild
@@ -92,12 +84,24 @@ export function Block({
             {art}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:in-data-tile:pr-10 md:pointer-coarse:in-data-tile:pr-18">
-          <div className="flex min-w-0 items-center gap-1">
-            {heading}
-            {test}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 max-md:in-data-tile:pr-10 md:pointer-coarse:in-data-tile:pr-18">
+          <div
+            className={cn(
+              'flex min-w-0 gap-2.5 text-lg leading-6 max-md:items-center pointer-coarse:min-h-11 pointer-coarse:items-center',
+              art && 'sm:max-w-[60%]',
+            )}
+          >
+            <Glyph name={mark} className="size-[18px] shrink-0 text-tone md:mt-[3px]" />
+            <div className="min-w-0 whitespace-nowrap [text-wrap-style:balance]">
+              <h2 className="inline font-bold">
+                <TitleTip tip={tip}>
+                  <span className="whitespace-normal">{title}</span>
+                </TitleTip>
+              </h2>
+              {test && <span className="ml-0.5 *:align-top">{test}</span>}
+            </div>
           </div>
-          {aside && <span className="xn ml-auto">{aside}</span>}
+          {aside && <span className="xn">{aside}</span>}
           <TileTools title={title} />
         </div>
         {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}

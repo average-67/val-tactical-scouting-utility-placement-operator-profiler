@@ -257,7 +257,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                 <span className="flex items-center gap-2.5">
                   <span className="relative isolate flex h-8 w-24 items-end overflow-hidden rounded-sm px-1.5 pb-0.5 font-semibold text-white [--accent-text:#fff]">
                     <MapImage map={m} width={96} height={32} className="absolute inset-0 -z-10" />
-                    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/80 to-black/10" />
+                    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/50" />
                     <MapName map={m} />
                   </span>
                   <span className="text-muted-foreground tabular-nums">

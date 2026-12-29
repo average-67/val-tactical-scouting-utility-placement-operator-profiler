@@ -112,7 +112,7 @@ it('leaves the record out where the page does not want it', () => {
 
 it('counts a series without a winner for neither team', () => {
   render(<HistoryList team="a" window="all" title="Recent" />)
-  expect(screen.getByText('Won 1 of 2 series')).toBeTruthy()
+  expect(screen.getByText('Won 1/2 series')).toBeTruthy()
 })
 
 it('lists only the games of a pinned spot, against the opponent of the page', () => {
@@ -129,7 +129,7 @@ it('lists only the games of a pinned spot, against the opponent of the page', ()
   )
   expect(rows()).toEqual(['c on lotus'])
   expect(asked.mock.calls.every(([p]) => p.opponent === 'c')).toBe(true)
-  expect(screen.getByText('Won 0 of 1 series')).toBeTruthy()
+  expect(screen.getByText('Won 0/1 series')).toBeTruthy()
 })
 
 it('shows the latest six until all are asked for', () => {

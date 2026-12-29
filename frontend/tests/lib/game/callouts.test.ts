@@ -72,6 +72,14 @@ it('keeps names off the percent of a site, and the percent on the map', () => {
   expect(low).toMatchObject({ text: 'B', countOver: true })
 })
 
+it('moves the letter of a site off the mark that stands there', () => {
+  const { u, v } = calloutUv('lotus', 'C Site')!
+  const mark = { u, v, w: 0.04, h: 0.04 }
+  const c = mapLabels('lotus', [mark]).find((l) => l.text === 'C')!
+  expect(over(c.box, mark)).toBe(false)
+  expect(Math.hypot(c.u - u, c.v - v)).toBeLessThan(0.16)
+})
+
 it('finds a place by its name', () => {
   expect(calloutUv('lotus', 'B Site')).toEqual({ u: 0.4827, v: 0.433 })
   expect(calloutUv('lotus', 'nowhere')).toBeUndefined()

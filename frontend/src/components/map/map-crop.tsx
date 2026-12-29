@@ -12,6 +12,7 @@ import type { MapPoint } from './use-map-view'
 const SIZE = 576
 const TOWARDS_END = 0.35
 const TAGS = 44
+const FADED = 0.4
 
 export const CROP_TONE = 'var(--raised)'
 
@@ -38,7 +39,7 @@ function useWholeNames({ u, v }: { u: number; v: number }) {
   const left = clamp(0, u * size - w / 2, size - w)
   const top = clamp(0, v * size - h / 2, size - h)
   const shows = (box: Taken) =>
-    (box.u - box.w) * size >= left &&
+    (box.u - box.w) * size >= left + FADED * w &&
     (box.u + box.w) * size <= left + w &&
     (box.v - box.h) * size >= top + TAGS &&
     (box.v + box.h) * size <= top + h

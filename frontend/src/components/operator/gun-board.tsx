@@ -152,15 +152,13 @@ function GunCard({ weapon, map, chosen, aside, children }: GunCardProps) {
         <div className="grid h-20 place-items-center">
           <Gun weapon={weapon} width={150} />
         </div>
-        <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-          <span className="font-medium">
-            <GoLink go={links.gun(weapon, map)} whole className="no-underline">
-              {capitalise(weapon)}
-            </GoLink>
-            <GoSign />
-          </span>
-          {aside && <span className="text-label text-muted-foreground">{aside}</span>}
+        <p className="font-medium">
+          <GoLink go={links.gun(weapon, map)} whole className="no-underline">
+            {capitalise(weapon)}
+          </GoLink>
+          <GoSign />
         </p>
+        {aside && <p className="text-label text-muted-foreground">{aside}</p>}
       </div>
       {children}
     </li>

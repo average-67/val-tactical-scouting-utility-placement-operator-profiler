@@ -93,7 +93,7 @@ export function LastMatches({
               )}
               className={cn(
                 'press grid h-7 w-full place-items-center pointer-coarse:h-11 rounded-sm font-label text-caption font-bold focus-visible:outline-2 focus-visible:outline-ring',
-                s.won ? 'bg-positive/20 text-positive' : 'bg-negative/20 text-negative',
+                s.won ? 'bg-positive/15 text-positive' : 'bg-negative/15 text-negative',
                 open === s.key && 'outline-2 outline-current',
               )}
             >

@@ -1,11 +1,11 @@
 import { cn } from '@/lib/utils'
 
 const SITE_LOOK: Record<string, string> = {
-  A: 'bg-chart-1/18 text-chart-1',
-  B: 'bg-chart-2/18 text-chart-2',
-  C: 'bg-chart-5/45 text-foreground',
+  A: 'bg-chart-1/35',
+  B: 'bg-chart-2/35',
+  C: 'bg-chart-5/35',
 }
-const COUNT_LOOK = 'bg-muted-foreground/18 text-muted-foreground'
+const COUNT_LOOK = 'bg-track'
 
 export const siteOf = (place?: string | null) => place?.match(/^[ABC](?= )/)?.[0]
 

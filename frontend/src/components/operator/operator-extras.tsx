@@ -112,7 +112,7 @@ export function AgentSelectBlock({ o, gun, map }: AgentSelectProps) {
                     ticked.length === 5 && !on && 'opacity-60',
                   )}
                 >
-                  <AgentIcon name={capitalise(r.agent)} size={40} className="block" />
+                  <AgentIcon name={capitalise(r.agent)} size={40} className="grid" />
                 </button>
               )
             })}

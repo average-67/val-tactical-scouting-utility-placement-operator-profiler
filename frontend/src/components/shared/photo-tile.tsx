@@ -35,22 +35,23 @@ export function PhotoTile(props: PhotoTileProps) {
   const inner = (
     <>
       {art}
-      <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/45 via-45% to-transparent" />
-      {above && <span className="text-caption text-muted-foreground">{above}</span>}
-      <span className="leading-5 font-semibold break-words">
-        <GoLink go={go} whole className="no-underline">
-          {name}
-          {go && <GoSign />}
-        </GoLink>
-      </span>
-      {note && <span className="text-caption text-muted-foreground">{note}</span>}
-      {value && (
-        <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="min-w-12 font-label text-kpi-sm font-bold">{value}</span>
-          {sample && <span className="text-caption text-muted-foreground">{sample}</span>}
+      <span className="-m-3 grid bg-linear-to-t from-black/90 via-black/65 via-[calc(100%-1.5rem)] to-transparent p-3 pt-6">
+        {above && <span className="text-caption text-muted-foreground">{above}</span>}
+        <span className="leading-5 font-semibold break-words">
+          <GoLink go={go} whole className="no-underline">
+            {name}
+            {go && <GoSign />}
+          </GoLink>
         </span>
-      )}
-      {share && bar && <ShareBar share={share} sm className="mt-1.5 bg-white/25" />}
+        {note && <span className="text-caption text-muted-foreground">{note}</span>}
+        {value && (
+          <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+            <span className="min-w-12 font-label text-kpi-sm font-bold">{value}</span>
+            {sample && <span className="text-caption text-muted-foreground">{sample}</span>}
+          </span>
+        )}
+        {share && bar && <ShareBar share={share} sm className="mt-1.5 bg-white/25" />}
+      </span>
     </>
   )
   if (onPick)

@@ -74,7 +74,7 @@ const widthOf = ({ text, count }: Placing) => {
 }
 
 function siteLabel(l: Placing, width: number): MapLabel {
-  if (!l.count) return { ...l, box: { ...SITE, ...l.at } }
+  if (!l.count) return { ...l, box: { ...SITE, u: l.u, v: l.v } }
   const line = PX.halfPercentLine / width
   const countOver = l.v + SITE.h + 2 * line > 1
   const box = {
@@ -85,6 +85,26 @@ function siteLabel(l: Placing, width: number): MapLabel {
   }
   return { ...l, countOver, box }
 }
+
+const AROUND = [
+  [0, -1],
+  [0, 1],
+  [1, 0],
+  [-1, 0],
+  [1, -1],
+  [-1, -1],
+  [1, 1],
+  [-1, 1],
+]
+const SHIFTS = [
+  { u: 0, v: 0 },
+  ...[0.05, 0.08, 0.11].flatMap((d) => AROUND.map(([u, v]) => ({ u: u * d, v: v * d }))),
+]
+
+const freeSite = (l: Placing, width: number, taken: Taken[]) =>
+  SHIFTS.map((by) => siteLabel({ ...l, u: l.u + by.u, v: l.v + by.v }, width)).find(
+    ({ box }) => inside(box) && taken.every((o) => !touch(box, o)),
+  ) ?? siteLabel(l, width)
 
 function spots(l: Placing, width: number): Taken[] {
   const size = {
@@ -119,7 +139,7 @@ export function mapLabels(
     const site = name.endsWith(' Site')
     return { text: site ? name[0] : name, u, v, at: { u, v }, site, count: counts?.get(name) }
   })
-  const placed = labels.filter((l) => l.site).map((l) => siteLabel(l, width))
+  const placed = labels.filter((l) => l.site).map((l) => freeSite(l, width, taken))
   const order = [...(counts?.keys() ?? [])]
   const rank = (l: Placing) => (l.count ? order.indexOf(l.text) : order.length)
   const names = labels.filter((l) => !l.site).sort((a, b) => rank(a) - rank(b) || a.u - b.u)
