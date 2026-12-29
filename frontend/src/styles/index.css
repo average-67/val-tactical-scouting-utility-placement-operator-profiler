@@ -381,7 +381,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
 [data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 16px; pointer-events: none; }
-/* a tile has its own name only while the tiles change places: another page fades as one */
+/* a tile has its own name only while the tiles change places: another page comes in as one */
 [data-glide] [data-tile] { view-transition-name: var(--tile); }
 ::view-transition-group(*) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }

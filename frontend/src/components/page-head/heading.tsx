@@ -7,5 +7,9 @@ export function Heading({ text }: HeadingProps) {
   useEffect(() => {
     rememberHeading(text)
   }, [text])
-  return text
+  return (
+    <span className="word">
+      <span className="word-in">{text}</span>
+    </span>
+  )
 }
