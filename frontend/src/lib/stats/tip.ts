@@ -25,7 +25,13 @@ export function againstLine(
   const size = `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'}`
   const than = gap === 0 ? 'Same as' : `${size} ${gap > 0 ? 'more' : 'less'} than`
   const games = typeof league === 'object' && league ? `, ${league.total} ${unit}` : ''
-  return `${than} ${name} (${Math.round(other)}%${games})`
+  return `${than} ${name === 'league' ? 'the league' : name} (${Math.round(other)}%${games})`
+}
+
+export function gapPoints(own: number, league: number) {
+  const gap = Math.round(own) - Math.round(league)
+  if (gap === 0) return 'same'
+  return `${gap > 0 ? '▲' : '▼'} ${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'pt' : 'pts'}`
 }
 
 /** "0.3 more than the league (8.8)" for a measure that is not a share of games. */

@@ -9,9 +9,11 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export type Line = { lead: string; rest: ReactNode }
 
-type VerdictProps = { line?: Line; empty: string; children?: ReactNode }
+const NO_PATTERN = 'No clear pattern in this window.'
 
-export const Verdict = ({ line, empty, children }: VerdictProps) => (
+type VerdictProps = { line?: Line; more?: Line[]; empty?: string; children?: ReactNode }
+
+export const Verdict = ({ line, more = [], empty = NO_PATTERN, children }: VerdictProps) => (
   <Card asChild className="mt-(--g) px-(--g) py-3">
     <section
       data-attn="verdict"
@@ -25,6 +27,11 @@ export const Verdict = ({ line, empty, children }: VerdictProps) => (
       ) : (
         <p>{empty}</p>
       )}
+      {more.map((l) => (
+        <div key={l.lead} className="basis-full">
+          <span className="font-semibold text-foreground">{l.lead}</span> {l.rest}
+        </div>
+      ))}
       {children}
     </section>
   </Card>
@@ -58,10 +65,21 @@ type BlockProps = {
   children: ReactNode
   className?: string
   aside?: ReactNode
+  controls?: ReactNode
   busy?: boolean
 }
 
-export function Block({ mark, title, sub, lead, children, className, aside, busy }: BlockProps) {
+export function Block({
+  mark,
+  title,
+  sub,
+  lead,
+  children,
+  className,
+  aside,
+  controls,
+  busy,
+}: BlockProps) {
   const tip =
     lead && sub ? (
       <>
@@ -96,7 +114,8 @@ export function Block({ mark, title, sub, lead, children, className, aside, busy
         ) : (
           heading
         )}
-        <div className="mt-3.5">{children}</div>
+        {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}
+        <div className={controls ? 'mt-4' : 'mt-3.5'}>{children}</div>
       </section>
     </Card>
   )
@@ -105,6 +124,10 @@ export function Block({ mark, title, sub, lead, children, className, aside, busy
 type NoteProps = { children: ReactNode }
 
 export const Note = ({ children }: NoteProps) => <p className="text-muted-foreground">{children}</p>
+
+export const SubHead = ({ children }: NoteProps) => (
+  <h3 className="mb-2 text-label font-medium text-muted-foreground">{children}</h3>
+)
 
 type SegProps<T extends string> = {
   label: string

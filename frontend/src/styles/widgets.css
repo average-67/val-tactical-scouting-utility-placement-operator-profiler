@@ -1,0 +1,18 @@
+@theme {
+  --spacing-bar: 8px;
+  --spacing-bar-sm: 4px;
+  --spacing-stack: 28px;
+  --spacing-line: 2px;
+  --spacing-mark: 10px;
+  --spacing-cell: 44px;
+  --spacing-cell-sm: 28px;
+  --spacing-plot: 208px;
+  --spacing-plot-sm: 80px;
+  --opacity-few: 0.5;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --spacing-plot: 240px;
+  }
+}

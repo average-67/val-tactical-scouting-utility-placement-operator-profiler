@@ -1,6 +1,6 @@
 import type { Share } from '@/api/generated'
+import { ShareFigure } from '@/components/shared/stat'
 import { Skeleton } from '@/components/ui/skeleton'
-import { isSmall, percentOf } from '@/lib/stats/shapes'
 import { shareTip } from '@/lib/stats/tip'
 
 export type HeadKpi = { label: string; share: Share; unit: string; league?: Share }
@@ -27,21 +27,8 @@ export function HeadKpis({ items = [], pending, stale, still }: HeadKpisProps) {
           <dt className="mt-1.5 font-label text-label font-medium text-muted-foreground">
             {k.label}
           </dt>
-          <dd className="flex items-baseline gap-2 font-label leading-none tabular-nums max-sm:flex-col max-sm:gap-1.5">
-            {!isSmall(k.share) && (
-              <span className="text-[length:calc(28px*var(--fs,1))] font-bold tracking-[-0.02em]">
-                {percentOf(k.share)}%
-              </span>
-            )}
-            <span
-              className={
-                isSmall(k.share)
-                  ? 'text-[length:calc(22px*var(--fs,1))] font-bold'
-                  : 'text-label font-medium text-faint'
-              }
-            >
-              {k.share.count}/{k.share.total}
-            </span>
+          <dd>
+            <ShareFigure share={k.share} className="max-sm:flex-col" />
           </dd>
         </div>
       ))}

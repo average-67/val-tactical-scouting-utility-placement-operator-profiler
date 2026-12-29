@@ -1,0 +1,177 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { BarList, PairBars } from '@/components/shared/bars'
+import { Columns } from '@/components/shared/columns'
+import { GapChart, widestGap } from '@/components/shared/gap-chart'
+import { HeatCell } from '@/components/shared/heat-cell'
+import { IconShares } from '@/components/shared/icon-shares'
+import { Block, Verdict } from '@/components/shared/layout'
+import { Stack } from '@/components/shared/stack'
+import { Stat } from '@/components/shared/stat'
+import { TimeDots } from '@/components/shared/time-dots'
+import { scaleTo } from '@/lib/stats/scale'
+
+afterEach(cleanup)
+
+const many = { count: 30, total: 50 }
+const few = { count: 1, total: 2 }
+const league = { count: 100, total: 200 }
+
+it('writes no percentage for fewer than 8 cases', () => {
+  const { container } = render(
+    <>
+      <BarList items={[{ key: 'a', label: 'A', share: few, ref: few }]} unit="games" />
+      <PairBars names={['With', 'Without']} items={[{ key: 'a', label: 'A', a: few, b: few }]} />
+      <Stat label="A" share={few} league={few} />
+      <HeatCell share={few} depth={1} />
+      <IconShares label="A" items={[{ key: 'a', icon: null, share: few, tip: 'A' }]} />
+    </>,
+  )
+  const tips = [...container.querySelectorAll<HTMLElement>('[data-tip]')].map((e) => e.dataset.tip)
+  expect(container.textContent + tips.join()).not.toContain('%')
+  expect(container.textContent).toContain('1/2')
+})
+
+it('names the league line once', () => {
+  render(
+    <BarList items={['a', 'b'].map((key) => ({ key, label: key, share: many, ref: league }))} />,
+  )
+  expect(screen.getAllByText('league')).toHaveLength(1)
+})
+
+it('explains faded bars only when there are some', () => {
+  const names: [string, string] = ['With', 'Without']
+  render(<PairBars names={names} items={[{ key: 'a', label: 'A', a: many, b: league }]} />)
+  expect(screen.queryByText(/Faded/)).toBeNull()
+  cleanup()
+  render(<PairBars names={names} items={[{ key: 'a', label: 'A', a: many, b: few }]} />)
+  expect(screen.getByText('Faded: fewer than 8 rounds')).toBeTruthy()
+})
+
+describe('Stat', () => {
+  it('compares with the league in points', () => {
+    const { container } = render(<Stat label="First dragon" share={many} league={league} />)
+    expect(container.textContent).toContain('60%')
+    expect(container.textContent).toContain('30/50')
+    expect(container.textContent).toContain('▲ 10 pts vs league 50%')
+  })
+
+  it('says why there is no gap when there are few cases', () => {
+    render(<Stat label="First dragon" share={few} league={league} unit="games" />)
+    expect(screen.getByText('Fewer than 8 games')).toBeTruthy()
+  })
+})
+
+describe('HeatCell', () => {
+  it('tints by depth and leaves few cases and zeros plain', () => {
+    const { container } = render(
+      <>
+        <HeatCell share={many} depth={0.5} />
+        <HeatCell share={few} depth={1} />
+        <HeatCell share={{ count: 0, total: 50 }} sm />
+      </>,
+    )
+    const [tinted, plain, zero] = container.children
+    expect((tinted as HTMLElement).getAttribute('style')).toContain('25%')
+    expect(plain.getAttribute('style')).toBeNull()
+    expect(zero.textContent).toBe('0')
+  })
+})
+
+describe('GapChart', () => {
+  const step = (key: string, gap: number | null, isFew = false) => ({
+    key,
+    label: key,
+    gap,
+    text: String(gap),
+    tip: `Step ${key}\n${gap}`,
+    few: isFew,
+  })
+
+  it('names the widest gap of the steps with enough games', () => {
+    expect(widestGap([step('1', 100), step('2', -300), step('3', 900, true)])).toBe(1)
+    expect(widestGap([step('1', null), step('2', 0)])).toBe(-1)
+  })
+
+  it('reads every step to a screen reader', () => {
+    render(<GapChart names={['Team', 'League']} least={10} axis="Step" steps={[step('1', 100)]} />)
+    expect(screen.getByLabelText('Step 1. 100')).toBeTruthy()
+  })
+})
+
+it('draws no part for a count of zero', () => {
+  const { container } = render(
+    <Stack
+      total={4}
+      parts={[
+        { key: 'a', count: 4, fill: 'bg-chart-1', tip: 'All' },
+        { key: 'b', count: 0, fill: 'bg-chart-2', tip: 'None' },
+      ]}
+    />,
+  )
+  expect(container.querySelectorAll('[data-tip]')).toHaveLength(1)
+})
+
+it('puts the end ticks and every column on one scale', () => {
+  const { container } = render(
+    <Columns
+      label="Wards"
+      scale={scaleTo(4)}
+      steps={[2, 4].map((value) => ({
+        key: String(value),
+        parts: [{ key: 'one', value, fill: 'bg-bar' }],
+        tip: `${value} wards`,
+      }))}
+    />,
+  )
+  const heights = [...container.querySelectorAll<HTMLElement>('li [style*="height"]')].map(
+    (e) => e.style.height,
+  )
+  expect(heights).toEqual(['50%', '100%'])
+  expect(screen.getAllByRole('listitem')[0].dataset.tip).toBe('2 wards')
+})
+
+it('marks moments on a shared clock and skips unknown ones', () => {
+  const { container } = render(
+    <TimeDots
+      label="Firsts"
+      format={(s) => `${s / 60} min`}
+      marks={[
+        { key: 'team', name: 'Team', look: 'bg-bar' },
+        { key: 'league', name: 'League', look: 'bg-card' },
+      ]}
+      rows={[
+        {
+          key: 'dragon',
+          label: 'Dragon',
+          value: '5:00',
+          tip: 'Dragon',
+          dots: [
+            { key: 'team', seconds: 300 },
+            { key: 'league', seconds: null },
+          ],
+        },
+      ]}
+    />,
+  )
+  expect(container.querySelectorAll('.size-mark.absolute')).toHaveLength(1)
+  expect(screen.getByText('5 min')).toBeTruthy()
+})
+
+it('puts controls between the title and the graph', () => {
+  const { container } = render(
+    <Block mark="ban" title="Title" lead="" sub="" controls={<button type="button">Side</button>}>
+      <p>Graph</p>
+    </Block>,
+  )
+  expect(container.textContent).toBe('TitleSideGraph')
+})
+
+it('says there is no clear pattern without a line, and shows every line it gets', () => {
+  render(<Verdict />)
+  expect(screen.getByText('No clear pattern in this window.')).toBeTruthy()
+  cleanup()
+  const [line, ...more] = ['one', 'two', 'three'].map((lead) => ({ lead, rest: '' }))
+  render(<Verdict line={line} more={more} />)
+  for (const lead of ['one', 'two', 'three']) expect(screen.getByText(lead)).toBeTruthy()
+})

@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import { placeAt } from '@/lib/game/callouts'
 import { percentOf } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 import { heatPlaces, type HeatSpot } from '@/lib/map/heat'
-import { HeatLayer, HeatLegend } from './heat-layer'
+import { HeatLayer } from './heat-layer'
+import { HeatLegend } from './heat-legend'
 import { MapView } from './map-view'
 
 const GRID = 20
@@ -27,42 +29,43 @@ export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
     [key],
   )
   return (
-    <MapView
-      map={map}
-      points={[]}
-      unit={unit}
-      counts={counts}
-      caption={cells.length > 0 && <HeatLegend top={top} unit={unit} />}
-      layer={
-        <>
-          <HeatLayer points={points} max={top} radius={1.05 / GRID} />
-          <svg
-            viewBox="0 0 100 100"
-            role="img"
-            aria-label={`Heatmap of ${unit}`}
-            className="absolute inset-0 size-full"
-          >
-            {cells.map((c) => {
-              const name = c.place ?? placeAt(map, c.u, c.v)
-              return (
-                <rect
-                  key={`${c.u}|${c.v}`}
-                  x={c.u * 100 - SIZE / 2}
-                  y={c.v * 100 - SIZE / 2}
-                  width={SIZE}
-                  height={SIZE}
-                  className="glide fill-foreground"
-                  fillOpacity={active === name ? 0.22 : 0}
-                  onPointerEnter={() => onHover(name)}
-                  onPointerLeave={() => onHover(undefined)}
-                >
-                  <title>{`${name}: ${c.count} ${unit}`}</title>
-                </rect>
-              )
-            })}
-          </svg>
-        </>
-      }
-    />
+    <div className="min-w-0">
+      {cells.length > 0 && <HeatLegend max={top} unit={`${unit} in one spot`} />}
+      <MapView
+        map={map}
+        points={[]}
+        unit={unit}
+        counts={counts}
+        layer={
+          <>
+            <HeatLayer points={points} max={top} radius={1.05 / GRID} />
+            <svg
+              viewBox="0 0 100 100"
+              role="img"
+              aria-label={`Heatmap of ${unit}`}
+              className="absolute inset-0 size-full"
+            >
+              {cells.map((c) => {
+                const name = c.place ?? placeAt(map, c.u, c.v)
+                return (
+                  <rect
+                    key={`${c.u}|${c.v}`}
+                    data-tip={tip(name, `${c.count} ${unit}`)}
+                    x={c.u * 100 - SIZE / 2}
+                    y={c.v * 100 - SIZE / 2}
+                    width={SIZE}
+                    height={SIZE}
+                    className="glide fill-foreground"
+                    fillOpacity={active === name ? 0.22 : 0}
+                    onPointerEnter={() => onHover(name)}
+                    onPointerLeave={() => onHover(undefined)}
+                  />
+                )
+              })}
+            </svg>
+          </>
+        }
+      />
+    </div>
   )
 }

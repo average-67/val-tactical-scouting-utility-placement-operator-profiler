@@ -26,7 +26,6 @@ type MapViewProps = {
   layer?: ReactNode
   quiet?: boolean
   counts?: Map<string, number>
-  caption?: ReactNode
   className?: string
 }
 
@@ -44,7 +43,6 @@ export function MapView({
   limit = MAP_LIMIT,
   layer,
   counts,
-  caption,
   quiet,
   className,
 }: MapViewProps) {
@@ -145,7 +143,6 @@ export function MapView({
           />
         )}
       </div>
-      {caption && <p className="mt-2 text-caption text-faint">{caption}</p>}
     </div>
   )
 }

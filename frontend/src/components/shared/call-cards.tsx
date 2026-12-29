@@ -215,7 +215,7 @@ const gapOf = ({ own, league, percent }: Versus) => {
 function VersusBar({ own, league, percent }: Versus) {
   const full = percent ? 100 : Math.max(own, league) * 1.25
   return (
-    <span aria-hidden className="relative h-1 rounded-full bg-foreground/15">
+    <span aria-hidden className="relative h-bar-sm rounded-full bg-foreground/15">
       <span
         className="absolute inset-y-0 left-0 rounded-full bg-bar"
         style={{ width: `${(100 * own) / full}%` }}
@@ -227,12 +227,12 @@ function VersusBar({ own, league, percent }: Versus) {
 
 const CallText = ({ title, value, league, versus, note, sample, test }: Call) => (
   <div className="relative @container flex flex-col bg-card">
-    <div className="flex flex-1 flex-col px-4 py-2.5 text-[calc(12px*var(--fs,1))] leading-4">
+    <div className="flex flex-1 flex-col px-4 py-2.5 text-caption">
       <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 @3xs:grid-cols-[1fr_auto] @3xs:gap-x-3">
         <h3 className="order-3 col-span-2 text-body leading-5 font-semibold @3xs:order-1 @3xs:col-span-1 @3xs:self-end">
           {title}
         </h3>
-        <p className="order-1 font-label text-xl leading-5 font-bold @3xs:order-2 @3xs:self-end @3xs:text-right">
+        <p className="order-1 font-label text-xl leading-6 font-bold @3xs:order-2 @3xs:self-end @3xs:text-right">
           {value}
         </p>
         {league && (
@@ -255,7 +255,7 @@ const CallText = ({ title, value, league, versus, note, sample, test }: Call) =>
         {versus ? (
           <VersusBar {...versus} />
         ) : (
-          <span aria-hidden className="h-1 border-t border-foreground/20" />
+          <span aria-hidden className="h-bar-sm border-t border-foreground/20" />
         )}
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
           <span>{sample}</span>

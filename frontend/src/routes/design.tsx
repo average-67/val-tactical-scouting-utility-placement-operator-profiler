@@ -2,6 +2,7 @@ import { writeStored } from '@/lib/app/storage'
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import { ThemeToggle } from '@/components/app/theme-toggle'
+import { WidgetSamples } from '@/components/design/widget-samples'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -192,15 +193,9 @@ function Design() {
           <TeamBadge slug="cloud9" tag="C9" className="size-10" />
           <TeamBadge slug="design-sample" tag="AT" className="size-10" />
         </div>
-        <Card className="lift mt-5 max-w-sm p-4">
-          <div className="text-caption font-label text-muted-foreground">Pistol rounds won</div>
-          <div className="mt-1 text-kpi font-heading">51%</div>
-          <div className="xn">21/41 rounds</div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-track">
-            <div className="h-full w-[51%] bg-brand" />
-          </div>
-        </Card>
       </Section>
+      <h2 className="mt-8 text-section font-semibold">Widgets and graphs</h2>
+      <WidgetSamples />
     </div>
   )
 }

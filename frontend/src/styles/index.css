@@ -6,6 +6,7 @@
 
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@import "./widgets.css";
 
 @custom-variant dark (&:is(.dark *));
 
