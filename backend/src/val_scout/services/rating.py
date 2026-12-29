@@ -14,6 +14,13 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 
+# rounds won minus lost by the first team, as a share of the map's rounds; a map with no score
+# counts by its winner alone
+def _margin(own: int | None, other: int | None, *, won: bool) -> float:
+    rounds = (own or 0) + (other or 0)
+    return ((own or 0) - (other or 0)) / rounds if rounds else (1.0 if won else -1.0)
+
+
 def map_results(conn: Connection) -> list[dict]:
     return [
         {
@@ -24,8 +31,12 @@ def map_results(conn: Connection) -> list[dict]:
             "second": second,
             "winner": winner,
             "season": int(season or 0),
+            "map": name,
+            "margin": _margin(own, other, won=winner == first),
         }
-        for game, series, at, first, second, winner, season in result_reads.map_results(conn)
+        for game, series, at, first, second, winner, season, name, own, other in (
+            result_reads.map_results(conn)
+        )
     ]
 
 

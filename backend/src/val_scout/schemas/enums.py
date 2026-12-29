@@ -96,6 +96,7 @@ class Feature(StrEnum):
     counters = "counters"  # stored only: a team's counter spots, for the matchup
     accuracy = "accuracy"  # the one league-wide answer, keyed by nothing else
     rating = "rating"
+    veto_form = "veto_form"  # stored only: what a team's earlier series say about each map
     protect = "protect"
     spike = "spike"
     history = "history"  # stored only: a team's series and maps, cut by the route
@@ -151,12 +152,6 @@ class VetoAction(StrEnum):
     decider = "decider"
 
 
-class VetoWindow(StrEnum):
-    meta = "meta"
-    season = "season"
-    all = "all"
-
-
 class RoundWinner(StrEnum):
     team = "team"
     opponent = "opponent"
@@ -175,11 +170,10 @@ class VetoWho(StrEnum):
     both = "both"
 
 
-# how the evaluation groups the plan's steps (not in any answer)
+# what stands behind a called step of the replay
 class VetoVerdict(StrEnum):
-    habit = "habit"  # a first ban in the meta window: the part that was tested to repeat
-    history = "history"  # what they did before; no repeat test behind it
-    too_few = "too_few"  # no map named: no open map they had banned, picked or left before
+    habit = "habit"  # the acting team (the decider: both teams) has an earlier recorded veto
+    too_few = "too_few"  # it has none: called from the maps it plays and the league's vetoes
 
 
 class CounterRule(StrEnum):

@@ -10,14 +10,13 @@ from val_scout.schemas.enums import (
     HabitTest,
     SampleUnit,
     VetoAction,
-    VetoWindow,
 )
 from val_scout.schemas.evaluation import (
     Evaluation,
     HabitNote,
     RepeatNote,
     VetoHoldoutNote,
-    VetoWindowNote,
+    VetoScoreNote,
 )
 from val_scout.services import accuracy
 
@@ -36,22 +35,20 @@ def note(x: int, n: int, bx: int, low: float | None) -> RepeatNote:
     )
 
 
-def window(step: VetoAction, at: VetoWindow, hits: int, league: int, low: float) -> VetoWindowNote:
-    return VetoWindowNote(
+def scored(step: VetoAction, hits: int, league: int, low: float) -> VetoScoreNote:
+    return VetoScoreNote(
         step=step,
-        window=at,
         series=30,
         steps=40,
         hits=hits,
+        hits_in_two=hits + 2,
+        hits_in_three=hits + 5,
         low=0.2,
         high=0.6,
         league_hits=league,
         gain=(hits - league) / 40,
         gain_low=low,
         gain_high=0.5,
-        over_all=None,
-        over_all_low=None,
-        over_all_high=None,
     )
 
 
@@ -81,12 +78,8 @@ def evaluation() -> Evaluation:
         veto_holdout=VetoHoldoutNote(
             vetoed_series=30,
             scored_series=30,
-            by_verdict=[],
-            by_window=[
-                window(VetoAction.ban, VetoWindow.meta, 20, 5, 0.2),
-                window(VetoAction.ban, VetoWindow.season, 15, 5, 0.1),  # not the plan as shown
-                window(VetoAction.pick, VetoWindow.meta, 9, 6, -0.01),
-            ],
+            before=[scored(VetoAction.ban, 20, 5, 0.2), scored(VetoAction.pick, 9, 6, -0.01)],
+            live=[scored(VetoAction.ban, 25, 5, 0.3)],  # the replay, not the plan
         ),
     )
 
@@ -97,9 +90,13 @@ def test_rows_carry_both_counts_and_the_result() -> None:
     ban = rows[AccuracyKind.veto_first_ban]
     assert (ban.ours, ban.guess) == (Share(count=20, total=40), Share(count=5, total=40))
     assert (ban.result, ban.better) == (AccuracyResult.holds_up, True)
+    assert ban.in_three == Share(count=25, total=40)
     pick = rows[AccuracyKind.veto_pick]
     assert (pick.result, pick.better) == (AccuracyResult.record_only, False)
+    # no decider was scored: the counts of the full data stand in
+    assert rows[AccuracyKind.veto_decider] in accuracy.snapshot()
     comp = rows[AccuracyKind.comp]
+    assert comp.in_three is None
     assert (comp.ours, comp.guess) == (Share(count=6, total=10), Share(count=2, total=10))
     assert rows[AccuracyKind.spots_standard].result == AccuracyResult.record_only
     pool = rows[AccuracyKind.agent_pool_last20_on_map]
@@ -148,7 +145,7 @@ def test_every_snapshot_row_has_a_result_and_equal_totals() -> None:
     raw = json.loads(accuracy.SNAPSHOT.read_text())
     assert raw
     for r in raw:
-        assert set(r) - {"series"} == {"kind", "ours", "guess", "result"}
+        assert set(r) - {"series", "in_three"} == {"kind", "ours", "guess", "result"}
         assert r["result"] in {v.value for v in AccuracyResult}
         if r["ours"] is None:  # a rate test (observed v expected) has no hit count to show
             assert r["guess"] is None

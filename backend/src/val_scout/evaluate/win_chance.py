@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rating import BAND_KEYS, Called, band_of, walk
-from val_scout.core.rules import WIN_CHANCE_TEST, WIN_UNDER_READY_TEST
+from val_scout.core.rules import FORECAST_FROM, WIN_CHANCE_TEST, WIN_UNDER_READY_TEST
 from val_scout.evaluate.bootstrap import resampled, skill
 from val_scout.evaluate.notes import repeat_note
 from val_scout.schemas.enums import HabitTest
@@ -14,8 +14,10 @@ from val_scout.services.rating import map_results
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
-LABEL = "map win chance from both teams' earlier maps, latest season, against a coin"
-UNDER_LABEL = "map win chance while a team has under 10 earlier maps, latest season, against a coin"
+LABEL = "map win chance from both teams' earlier maps, from July 2026, against a coin"
+UNDER_LABEL = (
+    "map win chance while a team has under 10 earlier maps, from July 2026, against a coin"
+)
 EVEN = 0.5
 
 
@@ -45,12 +47,10 @@ def _note(key: str, label: str, scored: list[Called]) -> FeatureNote:
 
 
 def score(results: list[dict]) -> tuple[FeatureNote, FeatureNote, list[WinBand]]:
-    called = list(walk(results))
-    ready = [c for c in called if c.ready]
-    latest = max((c.season for c in ready), default=None)
-    scored = [c for c in ready if c.season == latest]
+    called = [c for c in walk(results) if c.started_at >= FORECAST_FROM]
+    scored = [c for c in called if c.ready]
     # a team with no earlier map has no rating and is not served
-    under = [c for c in called if not c.ready and c.games >= 1 and c.season == latest]
+    under = [c for c in called if not c.ready and c.games >= 1]
     bands: dict[str, list[int]] = {key: [0, 0] for key in BAND_KEYS}
     for c in scored:
         for p, won in ((c.p_first, c.first_won), (1 - c.p_first, not c.first_won)):

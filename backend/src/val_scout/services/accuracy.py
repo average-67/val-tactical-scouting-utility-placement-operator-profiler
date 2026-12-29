@@ -16,7 +16,6 @@ from val_scout.schemas.enums import (
     HistoryKind,
     SampleUnit,
     VetoAction,
-    VetoWindow,
 )
 
 if TYPE_CHECKING:
@@ -88,7 +87,8 @@ ROUND_CHANCE_ROW = AccuracyRow(
 )
 
 
-# `series` is the held-out series each research test scored
+# `series` is the held-out series each research test scored; the three veto rows are the counts of
+# the full data, for a build with no series after `FORECAST_FROM` to score
 def snapshot() -> list[AccuracyRow]:
     return [
         AccuracyRow(
@@ -99,6 +99,7 @@ def snapshot() -> list[AccuracyRow]:
             sample_unit=SampleUnit.series if r.get("series") and not r["ours"] else None,
             better=r["result"] == AccuracyResult.holds_up,
             result=r["result"],
+            in_three=r.get("in_three"),
         )
         for r in json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     ]
@@ -111,9 +112,8 @@ def _evaluated(evaluation: Evaluation) -> list[AccuracyRow]:
             evidence_of(n.gain_low),
             Share(count=n.hits, total=n.steps),
             Share(count=n.league_hits, total=n.steps),
-        )
-        for n in evaluation.veto_holdout.by_window
-        if n.window == VetoWindow.meta
+        ).model_copy(update={"in_three": Share(count=n.hits_in_three, total=n.steps)})
+        for n in evaluation.veto_holdout.before
     ]
     comp = next((n for n in evaluation.habit_notes if n.key == HabitKey.comp), None)
     out += [

@@ -22,7 +22,7 @@ from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.rating import WinEstimate
 from val_scout.schemas.review import StoredReview
 from val_scout.schemas.sheet import SheetOut
-from val_scout.schemas.veto import VetoOut, VetoPlanOut
+from val_scout.schemas.veto import VetoForm, VetoOut, VetoPlanOut
 from val_scout.services import counters as counters_service
 from val_scout.services import matchup as matchup_service
 from val_scout.services import rating as rating_service
@@ -31,7 +31,6 @@ from val_scout.services.veto import plan as veto_plan_service
 
 if TYPE_CHECKING:
     from val_scout.api.policy import VetoPair
-    from val_scout.dao.catalog import Catalog
 
 PAIR_ERRORS = NOT_FOUND | problem(
     422,
@@ -73,24 +72,22 @@ def _win(answers: Answers, team: str, opponent: str) -> WinEstimate | None:
     )
 
 
-# no stored veto for a team is `no_data` in the plan, not a 404
-def _veto_plan(
-    answers: Answers, catalog: Catalog, f: VetoPair, gone: tuple[str, ...]
-) -> VetoPlanOut:
+# no stored veto for a team leaves its counts out of the plan, not a 404
+def _veto_plan(answers: Answers, f: VetoPair, gone: tuple[str, ...]) -> VetoPlanOut:
     def read(team: str, window: str) -> VetoOut | None:
         found = answers.get(Feature.veto, team=team, window=window, map=None)
         return VetoOut.model_validate(found) if found else None
 
+    mine, theirs = (answers.get(Feature.veto_form, team=t) for t in (f.team, f.opponent))
     stored = answers.get(Feature.review, team=f.team, window=ALL)
     return veto_plan_service.compose(
+        (VetoForm.model_validate(mine), VetoForm.model_validate(theirs))
+        if mine and theirs
+        else None,
         read(f.team, f.team_window),
         read(f.opponent, f.opponent_window),
-        team_window=veto_plan_service.PlanWindow(
-            f.team_window, f.team_window == catalog.meta_window(f.team)
-        ),
-        opponent_window=veto_plan_service.PlanWindow(
-            f.opponent_window, f.opponent_window == catalog.meta_window(f.opponent)
-        ),
+        team_window=f.team_window,
+        opponent_window=f.opponent_window,
         gone=gone,
         review=StoredReview.model_validate(stored) if stored else None,
     )
@@ -122,12 +119,14 @@ def router() -> APIRouter:
         response_model=VetoPlanOut,
         summary="Suggest a veto order against one opponent",
         description="Decision: whom to ban and pick first, which map is left as the decider.\n\n"
-        "Composed from the two teams' stored veto answers (history, count/total series), with "
-        "`window` unset each read in its own meta window, else its latest season; with it, both "
-        "in it (`team_window`, `opponent_window` say which): the team's first "
-        "ban, the opponent's, the team's pick, the opponent's pick, the decider: all "
-        "history, none tested. `readiness` is the team's sheet lines per map that held "
-        "(count of total lines, /review). A team without a stored veto has no step. "
+        "The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, "
+        "each with up to three maps, most likely first. The names come from all earlier series "
+        "of both teams, recent ones first: the maps they ban, pick and play and the rounds they "
+        "win there. The window does not change them; it sets `rate`, what the team did with the "
+        "map before (count/total series): unset, each team's own meta window, else its latest "
+        "season (`team_window`, `opponent_window` say which). How often the names were right is "
+        "in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). "
+        "`readiness` is the team's sheet lines per map that held (count of total lines, /review). "
         "Opponent required; the team banning first is `team`. `gone` (repeated) names the "
         "maps taken so far: the plan starts after them (the what-if of /veto `after`).",
         responses=PAIR_ERRORS,
@@ -138,7 +137,7 @@ def router() -> APIRouter:
         for name in gone or []:
             if name not in catalog.maps():
                 raise NotFound(ErrorCode.map_not_found, map=name)
-        return reply(_veto_plan(answers, catalog, f, tuple(gone or [])))
+        return reply(_veto_plan(answers, f, tuple(gone or [])))
 
     @api.get(
         "/counters",

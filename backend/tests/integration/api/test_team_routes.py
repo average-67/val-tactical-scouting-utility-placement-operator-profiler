@@ -12,7 +12,7 @@ from val_scout.dao.app_schema import pack
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.overview import OverviewOut
-from val_scout.schemas.veto import VetoMap, VetoOut
+from val_scout.schemas.veto import MapForm, VetoForm, VetoMap, VetoOut
 from val_scout.services import sheet as sheet_service
 
 if TYPE_CHECKING:
@@ -213,7 +213,9 @@ def test_accuracy_has_rows_habits_and_the_history_list(local: TestClient) -> Non
     habits = [(h["habit"], h["side"]) for h in out["habits"]]
     assert habits[:2] == [("pace", "attacker"), ("pace", "defender")]
     for r in out["rows"]:
-        assert set(r) == {"kind", "ours", "guess", "sample", "sample_unit", "better", "result"}
+        assert set(r) == {
+            *("kind", "ours", "guess", "sample", "sample_unit", "better", "result", "in_three"),
+        }
         assert (r["sample"] is None) == (r["sample_unit"] is None)
         assert r["better"] == (r["result"] == "holds_up")
         if r["ours"] and r["guess"]:
@@ -221,7 +223,7 @@ def test_accuracy_has_rows_habits_and_the_history_list(local: TestClient) -> Non
     assert len({r["kind"] for r in out["rows"]}) == len(out["rows"])
 
 
-# the plan is composed from the two stored veto answers; none stored has no steps, never a 404
+# the plan is composed from the two stored forms; none stored has no steps, never a 404
 def test_veto_plan_without_stored_vetoes_has_no_steps(local: TestClient) -> None:
     r = local.get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"})
     assert r.status_code == 200
@@ -235,22 +237,34 @@ def test_veto_plan_without_stored_vetoes_has_no_steps(local: TestClient) -> None
     assert local.get(f"{T}/veto/plan").status_code == 422
 
 
-# no window: each team is read in its own meta window, so two teams with different meta keys both
-# get steps; an explicit window reads both in that one
+def _form(ban: str) -> bytes:
+    pool = ("ascent", "bind", "haven", "lotus", "split")
+    maps = {
+        m: MapForm(
+            first_ban=0.8 if m == ban else 0.05, last_ban=m == ban, pick=0.2, play=0.2, margin=0
+        )
+        for m in pool
+    }
+    return pack(VetoForm(series=3, maps=maps).model_dump_json())
+
+
+def _veto(first: str) -> bytes:
+    r = Share(count=2, total=3)
+    m = VetoMap(map=first, bans=r, picks=r, first_bans=r, decider=r)
+    return pack(VetoOut(maps=[m], after=[], usual=[]).model_dump_json())
+
+
+# no window: each team's counts are read in its own meta window, so two teams with different meta
+# keys both get them; an explicit window reads both in that one and keeps the names
 def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path: Path) -> None:
     copy = tmp_path / "app.duckdb"
     shutil.copy(app_db, copy)
-
-    def veto(start: str) -> str:
-        r = Share(count=2, total=3)
-        m = VetoMap(map=start, bans=r, picks=r, first_bans=r, decider=r)
-        return VetoOut(maps=[m], after=[], usual=[]).model_dump_json()
-
     con = duckdb.connect(str(copy))
     for team, window, first in (
         ("alpha", "patches-1.00-1.00", "bind"),
         ("beta", "patches-2.00-2.00", "haven"),
     ):
+        con.execute("DELETE FROM answers WHERE feature = 'veto_form' AND team = ?", [team])
         con.execute("INSERT INTO catalog_windows VALUES (?, ?, 4)", [team, window])
         # the export names the meta window in the team's filters answer
         meta = {"value": window, "played": 4, "kind": "meta", **QUIET}
@@ -259,101 +273,32 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
             [pack(json.dumps(FILTERS | {"windows": [meta], "meta": meta})), team],
         )
         con.execute(
-            "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)",
-            [team, window, pack(veto(first))],
+            "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)", [team, window, _veto(first)]
+        )
+        con.execute(
+            "INSERT INTO answers VALUES ('veto_form', ?, '', '', '', ?)", [team, _form(first)]
         )
     con.close()
-    out = client_of(copy).get(f"{T}/veto/plan", params={"opponent": "beta"}).json()
+    client = client_of(copy)
+    out = client.get(f"{T}/veto/plan", params={"opponent": "beta"}).json()
     assert (out["team_window"], out["opponent_window"]) == (
         "patches-1.00-1.00",
         "patches-2.00-2.00",
     )
-    assert [(s["who"], s["map"]) for s in out["order"][:2]] == [
-        ("team", "bind"),
-        ("opponent", "haven"),
+    assert [(s["who"], s["map"], s["rate"]) for s in out["order"][:2]] == [
+        ("team", "bind", {"count": 2, "total": 3}),
+        ("opponent", "haven", {"count": 2, "total": 3}),
     ]
-    same = (
-        client_of(copy).get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"}).json()
-    )
+    assert [len(s["shown"]) for s in out["order"]] == [3, 3, 3, 2, 1]
+    same = client.get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"}).json()
     assert (same["team_window"], same["opponent_window"]) == ("cup", "cup")
-
-
-def test_veto_plan_reads_each_window_of_the_stored_answers(app_db: Path, tmp_path: Path) -> None:
-    copy = tmp_path / "app.duckdb"
-    shutil.copy(app_db, copy)
-    meta, other = "patches-11.00-11.00", "patches-12.00-12.00"
-    r = Share(count=3, total=6)
-
-    def veto(start: str) -> str:
-        m = VetoMap(map=start, bans=r, picks=r, first_bans=r, decider=r)
-        return VetoOut(maps=[m], after=[], usual=[]).model_dump_json()
-
-    con = duckdb.connect(str(copy))
-    for team, first in (("alpha", "bind"), ("beta", "haven")):
-        for window in (meta, other):
-            con.execute("INSERT INTO catalog_windows VALUES (?, ?, 6)", [team, window])
-            con.execute(
-                "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)",
-                [team, window, pack(veto(first))],
-            )
-        meta_entry = {"value": meta, "played": 6, "kind": "meta", **QUIET}
-        other_entry = {"value": other, "played": 6, "kind": "range", **QUIET}
-        payload = FILTERS | {"windows": [meta_entry, other_entry], "meta": meta_entry}
-        con.execute(
-            "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = ? AND map = ''",
-            [pack(json.dumps(payload)), team],
-        )
-    con.close()
-
-    client = client_of(copy)
-    meta_plan = client.get(f"{T}/veto/plan", params={"opponent": "beta", "window": meta}).json()
-    other_plan = client.get(f"{T}/veto/plan", params={"opponent": "beta", "window": other}).json()
-
-    assert (meta_plan["team_window"], other_plan["team_window"]) == (meta, other)
-    assert meta_plan["order"][0]["map"] is not None
-
-
-# the plan names only maps of the active pool, and a first ban seen in one series
-def test_veto_plan_stays_in_the_active_pool(app_db: Path, tmp_path: Path) -> None:
-    copy = tmp_path / "app.duckdb"
-    shutil.copy(app_db, copy)
-
-    def veto(team_maps: dict[str, int]) -> str:
-        n = 3
-        maps = [
-            VetoMap(
-                map=m,
-                bans=Share(count=f, total=n),
-                picks=Share(count=0, total=n),
-                first_bans=Share(count=f, total=n),
-                decider=Share(count=0, total=n),
-            )
-            for m, f in team_maps.items()
-        ]
-        return VetoOut(maps=maps, after=[], usual=[], pool=["haven", "lotus"]).model_dump_json()
-
-    con = duckdb.connect(str(copy))
-    for team, found in (("alpha", {"bind": 2, "haven": 1}), ("beta", {"lotus": 1})):
-        con.execute(
-            "INSERT INTO answers VALUES ('veto', ?, 'cup', '', '', ?)", [team, pack(veto(found))]
-        )
-    con.close()
-    out = client_of(copy).get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"}).json()
-    assert [(s["who"], s["map"]) for s in out["order"][:2]] == [
-        ("team", "haven"),
-        ("opponent", "lotus"),
-    ]
-    assert (out["order"][0]["rate"]["count"], out["order"][0]["rate"]["total"]) == (1, 3)
-    # lotus was the team's own ban: the opponent is next and has no other map
-    got = client_of(copy).get(
-        f"{T}/veto/plan", params={"opponent": "beta", "window": "cup", "gone": ["lotus"]}
-    )
-    assert got.json()["gone"] == ["lotus"]
-    first = got.json()["order"][0]
-    assert (first["step"], first["who"], first["map"]) == (2, "opponent", None)
-    refused = client_of(copy).get(
-        f"{T}/veto/plan", params={"opponent": "beta", "window": "cup", "gone": ["atlantis"]}
-    )
+    assert [(s["map"], s["rate"]) for s in same["order"][:2]] == [("bind", None), ("haven", None)]
+    got = client.get(f"{T}/veto/plan", params={"opponent": "beta", "gone": ["lotus"]}).json()
+    assert got["gone"] == ["lotus"]
+    first = got["order"][0]
+    assert (first["step"], first["who"]) == (2, "opponent")
+    assert "lotus" not in first["shown"]
+    refused = client.get(f"{T}/veto/plan", params={"opponent": "beta", "gone": ["atlantis"]})
     assert (refused.status_code, refused.json()["code"]) == (404, "map_not_found")
 
 

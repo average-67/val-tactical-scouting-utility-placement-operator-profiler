@@ -50,13 +50,25 @@ Operator, Outlaw, Marshal, Odin and Judge. We compared 18 weapons on 67,780 team
 
 ## Veto plan
 
-The first ban is a flag: on later series it is named correctly more often than the league's most common ban. Picks and the decider are history. The numbers, and how many series carry vetoes, are in [evaluation.md](evaluation.md), "Veto plan held out in time".
+The old rule took the map with the highest count in a team's own recorded vetoes. It named no map for most picks and deciders, because few series carry a veto, and it did not look at the opponent. The plan now ranks every open map and names the first three.
 
-The replay of a past series calls each step with the real bans and picks before it, as a coach has them during a veto. There one earlier series is enough to name a map. The plan before a series still needs two for a pick or the decider: with one it named more maps, but a smaller share of them were right.
+What it looks at, for each map (`services/veto/form.py`):
+
+- First ban: how often they banned it first when it was open, whether it was their last first ban, how little they play it, how badly they do there in rounds, and how much and how well the opponent plays it.
+- Pick: how often they picked it, how much they play it and how well they do there, and how little and how badly the opponent does.
+- Decider: both teams' first bans, maps played and rounds there, over the maps still open.
+
+Recent series weigh more. The weights were chosen on the series before July 2026 and scored once on the ones after; `evaluate` counts only those (`FORECAST_FROM`). Change a weight and that day must move too. Left out, because they did not help on the earlier series: the last meeting of the two teams, line-up changes, the maps others ban against them, and the league's favourites as a part of their own.
+
+Once the bans and picks are known, three maps are open for the decider, and our first name is right no more often than the league's most common one. The picks before the series are the hardest: a team rarely picks one map twice in a row.
+
+## Win chance
+
+A rating moves by the round margin, not only by who won. Ratings by player and by map gave no more on the same maps. On series from July 2026 the favourite won as often as before (679 against 674 of 1,184), but the percent is closer to what happened.
 
 ## Beat the forecast
 
-A coach believes a forecast after testing it. So the veto of a past series can be called step by step, against the one map our history names. Each answer is shown with the count behind it, and it is the only page that replays a past series: "Just show me" gives the steps without a call. Our map for each step comes from earlier series only (`/replay`). The forced second bans are not asked, because we make no call on them.
+A coach believes a forecast after testing it. So the veto of a past series can be called step by step, against the first map our history names. Each answer is shown with the count behind it, and it is the only page that replays a past series: "Just show me" gives the steps without a call. Our map for each step comes from earlier series only (`/replay`). The forced second bans are not asked, because we make no call on them.
 
 A mark on the minimap counts within 10 m of one of the three most used spots of that ability on defence. Smokes and casts from the defender spawn are left out: the place they are cast from says nothing about where to be careful.
 

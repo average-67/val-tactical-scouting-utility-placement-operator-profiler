@@ -20,6 +20,9 @@ def map_results(conn: Connection) -> CursorResult:
             g.team2_id,
             g.winner_team_id,
             season_sql(g.event, g.started_at),
+            g.map,
+            g.team1_score,
+            g.team2_score,
         )
         .where(
             g.session_valid == "True",

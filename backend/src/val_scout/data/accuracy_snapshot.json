@@ -128,5 +128,53 @@
     "guess": null,
     "result": "record_only",
     "series": 152
+  },
+  {
+    "kind": "veto_first_ban",
+    "ours": {
+      "count": 174,
+      "total": 297
+    },
+    "guess": {
+      "count": 41,
+      "total": 297
+    },
+    "in_three": {
+      "count": 259,
+      "total": 297
+    },
+    "result": "holds_up"
+  },
+  {
+    "kind": "veto_pick",
+    "ours": {
+      "count": 110,
+      "total": 299
+    },
+    "guess": {
+      "count": 31,
+      "total": 299
+    },
+    "in_three": {
+      "count": 209,
+      "total": 299
+    },
+    "result": "holds_up"
+  },
+  {
+    "kind": "veto_decider",
+    "ours": {
+      "count": 32,
+      "total": 150
+    },
+    "guess": {
+      "count": 11,
+      "total": 150
+    },
+    "in_three": {
+      "count": 87,
+      "total": 150
+    },
+    "result": "holds_up"
   }
 ]

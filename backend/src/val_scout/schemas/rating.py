@@ -24,7 +24,7 @@ class WinEstimate(Out):
 
 
 class WinBand(Out):
-    """How often a team in one band of `chance` won its map, over the latest season."""
+    """How often a team in one band of `chance` won its map, in the tested series."""
 
     band: str = Field(description="The band, `band_<low>_<high>` in percent.")
     rate: Share = Field(
