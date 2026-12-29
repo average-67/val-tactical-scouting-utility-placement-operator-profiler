@@ -58,9 +58,9 @@ describe('Stat', () => {
     expect(container.textContent).toContain('▲ 10 pts vs league 50%')
   })
 
-  it('says why there is no gap when there are few cases', () => {
-    render(<Stat label="First dragon" share={few} league={league} unit="games" />)
-    expect(screen.getByText('Fewer than 8 games')).toBeTruthy()
+  it('shows the count and no gap when there are few cases', () => {
+    const { container } = render(<Stat label="First dragon" share={few} league={league} />)
+    expect(container.textContent).not.toContain('league')
   })
 })
 

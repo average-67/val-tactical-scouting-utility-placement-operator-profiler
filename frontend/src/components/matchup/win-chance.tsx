@@ -80,7 +80,7 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
       <span className="block max-w-[17rem]">
         {!ready
           ? `Not enough maps to say how ${name(team)} would do against ${name(opponent)}. Each team needs 10.`
-          : `${close ? 'Both win about as many of their maps.' : `${name(a > b ? team : opponent)} wins more of its maps.`} Between them, about ${w.chance}% a map for ${name(team)}. `}
+          : `${close ? 'Both win about as many of their maps.' : `${name(a > b ? team : opponent)} wins more of its maps.`} Between them, our guess is about ${w.chance}% a map for ${name(team)}. `}
         {ready && !pending && <HoldsUp row={row(w.kind)} unit="maps" />}
       </span>
     </Hero>

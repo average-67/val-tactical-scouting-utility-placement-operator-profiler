@@ -70,6 +70,7 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
     <Block
       mark="credits"
       title="Which rounds do they win?"
+      few="rounds"
       lead="Press a number to open its page."
       aside={cut && WHOLE}
     >

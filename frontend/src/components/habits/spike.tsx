@@ -176,11 +176,11 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
         items={sites.map((site) => ({ name: `${site} site`, look: SITE_MARK[site] }))}
         few={rows.some((r) => isFew(r.s)) && 'plants'}
       >
-        <span className="@xl:hidden">Bright part: {won.toLowerCase()}</span>
+        <span className="@4xl:hidden">Bright part: {won.toLowerCase()}</span>
       </Legend>
-      <Table label="Plants by map and site" className="@max-xl:block">
+      <Table label="Plants by map and site" className="@max-4xl:block">
         <caption className="sr-only">Plants by map and site</caption>
-        <thead className="@max-xl:sr-only">
+        <thead className="@max-4xl:sr-only">
           <tr>
             <th scope="col" className="w-44">
               Map
@@ -196,7 +196,7 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
             </th>
           </tr>
         </thead>
-        <tbody className="@max-xl:block">
+        <tbody className="@max-4xl:block">
           {rows.map(({ map, s }) => (
             <tr
               key={map}
@@ -208,25 +208,25 @@ function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
                 `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
                 againstLine(s.won, s.league_won, undefined, 'rounds'),
               )}
-              className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @max-xl:grid @max-xl:grid-cols-2 @max-xl:gap-2 @max-xl:border-t @max-xl:p-3 @max-xl:first:border-t-0 @max-xl:*:border-0! @max-xl:*:p-0!"
+              className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @max-4xl:grid @max-4xl:grid-cols-2 @max-4xl:gap-2 @max-4xl:border-t @max-4xl:p-3 @max-4xl:first:border-t-0 @max-4xl:*:border-0! @max-4xl:*:p-0!"
             >
-              <th scope="row" className="font-medium @max-xl:col-span-2 @max-xl:bg-transparent!">
+              <th scope="row" className="font-medium @max-4xl:col-span-2 @max-4xl:bg-transparent!">
                 <span className="flex items-center gap-2">
                   <MapImage map={map} width={64} height={28} />
                   <MapName map={map} />
                 </span>
               </th>
-              <td className="@max-xl:col-span-2">
+              <td className="@max-4xl:col-span-2">
                 <Stack parts={siteParts(s)} total={plantsOf(s)} few={isFew(s)} />
               </td>
-              <td className="@max-xl:text-left">
-                <span className="block text-label text-muted-foreground @xl:hidden">
+              <td className="@max-4xl:text-left">
+                <span className="block text-label text-muted-foreground @4xl:hidden">
                   Rounds with a plant
                 </span>
                 <Share share={s.planted} unit="rounds" percent compact />
               </td>
-              <td className="@max-xl:text-left">
-                <span className="block text-label text-muted-foreground @xl:hidden">{won}</span>
+              <td className="@max-4xl:text-left">
+                <span className="block text-label text-muted-foreground @4xl:hidden">{won}</span>
                 <Share share={s.won} unit="rounds" percent compact />
               </td>
             </tr>

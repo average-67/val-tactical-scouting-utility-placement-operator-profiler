@@ -9,6 +9,7 @@ import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { Go } from '@/lib/nav/go'
+import { shareText } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
@@ -51,10 +52,13 @@ export function LastMatches({
     <Block mark={mark} title={title} lead={lead}>
       <p className="-mt-1 mb-2 flex items-center justify-between gap-2 text-label text-muted-foreground">
         <span>
+          Won{' '}
           <b className="font-label text-foreground">
-            {latest.filter((s) => s.won).length}/{latest.length}
-          </b>{' '}
-          won
+            {shareText(
+              { count: latest.filter((s) => s.won).length, total: latest.length },
+              'series',
+            )}
+          </b>
         </span>
         {matches.length > SERIES && (
           <span className="-my-1.5 flex">

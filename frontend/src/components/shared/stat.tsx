@@ -5,7 +5,6 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import {
   fraction,
-  GREY_UNDER,
   isSmall,
   live,
   NONE,
@@ -81,20 +80,14 @@ type UnderProps = {
   share?: ShareValue
   league?: number
   name: string
-  unit: string
   note?: ReactNode
 }
 
-function underOf({ share, league, name, unit, note }: UnderProps) {
+function underOf({ share, league, name, note }: UnderProps) {
   if (!live(share)) return note
   if (!isSmall(share) && league !== undefined)
     return <Versus share={share} league={league} name={name} />
-  if (!isSmall(share) || note != null) return note
-  return (
-    <span className="few-said">
-      Fewer than {GREY_UNDER} {unit}
-    </span>
-  )
+  return note
 }
 
 type StatProps = {
@@ -131,7 +124,7 @@ export function Stat({
 }: StatProps) {
   const other = leagueOf(league)
   const counted = share && live(share)
-  const under = underOf({ share, league: other, name, unit, note })
+  const under = underOf({ share, league: other, name, note })
   const about =
     text ??
     (share && tip(title, gamesLine(share, unit), againstLine(share, league, name, unit), hint))

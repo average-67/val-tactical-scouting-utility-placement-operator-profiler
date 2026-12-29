@@ -76,7 +76,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
       busy={q.isPlaceholderData}
       title={title}
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
-      sub="The five players of each side who met most. A trade kill comes within 5 s after that player killed a teammate."
+      sub={`The five players of each side who met most, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
       controls={
         <Select
           label="Show"
@@ -100,9 +100,6 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
           )
         }}
       />
-      <p className="mt-3 text-caption text-faint">
-        Over the {unitCount(maps.length)} these teams played in the window.
-      </p>
     </Block>
   )
 }

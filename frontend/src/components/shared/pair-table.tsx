@@ -83,10 +83,7 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
                   tabIndex={pair && 0}
                   data-tip={beside ? undefined : pair?.tip}
                   data-lit={(beside && (lit.row === r.name || lit.col === c.name)) || undefined}
-                  className={cn(
-                    'group/pair h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0',
-                    pair && 'hover:bg-foreground/5',
-                  )}
+                  className="group/pair h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0"
                 >
                   {pair ? (
                     <Counts {...pair} beside={beside} />
