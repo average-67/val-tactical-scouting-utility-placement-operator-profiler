@@ -23,7 +23,7 @@ export function MapTip({ fx, fy, card }: MapTipProps) {
     <div
       ref={ref}
       role="status"
-      className="pointer-events-none absolute z-20 w-max max-w-[min(15rem,calc(100%-8px))] [&_.tip-surface]:max-w-full"
+      className="pointer-events-none absolute z-20 w-max max-w-[min(20rem,calc(100%-8px))] [&_.tip-surface]:max-w-full"
       style={{ left: at?.l ?? 0, top: at?.t ?? 0, visibility: at ? 'visible' : 'hidden' }}
     >
       <TipBody tip={card} />
