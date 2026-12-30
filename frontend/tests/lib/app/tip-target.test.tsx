@@ -79,6 +79,11 @@ it('names the picture inside a link that lies over it, unless the link covers th
   expect(picked(screen.getByRole('link', { name: 'whole row' }))).toBe('Full buy')
 })
 
+it('shows only the key on a button that prints its name', () => {
+  render(<button {...tipOn<HTMLButtonElement>({ title: 'Undo', keys: 'Ctrl Z' })}>Undo</button>)
+  expect(tipAt(screen.getByRole('button'))).toBe('Ctrl Z')
+})
+
 it('leaves the pointer to a popover trigger inside the row', () => {
   render(
     <div data-tip="the row">

@@ -88,7 +88,7 @@ function onlyNew(card: TipCard, at: Element): TipData | undefined {
   const label = !league?.value && isLabel({ ...left, league: undefined, count: undefined })
   if (!label || !names.every((name) => says(seen, name) || plain(name) === head)) return left
   const theirs = league?.count && `${league.who ?? 'league'} ${league.count}`
-  return [count, theirs].filter(Boolean).join(', ') || undefined
+  return [count, theirs].filter(Boolean).join(', ') || left.keys
 }
 
 export function tipAt(at: Tipped, byKeys = false): TipData | undefined {
