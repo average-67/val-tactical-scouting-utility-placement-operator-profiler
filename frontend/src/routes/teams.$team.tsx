@@ -4,7 +4,7 @@ import { TeamLayoutError } from '@/components/errors/api-down'
 import { NotFound, TeamNotFound } from '@/components/errors/not-found'
 import { FEATURED, pageOf, tabOf, teamTarget } from '@/lib/nav/nav'
 import { loadTeams } from '@/lib/query/load-teams'
-import { oldReplay, renameOpponent, searchFor } from '@/lib/nav/page-search'
+import { renameOpponent, searchFor } from '@/lib/nav/page-search'
 import { TeamLayout } from '@/components/app/team-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -22,12 +22,6 @@ export const Route = createFileRoute('/teams/$team')({
     if ('match' in location.search && OLD_MATCH_PAGES.includes(tabOf(location.pathname)))
       throw redirect({
         ...teamTarget(params.team, 'match', searchFor('match', location.search)),
-        replace: true,
-      })
-    const past = tabOf(location.pathname) === 'veto' && oldReplay(location.search)
-    if (past)
-      throw redirect({
-        ...teamTarget(params.team, 'match', searchFor('match', past)),
         replace: true,
       })
     const search = location.search as { window?: string; map?: string; against?: string }

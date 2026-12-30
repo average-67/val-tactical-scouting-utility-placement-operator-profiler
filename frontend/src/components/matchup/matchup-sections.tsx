@@ -1,3 +1,4 @@
+import { VetoWho } from '@/api/generated'
 import { Select } from '@/components/filters/select'
 import { HabitMark } from '@/components/habits/habit-board'
 import { SideName } from '@/components/shared/icons'
@@ -5,10 +6,12 @@ import { Block, Seg } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
 import { EmptyState } from '@/components/shared/section'
+import { useTop } from '@/components/shared/use-top'
 import { useLinks } from '@/hooks/use-links'
 import { useChoice, usePickMap } from '@/hooks/use-pick'
 import { habitName, habitUnit } from '@/lib/stats/habits'
 import { mapTitle } from '@/lib/text/format'
+import { POOL, type SeriesMap } from '@/lib/veto/room'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { Meetings } from './meetings'
@@ -44,30 +47,38 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
   )
 }
 
-type MapsFavourProps = Names & { pairs: MapPair[] }
+type MapsFavourProps = Names & { pairs: MapPair[]; series: SeriesMap[] }
 
-export function MapsFavourBlock({ pairs, them, us }: MapsFavourProps) {
+export function MapsFavourBlock({ pairs, series, them, us }: MapsFavourProps) {
   const links = useLinks()
+  const { rows, toggle } = useTop('matchup maps', pairs, POOL)
+  const picked = { [VetoWho.team]: `${them} picks it`, [VetoWho.opponent]: `${us} picks it` }
+  const noteOn = (map: string) => {
+    const s = series.find((x) => x.map === map)
+    return s && `Map ${s.place}, ${s.who === VetoWho.both ? 'decider' : picked[s.who]}`
+  }
   return (
     <Block
       mark="pin"
       title="Which maps favour whom?"
       lead="Longer bar: they win more of their rounds there."
-      sub="Rounds won out of rounds played on the map, most played first."
+      sub="Rounds won out of rounds played on the map. The maps in the pool come first."
     >
       <div>
         <PairBars
           names={[them, us]}
-          items={pairs.map(({ map, t, o }) => ({
+          items={rows.map(({ map, t, o }) => ({
             key: map,
             label: mapTitle(map),
             icon: <MapImage map={map} width={44} height={20} />,
+            note: noteOn(map),
             link: links.map(map),
             a: t.rounds,
             b: o?.rounds ?? { count: 0, total: 0 },
           }))}
         />
       </div>
+      {toggle}
     </Block>
   )
 }

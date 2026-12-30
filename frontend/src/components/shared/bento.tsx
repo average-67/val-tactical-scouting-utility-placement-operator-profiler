@@ -18,7 +18,6 @@ import {
   type CSSProperties,
   createContext,
   isValidElement,
-  type PointerEvent,
   type ReactElement,
   type ReactNode,
   useContext,
@@ -93,15 +92,6 @@ const glide = (change: () => void) => {
     .finished.finally(() => delete root.dataset.glide)
 }
 
-/** The light at the edge of a tile follows the pointer. */
-const light = (e: PointerEvent) => {
-  const tile = (e.target as Element).closest<HTMLElement>('.tile')
-  if (!tile) return
-  const { left, top } = tile.getBoundingClientRect()
-  tile.style.setProperty('--mx', `${e.clientX - left}px`)
-  tile.style.setProperty('--my', `${e.clientY - top}px`)
-}
-
 type BentoProps = {
   /** its name in the saved layout */
   page: string
@@ -135,7 +125,6 @@ export function Bento({ page, className, children }: BentoProps) {
       <DndContext sensors={sensors} collisionDetection={over} onDragEnd={drop}>
         <SortableContext items={order} strategy={nothing}>
           <div
-            onPointerMove={light}
             className={cn(
               'bento mt-(--g) grid grid-flow-dense grid-cols-[minmax(0,1fr)] gap-(--g) md:grid-cols-2 xl:grid-cols-12',
               className,

@@ -40,3 +40,18 @@ it('an old veto replay link opens the match page', async () => {
   expect(pathname).toBe('/teams/a/match')
   expect(search).toMatchObject({ match: '77' })
 })
+
+it('an old veto link opens Maps with what was chosen there', async () => {
+  const { pathname, search } = await open('/teams/a/veto?vs=b&chosen=lotus')
+  expect(pathname).toBe('/teams/a/maps')
+  expect(search).toMatchObject({ vs: 'b', chosen: 'lotus' })
+  expect((await open('/veto?team=a')).pathname).toBe('/teams/a/maps')
+})
+
+it('an old link to a played veto opens it on Head to head', async () => {
+  const { pathname, search, hash } = await open('/teams/a/veto?vs=b&gone=ascent,bind')
+  expect([pathname, hash]).toEqual(['/teams/a/matchup', 'veto'])
+  expect(search).toMatchObject({ vs: 'b', gone: 'ascent,bind' })
+  const short = await open('/veto?team=a&vs=b&gone=ascent,bind')
+  expect([short.pathname, short.search]).toEqual([pathname, search])
+})

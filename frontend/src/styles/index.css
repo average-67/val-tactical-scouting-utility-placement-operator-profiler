@@ -357,23 +357,29 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 
 /* tiles a coach can move */
 .tile { position: relative; transition: border-color var(--dur-fast) var(--ease); }
-@media (hover: hover) { .tile:has(> a):hover { border-color: var(--line-strong); } }
+@media (hover: hover) { .tile:hover:not([aria-current]) { border-color: var(--line-strong); } }
 .tile[data-tone] { background-image: radial-gradient(90% 120% at 100% 0, color-mix(in oklab, var(--tone) var(--wash), transparent), transparent 70%); }
-/* follows the pointer (`Bento`) */
-.tile:has(> a)::before {
+/* follows the pointer (`followEdge`) */
+@property --mx { syntax: "<length-percentage>"; inherits: false; initial-value: 50%; }
+@property --my { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+@property --edge { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.tile::before {
+  --mx: inherit;
+  --my: inherit;
+  --edge: inherit;
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   padding: 1px;
   border-radius: inherit;
-  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0), var(--tone), transparent 85%);
+  background: radial-gradient(max(220px, 2 * var(--edge, 0px)) circle at var(--mx, 50%) var(--my, 0), var(--tone), transparent 85%);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: 0;
   transition: opacity var(--dur) var(--ease);
   pointer-events: none;
 }
-@media (hover: hover) { .tile:has(> a):hover::before { opacity: 1; } }
+@media (hover: hover) { .tile:hover::before { opacity: 1; } }
 .tile:has(> a:focus-visible)::before { opacity: 1; }
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }

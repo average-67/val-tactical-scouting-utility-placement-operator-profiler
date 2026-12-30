@@ -22,7 +22,7 @@ const PAGES = [
   'players',
   'habits',
   'economy',
-  'veto',
+  'maps',
   'matchup',
   'forecast',
   'report',
@@ -43,7 +43,7 @@ export const USES: Record<PageName | 'start', { vs?: Use }> = {
   operator: {},
   utility: {},
   economy: {},
-  veto: { vs: 'needs' },
+  maps: {},
   matchup: { vs: 'needs' },
   forecast: {},
   report: { vs: 'needs' },
@@ -92,18 +92,13 @@ export const NAV = [
       { to: '/teams/$team/players', label: 'Players', brief: 'Who plays what', icon: Users },
       ECONOMY,
       { to: '/teams/$team/habits', label: 'Habits', brief: 'What they repeat', icon: Repeat2 },
+      { to: '/teams/$team/maps', label: 'Maps', brief: 'What they ban and pick', icon: MapIcon },
     ],
   },
   { group: 'On the map', items: [WEAPONS, UTILITY] },
   {
     group: 'Next opponent',
     items: [
-      {
-        to: '/teams/$team/veto',
-        label: 'Maps',
-        brief: 'Bans and picks to expect',
-        icon: MapIcon,
-      },
       {
         to: '/teams/$team/matchup',
         label: 'Head to head',
@@ -163,6 +158,11 @@ export const teamTarget = (
   to: (page ? `/teams/$team/${page}` : START) as typeof START,
   params: { team },
   search: search as PageSearch,
+})
+
+export const vetoTarget = (team: string, search: Record<string, unknown> = {}) => ({
+  ...teamTarget(team, 'matchup', search),
+  hash: 'veto',
 })
 
 /** Another team on the same page: the opponent stays, the filters go. A match belongs to one team. */

@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { MatchupOut } from '@/api/generated'
+import { type MatchupOut, VetoWho } from '@/api/generated'
 import { DuelsBlock } from '@/components/matchup/duels'
 import { SideBySide } from '@/components/matchup/side-by-side'
 import { MapsFavourBlock } from '@/components/matchup/matchup-sections'
@@ -93,9 +93,11 @@ const side = (main_holder: string) => ({
 const matchup = { team: side('neT'), opponent: side('trent') } as unknown as MatchupOut
 
 describe('clicks on head to head', () => {
-  it('opens a map from its row', () => {
-    render(<MapsFavourBlock them="A" us="B" pairs={mapPairs(matchup)} />)
+  it('opens a map from its row, and says which map of the series it is', () => {
+    const series = [{ map: 'lotus', who: VetoWho.opponent, place: 2 }]
+    render(<MapsFavourBlock them="A" us="B" pairs={mapPairs(matchup)} series={series} />)
     expect(hrefOf('Lotus')).toBe('/maps/lotus')
+    expect(screen.queryByText('Map 2, B picks it')).not.toBeNull()
   })
 
   it('opens the map a team should ban', () => {

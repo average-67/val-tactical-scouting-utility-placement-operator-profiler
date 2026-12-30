@@ -15,6 +15,20 @@ export type MapPair = { map: string; t: MatchupMapRow; o?: MatchupMapRow }
 export const mapPairs = (m: MatchupOut): MapPair[] =>
   m.team.maps.map((t) => ({ map: t.map, t, o: m.opponent.maps.find((x) => x.map === t.map) }))
 
+const NEVER = { count: 0, total: 0 }
+
+export function poolPairs(m: MatchupOut, pool: string[]): MapPair[] {
+  const ours = mapPairs(m)
+  const theirs = m.opponent.maps
+    .filter((o) => pool.includes(o.map) && !ours.some((x) => x.map === o.map))
+    .map((o) => ({ map: o.map, t: { ...o, maps: NEVER, rounds: NEVER }, o }))
+  return [
+    ...ours.filter((x) => pool.includes(x.map)),
+    ...theirs,
+    ...ours.filter((x) => !pool.includes(x.map)),
+  ]
+}
+
 export const counterId = (c: MatchupCounter) => `${c.spot_cell}${c.ability}`
 
 export const shownOf = (picked: string | undefined, options: string[]) =>

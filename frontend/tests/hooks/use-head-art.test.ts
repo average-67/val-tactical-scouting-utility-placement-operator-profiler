@@ -54,7 +54,7 @@ it('a picked map fills the banner', () => {
 })
 
 it('tells the record of both teams where a page is about both', () => {
-  at.page = 'veto'
+  at.page = 'matchup'
   at.vs = 'b'
   expect(tips()).toEqual([
     'Bind\nMaps won\nA: 50%, 5/10 maps\nB: 50%, 4/8 maps',

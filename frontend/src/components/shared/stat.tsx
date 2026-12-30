@@ -65,7 +65,7 @@ export const Stats = ({ children, label }: StatsProps) => (
   </div>
 )
 
-const TONE_FILL: Record<Tone, string> = {
+export const TONE_FILL: Record<Tone, string> = {
   gold: 'bg-(--kind-flash)',
   orange: 'bg-(--kind-stall)',
   pink: 'bg-(--kind-ultimate)',

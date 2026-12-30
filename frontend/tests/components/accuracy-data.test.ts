@@ -15,7 +15,8 @@ const row = (result: AccuracyRow['result'], ours: AccuracyRow['ours'] = null): A
 
 describe('accuracy data', () => {
   it('puts a call on its tab', () => {
-    expect(tabOfKind('veto_pick')).toBe('maps')
+    expect(tabOfKind('veto_pick')).toBe('matchup')
+    expect(tabOfKind('comp')).toBe('maps')
     expect(tabOfKind('operator_hold')).toBe('weapons')
     expect(tabOfKind('spots_own')).toBe('utility')
   })

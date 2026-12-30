@@ -123,8 +123,8 @@ export const PAGE_KEYS = {
   players: ['window', 'map', 'player', 'agent', 'use'],
   habits: ['window', 'map', 'side', 'spike', 'chosen'],
   economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague', 'rounds'],
-  veto: ['window', 'vs', 'chosen', 'gone', 'first'],
-  matchup: ['window', 'vs', 'side', 'show', 'duels', 'who', 'use'],
+  maps: ['window', 'chosen'],
+  matchup: ['window', 'vs', 'gone', 'first', 'side', 'show', 'duels', 'who', 'use'],
   forecast: ['vs', 'series', 'map'],
   report: ['window', 'vs'],
   match: ['window', 'match', 'matchOn', 'round', 'tab'],
@@ -138,7 +138,7 @@ export const teamOf = ({ team }: Record<string, unknown>) =>
 
 export const dropTeam = ({ team: _team, ...rest }: Record<string, unknown>) => rest
 
-const VERSUS_PAGES: readonly (string | undefined)[] = [undefined, 'matchup', 'veto', 'report']
+const VERSUS_PAGES: readonly (string | undefined)[] = [undefined, 'matchup', 'report']
 
 export const renameOpponent = (
   page: string | undefined,
