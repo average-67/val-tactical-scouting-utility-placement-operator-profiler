@@ -142,7 +142,8 @@ class HistorySeries(Out):
         "when level."
     )
     replay: bool = Field(
-        description="True when /replay/{series} has this series: the veto plan was scored on it."
+        description="True when /replay/{series} has this series: we called its veto, the "
+        "team's agents or both."
     )
     review: bool = Field(
         description="True when /review/{series} has this series: the sheet had lines before it."

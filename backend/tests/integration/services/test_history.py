@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 def _stored(  # noqa: ANN202
     league: Connection,
-    replayed: frozenset[str] = frozenset(),
+    replayed: frozenset[tuple[str, str]] = frozenset(),
     reviewed: frozenset[tuple[str, str]] = frozenset(),
 ):
     return history.build(league, replayed, reviewed)
@@ -140,7 +140,7 @@ def test_a_duel_has_its_kinds_of_kills_and_the_damage_each_way(tmp_path: Path) -
 
 def test_a_series_with_a_replay_is_marked(league: Connection) -> None:
     key = "2025-01-01-oscar-tango"
-    found = {m.key: m.replay for m in _stored(league, frozenset({key}))["tango"].matches}
+    found = {m.key: m.replay for m in _stored(league, frozenset({("tango", key)}))["tango"].matches}
     assert found == {key: True, "2025-01-10-oscar-tango": False, "2025-01-20-oscar-tango": False}
 
 

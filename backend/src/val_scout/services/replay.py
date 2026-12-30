@@ -3,10 +3,10 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import VetoWho
-from val_scout.schemas.replay import ReplayOut, ReplayStep, StoredReplay
+from val_scout.schemas.replay import ReplayMap, ReplayOut, ReplayStep, StoredReplay
 
 if TYPE_CHECKING:
-    from val_scout.schemas.evaluation import ReplayRecord
+    from val_scout.schemas.evaluation import AgentsRecord, ReplayRecord
 
 DATE_LENGTH = 10  # YYYY-MM-DD, the start of a series key
 
@@ -50,17 +50,38 @@ def _series(records: list[ReplayRecord], *, ours: bool) -> ReplayOut:
 
 
 # team slug -> its series replays, from the scored steps `val-scout evaluate` kept; the plan is
-# scored once per series, so the opponent's replay is the same steps seen from the other side
-def build(records: list[ReplayRecord]) -> dict[str, StoredReplay]:
+# scored once per series, so the opponent's replay is the same steps seen from the other side;
+# the agents are each team's own, with or without a recorded veto
+def build(records: list[ReplayRecord], agents: list[AgentsRecord]) -> dict[str, StoredReplay]:
     by_series: dict[str, list[ReplayRecord]] = defaultdict(list)
     for r in records:
         by_series[r.key].append(r)
+    found: dict[tuple[str, str], ReplayOut] = {}
+    for steps in by_series.values():
+        found[steps[0].team, steps[0].key] = _series(steps, ours=True)
+        found[steps[0].opponent, steps[0].key] = _series(steps, ours=False)
+    maps: dict[tuple[str, str], list[AgentsRecord]] = defaultdict(list)
+    for m in agents:
+        maps[m.team, m.key].append(m)
+    for at, played in maps.items():
+        replay = found.get(at) or ReplayOut(
+            key=at[1],
+            date=_date(at[1]),
+            opponent=played[0].opponent,
+            hit=Share(count=0, total=0),
+            steps=[],
+        )
+        shown = [
+            ReplayMap(game_number=m.game_number, map=m.map, agents=m.agents, last=m.last)
+            for m in sorted(played, key=lambda m: m.game_number)
+        ]
+        found[at] = replay.model_copy(update={"maps": shown})
     out: dict[str, list[ReplayOut]] = defaultdict(list)
-    for found in by_series.values():
-        out[found[0].team].append(_series(found, ours=True))
-        out[found[0].opponent].append(_series(found, ours=False))
+    for (team, _), one in found.items():
+        out[team].append(one)
     return {team: StoredReplay(series=series) for team, series in out.items()}
 
 
-def keys(records: list[ReplayRecord]) -> frozenset[str]:
-    return frozenset(r.key for r in records)
+# (team slug, series key) of every replay
+def keys(replays: dict[str, StoredReplay]) -> frozenset[tuple[str, str]]:
+    return frozenset((team, r.key) for team, stored in replays.items() for r in stored.series)

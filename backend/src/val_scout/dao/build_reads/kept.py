@@ -2,13 +2,15 @@
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 
 from val_scout.dao.build_reads.joins import in_game
 from val_scout.dao.build_reads.sources import detail_games, game_team, games, rosters, series_team
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection, CursorResult, Subquery, Table
+    from collections.abc import Sequence
+
+    from sqlalchemy import Connection, CursorResult, Row, Subquery, Table
 
 
 def kept_rows(conn: Connection, k: Table) -> CursorResult:
@@ -37,6 +39,30 @@ def team_rosters(conn: Connection, u: Subquery) -> CursorResult:
         rosters, u, in_game(r, u)
     )
     return conn.execute(query)
+
+
+# one row per player of a dated map; the agent is null when the data has none
+def dated_rosters(conn: Connection, u: Subquery) -> Sequence[Row]:
+    r, gt = rosters.c, game_team.c
+    query = (
+        select(
+            gt.game_id,
+            gt.team_id,
+            gt.series_id,
+            gt.game_number,
+            gt.map,
+            gt.started_at,
+            gt.won,
+            r.player_id,
+            func.nullif(r.character_name, "UNKNOWN").label("agent"),
+        )
+        .distinct()
+        .join_from(rosters, u, in_game(r, u))
+        .join(game_team, and_(gt.game_id == r.game_id, gt.team_id == r.team_id))
+        .where(gt.started_at.is_not(None))
+        .order_by(gt.started_at, gt.game_number, gt.game_id, gt.team_id, r.player_id)
+    )
+    return conn.execute(query).all()
 
 
 def latest_event(conn: Connection) -> str | None:

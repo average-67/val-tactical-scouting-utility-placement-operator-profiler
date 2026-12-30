@@ -8,6 +8,7 @@ import {
   VetoWho,
 } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
+import { AgentCalls } from '@/components/forecast/call-agents'
 import { Mark } from '@/components/forecast/outcome'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
@@ -135,6 +136,8 @@ function Calls({ r, team, opponent }: CallsProps) {
   const nameOf = (who: VetoWho) => name(who === VetoWho.opponent ? opponent : team)
   const named = r.steps.filter((s) => s.shown.length > 0)
   const misses = r.steps.flatMap((s) => missOf(s, of(s), r.key) ?? [])
+  const maps = r.maps ?? []
+  const agents = maps.flatMap((m) => m.agents)
   const reasons = missReasons
     .map((reason) => ({
       key: reason,
@@ -148,20 +151,31 @@ function Calls({ r, team, opponent }: CallsProps) {
         <Block
           mark="crosshair"
           title="How many did we call?"
-          lead="First bans, picks and the decider."
-          sub="Each call was made from earlier series and the real bans and picks before it. The marks below open its test on series it never saw."
+          lead="First bans, picks, the map left for last, and the agent of each player."
+          sub="Each call was made from earlier series and what was already taken. The marks below open its test on series it never saw."
         >
           <div className="grid content-start gap-5">
             <div className="grid grid-cols-2 justify-items-center gap-3">
-              <Ring share={r.hit} label="First name" unit={UNIT} />
-              <Ring
-                share={{
-                  count: named.filter((s) => s.shown.some((m) => s.played.includes(m))).length,
-                  total: named.length,
-                }}
-                label="Three names"
-                unit={UNIT}
-              />
+              {named.length > 0 && (
+                <>
+                  <Ring share={r.hit} label="First name" unit={UNIT} />
+                  <Ring
+                    share={{
+                      count: named.filter((s) => s.shown.some((m) => s.played.includes(m))).length,
+                      total: named.length,
+                    }}
+                    label="Three names"
+                    unit={UNIT}
+                  />
+                </>
+              )}
+              {agents.length > 0 && (
+                <Ring
+                  share={{ count: agents.filter((a) => a.hit).length, total: agents.length }}
+                  label="Agents"
+                  unit="agents"
+                />
+              )}
             </div>
             {reasons.length > 0 && (
               <section>
@@ -170,33 +184,57 @@ function Calls({ r, team, opponent }: CallsProps) {
               </section>
             )}
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-              <HoldsUp row={row('veto_first_ban')} unit="first bans" label="First bans" />
-              <HoldsUp row={row('veto_pick')} unit="picks" label="Picks" />
-              <HoldsUp row={row('veto_decider')} unit="deciders" label="Decider" />
+              {named.length > 0 && (
+                <>
+                  <HoldsUp row={row('veto_first_ban')} unit="first bans" label="First bans" />
+                  <HoldsUp row={row('veto_pick')} unit="picks" label="Picks" />
+                  <HoldsUp row={row('veto_decider')} unit="deciders" label="Decider" />
+                </>
+              )}
+              {agents.length > 0 && (
+                <HoldsUp row={row('next_agent')} unit="agents" label="Agents" />
+              )}
             </p>
           </div>
         </Block>
       </Tile>
-      <Tile id="steps" span={8}>
-        <Block
-          mark="ban"
-          title="What did we say before each step?"
-          lead="What was taken, and the three maps we named before it."
-          sub="A frame marks the map that was taken, a green one that it was our first name."
-        >
-          <ol data-testid="replay-steps" className="@container divide-y divide-border">
-            {r.steps.map((s) => (
-              <Step
-                key={s.step}
-                s={s}
-                who={nameOf(s.who)}
-                why={earlier(of(s), r.key, s, nameOf(s.who))}
-              />
-            ))}
-          </ol>
-          <FirstAgents matches={mine} match={r.key} />
-        </Block>
-      </Tile>
+      {r.steps.length > 0 && (
+        <Tile id="steps" span={8}>
+          <Block
+            mark="ban"
+            title="What did we say before each step?"
+            lead="What was taken, and the three maps we named before it."
+            sub="A frame marks the map that was taken, a green one that it was our first name."
+          >
+            <ol data-testid="replay-steps" className="@container divide-y divide-border">
+              {r.steps.map((s) => (
+                <Step
+                  key={s.step}
+                  s={s}
+                  who={nameOf(s.who)}
+                  why={earlier(of(s), r.key, s, nameOf(s.who))}
+                />
+              ))}
+            </ol>
+            {maps.length === 0 && <FirstAgents matches={mine} match={r.key} />}
+          </Block>
+        </Tile>
+      )}
+      {maps.length > 0 && (
+        <Tile id="agents" span={r.steps.length > 0 ? 12 : 8}>
+          <Block
+            mark="crosshair"
+            title="Which agents did we call?"
+            lead="What each player took, and what we had said."
+            sub="Our call is the five of their last time on the map, less what the players before had already taken. Maps they had not played before are left out."
+          >
+            <div>
+              <AgentCalls maps={maps} />
+            </div>
+            <FirstAgents matches={mine} match={r.key} />
+          </Block>
+        </Tile>
+      )}
     </Bento>
   )
 }

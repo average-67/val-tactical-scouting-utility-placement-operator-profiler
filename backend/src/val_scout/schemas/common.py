@@ -42,3 +42,11 @@ class GameRef(Out):
     game_number: int = Field(
         description="Place of the map in its series, 1-5; 0 when the data has none."
     )
+
+
+class LastTime(Out):
+    """The team's last time on a map before the one asked about."""
+
+    days: int = Field(description="Days since.")
+    won: bool | None = Field(description="Whether the team won it; null when unknown.")
+    recent: bool = Field(description="True when it was at most 21 days before.")

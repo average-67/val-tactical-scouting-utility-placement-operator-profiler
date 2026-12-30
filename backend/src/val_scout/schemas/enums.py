@@ -228,6 +228,8 @@ class AccuracyKind(StrEnum):
     utility_hit_cells = "utility_hit_cells"
     review_lines = "review_lines"  # the sheet's lines on the series played
     agent_pool_last20_on_map = "agent_pool_last20_on_map"
+    next_agent = "next_agent"  # each player's agent on a map, all five called at once
+    next_five = "next_five"  # the whole five of a team on a map
     trait_survived_per_round = "trait_survived_per_round"
     operator_hold = "operator_hold"  # a flag: the Operator held in a share of a side's rounds
     operator_agent = "operator_agent"  # a flag: one agent holds it in a share of the rounds held

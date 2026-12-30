@@ -81,6 +81,18 @@ const TESTS: Record<AccuracyKind, Test> = {
     on: 'picks',
     guess: "the player's most played agent on any map",
   },
+  next_agent: {
+    name: 'Agent of each player, from their last time on the map',
+    right: 'Right when the player took the agent we called.',
+    on: 'agents',
+    guess: 'the agent the player took most on that map',
+  },
+  next_five: {
+    name: 'All five agents, from their last time on the map',
+    right: 'Right when all five players took the agents we called.',
+    on: 'maps',
+    guess: 'the five agents they played most on that map',
+  },
   protect_best_win_rate: {
     name: 'The ban on their best map',
     right: "Right when the opponent's first ban took the map this team wins most.",

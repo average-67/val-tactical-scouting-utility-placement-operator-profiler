@@ -159,6 +159,7 @@ def build(evaluation: Evaluation) -> AccuracyOut:
     found = {r.kind for r in rows}
     return AccuracyOut(
         rows=[*rows, *(r for r in [ROUND_CHANCE_ROW, *snapshot()] if r.kind not in found)],
+        agents_by_last=evaluation.agents_by_last,
         habits=_habit_rows(evaluation),
         history_only=list(HistoryKind),
     )
