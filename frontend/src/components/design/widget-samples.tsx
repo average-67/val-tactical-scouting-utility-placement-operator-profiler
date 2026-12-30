@@ -18,13 +18,15 @@ import { Mirror, Plot, Ring, SplitRing } from '@/components/shared/plots'
 import { Stack } from '@/components/shared/stack'
 import { Stat, Stats } from '@/components/shared/stat'
 import { TimeDots } from '@/components/shared/time-dots'
+import { ChartKind } from '@/lib/stats/tip'
 import { Hint } from '@/components/shared/hint'
 import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
 import type { Go } from '@/lib/nav/go'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
 import { scaleTo } from '@/lib/stats/scale'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tip } from '@/lib/stats/tip'
+import { partsCard, shareCard, valueCard } from '@/lib/stats/tip-cards'
 import { MARKS, photo, picture, ROWS } from './sample'
 import { useSample, useSampleState } from './spec'
 import { signedText } from '@/lib/text/units'
@@ -71,6 +73,15 @@ const PART_NAMES = ['Part one', 'Part two', 'The rest']
 const PART_LOOKS = ['text-chart-1', 'text-chart-2', 'text-chart-5']
 
 const ICONS = [CircleDot, Clock, Shield]
+
+const PART_FILLS = ['bg-chart-1', 'bg-chart-2', 'bg-chart-5']
+
+const splitOf = (value: number) => [
+  { key: 'First', value: Math.ceil(value / 2), fill: 'bg-chart-1' },
+  { key: 'Second', value: Math.floor(value / 2), fill: 'bg-chart-2' },
+]
+
+const amountText = (v: number) => `${v.toLocaleString('en-US')} credits`
 
 const AMOUNTS = [3, 7, 12, 9, 14, 6, 10, 8]
 
@@ -166,7 +177,18 @@ function Pictures() {
           items={ROWS.map((r, i) => ({
             key: r.name,
             values: [count(r.own[0]), count(r.own[0] - 4 - i), count(4 + i)],
-            tip: tip(r.name, `${count(r.own[0])}/${few ? 5 : r.own[1]} games`),
+            tip: {
+              title: r.name,
+              sub: `${count(r.own[1])} games`,
+              picture: picture(r.name, 36, 'rounded-full'),
+              chart: {
+                kind: ChartKind.bars,
+                bars: COUNTS.map((c, bar) => {
+                  const n = [count(r.own[0]), count(r.own[0] - 4 - i), count(4 + i)][bar]!
+                  return { ...c, part: (100 * n) / count(r.own[1]), value: String(n) }
+                }),
+              },
+            },
             picture: picture(r.name, 40, 'rounded-full'),
             name: r.name,
             note: `${count(r.own[0])}/${few ? 5 : r.own[1]}`,
@@ -285,7 +307,13 @@ function Gaps() {
             leagueText: '8.0',
             small: few || x.small,
             games: few || x.small ? '5 games' : '40 games',
-            tip: tip(x.label, x.text),
+            tip: valueCard(x.label, x.value, {
+              league: 8,
+              text: (v) => v.toFixed(1),
+              count: few || x.small ? '5 games' : '40 games',
+              few: few || x.small,
+              unit: 'games',
+            }),
           }))}
         />
       </Sample>
@@ -300,7 +328,13 @@ function Gaps() {
             gap,
             few: few || i === 5,
             text: signedText(gap),
-            tip: tip(`Step ${i + 1}`, signedText(gap)),
+            tip: valueCard(`Step ${i + 1}`, 4000 + gap, {
+              league: 4000,
+              text: amountText,
+              count: few || i === 5 ? '5 games' : '40 games',
+              few: few || i === 5,
+              unit: 'games',
+            }),
           }))}
         />
       </Sample>
@@ -330,7 +364,19 @@ function Steps() {
       <Sample title="Parts of a whole, in a row" needs>
         <Legend items={PARTS.map((p, i) => ({ name: PART_NAMES[i], look: p.fill }))} />
         <Stack
-          parts={parts.map((p) => ({ ...p, tip: tip(p.text, `${p.count}/${total} games`) }))}
+          parts={parts.map((p, at) => ({
+            ...p,
+            tip: partsCard(
+              PART_NAMES[at]!,
+              parts.map((x, i) => ({
+                name: PART_NAMES[i]!,
+                size: x.count,
+                value: x.text,
+                look: PART_FILLS[i],
+              })),
+              { at, total, value: p.text, count: `${p.count}/${total} games`, few, unit: 'games' },
+            ),
+          }))}
           total={total}
           few={few}
         />
@@ -341,9 +387,18 @@ function Steps() {
           scale={scaleTo(Math.max(...AMOUNTS))}
           steps={AMOUNTS.map((value, i) => ({
             key: String(i),
-            parts: [{ key: 'one', value, fill: 'bg-bar' }],
+            parts: splitOf(value),
             few,
-            tip: tip(`Step ${i + 1}`, String(value)),
+            tip: partsCard(
+              `Step ${i + 1}`,
+              splitOf(value).map((p) => ({
+                name: p.key,
+                size: p.value,
+                value: String(p.value),
+                look: p.fill,
+              })),
+              { value: String(value), count: 'in all', few, unit: 'games' },
+            ),
             foot: <span className="text-label text-muted-foreground">{i + 1}</span>,
           }))}
         />
@@ -433,7 +488,13 @@ function Marks() {
               { key: 'team', seconds: at },
             ],
             few: few || r.few,
-            tip: tip(r.label, clock(at), `League ${clock(league)}`),
+            tip: valueCard(r.label, at, {
+              league,
+              text: clock,
+              count: few || r.few ? '5 games' : '40 games',
+              few: few || r.few,
+              unit: 'games',
+            }),
           }))}
         />
       </Sample>
@@ -449,7 +510,11 @@ function Marks() {
           <tbody>
             <tr>
               <td>
-                <HeatCell share={share(24, 40)} depth={1} />
+                <HeatCell
+                  share={share(24, 40)}
+                  depth={1}
+                  tip={shareCard('How often', share(24, 40), { unit: 'games' })}
+                />
               </td>
               <td>
                 <HeatCell share={share(24, 40)} depth={0.6} heat={Heat.better} />
@@ -476,7 +541,10 @@ function Marks() {
             name: `Icon ${i + 1}`,
             share: share(20 - i * 7, 40),
             league: LEAGUE,
-            tip: tip(`Icon ${i + 1}`, gamesLine(share(20 - i * 7, 40), 'games')),
+            tip: shareCard(`Icon ${i + 1}`, share(20 - i * 7, 40), {
+              unit: 'games',
+              league: LEAGUE,
+            }),
           }))}
         />
       </Sample>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BarList } from '@/components/shared/bars'
 import { TipLayer } from '@/components/shared/tip-layer'
+import { cardOf } from '@/lib/app/tips'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
@@ -75,4 +76,16 @@ it('puts the tip on the button, so the keyboard reaches it', () => {
   const { container } = render(<BarList items={items} onPick={() => {}} />)
   expect(container.querySelector('button')?.dataset.tip).toBeTruthy()
   expect(container.querySelector('li')?.dataset.tip).toBeUndefined()
+})
+
+it('takes a picture from the icon, but never an icon that is only words', () => {
+  const share = { count: 30, total: 40 }
+  const items = [
+    { key: 'a', label: 'A', share, icon: <img src="/a.png" alt="" /> },
+    { key: 'b', label: 'B', share, icon: <span>0 to 20 s</span> },
+  ]
+  const { container } = render(<BarList items={items} />)
+  const [pictured, worded] = container.querySelectorAll('li')
+  expect(cardOf(pictured!)?.picture).toBeTruthy()
+  expect(cardOf(worded!)?.picture).toBeUndefined()
 })

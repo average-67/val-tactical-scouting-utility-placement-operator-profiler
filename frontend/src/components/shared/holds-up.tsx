@@ -2,9 +2,18 @@ import { Link } from '@tanstack/react-router'
 import { BadgeCheck, CircleDashed, History, type LucideIcon } from 'lucide-react'
 import type { AccuracyKind } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
-import { testLine } from '@/lib/game/test-line'
+import { testLine, testUnit } from '@/lib/game/test-line'
 import { STATUS_WORDS, WHY } from '@/lib/stats/accuracy-words'
-import type { AccuracyRow, HoldsStatus } from '@/lib/stats/shapes'
+import {
+  type AccuracyRow,
+  fraction,
+  type HoldsStatus,
+  pct,
+  percentText,
+  xOfN,
+} from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { pairCard } from '@/lib/stats/tip-cards'
 
 export type TestedCall = {
   kind: AccuracyKind | `habit.${string}`
@@ -21,8 +30,27 @@ const ICON: Record<HoldsStatus, LucideIcon> = {
   too_few_games: CircleDashed,
 }
 
-const lineOf = (row: TestedCall, unit?: string) =>
-  (row.result === 'holds_up' && testLine(row, unit)) || WHY[row.result]
+function testTip(row: TestedCall, unit?: string): TipCard {
+  const { result, ours, guess } = row
+  const title = STATUS_WORDS[result]
+  const line = result === 'holds_up' && testLine(row, unit)
+  if (!line || !ours || !guess) return { title, foot: [line || WHY[result]] }
+  const counted = testUnit(unit)
+  const note = counted ? xOfN(ours, counted) : fraction(ours)
+  const sides = [
+    { name: 'Our call', value: percentText(ours), part: pct(ours), note },
+    {
+      name: 'Plain guess',
+      value: percentText(guess),
+      part: pct(guess),
+      look: 'bg-chart-5',
+    },
+  ]
+  return {
+    ...pairCard(title, sides, { sub: 'Right on later games' }),
+    foot: [WHY[result]],
+  }
+}
 
 type HoldsUpProps = { row?: TestedCall; unit?: string; label?: string }
 
@@ -31,7 +59,7 @@ export function HoldsUp({ row, unit, label }: HoldsUpProps) {
   const word = STATUS_WORDS[row.result]
   const Icon = ICON[row.result]
   return (
-    <Tip tip={{ title: word, foot: [lineOf(row, unit)] }}>
+    <Tip tip={testTip(row, unit)}>
       <Link
         to="/accuracy"
         hash={row.result === 'too_few_games' ? undefined : row.kind}
