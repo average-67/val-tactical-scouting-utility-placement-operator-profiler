@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from val_scout.ingest.teams import liquipedia_names, rename
+from val_scout.ingest.teams import liquipedia_names, rename, split_academies
 
 NAMES = {"Alpha (2)": "Alpha GC", "Bravo Old": "Bravo"}
 
@@ -71,3 +71,25 @@ def test_another_team_with_a_starter_teams_name_stays_another_team() -> None:
     t = {"games": [game("o1", 2, ("7", "Bravo "), ("9", "Delta"))]}
     rename(t, NAMES, {})
     assert (t["games"][0]["team1_id"], t["games"][0]["team1_name"]) == ("7", "Bravo")
+
+
+def test_an_academy_that_became_the_main_team_is_two_teams() -> None:
+    t = {
+        "games": [
+            game("g1", 1, ("1", "Echo Academy"), ("2", "Delta")),
+            game("g2", 2, ("1", "Echo"), ("2", "Delta")),
+            game("g3", 3, ("3", "Fox Academy"), ("2", "Delta")),
+        ],
+        "kills": [
+            {"game_id": "g1", "killer_team": "1", "victim_team": "2"},
+            {"game_id": "g2", "killer_team": "2", "victim_team": "1"},
+        ],
+    }
+    for g in t["games"]:
+        g["series_id"] = "s" + g["game_id"]
+    split_academies(t)
+    assert [g["team1_id"] for g in t["games"]] == ["1-academy", "1", "3"]
+    assert [(k["killer_team"], k["victim_team"]) for k in t["kills"]] == [
+        ("1-academy", "2"),
+        ("2", "1"),
+    ]

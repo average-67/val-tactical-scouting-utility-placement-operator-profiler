@@ -20,7 +20,7 @@ from val_scout.ingest.overlap import OverlapCheck
 from val_scout.ingest.players import join_players, same_players
 from val_scout.ingest.report import IngestReport
 from val_scout.ingest.rows import SeriesRows
-from val_scout.ingest.teams import liquipedia_names, rename, same_teams
+from val_scout.ingest.teams import liquipedia_names, rename, same_teams, split_academies
 
 if TYPE_CHECKING:
     from collections import Counter
@@ -341,10 +341,21 @@ def open_access_rows(folder: Path | None, listed: set[str], check: OverlapCheck)
     return OpenAccessSource(folder).read(listed, check.add)
 
 
-# the series of a second source in which a team of the starter data plays
-def of_starter_teams(extra: Tables, starter: list[Row]) -> Tables:
-    ours = {g[f"team{a}_id"] for g in starter for a in (1, 2)} - {None}
-    games = [g for g in extra["games"] if {g["team1_id"], g["team2_id"]} & ours]
+def _teams(games: list[Row]) -> set[str]:
+    return {g[f"team{a}_id"] for g in games for a in (1, 2)} - {None}
+
+
+# the series of a second source in which a team of the starter data plays; with `opponents_since`
+# also every series, from that day on, of the teams they met
+def of_starter_teams(
+    extra: Tables, starter: list[Row], opponents_since: datetime | None = None
+) -> Tables:
+    ours = _teams(starter)
+    games = [g for g in extra["games"] if _teams([g]) & ours]
+    if opponents_since is not None:
+        late = [g for g in extra["games"] if g["started_at"] and g["started_at"] >= opponents_since]
+        near = ours | _teams([g for g in late if _teams([g]) & ours])
+        games += [g for g in late if not _teams([g]) & ours and _teams([g]) & near]
     kept = {g[key] for g in games for key in ("series_id", "game_id")}
     return {
         name: [r for r in rows if r.get("series_id", r.get("game_id")) in kept]
@@ -367,7 +378,13 @@ def add_open_access(
         tables[name] = ordered([*tables.get(name, []), *rows], MERGED_SORT[name])
 
 
-def ingest(data: Path, db: Path, workers: int = 1, open_access: Path | None = None) -> IngestReport:
+def ingest(
+    data: Path,
+    db: Path,
+    workers: int = 1,
+    open_access: Path | None = None,
+    opponents_since: datetime | None = None,
+) -> IngestReport:
     meta = catalog(data)
     games = meta["games"]
     report = IngestReport()
@@ -398,9 +415,11 @@ def ingest(data: Path, db: Path, workers: int = 1, open_access: Path | None = No
     # both sources share their IDs. A second source's team that only has a starter team's name is
     # another one: "University War" plays Challengers, its women's team Game Changers.
     alias = same_teams(found["games"], names)
+    if extra:
+        split_academies(extra)
     for rows in (found, extra or {}, check.seen):
         rename(rows, names, alias)
-    extra = extra and of_starter_teams(extra, found["games"])
+    extra = extra and of_starter_teams(extra, found["games"], opponents_since)
     people = same_players([*found["rosters"], *(extra["rosters"] if extra else [])])
     for rows in (found, extra or {}, check.seen):
         join_players(rows, people)

@@ -32,7 +32,13 @@ def run_ingest(args: argparse.Namespace) -> int:
         log.error("ingest output must not be inside backend/data")
         return 1
     start = time.perf_counter()
-    report = ingest(args.data, args.out, workers=args.workers, open_access=args.open_access)
+    report = ingest(
+        args.data,
+        args.out,
+        workers=args.workers,
+        open_access=args.open_access,
+        opponents_since=args.opponents_since,
+    )
     for line in report.lines():
         log.info("%s", line)
     log.info("%.0f s -> %s", time.perf_counter() - start, args.out)

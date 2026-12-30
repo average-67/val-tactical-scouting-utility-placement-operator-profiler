@@ -53,6 +53,7 @@ class Store:
     root: Path
     title: str
     teams: frozenset[str] | None = None  # fetch only series of these teams
+    opponents_since: datetime | None = None  # and of every team they met since this day
 
     @staticmethod
     def _read(path: Path) -> Json | None:
@@ -127,14 +128,27 @@ def _of(node: Json, teams: frozenset[str]) -> bool:
     return any((t.get("baseInfo") or {}).get("id") in teams for t in node.get("teams") or [])
 
 
+def _wanted(catalog: dict[str, Json], store: Store) -> frozenset[str] | None:
+    if store.teams is None or store.opponents_since is None:
+        return store.teams
+    met = [
+        node["teams"]
+        for node in catalog.values()
+        if (start := _at(node.get("startTimeScheduled"))) is not None
+        and start >= store.opponents_since
+        and _of(node, store.teams)
+    ]
+    return store.teams | {t["baseInfo"]["id"] for teams in met for t in teams}
+
+
 # A series is fetched when it has started and has no stored state yet, or when its stored state
 # is unfinished and it was scheduled within RECENT.
 def due(catalog: dict[str, Json], store: Store, now: datetime) -> list[str]:
-    stored = store.stored()
+    stored, teams = store.stored(), _wanted(catalog, store)
     out = []
     for sid, node in sorted(catalog.items(), key=lambda kv: kv[1].get("startTimeScheduled") or ""):
         start = _at(node.get("startTimeScheduled"))
-        if start is None or start > now or (store.teams is not None and not _of(node, store.teams)):
+        if start is None or start > now or (teams is not None and not _of(node, teams)):
             continue
         if sid not in stored or (start > now - RECENT and not finished(store.state(sid))):
             out.append(sid)

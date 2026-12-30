@@ -1,6 +1,7 @@
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from val_scout.ingest.build import pistols, release_map_names, team_round
+from val_scout.ingest.build import of_starter_teams, pistols, release_map_names, team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,3 +47,26 @@ def test_a_map_under_another_name_is_counted_as_itself() -> None:
     release_map_names(tables)
     assert [g["map"] for g in tables["games"]] == ["summit", "lotus", None]
     assert tables["vetoes"] == [{"map": "haven"}]
+
+
+def test_the_other_games_of_opponents_are_added_on_request() -> None:
+    def game(gid: str, day: int, one: str, two: str) -> dict:
+        start = datetime(2026, 1, day, tzinfo=UTC)
+        return {
+            "game_id": gid,
+            "series_id": gid,
+            "started_at": start,
+            "team1_id": one,
+            "team2_id": two,
+        }
+
+    starter = [game("s", 1, "1", "2")]
+    met, other, stranger = game("a", 5, "1", "8"), game("b", 6, "8", "9"), game("c", 6, "9", "7")
+    extra = {"games": [met, other, stranger]}
+
+    def kept(since: datetime | None) -> list[str]:
+        return [g["game_id"] for g in of_starter_teams(extra, starter, since)["games"]]
+
+    assert kept(None) == ["a"]
+    assert kept(datetime(2026, 1, 2, tzinfo=UTC)) == ["a", "b"]
+    assert kept(datetime(2026, 1, 6, tzinfo=UTC)) == ["a"]  # met before that day

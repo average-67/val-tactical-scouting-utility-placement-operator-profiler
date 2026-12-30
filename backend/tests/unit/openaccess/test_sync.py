@@ -184,6 +184,11 @@ def test_only_series_of_the_starter_teams_are_fetched(tmp_path: Path) -> None:
     sync(FakeClient(series, finished={"ours"}), store, now=NOW)
     assert store.stored() == {"ours"}
     assert len(store.catalog()) == 4
+    # 5 met a starter team 40 days ago, so its other series is wanted too
+    near = Store(store.root, "val", teams, NOW - timedelta(days=60))
+    assert due(store.catalog(), near, NOW) == ["others", "new"]
+    late = Store(store.root, "val", teams, NOW - timedelta(days=30))
+    assert due(store.catalog(), late, NOW) == []
 
 
 def test_missing_key_names_the_variable(monkeypatch: pytest.MonkeyPatch) -> None:

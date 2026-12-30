@@ -75,7 +75,8 @@ def run_open_access(args: argparse.Namespace) -> int:
 
     settings = Settings.from_env()
     teams = sync.starter_teams(settings.data_dir, TITLE) if args.starter_teams else None
-    store = sync.Store(args.dir or settings.open_access_dir, TITLE, teams)
+    folder = args.dir or settings.open_access_dir
+    store = sync.Store(folder, TITLE, teams, args.opponents_since)
     if args.action == "status":
         sys.stdout.write(json.dumps(sync.status(store), indent=2) + "\n")
         return 0
@@ -95,6 +96,10 @@ WORKERS = 6
 WORKERS_HELP = f"worker processes (default {WORKERS}; 1 runs in one process)"
 
 
+def _day(value: str) -> datetime:
+    return datetime.fromisoformat(value).replace(tzinfo=UTC)
+
+
 def parser() -> argparse.ArgumentParser:
     settings = Settings.from_env()
     root = argparse.ArgumentParser(prog=NAME)
@@ -108,6 +113,12 @@ def parser() -> argparse.ArgumentParser:
         type=Path,
         default=settings.open_access_dir,
         help="the Open Access series states, a second source (skipped when the folder is missing)",
+    )
+    p.add_argument(
+        "--opponents-since",
+        type=_day,
+        default=None,
+        help="also add every Open Access game, from this day on, of the teams a starter team met",
     )
     p.set_defaults(run=_job("run_ingest"))
     f = sub.add_parser("evaluate", help=EVALUATES)
@@ -155,7 +166,7 @@ def parser() -> argparse.ArgumentParser:
     )
     a.add_argument(
         "--since",
-        type=lambda value: datetime.fromisoformat(value).replace(tzinfo=UTC),
+        type=_day,
         default=None,
         help="list series scheduled from this date (default: all on the first run)",
     )
@@ -164,6 +175,12 @@ def parser() -> argparse.ArgumentParser:
         "--starter-teams",
         action="store_true",
         help="fetch only series with a team of the starter data",
+    )
+    a.add_argument(
+        "--opponents-since",
+        type=_day,
+        default=None,
+        help="with --starter-teams: also every series of the teams they met since this day",
     )
     a.set_defaults(run=run_open_access)
     return root
