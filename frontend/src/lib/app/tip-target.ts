@@ -55,12 +55,13 @@ function withoutBars(card: TipCard, spot: Element, seen: string): TipCard {
 }
 
 function withoutNumbers(card: TipCard, seen: string): TipCard {
-  const { league, rows, total } = card
+  const { league, rows, total, count } = card
   const sampled = rows?.every((row) => row.value && row.note && says(seen, row.value))
   return {
     ...card,
     ...(sampled && { rows: rows!.map(({ value: _printed, ...row }) => row) }),
     ...(total?.value && says(seen, total.value) && { total: undefined }),
+    ...(count && says(seen, count) && { count: undefined }),
     ...(saysNumbers(seen, card) && {
       value: undefined,
       league: league && { ...league, value: undefined },

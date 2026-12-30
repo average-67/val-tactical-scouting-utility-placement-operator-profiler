@@ -7,7 +7,7 @@ import { Against } from '@/components/shared/row'
 import { Stack } from '@/components/shared/stack'
 import { TimeDots } from '@/components/shared/time-dots'
 import { scaleTo } from '@/lib/stats/scale'
-import { partsCard, sumCard, valueCard } from '@/lib/stats/tip-cards'
+import { shareCard, sumCard, valueCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { signedText } from '@/lib/text/units'
 import { picture, ROWS } from './sample'
@@ -243,25 +243,9 @@ function Rows() {
     >
       <Legend items={parts.map((p) => ({ name: p.name, look: p.fill }))} />
       <Stack
-        parts={parts.map((p, at) => ({
+        parts={parts.map((p) => ({
           ...p,
-          tip: partsCard(
-            p.name,
-            parts.map((x) => ({
-              name: x.name,
-              size: x.count,
-              value: x.text,
-              look: x.fill,
-            })),
-            {
-              at,
-              total,
-              value: p.text,
-              count: `${p.count}/${total} games`,
-              few,
-              unit: 'games',
-            },
-          ),
+          tip: shareCard(p.name, { count: p.count, total }, { unit: 'games' }),
         }))}
         total={total}
         few={few}

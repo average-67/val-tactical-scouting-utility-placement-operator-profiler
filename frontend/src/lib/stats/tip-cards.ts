@@ -191,7 +191,6 @@ export function valueCard(title: string, value: number, options: ValueOptions = 
 const MOST_DONUT_PARTS = 4
 
 type PartsOptions = About & {
-  at?: number
   total?: number
   value?: string
   count?: string
@@ -201,7 +200,7 @@ type PartsOptions = About & {
 }
 
 export function partsCard(title: string, parts: TipPart[], options: PartsOptions = {}): TipCard {
-  const { at, value, count, few, unit = APP.unit, league, sub, picture, hint } = options
+  const { value, count, few, unit = APP.unit, league, sub, picture, hint } = options
   const total = options.total ?? parts.reduce((sum, p) => sum + p.size, 0)
   const line = leagueOf(league)
   const beside =
@@ -220,7 +219,6 @@ export function partsCard(title: string, parts: TipPart[], options: PartsOptions
       kind: parts.length > MOST_DONUT_PARTS ? ChartKind.stack : ChartKind.donut,
       parts,
       total,
-      at,
     },
     foot: footOfHint(hint),
   }

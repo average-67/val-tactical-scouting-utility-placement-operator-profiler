@@ -28,14 +28,13 @@ const Bars = ({ bars }: { bars: TipBar[] }) => (
   </div>
 )
 
-type PartsProps = { parts: TipPart[]; total?: number; at?: number }
+type PartsProps = { parts: TipPart[]; total?: number }
 
 const sumOf = (parts: TipPart[]) => parts.reduce((sum, p) => sum + p.size, 0)
 
-const partClass = ({ look = 'bg-bar', few }: TipPart, dim: boolean) =>
-  cn(look, few && 'opacity-few', dim && 'opacity-40')
+const partClass = ({ look = 'bg-bar', few }: TipPart) => cn(look, few && 'opacity-few')
 
-function Cut({ parts, total = sumOf(parts), at }: PartsProps) {
+function Cut({ parts, total = sumOf(parts) }: PartsProps) {
   const rest = total - sumOf(parts)
   return (
     <div className="tip-grow flex h-bar gap-0.5 overflow-hidden rounded-full">
@@ -44,7 +43,7 @@ function Cut({ parts, total = sumOf(parts), at }: PartsProps) {
           part.size > 0 && (
             <span
               key={i}
-              className={cn('min-w-0.5 basis-0', partClass(part, at !== undefined && at !== i))}
+              className={cn('min-w-0.5 basis-0', partClass(part))}
               style={{ flexGrow: part.size }}
             />
           ),
@@ -69,10 +68,8 @@ function ticksOf(parts: TipPart[], total: number) {
   return counts
 }
 
-function Donut({ parts, total = sumOf(parts), at }: PartsProps) {
-  const looks = ticksOf(parts, total).flatMap((n, i) =>
-    Array<string>(n).fill(partClass(parts[i]!, at !== undefined && at !== i)),
-  )
+function Donut({ parts, total = sumOf(parts) }: PartsProps) {
+  const looks = ticksOf(parts, total).flatMap((n, i) => Array<string>(n).fill(partClass(parts[i]!)))
   return (
     <div className="tip-fade relative size-18 shrink-0">
       {Array.from({ length: TICKS }, (_, i) => (

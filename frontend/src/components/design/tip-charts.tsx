@@ -117,7 +117,6 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
     if (none) return { ...p, value: null }
     return i === 9 ? { ...p, value: pct(week), text: percentText(week) } : p
   })
-  const asked = stack.parts[1]!
   const cases = `${few ? 5 : 31} ${UNIT}`
   return [
     [
@@ -140,16 +139,7 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
       ),
     ],
     ['A ring', partsCard('How they end', donut.parts, wholeOptions(donut.whole))],
-    [
-      'A cut bar, one part asked about',
-      partsCard('Where they start', stack.parts, {
-        ...wholeOptions(stack.whole),
-        sub: asked.name,
-        at: 1,
-        value: asked.value,
-        count: `${asked.note} ${UNIT}`,
-      }),
-    ],
+    ['More than four parts', partsCard('Where they start', stack.parts, wholeOptions(stack.whole))],
     [
       'A line with a gap and the league',
       seriesCard('Won by week', points, none ? 0 : 9, {

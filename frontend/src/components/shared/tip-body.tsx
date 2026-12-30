@@ -116,9 +116,9 @@ function Mark({ row: { icon, look }, faded }: MarkProps) {
   )
 }
 
-type RowsProps = { rows: TipRow[]; total?: TipRow; few?: boolean; at?: number }
+type RowsProps = { rows: TipRow[]; total?: TipRow; few?: boolean }
 
-function RowList({ rows, total, few, at }: RowsProps) {
+function RowList({ rows, total, few }: RowsProps) {
   const marked = rows.some((r) => r.icon || r.look)
   const noted = !!total?.note || rows.some((r) => r.note)
   const columns = [marked && 'auto', 'minmax(min-content,1fr)', 'auto', noted && 'auto']
@@ -130,9 +130,7 @@ function RowList({ rows, total, few, at }: RowsProps) {
       {rows.map((row, i) => (
         <div key={i} className="contents">
           {marked && <Mark row={row} faded={few || row.few} />}
-          <span className={cn('break-words', i === at ? 'font-semibold' : 'text-muted-foreground')}>
-            {row.name}
-          </span>
+          <span className="break-words text-pretty text-muted-foreground">{row.name}</span>
           <span
             className={cn(
               'text-right font-mono font-semibold whitespace-nowrap',
@@ -186,17 +184,16 @@ function Figures({ card }: LabelProps) {
       <>
         <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2.5">
           {drawn}
-          <RowList rows={chart.parts} total={total} few={few} at={chart.at} />
+          <RowList rows={chart.parts} total={total} few={few} />
         </div>
         {!!card.rows?.length && <RowList rows={card.rows} few={few} />}
       </>
     )
   const rows = rowsOf(card)
-  const at = chart?.kind === ChartKind.stack ? chart.at : undefined
   return (
     <>
       {drawn}
-      {(rows.length > 0 || total) && <RowList rows={rows} total={total} few={few} at={at} />}
+      {(rows.length > 0 || total) && <RowList rows={rows} total={total} few={few} />}
     </>
   )
 }

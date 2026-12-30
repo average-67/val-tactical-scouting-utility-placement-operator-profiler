@@ -24,7 +24,6 @@ export type TipChart =
       kind: typeof ChartKind.stack | typeof ChartKind.donut
       parts: TipPart[]
       total?: number
-      at?: number
     }
   | {
       kind: typeof ChartKind.line

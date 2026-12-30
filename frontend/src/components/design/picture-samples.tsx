@@ -13,6 +13,7 @@ import { Flag } from '@/components/shared/player-flag'
 import { Mirror, Plot } from '@/components/shared/plots'
 import { WonRate } from '@/components/shared/won-rate'
 import { Button } from '@/components/ui/button'
+import { pct, percentText, xOfN } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { HERO, MARKS, photo, picture, ROWS, UNIT } from './sample'
 import { NOT_DRAWN } from './game-lists'
@@ -149,17 +150,20 @@ function Icons() {
   )
 }
 
-const call = (id: string, title: string, value: string, src: string): Call => ({
-  ...pictured(src),
-  id,
-  page: TEAMS,
-  title,
-  value,
-  league: 'league 43%',
-  versus: { own: parseInt(value), league: 43, percent: true },
-  sample: '29/48 games',
-  test: <HoldsUp row={{ kind: 'win_estimate', result: 'holds_up' }} />,
-})
+function call(id: string, title: string, count: number, src: string): Call {
+  const own = { count, total: 48 }
+  return {
+    ...pictured(src),
+    id,
+    page: TEAMS,
+    title,
+    value: percentText(own),
+    league: 'league 43%',
+    versus: { own: pct(own), league: 43, percent: true },
+    sample: xOfN(own, 'games'),
+    test: <HoldsUp row={{ kind: 'win_estimate', result: 'holds_up' }} />,
+  }
+}
 
 function Calls() {
   const src = HERO.ground ?? ''
@@ -175,18 +179,15 @@ function Calls() {
         groups={[
           {
             name: 'First group',
-            calls: [call('a', 'They open this way', '60%', src)],
+            calls: [call('a', 'They open this way', 29, src)],
           },
           {
             name: 'Second group',
-            calls: [
-              call('b', 'They go here first', '72%', src),
-              call('c', 'They wait here', '55%', src),
-            ],
+            calls: [call('b', 'They go here first', 35, src), call('c', 'They wait here', 26, src)],
           },
           {
             name: 'Third group',
-            calls: [call('d', 'They leave it late', '31%', src)],
+            calls: [call('d', 'They leave it late', 15, src)],
           },
         ]}
       />
@@ -218,7 +219,7 @@ function Past() {
       matches={MATCHES}
       open={open}
       onOpen={setOpen}
-      lead="Squares for the last ten, a row for each series."
+      lead="LastMatches, MatchRow. Squares for the last ten, a row for each series."
     />
   )
 }

@@ -23,6 +23,10 @@ it('draws every bar with ShareBar, BarList or a part built on them', () => {
   expect(drawnIn(/rounded-full bg-track/).filter((f) => !f.startsWith('shared/'))).toEqual(NO_SHARE)
 })
 
+it('writes no tooltip by hand: tipOn, Tip and Share do it', () => {
+  expect(drawnIn(/\bdata-tip=|<[a-z]+\b(?:[^>]|=>)*\stitle=/)).toEqual([])
+})
+
 const NO_PICTURE = ['faces', 'marks', 'names', 'pair-counts', 'tip-chart', 'tip-layer']
 
 const sharedIn = (keep: (file: string) => boolean) =>
