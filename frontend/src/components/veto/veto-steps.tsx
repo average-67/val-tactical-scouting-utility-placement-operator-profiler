@@ -4,12 +4,30 @@ import { MapImage } from '@/components/shared/map-image'
 import { MapName } from '@/components/shared/names'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useTeamList } from '@/hooks/use-teams'
+import { tipOn } from '@/lib/app/tips'
+import { mapImage, MapImageKind } from '@/lib/game/val-assets'
+import type { TipCard } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
-import { vetoSentence } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 import { mapsAt, type Turn } from '@/lib/veto/room'
 
 const WORD = { ban: 'Ban', pick: 'Pick', decider: 'Decider' } as const
+
+const DONE = { ban: 'Banned', pick: 'Picked' } as const
+
+function stepCard(t: Turn & { map: string }, by: string): TipCard {
+  return {
+    title: mapTitle(t.map),
+    sub: t.action === VetoAction.decider ? WORD.decider : `${DONE[t.action]} by ${by}`,
+    picture: (
+      <img
+        src={mapImage(t.map, MapImageKind.list)}
+        alt=""
+        className="h-9 w-16 rounded-sm object-cover"
+      />
+    ),
+  }
+}
 
 type VetoStepsProps = {
   turns: Turn[]
@@ -37,10 +55,7 @@ export function VetoSteps({ turns, now, plan, team, opponent, links }: VetoSteps
           <li
             key={t.step}
             aria-current={t === now ? 'step' : undefined}
-            data-tip={
-              t.map &&
-              vetoSentence({ ...t, kind: t.action, map: t.map }, name(team), name(opponent))
-            }
+            {...tipOn(t.map ? stepCard({ ...t, map: t.map }, name(slug)) : undefined)}
             className={cn(
               'min-w-0 rounded-md border border-transparent bg-raised p-1.5 @md:p-2',
               t === now && 'border-brand bg-accent-tint',

@@ -9,13 +9,23 @@ import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { useTheirMatch } from '@/hooks/use-their-match'
-import { tip } from '@/lib/stats/tip'
+import type { TipCard } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import type { MatchPartProps } from './part'
 import { UsedMost } from './used-most'
 
 const fightsOf = (p: MapPlayer) => [p.kills, p.deaths, p.assists]
+
+function playerCard(p: MapPlayer): TipCard {
+  return {
+    title: p.name,
+    sub: p.agent ? capitalise(p.agent) : undefined,
+    picture: p.agent && <AgentIcon name={p.agent} size={36} className="rounded-full" />,
+    count: unitCount(p.rounds, 'rounds'),
+    rows: [{ name: 'Damage a round', value: String(Math.round(p.damage / Math.max(p.rounds, 1))) }],
+  }
+}
 
 type FightsProps = { players: MapPlayer[]; team: string; map: string; most: number }
 
@@ -32,12 +42,7 @@ function Fights({ players, team, map, most }: FightsProps) {
         key: p.name,
         values: fightsOf(p),
         go: player(p.name),
-        tip: tip(
-          p.agent ? `${p.name} on ${capitalise(p.agent)}` : p.name,
-          ...FIGHTS.map(({ name: what }, i) => `${what}: ${fightsOf(p)[i]}`),
-          `Damage a round: ${Math.round(p.damage / Math.max(p.rounds, 1))}`,
-          unitCount(p.rounds, 'rounds'),
-        ),
+        tip: playerCard(p),
         picture: p.agent && <AgentIcon name={p.agent} size={40} className="rounded-full" />,
         name: p.name,
         note: p.agent && (

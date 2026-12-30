@@ -10,7 +10,7 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { TONE } from '@/lib/game/tones'
 import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 import { live, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
-import { againstLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { sideWord } from '@/lib/text/format'
 const gapOf = (h: Habit) =>
   solid(h.rate) && h.league && live(h.league) ? percentOf(h.rate) - percentOf(h.league) : 0
@@ -61,10 +61,12 @@ export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
               label: 'This team',
               ...numberOf(top.h.rate, habitUnit(top.h.key)),
               league: `league ${percentText(top.h.league!)}`,
-              tip: tip(
-                'This team',
-                againstLine(top.h.rate, top.h.league, undefined, habitUnit(top.h.key)),
-              ),
+              tip: shareCard(habitName(top.h), top.h.rate, {
+                unit: habitUnit(top.h.key),
+                league: top.h.league,
+                sub: top.h.side ? `On ${sideWord(top.h.side)}` : undefined,
+                hint: HELP[top.h.key],
+              }),
             },
           ]
         }

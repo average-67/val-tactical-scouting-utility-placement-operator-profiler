@@ -11,7 +11,7 @@ import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { BUY, capitalise } from '@/lib/text/format'
 import { numberOf, shareText, solid } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 export const buyRows = (o: OperatorOut) =>
   (Object.keys(BUY) as BuyKind[]).flatMap((b) => {
@@ -41,7 +41,7 @@ export const stat = (
 ) => ({
   label,
   ...numberOf(share, unit),
-  tip: tip(label, gamesLine(share, unit), againstLine(share, league, 'the league', unit)),
+  tip: shareCard(label, share, { unit, league }),
 })
 
 type HolderCut = { agent?: string; player?: string }

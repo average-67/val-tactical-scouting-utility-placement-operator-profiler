@@ -11,7 +11,8 @@ import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { HALF, roundShares } from '@/lib/stats/rounds'
 import { isSmall, live, percentOf } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { mapTitle } from '@/lib/text/format'
 import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
@@ -22,8 +23,12 @@ const LEAST_GAP = 20
 const PISTOLS = [1, HALF + 1]
 const Maps = { all: 'all', latest: 'latest' } as const
 
-const said = (n: number) =>
-  PISTOLS.includes(n) ? `Round ${n}, pistol round` : `Round ${n} of the map`
+const AFTER_PISTOL = [2, HALF + 2]
+
+const roundKind = (n: number) => {
+  if (PISTOLS.includes(n)) return 'Pistol round won'
+  return AFTER_PISTOL.includes(n) ? 'Won, the round after the pistol' : 'Rounds won'
+}
 
 type PlayedMap = HistorySeries['games'][number] & { key: string; day: string; against: string }
 
@@ -53,6 +58,7 @@ function MapCard({ m }: { m: PlayedMap }) {
   const { name, options } = useTeamList()
   const links = useLinks()
   const lost = m.score.total - m.score.count
+  const tag = options.find((o) => o.slug === m.against)?.tag ?? m.against.slice(0, 3)
   return (
     <li className="lift relative isolate flex flex-col gap-3 overflow-hidden rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)">
       <span
@@ -74,12 +80,8 @@ function MapCard({ m }: { m: PlayedMap }) {
           </GoLink>
           <span className="block text-muted-foreground">{shortDate(m.day)}</span>
         </span>
-        <span data-tip={`Against ${name(m.against)}`} className="relative z-2">
-          <TeamBadge
-            slug={m.against}
-            tag={options.find((o) => o.slug === m.against)?.tag ?? m.against.slice(0, 3)}
-            className="size-7"
-          />
+        <span {...tipOn(`Against ${name(m.against)}`)} className="relative z-2">
+          <TeamBadge slug={m.against} tag={tag} className="size-7" />
         </span>
       </span>
       <span
@@ -135,7 +137,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
         gap: live(s) ? percentOf(s) - EVEN : null,
         text: live(s) ? String(percentOf(s)) : '',
         few: isSmall(s),
-        tip: tip(said(n), `Won: ${gamesLine(s, 'maps')}`),
+        tip: shareCard(`Round ${n}`, s, { unit: 'maps', sub: roundKind(n) }),
       }
     }),
   }

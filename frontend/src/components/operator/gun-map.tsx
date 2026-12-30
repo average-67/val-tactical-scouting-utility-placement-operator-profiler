@@ -1,13 +1,14 @@
 import type { Side } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AgentIcon } from '@/components/shared/agent-icon'
 import { Gun } from '@/components/shared/icons'
 import { Select } from '@/components/filters/select'
 import { Block } from '@/components/shared/layout'
 import { fewKey } from '@/components/shared/legend'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { MIN_HELD } from '@/lib/game/weapons'
-import { gamesLine, shareTip, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { ok } from '@/lib/query/api'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { allKills } from './fights-data'
@@ -31,6 +32,13 @@ const COUNTED: Record<View, string> = {
   [View.kill]: 'kills',
   [View.death]: 'deaths',
 }
+
+const busiestRow = ({ player, agent }: { player: string; agent: string }) => ({
+  name: 'Busiest spots',
+  value: player,
+  note: `on ${capitalise(agent)}`,
+  icon: <AgentIcon name={agent} size={20} />,
+})
 
 type GunMapProps = {
   g: PickedGun
@@ -85,10 +93,14 @@ export function GunMapBlock(props: GunMapProps) {
               share: fights && { count: k.kills, total },
               tip:
                 fights &&
-                tip(
-                  `${capitalise(k.gun)}: share of their gun kills`,
-                  gamesLine({ count: k.kills, total }, 'kills'),
-                  k.by && `Most of the busiest places: ${k.by.player} on ${capitalise(k.by.agent)}`,
+                shareCard(
+                  `${capitalise(k.gun)} kills`,
+                  { count: k.kills, total },
+                  {
+                    unit: 'kills',
+                    sub: 'Share of their gun kills',
+                    rows: k.by ? [busiestRow(k.by)] : [],
+                  },
                 ),
             })),
         ]}
@@ -147,12 +159,10 @@ export function GunPickBlock({ g }: { g: PickedGun }) {
             name: capitalise(w.weapon),
             image: <Gun weapon={w.weapon} width={96} />,
             share: w.held,
-            tip: shareTip(
-              `${capitalise(w.weapon)}: rounds they had one`,
-              w.held,
-              w.league,
-              'rounds',
-            ),
+            tip: shareCard(`Rounds with the ${capitalise(w.weapon)}`, w.held, {
+              unit: 'rounds',
+              league: w.league,
+            }),
           })),
           ...(g.held
             ? []

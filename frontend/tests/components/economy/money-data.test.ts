@@ -8,6 +8,7 @@ import {
   moneyCaption,
   roundTip,
 } from '@/components/economy/money-data'
+import { tipText } from '@/lib/stats/tip'
 
 const credits = (middle: number | null, ...by_round: (number | null)[]) => ({ by_round, middle })
 const team = (over: Partial<Money> = {}) =>
@@ -95,6 +96,7 @@ describe('moneyCaption', () => {
 })
 
 describe('roundTip', () => {
+  const said = (...args: Parameters<typeof roundTip>) => tipText(roundTip(...args))
   const by = (mine: number | null, rest: number | null, maps = 45, theirs = 1938) =>
     [
       team({
@@ -110,28 +112,28 @@ describe('roundTip', () => {
     ] as const
 
   it('says the number of a round, its gap as printed, and its maps', () => {
-    expect(roundTip(...by(21_549, 23_651), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\nThe league: 23,700\n45 maps, the league 1,938 maps',
+    expect(said(...by(21_549, 23_651), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\n21,500, 45 maps\nLeague: 23,700, 1,938 maps',
     )
-    expect(roundTip(...by(12_249, 10_151), MoneyKind.left, 0)).toBe(
-      'Round 1\nCredits left: 12,200\nThe league: 10,200\n45 maps, the league 1,938 maps',
+    expect(said(...by(12_249, 10_151), MoneyKind.left, 0)).toBe(
+      'Round 1\nCredits left\n12,200, 45 maps\nLeague: 10,200, 1,938 maps',
     )
-    expect(roundTip(...by(20_049, 19_951), MoneyKind.gear, 0)).toContain('\nThe league: 20,000\n')
+    expect(said(...by(20_049, 19_951), MoneyKind.gear, 0)).toContain('\nLeague: 20,000, ')
   })
   it('compares nothing on fewer than 8 maps of either side', () => {
-    expect(roundTip(...by(21_500, 23_700, 1), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\nThe league: 23,700\n1 map, fewer than 8, the league 1,938 maps',
+    expect(said(...by(21_500, 23_700, 1), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\n21,500, 1 map\nLeague: 23,700, 1,938 maps\nFewer than 8 maps',
     )
-    expect(roundTip(...by(21_500, 23_700, 45, 7), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\nThe league: 23,700\n45 maps, the league 7 maps',
+    expect(said(...by(21_500, 23_700, 45, 7), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\n21,500, 45 maps\nLeague: 23,700, 7 maps',
     )
   })
   it('says when one of them has no such round', () => {
-    expect(roundTip(...by(null, 23_700, 0), MoneyKind.gear, 0)).toBe(
-      'Round 1\nNot played\nThe league: 23,700, 1,938 maps',
+    expect(said(...by(null, 23_700, 0), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\nLeague: 23,700, 1,938 maps\nNot played',
     )
-    expect(roundTip(...by(21_500, null), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\n45 maps',
+    expect(said(...by(21_500, null), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\n21,500, 45 maps',
     )
   })
 })

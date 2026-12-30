@@ -1,13 +1,4 @@
-import type { GameRef, HistorySeries, HistoryVeto, Share } from '@/api/generated'
-import { VetoAction, VetoWho } from '@/api/generated'
-import { mapTitle } from '@/lib/text/format'
-
-export const vetoSentence = (step: HistoryVeto, team: string, opponent: string) => {
-  const map = mapTitle(step.map)
-  if (step.kind === VetoAction.decider) return `Decider: ${map}`
-  const who = step.who === VetoWho.team ? team : opponent
-  return `${who} ${step.kind === VetoAction.ban ? 'banned' : 'picked'} ${map}`
-}
+import type { GameRef, HistorySeries, Share } from '@/api/generated'
 
 const refKey = (g: GameRef) => `${g.date}|${g.opponent}|${g.game_number}`
 

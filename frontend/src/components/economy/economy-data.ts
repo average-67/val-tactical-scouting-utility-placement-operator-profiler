@@ -89,8 +89,8 @@ export const styleEnds = (style: BuyStyle[]) =>
   )
 
 const END_WORDS = {
-  best: 'Their best against the league.',
-  worst: 'Their worst against the league.',
+  best: 'Their best against the league',
+  worst: 'Their worst against the league',
 } as const
 export type End = keyof typeof END_WORDS
 
