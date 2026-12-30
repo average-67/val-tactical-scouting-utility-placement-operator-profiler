@@ -10,8 +10,6 @@ import pg  # noqa: E402
 from pg import psql  # noqa: E402
 from sync import sync  # noqa: E402
 
-ids = WORK / f"tmp/{name}.duckdb"
-ids.unlink(missing_ok=True)
 admin = lambda sql: subprocess.run(
     ["psql", "-qXd", "postgres", "-c", sql], check=True, stderr=subprocess.DEVNULL
 )
@@ -29,7 +27,7 @@ build = rows.build
 def refused(why: str, **k) -> None:
     before = everything(), one("select count(*) from pipeline.load_log_matches")
     try:
-        sync(ids=ids, **k)
+        sync(**k)
     except SystemExit as e:
         assert why in str(e), e
         assert before == (everything(), one("select count(*) from pipeline.load_log_matches")), (
@@ -47,12 +45,12 @@ def refused(why: str, **k) -> None:
 
 
 try:
-    r = sync(ids=ids, only=f"source = 'grid' and {part(2)}")
+    r = sync(only=f"source = 'grid' and {part(2)}")
     first = r["added"]
     assert first > 20 and numbers(r) == (first, 0, 0, 0), r
     team_numbers = dict(x.split("|") for x in one("select slug, id from teams").split())
     print(f"ok  first load: {first} starter matches")
-    r = sync(ids=ids, only=f"source = 'grid' and {part(2)}")
+    r = sync(only=f"source = 'grid' and {part(2)}")
     assert (
         numbers(r) == (0, 0, 0, first)
         and one("select count(distinct load_log_id) from pipeline.load_log_matches") == "1"
@@ -61,7 +59,7 @@ try:
         "ok  the same files again: nothing written, and the log says so:",
         one("select status, matches_unchanged from pipeline.load_logs order by id desc limit 1"),
     )
-    r = sync(ids=ids, only=part(2))
+    r = sync(only=part(2))
     added = r["added"]
     assert added > 5 and numbers(r) == (added, 0, 0, first), r
     assert one("select count(*) from games where source = 'open access'") != "0"
@@ -72,14 +70,14 @@ try:
         "update player_games set kills = 99 where game_id in (select g.id from games g join matches m on m.id = g.match_id where m.id in (select min(id) from matches where status = 'played' union select max(id) from matches where status = 'played')); update pipeline.match_hashes set content_hash = 'old' where match_id in (select min(id) from matches where status = 'played' union select max(id) from matches where status = 'played')"
     )
     assert everything() != now
-    r = sync(ids=ids, only=part(2))
+    r = sync(only=part(2))
     assert numbers(r) == (0, 2, 0, total - 2) and everything() == now, r
     print("ok  2 changed matches: only those 2 replaced, all numbers right again")
 
     refused("would be removed", only=f"source = 'grid' and {part(1)}")
     one("update pipeline.match_hashes set content_hash = 'old'")
     refused("changed, although the rules did not", only=part(2))
-    r = sync(ids=ids, only=part(2), accept="test")
+    r = sync(only=part(2), accept="test")
     assert numbers(r) == (0, total, 0, 0) and everything() == now, r
     print("ok  the same large change with --accept: done, numbers the same")
 
@@ -97,16 +95,16 @@ try:
         s.db.execute("delete from planned where series in (select series from g)")
 
     Stage.not_counted = with_plan
-    sync(ids=ids, only=part(2))
+    sync(only=part(2))
     planned = set(one("select id from matches where status = 'planned'").split())
     assert planned, "no planned match to test with"
-    r = sync(ids=ids, only=part(3), accept="test")
+    r = sync(only=part(3), accept="test")
     assert r["changed"] >= len(planned) and r["removed"] == 0, r
     played = set(one("select id from matches where status = 'played'").split())
     assert planned <= played
     print(f"ok  {len(planned)} planned matches were played: another status, same numbers")
     Stage.not_counted = not_counted
-    sync(ids=ids, only=part(2), accept="test")
+    sync(only=part(2), accept="test")
     assert everything() == now
 
     # a league we have never seen, and an update that is stopped half way
@@ -116,20 +114,19 @@ try:
     )
     key = next(k for k, v in known.items() if gone in (k, v[0]))
     del rows.LEAGUES[key]
-    sync(ids=ids, only=part(2))
+    sync(only=part(2))
     assert one("select count(*) from tournaments where tier is null") != "0" and everything() == now
     rows.LEAGUES.update(known)
-    sync(ids=ids, only=part(2))
+    sync(only=part(2))
     assert one("select count(*) from tournaments where tier is null") == "0"
     print("ok  a new league does not stop the update")
     one("update pipeline.match_hashes set content_hash = 'old'")
     before = everything()
-    shutil.copy(ids, ids.with_suffix(".2"))
     p = subprocess.Popen(
         [
             sys.executable,
             "-c",
-            f"import sync; from pathlib import Path; sync.sync(ids=Path({str(ids.with_suffix('.2'))!r}), only={part(2)!r}, accept='test')",
+            f"import sync; sync.sync(only={part(2)!r}, accept='test')",
         ],
         start_new_session=True,
         stderr=subprocess.DEVNULL,
@@ -146,13 +143,12 @@ try:
     os.killpg(p.pid, signal.SIGKILL) if stopped else None
     p.wait()
     time.sleep(1)
-    ids.with_suffix(".2").unlink(missing_ok=True)
     assert (
         stopped
         and everything() == before
         and one("select count(*) from pipeline.match_hashes where content_hash <> 'old'") == "0"
     ), "a stopped update left something"
-    sync(ids=ids, only=part(2), accept="test")
+    sync(only=part(2), accept="test")
     assert everything() == now
     assert "stopped half way" in one(
         "select message from pipeline.load_logs where status = 'failed' order by id desc limit 1"
@@ -193,7 +189,7 @@ try:
     with_x = ["events.movement", "events.kills", "events.casts"]
     for table in with_x:
         rows.build = last_column(table)
-        r = sync(ids=ids, only=part(2), plan=True)
+        r = sync(only=part(2), plan=True)
         assert r["changed"] > 20, (table, r)
     rows.build = build
     print("ok  a change in one column of the events is seen")
@@ -209,7 +205,7 @@ try:
     rows.build = more
     one("alter table team_games add column new_number int")
     sync_module.code_version = lambda: "new"
-    r = sync(ids=ids, only=part(2))
+    r = sync(only=part(2))
     assert (
         str(r["changed"]) == one("select count(*) from matches where status = 'played'")
         and one("select count(*) from team_games where new_number is null") == "0"
@@ -223,7 +219,7 @@ try:
     shutil.rmtree(extra, ignore_errors=True)
     extra.mkdir()
     (extra / "test.py").write_text("""from alembic import op
-revision, down_revision = "test", "0001"
+revision, down_revision = "test", "0002"
 def upgrade(): op.execute("alter table teams drop column main_colour; alter table teams rename column short_name to tag")
 """)
     pg.migrate(extra)
@@ -243,4 +239,3 @@ def upgrade(): op.execute("alter table teams drop column main_colour; alter tabl
     print("ok  our own numbers stayed the same through all of it")
 finally:
     admin(f'drop database if exists "{name}"')
-    ids.unlink(missing_ok=True)

@@ -51,10 +51,13 @@ def run() -> None:
     same_disk = dict(copy_function=os.link)
     (tmp / "work").mkdir(parents=True)
     shutil.copytree(real, tmp / "oa" / config.TITLE, **same_disk)
+    (
+        tmp / "oa" / config.TITLE / "sync.json"
+    ).unlink()  # this one is written in place: a link would change the real file
+    shutil.copy(real / "sync.json", tmp / "oa" / config.TITLE)
     shutil.copytree(config.BUILD.parent, tmp / "build", copy_function=shutil.copy)
     for f in ("finals.duckdb", "feed.duckdb"):
         shutil.copy(config.WORK / f, tmp / "work")
-    ids = duckdb.connect(shutil.copy(config.IDS, tmp), read_only=True)
     admin(f'drop database if exists "{name}"')
     admin(f'create database "{name}"')
     # a dump, not a "template": that needs a database nobody uses, and the page may be open
@@ -73,11 +76,11 @@ def run() -> None:
     ).split()
     new = [
         s
-        for (s,) in ids.execute(
-            f"select source from ids where kind = 'match' and id in ({','.join(last)})"
-        ).fetchall()
+        for s in ask(
+            db,
+            f"select grid_id from pipeline.grid_ids where kind = 'match' and id in ({','.join(last)})",
+        ).split()
     ]
-    ids.close()
     assert len(new) == NEW
     from val_scout.openaccess import client, sync
 
@@ -106,7 +109,10 @@ def run() -> None:
     finals.execute(f"delete from files where sid in ({','.join(repr(s) for s in new)})")
     finals.close()
     before = content(db)
-    ask(name, f"delete from matches where id in ({','.join(last)})")
+    ask(
+        name,
+        f"delete from matches where id in ({','.join(last)}); update pipeline.load_logs set grid_checked_at = '{now - timedelta(days=30)}'",
+    )
     assert content(name) != before
 
     class Grid(client.Client):

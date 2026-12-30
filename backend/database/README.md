@@ -17,11 +17,13 @@ It holds every match GRID has of the 159 teams in the hackathon data, from 2022 
 | Load what is new or different | `./update.sh` |
 | The same, after reading new match files | `./update.sh files` |
 | The same, after asking GRID Open Access for new matches | `./update.sh grid`, with the GRID key set in the terminal |
+| Load only what is new at GRID, without any file (for every night) | `./update.sh night`, with the GRID key set in the terminal |
 | See what an update would change | `uv run python sync.py --plan` |
 | Measure the speed | `uv run python bench.py` |
 | Check that everything is saved, and saved right | `uv run python audit.py`, `compare.py` |
 | Test | `uv run python test_sync.py`, `test_metrics.py`, `test_feed.py`, `test_standards.py`, `test_repeat.py` |
-| Rehearse a night with new matches, without a key (a few minutes) | `uv run python test_grid.py` |
+| Rehearse a night, without a key | `uv run python test_night.py` (half a minute) |
+| The same for `./update.sh grid` | `uv run python test_grid.py` (a few minutes) |
 
 ## Add something
 
@@ -100,6 +102,23 @@ create view sniper_positions as select * from movement_points where weapon_kind 
 | One team or player has two GRID IDs | they become one |
 | A planned match is played | the same row in `matches`, its status becomes `played` |
 
+## Every night
+
+`python night.py` is the whole job. It belongs to this app: it writes only to this app's database, with this app's GRID key.
+
+| Step | What |
+| -- | -- |
+| Where was I? | `load_logs.grid_checked_at` of the last good run. Not a last ID: GRID's IDs are not in the order of play, and GRID corrects old matches |
+| Ask | GRID lists what changed since then (one day earlier, to be sure), only for the hackathon teams and the teams they met |
+| Download | only those matches, and the ones that had no result yet |
+| A team met for the first time | its matches since 2025 come too |
+| Write | the same rows, checks and log as a full update, but only for these matches. No old match is read again |
+| Something fails | nothing is saved, the log says why, and the next night starts at the same moment |
+
+It keeps no files, so it can run anywhere: it needs `DATABASE_URL`, `VAL_SCOUT_KEY`, and the programs `psql` and `zstd`.
+
+The night job does not decide two things, because they need all matches: whether a new GRID ID is a team or player we already know (the log says `NEW TEAM WITH A KNOWN NAME`), and new values for old matches after a change in `rows.py`. For these run `./update.sh grid` on the computer with the files, now and then. It refuses to run with files older than the database.
+
 ## Another server
 
 Only the address changes, and an empty database is filled by the same command: `DATABASE_URL=postgresql://... ./update.sh`
@@ -113,6 +132,7 @@ Only the address changes, and an empty database is filled by the same command: `
 | `metrics.toml`, `questions.sql` | the metrics, the questions of a team page |
 | `rows.py` | which column comes from where |
 | `sync.py`, `stage.py`, `finals.py`, `feed.py`, `pg.py`, `config.py` | the update |
+| `night.py`, `reader.py` | the night job |
 | `metrics.py`, `questions.py`, `serve.py`, `page.html` | the test page |
 
-The data is not here: it is in `database-files/vantage` beside the repositories (`DATABASE_FILES` can name another folder). `ids.duckdb` in it remembers which of our numbers belongs to which GRID ID; it cannot be made again, so **keep a copy somewhere else too**. GRID IDs are only there, never in PostgreSQL. That folder and any copy of the database never go to git, and nobody outside the team may download them.
+The match files are not here: what was read from them is in `database-files/vantage` beside the repositories (`DATABASE_FILES` can name another folder), and it can be made again. `pipeline.grid_ids` remembers which of our numbers belongs to which GRID ID. Only the update reads that table: no page and no API may show it. That folder and any copy of the database never go to git, and nobody outside the team may download them.

@@ -22,9 +22,6 @@ SINCE = "2025-01-01"  # opponents: every match from this day on, of the teams a 
 STARTER = folder("STL_DATA_DIR", ROOT / "stl-hackathon-2026-grid-starter")
 OPEN_ACCESS = folder("GRID_OA_DIR", ROOT / "grid-open-access")
 FILES = folder("DATABASE_FILES", ROOT / "database-files/vantage")  # never in git
-IDS = (
-    FILES / "ids.duckdb"
-)  # which of our numbers belongs to which GRID ID: cannot be made again, never leaves this computer
 BUILD = FILES / "build/build.duckdb"  # what the reader makes from the match files
 WORK = FILES / "work"  # temporary, can be deleted
 (WORK / "tmp").mkdir(parents=True, exist_ok=True)

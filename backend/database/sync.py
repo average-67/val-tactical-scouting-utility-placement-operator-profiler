@@ -11,11 +11,11 @@ all others are not touched. Everything happens in one step: if a check fails, no
 Every run is one row in pipeline.load_logs: completed, failed or refused.
 """
 
-import argparse, fcntl, hashlib, os, shutil, subprocess, sys, tempfile, time
-from pathlib import Path
+import argparse, fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, time
+from datetime import datetime
 
-import rows
-from config import BUILD, HOME, IDS, OPEN_ACCESS, REPO, SINCE, STARTER, TITLE, WORK
+import night, reader, rows
+from config import BUILD, HOME, OPEN_ACCESS, REPO, SINCE, STARTER, TITLE, WORK
 from pg import migrate, migration_files, psql
 from stage import Stage
 
@@ -68,27 +68,26 @@ def text(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
-def start_log() -> int:
+def start_log(kind: str) -> int:
     """One row in load_logs for this run. A row still "running" belongs to a run that was killed: only one runs at a time."""
     return int(
         psql(f"""update pipeline.load_logs set status = 'failed', finished_at = now(), message = 'stopped half way, nothing was saved' where status = 'running';
-        insert into pipeline.load_logs (code_version) values ('{code_version()}') returning id;""")
+        insert into pipeline.load_logs (kind, code_version) values ('{kind}', '{code_version()}') returning id;""")
     )
 
 
 def sync(
     plan: bool = False,
     accept: str = "",
-    ids: Path | None = None,
     only: str = "true",
     before=lambda: None,
+    kind: str = "full",
 ) -> dict:
-    """`before`: reading new files; an error in it is written to the log too."""
+    """`before`: reading new files; an error in it is written to the log too. At night it gives what `Stage` calls `night`."""
     migrate()
-    log = None if plan else start_log()
+    log = None if plan else start_log(kind)
     try:
-        before()
-        return load(log, accept, ids, only)
+        return load(log, accept, only, before())
     except BaseException as e:
         if log:
             status = "refused" if isinstance(e, Refused) else "failed"
@@ -102,8 +101,13 @@ class Refused(SystemExit):
     """Too much would change: a person must say yes."""
 
 
-def load(log: int | None, accept: str, ids: Path | None, only: str) -> dict:
+def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
     t0 = time.time()
+    if night and not night["matches"]:
+        psql(
+            f"update pipeline.load_logs set status = 'completed', finished_at = clock_timestamp(), grid_checked_at = '{night['checked']}', message = {text(night['said'])}, matches_added = 0, matches_changed = 0, matches_removed = 0, matches_unchanged = 0 where id = {log};"
+        )
+        return dict.fromkeys(("added", "changed", "removed", "unchanged"), 0) | {"total": 0}
     have = [
         x.split("|")
         for x in psql(
@@ -111,22 +115,28 @@ def load(log: int | None, accept: str, ids: Path | None, only: str) -> dict:
         ).splitlines()
     ]
     old_version = psql(
-        "select code_version from pipeline.load_logs where status = 'completed' order by id desc limit 1"
+        "select code_version from pipeline.load_logs where status = 'completed' and kind = 'full' order by id desc limit 1"
     ).strip()
-    s = Stage(ids, only)
+    newest = psql(
+        "select max(grid_checked_at) from pipeline.load_logs where status = 'completed'"
+    ).strip()
+    s = Stage(only, night)
     if have and not s.q("select count(*) from ids.ids where kind = 'match'")[0][0]:
-        sys.exit(
-            "The database has matches, but the file with our numbers (ids/) is empty. Nothing was changed."
-        )
+        sys.exit("The database has matches, but pipeline.grid_ids is empty. Nothing was changed.")
     lists, cols = staged(s)
+    if night and night["said"]:
+        s.said.insert(0, night["said"])
     s.table(
         "have",
         "id int, content_hash varchar, played boolean",
         [(int(i), h, p == "t") for i, h, p in have],
     )
-    s.db.execute("""create temp table change as select coalesce(p.id, h.id) as id,
+    s.db.execute(
+        """create temp table change as select coalesce(p.id, h.id) as id,
         case when h.id is null then 'added' when p.id is null then 'removed' when h.content_hash is distinct from p.content_hash then 'changed' else 'unchanged' end as change
-        from prints p full join have h using (id)""")
+        from prints p full join have h using (id)"""
+        + (" where p.id is not null" if night else "")  # at night the others were not looked at
+    )
     count = dict.fromkeys(("added", "changed", "removed", "unchanged"), 0) | dict(
         s.q("select change, count(*) from change group by 1")
     )
@@ -141,6 +151,9 @@ def load(log: int | None, accept: str, ids: Path | None, only: str) -> dict:
         problems.append(f"{gone} of {played} matches would be removed")
     if other > max(FEW, played * MOST_CHANGED) and not new_rules:
         problems.append(f"{other} of {played} matches changed, although the rules did not")
+    checked = json.loads((OPEN_ACCESS / TITLE / "sync.json").read_text())["listed_at"]
+    if newest and datetime.fromisoformat(checked) < datetime.fromisoformat(newest):
+        problems.append("the database is newer than the files here (run ./update.sh grid first)")
     if log is None:
         return count | {"problems": problems}
     if problems and not accept:
@@ -155,10 +168,9 @@ def load(log: int | None, accept: str, ids: Path | None, only: str) -> dict:
         sql = [
             "set client_min_messages = warning; begin; select pg_advisory_xact_lock(67) \\g /dev/null"
         ]
-        for (
-            name,
-            new_rows,
-        ) in lists.items():  # lists: add new rows, change only the ones that differ
+        for name, new_rows in lists.items():  # add new rows, change only the ones that differ
+            if night:  # this list has only what tonight's matches use: the others stay as they are
+                new_rows = lists[name] = not_here(name, new_rows)
             if not new_rows:
                 continue
             keys = list(new_rows[0])
@@ -180,7 +192,7 @@ def load(log: int | None, accept: str, ids: Path | None, only: str) -> dict:
             )
             sql.append(f"\\copy pipeline.load_log_matches from '{tmp}/changes.csv' csv")
             # many changes: write everything new, which is faster and leaves no holes on the disk
-            whole = count["changed"] + count["removed"] > MOST_REPLACED * len(have)
+            whole = not night and count["changed"] + count["removed"] > MOST_REPLACED * len(have)
             if count["changed"] + count["removed"]:
                 sql.append(
                     "truncate matches cascade;"
@@ -203,11 +215,19 @@ def load(log: int | None, accept: str, ids: Path | None, only: str) -> dict:
                 f"copy (select p.id, p.content_hash, {log} from prints p join change c using (id) where {wanted} order by 1) to '{tmp}/hashes.csv' (header false)"
             )
             sql.append(f"\\copy pipeline.match_hashes from '{tmp}/hashes.csv' csv")
+        s.db.execute(
+            f"copy (select * from ids.ids except select * from saved_ids) to '{tmp}/ids.csv' (header false)"
+        )
+        sql += [
+            "create temp table new_ids (like pipeline.grid_ids) on commit drop;",
+            f"\\copy new_ids from '{tmp}/ids.csv' csv",
+            "insert into pipeline.grid_ids select * from new_ids on conflict (kind, grid_id) do update set id = excluded.id;",
+        ]
         # a list row nothing uses any more goes, like a player whose two GRID IDs turned out to be one person
         sql += [
             f"delete from {name} t where not exists (select from new_{name} n where n.id = t.id);"
             for name, found in reversed(lists.items())
-            if found
+            if found and not night
         ]
         checks = (HOME / "checks.sql").read_text().rstrip().rstrip(";")
         sql += [
@@ -215,9 +235,10 @@ def load(log: int | None, accept: str, ids: Path | None, only: str) -> dict:
             f"create temp table check_result on commit drop as {checks};",
             "do $$ declare bad text; begin select string_agg(test || ': ' || wrong, '; ') into bad from check_result where wrong > 0; if bad is not null then raise exception 'a check failed: %', bad; end if; end $$;",
         ]
-        message = text(accept) if accept else "'new rules'" if have and new_rules else "null"
+        said = [accept] if accept else ["new rules"] if have and new_rules and not night else []
+        message = text("; ".join(said + s.said)[:1000]) if said + s.said else "null"
         # the last step of the same transaction: "completed" and the data are saved together, or neither
-        sql.append(f"""do $$ begin update pipeline.load_logs set status = 'completed', finished_at = clock_timestamp(), message = {message},
+        sql.append(f"""do $$ begin update pipeline.load_logs set status = 'completed', finished_at = clock_timestamp(), message = {message}, grid_checked_at = '{night["checked"] if night else checked}',
             matches_added = {count["added"]}, matches_changed = {count["changed"]}, matches_removed = {count["removed"]}, matches_unchanged = {count["unchanged"]} where id = {log} and status = 'running';
             if not found then raise exception 'another update started at the same time: run again'; end if; end $$; commit;""")
         try:
@@ -227,6 +248,24 @@ def load(log: int | None, accept: str, ids: Path | None, only: str) -> dict:
     if writes:
         psql("vacuum analyze;")
     return count | {"total": round(time.time() - t0, 1)}
+
+
+def not_here(name: str, new_rows: list[dict]) -> list[dict]:
+    """The rows of a list the database does not have yet, each with a short name nobody uses."""
+    slugs = "slug" in new_rows[0] if new_rows else False
+    here = [
+        x.split("|")
+        for x in psql(f"select id, {'slug' if slugs else 'id'} from {name}").splitlines()
+    ]
+    known, taken = {int(i) for i, _ in here}, {x for _, x in here}
+    out = [dict(r) for r in new_rows if r["id"] not in known]
+    for r in out if slugs else []:
+        base, n = r["slug"], 1
+        while r["slug"] in taken:
+            n += 1
+            r["slug"] = f"{base}-{n}"
+        taken.add(r["slug"])
+    return out
 
 
 def refresh(grid: bool) -> None:
@@ -281,6 +320,19 @@ def refresh(grid: bool) -> None:
         )
 
 
+def read_files() -> None:
+    for step in ("finals.py", "feed.py"):
+        subprocess.run([sys.executable, HOME / step], check=True)
+
+
+def tonight(client=None, now: datetime | None = None) -> dict:
+    found = night.fetch(client, now)
+    if found["matches"]:
+        reader.read_new()
+        read_files()
+    return found
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -288,6 +340,7 @@ if __name__ == "__main__":
     p.add_argument("--plan", action="store_true")
     p.add_argument("--files", action="store_true")
     p.add_argument("--grid", action="store_true")
+    p.add_argument("--night", action="store_true", help=argparse.SUPPRESS)  # night.py calls it
     p.add_argument("--accept", default="", metavar="REASON")
     o = p.parse_args()
     only_one = open(WORK / "lock", "w")  # freed by itself when this program ends, however it ends
@@ -302,14 +355,11 @@ if __name__ == "__main__":
     def read() -> None:
         if o.files or o.grid:
             refresh(o.grid)
-        for reader in ("finals.py", "feed.py"):
-            subprocess.run([sys.executable, HOME / reader], check=True)
+        read_files()
 
-    if o.plan:
-        read()
-    r = sync(o.plan, o.accept, before=read)
-    if not o.plan:  # our numbers cannot be made again: keep the last good copy
-        shutil.copy(IDS, IDS.with_suffix(".copy.duckdb"))
+    r = sync(before=tonight, kind="night") if o.night else sync(o.plan, o.accept, before=read)
+    if not o.night and not o.plan:
+        night.save_fields(OPEN_ACCESS / TITLE / "schema")
     print(
         f"{r['added']} new, {r['changed']} changed, {r['removed']} removed, {r['unchanged']} the same"
         + (f" (plan only) {r['problems'] or ''}" if o.plan else f", {r['total']} s")

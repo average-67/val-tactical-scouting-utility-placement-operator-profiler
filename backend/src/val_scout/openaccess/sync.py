@@ -156,14 +156,17 @@ def due(catalog: dict[str, Json], store: Store, now: datetime) -> list[str]:
 
 
 # `window`: a SeriesFilter time field, `startTimeScheduled` on a first run, `updatedAt` after
-def _list_query(
+def _list_query(  # noqa: PLR0913, PLR0917 (one part of the query each)
     node: str,
     title_id: str,
     window: tuple[str, datetime] | None,
     after: str | None,
     page: int = PAGE,
+    teams: frozenset[str] | None = None,
 ) -> str:
     since = f", {window[0]}: {{gte: {json.dumps(window[1].isoformat())}}}" if window else ""
+    if teams is not None:
+        since += f", teamIds: {{in: {json.dumps(sorted(teams))}}}"
     cursor = f", after: {json.dumps(after)}" if after else ""
     return (
         f"query {{ allSeries(first: {page}{cursor}, orderBy: StartTimeScheduled, "
@@ -198,12 +201,15 @@ class Lister:
     # the fields of `fields` a query (given a selection) may read: a field closed on some
     # tournaments only shows up on their series, and is then dropped for every series
     narrow: Callable[[Callable[[str], str]], str] | None = None
+    teams: frozenset[str] | None = None  # list only series of these teams
 
     def _wrap(self, after: str | None) -> Callable[[str], str]:
-        return lambda fields: _list_query(fields, self.title_id, self.window, after, page=1)
+        return lambda fields: _list_query(
+            fields, self.title_id, self.window, after, page=1, teams=self.teams
+        )
 
     def _page(self, fields: str, after: str | None, first: int) -> Json:
-        text = _list_query(fields, self.title_id, self.window, after, page=first)
+        text = _list_query(fields, self.title_id, self.window, after, page=first, teams=self.teams)
         return self.client.ask(CENTRAL, text)["data"]["allSeries"]
 
     # `first` series after `after`, the last one's cursor and whether more follow. A page the

@@ -1,6 +1,7 @@
 """Talks to PostgreSQL through psql, and keeps the tables up to date with Alembic (migrations/)."""
 
 import os, subprocess
+from datetime import datetime
 from pathlib import Path
 
 from config import DATABASE, HOME
@@ -16,6 +17,14 @@ def psql(sql: str) -> str:
     if r.returncode:
         raise RuntimeError(r.stderr.strip()[-1500:])
     return r.stdout
+
+
+def patches() -> list[tuple[datetime, str]]:
+    """When which patch was played: GRID leaves it out of older matches."""
+    rows = psql(
+        "select g.started_at, p.game_version from games g join patches p on p.id = g.patch_id"
+    )
+    return [(datetime.fromisoformat(t), p) for t, p in (x.split("|") for x in rows.splitlines())]
 
 
 def migration_files() -> list[Path]:

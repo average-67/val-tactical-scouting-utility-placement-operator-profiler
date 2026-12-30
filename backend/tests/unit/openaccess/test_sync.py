@@ -263,6 +263,24 @@ def test_a_closed_series_keeps_its_place_and_the_rest_are_listed() -> None:
     assert [n["id"] for n in nodes if n.get("closed")] == ["x"]
 
 
+def test_the_list_can_be_limited_to_some_teams() -> None:
+    asked = []
+
+    class Grid(Client):
+        def ask(self, url: str, text: str) -> dict:
+            assert url == CENTRAL
+            asked.append(text)
+            page = {"edges": [], "pageInfo": {"hasNextPage": False, "endCursor": None}}
+            return {"data": {"allSeries": page}}
+
+    since = ("updatedAt", datetime(2026, 12, 1, tzinfo=UTC))
+    list(Lister(Grid("k"), "id", "3", since, teams=frozenset({"9", "8"})).pages())
+    list(Lister(Grid("k"), "id", "3", since).pages())
+    assert 'updatedAt: {gte: "2026-12-01' in asked[0]
+    assert 'teamIds: {in: ["8", "9"]}' in asked[0]
+    assert "teamIds" not in asked[1]
+
+
 def test_a_field_closed_on_one_series_is_dropped_and_the_series_kept() -> None:
     ids = [str(i) for i in range(60)]
     ids[30] = "x"

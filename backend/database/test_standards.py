@@ -9,7 +9,10 @@ COLUMNS = (
     f"{TABLES} join pg_attribute a on a.attrelid = k.oid and a.attnum > 0 and not a.attisdropped"
 )
 # a column that ends with _id but has no link, and why
-NO_LINK = {"load_log_matches.match_id"}  # a removed match stays in the log
+NO_LINK = {
+    "load_log_matches.match_id",  # a removed match stays in the log
+    "grid_ids.grid_id",  # GRID's number
+}
 SAME_NAME_OTHER_TYPE = {
     "id",
     "kind",

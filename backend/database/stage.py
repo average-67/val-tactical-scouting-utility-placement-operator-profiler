@@ -1,11 +1,11 @@
 """Help for rows.py: a working copy in DuckDB, and our own numbers."""
 
-import csv, json, re, subprocess, unicodedata
-from pathlib import Path
+import csv, json, re, subprocess, tempfile, unicodedata
 
 import duckdb
 
-from config import BUILD, IDS, OPEN_ACCESS, REPO, SERIES, SINCE, STARTER, TITLE, WORK
+from config import BUILD, OPEN_ACCESS, REPO, SERIES, SINCE, STARTER, TITLE, WORK
+from pg import psql
 
 
 def slug(name: str) -> str:
@@ -38,8 +38,9 @@ OLD_NAMES = {
 
 
 class Stage:
-    def __init__(self, ids: Path | None = None, only: str = "true"):
-        self.only = only
+    def __init__(self, only: str = "true", night: dict | None = None):
+        """`night`: only new and changed matches are read (night.py); what it must know about the others comes from the database."""
+        self.only, self.night, self.said = only, night, []
         self.db = duckdb.connect()
         self.db.execute(
             "set timezone = 'UTC'; set memory_limit = '2GB'; set threads = 3; set preserve_insertion_order = false"
@@ -48,11 +49,17 @@ class Stage:
         self.db.execute(
             f"attach '{BUILD}' as b (read_only); attach '{WORK}/finals.duckdb' as f (read_only); attach '{WORK}/feed.duckdb' as e (read_only)"
         )
-        # GRID IDs never go to PostgreSQL: this file remembers which of our numbers belongs to which
-        self.db.execute(f"attach '{ids or IDS}' as ids")
+        # which of our numbers belongs to which GRID ID; new ones are saved together with the matches
         self.db.execute(
-            "create table if not exists ids.ids (kind varchar, source varchar, id integer, primary key (kind, source))"
+            "attach ':memory:' as ids; create table ids.ids (kind varchar, source varchar, id integer, primary key (kind, source)); create temp table saved_ids (kind varchar, source varchar, id integer)"
         )
+        with tempfile.NamedTemporaryFile("w", dir=WORK, suffix=".csv") as f:
+            f.write(psql("copy pipeline.grid_ids (kind, grid_id, id) to stdout csv"))
+            f.flush()
+            self.db.execute(
+                f"insert into saved_ids select * from read_csv('{f.name}', header = false, columns = {{'kind': 'varchar', 'source': 'varchar', 'id': 'int'}}, auto_detect = false, delim = ',', quote = '\"', escape = '\"')"
+            )
+        self.db.execute("insert into ids.ids from saved_ids")
         raw = subprocess.run(
             ["zstd", "-dc", OPEN_ACCESS / TITLE / "catalog.json.zst"],
             capture_output=True,
@@ -64,6 +71,11 @@ class Stage:
         for s in self.catalog.values():
             for old, new in OLD_NAMES.items():
                 s["tournament"]["name"] = s["tournament"]["name"].replace(old, new)
+
+    def say(self, what: str) -> None:
+        """For the screen and for the log of this update."""
+        print(what)
+        self.said.append(what)
 
     def q(self, sql: str) -> list[tuple]:
         return self.db.execute(sql).fetchall()
@@ -104,6 +116,33 @@ class Stage:
             mine[n : n + 1] = [last]
             out.append((team, f"{key} {n}" if n else key, name))
         self.table("team_name", "team varchar, grp varchar, name varchar", out)
+        if self.night:
+            names = {slug(n) for n in self.night["teams"].values()}
+            for (name,) in self.q(
+                "select name from team_name where team not in (select source from ids.ids where kind = 'team') order by 1"
+            ):
+                if slug(name) in names:
+                    self.say(
+                        f"NEW TEAM WITH A KNOWN NAME: {name}. Saved as another team; a full update decides if they are one"
+                    )
+            self.keep_known("team_name", "team")
+            # every team we know: a planned match can be between any two of them
+            self.table("known_team", "id int, name varchar", list(self.night["teams"].items()))
+            self.db.execute(
+                "insert into team_name select i.source, '#' || i.id, t.name from ids.ids i join known_team t using (id) where i.kind = 'team' and i.source not in (select team from team_name)"
+            )
+
+    def keep_known(self, table: str, kind: str) -> None:
+        """At night one ID keeps its number and a new ID gets a new one: which IDs belong together needs all matches, so a full update decides that."""
+        self.db.execute(
+            f"update {table} set grp = coalesce((select '#' || i.id from ids.ids i where i.kind = '{kind}' and i.source = {table}.{kind}), '+' || {kind})"
+        )
+
+    def other_names(self, kind: str, select: str) -> None:
+        """GRID IDs the reader joined with another one (`src`, `id`): the night job meets them alone, so their number is kept too."""
+        self.db.execute(
+            f"insert or ignore into ids.ids select '{kind}', src, any_value(id) from ({select}) group by src having count(distinct id) = 1"
+        )
 
     def same_players(self, select: str) -> None:
         """One player with two GRID IDs: the same name in the same team, never both in one game. Makes the table same (player, grp)."""
@@ -123,6 +162,8 @@ class Stage:
                 for (p,) in self.q(f"select distinct player from ({select}) order by 1")
             ],
         )
+        if self.night:
+            self.keep_known("same", "player")
 
     def final_players(self, select: str) -> None:
         """The final states may name a player by another GRID ID: then the champion or agent tells who it is, if only one fits.
@@ -141,23 +182,46 @@ class Stage:
             + " group by f.game having count(*) = 1",
         ):
             self.db.execute(step)
+        self.other_names(
+            "player", "select w.src, i.id from who w join player_id i on i.src = w.player"
+        )
         self.db.execute("""create or replace temp table final_player as select x.game, i.id, x.numbers::json j
             from f.player_games x join who w on w.game = x.game and w.src = x.player join player_id i on i.src = w.player""")
 
     def final_teams(self, select: str) -> None:
         """The same for a team with two GRID IDs: the only team left is the other team. `select`: game, team. Makes final_team (game, team, numbers)."""
         self.db.execute(f"""create or replace temp table final_team as with r as ({select}), f as (select game, team, numbers from f.team_games where game in (select game from r))
-            select * from f semi join r using (game, team)
-            union all select r.game, r.team, any_value(f.numbers) from (select * from r anti join f using (game, team)) r join (select * from f anti join r using (game, team)) f on f.game = r.game group by all having count(*) = 1""")
+            select *, team as src from f semi join r using (game, team)
+            union all select r.game, r.team, any_value(f.numbers), any_value(f.team) from (select * from r anti join f using (game, team)) r join (select * from f anti join r using (game, team)) f on f.game = r.game group by all having count(*) = 1""")
+        self.other_names(
+            "team", "select f.src, i.id from final_team f join team_id i on i.src = f.team"
+        )
 
     def new_names(self, known: str) -> None:
         """GRID renames things with a new patch (Atakhan had three names): says so at once, because the old name would silently count 0."""
         for name, n in self.q(
             f"select name, count(distinct game) from (select game, unnest(json_keys(numbers::json->'objectives')) as name from final_team) where not regexp_full_match(name, '{known}') group by 1"
         ):
-            print(
+            self.say(
                 f"NEW NAME FROM GRID: {name}, in {n} games. It is kept in raw.team_games; add it to rows.py"
             )
+
+    def starter_matches(self, known: set[str]) -> tuple[list[dict], dict[str, dict]]:
+        """The games GRID marks as wrong, and all matches, from the lists of the hackathon files."""
+        with open(STARTER / "meta/games.csv", encoding="utf-8") as f:
+            wrong = [
+                r
+                for r in csv.DictReader(f)
+                if r["title"] == TITLE
+                and r["session_valid"] != "True"
+                and r["series_id"] not in known
+            ]
+        with open(STARTER / TITLE / "series.csv", encoding="utf-8") as f:
+            series = {r["series_id"]: r for r in csv.DictReader(f)}
+        self.db.executemany(
+            "insert or ignore into ids.ids values ('hackathon match', ?, 0)", [(x,) for x in series]
+        )
+        return wrong, series
 
     def not_counted(self, leagues: dict, scouted: str, near: str) -> None:
         """Matches without games here: planned ones, and played ones whose data GRID marks as wrong or never sent.
@@ -165,9 +229,11 @@ class Stage:
         folder = OPEN_ACCESS / TITLE
         listed = json.loads((folder / "sync.json").read_text())["listed_at"]
         ours = {t for (t,) in self.q("select team from team_name")}
-        scouted, near = (
-            {t for (t,) in self.q(x)} for x in (scouted, near)
-        )  # near: the hackathon teams and the teams they met
+        # near: the hackathon teams and the teams they met
+        if self.night:
+            scouted, near = self.night["ours"], self.night["near"]
+        else:
+            scouted, near = ({t for (t,) in self.q(x)} for x in (scouted, near))
         known = {s for (s,) in self.q(f"select distinct {SERIES} from b.games")}
         league = lambda event: re.sub(r" 20\d\d( Season Finals)?$", "", event.split(" - ")[0])
         planned, left_out = [], {}
@@ -233,17 +299,10 @@ class Stage:
                 if not state.get("finished")
                 else "missing here",
             )
-        # the starter files say it in their own list
-        with open(STARTER / "meta/games.csv", encoding="utf-8") as f:
-            wrong = [
-                r
-                for r in csv.DictReader(f)
-                if r["title"] == TITLE
-                and r["session_valid"] != "True"
-                and r["series_id"] not in known
-            ]
-        with open(STARTER / TITLE / "series.csv", encoding="utf-8") as f:
-            series = {r["series_id"]: r for r in csv.DictReader(f)}
+        # the starter files say it in their own list; the night job never touches a match that is in them
+        wrong, series = [], {}
+        if not self.night:
+            wrong, series = self.starter_matches(known)
         for r in wrong:
             sid, teams, s = r["series_id"], (r["team1_id"], r["team2_id"]), series[r["series_id"]]
             if ours.issuperset(teams) and league(s["event"]) in leagues:
@@ -277,7 +336,7 @@ class Stage:
         """`known`, plus every league we have not seen before under GRID's own name, so an update never waits for us."""
         found = [lg for (lg,) in self.q("select distinct lg from g order by 1") if lg not in known]
         for lg in found:
-            print(
+            self.say(
                 f"NEW LEAGUE: {lg}. Saved as it is; add its tier and region to LEAGUES in rows.py"
             )
         return known | {lg: tuple(lg if x == "name" else x for x in new) for lg in found}
@@ -287,16 +346,18 @@ class Stage:
         found = {sid: group_of(s["tournament"]["name"])[1] for sid, s in self.catalog.items()}
         # starter matches that Open Access does not list: known when their stage has only one group
         stages: dict[str, set] = {}
-        with open(STARTER / "meta/tournaments.csv", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                if r["title"] == TITLE:
-                    where, group = group_of(r["tournament_name"])
-                    stages.setdefault(where, set()).add(group)
-        with open(STARTER / TITLE / "series.csv", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                one = stages.get(f"{r['event']} ({r['stage']}", set())
-                if r["series_id"] not in found and len(one) == 1:
-                    found[r["series_id"]] = next(iter(one))
+        lists = (STARTER / "meta/tournaments.csv", STARTER / TITLE / "series.csv")
+        tournaments, series = (
+            [] if self.night else list(csv.DictReader(p.open(encoding="utf-8"))) for p in lists
+        )
+        for r in tournaments:
+            if r["title"] == TITLE:
+                where, group = group_of(r["tournament_name"])
+                stages.setdefault(where, set()).add(group)
+        for r in series:
+            one = stages.get(f"{r['event']} ({r['stage']}", set())
+            if r["series_id"] not in found and len(one) == 1:
+                found[r["series_id"]] = next(iter(one))
         self.table(
             "match_group",
             "src varchar, group_name varchar",

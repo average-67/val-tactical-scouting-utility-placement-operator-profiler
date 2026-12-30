@@ -5,11 +5,10 @@
 3. columns that are always empty, or always the same
 """
 
-import json, shutil, sys, tempfile
+import json, sys, tempfile
 from datetime import datetime
-from pathlib import Path
 
-from config import IDS, WORK
+from config import WORK
 from pg import psql
 from stage import Stage
 from sync import staged
@@ -30,9 +29,7 @@ SOURCES = {
 CSV = """delim = ',', quote = '"', escape = '"'"""
 wrong = 0
 with tempfile.TemporaryDirectory(dir=WORK) as tmp:
-    ids = Path(tmp) / "ids.duckdb"
-    shutil.copy(IDS, ids)
-    s = Stage(ids)
+    s = Stage()
     lists, tables = staged(s)
     q = s.q
 

@@ -5,7 +5,7 @@ from collections import Counter
 
 import duckdb
 
-from config import BUILD, IDS
+from config import BUILD
 from pg import psql
 from rows import MAP_CODES
 
@@ -132,7 +132,11 @@ near = pg("""select count(*), count(*) filter (where d < 0.08) from (select sqrt
 print(f"places before a death: {near[1]} of {near[0]} near the spot of the death")
 assert int(near[1]) > 0.97 * int(near[0])
 # and the reader's own places of the defenders, player by player, read within 0.2 seconds of the same moment
-db.execute(f"attach '{IDS}' as ids (read_only)")
+db.execute("attach ':memory:' as ids; create table ids.ids (kind varchar, source varchar, id int)")
+db.executemany(
+    "insert into ids.ids values (?, ?, ?)",
+    pg("select kind, grid_id, id from pipeline.grid_ids where kind in ('game', 'player')"),
+)
 got = {
     k[:4]: (float(k[4]), float(k[5]))
     for k in pg(

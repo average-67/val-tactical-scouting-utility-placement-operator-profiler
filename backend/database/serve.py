@@ -107,7 +107,7 @@ def tables() -> list[dict]:
 @web.get("/api/updates")
 def updates() -> list[dict]:
     return ask(
-        "select id, status, started_at, round(duration_seconds::numeric, 1)::float8 duration_seconds, matches_added, matches_changed, matches_removed, matches_unchanged, message from pipeline.load_logs order by id desc limit 50",
+        "select id, kind, status, started_at, grid_checked_at, round(duration_seconds::numeric, 1)::float8 duration_seconds, matches_added, matches_changed, matches_removed, matches_unchanged, message from pipeline.load_logs order by id desc limit 50",
         {},
     )[0]
 
