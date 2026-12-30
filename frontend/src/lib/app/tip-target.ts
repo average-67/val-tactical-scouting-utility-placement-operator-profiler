@@ -7,8 +7,12 @@ const TIPPED = '[data-tip], [data-count]'
 const UNSEEN = '.sr-only, .count, [hidden]'
 const PICTURE_LINK = '.go-picture:not(.go-whole)'
 
+const isUnseen = (el: Element) =>
+  el.matches(UNSEEN) ||
+  (el.checkVisibility?.() === false && getComputedStyle(el).display !== 'contents')
+
 const seenText = (el: Element): string =>
-  el.matches(UNSEEN) || el.checkVisibility?.() === false
+  isUnseen(el)
     ? ' '
     : [...el.childNodes]
         .map((node) =>
