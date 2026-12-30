@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import type { GunPick } from '@/api/generated'
+import type { GunPick, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { GoPicture } from '@/components/shared/go'
 import { Hero, PictureTile } from '@/components/shared/hero'
@@ -16,9 +16,11 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { countText, numberOf, shareText } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise } from '@/lib/text/format'
+import { countText, isSmall, numberOf, percentText, shareText, xOfN } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { tipOn } from '@/lib/app/tips'
+import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import {
   bestWorst,
@@ -28,14 +30,61 @@ import {
   KIND_WORD,
   perMap,
   perRound,
+  sideCard,
   snipersOf,
   specialPistols,
 } from './fights-data'
 import type { Fought, Style } from './fights-data'
-import { Places, SidesLine } from './player-tables'
+import { Places, SideIcon, SidesLine } from './player-tables'
 
 const MOST = 3
 const NONE = { count: 0, total: 0 }
+
+const agentCard = (a: Fought['agents'][number]): TipCard => {
+  const role = roleOf(a.agent)
+  const row = (name: string, s: ShareValue) => ({
+    name,
+    value: percentText(s),
+    note: xOfN(s, 'maps'),
+    few: isSmall(s),
+  })
+  return {
+    title: capitalise(a.agent),
+    sub: role && ROLE_NAME[role],
+    picture: <AgentIcon name={a.agent} size={36} />,
+    unit: 'maps',
+    rows: [row('Played', a.games), ...(a.won ? [row('Won', a.won)] : [])],
+  }
+}
+
+const kdCard = (p: Fought): TipCard => {
+  const f = p.fights
+  const each = perMap(f, detailMaps(p))
+  return {
+    title: 'K/D',
+    sub: 'Kills for each death',
+    value: kdText(f),
+    count: unitCount(detailMaps(p), 'maps'),
+    rows: (['Kills', 'Deaths', 'Assists'] as const).map((name, i) => ({
+      name,
+      value: countText([f.kills, f.deaths, f.assists][i]!),
+      note: `${each[i]} a map`,
+    })),
+  }
+}
+
+const adrCard = (p: Fought): TipCard => ({
+  title: 'ADR',
+  sub: 'Average damage to the other team a round',
+  value: String(perRound(p.fights)),
+  count: unitCount(p.fights.rounds, 'rounds'),
+  rows: p.sides.map((s) => ({
+    name: SIDE_LABEL[s.side],
+    icon: <SideIcon side={s.side} />,
+    value: String(perRound(s.fights)),
+    note: unitCount(s.fights.rounds, 'rounds'),
+  })),
+})
 
 type PlayerHeroProps = { p: Fought; styles: Style[]; map?: string }
 
@@ -64,15 +113,7 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
         main && (
           <span className="mt-1 inline-flex gap-2 align-middle">
             {p.agents.slice(0, MOST).map((a) => (
-              <span
-                key={a.agent}
-                className="flex"
-                data-tip={tip(
-                  capitalise(a.agent),
-                  `Played: ${gamesLine(a.games, 'maps')}`,
-                  a.won && `Won: ${gamesLine(a.won, 'maps')}`,
-                )}
-              >
+              <span key={a.agent} className="flex" {...tipOn(agentCard(a))}>
                 <GoPicture
                   go={links.agent(a.agent, map)}
                   label={capitalise(a.agent)}
@@ -95,28 +136,20 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
           label: 'K/D',
           value: kdText(f),
           sample: unitCount(detailMaps(p), 'maps'),
-          tip: tip(
-            'K/D',
-            `Kills: ${countText(f.kills)}`,
-            `Deaths: ${countText(f.deaths)}`,
-            `Assists: ${countText(f.assists)}`,
-            `Kills, deaths and assists a map: ${perMap(f, detailMaps(p)).join(' / ')}`,
-          ),
+          tip: kdCard(p),
         },
         {
           label: 'ADR',
           value: perRound(f),
           sample: unitCount(f.rounds, 'rounds'),
-          tip: tip('ADR', 'Average damage to the other team a round'),
+          tip: adrCard(p),
         },
         {
           label: 'KAST',
           ...numberOf(f.kast, 'rounds'),
-          tip: tip(
-            'KAST',
-            'Rounds with a kill, an assist, survived, or traded within 5 s',
-            `KAST: ${gamesLine(f.kast, 'rounds')}`,
-          ),
+          tip: sideCard('KAST', (x) => x.kast, p, {
+            hint: 'Rounds with a kill, an assist, a survival or a trade within 5 s',
+          }),
         },
       ]}
     >
@@ -161,17 +194,35 @@ export function AgentTile({ p, a }: AgentTileProps) {
   )
 }
 
-type GunProps = { g: GunPick; player: string; map?: string }
+type GunProps = { g: GunPick; p: Fought; map?: string }
 
-function GunRow({ g, player, map }: GunProps) {
+function GunRow({ g, p, map }: GunProps) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
   const unit = KIND_WORD[g.kind] ?? 'rounds'
+  const kills = p.weapon_kills?.find((k) => k.weapon === g.weapon)?.kills
+  const card = shareCard(capitalise(g.weapon), g.rounds, {
+    unit,
+    picture: <Gun weapon={g.weapon} width={72} />,
+    rows: kills && [
+      {
+        name: 'Their kills with it',
+        value: percentText(kills),
+        note: xOfN(kills, 'kills'),
+        few: isSmall(kills),
+      },
+    ],
+  })
   return (
     <li>
       <Link
-        {...teamTarget(team, 'operator', { window, map, weapon: g.weapon, player })}
-        data-tip={tip(capitalise(g.weapon), `${capitalise(unit)}: ${gamesLine(g.rounds, unit)}`)}
+        {...teamTarget(team, 'operator', {
+          window,
+          map,
+          weapon: g.weapon,
+          player: p.name,
+        })}
+        {...tipOn(card)}
         className="flex min-h-16 items-center gap-3 rounded-md bg-foreground/4 px-3 py-2 hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring @sm:gap-4"
       >
         <span className="flex w-16 shrink-0 justify-center @sm:w-28 [&>*]:max-w-full">
@@ -205,7 +256,7 @@ export function PlayerGuns({ p, styles, map }: PlayerGunsProps) {
     >
       <ul className="grid gap-2">
         {guns.map((g) => (
-          <GunRow key={g.weapon} g={g} player={p.name} map={map} />
+          <GunRow key={g.weapon} g={g} p={p} map={map} />
         ))}
       </ul>
     </Block>

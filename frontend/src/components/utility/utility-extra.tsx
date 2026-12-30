@@ -14,8 +14,11 @@ import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { ShareFigure } from '@/components/shared/stat'
 import { percentOf, solid } from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { oneBar } from '@/lib/stats/tip-bar'
+import { tipOn } from '@/lib/app/tips'
+import { KIND_FILL } from './usage-data'
 import { kindLabel } from '@/hooks/utility-view'
-import { gamesLine, tip } from '@/lib/stats/tip'
 import { abilityTitle } from '@/lib/map/layer'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[]; map?: string }
@@ -110,7 +113,16 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
                       <HeatCell
                         sm
                         share={s}
-                        tip={s && tip(`${r.label}, ${span(w)}`, gamesLine(s, 'rounds'))}
+                        tip={
+                          s &&
+                          oneBar(
+                            shareCard(`${r.label}, ${span(w)}`, s, {
+                              unit: 'rounds',
+                            }),
+                            s,
+                            KIND_FILL[r.kind],
+                          )
+                        }
                         depth={s ? percentOf(s) / top : 0}
                         heat="var(--kind)"
                       />
@@ -148,7 +160,7 @@ function ComboCard({ c, rows, map }: ComboCardProps) {
   const chain = chainOf(c.combo, rows)
   return (
     <li
-      data-tip={tip(text, gamesLine(c.rounds, 'rounds'))}
+      {...tipOn(shareCard(text, c.rounds, { unit: 'rounds' }))}
       tabIndex={0}
       className="flex flex-col justify-between gap-4 rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
     >
