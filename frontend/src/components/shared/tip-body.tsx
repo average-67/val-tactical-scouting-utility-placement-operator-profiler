@@ -20,7 +20,10 @@ type LabelProps = { card: TipCard }
 const Label = ({ card: { title, sub, picture, look, keys } }: LabelProps) => (
   <div className={cn(TIP_SURFACE, 'flex items-center gap-2 rounded-sm px-[9px] py-[5px]')}>
     {picture && (
-      <span className="grid h-5 shrink-0 place-items-center overflow-hidden *:max-h-5">
+      <span
+        aria-hidden
+        className="grid h-5 shrink-0 place-items-center overflow-hidden empty:hidden *:max-h-5"
+      >
         {picture}
       </span>
     )}
@@ -40,7 +43,10 @@ const Label = ({ card: { title, sub, picture, look, keys } }: LabelProps) => (
 const Head = ({ card: { title, sub, picture, value, count, few } }: LabelProps) => (
   <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1">
     {picture && (
-      <span className="grid size-9 shrink-0 place-items-center overflow-hidden *:max-h-9 *:max-w-9">
+      <span
+        aria-hidden
+        className="grid shrink-0 place-items-center empty:hidden *:max-h-9 *:max-w-18"
+      >
         {picture}
       </span>
     )}
@@ -74,7 +80,9 @@ function Mark({ row: { icon, league, look }, faded }: MarkProps) {
       className={cn('grid h-lh min-w-mark place-items-center self-start', faded && 'opacity-few')}
     >
       {icon ? (
-        <span className="grid place-items-center *:max-h-5 *:max-w-5">{icon}</span>
+        <span aria-hidden className="grid place-items-center *:max-h-5 *:max-w-5">
+          {icon}
+        </span>
       ) : league ? (
         <span aria-hidden className="h-3.5 w-line bg-foreground" />
       ) : (
@@ -128,7 +136,11 @@ const Strip = ({ strip: { name, icons } }: { strip: TipStrip }) => (
     <span className="block text-muted-foreground">{name}</span>
     <span className="mt-1 flex flex-wrap gap-1">
       {icons.map((it) => (
-        <span key={it.name} className="grid size-6 place-items-center overflow-hidden *:max-h-6">
+        <span
+          key={it.name}
+          aria-hidden
+          className="grid size-6 place-items-center overflow-hidden empty:hidden *:max-h-6 *:max-w-6"
+        >
           {it.icon}
         </span>
       ))}

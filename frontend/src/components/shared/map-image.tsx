@@ -19,8 +19,15 @@ export function MapImage({
   height = 24,
   className,
 }: MapImageProps) {
+  const picture = MAPS.has(map) ? (
+    <img
+      src={mapImage(map, MapImageKind.list)}
+      alt=""
+      className="h-5 w-12 rounded-sm object-cover"
+    />
+  ) : undefined
   return (
-    <Tip tip={{ title: mapTitle(map), quiet: true }}>
+    <Tip tip={{ title: mapTitle(map), picture, quiet: true }}>
       <span
         className={cn('inline-block shrink-0 overflow-hidden rounded-sm bg-secondary', className)}
         style={{ width, height }}
