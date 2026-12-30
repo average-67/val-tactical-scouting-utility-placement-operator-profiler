@@ -207,6 +207,18 @@ it('opens on keyboard focus at once and adds its words to the description', () =
   expect(button.getAttribute('aria-describedby')).toBe('drag')
 })
 
+it('shows at its place when the focus comes before a menu is on the screen', () => {
+  layered(two)
+  const row = screen.getByText('one')
+  const place = vi.spyOn(row, 'getBoundingClientRect')
+  place.mockReturnValue(new DOMRect(0, -200, 40, 20))
+  focus(row)
+  expect(screen.getByRole('tooltip', { hidden: true }).style.visibility).toBe('hidden')
+  place.mockReturnValue(new DOMRect(0, 200, 40, 20))
+  rest(20)
+  expect(screen.getByRole('tooltip').style.visibility).toBe('')
+})
+
 it('does not describe an element with its own name', () => {
   layered(
     <button type="button" data-tip="Smaller" aria-label="Smaller">

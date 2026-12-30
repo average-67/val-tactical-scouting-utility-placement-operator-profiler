@@ -50,7 +50,10 @@ it('stands beside a mark on a map, and over or under it when it is too wide', ()
   expect(placeOnMap({ x: 100, y: 60 }, wide, map)).toEqual({ left: 4, top: 84 })
 })
 
-it('keeps near the mouse on a high target', () => {
+it('keeps near the mouse on a high target and on a wide one', () => {
   const target = at(100, 0, 40, 600)
   expect(placeTip({ target, bubble, view, point: { x: 120, y: 400 } }).top).toBe(232)
+  const row = at(20, 300, 760)
+  expect(placeTip({ target: row, bubble, view, point: { x: 600, y: 310 } }).left).toBe(500)
+  expect(placeTip({ target: row, bubble, view }).left).toBe(300)
 })

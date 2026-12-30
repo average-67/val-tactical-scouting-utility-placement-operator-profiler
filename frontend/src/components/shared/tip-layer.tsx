@@ -42,6 +42,8 @@ function Bubble({ open }: BubbleProps) {
     from.current = open.at
     node.current!.toggleAttribute('data-glide', !!last && inOneGraph(last, open.at))
     settle(node.current!, open)
+    const placed = requestAnimationFrame(() => settle(node.current!, open))
+    return () => cancelAnimationFrame(placed)
   }, [open])
   return (
     <div

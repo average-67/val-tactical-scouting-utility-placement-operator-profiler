@@ -1,7 +1,7 @@
 export const EDGE = 12
 const GAP = 8
 const ASIDE = 14
-const TALL = 120
+const LONG = 120
 const REACH = 60
 
 export const Side = { above: 'above', below: 'below' } as const
@@ -21,10 +21,13 @@ type Placing = {
 
 const clamp = (x: number, from: number, to: number) => Math.max(from, Math.min(to, x))
 
+function near(from: number, to: number, at?: number) {
+  if (at === undefined || to - from <= LONG) return [from, to] as const
+  return [Math.max(from, at - REACH), Math.min(to, at + REACH)] as const
+}
+
 function topOf({ target, bubble, view, point }: Placing) {
-  const tall = point && target.bottom - target.top > TALL
-  const from = tall ? Math.max(target.top, point.y - REACH) : target.top
-  const to = tall ? Math.min(target.bottom, point.y + REACH) : target.bottom
+  const [from, to] = near(target.top, target.bottom, point?.y)
   const above = from - GAP - EDGE
   const under = view.height - to - GAP - EDGE
   const below = bubble.height > above && (bubble.height <= under || under > above)
@@ -37,7 +40,10 @@ function topOf({ target, bubble, view, point }: Placing) {
 
 function leftOf({ target, bubble, view, point, beside }: Placing) {
   const most = view.width - EDGE - bubble.width
-  if (!point || !beside) return clamp((target.left + target.right - bubble.width) / 2, EDGE, most)
+  if (!point || !beside) {
+    const [from, to] = near(target.left, target.right, point?.x)
+    return clamp((from + to - bubble.width) / 2, EDGE, most)
+  }
   const right = point.x + ASIDE
   return clamp(right <= most ? right : point.x - ASIDE - bubble.width, EDGE, most)
 }
