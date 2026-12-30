@@ -106,7 +106,7 @@ it('says only what the tile under the pointer does not say or draw', () => {
       </p>
       <p {...tipOn(won)}>85%</p>
       <p {...tipOn({ ...won, foot: ['Bought before the round'] })}>After a won pistol, 85%</p>
-      <p {...tipOn(shareCard('Force buy', share, { league }))}>
+      <p {...tipOn(shareCard('Force buy', share, { league, unit: 'rounds' }))}>
         Force buy 85% <LeagueNumber>71%</LeagueNumber>
       </p>
     </>,
@@ -115,7 +115,7 @@ it('says only what the tile under the pointer does not say or draw', () => {
   expect(tile).toBe('40/47 rounds')
   expect(number).toMatchObject({ title: 'After a won pistol', count: '40/47 rounds' })
   expect(noted).toMatchObject({ value: undefined, count: '40/47 rounds' })
-  expect(beside).toMatchObject({ value: '85%', league: { value: '71%', count: '2,000 maps' } })
+  expect(beside).toMatchObject({ value: '85%', league: { value: '71%', count: '2,000 rounds' } })
 })
 
 it('keeps both numbers of a comparison, and the samples of two sides', () => {
