@@ -1,0 +1,308 @@
+import { useState } from 'react'
+import { Shield } from 'lucide-react'
+import type { HistorySeries } from '@/api/generated'
+import { LastMatches } from '@/components/dash/last-matches'
+import { BarList } from '@/components/shared/bars'
+import { Bento, Tile } from '@/components/shared/bento'
+import { type Call, CallCards, pictured } from '@/components/shared/call-cards'
+import { GoLink, GoPicture, GoSign } from '@/components/shared/go'
+import { HoldsUp } from '@/components/shared/holds-up'
+import { IconShares } from '@/components/shared/icon-shares'
+import { PhotoTile } from '@/components/shared/photo-tile'
+import { Flag } from '@/components/shared/player-flag'
+import { Mirror, Plot } from '@/components/shared/plots'
+import { WonRate } from '@/components/shared/won-rate'
+import { Button } from '@/components/ui/button'
+import { ChartKind } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { HERO, MARKS, photo, picture, ROWS, UNIT } from './sample'
+import { LEAGUE, TEAMS, useShare } from './share-samples'
+import { Spec, useSampleState } from './spec'
+
+const COUNTS = [
+  { name: 'First', look: 'bg-chart-1' },
+  { name: 'Second', look: 'bg-chart-2' },
+  { name: 'The rest', look: 'bg-chart-5' },
+]
+
+const TILE = 'relative rounded-md bg-raised p-3 font-mono text-section font-semibold'
+
+function Upright() {
+  const share = useShare()
+  const few = useSampleState() === 'few'
+  const count = (n: number) => (few ? Math.round(n / 6) : n)
+  return (
+    <Spec
+      mark={MARKS[1]}
+      title="Which one has the most?"
+      part="Plot, WonRate, Flag"
+      use="Up to three counts a thing. The dark part was lost, under the name how often won."
+      needs
+    >
+      <Plot
+        label="Counts side by side"
+        bars={COUNTS}
+        note="Dark: lost"
+        items={ROWS.map((r, i) => {
+          const values = [count(r.own[0]), count(r.own[0] - 4 - i), count(4 + i)]
+          const won = share(Math.round(r.own[0] / 2), r.own[0])
+          return {
+            key: r.name,
+            values,
+            onTop: values.map((v) => Math.round(v / 3)),
+            tip: {
+              title: r.name,
+              sub: `${count(r.own[1])} games`,
+              picture: picture(r.name, 36, 'rounded-full'),
+              chart: {
+                kind: ChartKind.bars,
+                bars: COUNTS.map((c, bar) => ({
+                  ...c,
+                  part: (100 * values[bar]!) / count(r.own[1]),
+                  value: String(values[bar]),
+                })),
+              },
+            },
+            picture: picture(r.name, 40, 'rounded-full'),
+            name: (
+              <>
+                <Flag src="/flags/dk.svg" name="Denmark" className="mr-1.5" />
+                {r.name}
+              </>
+            ),
+            note: <WonRate won={won} league={LEAGUE} />,
+          }
+        })}
+      />
+    </Spec>
+  )
+}
+
+function Against() {
+  const share = useShare()
+  return (
+    <Spec title="What pulls each way?" part="Mirror" use="One share to the left, one to the right.">
+      <Mirror
+        label="For and against"
+        names={['Against them', 'By them']}
+        unit="games"
+        rows={ROWS.slice(0, 4).map((r) => ({
+          key: r.name,
+          label: r.name,
+          icon: picture(r.name, 32, 'rounded-full'),
+          left: share(r.other[0], r.other[1]),
+          right: share(r.own[0], r.own[1]),
+        }))}
+      />
+    </Spec>
+  )
+}
+
+function Tiles() {
+  const share = useShare()
+  const [tile, setTile] = useState(true)
+  return (
+    <Spec
+      mark={MARKS[2]}
+      title="A thing as its picture"
+      part="PhotoTile"
+      use="Its name and one share on its own art. A line above the name says who."
+    >
+      <ul className="grid h-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
+        {ROWS.slice(0, 3).map((r, i) => (
+          <li key={r.name}>
+            <PhotoTile
+              art={photo(r.name)}
+              above={['First', 'Second', 'Third'][i]}
+              name={r.name}
+              note={['Opens a page', 'To choose', 'A plain number'][i]}
+              share={i < 2 ? share(r.own[0], r.own[1]) : undefined}
+              value={i < 2 ? undefined : '12:24'}
+              bar
+              go={i === 0 ? TEAMS : undefined}
+              onPick={i === 1 ? () => setTile(!tile) : undefined}
+              on={i === 1 && tile}
+              className="min-h-44"
+            />
+          </li>
+        ))}
+      </ul>
+    </Spec>
+  )
+}
+
+function Icons() {
+  const share = useShare()
+  return (
+    <Spec
+      title="Pictures with a share"
+      part="IconShares"
+      use="The picture, a thin bar with the league, and the share."
+    >
+      <IconShares
+        label="Pictures with a share"
+        items={ROWS.map((r) => ({
+          key: r.name,
+          name: r.name,
+          icon: picture(r.name, 40),
+          share: share(r.own[0], r.own[1]),
+          league: LEAGUE,
+          tip: shareCard(r.name, share(r.own[0], r.own[1]), {
+            unit: UNIT,
+            league: LEAGUE,
+          }),
+        }))}
+      />
+    </Spec>
+  )
+}
+
+const call = (id: string, title: string, value: string, src: string): Call => ({
+  ...pictured(src),
+  id,
+  page: TEAMS,
+  title,
+  value,
+  league: 'league 43%',
+  versus: { own: parseInt(value), league: 43, percent: true },
+  sample: '29/48 games',
+  test: <HoldsUp row={{ kind: 'win_estimate', result: 'holds_up' }} />,
+})
+
+function Calls() {
+  const src = HERO.ground ?? ''
+  return (
+    <Spec
+      mark={MARKS[2]}
+      title="Where do they differ?"
+      part="CallCards"
+      use="Up to three picture cards, one a group. A card with more calls turns by itself."
+      needs
+    >
+      <CallCards
+        groups={[
+          {
+            name: 'First group',
+            calls: [call('a', 'They open this way', '60%', src)],
+          },
+          {
+            name: 'Second group',
+            calls: [
+              call('b', 'They go here first', '72%', src),
+              call('c', 'They wait here', '55%', src),
+            ],
+          },
+          {
+            name: 'Third group',
+            calls: [call('d', 'They leave it late', '31%', src)],
+          },
+        ]}
+      />
+    </Spec>
+  )
+}
+
+const MATCHES = [...'wwlwwlwl'].map((r, i) => ({
+  key: `sample-${i}`,
+  opponent: i % 2 ? 'design-sample' : 'cloud9',
+  score: { count: r === 'w' ? 2 : 1, total: 3 },
+  won: r === 'w',
+  date: `2026-08-${String(17 - i).padStart(2, '0')}`,
+  event: 'Example event',
+})) as unknown as HistorySeries[]
+
+function Past() {
+  const state = useSampleState()
+  const [open, setOpen] = useState<string>(MATCHES[0]!.key)
+  if (state === 'loading' || state === 'none')
+    return (
+      <Spec title="Last matches" part="LastMatches, MatchRow" use="The latest series." needs>
+        {null}
+      </Spec>
+    )
+  return (
+    <LastMatches
+      mark={MARKS[1]}
+      matches={MATCHES}
+      open={open}
+      onOpen={setOpen}
+      lead="Squares for the last ten, a row for each series."
+    />
+  )
+}
+
+function Clicks({ plain }: { plain?: boolean }) {
+  const share = useShare()
+  const items = [
+    { key: 'one', label: 'First measure', share: share(24, 40), ref: LEAGUE },
+    { key: 'two', label: 'Second measure', share: share(12, 40), ref: LEAGUE },
+  ]
+  if (plain)
+    return (
+      <Spec title="Only to read" part="BarList" use="No sign, nothing to press.">
+        <div className="grid gap-4">
+          <p>A name in a sentence</p>
+          <div className={TILE}>A card</div>
+          <Shield aria-hidden className="size-10 rounded-sm bg-raised p-2" />
+          <BarList unit="games" items={items} />
+        </div>
+      </Spec>
+    )
+  return (
+    <Spec
+      title="Opens a page"
+      part="GoLink, GoSign, GoPicture"
+      use="Each kind of thing that opens a page has one sign."
+    >
+      <div className="grid gap-4">
+        <p>
+          <GoLink go={TEAMS}>A name</GoLink> in a sentence
+        </p>
+        <div className={TILE}>
+          <GoLink go={TEAMS} whole>
+            A card
+            <GoSign />
+          </GoLink>
+        </div>
+        <span>
+          <GoPicture go={TEAMS} label="A picture">
+            <Shield aria-hidden className="size-10 rounded-sm bg-raised p-2" />
+          </GoPicture>
+        </span>
+        <Button variant="outline" size="touch" className="w-fit">
+          A button
+        </Button>
+        <BarList unit="games" items={items.map((b) => ({ ...b, link: TEAMS }))} />
+      </div>
+    </Spec>
+  )
+}
+
+export const PictureSamples = () => (
+  <Bento page="design-pictures">
+    <Tile id="plot" span={6}>
+      <Upright />
+    </Tile>
+    <Tile id="mirror" span={6}>
+      <Against />
+    </Tile>
+    <Tile id="photo" span={12}>
+      <Tiles />
+    </Tile>
+    <Tile id="calls" span={12}>
+      <Calls />
+    </Tile>
+    <Tile id="past" span={4} tall>
+      <Past />
+    </Tile>
+    <Tile id="opens" span={4}>
+      <Clicks />
+    </Tile>
+    <Tile id="reads" span={4}>
+      <Clicks plain />
+    </Tile>
+    <Tile id="icons" span={8}>
+      <Icons />
+    </Tile>
+  </Bento>
+)

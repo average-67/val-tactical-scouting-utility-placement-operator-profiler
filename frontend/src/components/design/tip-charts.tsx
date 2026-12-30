@@ -13,7 +13,7 @@ import { fraction, pct, percentText, type Share, xOfN } from '@/lib/stats/shapes
 import type { TipCard } from '@/lib/stats/tip'
 import { SIDES, UNIT } from './sample'
 import { useSample, useSampleState } from './spec'
-import { TipFrame } from './tip-samples'
+import { GRID, TipFrame } from './tip-samples'
 
 const LEAGUE = { count: 210, total: 420 }
 
@@ -84,24 +84,24 @@ const dayCard = (day: string, [one, two]: readonly [number, number]) =>
     { value: String(one + two), note: UNIT },
   )
 
-const Advanced = () => (
-  <div className="tile rounded-md border border-border bg-card p-4">
-    <h3 className="text-section font-semibold">Tooltip, advanced</h3>
-    <p className="mt-1 text-label text-muted-foreground">
-      Point along the columns, or go through them with Tab: the card glides from one to the next.
-    </p>
+export const Advanced = () => (
+  <>
     <Legend items={SIDES.map((name, i) => ({ name, look: DAY_LOOKS[i]! }))} />
     <Columns
       label="Rounds a day"
       scale={scaleTo(100)}
       steps={BY_DAY.map((counts, i) => ({
         key: DAYS[i]!,
-        parts: counts.map((value, n) => ({ key: SIDES[n]!, value, fill: DAY_LOOKS[n]! })),
+        parts: counts.map((value, n) => ({
+          key: SIDES[n]!,
+          value,
+          fill: DAY_LOOKS[n]!,
+        })),
         tip: dayCard(DAYS[i]!, counts),
         foot: <span className="text-label text-muted-foreground">{DAYS[i]}</span>,
       }))}
     />
-  </div>
+  </>
 )
 
 const orNone = (none: boolean, card: TipCard): TipCard =>
@@ -128,12 +128,13 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
       }),
     ],
     [
-      'Two sides, one share under 1%',
+      'Sides, one under 1%, one with few cases',
       pairCard(
         'Won on each side',
         [
           { name: SIDES[0], share: share([31, 50]) },
           { name: SIDES[1], share: share([4, 1200]) },
+          { name: 'Few games', share: share([2, 6]), look: 'bg-chart-5' },
         ],
         { unit: UNIT },
       ),
@@ -199,8 +200,7 @@ export function TipCharts() {
   const share = useSample()
   const state = useSampleState()
   return (
-    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5">
-      <Advanced />
+    <div className={GRID}>
       <TipFrame name="Parts and their total" tip={dayCard(DAYS[1]!, BY_DAY[1])} />
       {cardsOf(share, state).map(([name, tip]) => (
         <TipFrame key={name} name={name} tip={tip} />

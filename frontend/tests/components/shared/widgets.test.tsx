@@ -38,7 +38,14 @@ it('writes a percentage for fewer than 8 cases, and keeps the count', () => {
 
 it('names the league on every row', () => {
   render(
-    <BarList items={['a', 'b'].map((key) => ({ key, label: key, share: many, ref: league }))} />,
+    <BarList
+      items={['a', 'b'].map((key) => ({
+        key,
+        label: key,
+        share: many,
+        ref: league,
+      }))}
+    />,
   )
   expect(screen.getAllByText('league')).toHaveLength(2)
 })
@@ -72,7 +79,7 @@ describe('HeatCell', () => {
       <>
         <HeatCell share={many} depth={0.5} />
         <HeatCell share={few} depth={1} />
-        <HeatCell share={{ count: 0, total: 50 }} sm />
+        <HeatCell share={{ count: 0, total: 50 }} />
       </>,
     )
     const [tinted, plain, zero] = container.children
@@ -263,7 +270,7 @@ it('marks moments on a shared clock and skips unknown ones', () => {
       ]}
     />,
   )
-  expect(container.querySelectorAll('.size-mark.absolute')).toHaveLength(1)
+  expect(container.querySelectorAll('.size-3.absolute')).toHaveLength(1)
   expect(screen.getByText('5 min')).toBeTruthy()
 })
 
