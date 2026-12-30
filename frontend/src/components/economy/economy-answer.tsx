@@ -7,7 +7,7 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { splash } from '@/lib/game/head-art'
 import { live, numberOf, pct, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { BUY, sideWord } from '@/lib/text/format'
 import { biggestGap, BUYS, BUY_GUN, BUY_LIMIT, BUY_VERB, moreThanLeague } from './economy-data'
 
@@ -35,11 +35,11 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
                 label: `On ${sideWord(gap.side)}`,
                 ...numberOf(gap.rounds, 'rounds'),
                 league: `league ${percentText(gap.league)}`,
-                tip: tip(
-                  `On ${sideWord(gap.side)}`,
-                  gamesLine(gap.rounds, 'rounds'),
-                  againstLine(gap.rounds, gap.league, undefined, 'rounds'),
-                ),
+                tip: shareCard(`On ${sideWord(gap.side)}`, gap.rounds, {
+                  unit: 'rounds',
+                  sub: `${BUY[gap.buy]} rounds`,
+                  league: gap.league,
+                }),
               },
             ]
           : []),

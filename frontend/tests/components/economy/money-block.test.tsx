@@ -96,7 +96,7 @@ it('opens on gear over all maps and both sides, next to every match', () => {
   expect(screen.getByText(/^Below/)).toBeTruthy()
   expect(screen.getAllByRole('img', { name: /^Round \d+\. / })).toHaveLength(12)
   expect(round(10).dataset.tip).toBe(
-    'Round 10\nGear value: 18,900\nThe league: 20,900\n45 maps, the league 100 maps',
+    'Round 10\nGear value\n18,900, 45 maps\nLeague: 20,900, 100 maps',
   )
   expect(screen.queryByText(/^Faded/)).toBeNull()
   expect(asked.at(-1)).toEqual({ window: 'all', map: undefined })
@@ -144,7 +144,9 @@ it('follows the side, what is shown and the league', () => {
   expect(screen.getByText(/^Round of their attack half/).textContent).toMatch(/gear value in it$/)
   press('Show', 'Credits left')
   expect(caption()).toBe('Rounds 4 to 11: 8,900, VCT Americas 9,000')
-  expect(round(1).dataset.tip).toMatch(/^Round 1\nCredits left: 8,000\nVCT Americas: 9,000/)
+  expect(round(1).dataset.tip).toMatch(
+    /^Round 1\nCredits left\n8,000, 45 maps\nVCT Americas: 9,000/,
+  )
 })
 
 it('asks for one map, fades its few games, and lets go of a map or league that is not there', () => {
@@ -175,7 +177,7 @@ it('draws nothing in a round nobody played', () => {
   expect(caption()).toBe('Rounds 4 to 11: not played, the league 21,500')
   expect(marks(3)).toHaveLength(3)
   expect(marks(4)).toHaveLength(0)
-  expect(round(4).dataset.tip).toBe('Round 4\nNot played\nThe league: 20,300, 100 maps')
+  expect(round(4).dataset.tip).toBe('Round 4\nGear value\nLeague: 20,300, 100 maps\nNot played')
   expect(screen.queryByText(/^Faded/)).toBeNull()
 })
 
