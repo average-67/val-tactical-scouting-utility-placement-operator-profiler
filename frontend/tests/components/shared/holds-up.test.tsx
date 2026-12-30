@@ -36,7 +36,9 @@ it('links the icon to its test and tells the word and the numbers on focus', () 
   fireEvent.focusIn(link)
   const tip = screen.getByRole('tooltip')
   expect(tip.textContent).toContain('Tested')
-  expect(tip.textContent).toContain('right in 68% (68/100 maps), a plain guess in 53%')
+  expect(tip.textContent).toContain('Right on later games')
+  expect(tip.textContent).toContain('Our call68%68/100 maps')
+  expect(tip.textContent).toContain('Plain guess53%')
 })
 
 it('says history only, and too few games only when the row says so', () => {

@@ -2,9 +2,10 @@ import { Link } from '@tanstack/react-router'
 import { BadgeCheck, CircleDashed, History, type LucideIcon } from 'lucide-react'
 import type { AccuracyKind } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
-import { testLine } from '@/lib/game/test-line'
 import { STATUS_WORDS, WHY } from '@/lib/stats/accuracy-words'
-import type { AccuracyRow, HoldsStatus } from '@/lib/stats/shapes'
+import { type AccuracyRow, type HoldsStatus, pct, percentText } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { pairCard } from '@/lib/stats/tip-cards'
 
 export type TestedCall = {
   kind: AccuracyKind | `habit.${string}`
@@ -21,8 +22,16 @@ const ICON: Record<HoldsStatus, LucideIcon> = {
   too_few_games: CircleDashed,
 }
 
-const lineOf = (row: TestedCall, unit?: string) =>
-  (row.result === 'holds_up' && testLine(row, unit)) || WHY[row.result]
+function testTip({ result, ours, guess }: TestedCall, unit = 'maps'): TipCard {
+  const title = STATUS_WORDS[result]
+  const foot = [WHY[result]]
+  if (result !== 'holds_up' || !ours || !guess) return { title, foot }
+  const sides = [
+    { name: 'Our call', share: ours },
+    { name: 'Plain guess', value: percentText(guess), part: pct(guess), look: 'bg-chart-5' },
+  ]
+  return { ...pairCard(title, sides, { unit, sub: 'Right on later games' }), foot }
+}
 
 type HoldsUpProps = { row?: TestedCall; unit?: string; label?: string }
 
@@ -31,7 +40,7 @@ export function HoldsUp({ row, unit, label }: HoldsUpProps) {
   const word = STATUS_WORDS[row.result]
   const Icon = ICON[row.result]
   return (
-    <Tip tip={{ title: word, foot: [lineOf(row, unit)] }}>
+    <Tip tip={testTip(row, unit)}>
       <Link
         to="/accuracy"
         hash={row.result === 'too_few_games' ? undefined : row.kind}

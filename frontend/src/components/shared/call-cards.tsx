@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion'
 import type { Go } from '@/lib/nav/go'
 import { withLeague } from '@/components/shared/league'
+import { countTip } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { GoSign } from './go'
 
@@ -35,6 +36,11 @@ const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
 
 const countOf = ({ value, sample }: Pick<Call, 'value' | 'sample'>) =>
   ONLY_COUNT.test(sample) || (value.endsWith('%') && /^\d/.test(sample)) ? sample : undefined
+
+function cardTip({ title, value, sample, league }: Call) {
+  const count = countOf({ value, sample })
+  return count ? countTip(title, value, count, league) : undefined
+}
 
 export type CallGroup = { name: string; calls: Call[] }
 
@@ -154,7 +160,7 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
             <Link
               {...c.page}
               aria-label={c.title}
-              {...tipOn(countOf(c))}
+              {...tipOn(cardTip(c))}
               className="call-link absolute inset-0 z-1 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             />
             {c.ground}

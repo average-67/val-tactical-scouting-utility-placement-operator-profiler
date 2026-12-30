@@ -14,7 +14,7 @@ import {
   percentText,
   wholePercent,
 } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { type League, ShareBar } from './bars'
@@ -112,8 +112,7 @@ export function Stat({
   const other = leagueOf(league)
   const counted = share && live(share)
   const about =
-    text ??
-    (share && tip(title, gamesLine(share, unit), againstLine(share, league, name, unit), hint))
+    text ?? (share && shareCard(title, share, { unit, league, against: name, look: fill, hint }))
   return (
     <div
       data-tone={mark && TONE[mark]}
