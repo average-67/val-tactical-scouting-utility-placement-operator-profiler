@@ -211,7 +211,11 @@ const FILLS = ['bg-chart-1', 'bg-chart-2']
 const PairLines = ({ a, b, unit, names }: PairProps) => (
   <span className="-my-0.5 grid">
     {[a, b].map((share, i) => (
-      <span key={i} {...tipOn(names && shareCard(names[i]!, share, { unit }))} className="py-0.5">
+      <span
+        key={i}
+        {...tipOn(names && { ...shareCard(names[i]!, share, { unit }), value: undefined })}
+        className="py-0.5"
+      >
         <ShareBar share={share} fill={FILLS[i]} />
       </span>
     ))}
