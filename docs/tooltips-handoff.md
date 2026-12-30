@@ -1,6 +1,6 @@
 # Tooltips: handoff
 
-Every tooltip of Vantage is being rebuilt on the branch `refactoor-tooltips`: pictures, icons and small charts in the app's own colours in place of plain text. The same work runs in the sibling app Lookout (`average-67/lookout`, branch of the same name), because about 280 frontend files are byte for byte the same in both repos. This file is for whoever goes on with it. It is updated with every push.
+Every tooltip of Vantage was rebuilt on the branch `refactoor-tooltips`: pictures, icons and small charts in the app's own colours in place of plain text. The same work was done in the sibling app Lookout (`average-67/lookout`, branch of the same name), because about 280 frontend files are byte for byte the same in both repos. This file is for whoever goes on with it. It is updated with every push.
 
 ## State
 
@@ -10,21 +10,25 @@ Every tooltip of Vantage is being rebuilt on the branch `refactoor-tooltips`: pi
 - Wave 3, the texts of the pages: done for every row of the table. The old helpers for texts with line breaks are deleted, and `tests/design-kit.test.ts` fails when a page writes `data-tip` or a native `title` itself.
 - While the pages were in work the owner looked at them and set six rules (see "The six rules"). All pages follow them.
 - `/design` shows every shared part as the pages draw it now, with the tooltips next to it.
+- Wave 4, review in the running app: done, in two rounds, by agents that wrote none of this. They looked at the facts of every card, at the pages as a coach, as a designer and as the next developer, at the code, at other teams and other states of the pages, at mouse, finger, keyboard and the words for a screen reader, and at the fixes themselves. What they found is fixed or stands under "Known problems".
 - `main` is merged in up to #215. Type-check, lint, format check, unit tests and build pass.
-- Wave 4, review in the running app by somebody who wrote none of this: open.
+- Browser tests (`npm run e2e`), run once at the end on the finished build: 35 of 45 pass, 10 fail. The same 10 fail on `main` with the same data, so none is new; see "Known problems".
 
 The branch starts from `main`. Before the work, on a clean checkout, the type-check, lint, format check, tests and build all passed, so there is no old failure to leave alone.
 
 ## What is left
 
-- [ ] Wave 4: the review, and its findings.
-- [ ] The browser tests (`npm run e2e`) have not run on this branch yet.
-- [ ] A last look at each type in dark and light, with the safe colours and more contrast, at the edges, at 375 px, by keyboard and with reduced motion.
+- [ ] A pull request from `refactoor-tooltips` into `main`. The owner wanted none during the work. Both apps should go in together, because they share the files. Besides the owner no person has read the code yet; the reviews were done by agents.
+- [ ] A real phone: tap, hold for 350 ms, scroll with a tooltip open (`lib/app/tip-events.ts`, `touch`). Only the touch mode of Chrome was used.
+- [ ] A real screen reader (`lib/app/tip-events.ts`, `describer`; the words come from `tipWords` in `lib/stats/tip.ts`). Only the words in the page and the accessibility tree of Chrome were read.
+- [ ] The list "Popover candidates": decide which of them get a link, then change the `Hint` in the files named there.
+- [ ] The list "Better with new data": each point needs a new field in the API first.
+- [ ] The texts of pages under "Known problems" that were wrong before this work: `components/veto/veto-answer.tsx`, `components/veto/veto-sections.tsx`, `components/dash/widgets.tsx`, `components/players/player-card.tsx`.
 
 ## See it
 
 1. Start the API in the repo root: `uv run val-scout serve` (port 8200, needs a data file in `backend/data/`).
-1. In `frontend/`: `npm ci`, then `npm run dev`.
+1. In `frontend/`: `npm ci`, then `npm run dev -- --port 5174`.
 1. Open `http://localhost:5174/design` and go to "Tooltips". It shows each type open in place and as something to point at, in the colours of the game and in the neutral ones. The switch at the top of that page shows few games and no games, and it has the switch for dark and light. The numbers there are made up; they are on that page only.
 
 ## How it works
@@ -97,7 +101,7 @@ Which type:
 - **Info**: something with an identity (agent, gun, map, player). Picture, name, two to four values.
 - **Chart**: a number with a history or a breakdown. The value and one small chart.
 
-The rules for the words and the look are in `docs/design.md` under "Tooltips". The short form: the title says what is counted, the number comes first and its count under it, every number has its sample, and a card uses the colours of the thing pointed at.
+The rules for the words and the look are in `docs/design.md` under "Tooltips". The short form: the title on the left says what is counted, the number stands on the right of the same line, its sample under it, every number has a sample, and a card uses the colours of the thing pointed at.
 
 ## The six rules
 
@@ -107,7 +111,7 @@ The owner set them while looking at the new cards on the real pages. They win ov
 1. **No brackets** in a tooltip.
 1. **The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
 1. **No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
-1. **A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the note stands right after its number: "63% 🏆 70%, 76/120 rounds".
+1. **A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the sample of the team stands behind both percents: "63% 🏆 70% 76/120 rounds".
 1. **One tooltip, one thing.** It speaks for the thing under the pointer. On the map icon with "45" it says "Maps", not "45 maps, 19 series". Every bar of a plot, every name and every percent has its own. A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
 
 ## Decisions
@@ -121,8 +125,14 @@ The owner set them while looking at the new cards on the real pages. They win ov
 - **Neutral colours** (`data-tip-theme="neutral"`) are for the frame of the app: sidebar, header, filters, the report editor. Each repo has only the colours of its own game, so the demo shows that game and neutral. For the other game, open the sibling app.
 - **The page hands over the full card, the layer takes out what is there already.** So a shared part needs no switch for "the page prints this", and `data-tip` keeps the whole text for tests and screen readers. The first plan kept the bar in the card, also over a row with the same bar; the owner took that back (rule 1).
 - **A row is one stop for the keyboard.** The pointer gets the small tooltip of the part it is on. Somebody with a keyboard would need five stops in one row for that, so the card of the row carries them as `parts`, and only the keyboard reads those.
+- **A cell with two numbers, "3 × 5", has two tooltips.** Each half says whose number it is (`HalfTips`), and `cellCard` puts both into the card of the cell for the keyboard. The left half of the cell belongs to the left number and the right half to the right one, so a finger does not have to hit the digits; for that the cell needs the class `relative` (`Counts` in `components/shared/pair-counts.tsx`).
+- **Escape closes one thing at a time**: an open tooltip first, then a place pinned on a map. A menu or a drag that uses the key keeps it. Pressing a button with Enter or Space closes its tooltip, the same as a click.
 - **A link over a whole row does not hide the parts.** The layer looks under the link (`underPointer` in `lib/app/tip-target.ts`), so a bar in such a row still answers the pointer and the finger.
 - **The league is a line, never a second bar.** That is the rule of `docs/design.md`; the first plan said two bars in a few places.
+- **A row has its own field for the league** (`league` in `TipRow`), so the sample behind it is always the one of the team. A row that knows only the league shows its percent with the trophy in the place of the number.
+- **A label stands near the mouse.** On a wide row or a high column the bubble opens where the pointer is, not in the middle of the thing (`near` in `lib/app/tip-place.ts`).
+- **A date opens a tooltip only when there was news on that day**, a new patch or a new five. The day itself is on the page.
+- **A flag names its country only.** The region follows from it.
 - **Few cases** are faded and say "Fewer than 8" by themselves.
 
 Rows of the table below that changed their type after the owner's OK:
@@ -137,16 +147,27 @@ Rows of the table below that changed their type after the owner's OK:
 - `components/teams/team-counts.tsx`: "Maps" and "Series" on the two icons. How often two teams have met is the tooltip of the tile on the page that chooses the opponent.
 - `matchup/difference-map.tsx` was missing in the table and is in it now.
 - `operator/gun-map.tsx` has two different tooltips and two rows.
+- `economy/buy-style.tsx`: the arrows for the best and the worst row and their line in the tooltip are gone. The owner did not want them.
+- `players/players-fights.tsx`, "Agents by map": the agent and the site. Wins, kills and deaths of a player on one map left the card; the page shows them when that map is chosen at the top.
 - The Maps page and the veto on Head to head came with #215 after the table was written; they use the same parts.
 
 ## Known problems
 
-- On a card or a row that is one link, a tap follows the link. Holding for 350 ms opens the tooltip of the part under the finger. Nobody tells a visitor that, so what matters has to stand on the page.
-- The bubble on a map cannot be pointed at. Its marks take the keyboard focus, and the arrow keys go from one to the next. Where a list stands beside the map (`quiet`), the bubble opens on narrow screens only.
-- An open tooltip follows a change of its text. If only its picture changes, it keeps the old picture until it opens again.
-- An icon with its own name inside something bigger that has a tooltip wins when the pointer is on it. `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
+- On a card or a row that is one link, a tap follows the link. Holding for 350 ms opens the tooltip of the part under the finger (`touch` in `lib/app/tip-events.ts`). Nobody tells a visitor that, so what matters has to stand on the page.
+
+- The bubble on a map cannot be pointed at (`components/map/map-tip.tsx`). Its marks take the keyboard focus, and the arrow keys go from one to the next. Where a list stands beside the map (`quiet`), the bubble opens on narrow screens only.
+
+- On a tall picture tile the card stands about 70 px above the mouse, and on the way to it the mouse crosses other parts of the tile, whose tooltip then takes its place (`REACH` in `lib/app/tip-place.ts`). On graphs, rows and icons the way straight up leads onto the card.
+
+- An open tooltip follows a change of its text (`watch` in `lib/app/tip-events.ts`). If only its picture changes, it keeps the old picture until it opens again.
+
+- An icon with its own name inside something bigger that has a tooltip wins when the pointer is on it (`innermost` in `lib/app/tip-target.ts`). `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
+
 - `docs/design.md` lists the shared parts of both apps. `TimeDots` and `GapList` are drawn by the sibling app only, so `/design` of this app leaves them out as samples (`components/design/game-lists.ts`).
+
 - Touch was checked with the touch mode of Chrome, not on a real phone, and the words for screen readers in the page, not with a real screen reader.
+
+- Ten browser tests fail here and on `main`. Eight are the check "a percent needs its sample" (`e2e/smoke.ts`): it finds 49 percents, on `main` 64, and none that `main` did not have. `e2e/accuracy.spec.ts` and `e2e/forecast.spec.ts` wait for a count written as "2 of 9"; the pages write "2/9" now.
 
 Texts on the pages that look wrong and were so before this work. They are not tooltips, so they are as they were:
 
@@ -169,10 +190,10 @@ These would need a new request or a new picture, so they are not built:
 
 - `components/dash/last-matches.tsx`: the card of a past match could show the score of each map; the history answer has it (`HistorySeries.games`), the card does not use it yet.
 - `components/page-head/team-kpis.tsx`: the numbers at the top of a page have no league number to stand beside them, because the answer does not carry one.
-- Players: the league's share for KAST, headshots and first kills. The page has the averages of the roles only for some of them.
-- Economy: the score of the other rounds of a map and the league's share for each round and for the pistol rows.
-- Utility: how often each player casts one ability, and the name of the busiest spot.
-- Maps: in how many series a map was in the pool.
+- Players, `components/players/player-card.tsx`: the league's share for KAST, headshots and first kills. The page has the averages of the roles only for some of them.
+- Economy, `components/economy/round-by-round.tsx`: the score of the other rounds of a map and the league's share for each round and for the pistol rows.
+- Utility, `components/utility/utility-tiles.tsx`: how often each player casts one ability, and the name of the busiest spot.
+- Maps, `components/veto/map-rates.tsx`: in how many series a map was in the pool.
 
 ## Commands
 
@@ -185,8 +206,10 @@ From `frontend/`:
 | Lint | `npm run lint` |
 | Format check | `npm run format:check` |
 | Tests | `npm test` |
-| Dev server | `npm run dev` |
+| Dev server | `npm run dev -- --port 5174` |
 | Browser tests | `npm run e2e` (needs a running app; `E2E_BASE_URL` and `CHROME` say where) |
+
+A push runs the frontend tests, and the Python tests only when something in `backend/`, `contract/` or the Python lock files changed (`prek.toml`). Before this branch it ran them every time; the CI still does.
 
 The app needs no gitignored env file, so there is no `.worktreeinclude`. Agents worked in `.claude/worktrees/`, which git ignores.
 
@@ -199,6 +222,7 @@ Line numbers are those of the branch point on `main` (ad5c0cdf). Paths are under
 | Where | Text before | Data there | Type | State |
 | -- | -- | -- | -- | -- |
 | `components/app/display-menu.tsx:76` | Name of the look option | name, icon | Label | done |
+| `components/app/sidebar-context.tsx:104` | "Change the opponent: NRG", or "Choose the next opponent" | name of the opponent | Label | done |
 | `components/app/theme-toggle.tsx:10` | "Switch to light theme" | theme | Label | done |
 | `components/app/winter/figures.tsx:70` | Name of what the snowman wears | name | Label | done |
 | `components/dash/last-matches.tsx:59` | "6/10 series" | wins, series, order of the last results | Label: the ten results already stand under it | done |
@@ -252,6 +276,7 @@ Line numbers are those of the branch point on `main` (ad5c0cdf). Paths are under
 | `components/dash/widgets.tsx:133` | Player: kills, deaths, assists a map | agent icon, three averages, maps | Info: agent icon, 3 values | done |
 | `components/dash/widgets.tsx:203, 237` | Rifle rounds, or rounds and maps won on a map | share, second gun, map shares | Chart: two bars | done |
 | `components/economy/buy-card.tsx:11` | What a buy costs | text, gun picture | Note that opens on a press, new surface | done |
+| `components/economy/buy-style.tsx:65` | Same | text, gun picture | Note that opens on a press, new surface | done |
 | `components/economy/buy-vs.tsx:44, 74` | Same | text, gun picture | Note that opens on a press, new surface | done |
 | `components/economy/economy-answer.tsx:38` | Side, rounds, gap to the league | share, league, side | Chart: bar against the league | done |
 | `components/economy/money-data.ts:31` | Round, credits, gap to the league, maps | both lines, 24 rounds | Chart: line of both amounts over the rounds, this one marked | done |
