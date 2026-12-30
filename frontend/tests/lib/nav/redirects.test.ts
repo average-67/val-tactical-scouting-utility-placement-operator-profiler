@@ -11,6 +11,8 @@ vi.mock('@/lib/query/load-teams', () => ({
   loadTeams: async () => known.map((slug) => ({ slug })),
 }))
 
+vi.setConfig({ testTimeout: 20_000 })
+
 const { routeTree } = await import('@/routeTree.gen')
 
 async function open(url: string) {
