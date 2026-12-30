@@ -213,7 +213,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
 - The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
-- Money by round is a dumbbell plot of the gap (`GapChart`), because the amounts of all teams lie close together: the league is the line with the hollow dots, and in each round the team's solid dot hangs below it or stands above it by the difference. The trail between them grows stronger towards the team. Every gap is written at its dot, on phones only the widest, and the amounts stand under the rounds. A round on fewer than 8 maps is faded and gets no number.
+- Money by round is a dumbbell plot of the gap (`GapChart`), because the amounts of all teams lie close together: the league is the line, and in each round the team's solid dot hangs below it or stands above it by the difference. The trail between them grows stronger towards the team. Every gap is written at its dot, on phones only the widest, and the amounts stand under the rounds. A round on fewer than 8 maps is faded and gets no number.
 - A headline names the team or the map it speaks about. "They" is the scouted team, never the opponent.
 - A row says what its number counts: "Fewer early first kills", not "They play slow".
 - One fact has one home. Two blocks that count the same thing become one, and a second picture of the same kind on a page needs another question.
