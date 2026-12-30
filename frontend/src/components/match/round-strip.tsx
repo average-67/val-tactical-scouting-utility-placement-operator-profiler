@@ -12,7 +12,7 @@ import { wholePercent } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
 import { seriesCard } from '@/lib/stats/tip-cards'
 import { type TipCard, type TipPoint, type TipRow, tipText } from '@/lib/stats/tip'
-import { SIDE_LABEL, sideWord } from '@/lib/text/format'
+import { capitalise, SIDE_LABEL, sideWord } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 const HALF = 12
@@ -57,7 +57,7 @@ const factsOf = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]) 
 const rowsOfRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]): TipRow[] => {
   const theirs = r.turning && !isWon(r) ? r.winner_chance_before : null
   return [
-    { name: us!, value: resultOf(r) },
+    { name: us!, value: capitalise(resultOf(r)) },
     ...(r.ended ? [{ name: 'Ended', value: ENDS[r.ended].word }] : []),
     { name: 'Score after it', value: scoreOf(rounds.filter((x) => x.number <= r.number)) },
     ...(theirs === null ? [] : [{ name: `Chance for ${them}`, value: wholePercent(theirs) }]),

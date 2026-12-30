@@ -159,7 +159,7 @@ function mapCard(map: string, s: SpikeSide): TipCard {
   const card = partsCard(
     mapTitle(map),
     sites.map((x) => ({
-      name: `${x.site} site`,
+      name: x.site,
       look: SITE_MARK[letter(x.site)],
       size: x.planted.count,
       value: percentText(x.planted),
