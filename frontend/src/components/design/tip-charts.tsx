@@ -1,5 +1,5 @@
 import { partsCard, pairCard, seriesCard, shareCard, valueCard } from '@/lib/stats/tip-cards'
-import { fraction, percentText, type Share, xOfN } from '@/lib/stats/shapes'
+import { fraction, pct, percentText, type Share, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { SIDES, UNIT } from './sample'
 import { useSample, useSampleState } from './spec'
@@ -21,7 +21,13 @@ function partsOf(share: ReturnType<typeof useSample>, most: number) {
   const total = counted.reduce((sum, p) => sum + p.count, 0)
   const parts = counted.map(({ name, count, look }) => {
     const own = share([count, total])
-    return { name, look, size: own.count, value: percentText(own), note: fraction(own) }
+    return {
+      name,
+      look,
+      size: own.count,
+      value: percentText(own),
+      note: fraction(own),
+    }
   })
   return { parts, whole: share([total, total]) }
 }
@@ -53,11 +59,20 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
   const few = state === 'few'
   const donut = partsOf(share, 3)
   const stack = partsOf(share, PARTS.length)
-  const points = none ? POINTS.map((p) => ({ ...p, value: null })) : POINTS
+  const week = share([31, 50])
+  const points = POINTS.map((p, i) => {
+    if (none) return { ...p, value: null }
+    return i === 9 ? { ...p, value: pct(week), text: percentText(week) } : p
+  })
+  const asked = stack.parts[1]!
+  const cases = `${few ? 5 : 31} ${UNIT}`
   return [
     [
       'Share against the league',
-      shareCard('Won after the first kill', share([31, 50]), { unit: UNIT, league: LEAGUE }),
+      shareCard('Won after the first kill', share([31, 50]), {
+        unit: UNIT,
+        league: LEAGUE,
+      }),
     ],
     [
       'Two sides, one share under 1%',
@@ -75,8 +90,10 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
       'A cut bar, one part asked about',
       partsCard('Where they start', stack.parts, {
         ...wholeOptions(stack.whole),
-        sub: stack.parts[1]!.name,
+        sub: asked.name,
         at: 1,
+        value: asked.value,
+        count: `${asked.note} ${UNIT}`,
       }),
     ],
     [
@@ -84,14 +101,17 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
       seriesCard('Won by week', points, none ? 0 : 9, {
         league: LINE_LEAGUE,
         text: percentOfValue,
-        count: none ? undefined : xOfN(share([33, 50]), UNIT),
+        count: none ? undefined : xOfN(week, UNIT),
         unit: UNIT,
         top: 100,
       }),
     ],
     [
       'One point',
-      seriesCard('Won by week', points.slice(0, 1), 0, { text: percentOfValue, top: 100 }),
+      seriesCard('Won by week', points.slice(0, 1), 0, {
+        text: percentOfValue,
+        top: 100,
+      }),
     ],
     [
       'Amounts',
@@ -100,7 +120,7 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
         valueCard('Credits spent', 3900, {
           league: 3600,
           text: (v) => `${v.toLocaleString('en-US')} credits`,
-          count: `31 ${UNIT}`,
+          count: cases,
           few,
           unit: UNIT,
         }),
@@ -113,7 +133,7 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
         valueCard('First contact', 34, {
           league: 41,
           text: clock,
-          count: `31 ${UNIT}`,
+          count: cases,
           few,
           unit: UNIT,
         }),

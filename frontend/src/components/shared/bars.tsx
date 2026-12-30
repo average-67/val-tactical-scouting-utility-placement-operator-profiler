@@ -97,9 +97,7 @@ export type BarItem = {
   name?: string
   hint?: string
   unit?: string
-  /** drawn in the tooltip in place of the icon */
   picture?: ReactNode
-  /** more for the tooltip, under the league */
   rows?: TipRow[]
   test?: { row?: TestedCall; unit?: string }
   note?: ReactNode

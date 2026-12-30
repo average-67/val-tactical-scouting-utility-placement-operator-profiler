@@ -13,7 +13,10 @@ const share = (count: number, total: number) => ({ count, total })
 const league = share(580, 2000)
 
 it('builds a share with its league bar, row and gap', () => {
-  const card = shareCard('Full buy', share(120, 350), { unit: 'rounds', league })
+  const card = shareCard('Full buy', share(120, 350), {
+    unit: 'rounds',
+    league,
+  })
   expect(tipText(card)).toBe(
     'Full buy\n34% (120/350 rounds)\nLeague: 29% (2,000 rounds)\n5 points more than the league',
   )
@@ -55,11 +58,18 @@ it('puts two sides on two bars', () => {
 })
 
 it('gives amounts a bar, and leads and clock times rows only', () => {
-  const credits = valueCard('Spent', 1500, { league: 1200, text: (v) => `${v} credits` })
+  const credits = valueCard('Spent', 1500, {
+    league: 1200,
+    text: (v) => `${v} credits`,
+  })
   expect(credits.chart?.kind).toBe(ChartKind.bars)
   expect(credits.gap).toBe('300 credits more than the league')
   const signed = (v: number) => (v > 0 ? `+${v}` : String(v))
-  const lead = valueCard('Gold lead', 320, { league: 200, text: signed, against: 'the role' })
+  const lead = valueCard('Gold lead', 320, {
+    league: 200,
+    text: signed,
+    against: 'the role',
+  })
   expect(lead.chart).toBeUndefined()
   expect(lead.gap).toBe('120 more than the role')
   const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -81,7 +91,10 @@ it('shares one list of points between the cards of a line', () => {
     { name: 'Round 1', value: 40, text: '40%' },
     { name: 'Round 2', value: 55, text: '55%' },
   ]
-  const card = seriesCard('Won', points, 1, { league: [45, 50], text: (v) => `${v}%` })
+  const card = seriesCard('Won', points, 1, {
+    league: [45, 50],
+    text: (v) => `${v}%`,
+  })
   expect(card.chart?.kind === ChartKind.line && card.chart.points).toBe(points)
   expect(tipText(card)).toBe('Won\nRound 2\n55%\nLeague: 50%\n5 points more than the league')
 })
@@ -91,4 +104,15 @@ it('makes a counted number a share card only with the league in reach', () => {
   expect(tipText(countTip('A', '62%', '31/50 rounds', 'league 50%'))).toContain(
     '12 points more than the league',
   )
+})
+
+it('names the counted thing in the plural and keeps the sample as the page wrote it', () => {
+  const text = tipText(countTip('A', '100%', '1/1 round, else full buy', 'league 50%'))
+  expect(text).toContain('100% (1/1 round, else full buy)')
+  expect(text).toContain('Fewer than 8 rounds')
+  expect(text).not.toContain('rounds, else')
+})
+
+it('keeps a league under 1% as printed', () => {
+  expect(tipText(countTip('A', '5%', '1/20 rounds', 'league <1%'))).toContain('League: <1%')
 })

@@ -74,15 +74,19 @@ export function shareCard(title: string, share: Share, options: ShareOptions = {
     value: percentText(share),
     count: xOfN(share, unit),
     few: isSmall(share),
-    chart: { kind: ChartKind.bars, bars: [{ part: pct(share), line: at, look }] },
+    chart: {
+      kind: ChartKind.bars,
+      bars: [{ part: pct(share), line: at, look }],
+    },
     rows: all,
     gap: at === undefined ? undefined : pointsGap(pct(share), at, who),
     foot: footOfHint(hint),
   }
 }
 
-const COUNT = /^([\d,]+)\/([\d,]+) (\D.*)$/
-const LEAGUE_TEXT = /^league <?(\d+)%$/
+const COUNT = /^([\d,]+)\/([\d,]+) (\D[^,]*)(?:,.*)?$/
+const LEAGUE_TEXT = /^league (<)?(\d+)%$/
+const UNDER_ONE = 0.4
 
 const numberIn = (text: string) => Number(text.replaceAll(',', ''))
 
@@ -90,9 +94,11 @@ export function countTip(title: string, value: string, count: string, league?: u
   const counted = COUNT.exec(count)
   const other = typeof league === 'string' ? LEAGUE_TEXT.exec(league) : null
   if (!counted || !other || !value.endsWith('%')) return count
-  const [, own, total, unit] = counted
+  const [, own, total, noun] = counted
   const share = { count: numberIn(own!), total: numberIn(total!) }
-  return shareCard(title, share, { unit, league: Number(other[1]) })
+  const unit = noun!.replace(/s?( won)?$/, 's$1')
+  const at = other[1] ? UNDER_ONE : Number(other[2])
+  return { ...shareCard(title, share, { unit, league: at }), count }
 }
 
 export type PairSide = { name: string; look?: string } & (
@@ -127,7 +133,10 @@ export function pairCard(title: string, sides: PairSide[], options: PairOptions 
     sub,
     picture,
     unit,
-    chart: { kind: ChartKind.bars, bars: sides.map((s, i) => sideBar(s, i, unit)) },
+    chart: {
+      kind: ChartKind.bars,
+      bars: sides.map((s, i) => sideBar(s, i, unit)),
+    },
     foot: footOfHint(hint),
   }
 }
@@ -246,7 +255,9 @@ export function seriesCard(
     count,
     few: point.few,
     chart: { kind: ChartKind.line, points, league, at, top },
-    ...(other !== undefined && { rows: [{ league: true, name: 'League', value: text(other) }] }),
+    ...(other !== undefined && {
+      rows: [{ league: true, name: 'League', value: text(other) }],
+    }),
     gap:
       other === undefined || point.value === null ? undefined : amountGap(point.value, other, text),
     foot: [...(point.value === null ? ['None here'] : []), ...footOfHint(hint)],

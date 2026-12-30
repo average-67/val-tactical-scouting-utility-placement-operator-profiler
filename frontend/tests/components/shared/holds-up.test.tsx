@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { TipLayer } from '@/components/shared/tip-layer'
+import { WHY } from '@/lib/stats/accuracy-words'
 
 type LinkProps = { to: string; hash?: string; children: ReactNode }
 
@@ -39,6 +40,13 @@ it('links the icon to its test and tells the word and the numbers on focus', () 
   expect(tip.textContent).toContain('Right on later games')
   expect(tip.textContent).toContain('Our call68%68/100 maps')
   expect(tip.textContent).toContain('Plain guess53%')
+})
+
+it('keeps the words alone when there is no plain guess to draw beside ours', () => {
+  render(<HoldsUp row={{ ...row, guess: null }} />)
+  expect(screen.getByRole('link', { name: 'Tested' }).getAttribute('data-tip')).toBe(
+    `Tested\n${WHY.holds_up}`,
+  )
 })
 
 it('says history only, and too few games only when the row says so', () => {
