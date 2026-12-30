@@ -10,7 +10,12 @@ test('Beat the forecast scores a call against ours, then asks for the next one',
   page,
 }) => {
   const errors = await smoke(page, PATH, 'Beat the forecast')
-  await page.getByRole('list', { name: 'Maps' }).locator('button:enabled').first().click()
+  await page
+    .getByRole('list', { name: /^(Maps|Agents)$/ })
+    .first()
+    .locator('button:enabled')
+    .first()
+    .click()
   await page.getByRole('button', { name: /^Call / }).click()
   await expect(page.getByText('You said')).toBeVisible()
   await expect(page.getByRole('status').first()).toContainText(/[01]\/1/)

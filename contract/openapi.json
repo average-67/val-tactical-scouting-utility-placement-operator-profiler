@@ -139,6 +139,8 @@
           "utility_hit_cells",
           "review_lines",
           "agent_pool_last20_on_map",
+          "next_agent",
+          "next_five",
           "trait_survived_per_round",
           "operator_hold",
           "operator_agent",
@@ -175,6 +177,15 @@
       "AccuracyOut": {
         "description": "How each call did on games its rule never saw, and what it shows only as a record.",
         "properties": {
+          "agents_by_last": {
+            "default": [],
+            "description": "The agents of `next_agent` on the same later maps, every player counted, new ones too, split by the team's last time on the map.",
+            "items": {
+              "$ref": "#/components/schemas/AgentsByLast"
+            },
+            "title": "Agents By Last",
+            "type": "array"
+          },
           "habits": {
             "description": "One per habit and tested side.",
             "items": {
@@ -416,6 +427,37 @@
           "fights"
         ],
         "title": "AgentRate",
+        "type": "object"
+      },
+      "AgentsByLast": {
+        "description": "How often a player's agent was called, by the team's last time on the map.",
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = agents our first name got; total = agents called."
+          },
+          "recent": {
+            "description": "As in `LastTime`: at most 21 days before.",
+            "title": "Recent",
+            "type": "boolean"
+          },
+          "two": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = agents among our first two names; the same total."
+          },
+          "won": {
+            "description": "Whether the team won that map.",
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recent",
+          "won",
+          "first",
+          "two"
+        ],
+        "title": "AgentsByLast",
         "type": "object"
       },
       "Aim": {
@@ -2283,7 +2325,7 @@
             "type": "string"
           },
           "replay": {
-            "description": "True when /replay/{series} has this series: the veto plan was scored on it.",
+            "description": "True when /replay/{series} has this series: we called its veto, the team's agents or both.",
             "title": "Replay",
             "type": "boolean"
           },
@@ -2508,6 +2550,40 @@
           "last_map_holder"
         ],
         "title": "LastHolder",
+        "type": "object"
+      },
+      "LastTime": {
+        "description": "The team's last time on a map before the one asked about.",
+        "properties": {
+          "days": {
+            "description": "Days since.",
+            "title": "Days",
+            "type": "integer"
+          },
+          "recent": {
+            "description": "True when it was at most 21 days before.",
+            "title": "Recent",
+            "type": "boolean"
+          },
+          "won": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the team won it; null when unknown.",
+            "title": "Won"
+          }
+        },
+        "required": [
+          "days",
+          "won",
+          "recent"
+        ],
+        "title": "LastTime",
         "type": "object"
       },
       "LeagueCredits": {
@@ -3249,6 +3325,44 @@
           "count"
         ],
         "title": "NearCast",
+        "type": "object"
+      },
+      "NextAgent": {
+        "description": "The agent we expect one player of the team's latest five to take on the map next.",
+        "properties": {
+          "agent": {
+            "description": "The agent called: his own of the team's last time on the map; a player who was not there takes the one left over.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the player's earlier maps here on `agent`, for any team; total = the player's earlier maps here. Every map of the data, whatever the window."
+          },
+          "player": {
+            "description": "Player handle.",
+            "title": "Player",
+            "type": "string"
+          },
+          "second": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The next likeliest agent: the one the player has played most on the map, then anywhere, that is not `agent`; null when the player has played no other.",
+            "title": "Second"
+          }
+        },
+        "required": [
+          "player",
+          "agent",
+          "before"
+        ],
+        "title": "NextAgent",
         "type": "object"
       },
       "NextMap": {
@@ -4005,6 +4119,26 @@
             "title": "Gun Wins",
             "type": "array"
           },
+          "next_five": {
+            "default": [],
+            "description": "With `map` only: the agents we expect of the five players of the team's latest map, by player: the five of the team's last time here, whatever the window. `next_agent` and `next_five` in /accuracy hold its test. Empty without `map` and when the team has no full line-up here yet.",
+            "items": {
+              "$ref": "#/components/schemas/NextAgent"
+            },
+            "title": "Next Five",
+            "type": "array"
+          },
+          "next_last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's last time on the map, counted to its latest map: `next_five` is right less often the longer ago it was, and after a loss (`agents_by_last` in /accuracy). Null when `next_five` is empty."
+          },
           "players": {
             "description": "Up to 7, most maps first (ties by name).",
             "items": {
@@ -4039,8 +4173,85 @@
         "title": "PlayersOut",
         "type": "object"
       },
+      "ReplayAgent": {
+        "description": "One player's agent on a map: our call against what was played.",
+        "properties": {
+          "hit": {
+            "description": "True when the first agent of `shown` was played.",
+            "title": "Hit",
+            "type": "boolean"
+          },
+          "played": {
+            "description": "The agent the player took.",
+            "title": "Played",
+            "type": "string"
+          },
+          "player": {
+            "description": "Player handle.",
+            "title": "Player",
+            "type": "string"
+          },
+          "shown": {
+            "description": "Up to three agents called from the days before the series, among those the players listed before this one had not taken: the one of the team's last five on the map, then what the player has played most.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Shown",
+            "type": "array"
+          }
+        },
+        "required": [
+          "player",
+          "shown",
+          "played",
+          "hit"
+        ],
+        "title": "ReplayAgent",
+        "type": "object"
+      },
+      "ReplayMap": {
+        "description": "The team's five agents on one map of the series, called player by player.",
+        "properties": {
+          "agents": {
+            "description": "The five players, by name.",
+            "items": {
+              "$ref": "#/components/schemas/ReplayAgent"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "game_number": {
+            "description": "Place in the series, 1-5; 0 when the data has none.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's last time on the map before this one."
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_number",
+          "map",
+          "agents"
+        ],
+        "title": "ReplayMap",
+        "type": "object"
+      },
       "ReplayOut": {
-        "description": "A series' veto replayed against the plan.",
+        "description": "A series' veto and line-ups replayed against our calls.",
         "properties": {
           "date": {
             "description": "Date of the series, YYYY-MM-DD.",
@@ -4049,12 +4260,21 @@
           },
           "hit": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = steps hit; total = steps with a named map, over the series; the last `running`."
+            "description": "count = steps hit; total = steps with a named map, over the series; the last `running`. The agents are not in it."
           },
           "key": {
             "description": "The series, the `date-team-team` key of /history.",
             "title": "Key",
             "type": "string"
+          },
+          "maps": {
+            "default": [],
+            "description": "The agents of the team asked for on each map, in play order; only maps with a full line-up that the team had played before.",
+            "items": {
+              "$ref": "#/components/schemas/ReplayMap"
+            },
+            "title": "Maps",
+            "type": "array"
           },
           "opponent": {
             "description": "The opponent's team slug.",
@@ -4062,7 +4282,7 @@
             "type": "string"
           },
           "steps": {
-            "description": "The plan's steps in order.",
+            "description": "The plan's steps in order; empty when the series has no recorded veto.",
             "items": {
               "$ref": "#/components/schemas/ReplayStep"
             },
@@ -9341,7 +9561,7 @@
     },
     "/api/teams/{team}/replay/{series}": {
       "get": {
-        "description": "Decision: would their history have named what was played, step by step?\n\n`series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.",
+        "description": "Decision: would their history have named what was played, step by step?\n\n`series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.",
         "operationId": "replay",
         "parameters": [
           {
@@ -9492,7 +9712,7 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "Replay one series' veto against the plan",
+        "summary": "Replay one series' veto and agents against our calls",
         "tags": [
           "team"
         ]

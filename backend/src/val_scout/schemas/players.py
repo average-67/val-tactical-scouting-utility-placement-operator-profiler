@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import LastTime
 from val_scout.schemas.enums import BuyKind, Side
 from val_scout.schemas.window import Windowed
 
@@ -236,6 +237,25 @@ class GunWin(Out):
     league_won: Share = Field(description="`won` over the games the team did not play.")
 
 
+class NextAgent(Out):
+    """The agent we expect one player of the team's latest five to take on the map next."""
+
+    player: str = Field(description="Player handle.")
+    agent: str = Field(
+        description="The agent called: his own of the team's last time on the map; a player who "
+        "was not there takes the one left over."
+    )
+    second: str | None = Field(
+        default=None,
+        description="The next likeliest agent: the one the player has played most on the map, then "
+        "anywhere, that is not `agent`; null when the player has played no other.",
+    )
+    before: Share = Field(
+        description="count = the player's earlier maps here on `agent`, for any team; total = the "
+        "player's earlier maps here. Every map of the data, whatever the window."
+    )
+
+
 class PlayersOut(Windowed):
     """The team's players in the window."""
 
@@ -247,4 +267,17 @@ class PlayersOut(Windowed):
     utility: UtilityUse | None = Field(
         description="Of everyone who played for the team in the slice, listed in `players` or "
         "not; null without round detail."
+    )
+    next_five: list[NextAgent] = Field(
+        default=[],
+        description="With `map` only: the agents we expect of the five players of the team's "
+        "latest map, by player: the five of the team's last time here, whatever the window. "
+        "`next_agent` and `next_five` in /accuracy hold its test. Empty without `map` and when "
+        "the team has no full line-up here yet.",
+    )
+    next_last: LastTime | None = Field(
+        default=None,
+        description="The team's last time on the map, counted to its latest map: `next_five` is "
+        "right less often the longer ago it was, and after a loss (`agents_by_last` in /accuracy). "
+        "Null when `next_five` is empty.",
     )

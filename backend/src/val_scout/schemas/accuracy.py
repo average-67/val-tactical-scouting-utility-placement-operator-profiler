@@ -56,12 +56,26 @@ class AccuracyHabit(Out):
     result: AccuracyResult = Field(description="As in `rows`.")
 
 
+class AgentsByLast(Out):
+    """How often a player's agent was called, by the team's last time on the map."""
+
+    recent: bool = Field(description="As in `LastTime`: at most 21 days before.")
+    won: bool = Field(description="Whether the team won that map.")
+    first: Share = Field(description="count = agents our first name got; total = agents called.")
+    two: Share = Field(description="count = agents among our first two names; the same total.")
+
+
 class AccuracyOut(Out):
     """How each call did on games its rule never saw, and what it shows only as a record."""
 
     rows: list[AccuracyRow] = Field(
         description="One per served call, fixed order: the tests `val-scout evaluate` runs, then "
         "the research-only rows."
+    )
+    agents_by_last: list[AgentsByLast] = Field(
+        default=[],
+        description="The agents of `next_agent` on the same later maps, every player counted, new "
+        "ones too, split by the team's last time on the map.",
     )
     habits: list[AccuracyHabit] = Field(description="One per habit and tested side.")
     history_only: list[HistoryKind] = Field(

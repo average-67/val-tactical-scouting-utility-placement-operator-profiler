@@ -6,7 +6,7 @@
 - **You can try to beat it.** Take a past series, call each map ban and pick before you see it, and compare your score with ours.
 - **You can look for their traps.** Mark the map where you expect one, then see the three spots they use most.
 
-On later series, our one map for a team's first ban was right in 59% of cases (174/297), and it was among our three maps in 86% (256/297). The map all teams ban first most often got 14% (41/297).
+On maps a team had played before, we named the agent each player took in 75% of cases (3,703/4,920). The agent they had taken most on that map got 59% (2,925/4,920).
 
 ![Look for their traps: your mark, then the spots they use](docs/img/2026-12-28-vantage-forecast.png)
 

@@ -155,6 +155,8 @@ export const AccuracyKind = {
   utility_hit_cells: 'utility_hit_cells',
   review_lines: 'review_lines',
   agent_pool_last20_on_map: 'agent_pool_last20_on_map',
+  next_agent: 'next_agent',
+  next_five: 'next_five',
   trait_survived_per_round: 'trait_survived_per_round',
   operator_hold: 'operator_hold',
   operator_agent: 'operator_agent',
@@ -185,6 +187,20 @@ export const AccuracyKind = {
   flash_combos: 'flash_combos',
   flash_chain: 'flash_chain',
 } as const;
+
+/**
+ * How often a player's agent was called, by the team's last time on the map.
+ */
+export interface AgentsByLast {
+  /** count = agents our first name got; total = agents called. */
+  first: Share;
+  /** As in `LastTime`: at most 21 days before. */
+  recent: boolean;
+  /** count = agents among our first two names; the same total. */
+  two: Share;
+  /** Whether the team won that map. */
+  won: boolean;
+}
 
 export type HistoryKind = typeof HistoryKind[keyof typeof HistoryKind];
 
@@ -238,6 +254,8 @@ export interface AccuracyRow {
  * How each call did on games its rule never saw, and what it shows only as a record.
  */
 export interface AccuracyOut {
+  /** The agents of `next_agent` on the same later maps, every player counted, new ones too, split by the team's last time on the map. */
+  agents_by_last?: AgentsByLast[];
   /** One per habit and tested side. */
   habits: AccuracyHabit[];
   /** Served numbers shown as a record, never as a forecast, with no test. */
@@ -1295,7 +1313,7 @@ export interface HistorySeries {
   key: string;
   /** The opponent's team slug. */
   opponent: string;
-  /** True when /replay/{series} has this series: the veto plan was scored on it. */
+  /** True when /replay/{series} has this series: we called its veto, the team's agents or both. */
   replay: boolean;
   /** True when /review/{series} has this series: the sheet had lines before it. */
   review: boolean;
@@ -1390,6 +1408,18 @@ export interface LastHolder {
   maps: Share;
   /** Handle of the player with most rounds on that agent on the team's latest map where an agent's player held the weapon; null when he has no handle. */
   player: string | null;
+}
+
+/**
+ * The team's last time on a map before the one asked about.
+ */
+export interface LastTime {
+  /** Days since. */
+  days: number;
+  /** True when it was at most 21 days before. */
+  recent: boolean;
+  /** Whether the team won it; null when unknown. */
+  won: boolean | null;
 }
 
 /**
@@ -1554,6 +1584,20 @@ export interface MatchupOut {
   win?: WinEstimate | null;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
+}
+
+/**
+ * The agent we expect one player of the team's latest five to take on the map next.
+ */
+export interface NextAgent {
+  /** The agent called: his own of the team's last time on the map; a player who was not there takes the one left over. */
+  agent: string;
+  /** count = the player's earlier maps here on `agent`, for any team; total = the player's earlier maps here. Every map of the data, whatever the window. */
+  before: Share;
+  /** Player handle. */
+  player: string;
+  /** The next likeliest agent: the one the player has played most on the map, then anywhere, that is not `agent`; null when the player has played no other. */
+  second?: string | null;
 }
 
 /**
@@ -1901,12 +1945,44 @@ export interface PlayersOut {
   games: number;
   /** Full-buy guns, half-buy guns, then pistol-round sidearms, most held first (ties by name). A record. */
   gun_wins: GunWin[];
+  /** With `map` only: the agents we expect of the five players of the team's latest map, by player: the five of the team's last time here, whatever the window. `next_agent` and `next_five` in /accuracy hold its test. Empty without `map` and when the team has no full line-up here yet. */
+  next_five?: NextAgent[];
+  /** The team's last time on the map, counted to its latest map: `next_five` is right less often the longer ago it was, and after a loss (`agents_by_last` in /accuracy). Null when `next_five` is empty. */
+  next_last?: LastTime | null;
   /** Up to 7, most maps first (ties by name). */
   players: Player[];
   /** Of everyone who played for the team in the slice, listed in `players` or not; null without round detail. */
   utility: UtilityUse | null;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches. */
   window: Window;
+}
+
+/**
+ * One player's agent on a map: our call against what was played.
+ */
+export interface ReplayAgent {
+  /** True when the first agent of `shown` was played. */
+  hit: boolean;
+  /** The agent the player took. */
+  played: string;
+  /** Player handle. */
+  player: string;
+  /** Up to three agents called from the days before the series, among those the players listed before this one had not taken: the one of the team's last five on the map, then what the player has played most. */
+  shown: string[];
+}
+
+/**
+ * The team's five agents on one map of the series, called player by player.
+ */
+export interface ReplayMap {
+  /** The five players, by name. */
+  agents: ReplayAgent[];
+  /** Place in the series, 1-5; 0 when the data has none. */
+  game_number: number;
+  /** The team's last time on the map before this one. */
+  last?: LastTime | null;
+  /** Map name. */
+  map: string;
 }
 
 export type VetoVerdict = typeof VetoVerdict[keyof typeof VetoVerdict];
@@ -1940,18 +2016,20 @@ export interface ReplayStep {
 }
 
 /**
- * A series' veto replayed against the plan.
+ * A series' veto and line-ups replayed against our calls.
  */
 export interface ReplayOut {
   /** Date of the series, YYYY-MM-DD. */
   date: string;
-  /** count = steps hit; total = steps with a named map, over the series; the last `running`. */
+  /** count = steps hit; total = steps with a named map, over the series; the last `running`. The agents are not in it. */
   hit: Share;
   /** The series, the `date-team-team` key of /history. */
   key: string;
+  /** The agents of the team asked for on each map, in play order; only maps with a full line-up that the team had played before. */
+  maps?: ReplayMap[];
   /** The opponent's team slug. */
   opponent: string;
-  /** The plan's steps in order. */
+  /** The plan's steps in order; empty when the series has no recorded veto. */
   steps: ReplayStep[];
 }
 
@@ -5648,8 +5726,8 @@ export const getReplayUrl = (team: string,
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
- * @summary Replay one series' veto against the plan
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * @summary Replay one series' veto and agents against our calls
  */
 export const replay = async (team: string,
     series: string, options?: RequestInit): Promise<replayResponse> => {
@@ -5708,8 +5786,8 @@ export type ReplayQueryError = ErrorOut
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
- * @summary Replay one series' veto against the plan
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * @summary Replay one series' veto and agents against our calls
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
  team: string,
@@ -5725,8 +5803,8 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
- * @summary Replay one series' veto against the plan
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * @summary Replay one series' veto and agents against our calls
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
  team: string,
@@ -5742,8 +5820,8 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
- * @summary Replay one series' veto against the plan
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * @summary Replay one series' veto and agents against our calls
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
  team: string,
@@ -5753,8 +5831,8 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.
- * @summary Replay one series' veto against the plan
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * @summary Replay one series' veto and agents against our calls
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
  team: string,

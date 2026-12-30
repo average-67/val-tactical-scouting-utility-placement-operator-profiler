@@ -182,9 +182,9 @@ def _rating_rows(conn: Connection) -> list[dict[str, object]]:
 def _history_rows(
     conn: Connection, evaluation: Evaluation, reviews: dict[str, StoredReview]
 ) -> list[dict[str, object]]:
-    replays = replay.build(evaluation.replay)
+    replays = replay.build(evaluation.replay, evaluation.agents)
     reviewed = frozenset((team, r.key) for team, stored in reviews.items() for r in stored.series)
-    histories = history.build(conn, replay.keys(evaluation.replay), reviewed)
+    histories = history.build(conn, replay.keys(replays), reviewed)
     return [
         *(
             answer_rows.row(Feature.history, passes.dump(h), team=team, window=ALL)

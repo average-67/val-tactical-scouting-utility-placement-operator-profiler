@@ -211,3 +211,37 @@ def test_a_player_of_one_map_per_event_is_listed(tmp_path: Path) -> None:
 
 # Bee casts a recon bolt twice a map (round 1 at 10 s, round 2 at 10 s) and Tango kills 1 s after
 # the first, 5 m from him; Dot casts twice too and Oscar kills 1 s after the first, 1 m from him
+
+
+# the five of the team's latest map, on the agents of its last time on the map asked
+def test_the_next_five_need_a_map_the_team_has_played(tmp_path: Path) -> None:
+    tables = build_db.tables()
+    game, (_, played, *_) = list(build_db.GAMES.items())[-1]
+    five = {"Ace": "jett", "Bee": "omen", "Cid": "sova", "Dee": "viper", "Eli": "astra"}
+    tables["rosters"] = [
+        {
+            "game_id": game,
+            "team_id": TANGO,
+            "player_id": name,
+            "player_name": name,
+            "character_name": agent,
+        }
+        for name, agent in five.items()
+    ]
+    engine = build_db.write(tmp_path / "build.duckdb", tables)
+    try:
+        with engine.connect() as conn:
+            here = players.build(conn, TANGO, "all", played)
+            anywhere = players.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    assert here is not None
+    assert anywhere is not None
+    assert {(x.player, x.agent, x.before.count, x.before.total) for x in here.next_five} == {
+        (name, agent, 1, 1) for name, agent in five.items()
+    }
+    assert {x.second for x in here.next_five} == {None}
+    assert here.next_last is not None
+    assert (here.next_last.days, here.next_last.recent) == (0, True)
+    assert anywhere.next_five == []
+    assert anywhere.next_last is None

@@ -8,7 +8,7 @@ from val_scout.core.order import ranked
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.players import AgentRate, Player, PlayersOut
-from val_scout.services import fights, lurk, rows, traits, utility_use
+from val_scout.services import fights, lurk, next_agents, rows, traits, utility_use
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -136,8 +136,11 @@ def build(
                 utility=utility.get(player),
             )
         )
+    five, last = next_agents.build(conn, team, map_name) if map_name else ([], None)
     return PlayersOut(
         players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN],
         gun_wins=fights.gun_wins(conn, team, window, map_name),
         utility=utility.get(utility_use.WHOLE_TEAM),
+        next_five=five,
+        next_last=last,
     )
