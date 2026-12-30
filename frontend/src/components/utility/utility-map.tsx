@@ -26,9 +26,9 @@ export type TimeBand = (typeof TimeBand)[keyof typeof TimeBand]
 
 export const BANDS: readonly (readonly [TimeBand, string])[] = [
   [TimeBand.any, 'Any time'],
-  [TimeBand.early, '0 to 20\u00a0s'],
-  [TimeBand.mid, '20 to 40\u00a0s'],
-  [TimeBand.late, '40\u00a0s and later'],
+  [TimeBand.early, '0 → 20\u00a0s'],
+  [TimeBand.mid, '20 → 40\u00a0s'],
+  [TimeBand.late, '40\u00a0s+'],
 ]
 
 const LIST_LENGTH = 8

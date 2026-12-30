@@ -1,7 +1,15 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { type HistorySeries, useHistory, useOverview, useReplay, useSpots } from '@/api/generated'
+import {
+  type HistorySeries,
+  type ReplayOut,
+  useHistory,
+  useOverview,
+  useReplay,
+  useSpots,
+} from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
+import { CallAgents } from '@/components/forecast/call-agents'
 import { CallVeto } from '@/components/forecast/call-veto'
 import { FindUtility } from '@/components/forecast/find-utility'
 import { LastMatches } from '@/components/dash/last-matches'
@@ -17,6 +25,7 @@ import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
 import { mapWithMost } from '@/lib/stats/totals'
 import { mapTitle } from '@/lib/text/format'
+import { vetoTurns } from '@/lib/veto/turns'
 
 export const Route = createFileRoute('/teams/$team/forecast')({
   validateSearch: pageSearch(...PAGE_KEYS.forecast),
@@ -24,6 +33,26 @@ export const Route = createFileRoute('/teams/$team/forecast')({
 })
 
 const EVERY = { window: 'all' }
+const IN_ANY_ORDER = 'In any order, an agent counts when another of their five played it.'
+
+type Kind = 'maps' | 'agents'
+
+const wordsOf = (kind: Kind, team: string, opponent?: string) =>
+  kind === 'maps'
+    ? ({
+        mark: 'pin',
+        title: opponent
+          ? `Which maps did ${team} and ${opponent} take?`
+          : 'Can you call their maps?',
+        lead: 'Name a map for each step, then see it beside ours.',
+        sub: 'Both sides know the maps already taken. The second bans are left out: we make no call on them.',
+      } as const)
+    : ({
+        mark: 'crosshair',
+        title: `Who played which agent for ${team} against ${opponent}?`,
+        lead: 'Name an agent for each player, then see it beside ours.',
+        sub: 'Our call is the five of their last time on the map. Both sides know the agents of the players before. Maps they had not played before are left out.',
+      } as const)
 
 const seriesOf = (list: HistorySeries[], key?: string, vs?: string) =>
   key ? list.find((m) => m.key === key) : (list.find((m) => m.opponent === vs) ?? list.at(0))
@@ -40,48 +69,42 @@ function Forecast() {
   const series = seriesOf(list, search.series, search.vs)
   const one = useReplay(team, series?.key ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
+  const now = series && replay?.key === series.key ? replay : undefined
+  const agents = !!now?.maps?.length
+  const main = agents && !vetoTurns(now).length ? 'agents' : 'maps'
+  const words = (kind: Kind) => wordsOf(kind, name(team), series && name(series.opponent))
   const pick = (key: string) =>
     void navigate({ to: '.', search: { ...search, series: key }, replace: true })
   return (
     <>
       <PageHead
-        sub={`Call the maps ${name(team)} bans and picks, and where their traps are, before you see it.`}
+        sub={`Call the maps ${name(team)} bans and picks, their agents and their traps before you see them.`}
       />
       {!matches && <Status pending={index.isPending} res={index.data} />}
       {matches && (
         <Bento page="forecast">
           <Tile id="call" span={8} tall>
-            <Block
-              mark="pin"
-              title={
-                series
-                  ? `Which maps did ${name(team)} and ${name(series.opponent)} take?`
-                  : 'Can you call their maps?'
-              }
-              lead="Name a map for each step, then see it beside ours."
-              sub="Both sides know the maps already taken. The second bans are left out: we make no call on them."
-            >
+            <Block {...words(main)}>
               {list.length === 0 && <Note>No past series to call yet.</Note>}
               <NoSeries series={series} list={list} team={name(team)} />
               {series && one.isPending && (
                 <Skeleton role="status" aria-label="Loading" className="late-in h-116" />
               )}
               {one.data && !replay && <FailedNote res={one.data} />}
-              {series && replay && replay.key === series.key && (
-                <CallVeto
-                  key={replay.key}
-                  replay={replay}
+              {series && now && (
+                <SeriesCalls
+                  key={now.key}
+                  kind={main}
+                  replay={now}
                   series={series}
                   matches={matches}
                   team={team}
-                  teams={[name(team), name(series.opponent)]}
-                  vs={search.vs}
                 />
               )}
             </Block>
           </Tile>
           <Tile id="score" span={4}>
-            <ScoreTile team={team} mark="crosshair" />
+            <ScoreTile team={team} mark="crosshair" anyOrder={IN_ANY_ORDER} />
           </Tile>
           <Tile id="series" span={4}>
             <LastMatches
@@ -93,12 +116,44 @@ function Forecast() {
               onOpen={pick}
             />
           </Tile>
+          {series && now && agents && main === 'maps' && (
+            <Tile id="agents" span={12}>
+              <Block {...words('agents')}>
+                <SeriesCalls
+                  key={now.key}
+                  kind="agents"
+                  replay={now}
+                  series={series}
+                  matches={matches}
+                  team={team}
+                />
+              </Block>
+            </Tile>
+          )}
           <Tile id="traps" span={12}>
             {detail && <Traps team={team} map={search.map} />}
           </Tile>
         </Bento>
       )}
     </>
+  )
+}
+
+type SeriesCallsProps = {
+  kind: Kind
+  replay: ReplayOut
+  series: HistorySeries
+  matches: HistorySeries[]
+  team: string
+}
+
+function SeriesCalls({ kind, ...props }: SeriesCallsProps) {
+  const { vs } = Route.useSearch()
+  const { name } = useTeamList()
+  return kind === 'agents' ? (
+    <CallAgents {...props} vs={vs} />
+  ) : (
+    <CallVeto {...props} teams={[name(props.team), name(props.series.opponent)]} vs={vs} />
   )
 }
 
@@ -109,7 +164,7 @@ const NoSeries = ({ series, list, team }: NoSeriesProps) =>
   list.length > 0 && (
     <EmptyState
       what="The chosen series is not in the data"
-      why={`No series of ${team} with a recorded veto matches this address.`}
+      why={`No series of ${team} that we made a call for matches this address.`}
     />
   )
 

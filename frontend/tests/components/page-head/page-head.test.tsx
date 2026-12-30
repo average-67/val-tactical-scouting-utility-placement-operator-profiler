@@ -50,10 +50,10 @@ it('shows the team figures after the text on Start, for the window that answered
 
 it('says how many of the played maps have round detail, on a page that counts only those', () => {
   const { rerender } = render(<PageHead detail />)
-  expect(screen.getByText('21 of 27 maps have round detail')).toBeTruthy()
+  expect(screen.getByText('21/27 maps have round detail')).toBeTruthy()
   rerender(<PageHead detail map="haven" />)
-  expect(screen.getByRole('link', { name: 'Haven' }).getAttribute('href')).toBe('/teams/a/veto')
-  expect(screen.getByText('8 of 14 maps have round detail')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Haven' }).getAttribute('href')).toBe('/teams/a/maps')
+  expect(screen.getByText('8/14 maps have round detail')).toBeTruthy()
   rerender(<PageHead detail map="lotus" />)
   expect(screen.queryByText(/round detail/)).toBeNull()
   state.search = { against: 'nrg' }

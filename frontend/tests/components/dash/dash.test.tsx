@@ -31,7 +31,7 @@ const matches = Array.from({ length: 12 }, (_, i) => ({
 it('counts the latest ten and opens the one you pick', () => {
   const open = vi.fn()
   render(<LastMatches mark="crosshair" matches={matches} onOpen={open} />)
-  expect(screen.queryByText('60% (6/10 series)')).not.toBeNull()
+  expect(screen.getByText('60%').dataset.tip).toBe('6/10 series')
   fireEvent.click(screen.getByRole('button', { name: /^Team 0/ }))
   expect(open).toHaveBeenCalledWith('s0')
 })

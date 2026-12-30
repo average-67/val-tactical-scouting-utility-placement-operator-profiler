@@ -1,45 +1,24 @@
-import type { CSSProperties } from 'react'
+import { Plus } from 'lucide-react'
+import { type CSSProperties, Fragment } from 'react'
 import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
 import { GoLink, GoPicture } from '@/components/shared/go'
 import { AbilityIcon } from '@/components/shared/icons'
 import { useLinks } from '@/hooks/use-links'
-import { chainAbilities, kindAbility } from './utility-data'
-import { BarList } from '@/components/shared/bars'
+import { chainOf, kindAbility } from './utility-data'
+import { ShareBar } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { Table } from '@/components/ui/table'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useTop } from '@/components/shared/use-top'
+import { ShareFigure } from '@/components/shared/stat'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { kindLabel } from '@/hooks/utility-view'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { abilityTitle } from '@/lib/map/layer'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[]; map?: string }
-
-type ChainProps = { icons: string[]; map?: string }
-
-function Chain({ icons, map }: ChainProps) {
-  const links = useLinks()
-  return (
-    <span className="flex items-center">
-      {icons.map((a, i) => (
-        <span key={`${a}${i}`} className="flex items-center">
-          {i > 0 && <span aria-hidden className="h-px w-3 bg-border" />}
-          <GoPicture
-            go={icons.indexOf(a) === i ? links.ability(a, map) : undefined}
-            label={abilityTitle(a)}
-            className="tap"
-          >
-            <AbilityIcon ability={a} size={24} />
-          </GoPicture>
-        </span>
-      ))}
-    </span>
-  )
-}
 
 const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
   flash_wall: { text: 'Flash and wall', test: 'wall_flash_combo' },
@@ -53,7 +32,7 @@ type Combo = NonNullable<UtilityLayer['combos']>[number]
 type Cast = NonNullable<UtilityLayer['by_time']>[number]
 
 const span = (t: Cast) =>
-  t.end >= 100 ? `${t.start}\u00a0s and\u00a0later` : `${t.start} to ${t.end}\u00a0s`
+  t.end >= 100 ? `${t.start}\u00a0s+` : `${t.start}\u00a0→\u00a0${t.end}\u00a0s`
 
 function timeRows(times: Cast[]) {
   const kinds = [...new Set(times.map((t) => t.kind))]
@@ -160,13 +139,54 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
 const distinctCombos = (combos: Combo[]) =>
   combos.filter((c) => c.rounds.count > 0 && c.combo !== 'flash_combo')
 
-export function CombosBlock({ layer, rows, map }: LayerProps) {
+type ComboCardProps = { c: Combo; rows: AbilityRow[]; map?: string }
+
+function ComboCard({ c, rows, map }: ComboCardProps) {
+  const links = useLinks()
   const { row: acc } = useAccuracyRows()
-  const combos = useTop(
-    'combos',
-    distinctCombos(layer.combos ?? []).sort((a, b) => b.rounds.count - a.rounds.count),
-    5,
+  const { text, test } = COMBOS[c.combo]
+  const chain = chainOf(c.combo, rows)
+  return (
+    <li
+      data-tip={tip(text, gamesLine(c.rounds, 'rounds'))}
+      tabIndex={0}
+      className="flex flex-col justify-between gap-4 rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span className="flex items-center gap-2">
+        {chain.map(({ kind, ability }, i) => (
+          <Fragment key={i}>
+            {i > 0 && (
+              <Plus aria-hidden strokeWidth={3} className="size-4 shrink-0 text-muted-foreground" />
+            )}
+            <span
+              style={{ '--kind': `var(--kind-${kind})` } as CSSProperties}
+              className="grid size-12 place-items-center rounded-md bg-(--kind)/20"
+            >
+              {ability && (
+                <GoPicture go={links.ability(ability, map)} label={abilityTitle(ability)}>
+                  <AbilityIcon ability={ability} size={32} className="bg-(--kind)" />
+                </GoPicture>
+              )}
+            </span>
+          </Fragment>
+        ))}
+      </span>
+      <span>
+        <span className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+          <span className="flex items-center gap-2 font-medium">
+            {text}
+            <HoldsUp row={test && acc(test)} unit="rounds" />
+          </span>
+          <ShareFigure share={c.rounds} />
+        </span>
+        <ShareBar share={c.rounds} className="mt-3" />
+      </span>
+    </li>
   )
+}
+
+export function CombosBlock({ layer, rows, map }: LayerProps) {
+  const combos = distinctCombos(layer.combos ?? []).sort((a, b) => b.rounds.count - a.rounds.count)
   return (
     <Block
       mark="flash"
@@ -175,26 +195,15 @@ export function CombosBlock({ layer, rows, map }: LayerProps) {
       sub="Rounds with the pair of casts, out of their rounds with any utility cast."
       few="rounds"
     >
-      {combos.rows.length === 0 ? (
+      {combos.length === 0 ? (
         <Note>No combo for this filter.</Note>
       ) : (
-        <div className="[--label:14rem]">
-          <BarList
-            items={combos.rows.map((c) => {
-              const { text, test } = COMBOS[c.combo]
-              return {
-                key: c.combo,
-                name: text,
-                label: <span className="whitespace-normal">{text}</span>,
-                icon: <Chain icons={chainAbilities(c.combo, rows)} map={map} />,
-                share: c.rounds,
-                test: { row: test && acc(test), unit: 'rounds' },
-              }
-            })}
-          />
-        </div>
+        <ul aria-label="Combos" className="grid h-full auto-rows-fr gap-2 @md:grid-cols-2">
+          {combos.map((c) => (
+            <ComboCard key={c.combo} c={c} rows={rows} map={map} />
+          ))}
+        </ul>
       )}
-      {combos.toggle}
     </Block>
   )
 }

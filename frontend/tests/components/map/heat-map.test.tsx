@@ -28,12 +28,10 @@ const textOf = (counts: number[]) =>
     />,
   ).container.textContent
 
-it('writes a percent on the map only from 8 cases on', () => {
+it('writes a percent on the map, also under 8 cases', () => {
   expect(textOf([6, 2])).toContain('75%')
   cleanup()
-  const few = textOf([5, 2])
-  expect(few).toContain('5/7')
-  expect(few).not.toContain('%')
+  expect(textOf([5, 2])).toContain('71%')
 })
 
 it('names one case in the singular', () => {

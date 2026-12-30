@@ -57,7 +57,7 @@ describe('what stands out on the first page', () => {
     const other = [best, flag('protect_most_played', 'bind')]
     expect(same.map((f) => saidTwice(f, same))).toEqual([false, true])
     expect(other.map((f) => saidTwice(f, other))).toEqual([false, false])
-    expect(flagNote(best, same)).toBe('This team’s best and most played map')
-    expect(flagNote(best, other)).toBe('This team’s best map')
+    expect(flagNote(best, same)).toBe('Best and most played map')
+    expect(flagNote(best, other)).toBe('Best map')
   })
 })

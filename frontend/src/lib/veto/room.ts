@@ -3,6 +3,7 @@ import type { Share, VetoMap, VetoStep } from '@/api/generated'
 
 const { ban, pick, decider } = VetoAction
 const ORDER = [ban, ban, pick, pick, ban, ban, decider]
+export const POOL = ORDER.length
 
 export type First = typeof VetoWho.team | typeof VetoWho.opponent
 export type Turn = { step: number; who: VetoWho; action: VetoAction; map?: string }
@@ -43,6 +44,16 @@ export function mapsAt(turns: Turn[], plan?: VetoStep[]): (string | undefined)[]
     const map = t.map ?? namedAt(t, plan).find((m) => !used.has(m))
     used.add(map)
     return map
+  })
+}
+
+export type SeriesMap = { map: string; who: VetoWho; place: number }
+
+export function seriesOf(turns: Turn[], plan?: VetoStep[]): SeriesMap[] {
+  const maps = mapsAt(turns, plan)
+  return turns.flatMap(({ action, who, step }, i) => {
+    const map = maps[i]
+    return map && action !== ban ? [{ map, who, place: action === decider ? 3 : step - 2 }] : []
   })
 }
 

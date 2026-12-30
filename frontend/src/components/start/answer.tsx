@@ -12,6 +12,7 @@ import {
 import { Hero } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { MapName } from '@/components/shared/names'
+import { ShareIcon } from '@/components/shared/share'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useDetail, useTeamList } from '@/hooks/use-teams'
@@ -19,9 +20,9 @@ import { hunts } from '@/lib/forecast/hunts'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
-import { teamTarget } from '@/lib/nav/nav'
+import { teamTarget, vetoTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, shareText } from '@/lib/stats/shapes'
+import { GREY_UNDER } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
@@ -86,12 +87,20 @@ function useNextMap(them: string, us: string, window: string) {
     count: maps.find((m) => m.map === map)?.maps.total ?? 0,
     total: mapTotals(maps).maps.total,
   }
-  const note = pick
-    ? `Their likeliest pick${pick.rate?.count ? `, picked in ${shareText(pick.rate, 'series')} before` : ''}`
-    : `Their most played map: ${shareText(played, 'maps')}`
+  const note = !pick ? (
+    <>
+      Played in <ShareIcon share={played} />
+    </>
+  ) : pick.rate?.count ? (
+    <>
+      Picked <ShareIcon share={pick.rate} unit="series" />
+    </>
+  ) : (
+    'Their likeliest pick'
+  )
   const test = pick && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
   const n = pick?.rate?.total
-  const early = n && n < GREY_UNDER ? `Only ${n} series so far: ` : ''
+  const early = n && n < GREY_UNDER ? `Only ${n} series so far.` : ''
   return { pending, map, note, test, first: ban && mapTitle(ban.map), pick: !!pick, early }
 }
 
@@ -117,10 +126,23 @@ function Plan({ them, us, window }: PlanProps) {
   if (next.pending || pending)
     return <Skeleton role="status" aria-label="Loading" className="h-105" />
   if (!map || !note) return null
+  const waits = [
+    operator && `Operator ${forward ? 'up front' : 'far back'}`,
+    trap &&
+      spot &&
+      `${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()}${spot.callout ? ` at ${spot.callout}` : ''}`,
+  ].filter(Boolean)
+  const text = [
+    early,
+    pick && first && `First ban: ${first}.`,
+    waits.length > 0 && `When you attack: ${waits.join(', ')}.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
   return (
     <Hero
       mark="crosshair"
-      title={`How should ${name(us)} prepare for ${name(them)}?`}
+      title={`How to prepare for ${name(them)}`}
       lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
       sub="What to expect, not a promise: the badge opens its test on later games."
       name={<MapName map={map} />}
@@ -129,25 +151,11 @@ function Plan({ them, us, window }: PlanProps) {
       ground={splash(map)}
       figure={spot && portrait(spot.agent)}
       actions={[
-        { label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us, window }) },
+        { label: 'Plan the maps', to: vetoTarget(them, { vs: us, window }) },
         { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
       ]}
     >
-      {pick
-        ? `${early}${name(them)} is most likely to pick it${first ? `, and to ban ${first} first` : ''}.`
-        : `${name(them)} plays it most.`}
-      {(operator || trap) && (
-        <>
-          {' '}
-          When you attack,{' '}
-          {operator && `expect their Operator ${forward ? 'up front' : 'far back'}`}
-          {operator && trap && ', and '}
-          {trap &&
-            spot &&
-            `clear ${spot.callout ?? 'their spot'} for ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()}`}
-          .
-        </>
-      )}
+      {text}
     </Hero>
   )
 }

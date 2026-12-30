@@ -1,13 +1,14 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useVeto, VetoAction, VetoWho } from '@/api/generated'
-import type { Share as ShareValue, VetoMap, VetoStep } from '@/api/generated'
+import { VetoAction, VetoWho } from '@/api/generated'
+import type { Share as ShareValue, VetoMap } from '@/api/generated'
 import { Seg } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { MapImage } from '@/components/shared/map-image'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/use-teams'
-import { ok } from '@/lib/query/api'
+import type { VetoPlay } from '@/hooks/use-veto-play'
+import { GREY_UNDER } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { type First, habitAt, namedAt, type Turn } from '@/lib/veto/room'
@@ -133,47 +134,44 @@ export function BansFirst({ team, opponent, first }: BansFirstProps) {
   )
 }
 
-type VetoRoomProps = {
-  team: string
-  opponent: string
-  window?: string
-  pool: string[]
-  maps: VetoMap[]
-  turns: Turn[]
-  plan: VetoStep[]
-  gone: string[]
-}
+type VetoRoomProps = { team: string; opponent: string; play: VetoPlay }
 
 /** A best of three, step by step: press a map to ban or pick it, and the next step shows what is likely now. */
-export function VetoRoom({ team, opponent, window, pool, maps, turns, plan, gone }: VetoRoomProps) {
+export function VetoRoom({ team, opponent, play }: VetoRoomProps) {
   const navigate = useNavigate()
   const { name, options } = useTeamList()
-  const theirs = ok(useVeto(opponent, { window }).data)?.maps ?? []
+  const { pool, turns, order, series, gone, ours, theirs } = play
   const slugOf = (who: VetoWho) => (who === US ? team : opponent)
   const nameOf = (who: VetoWho) => (who === BOTH ? '' : name(slugOf(who)))
   const tagOf = (who: VetoWho) => options.find((t) => t.slug === slugOf(who))?.tag ?? nameOf(who)
   const now = turns.find((t) => !t.map && t.who !== BOTH)
-  const named = now ? namedAt(now, plan) : []
+  const named = now ? namedAt(now, order) : []
   const take = (next: string[]) =>
     void navigate({
       to: '.',
       replace: true,
       search: (s) => ({ ...s, gone: next.join(',') || undefined }),
     })
-  const played = turns.flatMap((t) =>
-    t.action !== VetoAction.ban && t.map ? [mapTitle(t.map)] : [],
-  )
+  const maps = series.map((s) => mapTitle(s.map))
+  const listed = `${maps.slice(0, -1).join(', ')} and ${maps.at(-1)}`
+  const read = Math.min(seriesRead(ours), seriesRead(theirs))
+  const early = read > 0 && read < GREY_UNDER ? `Only ${read} series so far: expect` : 'Expect'
   const at = (list: VetoMap[], map: string) =>
     now && habitAt(now, list.find((m) => m.map === map) ?? EMPTY)
   return (
     <>
-      <VetoSteps turns={turns} now={now} plan={plan} team={team} opponent={opponent} />
+      <VetoSteps turns={turns} now={now} plan={order} team={team} opponent={opponent} />
       <div className="my-4 flex min-h-11 flex-wrap items-center gap-3">
-        <p aria-live="polite" className="mr-auto text-section font-semibold">
-          {now
-            ? `${nameOf(now.who)} ${now.action === VetoAction.ban ? 'bans' : 'picks'} a map`
-            : `They play ${played.slice(0, -1).join(', ')} and ${played.at(-1)}`}
-        </p>
+        <div aria-live="polite" className="mr-auto">
+          <p className="text-section font-semibold">
+            {now
+              ? `${nameOf(now.who)} ${now.action === VetoAction.ban ? 'bans' : 'picks'} a map`
+              : `They play ${listed}`}
+          </p>
+          {now && maps.length > 1 && (
+            <p className="text-label text-muted-foreground">{`${early} ${listed}`}</p>
+          )}
+        </div>
         {gone.length > 0 && (
           <>
             <Button variant="outline" size="touch" onClick={() => take(gone.slice(0, -1))}>
@@ -213,7 +211,7 @@ export function VetoRoom({ team, opponent, window, pool, maps, turns, plan, gone
             now={now}
             place={named.indexOf(map) + 1}
             by={nameOf}
-            habits={[at(maps, map), at(theirs, map)]}
+            habits={[at(ours, map), at(theirs, map)]}
             onTake={() => take([...gone, map])}
           />
         ))}
@@ -221,6 +219,8 @@ export function VetoRoom({ team, opponent, window, pool, maps, turns, plan, gone
     </>
   )
 }
+
+const seriesRead = (maps: VetoMap[]) => Math.max(0, ...maps.map((m) => m.bans.total))
 
 const NEVER = { count: 0, total: 0 }
 const EMPTY: VetoMap = { map: '', bans: NEVER, picks: NEVER, first_bans: NEVER, decider: NEVER }

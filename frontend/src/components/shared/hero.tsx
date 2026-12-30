@@ -8,16 +8,35 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { teamTarget } from '@/lib/nav/nav'
+import { withLeague } from '@/components/shared/league'
+import { withCounts } from '@/components/shared/share'
 import { cn } from '@/lib/utils'
 
 export type HeroStat = {
   label: string
   value: ReactNode
+  word?: string
   sample?: ReactNode
   league?: string
   few?: boolean
   test?: ReactNode
   tip?: string
+}
+
+const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
+
+const countOf = (value: ReactNode, sample: ReactNode) =>
+  typeof sample === 'string' &&
+  (ONLY_COUNT.test(sample) ||
+    (typeof value === 'string' && value.endsWith('%') && /^\d/.test(sample)))
+    ? sample
+    : undefined
+
+const isBeside = (league?: ReactNode) => typeof league === 'string' && league.startsWith('league ')
+
+const statTip = ({ value, sample, tip }: HeroStat) => {
+  const count = countOf(value, sample)
+  return count && !tip?.includes(count) ? [tip, count].filter(Boolean).join('\n') : tip
 }
 
 export type HeroProps = {
@@ -76,7 +95,7 @@ export const Hero = ({
               alt=""
               fetchPriority="high"
               className={cn(
-                'absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent_40%,black_90%)] object-cover object-[50%_25%] max-sm:opacity-20',
+                'absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent_20%,black_65%)] object-cover object-[50%_25%] max-sm:opacity-20',
                 figure || art ? 'opacity-45' : 'opacity-85',
               )}
             />
@@ -108,7 +127,7 @@ export const Hero = ({
         </p>
         {(note || test) && (
           <p className="mt-2 text-label text-muted-foreground">
-            {note}
+            {withCounts(note)}
             {test && <span className="whitespace-nowrap">&nbsp;{test}</span>}
           </p>
         )}
@@ -122,17 +141,33 @@ export const Hero = ({
             {stats.map((s) => (
               <div
                 key={s.label}
-                data-tip={s.tip}
-                tabIndex={s.tip ? 0 : undefined}
+                data-tip={statTip(s)}
+                tabIndex={statTip(s) ? 0 : undefined}
                 className="row-span-2 grid grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <dt className="text-label font-medium">{s.label}</dt>
                 <dd>
-                  <TileNumber few={s.few} test={s.test}>
-                    {s.value}
-                  </TileNumber>
-                  {s.sample && <span className="xn block leading-4">{s.sample}</span>}
-                  {s.league && <span className="xn block leading-4">{s.league}</span>}
+                  <span className="flex flex-wrap items-baseline gap-x-1.5">
+                    <TileNumber few={s.few} test={s.test}>
+                      {s.value}
+                    </TileNumber>
+                    {s.word && <span className="xn">{s.word}</span>}
+                    {isBeside(s.league) && (
+                      <span className="text-label text-muted-foreground">
+                        {withLeague(s.league)}
+                      </span>
+                    )}
+                  </span>
+                  {s.sample && (
+                    <span
+                      className={cn('xn block leading-4', countOf(s.value, s.sample) && 'count')}
+                    >
+                      {s.sample}
+                    </span>
+                  )}
+                  {s.league && !isBeside(s.league) && (
+                    <span className="xn block leading-4">{withLeague(s.league)}</span>
+                  )}
                 </dd>
               </div>
             ))}
@@ -188,53 +223,84 @@ const TileNumber = ({ few, test, children }: TileNumberProps) => (
 
 type PictureTileProps = {
   name: string
-  call: Omit<Call, 'id' | 'page'> & Partial<Pick<Call, 'page'>>
+  call: Omit<Call, 'id' | 'page' | 'league'> &
+    Partial<Pick<Call, 'page'>> & { league?: ReactNode; tip?: string; word?: string }
   on?: boolean
+  children?: ReactNode
 }
 
+const NUMBERS = 'flex w-fit max-w-[8rem] flex-wrap items-baseline gap-x-1.5 @xs:max-w-[12rem]'
+const COUNTED = 'relative rounded-xs focus-visible:outline-2 focus-visible:outline-ring'
+
 /** One more thing beside the answer: the number on the left, its picture on the right. */
-export const PictureTile = ({ name, call, on }: PictureTileProps) => (
-  <Card
-    asChild
-    className={cn(
-      'group/tile tile relative isolate min-h-40 overflow-hidden p-(--g)',
-      call.page && 'turns',
-      on && 'border-brand',
-    )}
-  >
-    <section aria-current={on || undefined}>
-      <div
-        aria-hidden
-        className={cn(
-          'absolute inset-y-0 right-0 -z-10 w-1/2 [mask-image:linear-gradient(to_right,transparent_20%,black_70%)] opacity-80',
-          call.page && 'transition-opacity group-hover/tile:opacity-100',
+export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
+  const beside = isBeside(call.league)
+  const count = countOf(call.value, call.sample)
+  const counted = count ?? call.tip
+  const numbers = (
+    <>
+      <TileNumber few={call.few}>{call.value}</TileNumber>
+      {call.word && <span className="xn">{call.word}</span>}
+      {beside && (
+        <span className="text-label text-muted-foreground">{withLeague(call.league)}</span>
+      )}
+      {counted && <span className="sr-only">{counted}</span>}
+    </>
+  )
+  return (
+    <Card
+      asChild
+      className={cn(
+        'group/tile tile turns relative isolate min-h-40 overflow-hidden p-(--g)',
+        on && 'border-brand',
+      )}
+    >
+      <section aria-current={on || undefined}>
+        <div
+          aria-hidden
+          className={cn(
+            'absolute inset-y-0 right-0 -z-10 w-3/5 [mask-image:linear-gradient(to_right,transparent_5%,black_55%)] opacity-80',
+            call.page && 'transition-opacity group-hover/tile:opacity-100',
+          )}
+        >
+          {call.art}
+        </div>
+        {call.page && (
+          <Link
+            {...call.page}
+            aria-label={call.title}
+            className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          />
         )}
-      >
-        {call.art}
-      </div>
-      {call.page && (
-        <Link
-          {...call.page}
-          aria-label={call.title}
-          className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-        />
-      )}
-      <p className="text-label text-muted-foreground">{name}</p>
-      <h3 className="mt-0.5 max-w-[9rem] text-body leading-5 font-semibold text-pretty @xs:max-w-[12rem]">
-        {call.title}
-        {call.page && <GoSign />}
-      </h3>
-      <p className="mt-2">
-        <TileNumber few={call.few}>{call.value}</TileNumber>
-        <span className="block max-w-[8rem] text-caption text-pretty text-muted-foreground @xs:max-w-[12rem]">
-          {call.sample}
-          {call.league && <span className="block">{call.league}</span>}
-        </span>
-      </p>
-      {call.test && (
-        <span className="absolute right-3 bottom-3 grid rounded-sm bg-card">{call.test}</span>
-      )}
-      <TileTools title={call.title} />
-    </section>
-  </Card>
-)
+        <p className="text-label text-muted-foreground">{withLeague(name)}</p>
+        <h3 className="mt-0.5 max-w-[9rem] text-body leading-5 font-semibold text-pretty @xs:max-w-[12rem]">
+          {call.title}
+          {call.page && <GoSign />}
+        </h3>
+        {children ?? (
+          <p className="mt-2">
+            {!counted ? (
+              <span className={NUMBERS}>{numbers}</span>
+            ) : call.page ? (
+              <Link {...call.page} data-tip={counted} className={cn(NUMBERS, COUNTED)}>
+                {numbers}
+              </Link>
+            ) : (
+              <span tabIndex={0} data-tip={counted} className={cn(NUMBERS, COUNTED)}>
+                {numbers}
+              </span>
+            )}
+            <span className="block max-w-[8rem] text-caption text-pretty text-muted-foreground @xs:max-w-[12rem]">
+              {!count && withLeague(call.sample)}
+              {call.league && !beside && <span className="block">{withLeague(call.league)}</span>}
+            </span>
+          </p>
+        )}
+        {call.test && (
+          <span className="absolute right-3 bottom-3 grid rounded-sm bg-card">{call.test}</span>
+        )}
+        <TileTools title={call.title} />
+      </section>
+    </Card>
+  )
+}

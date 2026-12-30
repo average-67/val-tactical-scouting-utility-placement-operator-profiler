@@ -19,7 +19,7 @@ const many = { count: 30, total: 50 }
 const few = { count: 1, total: 2 }
 const league = { count: 100, total: 200 }
 
-it('writes no percentage for fewer than 8 cases', () => {
+it('writes a percentage for fewer than 8 cases, and keeps the count', () => {
   const { container } = render(
     <>
       <BarList items={[{ key: 'a', label: 'A', share: few, ref: few }]} unit="games" />
@@ -30,15 +30,16 @@ it('writes no percentage for fewer than 8 cases', () => {
     </>,
   )
   const tips = [...container.querySelectorAll<HTMLElement>('[data-tip]')].map((e) => e.dataset.tip)
-  expect(container.textContent + tips.join()).not.toContain('%')
+  expect(container.textContent).toContain('50%')
   expect(container.textContent).toContain('1/2')
+  expect(tips.join()).toContain('50% (1/2 games), fewer than 8')
 })
 
-it('names the league line once', () => {
+it('names the league on every row', () => {
   render(
     <BarList items={['a', 'b'].map((key) => ({ key, label: key, share: many, ref: league }))} />,
   )
-  expect(screen.getAllByText('league')).toHaveLength(1)
+  expect(screen.getAllByText('league')).toHaveLength(2)
 })
 
 it('explains faded bars only when there are some', () => {
@@ -51,16 +52,16 @@ it('explains faded bars only when there are some', () => {
 })
 
 describe('Stat', () => {
-  it('compares with the league in points', () => {
+  it('puts the league beside the share', () => {
     const { container } = render(<Stat label="First dragon" share={many} league={league} />)
     expect(container.textContent).toContain('60%')
     expect(container.textContent).toContain('30/50')
-    expect(container.textContent).toContain('▲ 10 pts vs league 50%')
+    expect(container.textContent).toContain('league 50%')
   })
 
-  it('shows the count and no gap when there are few cases', () => {
+  it('keeps the percent, the count and the league when there are few cases', () => {
     const { container } = render(<Stat label="First dragon" share={few} league={league} />)
-    expect(container.textContent).not.toContain('league')
+    expect(container.textContent).toBe('First dragon50%1/2league 50%')
   })
 })
 
@@ -96,15 +97,13 @@ describe('GapChart', () => {
   })
 
   it('reads every step to a screen reader', () => {
-    render(<GapChart names={['Team', 'League']} least={10} axis="Step" steps={[step('1', 100)]} />)
+    render(<GapChart least={10} axis="Step" steps={[step('1', 100)]} />)
     expect(screen.getByLabelText('Step 1. 100')).toBeTruthy()
   })
 
   it('leaves the same room above and below when the gaps are small', () => {
     const steps = [step('1', 0), step('2', 2)]
-    const { container } = render(
-      <GapChart names={['Team', 'League']} least={10} axis="Step" steps={steps} />,
-    )
+    const { container } = render(<GapChart least={10} axis="Step" steps={steps} />)
     expect(container.querySelector<HTMLElement>('.h-px')?.style.top).toBe('60%')
   })
 
@@ -112,7 +111,7 @@ describe('GapChart', () => {
     const draw = (n: number) => {
       cleanup()
       const steps = Array.from({ length: n }, (_, i) => step(String(i), 100 + i, i === 0))
-      render(<GapChart names={['Team', 'League']} least={10} axis="Step" steps={steps} />)
+      render(<GapChart least={10} axis="Step" steps={steps} />)
       return steps.map(({ text }) => screen.queryByText(text)?.className)
     }
     const roomy = draw(12)

@@ -133,7 +133,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
               {named}?
             </h3>
             <p className="text-label text-muted-foreground">
-              On defence. {open ? marks.length + 1 : marks.length} of {all.length}
+              On defence. {open ? marks.length + 1 : marks.length}/{all.length}
             </p>
           </div>
         </div>

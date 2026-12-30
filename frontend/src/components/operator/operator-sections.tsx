@@ -4,7 +4,7 @@ import { BarList } from '@/components/shared/bars'
 import { Hero } from '@/components/shared/hero'
 import { Block } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
+import { Share, withCounts } from '@/components/shared/share'
 import { AgentArt } from '@/components/shared/agent-icon'
 import { AgentName, PlayerName } from '@/components/shared/names'
 import { PhotoTile } from '@/components/shared/photo-tile'
@@ -120,8 +120,8 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
     >
       {said && (
         <>
-          {line && `${said.lead} `}
-          {said.rest}
+          {line && withCounts(`${said.lead} `)}
+          {withCounts(said.rest)}
           {whole}
         </>
       )}
@@ -145,7 +145,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
       mark="scope"
       title={`Who holds the ${gun}?`}
       sub="Rounds held at the end of the buy phase."
-      lead="Press a player or an agent to open their page."
+      lead="Press a player or an agent to open their page. Dark part of a bar: rounds they lost with it."
     >
       <div className="fill flex flex-col gap-5">
         {agents.length > 0 && (
@@ -173,6 +173,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
             label: r.player,
             icon: <PlayerFlag handle={r.player} className="mr-0" />,
             share: r.held,
+            won: r.won_with,
             link: player(r.player, map),
             hint: `Won with it: ${gamesLine(r.won_with, 'rounds')}\nFirst duels won: ${gamesLine(r.opening_duels, 'duels')}`,
           }))}

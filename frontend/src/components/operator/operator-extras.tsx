@@ -3,10 +3,10 @@ import { AgentArt } from '@/components/shared/agent-icon'
 import { Gun } from '@/components/shared/icons'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { Plot } from '@/components/shared/plots'
-import { Share } from '@/components/shared/share'
+import { WonRate } from '@/components/shared/won-rate'
 import { Block } from '@/components/shared/layout'
 import { useLineup } from '@/hooks/use-lineup'
-import { countText, shareText } from '@/lib/stats/shapes'
+import { shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
 import { TIER_LABEL, TIER_WEAPON } from './operator-data'
@@ -14,23 +14,22 @@ import { TIER_LABEL, TIER_WEAPON } from './operator-data'
 export function TiersBlock({ o }: { o: OperatorOut }) {
   const tiers = o.tiers ?? []
   if (tiers.length === 0) return null
-  const { attacker, defender } = tiers[0].by_side
   return (
     <Block
       mark="credits"
       title="What do they buy?"
       lead="Rounds where at least one player had a gun of this class after the buy."
-      sub="Under each class: how many of those rounds they won, both sides together. Point at a class for the counts."
+      sub="The green percent: how many of those rounds they won, both sides together. Point at a class for the counts."
     >
       <Plot
         label="Guns they buy, by class"
         bars={[
           {
-            name: `${SIDE_LABEL.attacker}, of ${countText(attacker.total)} rounds`,
+            name: SIDE_LABEL.attacker,
             look: 'bg-side-1',
           },
           {
-            name: `${SIDE_LABEL.defender}, of ${countText(defender.total)} rounds`,
+            name: SIDE_LABEL.defender,
             look: 'bg-side-2',
           },
         ]}
@@ -60,11 +59,7 @@ function tierItem(t: TierHold) {
       </span>
     ),
     name,
-    note: (
-      <>
-        won <Share share={t.won} unit="rounds" percent compact />
-      </>
-    ),
+    note: <WonRate won={t.won} />,
   }
 }
 

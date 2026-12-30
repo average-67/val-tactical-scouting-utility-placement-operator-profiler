@@ -24,14 +24,14 @@ beforeEach(() => {
 
 it('names an opponent of the address that the data does not have', () => {
   const nobody = { code: 'opponent_not_found', params: { opponent: 'nobody' } }
-  expect(on('/veto', { vs: 'nobody' })).toEqual(nobody)
+  expect(on('/matchup', { vs: 'nobody' })).toEqual(nobody)
   expect(on('/utility', { against: 'nobody' })).toEqual(nobody)
-  expect(on('/veto', { vs: 'nrg' })).toBeUndefined()
+  expect(on('/matchup', { vs: 'nrg' })).toBeUndefined()
 })
 
 it('takes no team as its own opponent', () => {
   const same = { code: 'same_team', params: { opponent: 'c9' } }
-  expect(on('/veto', { vs: 'c9' })).toEqual(same)
+  expect(on('/matchup', { vs: 'c9' })).toEqual(same)
   expect(on('', { vs: 'c9' })).toEqual(same)
 })
 
@@ -43,5 +43,5 @@ it('names a map of the address that the data does not have', () => {
 it('leaves alone what the page does not read, and waits for the teams', () => {
   expect(on('/economy', { vs: 'nobody', map: 'nowhere' })).toBeUndefined()
   here.list = []
-  expect(on('/veto', { vs: 'nobody' })).toBeUndefined()
+  expect(on('/matchup', { vs: 'nobody' })).toBeUndefined()
 })

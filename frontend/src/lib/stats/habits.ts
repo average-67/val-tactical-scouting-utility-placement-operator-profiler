@@ -37,21 +37,17 @@ export const habitUnit = (k: HabitKey) =>
   k === 'trade' ? 'deaths' : k === 'spacing' ? 'attackers' : k === 'utility_5' ? 'casts' : 'rounds'
 
 const SAID: Partial<Record<HabitKey, readonly [string, string, note?: string]>> = {
-  pace: [
-    'More early first kills',
-    'Fewer early first kills',
-    'By either team, in the first 20\u00a0s after the buy phase',
-  ],
+  pace: ['More early first kills', 'Fewer early first kills', 'In the first 20\u00a0s'],
   operator_gun_buys: [
     'More buys with an Operator',
     'Fewer buys with an Operator',
-    'Of their half and full buys',
+    'Of half and full buys',
   ],
   post_plant: ['More rounds won after planting', 'Fewer rounds won after planting'],
   spacing: [
     'More spread out at the plant',
     'Fewer spread out at the plant',
-    'More than 15\u00a0m from the spike',
+    '15\u00a0m+ from the spike',
   ],
 }
 

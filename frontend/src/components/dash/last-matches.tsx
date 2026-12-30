@@ -9,14 +9,13 @@ import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { Go } from '@/lib/nav/go'
-import { shareText } from '@/lib/stats/shapes'
+import { percentText, xOfN } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
 const SERIES = 5
 const FORM = 10
-const month = (date: string) =>
-  new Date(`${date}T12:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+const MOST_DOTS = 5
 
 type LastMatchesProps = {
   matches: HistorySeries[]
@@ -47,27 +46,31 @@ export function LastMatches({
   const from = turned.list === list ? turned.from : 0
   const turnTo = (start: number) => setTurned({ list, from: start })
   const shown = matches.slice(from, from + SERIES)
+  const pages = Math.ceil(matches.length / SERIES)
   const latest = matches.filter((s) => s.won !== null).slice(0, FORM)
+  const won = { count: latest.filter((s) => s.won).length, total: latest.length }
   return (
     <Block mark={mark} title={title} lead={lead}>
       <p className="-mt-1 mb-2 flex items-center justify-between gap-2 text-label text-muted-foreground">
         <span>
           Won{' '}
-          <b className="font-label text-foreground">
-            {shareText(
-              { count: latest.filter((s) => s.won).length, total: latest.length },
-              'series',
-            )}
+          <b
+            tabIndex={0}
+            data-tip={xOfN(won, 'series')}
+            className="rounded-xs font-label text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {percentText(won)}
           </b>
         </span>
         {matches.length > SERIES && (
-          <span className="-my-1.5 flex">
+          <span className="-my-1.5 flex items-center">
             <Turn
               label="Newer matches"
               icon={ChevronLeft}
               disabled={from === 0}
               onClick={() => turnTo(from - SERIES)}
             />
+            <Pages at={from / SERIES} count={pages} />
             <Turn
               label="Older matches"
               icon={ChevronRight}
@@ -99,7 +102,7 @@ export function LastMatches({
                 `${s.won ? 'Won' : 'Lost'}: ${s.score.count}:${s.score.total - s.score.count}`,
               )}
               className={cn(
-                'press grid h-7 w-full place-items-center pointer-coarse:h-11 rounded-sm font-label text-caption font-bold focus-visible:outline-2 focus-visible:outline-ring',
+                'press lift grid h-7 w-full place-items-center pointer-coarse:h-11 rounded-sm font-label text-caption font-bold focus-visible:outline-2 focus-visible:outline-ring',
                 s.won ? 'bg-positive/15 text-positive' : 'bg-negative/15 text-negative',
                 open === s.key && 'outline-2 outline-current',
               )}
@@ -109,27 +112,24 @@ export function LastMatches({
           </li>
         ))}
       </ul>
-      <ul className="grid gap-1.5">
-        {shown.map((s, i) => {
-          const first = i === 0 || month(shown[i - 1].date) !== month(s.date)
-          return (
-            <li key={s.key} className="flex flex-col">
-              {first && (
-                <p className="mt-1 mb-2 flex items-center gap-2 text-label font-medium">
-                  <span aria-hidden className="size-1.5 bg-brand" />
-                  {month(s.date)}
-                </p>
-              )}
-              <MatchRow
-                s={s}
-                go={onOpen ? undefined : links.match(s.key)}
-                onPick={onOpen && (() => onOpen(s.key))}
-                on={open === s.key}
-                news={news?.[s.date]}
-              />
-            </li>
-          )
-        })}
+      <ul
+        className={cn(
+          'grid gap-1.5',
+          pages > 1 &&
+            'grid-rows-[repeat(5,minmax(4.625rem,auto))] @xs:grid-rows-[repeat(5,minmax(3.5rem,auto))]',
+        )}
+      >
+        {shown.map((s) => (
+          <li key={s.key}>
+            <MatchRow
+              s={s}
+              go={onOpen ? undefined : links.match(s.key)}
+              onPick={onOpen && (() => onOpen(s.key))}
+              on={open === s.key}
+              news={news?.[s.date]}
+            />
+          </li>
+        ))}
       </ul>
     </Block>
   )
@@ -143,6 +143,24 @@ const Pick = ({ go, on, ...look }: PickProps) =>
   ) : (
     <Link {...go} {...(look as ComponentProps<'a'>)} />
   )
+
+type PagesProps = { at: number; count: number }
+
+const Pages = ({ at, count }: PagesProps) => (
+  <span className="flex gap-1 text-caption tabular-nums">
+    <span className={cn(count <= MOST_DOTS && 'sr-only')}>
+      {at + 1}/{count}
+    </span>
+    {count <= MOST_DOTS &&
+      Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className={cn('size-1.5 rounded-full', i === at ? 'bg-foreground' : 'bg-foreground/40')}
+        />
+      ))}
+  </span>
+)
 
 type TurnProps = { label: string; icon: LucideIcon; disabled: boolean; onClick: () => void }
 

@@ -262,7 +262,7 @@ def build(
         layer=maps.layer(map_name, cells),
         kills=maps.layer(map_name, killed),
         league_sight_lines=sights.lines(
-            conn,
+            rows.handles(conn),
             map_name,
             weapon,
             [

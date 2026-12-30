@@ -93,12 +93,14 @@ function Body({ h, team, window, map, chosen }: BodyProps) {
                     help: 'Attack rounds whose first kill came in the first 20 s after the buy phase, out of attack rounds with a kill',
                     share: h.macro.first_kill_before_20,
                     unit: 'rounds',
+                    tone: 'green' as const,
                   },
                   {
                     label: 'Plant in the first 40 s',
                     help: 'Attack rounds with the spike down in the first 40 s after the buy phase',
                     share: h.macro.plant_before_40,
                     unit: 'rounds',
+                    tone: 'orange' as const,
                   },
                 ]
               : []),
@@ -109,6 +111,7 @@ function Body({ h, team, window, map, chosen }: BodyProps) {
                     help: 'Maps won, out of the maps where they led after 12 rounds',
                     share: lead,
                     unit: 'maps',
+                    tone: 'gold' as const,
                   },
                 ]
               : []),

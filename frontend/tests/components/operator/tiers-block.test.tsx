@@ -29,7 +29,7 @@ const row = (name: string) => screen.getByText(name).closest('li')!
 
 it('shows a class on each side and its rounds won, with the counts in the tooltip', () => {
   render(<TiersBlock o={o} />)
-  expect(row('Sniper').textContent).toBe('839Sniperwon 57% (27/47)')
+  expect(row('Sniper').textContent).toBe('839Sniperwon 57%')
   expect(row('Sniper').dataset.tip).toBe(
     [
       'Sniper',
@@ -42,9 +42,9 @@ it('shows a class on each side and its rounds won, with the counts in the toolti
   )
 })
 
-it('keeps the count of a rare class, and shows few rounds as a count', () => {
+it('keeps the count of a rare class, and its rounds won as a percent', () => {
   render(<TiersBlock o={o} />)
-  expect(row('Heavy').textContent).toBe('32Heavywon 2/5')
+  expect(row('Heavy').textContent).toBe('32Heavywon 40%')
 })
 
 it('names the picture after the class, not after the gun that stands for it', () => {

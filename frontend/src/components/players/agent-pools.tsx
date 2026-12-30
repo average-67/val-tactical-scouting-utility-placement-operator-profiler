@@ -6,10 +6,10 @@ import { useArrival } from '@/hooks/use-arrival'
 import { useLinks } from '@/hooks/use-links'
 import { Legend } from '@/components/shared/legend'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { Share } from '@/components/shared/share'
+import { Share, ShareIcon } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
 import { portrait } from '@/lib/game/val-assets'
-import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { isSmall } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -43,7 +43,7 @@ function Pool({ p, chosen }: PoolProps) {
     <Card
       ref={at}
       aria-current={chosen || undefined}
-      className={cn('relative h-full scroll-mt-36 overflow-hidden p-(--g)', chosen && 'chosen')}
+      className={cn('tile h-full scroll-mt-36 overflow-hidden p-(--g)', chosen && 'chosen')}
     >
       {main && (
         <img
@@ -56,7 +56,9 @@ function Pool({ p, chosen }: PoolProps) {
         <PlayerFlag handle={p.name} />
         <PlayerName name={p.name} />
       </h2>
-      <p className="relative mt-0.5 text-caption text-muted-foreground">{xOfN(p.played)}</p>
+      <p className="relative mt-0.5 text-caption text-muted-foreground">
+        <ShareIcon share={p.played} />
+      </p>
       <div className="relative mt-4 pr-24">
         {p.agents.some((a) => isSmall(a.games)) && <Legend items={[]} few="maps" />}
         <BarList

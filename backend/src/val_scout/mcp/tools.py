@@ -77,8 +77,9 @@ TOOLS = (
     ),
     Tool(
         "get_replay",
-        "Replay a series' veto: at each step the map their earlier series point to, with the "
-        "real bans and picks before it known, against the map taken, and a running hit count. "
+        "Replay a series: at each step of its veto the map their earlier series point to, with the "
+        "real bans and picks before it known, against the map taken, and a running hit count; and "
+        "each player's agent on each map, from the team's last five there, against the one taken. "
         "`series` is a key of get_history with replay true.",
         "/api/teams/{team}/replay/{series}",
         {

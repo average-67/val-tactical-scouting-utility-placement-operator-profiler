@@ -80,8 +80,8 @@ def test_a_team_without_an_operator_has_no_holder(league: Connection) -> None:
     assert operator.build(league, TANGO, "nope") is None
 
 
-# a leader without a roster handle is not named, and the runner-up is not promoted
-def test_an_unnamed_leader_does_not_promote_the_runner_up(tmp_path: Path) -> None:
+# only the lineup can hold it: a leader who is not on the roster gives way to the next in line
+def test_a_leader_outside_the_lineup_gives_way_to_the_runner_up(tmp_path: Path) -> None:
     data = build_db.tables()
     for row in data["loadouts"]:
         if (
@@ -98,7 +98,7 @@ def test_an_unnamed_leader_does_not_promote_the_runner_up(tmp_path: Path) -> Non
     finally:
         engine.dispose()
     assert out is not None
-    assert out.main_holder is None
+    assert out.main_holder == "Ace"
 
 
 def _operator_kill(game: str, rnd: int, killer: tuple[str, str], *, at: float | None) -> dict:

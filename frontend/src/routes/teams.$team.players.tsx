@@ -1,7 +1,7 @@
 import { Bento, Tile } from '@/components/shared/bento'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
-import { type Player, usePlayers } from '@/api/generated'
+import { type Player, type PlayersOut, usePlayers } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv } from '@/lib/text/format'
@@ -14,6 +14,7 @@ import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/pl
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
 import { AgentPools } from '@/components/players/agent-pools'
+import { NextFive } from '@/components/players/next-five'
 import { FaceRow, NotListed } from '@/components/players/players-sections'
 import { UsageBlock } from '@/components/utility/usage'
 
@@ -37,6 +38,7 @@ function Players() {
   const asked = splitCsv(player)[0]
   const listed = matching(p?.players ?? [])
   const navigate = Route.useNavigate()
+  const five = p?.next_five ?? []
   return (
     <>
       <PageHead
@@ -69,7 +71,16 @@ function Players() {
           players={snipersFirst(matching(roster))}
           map={map}
           asked={asked}
+          five={five}
+          last={p.next_last}
         />
+      )}
+      {p && !inside && map && five.length > 0 && (
+        <Bento page="agent-pools">
+          <Tile id="next" span={12}>
+            <NextFive five={five} map={map} last={p.next_last} />
+          </Tile>
+        </Bento>
       )}
       {p && !inside && <AgentPools players={listed} asked={asked} />}
     </>
@@ -83,9 +94,11 @@ type BodyProps = {
   players: Fought[]
   map?: string
   asked?: string
+  five: PlayersOut['next_five'] & {}
+  last: PlayersOut['next_last']
 }
 
-function Body({ team, window, roster, players, map, asked }: BodyProps) {
+function Body({ team, window, roster, players, map, asked, five, last }: BodyProps) {
   const style = styles(roster)
   const navigate = Route.useNavigate()
   const setOpen = (player: string) =>
@@ -111,6 +124,11 @@ function Body({ team, window, roster, players, map, asked }: BodyProps) {
               <AgentTile p={open} a={a} />
             </Tile>
           ))}
+          {map && five.length > 0 && (
+            <Tile id="next" span={12}>
+              <NextFive five={five} map={map} last={last} />
+            </Tile>
+          )}
           <Tile id="guns" span={6}>
             <PlayerGuns p={open} styles={known} map={map} />
           </Tile>

@@ -1,3 +1,5 @@
+import { Map as MapIcon } from 'lucide-react'
+
 export const APP = {
   name: 'Vantage',
   letter: 'v',
@@ -7,6 +9,7 @@ export const APP = {
   capitals: /^(br|na|latam|emea|vct|gc)$/,
   /** What one played game is called. */
   unit: 'maps',
+  unitIcon: MapIcon,
   cases: 'cases',
   /** A team whose games came without detail. */
   resultsOnly: 'Results and agents only',

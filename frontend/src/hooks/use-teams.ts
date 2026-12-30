@@ -18,12 +18,13 @@ export function useTeamList() {
       sub: `${unitCount(t.all_games)}, ${t.series.total}\u00a0series`,
       group: t.competition,
       games: t.all_games,
+      series: t.series.total,
       country: t.country,
       region: t.region,
       tags:
         t.series.total === 0
           ? [t.competition]
-          : [t.competition, `${t.series.count} of ${t.series.total} series won`],
+          : [t.competition, `${t.series.count}/${t.series.total} series won`],
     })),
   )
   return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }

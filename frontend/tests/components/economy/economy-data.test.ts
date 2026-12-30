@@ -6,7 +6,6 @@ import {
   moreThanLeague,
   sideMix,
   styleEnds,
-  vsTint,
 } from '@/components/economy/economy-data'
 
 const row = (side: string, buy: string, c: number, l: number, n = 100, ln = 100) =>
@@ -39,24 +38,13 @@ it('orders one side eco, half, full', () => {
   expect(sideMix(mix, 'attacker').map((b) => b.buy)).toEqual(['eco', 'full'])
 })
 
-describe('buyGrid, vsTint, styleEnds', () => {
+describe('buyGrid, styleEnds', () => {
   const vs = (buy: string, against: string, c: number, n: number, lc: number, ln: number) =>
     ({ buy, against, won: { count: c, total: n }, league: { count: lc, total: ln } }) as BuyVs
   it('puts each pair in its place', () => {
     const g = buyGrid([vs('half', 'full', 31, 150, 31, 100)])
     expect(g[1][2]?.won.count).toBe(31)
     expect(g[0][0]).toBeUndefined()
-  })
-  it('tints by the gap to the league', () => {
-    expect(vsTint(vs('half', 'full', 31, 150, 31, 100))).toMatchObject({
-      tone: 'negative',
-      diff: -10,
-    })
-    expect(vsTint(vs('full', 'full', 60, 100, 50, 100))).toMatchObject({
-      tone: 'positive',
-      diff: 10,
-    })
-    expect(vsTint(vs('full', 'full', 0, 0, 5, 10))).toBeNull()
   })
   it('finds the best and the worst against the league', () => {
     const s = (buy: string, fk: number, lfk: number) =>

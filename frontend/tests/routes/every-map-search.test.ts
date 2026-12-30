@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { Route as Economy } from '@/routes/teams.$team.economy'
+import { Route as Maps } from '@/routes/teams.$team.maps'
 import { Route as Report } from '@/routes/teams.$team.report'
-import { Route as Maps } from '@/routes/teams.$team.veto'
 
 it.each([
   ['Economy', Economy],

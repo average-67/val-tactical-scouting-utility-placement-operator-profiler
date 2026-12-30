@@ -15,7 +15,8 @@ const row = (result: AccuracyRow['result'], ours: AccuracyRow['ours'] = null): A
 
 describe('accuracy data', () => {
   it('puts a call on its tab', () => {
-    expect(tabOfKind('veto_pick')).toBe('maps')
+    expect(tabOfKind('veto_pick')).toBe('matchup')
+    expect(tabOfKind('comp')).toBe('maps')
     expect(tabOfKind('operator_hold')).toBe('weapons')
     expect(tabOfKind('spots_own')).toBe('utility')
   })
@@ -27,11 +28,9 @@ describe('accuracy data', () => {
   })
   it('words the verdict', () => {
     expect(verdictOf(row('holds_up', { count: 5, total: 10 })).text).toBe('Better than a guess')
-    expect(verdictOf(row('record_only', { count: 5, total: 10 })).text).toBe(
-      'About the same as a guess',
-    )
+    expect(verdictOf(row('record_only', { count: 5, total: 10 })).text).toBe('Same as a guess')
     const up = { ...row('record_only', { count: 8, total: 10 }), guess: { count: 5, total: 10 } }
-    expect(verdictOf(up).text).toBe('Not clearly better than a guess')
+    expect(verdictOf(up).text).toBe('Better, but not proven')
     const worse = { ...row('record_only', { count: 1, total: 10 }), guess: { count: 5, total: 10 } }
     expect(verdictOf(worse).text).toBe('Worse than a guess')
   })

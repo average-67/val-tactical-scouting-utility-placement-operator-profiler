@@ -64,8 +64,8 @@ function timingCalls({ map, timing: t, test }: OperatorData, page: CallPage) {
       id: `time ${w.start_s}`,
       page,
       ...windowArt(map, w, t),
-      title: `Their Operator ${forward ? 'stands forward' : 'stays back'}`,
-      note: `${w.start_s} to ${w.end_s} s, on defence${w.cells[0] ? `, most often at ${w.cells[0].callout}` : ''}`,
+      title: `Operator ${forward ? 'stands forward' : 'stays back'}`,
+      note: `${w.start_s} → ${w.end_s} s, on defence${w.cells[0] ? `, most often at ${w.cells[0].callout}` : ''}`,
       ...numbers(part(w.rate), 'defence rounds', live(league) ? part(league) : undefined),
       test: <HoldsUp row={test} unit="rounds" />,
     }

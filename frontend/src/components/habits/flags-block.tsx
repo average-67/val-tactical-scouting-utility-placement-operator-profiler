@@ -14,6 +14,7 @@ import { errorOf, ok } from '@/lib/query/api'
 import { flagNote, flagText, flagUnit, leagueOf, saidTwice, standsOut } from '@/lib/stats/flags'
 import { habitId, habitUnit, outstanding } from '@/lib/stats/habits'
 import { rankOf } from '@/lib/stats/shapes'
+import { mapWithMost } from '@/lib/stats/totals'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="h-260 @xl:h-103" />
 
@@ -34,6 +35,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   if (!d) return null
   const pageTo = (page: PageName, picked: PageSearch = {}) =>
     teamTarget(team, page, searchFor(page, { window, vs, ...picked }))
+  const held = mapWithMost(ok(op.data)?.by_map, (m) => m.hold.count)
   const flags = d.flags.map((f) => ({ ...f, league: leagueOf(f, ok(op.data)) })).filter(standsOut)
   const habits = ok(h.data)?.habits ?? []
   const calls: SidedCall[] = [
@@ -44,8 +46,8 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
         side: f.side,
         page: f.kind.startsWith('operator')
           ? pageTo('operator')
-          : pageTo('veto', { chosen: f.subject ?? undefined }),
-        ...flagArt(f),
+          : pageTo('maps', { chosen: f.subject ?? undefined }),
+        ...flagArt(f, held),
         title: flagText(f),
         note: flagNote(f, flags),
         ...numbers({ count: f.count, total: f.total }, flagUnit(f), f.league),

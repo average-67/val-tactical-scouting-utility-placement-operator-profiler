@@ -85,7 +85,7 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> FightsLaye
     found = cells(conn, map_name, window)
     size = {key: sum(who.total() for who in found[key].values()) for key in found if key[0] == team}
     mine = sorted(size, key=lambda k: (k[1], k[2], k[3] != "", -size[k], k[3]))
-    handles = rows.handles(conn)
+    handles = rows.lineup(conn, team, window)
     out = [cell for key in mine for cell in _cells(map_name, key, found[key], handles)]
     if not out:
         return None
@@ -94,7 +94,7 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> FightsLaye
     return FightsLayer(
         map=map_name,
         cells=out,
-        sight_lines=[x for g in guns for x in sights.lines(conn, map_name, g, shots[g])],
+        sight_lines=[x for g in guns for x in sights.lines(handles, map_name, g, shots[g])],
         metre=round(MINIMAPS[map_name].x_mult * 100, 5),
         ranges=[x for g in guns for x in sights.ranges(g, shots[g])],
     )

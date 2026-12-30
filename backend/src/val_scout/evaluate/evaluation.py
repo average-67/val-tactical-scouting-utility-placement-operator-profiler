@@ -27,6 +27,7 @@ from val_scout.evaluate import (
     halves,
     hits,
     holder,
+    next_agents,
     player_holdout,
     protect,
     recent,
@@ -52,7 +53,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 28
+EVALUATION_VERSION = 30
 LEFTOVER_LABELS = {
     LIGHT_RECENT_TEST: "light buy after a lost pistol: the team's last 3 series blended (10 rounds "
     "of its shrunk rate) against its shrunk rate, series by series, Brier skill over rounds",
@@ -158,6 +159,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     player_spots = spots_player.notes(found.player for found in on_maps)
     win_note, under_note, win_bands = win_chance.run(conn)
     vetoed, replay = veto_holdout.holdout(conn)
+    agent_notes, agents, by_last = next_agents.holdout(conn)
     return Evaluation(
         features=[
             win_note,
@@ -167,6 +169,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
             *aim.holdout(conn, u),
             *angles.holdout(conn, u),
             *hits.holdout(conn, u),
+            *agent_notes,
             *traits.run(conn, u),
             *flags.run(conn, u),
             *across_events.run(conn, u, per_game),
@@ -189,4 +192,6 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         first_ban=first_ban.run(conn, u, games),
         veto_holdout=vetoed,
         replay=replay,
+        agents=agents,
+        agents_by_last=by_last,
     )

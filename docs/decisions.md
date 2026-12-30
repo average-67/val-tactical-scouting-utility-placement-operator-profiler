@@ -58,17 +58,21 @@ What it looks at, for each map (`services/veto/form.py`):
 - Pick: how often they picked it, how much they play it and how well they do there, and how little and how badly the opponent does.
 - Decider: both teams' first bans, maps played and rounds there, over the maps still open.
 
-Recent series weigh more. The weights and half-lives were chosen on the 90 vetoed series of the starter data, all before July 2026. `evaluate` counts only the series from July 2026 on (`FORECAST_FROM`). Change a weight and that day must move too.
+Recent series weigh more. The weights and half-lives were chosen on the 90 vetoed series of the starter data, all before July 2026. `evaluate` counts only the series from July 2026 on (`FORECAST_FROM`); the starter data has none, so its veto test is empty. Change a weight and that day must move too.
 
 Nothing is fitted on Open Access rows, by GRID's terms (8.3). They count as a team's earlier series, but the weights and the scale of the win chance come from the starter data (`FIT_SOURCES`).
 
 The win chance rates teams by rounds, not only by wins: a 13:3 moves a rating more than a 13:11, and a new team moves faster. On the starter data's maps this beat a rating by wins (squared error 0.2009 against 0.2072). It was then scored once on the latest season.
 
-Once the bans and picks are known, three maps are open for the decider, and our first name is not clearly right more often than the league's most common one. The picks before the series are the hardest: a team rarely picks one map twice in a row.
+The picks before the series are the hardest: a team rarely picks one map twice in a row.
 
 ## Beat the forecast
 
 A coach believes a forecast after testing it. So the veto of a past series can be called step by step, against the first map our history names. Each answer is shown with the count behind it, and it is the only page that replays a past series: "Just show me" gives the steps without a call. Our map for each step comes from earlier series only (`/replay`). The forced second bans are not asked, because we make no call on them.
+
+The agents are called too, player by player, and a series without a recorded veto is called by its agents alone. Our call is the five of the team's last time on the map. A model with weights for the player, the team and the league was tried and was right less often (at best 819 of 1,299 whole fives in 2025, against 834), so there is none. Nor did the player's most played agent on the map, his agents of late or the league's shares help where the last time is old or was lost. There the page says how sure the call is, and names a second agent when it is over 21 days old. The 21 days were chosen on the maps of 2025 and 2026, so the split describes our calls and is no forecast of its own.
+
+The score also counts names in any order: an agent another of the five played. It counts only among the calls already made on that map, so it never gives away a later answer.
 
 A mark on the minimap counts within 10 m of one of the three most used spots of that ability on defence. Smokes and casts from the defender spawn are left out: the place they are cast from says nothing about where to be careful.
 

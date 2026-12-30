@@ -37,3 +37,11 @@ export function MapImage({
 export const MapArt = ({ map }: { map: string }) => (
   <img src={still(map)} alt="" className="absolute inset-0 size-full object-cover" />
 )
+
+export const MapThumb = ({ map }: { map: string }) => (
+  <img
+    src={mapImage(map, MapImageKind.list)}
+    alt=""
+    className="h-8 w-full max-w-14 rounded-sm object-cover"
+  />
+)

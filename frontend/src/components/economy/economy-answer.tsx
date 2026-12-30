@@ -73,6 +73,7 @@ const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistol
       call={{
         title: buy,
         value,
+        word: 'bought',
         few,
         sample: `${sample}${other ? `, else ${other}` : ''}`,
         league: solid(league) ? `league ${percentOf(league)}%` : undefined,

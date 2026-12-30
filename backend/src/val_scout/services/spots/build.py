@@ -306,7 +306,12 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     base = split_opponent(window)[0]
     league_place = place(conn, base, map_name)
     refs = game_refs.of_team(conn, team)
-    own = own_casts(casts_by_team(p.casts).get(team, []), league_place, game_info(conn), refs)
+    five = rows.lineup(conn, team, window)
+    casts = [
+        c if c.player_id in five else c._replace(player=None)
+        for c in casts_by_team(p.casts).get(team, [])
+    ]
+    own = own_casts(casts, league_place, game_info(conn), refs)
     mine = own.casts
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0), refs)
     sides = (Side.attacker, Side.defender)

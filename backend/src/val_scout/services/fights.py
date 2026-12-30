@@ -136,8 +136,7 @@ def _by_prefix(c: Counter[str], prefix: str) -> list[tuple[str, int]]:
     return sorted(found, key=lambda kv: (-kv[1], kv[0]))
 
 
-def _kills_out(conn: Connection, c: Counter[str]) -> tuple[list[WeaponKills], list[Trade]]:
-    names = rows.handles(conn)
+def _kills_out(names: dict[str, str], c: Counter[str]) -> tuple[list[WeaponKills], list[Trade]]:
     weapons = [
         WeaponKills(weapon=w, kills=Share(count=n, total=c["kills"]))
         for w, n in _by_prefix(c, "weapon:")
@@ -195,7 +194,8 @@ def build(
     ]
     out = PlayerFights(line.total.out(), sides, maps)
     out.guns = _guns_out(line.guns, line.total.c["rounds"])
-    out.weapon_kills, out.trades = _kills_out(conn, line.total.c)
+    names = rows.lineup(conn, team, window)
+    out.weapon_kills, out.trades = _kills_out(names, line.total.c)
     out.agents = {a: (_share(line.agent_maps[a]), t.out()) for a, t in line.agents.items()}
     out.big_rounds = _big_rounds(line)
     return out

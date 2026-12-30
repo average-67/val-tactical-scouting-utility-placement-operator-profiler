@@ -136,7 +136,7 @@ def _side(
 
 def build(conn: Connection, team: str, window: str) -> SpikeOut | None:
     found = tallies(conn)
-    handles = rows.handles(conn)
+    handles = rows.lineup(conn, team, window)
     maps = [
         SpikeMap(
             map=m,

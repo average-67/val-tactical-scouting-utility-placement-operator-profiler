@@ -11,12 +11,14 @@ from typing import TYPE_CHECKING, NamedTuple
 from val_scout.core.game import STARTER
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
 from val_scout.core.settings import GRID, Settings
-from val_scout.core.windows import ALL, FACING, facing
+from val_scout.core.windows import ALL, FACING, facing, split_opponent
 from val_scout.dao.build_reads import kept as kept_reads
+from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.build_reads import units as units_read
 from val_scout.dao.run_cache import per_run
 
 HOME = "Cloud9"
+LINEUP = 5
 PAGES = Settings.from_env().pages
 
 if TYPE_CHECKING:
@@ -237,3 +239,20 @@ def team_ids(conn: Connection) -> dict[str, str]:
 @cache
 def handles(conn: Connection) -> dict[str, str]:
     return public_keys(units_read.player_names(conn), _worded(handle, "player"))
+
+
+@per_run
+@cache
+def _lineups(conn: Connection) -> dict[tuple[str, str], dict[str, str]]:
+    names = handles(conn)
+    out: dict[tuple[str, str], dict[str, str]] = {}
+    for team, window, player in round_reads.latest_players(conn, kept(conn), LINEUP):
+        if player in names:
+            out.setdefault((team, window), {})[player] = names[player]
+    return out
+
+
+# ID -> handle of the team's current five in a window: an older event names the five of its own
+# last map. Against one opponent it is the five of the base window.
+def lineup(conn: Connection, team: str, window: str) -> dict[str, str]:
+    return _lineups(conn).get((team, split_opponent(window)[0]), {})

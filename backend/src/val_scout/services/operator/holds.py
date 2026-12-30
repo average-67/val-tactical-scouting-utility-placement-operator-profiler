@@ -255,7 +255,8 @@ def _by_side(c: Counter[str], what: str) -> BySide:
     return BySide(**{sd: _rate(c[f"{what}_{sd}"], c[f"n_{sd}"]) for sd in BySide.model_fields})
 
 
-# per agent, the player with most rounds (ties by ID) on the agent's latest map with a holder
+# per agent, the player of the lineup with most rounds (ties by ID) on the latest map where one of
+# them held it on that agent
 def _last_holders(
     held: dict[str, dict[tuple[Any, str], Counter[str]]],
     played: dict[str, tuple[int, int]],
@@ -266,13 +267,17 @@ def _last_holders(
         return []
     newest = _latest({k for maps in held.values() for k in maps})
     out = []
-    for agent, maps in held.items():
+    for agent, found in held.items():
+        ours = {at: Counter({p: n for p, n in c.items() if p in names}) for at, c in found.items()}
+        maps = {at: c for at, c in ours.items() if c}
+        if not maps:
+            continue
         latest = _latest(maps)
         who = max(sorted(maps[latest]), key=lambda p: maps[latest][p])
         out.append(
             LastHolder(
                 agent=agent,
-                player=names.get(who),
+                player=names[who],
                 maps=Share(count=played[agent][1], total=team_maps),
                 last_map_holder=latest == newest,
             )
@@ -314,7 +319,7 @@ class Holds:
             c = Counter(n=n, held=int(held or 0), won=int(won or 0), held_won=int(held_won or 0))
             for into in (self.side[sd], self.buy[by], self.per_map[m], self.total):
                 into.update(c)
-        self.names = rows.handles(conn)
+        self.names = rows.lineup(conn, self.team, self.window)
         played = maps_played(conn)[self.team, self.window]
         self.team_maps = played[self.at] if self.at else sum(played.values())
         self.own, self.others = self._own_and_others(league_sums(conn, weapon))
@@ -363,9 +368,8 @@ class Holds:
 
     def main_holder(self) -> str | None:
         rounds, _ = holders(self.conn, self.weapon).get(self.key, (Counter(), Counter()))
-        names = self.names
-        top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in rounds.items()}, 1)
-        return names.get(top[0][0][2]) if top else None
+        top = ranked({self.names[p]: n for p, n in rounds.items() if p in self.names}, 1)
+        return top[0][0] if top else None
 
     def changes_hands(self, at: str) -> Share:
         key = (self.team, self.window, at)

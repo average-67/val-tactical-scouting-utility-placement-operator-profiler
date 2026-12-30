@@ -92,10 +92,8 @@ const press = (group: string, name: string) =>
 it('opens on gear over all maps and both sides, next to every match', () => {
   show()
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
-  expect(screen.getByText('45 maps')).toBeTruthy()
-  expect(screen.getByText('Cloud9').parentElement?.parentElement?.textContent).toMatch(
-    /^Cloud9League/,
-  )
+  expect(screen.getByText(/^Above/)).toBeTruthy()
+  expect(screen.getByText(/^Below/)).toBeTruthy()
   expect(screen.getAllByRole('img', { name: /^Round \d+\. / })).toHaveLength(12)
   expect(round(10).dataset.tip).toBe(
     'Round 10\nGear value: 18,900\n2,000 less than the league (20,900)\n45 maps, the league 100 maps',
@@ -108,15 +106,14 @@ it('hangs a round below the league line or stands it above, by its gap', () => {
   answers[''] = [money(null, 45, [beside(null, 23_700)])]
   answers[''][0].gear.by_round[1] = 21_100
   show()
-  const [below, league, team, gap] = marks(3)
-  expect([below.style.top, league.style.top, team.style.top].map(parseFloat)).toEqual([
-    expect.closeTo(100 / 3),
+  const [below, team, gap] = marks(3)
+  expect([below.style.top, team.style.top].map(parseFloat)).toEqual([
     expect.closeTo(100 / 3),
     expect.closeTo(100),
   ])
   expect(parseFloat(below.style.height)).toBeCloseTo(200 / 3)
   expect(gap.textContent).toBe('-2.0k')
-  const [above, , over, more] = marks(2)
+  const [above, over, more] = marks(2)
   expect([above.style.top, over.style.top].map(parseFloat)).toEqual([0, 0])
   expect(parseFloat(above.style.height)).toBeCloseTo(100 / 3)
   expect(more.textContent).toBe('+1.0k')
@@ -134,7 +131,7 @@ it('writes only the widest gap on a phone', () => {
   answers[''] = [money(null, 45, [beside(null, 23_700)])]
   answers[''][0].gear.by_round[4] = 15_000
   show()
-  const onPhone = (n: number) => !marks(n)[3].className.includes('max-sm:hidden')
+  const onPhone = (n: number) => !marks(n)[2].className.includes('max-sm:hidden')
   expect(Array.from({ length: 12 }, (_, i) => i + 1).filter(onPhone)).toEqual([5])
 })
 
@@ -163,13 +160,13 @@ it('asks for one map, fades its few games, and lets go of a map or league that i
   expect(screen.queryByRole('group', { name: 'League' })).toBeNull()
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
   expect(marks(1)[0].parentElement?.className).toContain('opacity-few')
-  expect(marks(1)).toHaveLength(3)
+  expect(marks(1)).toHaveLength(2)
   expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
   rerender(<MoneyBlock team="cloud9" window="2024" maps={[maps[1]]} />)
   expect(asked.at(-1)).toEqual({ window: '2024', map: undefined })
 })
 
-it('shows the league alone in a round nobody played', () => {
+it('draws nothing in a round nobody played', () => {
   const part = money('attacker', 9, [beside(null, 21_500)])
   part.gear.by_round = [...part.gear.by_round.slice(0, 3), ...Array(9).fill(null)]
   part.gear.middle = null
@@ -178,8 +175,8 @@ it('shows the league alone in a round nobody played', () => {
   url.setState({ moneySide: 'attacker' }, true)
   show()
   expect(caption()).toBe('Rounds 4 to 11: not played, the league 21,500')
-  expect(marks(3)).toHaveLength(4)
-  expect(marks(4)).toHaveLength(1)
+  expect(marks(3)).toHaveLength(3)
+  expect(marks(4)).toHaveLength(0)
   expect(round(4).dataset.tip).toBe('Round 4\nNot played\nThe league: 20,300, 100 maps')
   expect(screen.queryByText(/^Faded/)).toBeNull()
 })

@@ -7,7 +7,6 @@ import { SideName } from '@/components/shared/icons'
 import { Block, Note, Seg } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useChoice, usePick } from '@/hooks/use-pick'
-import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
 import { SIDE_LABEL, mapTitle } from '@/lib/text/format'
 import { gapInThousands, inThousands, unitCount } from '@/lib/text/units'
@@ -33,7 +32,6 @@ const KEEP = { query: { placeholderData: keepPreviousData, meta: { ownFade: true
 type MoneyBlockProps = { team: string; window?: string; maps: MapRecord[] }
 
 export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
-  const { name } = useTeamList()
   const counted = maps.filter((m) => m.detail > 0).toSorted((a, b) => b.detail - a.detail)
   const names = counted.map((m) => [m.map, mapTitle(m.map)] as const)
   const [map, setMap] = useChoice('moneyMap', [['', 'All maps'], ...names])
@@ -55,7 +53,6 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
       title="Money by round"
       lead={answer?.lead}
       sub={answer?.sub}
-      aside={money && unitCount(money.maps)}
       controls={
         <>
           <Select
@@ -95,7 +92,7 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
       {found && !money && <Note>No rounds to show here.</Note>}
       {money && league && (
         <GapChart
-          names={[name(team), league.name ?? 'League']}
+          beside={league.name ?? undefined}
           least={LEAST_GAP}
           caption={<span className="xn">{moneyCaption(money, league, kind)}</span>}
           few="maps"

@@ -12,7 +12,7 @@ import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
-import { GREY_UNDER, numberOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, numberOf, percentText, solid, shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { headlineSpot, noCellWhy, utilityLines } from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
@@ -119,7 +119,7 @@ export function UtilityHero({ v }: ViewProps) {
                 {
                   label: 'Usually at',
                   value: `${Math.round(spot.median_s)} s`,
-                  sample: xOfN(spot.timed, 'casts'),
+                  tip: `Casts timed: ${shareText(spot.timed, 'casts')}`,
                 },
               ]),
         ]

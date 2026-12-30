@@ -198,6 +198,7 @@
   --primary: #ff5a66;
   --primary-foreground: #000000;
   --accent-text: #ff5a66;
+  --accent-photo: #ff5a66;
   --accent-tint: rgb(255 90 102 / 0.12);
   --brand: #ff5a66;
   --brand-2: #eef0f3;
@@ -355,23 +356,29 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 
 /* tiles a coach can move */
 .tile { position: relative; transition: border-color var(--dur-fast) var(--ease); }
-@media (hover: hover) { .tile:has(> a):hover { border-color: var(--line-strong); } }
+@media (hover: hover) { .tile:hover:not([aria-current]) { border-color: var(--line-strong); } }
 .tile[data-tone] { background-image: radial-gradient(90% 120% at 100% 0, color-mix(in oklab, var(--tone) var(--wash), transparent), transparent 70%); }
-/* follows the pointer (`Bento`) */
-.tile:has(> a)::before {
+/* follows the pointer (`followEdge`) */
+@property --mx { syntax: "<length-percentage>"; inherits: false; initial-value: 50%; }
+@property --my { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+@property --edge { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.tile::before {
+  --mx: inherit;
+  --my: inherit;
+  --edge: inherit;
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   padding: 1px;
   border-radius: inherit;
-  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0), var(--tone), transparent 85%);
+  background: radial-gradient(max(220px, 2 * var(--edge, 0px)) circle at var(--mx, 50%) var(--my, 0), var(--tone), transparent 85%);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: 0;
   transition: opacity var(--dur) var(--ease);
   pointer-events: none;
 }
-@media (hover: hover) { .tile:has(> a):hover::before { opacity: 1; } }
+@media (hover: hover) { .tile:hover::before { opacity: 1; } }
 .tile:has(> a:focus-visible)::before { opacity: 1; }
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
@@ -389,8 +396,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 html[data-size="large"] { --fs: 1.125; }
 html[data-size="larger"] { --fs: 1.25; }
-/* links inside running text are underlined so colour is not the only cue */
-main :is(p, li) a:is(:not([class]), [class='active']) { text-decoration: underline 1px; text-underline-offset: 3px; }
+main :is(p, li) a:is(:not([class]), [class='active']) { color: var(--accent-text); }
 
 @media print {
   @page {

@@ -77,7 +77,7 @@ afterEach(() => {
 it('sets both teams side by side, each per map and with its own maps', () => {
   render(<UsageBlock team="c9" opponent="g2" />)
   expect(screen.getByRole('heading', { name: 'Who uses more utility?' })).toBeTruthy()
-  expect(card('C9').getByText('10 maps')).toBeTruthy()
+  expect(card('C9').getByText('Used per map').parentElement?.dataset.tip).toContain('10 maps')
   expect(card('C9').getByRole('link', { name: /Smokes/ }).dataset.tip).toBe(
     'Smokes\nUsed per map: 60\n600 in 10 maps',
   )
