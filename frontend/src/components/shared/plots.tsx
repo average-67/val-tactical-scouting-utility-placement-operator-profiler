@@ -19,7 +19,6 @@ type PlotItem = {
   name: ReactNode
   note?: ReactNode
   tip: TipCard
-  /** one for each bar */
   barTips: TipCard[]
   noteTip?: TipCard
   go?: Go
