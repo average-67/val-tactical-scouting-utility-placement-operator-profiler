@@ -57,6 +57,7 @@ export function FilterChip({
         </Popover.Trigger>
         <Popover.Portal container={container}>
           <Popover.Content
+            data-tip-theme="neutral"
             align="start"
             sideOffset={6}
             collisionPadding={12}

@@ -268,6 +268,7 @@ function Token({ block, r, index, name, editing, icon, go, onKey, onRemove }: To
       onKeyDown={
         editing
           ? (e) => {
+              if (e.target !== e.currentTarget) return
               s.listeners?.onKeyDown?.(e)
               if (!s.active && !e.defaultPrevented) onKey(e)
             }
@@ -279,8 +280,13 @@ function Token({ block, r, index, name, editing, icon, go, onKey, onRemove }: To
         <GoLink go={go}>{name}</GoLink>
       </span>
       {badge && (
-        <Tip tip={`${badge}: the count on the tile it was copied from`}>
-          <span className="ed-badge">{badge}</span>
+        <Tip tip={`${badge} on the copied tile`}>
+          <span
+            tabIndex={0}
+            className="ed-badge rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {badge}
+          </span>
         </Tip>
       )}
       {editing && (

@@ -60,7 +60,7 @@ export function Ed({ k, text, as = 'span', go, className }: EdProps) {
         onCommit={(v) => ed.setText(id, v, text)}
       />
       {edited && (
-        <Tip tip={`Data text: ${text}`}>
+        <Tip tip={{ title: 'Back to the data', foot: [text] }}>
           <button type="button" className="ed-reset no-print" onClick={() => ed.setText(id)}>
             <RotateCcw className="size-3" aria-hidden /> reset to data
           </button>
@@ -149,7 +149,7 @@ export function KeptTile({ k, label, drag, rate, unit, className, children }: Ke
         s.isDragging && 'ed-dragging',
       )}
     >
-      <Tip tip="Drag to move or copy it, press to move it one place earlier">
+      <Tip tip={{ title: 'Drag to move or copy', foot: ['Press to move one place earlier'] }}>
         <button
           type="button"
           ref={s.setActivatorNodeRef}
