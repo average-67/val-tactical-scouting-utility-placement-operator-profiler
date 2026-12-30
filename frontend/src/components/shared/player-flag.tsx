@@ -29,9 +29,8 @@ type FlagProps = {
 }
 
 export function Flag({ src, name = '', className = '' }: FlagProps) {
-  const picture = <img src={src} alt="" className="h-3 w-4 rounded-[2px] object-cover" />
   return (
-    <Tip tip={name ? { title: name, picture, quiet: true } : undefined}>
+    <Tip tip={name ? { title: name, quiet: true } : undefined}>
       <img
         src={src}
         alt={name}

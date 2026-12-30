@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import type { GunPick, Share as ShareValue } from '@/api/generated'
+import type { GunPick } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { GoPicture } from '@/components/shared/go'
 import { Hero, PictureTile } from '@/components/shared/hero'
@@ -16,9 +16,9 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { countText, isSmall, numberOf, percentText, shareText, xOfN } from '@/lib/stats/shapes'
+import { countText, numberOf, shareText } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips'
 import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -42,18 +42,13 @@ const NONE = { count: 0, total: 0 }
 
 const agentCard = (a: Fought['agents'][number]): TipCard => {
   const role = roleOf(a.agent)
-  const row = (name: string, s: ShareValue) => ({
-    name,
-    value: percentText(s),
-    note: xOfN(s, 'maps'),
-    few: isSmall(s),
-  })
   return {
     title: capitalise(a.agent),
     sub: role && ROLE_NAME[role],
-    picture: <AgentIcon name={a.agent} size={36} />,
-    unit: 'maps',
-    rows: [row('Played', a.games), ...(a.won ? [row('Won', a.won)] : [])],
+    rows: [
+      shareRow('Played', a.games, { unit: 'maps' }),
+      ...(a.won ? [shareRow('Won', a.won, { unit: 'maps' })] : []),
+    ],
   }
 }
 
@@ -203,25 +198,12 @@ function GunRow({ g, p, map }: GunProps) {
   const kills = p.weapon_kills?.find((k) => k.weapon === g.weapon)?.kills
   const card = shareCard(capitalise(g.weapon), g.rounds, {
     unit,
-    picture: <Gun weapon={g.weapon} width={72} />,
-    rows: kills && [
-      {
-        name: 'Kills with it',
-        value: percentText(kills),
-        note: xOfN(kills, 'kills'),
-        few: isSmall(kills),
-      },
-    ],
+    rows: kills && [shareRow('Kills with it', kills, { unit: 'kills' })],
   })
   return (
     <li>
       <Link
-        {...teamTarget(team, 'operator', {
-          window,
-          map,
-          weapon: g.weapon,
-          player: p.name,
-        })}
+        {...teamTarget(team, 'operator', { window, map, weapon: g.weapon, player: p.name })}
         {...tipOn(card)}
         className="flex min-h-16 items-center gap-3 rounded-md bg-foreground/4 px-3 py-2 hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring @sm:gap-4"
       >

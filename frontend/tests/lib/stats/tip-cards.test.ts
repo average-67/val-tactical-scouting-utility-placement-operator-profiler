@@ -9,7 +9,7 @@ import {
   sumCard,
   valueCard,
 } from '@/lib/stats/tip-cards'
-import { ChartKind, tipText } from '@/lib/stats/tip'
+import { ChartKind, footOf, tipText } from '@/lib/stats/tip'
 
 const share = (count: number, total: number) => ({ count, total })
 const league = share(580, 2000)
@@ -61,6 +61,17 @@ it('writes a row with the league right after the percent', () => {
   expect(won).toMatchObject({ value: '63%', note: 'league 70%, 76/120 rounds', few: false })
   const none = shareRow('Won', share(0, 0), { unit: 'rounds', look: 'bg-chart-1' })
   expect(none).toEqual({ name: 'Won', look: 'bg-chart-1', note: 'no rounds' })
+})
+
+it('names the units of the rows with few cases', () => {
+  const rows = [
+    shareRow('Won', share(20, 30), { unit: 'rounds' }),
+    shareRow('First duels', share(2, 2), { unit: 'duels' }),
+    shareRow('Maps', share(1, 3), { unit: 'maps' }),
+  ]
+  expect(footOf(shareCard('OXY', share(30, 40), { unit: 'rounds', rows }))).toEqual([
+    'Faded: fewer than 8 duels or maps',
+  ])
 })
 
 it('gives amounts a bar, and leads and clock times rows only', () => {

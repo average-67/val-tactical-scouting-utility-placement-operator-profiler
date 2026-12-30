@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Seg } from '@/components/shared/layout'
 import { tipOn } from '@/lib/app/tips'
 import { APP } from '@/lib/game/app'
-import { type Accent, ACCENTS, SheetTheme, useSheetTheme } from '@/lib/report/sheet-theme'
+import { ACCENTS, SheetTheme, useSheetTheme } from '@/lib/report/sheet-theme'
 
 const DARK_PAGE = `@media print { @page {
   background-color: ${APP.darkPage.paper};
@@ -28,16 +28,6 @@ export function SheetThemePicker() {
   )
 }
 
-type SwatchProps = { accent: Accent }
-
-const Swatch = ({ accent }: SwatchProps) => (
-  <span
-    aria-hidden
-    className="size-3.5 rounded-full bg-primary"
-    style={'light' in accent ? { background: accent.light } : undefined}
-  />
-)
-
 function AccentPicker() {
   const { accent, setAccent } = useSheetTheme()
   return (
@@ -55,11 +45,15 @@ function AccentPicker() {
           type="button"
           aria-label={a.label}
           aria-pressed={a === accent}
-          {...tipOn({ title: a.label, picture: <Swatch accent={a} /> })}
+          {...tipOn(a.label)}
           onClick={() => setAccent(a)}
           className="tap grid size-6 max-md:size-11 pointer-coarse:size-11 place-items-center rounded-full border border-transparent hover:border-brand focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-foreground"
         >
-          <Swatch accent={a} />
+          <span
+            aria-hidden
+            className="size-3.5 rounded-full bg-brand"
+            style={'light' in a ? { background: a.light } : undefined}
+          />
         </button>
       ))}
     </span>

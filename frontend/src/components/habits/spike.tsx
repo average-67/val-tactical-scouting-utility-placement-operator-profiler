@@ -16,10 +16,9 @@ import { useLinks } from '@/hooks/use-links'
 import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { isSmall, leagueOf, live, percentText, wholePercent, xOfN } from '@/lib/stats/shapes'
-import { shareRow } from '@/lib/stats/share-row'
-import { ChartKind, gamesLine, type TipCard } from '@/lib/stats/tip'
-import { partsCard, shareCard } from '@/lib/stats/tip-cards'
+import { isSmall, live, percentText, shareText, xOfN } from '@/lib/stats/shapes'
+import { ChartKind, type TipCard } from '@/lib/stats/tip'
+import { partsCard, shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
 const SIDES = [
@@ -97,7 +96,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
             side: s.side,
             share: x.planted,
             league: x.league,
-            what: `${wonText(s)}: ${gamesLine(x.won, 'rounds')}`,
+            what: `${wonText(s)}: ${shareText(x.won, 'rounds')}`,
           }))}
         />
         <BarList
@@ -154,6 +153,7 @@ function mapCard(map: string, s: SpikeSide): TipCard {
     size: x.planted.count,
     value: percentText(x.planted),
     note: `won ${percentText(x.won)}, ${xOfN(x.won, 'plants')}`,
+    unit: 'plants',
     few: isSmall(x.won),
   }))
   const card = partsCard(mapTitle(map), parts, {
@@ -164,15 +164,10 @@ function mapCard(map: string, s: SpikeSide): TipCard {
     league: s.league,
     unit: 'rounds',
   })
-  const won = shareRow(wonText(s), s.won, 'rounds')
-  const beside = leagueOf(s.league_won)
   return {
     ...card,
-    unit: 'plants',
     chart: { kind: ChartKind.stack, parts, total: s.planted.count },
-    rows: [
-      beside === undefined ? won : { ...won, note: `${won.note}, league ${wholePercent(beside)}` },
-    ],
+    rows: [shareRow(wonText(s), s.won, { unit: 'rounds', league: s.league_won })],
   }
 }
 

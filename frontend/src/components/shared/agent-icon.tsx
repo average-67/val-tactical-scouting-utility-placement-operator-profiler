@@ -12,12 +12,7 @@ type AgentIconProps = {
 export function AgentIcon({ name, size = 24, className }: AgentIconProps) {
   const f = agentKey(name)
   const role = roleOf(name)
-  const tip = {
-    title: capitalise(name),
-    sub: role && ROLE_NAME[role],
-    picture: <AgentIcon name={name} size={20} />,
-    quiet: true,
-  }
+  const tip = { title: capitalise(name), sub: role && ROLE_NAME[role], quiet: true }
   return (
     <Tip tip={tip}>
       <span

@@ -22,18 +22,9 @@ import { useLinks } from '@/hooks/use-links'
 import { mapImage, MapImageKind } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import {
-  countText,
-  GREY_UNDER,
-  leagueOf,
-  live,
-  percentText,
-  rankOf,
-  wholePercent,
-} from '@/lib/stats/shapes'
-import { shareRow } from '@/lib/stats/share-row'
+import { countText, GREY_UNDER, live, percentText, rankOf } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
-import { partsCard, shareCard } from '@/lib/stats/tip-cards'
+import { partsCard, shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { BUY, capitalise, mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -59,7 +50,7 @@ const pistolCard = (rounds: OverviewOut['pistol'], here: 'pistol' | 'conversion'
   title: 'Rounds won from the pistol',
   unit: 'rounds',
   rows: PISTOL_ROUNDS.filter(([key]) => key !== here).map(([key, name]) =>
-    shareRow(name, rounds[key], 'rounds'),
+    shareRow(name, rounds[key], { unit: 'rounds' }),
   ),
   foot: ['Each round counts only after the ones before it were won.'],
 })
@@ -69,26 +60,23 @@ function fullBuyCard(o: OverviewOut) {
   return shareCard('Full buys won', won('full'), {
     unit: 'rounds',
     league: o.buy_style.find((b) => b.buy === 'full')?.league_won,
-    rows: (['eco', 'half'] as const).map((b) => shareRow(BUY[b], won(b), 'rounds', BUY_FILL[b])),
+    rows: (['eco', 'half'] as const).map((b) =>
+      shareRow(BUY[b], won(b), { unit: 'rounds', look: BUY_FILL[b] }),
+    ),
   })
 }
 
-function operatorCard(held: OperatorOut) {
-  const without = shareRow('Without it', held.won_without, 'rounds')
-  const beside = leagueOf(held.league_won_without)
-  return shareCard('Won with the Operator', held.won_with, {
+const operatorCard = (held: OperatorOut) =>
+  shareCard('Won with the Operator', held.won_with, {
     unit: 'rounds',
     league: held.league_won_with,
     rows: [
-      beside === undefined
-        ? without
-        : {
-            ...without,
-            note: `${without.note}, league ${wholePercent(beside)}`,
-          },
+      shareRow('Without it', held.won_without, {
+        unit: 'rounds',
+        league: held.league_won_without,
+      }),
     ],
   })
-}
 
 /** The rounds they win by what they bought, each a way into its page; how often they win at all stands in the page head. */
 export function Rounds({ o, team, window, cut }: OverviewProps) {
@@ -170,21 +158,16 @@ export const FIGHTS = [
   { name: 'Assists', look: 'bg-(--kind-flash)' },
 ]
 
-function fightCard(p: Fought, each: string[], maps: number): TipCard {
-  const agent = p.agents[0]?.agent
-  return {
-    title: p.name,
-    sub: 'In an average map',
-    unit: 'rounds',
-    picture: agent && <AgentIcon name={agent} size={36} className="rounded-full" />,
-    count: `${unitCount(maps)} with round detail`,
-    rows: [
-      ...FIGHTS.map(({ name, look }, i) => ({ name, look, value: each[i] })),
-      shareRow('KAST', p.fights.kast, 'rounds'),
-      shareRow('Survived', p.fights.survived, 'rounds'),
-    ],
-  }
-}
+const fightCard = (p: Fought, each: string[], maps: number): TipCard => ({
+  title: p.name,
+  sub: 'In an average map',
+  count: `${unitCount(maps)} with round detail`,
+  rows: [
+    ...FIGHTS.map(({ name, look }, i) => ({ name, look, value: each[i] })),
+    shareRow('KAST', p.fights.kast, { unit: 'rounds' }),
+    shareRow('Survived', p.fights.survived, { unit: 'rounds' }),
+  ],
+})
 
 /** The five with the most maps, each on their agent: kills, deaths and assists in an average map. */
 export function Players(props: TeamProps) {
@@ -336,7 +319,7 @@ export function Maps({ maps }: { maps: MapRecord[] }) {
               tip={shareCard(mapTitle(m.map), m.rounds, {
                 unit: 'rounds',
                 sub: 'Rounds won',
-                rows: [{ ...shareRow('Maps won', m.maps, 'maps'), few: false }],
+                rows: [shareRow('Maps won', m.maps, { unit: 'maps' })],
               })}
               art={
                 <img

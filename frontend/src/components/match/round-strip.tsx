@@ -69,16 +69,12 @@ const rowsOfRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string
 type RoundAbout = { rounds: HistoryRound[]; points: TipPoint[]; names: string[] }
 
 function roundCard(r: HistoryRound, { rounds, points, names }: RoundAbout): TipCard {
-  const card: TipCard = {
-    title: `Round ${r.number}`,
-    picture: r.ended && <Glyph name={ENDS[r.ended].glyph} className="size-6" />,
-  }
+  const title = `Round ${r.number}`
   const rows = rowsOfRound(r, rounds, names)
   const foot = r.turning ? ['One of the least expected wins'] : []
-  if (r.chance_before === null) return { ...card, rows, foot }
-  const line = seriesCard(card.title, points, rounds.indexOf(r), {
+  if (r.chance_before === null) return { title, rows, foot }
+  const line = seriesCard(title, points, rounds.indexOf(r), {
     sub: `Chance for ${names[0]} before it`,
-    picture: card.picture,
     text: wholePercent,
     top: 100,
     unit: 'rounds',

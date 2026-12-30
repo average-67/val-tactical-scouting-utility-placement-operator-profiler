@@ -7,8 +7,7 @@ import { WonRate } from '@/components/shared/won-rate'
 import { Block } from '@/components/shared/layout'
 import { useLineup } from '@/hooks/use-lineup'
 import { shareText } from '@/lib/stats/shapes'
-import { shareRow } from '@/lib/stats/share-row'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
 import { TIER_LABEL, TIER_WEAPON } from './operator-data'
 
@@ -51,9 +50,9 @@ function tierItem(t: TierHold) {
       sub: 'Rounds with one',
       league: t.league_held,
       rows: [
-        shareRow(SIDE_LABEL.attacker, t.by_side.attacker, 'rounds', 'bg-side-1'),
-        shareRow(SIDE_LABEL.defender, t.by_side.defender, 'rounds', 'bg-side-2'),
-        shareRow('Rounds won', t.won, 'rounds'),
+        shareRow(SIDE_LABEL.attacker, t.by_side.attacker, { unit: 'rounds', look: 'bg-side-1' }),
+        shareRow(SIDE_LABEL.defender, t.by_side.defender, { unit: 'rounds', look: 'bg-side-2' }),
+        shareRow('Rounds won', t.won, { unit: 'rounds' }),
       ],
     }),
     picture: (

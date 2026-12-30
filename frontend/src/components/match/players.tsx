@@ -20,8 +20,6 @@ const fightsOf = (p: MapPlayer) => [p.kills, p.deaths, p.assists]
 function playerCard(p: MapPlayer): TipCard {
   return {
     title: p.name,
-    sub: p.agent ? capitalise(p.agent) : undefined,
-    picture: p.agent && <AgentIcon name={p.agent} size={36} className="rounded-full" />,
     count: unitCount(p.rounds, 'rounds'),
     rows: [{ name: 'Damage a round', value: String(Math.round(p.damage / Math.max(p.rounds, 1))) }],
   }

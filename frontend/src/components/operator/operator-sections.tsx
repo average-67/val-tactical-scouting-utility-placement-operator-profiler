@@ -16,8 +16,7 @@ import { usePick } from '@/hooks/use-pick'
 import { splash } from '@/lib/game/head-art'
 import { AGENTS, portrait } from '@/lib/game/val-assets'
 import { sumShares } from '@/lib/stats/shapes'
-import { shareRow } from '@/lib/stats/share-row'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { gunLine } from './fights-data'
 import { ALL, layeredGun, type PickedGun } from './use-gun-map'
@@ -133,8 +132,8 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
 const TOP_AGENTS = 5
 
 const holderRows = (h: { won_with: ShareValue; opening_duels: ShareValue }) => [
-  shareRow('Won with it', h.won_with, 'rounds'),
-  { ...shareRow('First duels won', h.opening_duels, 'duels'), few: false },
+  shareRow('Won with it', h.won_with, { unit: 'rounds' }),
+  shareRow('First duels won', h.opening_duels, { unit: 'duels' }),
 ]
 
 type HolderBlockProps = { o: OperatorOut; gun: string; map?: string }

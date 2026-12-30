@@ -15,9 +15,7 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { ShareFigure } from '@/components/shared/stat'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
-import { oneBar } from '@/lib/stats/tip-bar'
 import { tipOn } from '@/lib/app/tips'
-import { KIND_FILL } from './usage-data'
 import { kindLabel } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
 
@@ -113,16 +111,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
                       <HeatCell
                         sm
                         share={s}
-                        tip={
-                          s &&
-                          oneBar(
-                            shareCard(`${r.label}, ${span(w)}`, s, {
-                              unit: 'rounds',
-                            }),
-                            s,
-                            KIND_FILL[r.kind],
-                          )
-                        }
+                        tip={s && shareCard(`${r.label}, ${span(w)}`, s, { unit: 'rounds' })}
                         depth={s ? percentOf(s) / top : 0}
                         heat="var(--kind)"
                       />

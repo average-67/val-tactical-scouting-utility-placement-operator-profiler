@@ -30,7 +30,6 @@ export function UsedMost({ m, team, opponent }: UsedMostProps) {
             {
               unit: 'rounds',
               sub: 'Rounds with a cast',
-              picture: <CastIcon agent={agent} ability={ability} size={32} />,
               rows: caster ? [{ name: 'Cast by', value: caster }] : [],
             },
           )

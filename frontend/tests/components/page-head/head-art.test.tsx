@@ -1,7 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { HeadPicture } from '@/lib/app/head-picture'
-import { cardOf } from '@/lib/app/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
 
 const now = vi.hoisted(() => ({ art: undefined as HeadPicture | undefined }))
@@ -51,12 +50,4 @@ it('is a picture with notes, with nothing to press', async () => {
   expect(container.querySelectorAll('button, a, [tabindex]')).toHaveLength(0)
   expect(container.querySelector('[data-tip^="b"]')).toBeTruthy()
   expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
-})
-
-it('shows the slice itself in its card', async () => {
-  const { container } = await show(SLICES)
-  const card = cardOf(container.querySelector('[data-tip^="b"]')!)!
-  expect(card).toMatchObject({ title: 'b', value: '75%' })
-  const { container: picture } = render(card.picture)
-  expect(shown(picture)).toEqual(['/b.webp'])
 })

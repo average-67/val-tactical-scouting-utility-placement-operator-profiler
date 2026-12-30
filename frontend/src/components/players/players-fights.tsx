@@ -18,9 +18,9 @@ import {
 } from '@/components/ui/table'
 import { useKept } from '@/hooks/use-kept'
 import { useLinks } from '@/hooks/use-links'
-import { countText, isSmall, percentText, solid, rankOf, xOfN } from '@/lib/stats/shapes'
+import { countText, percentText, solid, rankOf } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -31,12 +31,7 @@ import { SiteBadge, siteOf } from './site-badge'
 
 const num = 'px-2 tabular-nums whitespace-nowrap'
 
-type PctProps = {
-  p: Fought
-  label: string
-  pick: (f: Fights) => ShareValue
-  unit?: string
-}
+type PctProps = { p: Fought; label: string; pick: (f: Fights) => ShareValue; unit?: string }
 
 function Pct({ p, label, pick, unit }: PctProps) {
   const share = pick(p.fights)
@@ -247,24 +242,19 @@ const mapsPlayed = (players: Fought[], map: string) => {
 
 function mapAgentCard(player: string, line: MapFights & { agent: string }): TipCard {
   const [kills, deaths] = perMap(line.fights, line.won.total)
-  const row = (name: string, s: ShareValue, unit: string) => ({
-    name,
-    value: percentText(s),
-    note: xOfN(s, unit),
-    few: isSmall(s),
-  })
   return shareCard(
     capitalise(line.agent),
     { count: line.agent_maps, total: line.won.total },
     {
       unit: 'maps',
       sub: `${player} on ${mapTitle(line.map)}, maps played`,
-      picture: <AgentIcon name={line.agent} size={36} />,
       rows: [
-        row('Won', line.won, 'maps'),
+        shareRow('Won', line.won, { unit: 'maps' }),
         { name: 'Kills a map', value: kills },
         { name: 'Deaths a map', value: deaths },
-        ...(line.site_rounds ? [row(`Defends ${line.site}`, line.site_rounds, 'rounds')] : []),
+        ...(line.site_rounds
+          ? [shareRow(`Defends ${line.site}`, line.site_rounds, { unit: 'rounds' })]
+          : []),
       ],
     },
   )

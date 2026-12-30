@@ -1,4 +1,4 @@
-import { isLabel, type TipData } from '@/lib/stats/tip'
+import type { TipData } from '@/lib/stats/tip'
 import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import { APP } from '@/lib/game/app'
@@ -25,20 +25,17 @@ type LegendProps = { items: LegendItem[]; few?: string | false; children?: React
 
 export const Legend = ({ items, few, children }: LegendProps) => (
   <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
-    {items.map(({ name, look, mark = Mark.area, tip }, i) => {
-      const own = <span aria-hidden className={cn('shrink-0', SHAPE[mark], look)} />
-      return (
-        <span
-          key={i}
-          {...tipOn(typeof tip === 'string' && isLabel(tip) ? { title: tip, picture: own } : tip)}
-          tabIndex={tip ? 0 : undefined}
-          className="inline-flex items-center gap-1.5 rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {own}
-          <span>{withLeague(name)}</span>
-        </span>
-      )
-    })}
+    {items.map(({ name, look, mark = Mark.area, tip }, i) => (
+      <span
+        key={i}
+        {...tipOn(tip)}
+        tabIndex={tip ? 0 : undefined}
+        className="inline-flex items-center gap-1.5 rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span aria-hidden className={cn('shrink-0', SHAPE[mark], look)} />
+        <span>{withLeague(name)}</span>
+      </span>
+    ))}
     {few && <span className="few-said">{fewKey(few)}</span>}
     {children}
   </div>

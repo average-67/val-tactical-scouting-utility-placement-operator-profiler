@@ -15,6 +15,7 @@ export type TipRow = {
   name: string
   value?: string
   note?: string
+  unit?: string
   look?: string
   icon?: ReactNode
   few?: boolean
@@ -85,8 +86,9 @@ export const rowsOf = ({ chart, rows = [] }: TipCard): TipRow[] => [...chartRows
 function fewLine({ few, unit = APP.unit, ...card }: TipCard) {
   if (few) return `Fewer than ${GREY_UNDER} ${unit}`
   const bars = card.chart?.kind === ChartKind.bars ? card.chart.bars : []
-  const faded = [...rowsOf(card), ...bars].some((r) => r.few)
-  return faded ? `Faded: fewer than ${GREY_UNDER} ${unit}` : undefined
+  const faded = [...rowsOf(card), ...bars].flatMap((r) => (r.few ? (r.unit ?? unit) : []))
+  if (!faded.length) return undefined
+  return `Faded: fewer than ${GREY_UNDER} ${[...new Set(faded)].join(' or ')}`
 }
 
 export function footOf(card: TipCard): string[] {

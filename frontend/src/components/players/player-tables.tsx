@@ -3,7 +3,6 @@ import { Shield, Sword } from 'lucide-react'
 import { type MapFights, Side, type SideFights } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Tip } from '@/components/shared/hint'
-import { MapImage } from '@/components/shared/map-image'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { Share } from '@/components/shared/share'
 import { useLinks } from '@/hooks/use-links'
@@ -30,7 +29,6 @@ const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   <Tip
     tip={{
       title: SIDE_LABEL[side],
-      picture: <SideIcon side={side} />,
       count: unitCount(fights.rounds, 'rounds'),
       rows: [
         { name: 'Kills', value: countText(fights.kills) },
@@ -75,7 +73,6 @@ const placeCard = (m: MapFights): TipCard => {
   const [kills, deaths] = perMap(m.fights, m.won.total)
   return {
     title: mapTitle(m.map),
-    picture: <MapImage map={m.map} width={48} height={32} />,
     unit: 'maps',
     count: xOfN(m.won, 'maps won'),
     few: isSmall(m.won),

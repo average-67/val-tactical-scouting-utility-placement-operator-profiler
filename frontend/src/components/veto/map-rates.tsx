@@ -5,8 +5,8 @@ import { Plot } from '@/components/shared/plots'
 import { useArrival } from '@/hooks/use-arrival'
 import { useLinks } from '@/hooks/use-links'
 import { isSmall } from '@/lib/stats/shapes'
-import { shareRow } from '@/lib/stats/share-row'
 import type { TipCard } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
@@ -33,8 +33,11 @@ function vetoCard({ map, bans, first_bans: first }: VetoMap): TipCard {
     unit: 'series',
     few: isSmall(bans),
     rows: [
-      shareRow('Banned first', first, 'series', 'bg-chart-1'),
-      shareRow('Banned later', of(bans.count - first.count), 'series', 'bg-chart-1/45'),
+      shareRow('Banned first', first, { unit: 'series', look: 'bg-chart-1' }),
+      shareRow('Banned later', of(bans.count - first.count), {
+        unit: 'series',
+        look: 'bg-chart-1/45',
+      }),
     ],
   }
 }

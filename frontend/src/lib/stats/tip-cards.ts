@@ -110,7 +110,7 @@ export function shareRow(name: string, share: Share, options: RowOptions = {}): 
   const sample = xOfN(share, unit)
   const note = at === undefined ? sample : `league ${wholePercent(at)}, ${sample}`
   if (!share.total) return { name, look, note }
-  return { name, look, value: percentText(share), note, few: isSmall(share) }
+  return { name, look, value: percentText(share), note, unit, few: isSmall(share) }
 }
 
 export type PairSide = { name: string; look?: string } & (

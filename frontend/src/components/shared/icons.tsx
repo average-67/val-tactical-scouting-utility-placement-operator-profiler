@@ -63,15 +63,11 @@ function Mask({ src, w, h, className, label, ...props }: MaskProps) {
 
 type GlyphProps = MaskProps & { label: string; sub?: string }
 
-function Glyph({ sub, ...mask }: GlyphProps) {
-  const { src, w, h, label } = mask
-  const picture = <Mask src={src} w={Math.min(48, Math.round((20 * w) / h))} h={20} />
-  return (
-    <Tip tip={{ title: label, sub, picture, quiet: true }}>
-      <Mask {...mask} />
-    </Tip>
-  )
-}
+const Glyph = ({ sub, ...mask }: GlyphProps) => (
+  <Tip tip={{ title: mask.label, sub, quiet: true }}>
+    <Mask {...mask} />
+  </Tip>
+)
 
 type AbilityIconProps = {
   ability: string
@@ -194,16 +190,12 @@ export const WeaponImage = ({
   />
 )
 
-const GunPicture = ({ gun }: { gun: string }) => (
-  <img src={weaponImage(gun)} alt="" className={cn('h-5 w-12 object-contain', shade(gun))} />
-)
-
 type GunProps = { weapon: string; width: number; name?: string }
 
 /** A gun in a row or a tile, shaded like `GunArt`; `WeaponImage` is its shape alone, for a mark on colour. */
 export const Gun = ({ weapon, width, name = capitalise(weapon) }: GunProps) =>
   hasWeaponImage(weapon) ? (
-    <Tip tip={{ title: name, picture: <GunPicture gun={weapon} />, quiet: true }}>
+    <Tip tip={{ title: name, quiet: true }}>
       <img
         src={weaponImage(weapon)}
         alt={name}

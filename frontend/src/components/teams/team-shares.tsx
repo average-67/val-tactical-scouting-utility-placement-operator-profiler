@@ -4,7 +4,6 @@ import { useTeamList } from '@/hooks/use-teams'
 import type { Go } from '@/lib/nav/go'
 import { live, percentText, type Share } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
-import { oneBar } from '@/lib/stats/tip-bar'
 import { tipOn } from '@/lib/app/tips'
 import { cn } from '@/lib/utils'
 
@@ -24,16 +23,11 @@ export function TeamShares({ rows, unit, go }: TeamSharesProps) {
       {shown.map(({ slug, share }) => {
         const first = slug === rows[0].slug
         const tag = options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)
-        const card = shareCard(name(slug), share, {
-          unit,
-          sub: 'Won',
-          picture: <TeamBadge slug={slug} tag={tag} className="size-9" />,
-        })
         return (
           <li key={slug}>
             <Link
               {...go}
-              {...tipOn(oneBar(card, share))}
+              {...tipOn(shareCard(name(slug), share, { unit }))}
               className={cn(
                 'relative flex items-center gap-2 rounded-xs font-label font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
                 first ? 'text-kpi' : 'text-section text-muted-foreground',

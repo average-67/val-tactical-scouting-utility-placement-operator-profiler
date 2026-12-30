@@ -130,21 +130,16 @@ type RowsProps = { rows: TipRow[]; total?: TipRow; few?: boolean; at?: number }
 function RowList({ rows, total, few, at }: RowsProps) {
   const marked = rows.some((r) => r.icon || r.look)
   const noted = !!total?.note || rows.some((r) => r.note)
-  const columns = [marked && 'auto', 'minmax(0,1fr)', 'auto', noted && 'auto']
+  const columns = [marked && 'auto', 'minmax(min-content,1fr)', 'auto', noted && 'auto']
   return (
     <div
-      className="grid min-w-0 flex-1 items-baseline gap-x-2 gap-y-1 tabular-nums"
+      className="grid min-w-0 grow items-baseline gap-x-2 gap-y-1 tabular-nums"
       style={{ gridTemplateColumns: columns.filter(Boolean).join(' ') }}
     >
       {rows.map((row, i) => (
         <div key={i} className="contents">
           {marked && <Mark row={row} faded={few || row.few} />}
-          <span
-            className={cn(
-              'min-w-0 break-words',
-              i === at ? 'font-semibold' : 'text-muted-foreground',
-            )}
-          >
+          <span className={cn('break-words', i === at ? 'font-semibold' : 'text-muted-foreground')}>
             {row.name}
           </span>
           <span
@@ -155,22 +150,16 @@ function RowList({ rows, total, few, at }: RowsProps) {
           >
             {row.value}
           </span>
-          {noted && (
-            <span className="whitespace-nowrap text-muted-foreground">{withSign(row.note)}</span>
-          )}
+          {noted && <span className="text-muted-foreground">{withSign(row.note)}</span>}
         </div>
       ))}
       {total && (
         <div className="col-span-full mt-0.5 grid grid-cols-subgrid items-baseline border-t border-border pt-1.5 font-medium">
-          <span className={cn('min-w-0 break-words', marked && 'col-span-2')}>{total.name}</span>
+          <span className={cn('break-words', marked && 'col-span-2')}>{total.name}</span>
           <span className="text-right font-mono font-semibold whitespace-nowrap">
             {total.value}
           </span>
-          {noted && (
-            <span className="font-normal whitespace-nowrap text-muted-foreground">
-              {total.note}
-            </span>
-          )}
+          {noted && <span className="font-normal text-muted-foreground">{total.note}</span>}
         </div>
       )}
     </div>
@@ -204,7 +193,7 @@ function Figures({ card }: LabelProps) {
   if (chart?.kind === ChartKind.donut)
     return (
       <>
-        <div className="flex items-center gap-3.5">
+        <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2.5">
           {drawn}
           <RowList rows={chart.parts} total={total} few={few} at={chart.at} />
         </div>

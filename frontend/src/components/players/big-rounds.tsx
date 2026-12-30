@@ -4,7 +4,6 @@ import { Block } from '@/components/shared/layout'
 import { PlayerName } from '@/components/shared/names'
 import { NAME_CELL, NameTag } from '@/components/shared/pair-table'
 import { Table } from '@/components/ui/table'
-import { oneBar } from '@/lib/stats/tip-bar'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { BIG_COLUMNS, bigRoundsGrid, CLUTCHES, COLUMN_HEAT, MULTIKILLS } from './big-rounds-data'
@@ -52,15 +51,7 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
                     sm
                     share={c?.share}
                     tip={
-                      c
-                        ? oneBar(
-                            shareCard(r.name, c.share, {
-                              sub: c.what,
-                              unit: 'rounds',
-                            }),
-                            c.share,
-                          )
-                        : undefined
+                      c ? shareCard(r.name, c.share, { sub: c.what, unit: 'rounds' }) : undefined
                     }
                     heat={COLUMN_HEAT[i]?.heat}
                     depth={c?.share.count ? COLUMN_HEAT[i]?.depth : 0}
