@@ -57,6 +57,26 @@ it('drops the name of a picture only when it can be read beside it', () => {
   expect(picked(screen.getByText('c'))).toBe('Agents on Haven')
 })
 
+it('names the picture inside a link that lies over it, unless the link covers the row', () => {
+  const name = tipOn<HTMLSpanElement>({ title: 'Vandal', quiet: true })
+  render(
+    <>
+      <section data-tip="Full buy">
+        <a href="#a" className="go-picture" aria-label="picture">
+          <span {...name} />
+        </a>
+      </section>
+      <section data-tip="Full buy">
+        <a href="#b" className="go-picture go-whole" aria-label="whole row">
+          <span {...name} />
+        </a>
+      </section>
+    </>,
+  )
+  expect(picked(screen.getByRole('link', { name: 'picture' }))).toBe('Vandal')
+  expect(picked(screen.getByRole('link', { name: 'whole row' }))).toBe('Full buy')
+})
+
 it('leaves the pointer to a popover trigger inside the row', () => {
   render(
     <div data-tip="the row">

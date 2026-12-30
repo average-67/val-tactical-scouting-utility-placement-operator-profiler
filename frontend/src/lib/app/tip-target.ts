@@ -5,6 +5,7 @@ export type Tipped = HTMLElement | SVGElement
 
 const TIPPED = '[data-tip], [data-count]'
 const UNSEEN = '.sr-only, .count, [hidden]'
+const PICTURE_LINK = '.go-picture:not(.go-whole)'
 
 export const tipAt = (at: Tipped): TipData | undefined =>
   cardOf(at) ?? at.dataset.tip ?? at.dataset.count
@@ -57,7 +58,8 @@ export function inOneTile(a: Element, b: Element) {
 
 export function pickTip(target: EventTarget | null) {
   if (!(target instanceof Element)) return null
-  const at = innermost(target)
+  const pictured = target.matches(PICTURE_LINK) ? target.querySelector(TIPPED) : null
+  const at = innermost(pictured ?? target)
   const trigger = target.closest('[aria-haspopup][data-state]')
   return at && trigger && trigger !== at && at.contains(trigger) ? null : at
 }

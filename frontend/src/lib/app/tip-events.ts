@@ -10,6 +10,7 @@ const TILE_DELAY_MS = 300
 const HOLD_MS = 350
 const TOUCH_SLOP = 10
 const ACTION = 'a[href], button, input, select, textarea, label, summary, [role="button"]'
+const OFF = ':disabled, [aria-disabled="true"]'
 const BUBBLE = '[role="tooltip"]'
 export const WORDS_ID = 'tip-words'
 
@@ -25,6 +26,8 @@ const bare = (text: string) =>
     .replace(/[\s.]+/g, ' ')
     .trim()
     .toLowerCase()
+
+const acts = (target: Element) => target.closest(ACTION)?.matches(OFF) === false
 
 const inBubble = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest(BUBBLE)
@@ -185,7 +188,7 @@ function touch(tips: Control) {
     stop()
     if (inBubble(e.target)) return
     const at = pickTip(e.target)
-    const action = !!(e.target as Element).closest(ACTION)
+    const action = acts(e.target as Element)
     const now: Touch = { x: e.clientX, y: e.clientY, at, action, held: false }
     start = now
     if (!at || !action) return

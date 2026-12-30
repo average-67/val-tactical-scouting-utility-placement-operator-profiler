@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TipLayer } from '@/components/shared/tip-layer'
 import { tipOn } from '@/lib/app/tips'
+import { sumCard } from '@/lib/stats/tip-cards'
+import { ChartKind } from '@/lib/stats/tip'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
@@ -278,6 +280,16 @@ it('lets a tap on a link do its job, and opens on a hold that drops the click', 
   expect(shown()).toBeUndefined()
 })
 
+it('opens on a tap on a control that is off', () => {
+  layered(
+    <button type="button" aria-disabled data-tip="Pick a map first">
+      Save
+    </button>,
+  )
+  tap(screen.getByRole('button'))
+  expect(shown()).toBe('Pick a map first')
+})
+
 it('takes the colours of the frame and draws into an open dialog', () => {
   document.documentElement.dataset.game = 'val'
   layered(
@@ -318,6 +330,32 @@ it('draws a card from what `tipOn` kept', () => {
   )
   hover(screen.getByText('card'))
   expect(shown()).toBe('Retakes44%3/5 roundsLeague38%Fewer than 8 rounds')
+})
+
+it('draws the parts beside their ring, other rows under them, and a total last', () => {
+  const parts = [
+    { name: 'Rifle', value: '60%', size: 6 },
+    { name: 'Pistol', value: '40%', size: 4 },
+  ]
+  layered(
+    <>
+      <p
+        {...tipOn({
+          title: 'Guns',
+          chart: { kind: ChartKind.donut, parts },
+          rows: [{ league: true, name: 'League', value: '55%' }],
+        })}
+      >
+        ring
+      </p>
+      <p {...tipOn(sumCard('Uses', [{ name: 'Smoke', value: '5' }], { value: '5' }))}>sum</p>
+    </>,
+  )
+  hover(screen.getByText('ring'))
+  expect(shown()).toBe('GunsRifle60%Pistol40%League55%')
+  expect(screen.getByText('Rifle').closest('.grid')!.textContent).toBe('Rifle60%Pistol40%')
+  hover(screen.getByText('sum'))
+  expect(shown()).toBe('UsesSmoke5Total5')
 })
 
 it('stays shut after a press that takes the focus from somewhere else', () => {

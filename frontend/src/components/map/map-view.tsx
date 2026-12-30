@@ -142,13 +142,15 @@ export function MapView({
             </Mark>
           )
         })}
-        {active && !quiet && (
-          <ActiveTip
-            point={active}
-            unit={unit}
-            pinnable={!!onSelect}
-            pinned={selected === active.id}
-          />
+        {active && (
+          <div className={cn(quiet && '@3xl:hidden')}>
+            <ActiveTip
+              point={active}
+              unit={unit}
+              pinnable={!!onSelect}
+              pinned={selected === active.id}
+            />
+          </div>
         )}
       </div>
     </div>
