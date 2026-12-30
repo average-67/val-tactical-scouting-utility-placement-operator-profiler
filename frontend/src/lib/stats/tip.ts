@@ -36,7 +36,7 @@ export type TipChart =
 
 export type TipStrip = { name: string; icons: { name: string; icon: ReactNode }[] }
 
-export type TipLeague = { value?: string; count?: string }
+export type TipLeague = { value: string; count?: string }
 
 export type TipCard = {
   title: string

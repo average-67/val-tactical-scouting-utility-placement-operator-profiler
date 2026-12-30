@@ -115,11 +115,10 @@ it('says only what the tile under the pointer does not say or draw', () => {
   expect(tile).toBe('40/47 rounds')
   expect(number).toMatchObject({ title: 'After a won pistol', count: '40/47 rounds' })
   expect(noted).toMatchObject({ value: undefined, count: '40/47 rounds' })
-  expect(beside).toMatchObject({ value: undefined, league: { count: '2,000 maps' } })
-  expect(beside).toMatchObject({ gap: '14 points more than the league' })
+  expect(beside).toMatchObject({ value: '85%', league: { value: '71%', count: '2,000 maps' } })
 })
 
-it('keeps the share beside a league that the row only draws, and the samples of two sides', () => {
+it('keeps both numbers of a comparison, and the samples of two sides', () => {
   const items = [{ key: 'a', label: 'Force buy', share }]
   render(
     <>
@@ -128,7 +127,7 @@ it('keeps the share beside a league that the row only draws, and the samples of 
     </>,
   )
   const [row, pair] = screen.getAllByRole('listitem').map((li) => tipAt(li))
-  expect(row).toMatchObject({ value: undefined, chart: undefined, rows: [{ value: '71%' }] })
+  expect(row).toMatchObject({ value: '85%', chart: undefined, rows: [{ value: '71%' }] })
   expect(pair).toMatchObject({
     chart: undefined,
     rows: [

@@ -363,7 +363,11 @@ export function SplitRing({ label, unit, parts }: SplitRingProps) {
             className="grid content-start justify-items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring"
           >
             <span className="text-label font-medium">
-              <span aria-hidden className={cn('mr-1.5 inline-block size-mark bg-current', look)} />
+              <span
+                aria-hidden
+                data-bar=""
+                className={cn('mr-1.5 inline-block size-mark bg-current', look)}
+              />
               {name}
             </span>
             <RingNumbers share={share} league={league} unit={unit} />

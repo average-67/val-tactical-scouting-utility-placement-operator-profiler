@@ -68,7 +68,7 @@ const Head = ({ card: { title, sub, picture, value, league, count, few } }: Labe
     </span>
     {(value || league || count) && (
       <span className="ml-auto text-right whitespace-nowrap text-muted-foreground tabular-nums">
-        {(value || league?.value) && (
+        {(value || league) && (
           <span className="block">
             {value && (
               <span
@@ -80,7 +80,7 @@ const Head = ({ card: { title, sub, picture, value, league, count, few } }: Labe
                 {value}
               </span>
             )}
-            {league?.value && (
+            {league && (
               <span className={cn(value && 'ml-2')}>
                 <LeagueSign />
                 {league.value}
