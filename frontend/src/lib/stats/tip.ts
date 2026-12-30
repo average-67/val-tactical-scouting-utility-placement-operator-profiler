@@ -50,6 +50,7 @@ export type TipCard = {
   unit?: string
   chart?: TipChart
   rows?: TipRow[]
+  total?: TipRow
   strips?: TipStrip[]
   gap?: string
   foot?: string[]
@@ -59,8 +60,8 @@ export type TipData = string | TipCard
 
 export function isLabel(tip: TipData) {
   if (typeof tip === 'string') return !tip.includes('\n')
-  const { sub, value, count, chart, rows, strips, gap, foot, quiet } = tip
-  if (value || count || chart || gap) return false
+  const { sub, value, count, chart, rows, total, strips, gap, foot, quiet } = tip
+  if (value || count || chart || total || gap) return false
   return !rows?.length && !strips?.length && !foot?.length && (!sub || !!quiet)
 }
 
@@ -100,6 +101,7 @@ export function tipText(tip: TipData) {
     tip.keys,
     headline(tip),
     ...rowsOf(tip).map(rowText),
+    tip.total && rowText(tip.total),
     ...(tip.strips ?? []).map((s) => `${s.name}: ${s.icons.map((i) => i.name).join(', ')}`),
     gapOf(tip),
     ...footOf(tip),

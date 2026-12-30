@@ -141,9 +141,11 @@ export function pairCard(title: string, sides: PairSide[], options: PairOptions 
   }
 }
 
+const percentIn = (text: string) => (text.startsWith('<') ? 0 : parseFloat(text))
+
 function amountGap(value: number, other: number, text: (v: number) => string, who?: string) {
   const [own, theirs] = [text(value), text(other)]
-  if (own.endsWith('%')) return pointsGap(parseFloat(own), parseFloat(theirs), who)
+  if (own.endsWith('%')) return pointsGap(percentIn(own), percentIn(theirs), who)
   const shown = Number(own) - Number(theirs)
   const size = Math.abs(Number.isNaN(shown) ? value - other : shown)
   const by = own === theirs ? 0 : value - other
@@ -226,6 +228,19 @@ export function partsCard(title: string, parts: TipPart[], options: PartsOptions
     gap: own && line !== undefined ? pointsGap((100 * own.size) / total, line) : undefined,
     foot: footOfHint(hint),
   }
+}
+
+type SumOptions = About & { count?: string; few?: boolean; unit?: string }
+
+export function sumCard(
+  title: string,
+  rows: TipRow[],
+  total: Omit<TipRow, 'name'>,
+  options: SumOptions = {},
+): TipCard {
+  const { hint, ...about } = options
+  if (!rows.length) return empty(title, options)
+  return { title, ...about, rows, total: { name: 'Total', ...total }, foot: footOfHint(hint) }
 }
 
 type SeriesOptions = About & {

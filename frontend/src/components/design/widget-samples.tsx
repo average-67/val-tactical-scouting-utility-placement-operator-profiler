@@ -26,7 +26,7 @@ import type { Go } from '@/lib/nav/go'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
 import { scaleTo } from '@/lib/stats/scale'
 import { tip } from '@/lib/stats/tip'
-import { partsCard, shareCard, valueCard } from '@/lib/stats/tip-cards'
+import { partsCard, shareCard, sumCard, valueCard } from '@/lib/stats/tip-cards'
 import { MARKS, photo, picture, ROWS } from './sample'
 import { useSample, useSampleState } from './spec'
 import { signedText } from '@/lib/text/units'
@@ -389,15 +389,11 @@ function Steps() {
             key: String(i),
             parts: splitOf(value),
             few,
-            tip: partsCard(
+            tip: sumCard(
               `Step ${i + 1}`,
-              splitOf(value).map((p) => ({
-                name: p.key,
-                size: p.value,
-                value: String(p.value),
-                look: p.fill,
-              })),
-              { value: String(value), count: 'in all', few, unit: 'games' },
+              splitOf(value).map((p) => ({ name: p.key, value: String(p.value), look: p.fill })),
+              { value: String(value) },
+              { few, unit: 'games' },
             ),
             foot: <span className="text-label text-muted-foreground">{i + 1}</span>,
           }))}

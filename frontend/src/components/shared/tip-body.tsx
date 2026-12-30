@@ -92,11 +92,11 @@ function Mark({ row: { icon, league, look }, faded }: MarkProps) {
   )
 }
 
-type RowsProps = { rows: TipRow[]; few?: boolean; at?: number }
+type RowsProps = { rows: TipRow[]; total?: TipRow; few?: boolean; at?: number }
 
-function RowList({ rows, few, at }: RowsProps) {
+function RowList({ rows, total, few, at }: RowsProps) {
   const marked = rows.some((r) => r.icon || r.league || r.look)
-  const noted = rows.some((r) => r.note)
+  const noted = !!total?.note || rows.some((r) => r.note)
   const columns = [marked && 'auto', 'minmax(0,1fr)', 'auto', noted && 'auto']
   return (
     <div
@@ -127,6 +127,19 @@ function RowList({ rows, few, at }: RowsProps) {
           )}
         </div>
       ))}
+      {total && (
+        <div className="col-span-full mt-0.5 grid grid-cols-subgrid items-baseline border-t border-border pt-1.5 font-medium">
+          <span className={cn('min-w-0 break-words', marked && 'col-span-2')}>{total.name}</span>
+          <span className="text-right font-mono font-semibold whitespace-nowrap">
+            {total.value}
+          </span>
+          {noted && (
+            <span className="text-right font-normal whitespace-nowrap text-muted-foreground">
+              {total.note}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -149,26 +162,28 @@ const Strip = ({ strip: { name, icons } }: { strip: TipStrip }) => (
 )
 
 function Figures({ card }: LabelProps) {
-  const { chart, few } = card
-  const rows = rowsOf(card)
-  const parts = chart && (chart.kind === ChartKind.stack || chart.kind === ChartKind.donut)
-  const list = rows.length > 0 && (
-    <RowList rows={rows} few={few} at={parts ? chart.at : undefined} />
-  )
+  const { chart, few, total } = card
   const drawn = chart && (
     <div aria-hidden className={cn(few && 'opacity-few')}>
       <TipChartView chart={chart} />
     </div>
   )
-  return chart?.kind === ChartKind.donut ? (
-    <div className="flex items-center gap-3.5">
-      {drawn}
-      {list}
-    </div>
-  ) : (
+  if (chart?.kind === ChartKind.donut)
+    return (
+      <>
+        <div className="flex items-center gap-3.5">
+          {drawn}
+          <RowList rows={chart.parts} total={total} few={few} at={chart.at} />
+        </div>
+        {!!card.rows?.length && <RowList rows={card.rows} few={few} />}
+      </>
+    )
+  const rows = rowsOf(card)
+  const at = chart?.kind === ChartKind.stack ? chart.at : undefined
+  return (
     <>
       {drawn}
-      {list}
+      {(rows.length > 0 || total) && <RowList rows={rows} total={total} few={few} at={at} />}
     </>
   )
 }

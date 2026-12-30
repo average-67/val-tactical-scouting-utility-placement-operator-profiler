@@ -5,6 +5,7 @@ import {
   partsCard,
   seriesCard,
   shareCard,
+  sumCard,
   valueCard,
 } from '@/lib/stats/tip-cards'
 import { ChartKind, tipText } from '@/lib/stats/tip'
@@ -84,6 +85,22 @@ it('cuts a donut up to four parts and a bar beyond, and says nothing on none', (
   expect(partsCard('A', [1, 2, 3, 4].map(part)).chart?.kind).toBe(ChartKind.donut)
   expect(partsCard('A', [1, 2, 3, 4, 5].map(part)).chart?.kind).toBe(ChartKind.stack)
   expect(tipText(partsCard('A', [part(0)]))).toBe('A\nNone in this window')
+})
+
+it('reads a share under 1% as nothing in a gap', () => {
+  const text = (v: number) => (v > 0 && v < 1 ? '<1%' : `${v}%`)
+  expect(valueCard('A', 0.4, { league: 6, text }).gap).toBe('6 points less than the league')
+})
+
+it('adds amounts up in a last row, and has no headline number', () => {
+  const rows = [
+    { name: 'Smoke', value: '5.2', look: 'bg-chart-1' },
+    { name: 'Flash', value: '3.1', look: 'bg-chart-2' },
+  ]
+  const card = sumCard('Jett', rows, { value: '8.3', note: 'a map' }, { count: '12 maps' })
+  expect(card.chart).toBeUndefined()
+  expect(tipText(card)).toBe('Jett\n12 maps\nSmoke: 5.2\nFlash: 3.1\nTotal: 8.3 (a map)')
+  expect(tipText(sumCard('Jett', [], { value: '0' }))).toBe('Jett\nNone in this window')
 })
 
 it('shares one list of points between the cards of a line', () => {
