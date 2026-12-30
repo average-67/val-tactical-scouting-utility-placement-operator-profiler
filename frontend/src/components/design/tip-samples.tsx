@@ -2,7 +2,7 @@ import { TipBody } from '@/components/shared/tip-body'
 import { buttonVariants } from '@/components/ui/button'
 import { tipOn } from '@/lib/app/tips'
 import { countText, fraction, percentText, pct, type Share, unitOf } from '@/lib/stats/shapes'
-import { ChartKind, pointsGap, type TipCard, type TipData } from '@/lib/stats/tip'
+import { ChartKind, type TipCard, type TipData } from '@/lib/stats/tip'
 import { picture, ROWS, SIDES, UNIT, WHO } from './sample'
 import { useSample } from './spec'
 
@@ -67,7 +67,6 @@ function shareSample(share: Share): TipCard {
     few: share.total < 8,
     league: { value: percentText(LEAGUE), count: `${countText(LEAGUE.total)} ${UNIT}` },
     chart: { kind: ChartKind.bars, bars: [{ part: pct(share), line: pct(LEAGUE) }] },
-    gap: pointsGap(pct(share), pct(LEAGUE)),
   }
 }
 

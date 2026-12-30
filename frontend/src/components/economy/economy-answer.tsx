@@ -50,7 +50,7 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
     >
       {gap
         ? `They ${BUY_VERB[gap.buy]} ${moreThanLeague(gap) ? 'more' : 'less'} than the league on ${sideWord(gap.side)}.`
-        : 'Every buy is within 5 points of the league, or has too few rounds.'}
+        : 'Every buy is close to the league, or has too few rounds.'}
     </Hero>
   )
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TipLayer } from '@/components/shared/tip-layer'
 import { tipOn } from '@/lib/app/tips'
-import { sumCard } from '@/lib/stats/tip-cards'
+import { sumCard, valueCard } from '@/lib/stats/tip-cards'
 import { ChartKind } from '@/lib/stats/tip'
 
 beforeEach(() => vi.useFakeTimers())
@@ -322,7 +322,6 @@ it('draws a card from what `tipOn` kept', () => {
         few: true,
         unit: 'rounds',
         league: { value: '38%' },
-        gap: '6 points more than the league',
       })}
     >
       card
@@ -330,6 +329,22 @@ it('draws a card from what `tipOn` kept', () => {
   )
   hover(screen.getByText('card'))
   expect(shown()).toBe('Retakes44%38%3/5 roundsFewer than 8 rounds')
+})
+
+it('puts a trophy for the league and a short name for another side', () => {
+  layered(
+    <>
+      <p data-tip={'Full buy\nThe league: 29%, 2,000 rounds\n45 maps, the league 1,938 maps'}>
+        old
+      </p>
+      <p {...tipOn(valueCard('Gold', 320, { league: 200, against: 'the role' }))}>role</p>
+    </>,
+  )
+  hover(screen.getByText('old'))
+  expect(shown()).toBe('Full buy\n29%, 2,000 rounds\n45 maps, 1,938 maps')
+  expect(screen.getByRole('tooltip').querySelectorAll('svg')).toHaveLength(2)
+  hover(screen.getByText('role'))
+  expect(shown()).toBe('Gold320Role 200')
 })
 
 it('draws the parts beside their ring, other rows under them, and a total last', () => {

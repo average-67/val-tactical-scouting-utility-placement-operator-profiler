@@ -40,13 +40,13 @@ function onlyNew(card: TipCard, at: Element): TipData {
   const spot = at.hasChildNodes() ? at : (at.parentElement ?? at)
   const seen = seenText(spot)
   const printed = (words?: string) => !words || says(seen, words)
-  const { title, value, league, gap, chart, rows = [] } = card
+  const { title, value, league, chart, rows = [] } = card
   const bars = chart?.kind === ChartKind.bars ? chart.bars : undefined
   const drawn = !!spot.querySelector('[data-bar]') && bars?.every((bar) => printed(bar.value))
   const samples = rowsOf({ title, chart }).flatMap(({ value: _printed, ...row }) =>
     row.note ? row : [],
   )
-  const read = !league && !gap && printed(value)
+  const read = !league && printed(value)
   const left: TipCard = {
     ...card,
     ...(drawn && { chart: undefined, rows: [...samples, ...rows] }),

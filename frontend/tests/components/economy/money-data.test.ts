@@ -111,14 +111,12 @@ describe('roundTip', () => {
 
   it('says the number of a round, its gap as printed, and its maps', () => {
     expect(roundTip(...by(21_549, 23_651), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\n2,200 less than the league (23,700)\n45 maps, the league 1,938 maps',
+      'Round 1\nGear value: 21,500\nThe league: 23,700\n45 maps, the league 1,938 maps',
     )
     expect(roundTip(...by(12_249, 10_151), MoneyKind.left, 0)).toBe(
-      'Round 1\nCredits left: 12,200\n2,000 more than the league (10,200)\n45 maps, the league 1,938 maps',
+      'Round 1\nCredits left: 12,200\nThe league: 10,200\n45 maps, the league 1,938 maps',
     )
-    expect(roundTip(...by(20_049, 19_951), MoneyKind.gear, 0)).toContain(
-      '\nSame as the league (20,000)\n',
-    )
+    expect(roundTip(...by(20_049, 19_951), MoneyKind.gear, 0)).toContain('\nThe league: 20,000\n')
   })
   it('compares nothing on fewer than 8 maps of either side', () => {
     expect(roundTip(...by(21_500, 23_700, 1), MoneyKind.gear, 0)).toBe(

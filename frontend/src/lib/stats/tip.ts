@@ -1,7 +1,15 @@
 import type { ReactNode } from 'react'
 import { APP } from '@/lib/game/app'
 import { capitalise } from '@/lib/text/format'
-import { countText, GREY_UNDER, isSmall, pct, type Share, shareText, wholePercent } from './shapes'
+import {
+  countText,
+  GREY_UNDER,
+  leagueOf,
+  percentText,
+  type Share,
+  wholePercent,
+  xOfN,
+} from './shapes'
 
 export type TipRow = {
   name: string
@@ -36,7 +44,7 @@ export type TipChart =
 
 export type TipStrip = { name: string; icons: { name: string; icon: ReactNode }[] }
 
-export type TipLeague = { value: string; count?: string }
+export type TipLeague = { who?: string; value: string; count?: string }
 
 export type TipCard = {
   title: string
@@ -54,7 +62,6 @@ export type TipCard = {
   rows?: TipRow[]
   total?: TipRow
   strips?: TipStrip[]
-  gap?: string
   foot?: string[]
 }
 
@@ -62,8 +69,8 @@ export type TipData = string | TipCard
 
 export function isLabel(tip: TipData) {
   if (typeof tip === 'string') return !tip.includes('\n')
-  const { sub, value, league, count, chart, rows, total, strips, gap, foot, quiet } = tip
-  if (value || league || count || chart || total || gap) return false
+  const { sub, value, league, count, chart, rows, total, strips, foot, quiet } = tip
+  if (value || league || count || chart || total) return false
   return !rows?.length && !strips?.length && !foot?.length && (!sub || !!quiet)
 }
 
@@ -87,8 +94,6 @@ export function footOf(card: TipCard): string[] {
   return few ? [few, ...(card.foot ?? [])] : (card.foot ?? [])
 }
 
-export const gapOf = ({ few, gap }: TipCard) => (few ? undefined : gap)
-
 const listed = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(', ')
 
 const rowText = ({ name, value, note, few }: TipRow) => {
@@ -103,11 +108,10 @@ export function tipText(tip: TipData) {
     tip.sub,
     tip.keys,
     listed(tip.value, tip.count),
-    tip.league && `League: ${listed(tip.league.value, tip.league.count)}`,
+    tip.league && `${tip.league.who ?? 'League'}: ${listed(tip.league.value, tip.league.count)}`,
     ...rowsOf(tip).map(rowText),
     tip.total && rowText(tip.total),
     ...(tip.strips ?? []).map((s) => `${s.name}: ${s.icons.map((i) => i.name).join(', ')}`),
-    gapOf(tip),
     ...footOf(tip),
   ]
     .filter(Boolean)
@@ -134,14 +138,6 @@ export function tipWords(tip: TipData) {
   return line ? `${tipText(tip)}\n${line}` : tipText(tip)
 }
 
-export const gapWords = (by: number, size: string, who = 'the league') =>
-  by === 0 ? `Same as ${who}` : `${size} ${by > 0 ? 'more' : 'less'} than ${who}`
-
-export function pointsGap(own: number, other: number, who?: string) {
-  const gap = Math.round(own) - Math.round(other)
-  return gapWords(gap, `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'}`, who)
-}
-
 type Line = string | false | null | undefined
 
 export const tip = (title: string, ...lines: Line[]) => [title, ...lines.filter(Boolean)].join('\n')
@@ -149,41 +145,36 @@ export const tip = (title: string, ...lines: Line[]) => [title, ...lines.filter(
 export const fewNote = (cases: number) => (cases < GREY_UNDER ? `, fewer than ${GREY_UNDER}` : '')
 
 export const gamesLine = (s: Share, unit?: string) =>
-  s.total === 0 ? 'None in this window' : `${shareText(s, unit)}${fewNote(s.total)}`
+  s.total === 0
+    ? 'None in this window'
+    : `${listed(percentText(s), xOfN(s, unit))}${fewNote(s.total)}`
 
 type League = Share | number | null
 
-export const pointsLine = (own: number, other: number, who: string, games = '') =>
-  `${pointsGap(own, other, who)} (${wholePercent(other)}${games && `, ${games}`})`
+const besideLine = (who: string, ...said: (string | undefined)[]) =>
+  `${capitalise(who)}: ${listed(...said)}`
+
+export const pointsLine = (_own: number, other: number, who: string, games?: string) =>
+  besideLine(who, wholePercent(other), games)
 
 export function againstLine(
-  s: Share,
+  _own: Share,
   league?: League,
   name = 'the league',
   unit: string = APP.unit,
 ) {
-  const other =
-    typeof league === 'number' ? league : league && !isSmall(league) ? pct(league) : undefined
-  if (other === undefined) return undefined
-  const who = name === 'league' ? 'the league' : name
+  const at = leagueOf(league)
+  if (at === undefined) return undefined
   const games = typeof league === 'object' && league ? `${countText(league.total)} ${unit}` : ''
-  if (isSmall(s)) return `${capitalise(who)}: ${wholePercent(other)}${games && ` (${games})`}`
-  return pointsLine(pct(s), other, who, games)
+  return besideLine(name === 'league' ? 'the league' : name, wholePercent(at), games)
 }
 
-export function gapLine(
-  value: number,
+export const gapLine = (
+  _own: number,
   league: number | null | undefined,
   fmt: (v: number) => string,
   name = 'the league',
-) {
-  if (league == null) return undefined
-  const same = fmt(value) === fmt(league)
-  const shown = Number(fmt(value)) - Number(fmt(league))
-  const gap = Math.abs(Number.isNaN(shown) ? value - league : shown)
-  const by = same ? 0 : value > league ? 1 : -1
-  return `${gapWords(by, fmt(gap), name)} (${fmt(league)})`
-}
+) => (league == null ? undefined : besideLine(name, fmt(league)))
 
 export const shareTip = (title: string, s: Share, league?: League, unit?: string) =>
   tip(title, gamesLine(s, unit), againstLine(s, league, undefined, unit))

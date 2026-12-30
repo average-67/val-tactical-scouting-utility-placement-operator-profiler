@@ -2,11 +2,11 @@ import { Fragment } from 'react'
 import {
   ChartKind,
   footOf,
-  gapOf,
   isLabel,
   rowsOf,
   type TipCard,
   type TipData,
+  type TipLeague,
   type TipRow,
   type TipStrip,
 } from '@/lib/stats/tip'
@@ -42,7 +42,7 @@ const Label = ({ card: { title, sub, picture, look, keys } }: LabelProps) => (
   </div>
 )
 
-const LEAGUE = /(?:the )?league(?: (?=[\d<+-])|$)/i
+const LEAGUE = /(?:the )?league(?::? (?=[\d<+-])|$)/im
 
 const withSign = (text?: string) =>
   text?.split(LEAGUE).map((part, i) => (
@@ -51,6 +51,8 @@ const withSign = (text?: string) =>
       {part}
     </Fragment>
   ))
+
+const Whose = ({ who }: TipLeague) => (who ? `${who} ` : <LeagueSign />)
 
 const Head = ({ card: { title, sub, picture, value, league, count, few } }: LabelProps) => (
   <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1">
@@ -82,7 +84,7 @@ const Head = ({ card: { title, sub, picture, value, league, count, few } }: Labe
             )}
             {league && (
               <span className={cn(value && 'ml-2')}>
-                <LeagueSign />
+                <Whose {...league} />
                 {league.value}
               </span>
             )}
@@ -91,7 +93,7 @@ const Head = ({ card: { title, sub, picture, value, league, count, few } }: Labe
         {count && <span className="block">{count}</span>}
         {league?.count && (
           <span className="block">
-            <LeagueSign />
+            <Whose {...league} />
             {league.count}
           </span>
         )}
@@ -217,7 +219,6 @@ function Figures({ card }: LabelProps) {
 }
 
 function Card({ card }: LabelProps) {
-  const gap = gapOf(card)
   const foot = footOf(card)
   const wide = card.chart || rowsOf(card).length > 0
   return (
@@ -227,9 +228,8 @@ function Card({ card }: LabelProps) {
       {card.strips?.map((strip) => (
         <Strip key={strip.name} strip={strip} />
       ))}
-      {(gap || foot.length > 0) && (
+      {foot.length > 0 && (
         <div className="border-t border-border pt-2">
-          {gap && <p className="font-medium">{withSign(gap)}</p>}
           {foot.map((line) => (
             <p key={line} className="text-muted-foreground">
               {withSign(line)}
@@ -252,7 +252,7 @@ export function TipBody({ tip }: { tip: TipData }) {
             : 'rounded-md px-3 py-2 whitespace-pre-line first-line:font-semibold',
         )}
       >
-        {tip}
+        {withSign(tip)}
       </div>
     )
   return isLabel(tip) ? <Label card={tip} /> : <Card card={tip} />

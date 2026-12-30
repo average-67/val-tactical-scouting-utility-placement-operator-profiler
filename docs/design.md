@@ -245,7 +245,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 | An amount per step | `Columns` | columns of 16 px at most, thin lines behind them |
 | Moments on a clock | `TimeDots` | one line per row, 10 px dots, hollow for the league |
 | Shares in a grid | `HeatCell` | how often in `chart-1`, better in `positive`, worse in `negative`, 40% of the colour at most |
-| One main number | `Stat` | the number and its sample, the label, the same 8 px bar, the gap in points |
+| One main number | `Stat` | the number and its sample, the league beside it, the label, the same 8 px bar |
 | Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent over the count |
 | Who has the most, in a table | `Dashes` | ten dashes under the number, always in `bar` |
 | A call that held up | `CallCards` | a picture, a title with a chevron, a number, a 4 px bar with the league and the gap |
@@ -264,8 +264,8 @@ One look per job, the same in both apps: the parts below are the same files in t
 
 - One layer (`TipLayer`) draws every tooltip. A page spreads `tipOn(tip)` on the element, or wraps one child in `Tip`. No native `title`, no second tooltip part. `Hint` is a note that opens on a press and may hold a link; a tooltip never holds anything to click.
 - A **label** is one line, for icon buttons and short hints. An **info** card is for something with an identity: picture or icon, name, two to four values. A **chart** card is for a number with a history or a breakdown: the value and one small chart.
-- A tooltip says what the page does not say: out of how many, how the league does, the parts behind a number, the amounts behind a gap, the run behind one step. It never draws the graphic under the pointer again, and it never only repeats the name and the number that stand there. The layer helps: it leaves out a bar and a percent that are at the place itself, and where only the sample is left the tooltip is a small label, "40/47 rounds". A chart in a card is always a second picture.
-- The title says what is counted, in about six words. When the title is a name, the line under it says what the number counts. The number comes first, its count under it. The league is the trophy with its percent right beside the number of the team, as on the pages, never a row or a sentence of its own, and the gap stands in words at the end. No brackets in a tooltip.
+- A tooltip says what the page does not say: out of how many, how the league does, the parts behind a number, the run behind one step. It never draws the graphic under the pointer again, and it never only repeats the name and the number that stand there. The layer helps: it leaves out a bar and a percent that are at the place itself, and where only the sample is left the tooltip is a small label, "40/47 rounds". A chart in a card is always a second picture.
+- The title says what is counted, in about six words. When the title is a name, the line under it says what the number counts. The number comes first, its count under it. The league is the trophy with its percent right beside the number of the team, "85% 🏆 71%", as on the pages, never a row or a sentence of its own. The two numbers say the gap: no "14 points more than the league", no "0:32 faster", no "pts". No brackets in a tooltip.
 - A card uses the colours of the thing pointed at.
 - The frame of the app (sidebar, header, filters, the report editor) has neutral tooltips: `data-tip-theme="neutral"` on its container.
 - It opens after 300 ms under the mouse, at once on keyboard focus, on a tap, and on links and buttons while a finger holds. Escape closes it, and the pointer may rest on it. A fact that stands only in a card needs a target one can focus.

@@ -33,11 +33,11 @@ it('shows a class on each side and its rounds won, with the counts in the toolti
   expect(row('Sniper').dataset.tip).toBe(
     [
       'Sniper',
-      'Attack: 9% (8/92 rounds)',
-      'Defence: 49% (39/80 rounds)',
-      'Both sides: 27% (47/172 rounds)',
-      '3 points more than the league (24%, 15,930 rounds)',
-      'Won: 57% (27/47 rounds)',
+      'Attack: 9%, 8/92 rounds',
+      'Defence: 49%, 39/80 rounds',
+      'Both sides: 27%, 47/172 rounds',
+      'The league: 24%, 15,930 rounds',
+      'Won: 57%, 27/47 rounds',
     ].join('\n'),
   )
 })

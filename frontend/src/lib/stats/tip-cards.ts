@@ -15,8 +15,6 @@ import {
 } from './shapes'
 import {
   ChartKind,
-  gapWords,
-  pointsGap,
   type TipBar,
   type TipCard,
   type TipData,
@@ -35,7 +33,7 @@ const footOfHint = (hint?: string) => hint?.split('\n') ?? []
 const empty = (
   title: string,
   { sub, picture, hint }: About,
-  { league, rows }: Partial<OtherSide> = {},
+  { league, rows }: Pick<TipCard, 'league' | 'rows'> = {},
 ): TipCard => ({
   title,
   sub,
@@ -45,13 +43,11 @@ const empty = (
   foot: ['None in this window', ...footOfHint(hint)],
 })
 
-type OtherSide = { who?: string; league?: TipLeague; rows: TipRow[] }
-
-function otherSide(value: string, count?: string, against = 'league'): OtherSide {
-  if (against === 'league') return { league: { value, count }, rows: [] }
-  const name = capitalise(against.replace(/^the /, ''))
-  return { who: against, rows: [{ name, value, note: count }] }
-}
+const otherSide = (value: string, against = 'league', count?: string): TipLeague => ({
+  ...(against !== 'league' && { who: capitalise(against.replace(/^the /, '')) }),
+  value,
+  count,
+})
 
 const sampleOf = (league: League | undefined, unit: string) =>
   typeof league === 'object' && league
@@ -70,23 +66,21 @@ export function shareCard(title: string, share: Share, options: ShareOptions = {
   const { unit = APP.unit, league, against, look, rows = [], sub, picture, hint } = options
   const at = leagueOf(league)
   const other =
-    at === undefined ? undefined : otherSide(wholePercent(at), sampleOf(league, unit), against)
-  const all = [...(other?.rows ?? []), ...rows]
-  if (!share.total) return empty(title, options, { league: other?.league, rows: all })
+    at === undefined ? undefined : otherSide(wholePercent(at), against, sampleOf(league, unit))
+  if (!share.total) return empty(title, options, { league: other, rows })
   return {
     title,
     sub,
     picture,
     unit,
     value: percentText(share),
-    league: other?.league,
+    league: other,
     count: xOfN(share, unit),
     few: isSmall(share),
     ...(at !== undefined && {
       chart: { kind: ChartKind.bars, bars: [{ part: pct(share), line: at, look }] },
-      gap: pointsGap(pct(share), at, other?.who),
     }),
-    rows: all,
+    rows,
     foot: footOfHint(hint),
   }
 }
@@ -148,17 +142,6 @@ export function pairCard(title: string, sides: PairSide[], options: PairOptions 
   }
 }
 
-const percentIn = (text: string) => (text.startsWith('<') ? 0 : parseFloat(text))
-
-function amountGap(value: number, other: number, text: (v: number) => string, who?: string) {
-  const [own, theirs] = [text(value), text(other)]
-  if (own.endsWith('%')) return pointsGap(percentIn(own), percentIn(theirs), who)
-  const shown = Number(own) - Number(theirs)
-  const size = Math.abs(Number.isNaN(shown) ? value - other : shown)
-  const by = own === theirs ? 0 : value - other
-  return gapWords(by, text(size).replace(/^\+/, ''), who)
-}
-
 const ROOM = 1.25
 const NO_BAR = /^[+−-]|\d:\d/
 
@@ -186,16 +169,14 @@ export function valueCard(title: string, value: number, options: ValueOptions = 
     foot: footOfHint(hint),
   }
   if (league === undefined || league === null) return { ...card, rows }
-  const other = otherSide(text(league), undefined, against)
   const full = Math.max(value, league) * ROOM
   const drawn = value > 0 && league > 0 && !NO_BAR.test(own)
   const bar = { part: (100 * value) / full, line: (100 * league) / full }
   return {
     ...card,
     ...(drawn && { chart: { kind: ChartKind.bars, bars: [bar] } }),
-    league: other.league,
-    rows: [...other.rows, ...rows],
-    gap: amountGap(value, league, text, other.who),
+    league: otherSide(text(league), against),
+    rows,
   }
 }
 
@@ -218,7 +199,6 @@ export function partsCard(title: string, parts: TipPart[], options: PartsOptions
   const beside =
     line === undefined ? undefined : { value: wholePercent(line), count: sampleOf(league, unit) }
   if (!total) return empty(title, options, { league: beside })
-  const own = at === undefined ? undefined : parts[at]
   return {
     title,
     sub,
@@ -234,7 +214,6 @@ export function partsCard(title: string, parts: TipPart[], options: PartsOptions
       total,
       at,
     },
-    gap: own && line !== undefined ? pointsGap((100 * own.size) / total, line) : undefined,
     foot: footOfHint(hint),
   }
 }
@@ -270,7 +249,6 @@ export function seriesCard(
   const { league, against, text = countText, count, unit, top, sub, picture, hint } = options
   const point = points[at]!
   const theirs = league?.[at] ?? undefined
-  const other = theirs === undefined ? undefined : otherSide(text(theirs), undefined, against)
   if (point.value === null && !points.some((p) => p.value !== null)) return empty(title, options)
   return {
     title,
@@ -278,15 +256,10 @@ export function seriesCard(
     picture,
     unit,
     value: point.value === null ? undefined : point.text,
-    league: other?.league,
+    league: theirs === undefined ? undefined : otherSide(text(theirs), against),
     count,
     few: point.few,
     chart: { kind: ChartKind.line, points, league, at, top },
-    rows: other?.rows,
-    gap:
-      theirs === undefined || point.value === null
-        ? undefined
-        : amountGap(point.value, theirs, text, other?.who),
     foot: [...(point.value === null ? ['None here'] : []), ...footOfHint(hint)],
   }
 }

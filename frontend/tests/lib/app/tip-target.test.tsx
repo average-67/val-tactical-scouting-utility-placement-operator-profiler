@@ -127,7 +127,11 @@ it('keeps both numbers of a comparison, and the samples of two sides', () => {
     </>,
   )
   const [row, pair] = screen.getAllByRole('listitem').map((li) => tipAt(li))
-  expect(row).toMatchObject({ value: '85%', chart: undefined, rows: [{ value: '71%' }] })
+  expect(row).toMatchObject({
+    value: '85%',
+    chart: undefined,
+    league: { who: 'Role', value: '71%' },
+  })
   expect(pair).toMatchObject({
     chart: undefined,
     rows: [
