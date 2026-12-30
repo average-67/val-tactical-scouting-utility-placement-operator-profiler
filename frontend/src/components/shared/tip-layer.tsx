@@ -32,7 +32,9 @@ const GLIDE =
 const inOneGraph = (a: Element, b: Element) =>
   a !== b && (a.parentElement === b.parentElement || inOneTile(a, b))
 
-function Bubble({ open }: { open: OpenTip }) {
+type BubbleProps = { open: OpenTip }
+
+function Bubble({ open }: BubbleProps) {
   const node = useRef<HTMLDivElement>(null)
   const from = useRef<Element>(undefined)
   useLayoutEffect(() => {

@@ -11,7 +11,7 @@ import { MIN_HELD } from '@/lib/game/weapons'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { ok } from '@/lib/query/api'
 import { capitalise, mapTitle } from '@/lib/text/format'
-import { allKills } from './fights-data'
+import { allKills, type GunUse } from './fights-data'
 import { GunCard } from './gun-card'
 import { GunView } from './gun-views'
 import { ALL, type PickedGun, shown, useGunMap, View } from './use-gun-map'
@@ -33,7 +33,7 @@ const COUNTED: Record<View, string> = {
   [View.death]: 'deaths',
 }
 
-const busiestRow = ({ player, agent }: { player: string; agent: string }) => ({
+const busiestRow = ({ player, agent }: NonNullable<GunUse['by']>) => ({
   name: 'Most kills there',
   value: player,
   note: `on ${capitalise(agent)}`,

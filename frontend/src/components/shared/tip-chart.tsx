@@ -2,7 +2,9 @@ import { ChartKind, type TipBar, type TipChart, type TipPart, type TipPoint } fr
 import { cn } from '@/lib/utils'
 import { LeagueLine } from './marks'
 
-export function TipChartView({ chart }: { chart: TipChart }) {
+type TipChartViewProps = { chart: TipChart }
+
+export function TipChartView({ chart }: TipChartViewProps) {
   if (chart.kind === ChartKind.bars) return <Bars bars={chart.bars} />
   if (chart.kind === ChartKind.line) return <Line {...chart} />
   return chart.kind === ChartKind.stack ? <Cut {...chart} /> : <Donut {...chart} />
@@ -10,7 +12,9 @@ export function TipChartView({ chart }: { chart: TipChart }) {
 
 const least = (part: number) => (part > 0 ? 2 : 0)
 
-const Bars = ({ bars }: { bars: TipBar[] }) => (
+type BarsProps = { bars: TipBar[] }
+
+const Bars = ({ bars }: BarsProps) => (
   <div className="grid gap-[5px]">
     {bars.map((bar, i) => (
       <span key={i} className="relative block h-bar rounded-full bg-track">

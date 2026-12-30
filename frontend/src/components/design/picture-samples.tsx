@@ -224,7 +224,9 @@ function Past() {
   )
 }
 
-function Clicks({ plain }: { plain?: boolean }) {
+type ClicksProps = { plain?: boolean }
+
+function Clicks({ plain }: ClicksProps) {
   const share = useShare()
   const items = [
     { key: 'one', label: 'First measure', share: share(24, 40), ref: LEAGUE },

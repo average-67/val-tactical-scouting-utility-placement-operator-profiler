@@ -118,7 +118,7 @@ export function UtilityHero({ v }: ViewProps) {
                 {
                   label: 'Usually at',
                   value: `${Math.round(spot.median_s)} s`,
-                  tip: `Casts timed: ${percentText(spot.timed)}, ${xOfN(spot.timed, 'casts')}`,
+                  tip: `After the buy phase, ${xOfN(spot.timed, 'casts')}`,
                 },
               ]),
         ]

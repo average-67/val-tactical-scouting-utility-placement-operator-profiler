@@ -155,7 +155,9 @@ function RowList({ rows, total, few }: RowsProps) {
   )
 }
 
-const Strip = ({ strip: { name, icons } }: { strip: TipStrip }) => (
+type StripProps = { strip: TipStrip }
+
+const Strip = ({ strip: { name, icons } }: StripProps) => (
   <div>
     <span className="block text-muted-foreground">{name}</span>
     <span className="mt-1 flex flex-wrap gap-1">
@@ -221,7 +223,9 @@ function Card({ card }: LabelProps) {
   )
 }
 
-export function TipBody({ tip }: { tip: TipData }) {
+type TipBodyProps = { tip: TipData }
+
+export function TipBody({ tip }: TipBodyProps) {
   if (typeof tip === 'string')
     return (
       <div className={cn(TIP_SURFACE, 'rounded-sm px-[9px] py-[5px] font-medium')}>

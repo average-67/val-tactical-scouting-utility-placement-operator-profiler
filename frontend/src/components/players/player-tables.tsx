@@ -18,7 +18,9 @@ import { siteOf } from './site-badge'
 
 type PhotoTileProps = ComponentProps<typeof PhotoTile>
 
-export const SideIcon = ({ side }: { side: Side }) =>
+type SideIconProps = { side: Side }
+
+export const SideIcon = ({ side }: SideIconProps) =>
   side === Side.attacker ? (
     <Sword aria-hidden className="size-4 shrink-0 text-side-1" />
   ) : (

@@ -5,6 +5,7 @@ import { PickTiles } from '@/components/shared/pick-tiles'
 import { usePick } from '@/hooks/use-pick'
 import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
+import { xOfN } from '@/lib/stats/shapes'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
@@ -22,6 +23,7 @@ const about = (r: AbilityRow) =>
             {
               name: r.buy_phase.count > 0 ? 'The others, usually at' : 'Usually at',
               value: `${Math.round(r.median_s)} s`,
+              note: xOfN(r.timed, 'casts'),
             },
           ]),
     ],

@@ -145,6 +145,9 @@ it('names the counted thing in the plural and keeps the sample as the page wrote
   expect(text).toContain('100%, 1/1 round, full buy')
   expect(text).toContain('Fewer than 8 rounds')
   expect(text).not.toContain('rounds, full buy')
+  const few = { value: '20%', count: '1/5 rounds with Vyse', league: 'league 50%' }
+  expect(tipText(countTip('A', few))).toContain('Fewer than 8 rounds with Vyse')
+  expect(tipText(countTip('A', few))).not.toContain('Vyses')
 })
 
 it('keeps a league under 1% as printed', () => {

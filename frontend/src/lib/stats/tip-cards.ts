@@ -3,7 +3,6 @@ import { APP } from '@/lib/game/app'
 import { capitalise } from '@/lib/text/format'
 import {
   countText,
-  fraction,
   isSmall,
   leagueOf,
   pct,
@@ -99,7 +98,7 @@ export function countTip(title: string, { value, count, league, leagueCount }: S
   if (!counted || !other || !value.endsWith('%')) return count
   const [, own, total, noun] = counted
   const share = { count: numberIn(own!), total: numberIn(total!) }
-  const unit = noun!.replace(/s?( won)?$/, 's$1')
+  const unit = noun!.replace(/s?( won| with .*)?$/, 's$1')
   const at = other[1] ? UNDER_ONE : Number(other[2])
   const card = shareCard(title, share, { unit, league: at })
   return { ...card, count, league: { ...card.league, count: leagueCount } }
@@ -279,5 +278,3 @@ export function seriesCard(
 
 export const cardTitle = (name: string | undefined, label: ReactNode, key: string) =>
   name ?? (typeof label === 'string' ? label : key)
-
-export const fractionNote = (share: Share) => (share.total ? fraction(share) : undefined)
