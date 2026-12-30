@@ -83,7 +83,7 @@ const placeCard = (m: MapFights): TipCard => {
       ...(m.agent
         ? [
             {
-              name: capitalise(m.agent),
+              name: `Played ${capitalise(m.agent)}`,
               icon: <AgentIcon name={m.agent} size={20} />,
               value: `${m.agent_maps}/${unitCount(m.won.total, 'maps')}`,
             },

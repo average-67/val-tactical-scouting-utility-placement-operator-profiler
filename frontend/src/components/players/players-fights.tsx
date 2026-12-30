@@ -264,9 +264,7 @@ function mapAgentCard(player: string, line: MapFights & { agent: string }): TipC
         row('Won', line.won, 'maps'),
         { name: 'Kills a map', value: kills },
         { name: 'Deaths a map', value: deaths },
-        ...(line.site_rounds
-          ? [row(`Nearest ${line.site}`, line.site_rounds, 'defence rounds')]
-          : []),
+        ...(line.site_rounds ? [row(`Defends ${line.site}`, line.site_rounds, 'rounds')] : []),
       ],
     },
   )

@@ -206,7 +206,7 @@ function GunRow({ g, p, map }: GunProps) {
     picture: <Gun weapon={g.weapon} width={72} />,
     rows: kills && [
       {
-        name: 'Their kills with it',
+        name: 'Kills with it',
         value: percentText(kills),
         note: xOfN(kills, 'kills'),
         few: isSmall(kills),

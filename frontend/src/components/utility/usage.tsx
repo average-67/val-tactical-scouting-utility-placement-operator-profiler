@@ -19,6 +19,7 @@ import { ok } from '@/lib/query/api'
 import { scaleTo, type Scale } from '@/lib/stats/scale'
 import { countText, GREY_UNDER } from '@/lib/stats/shapes'
 import { ChartKind, type TipCard } from '@/lib/stats/tip'
+import { sumCard } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips'
 import { mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -172,6 +173,7 @@ function kindCard(kind: string, whole: Usage, players: PlayerUsage[], use: Use):
       value: amountText(per(p)),
       part: (100 * per(p)) / most,
       look: KIND_FILL[kind],
+      note: unitCount(p.maps),
       few: p.maps < GREY_UNDER,
     }))
   return {
@@ -192,21 +194,13 @@ function playerCard({ name, maps, total, parts }: PlayerUsage, use: Use): TipCar
       name: kindLabel(kind),
       value: amountText(count / maps),
       look: KIND_FILL[kind],
-      size: count,
     }))
-  return {
-    title: name,
-    sub: PER_MAP[use],
-    unit: 'maps',
-    count: unitCount(maps),
-    few: maps < GREY_UNDER,
-    ...(total
-      ? {
-          chart: { kind: ChartKind.stack, parts: used, total },
-          total: { name: 'Total', value: amountText(total / maps) },
-        }
-      : { foot: ['None in this window'] }),
-  }
+  return sumCard(
+    name,
+    used,
+    { value: amountText(total / maps) },
+    { sub: PER_MAP[use], unit: 'maps', count: unitCount(maps), few: maps < GREY_UNDER },
+  )
 }
 
 type KindsProps = {
