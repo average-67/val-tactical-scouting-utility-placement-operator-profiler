@@ -13,7 +13,7 @@ const PARTS = [
   { name: 'Part three', count: 8, look: 'bg-chart-5' },
   { name: 'Part four', count: 5, look: 'bg-chart-3' },
   { name: 'Part five', count: 3, look: 'bg-chart-4' },
-  { name: 'Part six', count: 1, look: 'bg-bar' },
+  { name: 'Part six', count: 1, look: 'bg-chart-1/50' },
 ]
 
 function partsOf(share: ReturnType<typeof useSample>, most: number) {
