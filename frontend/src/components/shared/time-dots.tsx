@@ -28,7 +28,6 @@ type TimeDotsProps = {
   format: (seconds: number) => string
   label: string
   few?: string
-  /** a thick line from the league to the other dot, in its colour when it comes first */
   joined?: boolean
   titled?: boolean
 }
@@ -59,7 +58,7 @@ function Join({ dots, look, at, faded }: JoinProps) {
   )
 }
 
-export function TimeDots({ rows, marks, format, label, few, joined, titled }: TimeDotsProps) {
+export function TimeDots({ rows, marks, format, label, few, titled }: TimeDotsProps) {
   const times = rows.flatMap((r) => r.dots.flatMap((d) => d.seconds ?? []))
   const { from, to, ticks } = clockScale(times)
   const at = (seconds: number) => `${(100 * (seconds - from)) / (to - from)}%`
@@ -78,21 +77,13 @@ export function TimeDots({ rows, marks, format, label, few, joined, titled }: Ti
       tip={r.tip}
     >
       <span aria-hidden className="relative mx-3 block h-5">
-        {joined ? (
-          <>
-            <span className="absolute inset-x-0 top-1/2 h-px bg-border" />
-            <Join
-              dots={r.dots}
-              look={marks.find((m) => m.key !== 'league')?.look}
-              at={at}
-              faded={r.few}
-            />
-          </>
-        ) : (
-          ticks.map((t) => (
-            <span key={t} className="absolute -inset-y-1 w-px bg-border" style={{ left: at(t) }} />
-          ))
-        )}
+        <span className="absolute inset-x-0 top-1/2 h-px bg-border" />
+        <Join
+          dots={r.dots}
+          look={marks.find((m) => m.key !== 'league')?.look}
+          at={at}
+          faded={r.few}
+        />
         {r.dots.map(
           (d) =>
             d.seconds != null && (
@@ -100,8 +91,7 @@ export function TimeDots({ rows, marks, format, label, few, joined, titled }: Ti
                 key={d.key}
                 {...tipOn(d.tip)}
                 className={cn(
-                  'absolute top-1/2 -translate-1/2 rounded-full',
-                  joined ? 'size-3' : 'size-mark',
+                  'absolute top-1/2 size-3 -translate-1/2 rounded-full',
                   lookOf(d.key),
                   r.few && d.key !== 'league' && 'opacity-few',
                 )}
@@ -116,7 +106,11 @@ export function TimeDots({ rows, marks, format, label, few, joined, titled }: Ti
     <>
       {(named.length > 0 || faded) && (
         <Legend
-          items={named.map(({ name, look }) => ({ name, look, mark: Mark.dot }))}
+          items={named.map(({ name, look }) => ({
+            name,
+            look,
+            mark: Mark.dot,
+          }))}
           few={faded}
         />
       )}

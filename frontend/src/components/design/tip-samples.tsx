@@ -1,10 +1,8 @@
 import { TipBody } from '@/components/shared/tip-body'
 import { buttonVariants } from '@/components/ui/button'
 import { tipOn } from '@/lib/app/tips'
-import { countText, fraction, percentText, pct, type Share, unitOf } from '@/lib/stats/shapes'
 import { ChartKind, type TipCard, type TipData } from '@/lib/stats/tip'
-import { picture, ROWS, SIDES, UNIT, WHO } from './sample'
-import { useSample } from './spec'
+import { picture, SIDES, UNIT, WHO } from './sample'
 
 const THEMES = [
   { name: 'Game colours', theme: undefined },
@@ -17,9 +15,9 @@ const TRIGGER =
 type TipFrameProps = { name: string; tip: TipData }
 
 export const TipFrame = ({ name, tip }: TipFrameProps) => (
-  <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+  <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2">
     <h3 className="text-label font-medium">{name}</h3>
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       {THEMES.map(({ name: colours, theme }) => (
         <div
           key={colours}
@@ -49,26 +47,14 @@ const LABELS: [string, TipData][] = [
   ['Label with a flag', { title: 'Denmark', picture: FLAG }],
   [
     'Name of a picture',
-    { title: WHO.name, sub: WHO.role, picture: picture(WHO.name, 20), quiet: true },
+    {
+      title: WHO.name,
+      sub: WHO.role,
+      picture: picture(WHO.name, 20),
+      quiet: true,
+    },
   ],
-  ['Old text, until its page moves over', 'Full buy\n34% (120/350 rounds)'],
 ]
-
-const LEAGUE = { count: 210, total: 420 }
-
-function shareSample(share: Share): TipCard {
-  const title = 'Won after the first kill'
-  if (!share.total) return { title, foot: ['None in this window'] }
-  return {
-    title,
-    unit: UNIT,
-    value: percentText(share),
-    count: `${fraction(share)} ${unitOf(share.total, UNIT)}`,
-    few: share.total < 8,
-    league: { value: percentText(LEAGUE), count: `${countText(LEAGUE.total)} ${UNIT}` },
-    chart: { kind: ChartKind.bars, bars: [{ part: pct(share), line: pct(LEAGUE) }] },
-  }
-}
 
 const PICKED: TipCard = {
   title: WHO.name,
@@ -78,70 +64,18 @@ const PICKED: TipCard = {
   count: `12/31 ${UNIT}`,
 }
 
-function cardsOf(share: ReturnType<typeof useSample>): [string, TipData][] {
-  const [own, other] = [share([31, 50]), share([2, 6])]
-  return [
-    ['Card with a picture and a number', PICKED],
-    [
-      'Card with rows',
-      {
-        title: WHO.name,
-        sub: WHO.role,
-        picture: picture(WHO.name, 36),
-        rows: WHO.rows,
-      },
-    ],
-    ['Bar with the league line', shareSample(share([31, 50]))],
-    [
-      'Two bars, one with few cases',
-      {
-        title: 'Won on each side',
-        unit: UNIT,
-        chart: {
-          kind: ChartKind.bars,
-          bars: [own, other].map((s, i) => ({
-            name: SIDES[i],
-            look: ['bg-chart-1', 'bg-chart-2'][i],
-            part: pct(s),
-            value: percentText(s),
-            note: fraction(s),
-            few: s.total < 8,
-          })),
-        },
-      },
-    ],
-    [
-      'Icons and a foot line',
-      {
-        title: 'Picks of the last month',
-        strips: [
-          {
-            name: 'Most picked',
-            icons: ROWS.slice(0, 3).map(({ name }) => ({ name, icon: picture(name, 24) })),
-          },
-        ],
-        foot: [`Counted on ${UNIT} with full data`],
-      },
-    ],
-    [
-      'Long team name',
-      {
-        title: 'Pacific Ascension Academy Esports of the Northern Lights',
-        sub: 'Won this season',
-        value: '54%',
-        count: `1,204/2,230 ${UNIT}`,
-        rows: [
-          {
-            look: 'bg-chart-2',
-            name: 'Pacific Ascension Academy Esports of the Northern Lights',
-            value: '54%',
-            note: '1,204/2,230',
-          },
-        ],
-      },
-    ],
-  ]
-}
+const CARDS: [string, TipData][] = [
+  ['Card with a picture and a number', PICKED],
+  [
+    'Long team name',
+    {
+      title: 'Pacific Ascension Academy Esports of the Northern Lights',
+      sub: 'Won this season',
+      value: '54%',
+      count: `1,204/2,230 ${UNIT}`,
+    },
+  ],
+]
 
 const EDGE_TIP: TipCard = {
   title: 'Won from behind',
@@ -151,11 +85,8 @@ const EDGE_TIP: TipCard = {
   chart: { kind: ChartKind.bars, bars: [{ part: 44, line: 38 }] },
 }
 
-const Edges = () => (
+export const Edges = () => (
   <div className="grid gap-3">
-    <h3 className="text-label font-medium">
-      At the edges, in a scrolling box, on a link and a button
-    </h3>
     <div className="-mx-4 flex justify-between sm:mx-0">
       {['Left edge', 'Right edge'].map((name) => (
         <span key={name} tabIndex={0} {...tipOn(EDGE_TIP)} className={TRIGGER}>
@@ -190,14 +121,12 @@ const Edges = () => (
   </div>
 )
 
-export function TipSamples() {
-  const share = useSample()
-  return (
-    <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-5">
-      {[...LABELS, ...cardsOf(share)].map(([name, tip]) => (
-        <TipFrame key={name} name={name} tip={tip} />
-      ))}
-      <Edges />
-    </div>
-  )
-}
+export const GRID = 'grid items-start gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3'
+
+export const TipSamples = () => (
+  <div className={GRID}>
+    {[...LABELS, ...CARDS].map(([name, tip]) => (
+      <TipFrame key={name} name={name} tip={tip} />
+    ))}
+  </div>
+)

@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import { AgentArt, AgentIcon } from '@/components/shared/agent-icon'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splash } from '@/lib/game/head-art'
-import { MapImageKind, mapImage, portrait } from '@/lib/game/val-assets'
+import { portrait } from '@/lib/game/val-assets'
 import { MapArt } from '@/components/shared/map-image'
-import { Gun } from '@/components/shared/icons'
+import { Gun, GunArt } from '@/components/shared/icons'
 import { cn } from '@/lib/utils'
 
 /** Examples for `/design`: real agents, made-up numbers. */
@@ -38,21 +38,12 @@ export const WHO = {
     unit: 'kills',
     picture: <Gun weapon="operator" width={64} />,
   },
-  place: {
-    name: 'Split',
-    picture: (
-      <img
-        src={mapImage('split', MapImageKind.list)}
-        alt=""
-        className="h-9 w-16 rounded-md object-cover"
-      />
-    ),
-  },
 }
 export const HERO = {
   name: 'Split',
   ground: splash('split'),
   figure: portrait('omen'),
+  art: <GunArt gun="operator" />,
   beside: ['haven', 'lotus'].map((map) => ({
     title: map === 'haven' ? 'Haven' : 'Lotus',
     art: <MapArt map={map} />,

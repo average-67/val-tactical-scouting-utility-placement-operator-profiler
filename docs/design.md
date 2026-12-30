@@ -1,16 +1,16 @@
 # Design system
 
-The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them, and under them every part the pages are built from, with real data.
+The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them, and under them every part the pages are built from, with sample numbers.
 
 Direction: calm and analytical, cool and neutral, retro through pixel ornaments (dithered bands, pixel art), never through fonts. Dark and light are one app: the same parts, sizes and accent. Dark is black, light is a soft grey; only the colours change.
 
 ## The kit
 
-`/design` is the one place to look before drawing anything (`routes/design.tsx`, `components/design/`): plots, tables, cards, controls and states, each with what it is for and what it needs. A switch on top shows every part full, with few games, with none, and loading.
+`/design` is the one place to look before drawing anything (`routes/design.tsx`, `components/design/`): answers, cards, plots, tables, the pictures of the game, controls, states and tooltips, each with what it is for and what it needs. A switch on top shows every part full, with few games, with none, and loading.
 
 - Pages use only these parts. `tests/design-kit.test.ts` fails when a page draws its own table or its own bar.
 - One bar for every share: `ShareBar`, from zero, the league as a line, faded under 8. `BarList`, `PairBars`, `PhotoTile`, `IconShares` and `Stat` are built on it.
-- A new part goes into the kit first, with its few-games and empty states.
+- A new part goes into the kit first, with its few-games and empty states. Each sample stands in one frame (`Spec` in `components/design/spec.tsx`): the question it answers, the name of the part and what it needs. `tests/design-kit.test.ts` fails when a page imports a shared part that `/design` does not show.
 
 ## Colour
 
@@ -132,7 +132,8 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 | A row, column or tile of a graph that opens a page | its name has the line, the whole row is the link | `link` on the item |
 | A button, a switch, a filter, a row or a tile one chooses from | a box: a border or a fill | `Button`, `Seg`, `.press` |
 | A table row or a match that opens a page | a chevron at its right end | `MatchRow`, `GoSign` |
-| A word with a short note | a dotted line under it, or the small `i` | `Hint`, `Block` |
+| A word with a short note | no sign of its own yet | `Hint` |
+| A card with a note on how to read it | the note opens from the title | `Block` |
 
 - Whatever opens a page is a real link: the keyboard, the middle click and "open in new tab" work. The side menu and the top bar are a menu: icon and label are the sign there.
 - The same thing opens the same page everywhere: a map opens Maps, an agent or a player Players, a gun Weapons, an ability or a kind of utility Utility, a team its Start, a match the match page. The addresses come from `useLinks()` (`hooks/use-links.ts`), the names from `components/shared/names.tsx`.
@@ -208,8 +209,8 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 
 ## Clear at first look
 
-- Every card is a `Block` and reads in one order: a mark, the question, the controls, the picture. No explaining line stands under the title: it sits behind the title and its small `i`, first what to do or how to read it (`lead`), then the longer reading (`sub`).
-- Every number answers the pointer and the keyboard: its tooltip names it, says how many maps or rounds it counts and how far it is from the league.
+- Every card is a `Block` and reads in one order: a mark, the question, the controls, the picture. No explaining line stands under the title: it sits behind the title, first what to do or how to read it (`lead`), then the longer reading (`sub`).
+- Every number answers the pointer and the keyboard: its tooltip names it, says how many maps or rounds it counts and how the league does.
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
 - The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
@@ -239,15 +240,15 @@ One look per job, the same in both apps: the parts below are the same files in t
 | The one share a card is about | `Ring` | 44 ticks, the league as one longer tick |
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
 | A gap to the league that is not a share | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
-| A gap over steps in order | `GapChart` | a zero line with hollow dots for the league, solid dots for the team, a trail between them |
+| A gap over steps in order | `GapChart` | a zero line for the league, a solid dot for the team and a bar from the line to it; `plain` without a league, `dense` in a narrow place |
 | Up to four parts of the one whole a card is about | `SplitRing` | the ring with a colour for each part, and each part with its number and the league beside it |
-| Parts of a whole in a row, or more than four | `Stack` | a 28 px bar with the percent inside where it fits |
-| An amount per step | `Columns` | columns of 16 px at most, thin lines behind them |
-| Moments on a clock | `TimeDots` | one line per row, 10 px dots, hollow for the league |
-| Shares in a grid | `HeatCell` | how often in `chart-1`, better in `positive`, worse in `negative`, 40% of the colour at most |
-| One main number | `Stat` | the number and its sample, the league beside it, the label, the same 8 px bar |
+| Parts of a whole in a row, or more than four | `Stack` | a thin 8 px bar in parts, each number over its part |
+| An amount per step | `Columns` | columns of 16 px at most, thin lines behind them, a total and a face or a badge under them |
+| Moments on a clock | `TimeDots` | one line per row, 12 px dots, the league a grey dot, a thick line between the two |
+| Counts in a grid | `HeatCell` | a small count, one colour for each column, 40% of it at most |
+| One main number | `Stat` | a share, the league beside it, the label, the same 8 px bar |
 | Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent over the count |
-| Who has the most, in a table | `Dashes` | ten dashes under the number, always in `bar` |
+| Who has the most, in a table | `Dashes` | ten dashes under the number, a colour for each column |
 | A call that held up | `CallCards` | a picture, a title with a chevron, a number, a 4 px bar with the league and the gap |
 | A past match | `MatchRow` | the badge, the other team, the date, the score in the colour of the result, a chevron |
 | The names of the marks | `Legend`, on a map `HeatLegend` | always above the graph |
@@ -257,7 +258,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 - One colour, one meaning: `chart-1` is the scouted team or the first of two parts, `chart-2` the other one, `chart-5` the rest. Won and better than the league are `positive`, lost and worse are `negative`; nothing else takes these two.
 - Few cases look the same everywhere: the mark at half strength, the percent in grey with its count in the tooltip, and a line in the legend that says so.
 - One number format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that is not zero but rounds to it.
-- A different size is an option of the part (`sm`, `stacked`), never a second look.
+- A different size is an option of the part (`dense`, `stacked`), never a second look.
 - A change to one of these files goes into both repos.
 
 ## Tooltips

@@ -15,13 +15,20 @@ const SHAPE: Record<Mark, string> = {
   line: 'h-4 w-line',
 }
 
-export const LEAGUE_DOT = 'border-2 border-chart-5 bg-card'
-
-export type LegendItem = { name: ReactNode; look: string; mark?: Mark; tip?: TipData }
+export type LegendItem = {
+  name: ReactNode
+  look: string
+  mark?: Mark
+  tip?: TipData
+}
 
 export const fewKey = (unit: string = APP.cases) => `Faded: fewer than ${GREY_UNDER} ${unit}`
 
-type LegendProps = { items: LegendItem[]; few?: string | false; children?: ReactNode }
+type LegendProps = {
+  items: LegendItem[]
+  few?: string | false
+  children?: ReactNode
+}
 
 export const Legend = ({ items, few, children }: LegendProps) => (
   <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
