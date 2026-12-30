@@ -266,7 +266,7 @@ export function MapVeto({ team, window }: TeamProps) {
     <Block
       mark="ban"
       title="Which maps do they ban and pick?"
-      lead="Press a map to plan its veto."
+      lead="Press a map to open it on Maps."
       sub="Out of the series where the map was in the veto. The dark part of a ban: not the first one."
     >
       <MapRates maps={maps} />

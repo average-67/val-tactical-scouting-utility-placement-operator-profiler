@@ -16,6 +16,7 @@ import { PageScrollbar } from './components/app/page-scrollbar'
 import { ScrollCues } from './components/app/scroll-cues'
 import { startReveal } from './lib/app/reveal'
 import { viewChanger } from './lib/app/view-change'
+import { followEdge } from './lib/app/edge-light'
 import { keepPlaces } from './lib/app/hold-place'
 import { keepChoices } from './lib/app/kept'
 import { hideFocusAfterPointer } from './lib/app/pointer-focus'
@@ -51,6 +52,7 @@ window.addEventListener('vite:preloadError', () => {
 })
 
 hideFocusAfterPointer()
+followEdge()
 
 document.addEventListener('dragstart', (e) => {
   if (e.target instanceof HTMLImageElement) e.preventDefault()

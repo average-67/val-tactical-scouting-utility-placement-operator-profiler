@@ -16,8 +16,11 @@ import { scopeOf } from '@/lib/nav/scope'
 import { DuelsBlock } from '@/components/matchup/duels'
 import { HistoryList } from '@/components/history/history-list'
 import { useMapEdges, WinChance } from '@/components/matchup/win-chance'
-import { isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
+import { isNoMaps, mapPairs, poolPairs } from '@/components/matchup/matchup-data'
 import { HabitsBlock, MapsFavourBlock, UtilityMaps } from '@/components/matchup/matchup-sections'
+import { NotesHeldBlock } from '@/components/veto/veto-extra'
+import { OrderBlock } from '@/components/veto/veto-sections'
+import { useVetoPlay, type VetoPlay } from '@/hooks/use-veto-play'
 import { UsageBlock } from '@/components/utility/usage'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
@@ -36,6 +39,7 @@ function Matchup() {
     { opponent: opponent ?? '', window: asked },
     { query: { enabled: !!team && !!opponent } },
   )
+  const play = useVetoPlay(team, opponent, asked)
   const m = ok(q.data)
   const noMaps = isNoMaps(q.data)
   const { missing, title } = useVersus()
@@ -44,7 +48,7 @@ function Matchup() {
     <>
       <PageHead
         title={title}
-        sub="Both teams side by side: who is better at what."
+        sub="Both teams side by side: who is better at what, and which maps to expect."
         scope={scopeOf(q.data)}
         filters={opponent ? [] : undefined}
       />
@@ -66,9 +70,16 @@ function Matchup() {
           }}
         />
       )}
-      {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
+      {opponent && !noMaps && <Status pending={q.isPending || play.pending} res={q.data} />}
       {opponent && opponent !== team && !(q.data && !m) && (
-        <Body m={m} team={team} opponent={opponent} window={window} asked={asked} />
+        <Body
+          m={play.pending ? undefined : m}
+          play={play}
+          team={team}
+          opponent={opponent}
+          window={window}
+          asked={asked}
+        />
       )}
     </>
   )
@@ -98,13 +109,14 @@ function NoMaps({ team, opponent, window, onWiden, onClear }: NoMapsProps) {
 
 type BodyProps = {
   m?: MatchupOut
+  play: VetoPlay
   team: string
   opponent: string
   window?: string
   asked?: string
 }
 
-function Body({ m, team, opponent, window, asked }: BodyProps) {
+function Body({ m, play, team, opponent, window, asked }: BodyProps) {
   const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
   const chosen = usePageSearch().map
@@ -125,12 +137,29 @@ function Body({ m, team, opponent, window, asked }: BodyProps) {
           </Tile>
         ))}
       {m && (
-        <Tile id="maps" span={mine && theirs ? 6 : 12}>
-          <MapsFavourBlock pairs={pairs} them={them} us={us} />
+        <Tile id="room" span={8}>
+          <div id="veto" className="grid scroll-mt-20 lg:scroll-mt-6">
+            <OrderBlock team={team} opponent={opponent} play={play} />
+          </div>
+        </Tile>
+      )}
+      {m && (
+        <Tile id="maps" span={4} narrow="row">
+          <MapsFavourBlock
+            pairs={poolPairs(m, play.pool)}
+            series={play.series}
+            them={them}
+            us={us}
+          />
+        </Tile>
+      )}
+      {m && (
+        <Tile id="notes" span={12}>
+          <NotesHeldBlock maps={play.notes} />
         </Tile>
       )}
       {m && mine && theirs && (
-        <Tile id="habits" span={6}>
+        <Tile id="habits" span={12}>
           <HabitsBlock habits={m.habits} them={them} us={us} />
         </Tile>
       )}

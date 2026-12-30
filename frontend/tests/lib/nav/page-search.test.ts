@@ -41,14 +41,15 @@ it('names the page of a team path and nothing for Start or other paths', () => {
   expect(pageOf('/accuracy')).toBeUndefined()
 })
 
-it('turns opponent into vs on Start, Matchup, Veto and Report and drops it elsewhere', () => {
+it('turns opponent into vs on Start, Head to head and the report and drops it elsewhere', () => {
   expect(renameOpponent('matchup', { opponent: 'b', window: 'all' })).toEqual({
     window: 'all',
     vs: 'b',
   })
   expect(renameOpponent(undefined, { opponent: 'b' })).toEqual({ vs: 'b' })
   expect(renameOpponent('operator', { opponent: 'b', window: 'all' })).toEqual({ window: 'all' })
-  expect(renameOpponent('veto', { opponent: 'b', vs: 'c' })).toEqual({ vs: 'c' })
+  expect(renameOpponent('maps', { opponent: 'b' })).toEqual({})
+  expect(renameOpponent('report', { opponent: 'b', vs: 'c' })).toEqual({ vs: 'c' })
 })
 
 it('takes the series of an old veto replay link to the match', () => {

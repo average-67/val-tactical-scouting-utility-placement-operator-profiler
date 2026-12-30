@@ -20,7 +20,7 @@ import { hunts } from '@/lib/forecast/hunts'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
-import { teamTarget } from '@/lib/nav/nav'
+import { teamTarget, vetoTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { GREY_UNDER } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
@@ -151,7 +151,7 @@ function Plan({ them, us, window }: PlanProps) {
       ground={splash(map)}
       figure={spot && portrait(spot.agent)}
       actions={[
-        { label: 'Plan the maps', to: teamTarget(them, 'veto', { vs: us, window }) },
+        { label: 'Plan the maps', to: vetoTarget(them, { vs: us, window }) },
         { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
       ]}
     >

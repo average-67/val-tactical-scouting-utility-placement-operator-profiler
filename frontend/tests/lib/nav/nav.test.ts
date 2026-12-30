@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NAV, navOf, needsDetail, pickTarget, teamFromPath } from '@/lib/nav/nav'
+import { NAV, navOf, needsDetail, pickTarget, tabOf, teamFromPath, USES } from '@/lib/nav/nav'
 
 describe('teamFromPath', () => {
   it('reads the team of a page path or an api key', () => {
@@ -23,6 +23,13 @@ it('pickTarget opens Start from a match, since the picked team did not play it',
   const { to, search } = pickTarget('b', 'match', { vs: 'c' })
   expect(to).toBe('/teams/$team')
   expect(search).toEqual({ vs: 'c' })
+})
+
+it('asks for the opponent on the first page about it, and on no page of the team', () => {
+  const needs = (group: string) =>
+    NAV.find((g) => g.group === group)!.items.map((t) => USES[tabOf(t.to)!].vs === 'needs')
+  expect(needs('Next opponent')[0]).toBe(true)
+  expect(needs('Team')).not.toContain(true)
 })
 
 describe('a team with results only', () => {

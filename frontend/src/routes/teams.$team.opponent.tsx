@@ -40,7 +40,7 @@ function ChooseOpponent() {
       <PageHead
         scrim
         title="Choose the next opponent"
-        sub={`The team ${name(team)} plays next. Maps, head to head and the match report then set both teams side by side.`}
+        sub={`The team ${name(team)} plays next. Head to head and the match report then set both teams side by side.`}
       >
         {filters.vs && (
           <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>

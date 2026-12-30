@@ -9,6 +9,7 @@ import { type AgentTurn, agentTurns, lastTime, playedBefore } from '@/lib/foreca
 import { APP } from '@/lib/game/app'
 import { splash } from '@/lib/game/head-art'
 import { AGENTS } from '@/lib/game/val-assets'
+import { teamTarget } from '@/lib/nav/nav'
 import { agentKey, capitalise, mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { CallBar, StepMarks } from './call-bar'
@@ -211,10 +212,8 @@ export function CallAgents({ replay, series, matches, team, vs }: CallAgentsProp
         </div>
       ) : (
         <SeriesEnd
-          team={team}
-          page="players"
+          to={teamTarget(team, 'players', { vs })}
           plan="See their agents"
-          vs={vs}
           match={links.match(series.key)}
           again={calls.again}
           called={calls.calls.some(Boolean)}

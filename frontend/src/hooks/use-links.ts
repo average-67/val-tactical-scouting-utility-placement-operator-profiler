@@ -21,14 +21,14 @@ export function useLinks(of?: string) {
       team,
       page,
       searchFor(page, {
-        ...(page === tab && team === here ? search : { window, vs }),
+        ...(page === tab && team === here ? search : { window }),
         ...given(picked),
       }),
     )
   return {
     team: (slug: string): Go =>
       teamTarget(slug, undefined, { window, vs: vs === slug ? undefined : vs }),
-    map: (chosen: string) => to('veto', { chosen }),
+    map: (chosen: string) => to('maps', { chosen }),
     agent: (agent: string, map?: string) => to('players', { agent, map }),
     player: (player: string, map?: string) => to('players', { player, map }),
     gun: (weapon: string, map?: string) => GUNS[weapon] && to('operator', { weapon, map }),

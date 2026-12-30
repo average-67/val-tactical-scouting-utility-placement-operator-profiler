@@ -23,6 +23,7 @@ import { Route as TeamsTeamCountersRouteImport } from './routes/teams.$team.coun
 import { Route as TeamsTeamEconomyRouteImport } from './routes/teams.$team.economy'
 import { Route as TeamsTeamForecastRouteImport } from './routes/teams.$team.forecast'
 import { Route as TeamsTeamHabitsRouteImport } from './routes/teams.$team.habits'
+import { Route as TeamsTeamMapsRouteImport } from './routes/teams.$team.maps'
 import { Route as TeamsTeamMatchRouteImport } from './routes/teams.$team.match'
 import { Route as TeamsTeamMatchupRouteImport } from './routes/teams.$team.matchup'
 import { Route as TeamsTeamOperatorRouteImport } from './routes/teams.$team.operator'
@@ -104,6 +105,11 @@ const TeamsTeamHabitsRoute = TeamsTeamHabitsRouteImport.update({
   path: '/habits',
   getParentRoute: () => TeamsTeamRoute,
 } as any)
+const TeamsTeamMapsRoute = TeamsTeamMapsRouteImport.update({
+  id: '/maps',
+  path: '/maps',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
 const TeamsTeamMatchRoute = TeamsTeamMatchRouteImport.update({
   id: '/match',
   path: '/match',
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/teams/$team/economy': typeof TeamsTeamEconomyRoute
   '/teams/$team/forecast': typeof TeamsTeamForecastRoute
   '/teams/$team/habits': typeof TeamsTeamHabitsRoute
+  '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/match': typeof TeamsTeamMatchRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
   '/teams/$team/operator': typeof TeamsTeamOperatorRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/teams/$team/economy': typeof TeamsTeamEconomyRoute
   '/teams/$team/forecast': typeof TeamsTeamForecastRoute
   '/teams/$team/habits': typeof TeamsTeamHabitsRoute
+  '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/match': typeof TeamsTeamMatchRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
   '/teams/$team/operator': typeof TeamsTeamOperatorRoute
@@ -221,6 +229,7 @@ export interface FileRoutesById {
   '/teams/$team/economy': typeof TeamsTeamEconomyRoute
   '/teams/$team/forecast': typeof TeamsTeamForecastRoute
   '/teams/$team/habits': typeof TeamsTeamHabitsRoute
+  '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/match': typeof TeamsTeamMatchRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
   '/teams/$team/operator': typeof TeamsTeamOperatorRoute
@@ -249,6 +258,7 @@ export interface FileRouteTypes {
     | '/teams/$team/economy'
     | '/teams/$team/forecast'
     | '/teams/$team/habits'
+    | '/teams/$team/maps'
     | '/teams/$team/match'
     | '/teams/$team/matchup'
     | '/teams/$team/operator'
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
     | '/teams/$team/economy'
     | '/teams/$team/forecast'
     | '/teams/$team/habits'
+    | '/teams/$team/maps'
     | '/teams/$team/match'
     | '/teams/$team/matchup'
     | '/teams/$team/operator'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/teams/$team/economy'
     | '/teams/$team/forecast'
     | '/teams/$team/habits'
+    | '/teams/$team/maps'
     | '/teams/$team/match'
     | '/teams/$team/matchup'
     | '/teams/$team/operator'
@@ -425,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsTeamHabitsRouteImport
       parentRoute: typeof TeamsTeamRoute
     }
+    '/teams/$team/maps': {
+      id: '/teams/$team/maps'
+      path: '/maps'
+      fullPath: '/teams/$team/maps'
+      preLoaderRoute: typeof TeamsTeamMapsRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
     '/teams/$team/match': {
       id: '/teams/$team/match'
       path: '/match'
@@ -503,6 +522,7 @@ interface TeamsTeamRouteChildren {
   TeamsTeamEconomyRoute: typeof TeamsTeamEconomyRoute
   TeamsTeamForecastRoute: typeof TeamsTeamForecastRoute
   TeamsTeamHabitsRoute: typeof TeamsTeamHabitsRoute
+  TeamsTeamMapsRoute: typeof TeamsTeamMapsRoute
   TeamsTeamMatchRoute: typeof TeamsTeamMatchRoute
   TeamsTeamMatchupRoute: typeof TeamsTeamMatchupRoute
   TeamsTeamOperatorRoute: typeof TeamsTeamOperatorRoute
@@ -521,6 +541,7 @@ const TeamsTeamRouteChildren: TeamsTeamRouteChildren = {
   TeamsTeamEconomyRoute: TeamsTeamEconomyRoute,
   TeamsTeamForecastRoute: TeamsTeamForecastRoute,
   TeamsTeamHabitsRoute: TeamsTeamHabitsRoute,
+  TeamsTeamMapsRoute: TeamsTeamMapsRoute,
   TeamsTeamMatchRoute: TeamsTeamMatchRoute,
   TeamsTeamMatchupRoute: TeamsTeamMatchupRoute,
   TeamsTeamOperatorRoute: TeamsTeamOperatorRoute,

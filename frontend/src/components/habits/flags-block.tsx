@@ -46,7 +46,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
         side: f.side,
         page: f.kind.startsWith('operator')
           ? pageTo('operator')
-          : pageTo('veto', { chosen: f.subject ?? undefined }),
+          : pageTo('maps', { chosen: f.subject ?? undefined }),
         ...flagArt(f, held),
         title: flagText(f),
         note: flagNote(f, flags),

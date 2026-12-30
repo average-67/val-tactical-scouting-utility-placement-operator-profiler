@@ -43,7 +43,7 @@ function Pool({ p, chosen }: PoolProps) {
     <Card
       ref={at}
       aria-current={chosen || undefined}
-      className={cn('relative h-full scroll-mt-36 overflow-hidden p-(--g)', chosen && 'chosen')}
+      className={cn('tile h-full scroll-mt-36 overflow-hidden p-(--g)', chosen && 'chosen')}
     >
       {main && (
         <img
