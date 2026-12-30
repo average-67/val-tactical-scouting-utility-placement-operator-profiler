@@ -209,7 +209,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 ## Clear at first look
 
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the picture. No explaining line stands under the title: it sits behind the title and its small `i`, first what to do or how to read it (`lead`), then the longer reading (`sub`).
-- Every number answers the pointer and the keyboard: `data-tip` (text from `lib/stats/tip.ts`) names it, says how many maps or rounds it counts and how far it is from the league. `TipLayer` draws the one bubble for all of them; no native `title`.
+- Every number answers the pointer and the keyboard: its tooltip names it, says how many maps or rounds it counts and how far it is from the league.
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
 - The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
@@ -257,9 +257,19 @@ One look per job, the same in both apps: the parts below are the same files in t
 - One colour, one meaning: `chart-1` is the scouted team or the first of two parts, `chart-2` the other one, `chart-5` the rest. Won and better than the league are `positive`, lost and worse are `negative`; nothing else takes these two.
 - Few cases look the same everywhere: the mark at half strength, the percent in grey with its count in the tooltip, and a line in the legend that says so.
 - One number format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that is not zero but rounds to it.
-- A row or a tile with a tooltip opens it on hover, touch and keyboard focus.
 - A different size is an option of the part (`sm`, `stacked`), never a second look.
 - A change to one of these files goes into both repos.
+
+## Tooltips
+
+- One layer (`TipLayer`) draws every tooltip. A page spreads `tipOn(tip)` on the element, or wraps one child in `Tip`. No native `title`, no second tooltip part. `Hint` is a note that opens on a press and may hold a link; a tooltip never holds anything to click.
+- A **label** is one line, for icon buttons and short hints. An **info** card is for something with an identity: picture or icon, name, two to four values. A **chart** card is for a number with a history or a breakdown: the value and one small chart.
+- The title says what is counted, in about six words. When the title is a name, the line under it says what the number counts. The number comes first and its count behind it. The league has a row, and the gap stands in words at the end.
+- A card uses the colours of the thing pointed at, and it does not draw the same picture again: it shows the parts behind a number, the amounts behind a gap, the run behind one step. Only a share keeps its bar with the league line.
+- The frame of the app (sidebar, header, filters, the report editor) has neutral tooltips: `data-tip-theme="neutral"` on its container.
+- It opens after 300 ms under the mouse, at once on keyboard focus, on a tap, and on links and buttons while a finger holds. Escape closes it, and the pointer may rest on it. A fact that stands only in a card needs a target one can focus.
+- One entrance of 150 ms, a chart draws itself in once, and nothing moves with reduced motion.
+- Every type is on `/design`.
 
 ## Phones
 
