@@ -55,3 +55,9 @@ export const sumShares = (parts: Share[]): Share =>
     count: 0,
     total: 0,
   })
+
+/** The league's percent, or nothing where its own sample is too small to show. */
+export const leagueOf = (league?: Share | number | null) => {
+  if (typeof league === 'number') return league
+  return solid(league) ? pct(league) : undefined
+}
