@@ -2,7 +2,7 @@ import { Side } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import type { MapPoint } from '@/components/map/map-view'
-import { shareText } from '@/lib/stats/shapes'
+import { percentText, xOfN } from '@/lib/stats/shapes'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { errorOf } from '@/lib/query/api'
 
@@ -34,17 +34,12 @@ export const counterPoints = (counters: MatchupCounter[]): MapPoint[] =>
     ability: c.ability,
     label: `${abilityTitle(c.ability)}, their defence`,
     rate: c.hit,
-    tip: (
-      <ul className="mt-1 space-y-0.5">
-        {c.clear_with.map((n) => (
-          <li key={n.ability} className="flex items-center gap-1.5 text-muted-foreground">
-            <AbilityIcon ability={n.ability} size={14} />
-            our {abilityTitle(n.ability).toLowerCase()}{' '}
-            <span className="xn">{shareText(n.count, 'casts')}</span>
-          </li>
-        ))}
-      </ul>
-    ),
+    rows: c.clear_with.map((n) => ({
+      icon: <AbilityIcon ability={n.ability} size={16} />,
+      name: `Our ${abilityTitle(n.ability).toLowerCase()}`,
+      value: n.count.total ? percentText(n.count) : undefined,
+      note: xOfN(n.count, 'casts'),
+    })),
   }))
 
 export const isNoMaps = (res: { status: number; data: unknown } | undefined) => {
