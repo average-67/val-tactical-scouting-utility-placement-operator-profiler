@@ -114,7 +114,7 @@ it('draws the fights of both teams on the chosen map and links players and agent
   const [net, oxy] = within(ours).getAllByRole('listitem')
   expect(net.textContent).toBe('26146neTOmen')
   expect(net.dataset.tip).toBe(
-    'neT on Omen\nKills: 26\nDeaths: 14\nAssists: 6\nDamage a round: 150\n20 rounds',
+    'neT\nOmen\n20 rounds\nKills: 26\nDeaths: 14\nAssists: 6\nDamage a round: 150',
   )
   expect(oxy.textContent).toContain('OXYJett')
   expect(within(ours).getByRole('link', { name: 'Omen' }).getAttribute('href')).toBe(
@@ -161,7 +161,7 @@ it('draws the picks and bans with the map as a link, or says they are missing', 
     }),
   )
   expect(href('Bind')).toContain('chosen=bind')
-  expect(screen.getAllByRole('listitem')[0].dataset.tip).toBe('NRG banned Bind')
+  expect(screen.getAllByRole('listitem')[0].dataset.tip).toBe('Bind\nBanned by NRG')
   expect(screen.getAllByText('NRG')).toHaveLength(1)
   expect(screen.getByText('Decider')).toBeTruthy()
 })
