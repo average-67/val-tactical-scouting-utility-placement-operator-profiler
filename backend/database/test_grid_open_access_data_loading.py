@@ -1,8 +1,8 @@
-"""Rehearses one night, without the internet and without a key:   python test_night.py
+"""Rehearses one night, without the internet and without a key:   python test_grid_open_access_data_loading.py
 
 In a copy of the database matches are taken away: the newest ones, one that waits for its result, and a team no hackathon
 team had met before, with all its matches. A stand-in for GRID, made from our own copy of GRID's data, then answers the
-night job. At the end every table must be the same as before.
+nightly loading. At the end every table must be the same as before.
 """
 
 import json, os, re, shutil, subprocess, sys, time
@@ -13,7 +13,7 @@ from pathlib import Path
 import config
 
 real, db = config.OPEN_ACCESS / config.TITLE, config.DATABASE
-tmp, name = config.WORK / "tmp/night", f"{db}-night"
+tmp, name = config.WORK / "tmp/only_new", f"{db}-only-new"
 shutil.rmtree(tmp, ignore_errors=True)
 as_usual = dict(os.environ)
 os.environ |= {"DATABASE_FILES": str(tmp), "GRID_OA_DIR": str(tmp / "grid"), "DATABASE_URL": name}
@@ -23,7 +23,7 @@ for part in (
     "BUILD",
     "OPEN_ACCESS",
     "DATABASE",
-):  # what config says inside the night job
+):  # what config says inside the nightly loading
     delattr(config, part)
 import importlib  # noqa: E402
 
@@ -180,7 +180,7 @@ def run() -> None:
     )
 
     grid, t0 = Grid("no key"), time.time()
-    r = job.sync(before=lambda: job.tonight(grid, NOW), kind="night")
+    r = job.sync(before=lambda: job.load_new(grid, NOW), kind="only_new")
     wanted = {grid_id(i) for i in newest}
     print(
         f"ok  {len(set(grid.asked))} matches downloaded of {len(CATALOG)}, {grid.lists} questions about the list, {time.time() - t0:.0f} s"
@@ -200,7 +200,7 @@ def run() -> None:
     checked = psql("select max(grid_checked_at) from data_loading.load_logs")
     grid.asked.clear()
     shutil.rmtree(tmp / "grid")
-    r = job.sync(before=lambda: job.tonight(grid, NOW + timedelta(hours=1)), kind="night")
+    r = job.sync(before=lambda: job.load_new(grid, NOW + timedelta(hours=1)), kind="only_new")
     assert (r["added"], r["changed"], r["removed"]) == (0, 0, 0) and content() == after, r
     print(f"ok  the next night: {len(set(grid.asked))} matches looked at, nothing written")
 
@@ -215,7 +215,9 @@ def run() -> None:
         "select max(grid_checked_at) from data_loading.load_logs where status = 'completed'"
     )
     shutil.rmtree(tmp / "grid")
-    job.sync(before=lambda: job.tonight(Silent("no key"), NOW + timedelta(hours=1)), kind="night")
+    job.sync(
+        before=lambda: job.load_new(Silent("no key"), NOW + timedelta(hours=1)), kind="only_new"
+    )
     row = psql(
         "select message, grid_checked_at from data_loading.load_logs order by id desc limit 1"
     ).strip()
@@ -232,7 +234,7 @@ def run() -> None:
     Grid.ask, ask = broken, Grid.ask
     shutil.rmtree(tmp / "grid")
     try:
-        job.sync(before=lambda: job.tonight(grid, NOW + timedelta(hours=2)), kind="night")
+        job.sync(before=lambda: job.load_new(grid, NOW + timedelta(hours=2)), kind="only_new")
         raise SystemExit("this should have failed")
     except client.OpenAccessError:
         pass

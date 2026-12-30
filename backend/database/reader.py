@@ -1,4 +1,4 @@
-"""Reads the matches of one night with the app's own reader. What it learns from older matches comes from the database."""
+"""Reads the new matches with the app's own reader. What it learns from older matches comes from the database."""
 
 from config import BUILD, OPEN_ACCESS, TITLE
 from pg import patches

@@ -7,6 +7,10 @@
 !backend/pyproject.toml
 !backend/src/
 !backend/database/
+backend/database/test_*.py
+backend/database/README.md
+backend/database/page.html
+backend/database/serve.py
 !deploy/start.sh
 !frontend/
 frontend/node_modules

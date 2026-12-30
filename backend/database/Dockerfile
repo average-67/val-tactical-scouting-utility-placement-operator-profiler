@@ -1,22 +1,22 @@
-# The night job of Vantage's database: starts, loads what GRID changed, ends.
-#   podman build -f backend/database/Dockerfile -t val-scout-night .        in the main folder of the repository
-#   podman run --rm -e DATABASE_URL -e VAL_SCOUT_KEY val-scout-night
-FROM python:3.14-slim
-COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/uv
-RUN apt-get update && apt-get install -y --no-install-recommends postgresql-client zstd && rm -rf /var/lib/apt/lists/*
+# Vantage's nightly GRID Open Access data loading: starts, loads what is new, ends. How to deploy it: docs/deploy.md
+FROM ghcr.io/astral-sh/uv:0.13.13-python3.14-trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-client zstd
 WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_DEV=1 UV_FROZEN=1 UV_PYTHON_DOWNLOADS=never \
-    PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 HOME=/app DATABASE_FILES=/tmp/files
+ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/backend/src UV_FROZEN=1 HOME=/app DATABASE_FILES=/tmp/files
 
-# dependencies first: a source change rebuilds only the layers below
 COPY pyproject.toml uv.lock .python-version ./
 COPY backend/pyproject.toml backend/
-RUN uv sync --group database --no-install-workspace
-COPY backend/src backend/src
-RUN uv sync --group database
-# DuckDB's time zones: without this every night downloads them
-RUN python -c "import duckdb; duckdb.execute('INSTALL icu')"
+RUN uv sync --only-group data-loading && python -c "import duckdb; duckdb.execute('INSTALL icu')"
+
+# only the parts of the app it uses; a new part must also be in the watch paths on Railway
+COPY backend/src/val_scout/__init__.py backend/src/val_scout/
+COPY backend/src/val_scout/core backend/src/val_scout/core
+COPY backend/src/val_scout/dao backend/src/val_scout/dao
+COPY backend/src/val_scout/data backend/src/val_scout/data
+COPY backend/src/val_scout/ingest backend/src/val_scout/ingest
+COPY backend/src/val_scout/openaccess backend/src/val_scout/openaccess
+COPY backend/src/val_scout/schemas backend/src/val_scout/schemas
 COPY backend/database backend/database
 
 USER nobody
-CMD ["python", "backend/database/night.py"]
+CMD ["python", "backend/database/grid_open_access_data_loading.py"]

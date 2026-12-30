@@ -1,6 +1,6 @@
-"""The night job: loads what GRID changed since the last good run, only for our teams.
+"""GRID Open Access data loading, once a night: loads what GRID changed since the last good run, only for our teams.
 
-    python night.py          needs DATABASE_URL and the GRID key VAL_SCOUT_KEY in the environment
+    python grid_open_access_data_loading.py          needs DATABASE_URL and the GRID key VAL_SCOUT_KEY in the environment
 
 It reads no old match and keeps no file: what it must remember is in the database (load_logs, grid_ids, grid_fields).
 1. The last good run says until when GRID was asked. This run starts there, one day earlier: GRID can be late.
@@ -159,5 +159,5 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         env = os.environ | {"DATABASE_FILES": tmp, "GRID_OA_DIR": f"{tmp}/grid"}
         raise SystemExit(
-            subprocess.run([sys.executable, HOME / "sync.py", "--night"], env=env).returncode
+            subprocess.run([sys.executable, HOME / "sync.py", "--only-new"], env=env).returncode
         )

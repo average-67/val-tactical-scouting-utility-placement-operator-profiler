@@ -14,7 +14,7 @@ Every run is one row in data_loading.load_logs: completed, failed or refused.
 import argparse, fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, time
 from datetime import datetime
 
-import night, reader, rows
+import grid_open_access_data_loading, reader, rows
 from config import BUILD, HOME, OPEN_ACCESS, REPO, SINCE, STARTER, TITLE, WORK
 from pg import migrate, migration_files, only_one, psql
 from stage import Stage
@@ -83,7 +83,7 @@ def sync(
     before=lambda: None,
     kind: str = "full",
 ) -> dict:
-    """`before`: reading new files; an error in it is written to the log too. At night it gives what `Stage` calls `night`."""
+    """`before`: reading new files; an error in it is written to the log too. The nightly loading gives what `Stage` calls `only_new`."""
     with only_one():
         migrate()
         log = None if plan else start_log(kind)
@@ -102,11 +102,11 @@ class Refused(SystemExit):
     """Too much would change: a person must say yes."""
 
 
-def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
+def load(log: int | None, accept: str, only: str, only_new: dict | None) -> dict:
     t0 = time.time()
-    if night and not night["matches"]:
+    if only_new and not only_new["matches"]:
         psql(
-            f"update data_loading.load_logs set status = 'completed', finished_at = clock_timestamp(), grid_checked_at = '{night['checked']}', message = {text(night['said'])}, matches_added = 0, matches_changed = 0, matches_removed = 0, matches_unchanged = 0 where id = {log};"
+            f"update data_loading.load_logs set status = 'completed', finished_at = clock_timestamp(), grid_checked_at = '{only_new['checked']}', message = {text(only_new['said'])}, matches_added = 0, matches_changed = 0, matches_removed = 0, matches_unchanged = 0 where id = {log};"
         )
         return dict.fromkeys(("added", "changed", "removed", "unchanged"), 0) | {"total": 0}
     have = [
@@ -121,14 +121,14 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
     newest = psql(
         "select max(grid_checked_at) from data_loading.load_logs where status = 'completed'"
     ).strip()
-    s = Stage(only, night)
+    s = Stage(only, only_new)
     if have and not s.q("select count(*) from ids.ids where kind = 'match'")[0][0]:
         sys.exit(
             "The database has matches, but data_loading.grid_ids is empty. Nothing was changed."
         )
     lists, cols = staged(s)
-    if night and night["said"]:
-        s.said.insert(0, night["said"])
+    if only_new and only_new["said"]:
+        s.said.insert(0, only_new["said"])
     s.table(
         "have",
         "id int, content_hash varchar, played boolean",
@@ -138,7 +138,7 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
         """create temp table change as select coalesce(p.id, h.id) as id,
         case when h.id is null then 'added' when p.id is null then 'removed' when h.content_hash is distinct from p.content_hash then 'changed' else 'unchanged' end as change
         from prints p full join have h using (id)"""
-        + (" where p.id is not null" if night else "")  # at night the others were not looked at
+        + (" where p.id is not null" if only_new else "")  # the others were not looked at
     )
     count = dict.fromkeys(("added", "changed", "removed", "unchanged"), 0) | dict(
         s.q("select change, count(*) from change group by 1")
@@ -172,7 +172,7 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
             "set client_min_messages = warning; begin; select pg_advisory_xact_lock(67) \\g /dev/null"
         ]
         for name, new_rows in lists.items():  # add new rows, change only the ones that differ
-            if night:  # this list has only what tonight's matches use: the others stay as they are
+            if only_new:  # this list has only what the new matches use: the others stay as they are
                 new_rows = lists[name] = not_here(name, new_rows)
             if not new_rows:
                 continue
@@ -195,7 +195,7 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
             )
             sql.append(f"\\copy data_loading.load_log_matches from '{tmp}/changes.csv' csv")
             # many changes: write everything new, which is faster and leaves no holes on the disk
-            whole = not night and count["changed"] + count["removed"] > MOST_REPLACED * len(have)
+            whole = not only_new and count["changed"] + count["removed"] > MOST_REPLACED * len(have)
             if count["changed"] + count["removed"]:
                 sql.append(
                     "truncate matches cascade;"
@@ -230,7 +230,7 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
         sql += [
             f"delete from {name} t where not exists (select from new_{name} n where n.id = t.id);"
             for name, found in reversed(lists.items())
-            if found and not night
+            if found and not only_new
         ]
         checks = (HOME / "checks.sql").read_text().rstrip().rstrip(";")
         sql += [
@@ -238,10 +238,10 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
             f"create temp table check_result on commit drop as {checks};",
             "do $$ declare bad text; begin select string_agg(test || ': ' || wrong, '; ') into bad from check_result where wrong > 0; if bad is not null then raise exception 'a check failed: %', bad; end if; end $$;",
         ]
-        said = [accept] if accept else ["new rules"] if have and new_rules and not night else []
+        said = [accept] if accept else ["new rules"] if have and new_rules and not only_new else []
         message = text("; ".join(said + s.said)[:1000]) if said + s.said else "null"
         # the last step of the same transaction: "completed" and the data are saved together, or neither
-        sql.append(f"""do $$ begin update data_loading.load_logs set status = 'completed', finished_at = clock_timestamp(), message = {message}, grid_checked_at = '{night["checked"] if night else checked}',
+        sql.append(f"""do $$ begin update data_loading.load_logs set status = 'completed', finished_at = clock_timestamp(), message = {message}, grid_checked_at = '{only_new["checked"] if only_new else checked}',
             matches_added = {count["added"]}, matches_changed = {count["changed"]}, matches_removed = {count["removed"]}, matches_unchanged = {count["unchanged"]} where id = {log} and status = 'running';
             if not found then raise exception 'another update started at the same time: run again'; end if; end $$; commit;""")
         try:
@@ -328,8 +328,8 @@ def read_files() -> None:
         subprocess.run([sys.executable, HOME / step], check=True)
 
 
-def tonight(client=None, now: datetime | None = None) -> dict:
-    found = night.fetch(client, now)
+def load_new(client=None, now: datetime | None = None) -> dict:
+    found = grid_open_access_data_loading.fetch(client, now)
     if found["matches"]:
         reader.read_new()
         read_files()
@@ -343,7 +343,9 @@ if __name__ == "__main__":
     p.add_argument("--plan", action="store_true")
     p.add_argument("--files", action="store_true")
     p.add_argument("--grid", action="store_true")
-    p.add_argument("--night", action="store_true", help=argparse.SUPPRESS)  # night.py calls it
+    p.add_argument(
+        "--only-new", action="store_true", help=argparse.SUPPRESS
+    )  # grid_open_access_data_loading.py calls it
     p.add_argument("--accept", default="", metavar="REASON")
     o = p.parse_args()
     files = open(WORK / "lock", "w")  # the files of WORK; pg.only_one guards the database
@@ -360,9 +362,13 @@ if __name__ == "__main__":
             refresh(o.grid)
         read_files()
 
-    r = sync(before=tonight, kind="night") if o.night else sync(o.plan, o.accept, before=read)
-    if not o.night and not o.plan:
-        night.save_fields(OPEN_ACCESS / TITLE / "schema")
+    r = (
+        sync(before=load_new, kind="only_new")
+        if o.only_new
+        else sync(o.plan, o.accept, before=read)
+    )
+    if not o.only_new and not o.plan:
+        grid_open_access_data_loading.save_fields(OPEN_ACCESS / TITLE / "schema")
     print(
         f"{r['added']} new, {r['changed']} changed, {r['removed']} removed, {r['unchanged']} the same"
         + (f" (plan only) {r['problems'] or ''}" if o.plan else f", {r['total']} s")

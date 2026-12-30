@@ -17,12 +17,12 @@ It holds every match GRID has of the 159 teams in the hackathon data, from 2022 
 | Load what is new or different | `./update.sh` |
 | The same, after reading new match files | `./update.sh files` |
 | The same, after asking GRID Open Access for new matches | `./update.sh grid`, with the GRID key set in the terminal |
-| Load only what is new at GRID, without any file (for every night) | `./update.sh night`, with the GRID key set in the terminal |
+| Load only what is new at GRID, without any file (runs every night) | `./update.sh new`, with the GRID key set in the terminal |
 | See what an update would change | `uv run python sync.py --plan` |
 | Measure the speed | `uv run python bench.py` |
 | Check that everything is saved, and saved right | `uv run python audit.py`, `compare.py` |
 | Test | `uv run python test_sync.py`, `test_metrics.py`, `test_feed.py`, `test_standards.py`, `test_repeat.py` |
-| Rehearse a night, without a key | `uv run python test_night.py` (half a minute) |
+| Rehearse a night, without a key | `uv run python test_grid_open_access_data_loading.py` (half a minute) |
 | The same for `./update.sh grid` | `uv run python test_grid.py` (a few minutes) |
 
 ## Add something
@@ -109,7 +109,7 @@ create view sniper_positions as select * from movement_points where weapon_kind 
 
 ## Every night
 
-`python night.py` is the whole job. It belongs to this app: it writes only to this app's database, with this app's GRID key.
+`python grid_open_access_data_loading.py` is the whole job. It belongs to this app: it writes only to this app's database, with this app's GRID key.
 
 | Step | What |
 | -- | -- |
@@ -122,9 +122,9 @@ create view sniper_positions as select * from movement_points where weapon_kind 
 
 It keeps no files, so it can run anywhere: it needs `DATABASE_URL`, `VAL_SCOUT_KEY`, and the programs `psql` and `zstd`.
 
-`Dockerfile` is that job as an image: a server starts it once a night, it ends by itself. Two updates at once cannot happen, also not from two computers: the lock is in the database.
+`Dockerfile` is that job as an image, apart from the app's own `Dockerfile`: Railway starts it once a night, it ends by itself ([docs/deploy.md](../../docs/deploy.md)). Two updates at once cannot happen, also not from two computers: the lock is in the database.
 
-The night job does not decide two things, because they need all matches: whether a new GRID ID is a team or player we already know (the log says `NEW TEAM WITH A KNOWN NAME`), and new values for old matches after a change in `rows.py`. For these run `./update.sh grid` on the computer with the files, now and then. It refuses to run with files older than the database.
+The nightly loading does not decide two things, because they need all matches: whether a new GRID ID is a team or player we already know (the log says `NEW TEAM WITH A KNOWN NAME`), and new values for old matches after a change in `rows.py`. For these run `./update.sh grid` on the computer with the files, now and then. It refuses to run with files older than the database.
 
 ## Another server
 
@@ -139,7 +139,7 @@ Only the address changes, and an empty database is filled by the same command: `
 | `metrics.toml`, `questions.sql` | the metrics, the questions of a team page |
 | `rows.py` | which column comes from where |
 | `sync.py`, `stage.py`, `finals.py`, `feed.py`, `pg.py`, `config.py` | the update |
-| `night.py`, `reader.py` | the night job |
+| `grid_open_access_data_loading.py`, `reader.py`, `Dockerfile` | the nightly loading from GRID Open Access |
 | `metrics.py`, `questions.py`, `serve.py`, `page.html` | the test page |
 
 The match files are not here: what was read from them is in `database-files/vantage` beside the repositories (`DATABASE_FILES` can name another folder), and it can be made again. `data_loading.grid_ids` remembers which of our numbers belongs to which GRID ID. Only the update reads that table: no page and no API may show it. That folder and any copy of the database never go to git, and nobody outside the team may download them.

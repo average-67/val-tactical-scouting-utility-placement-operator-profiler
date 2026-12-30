@@ -231,7 +231,7 @@ try:
     shutil.rmtree(extra, ignore_errors=True)
     extra.mkdir()
     (extra / "test.py").write_text("""from alembic import op
-revision, down_revision = "test", "0001"
+revision, down_revision = "test", "0002"
 def upgrade(): op.execute("alter table teams drop column main_colour; alter table teams rename column short_name to tag")
 """)
     pg.migrate(extra)

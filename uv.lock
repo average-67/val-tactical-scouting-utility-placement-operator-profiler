@@ -8,18 +8,31 @@ members = [
 ]
 
 [manifest.dependency-groups]
+data-loading = [
+    { name = "alembic", specifier = ">=1.20.1" },
+    { name = "duckdb" },
+    { name = "duckdb-engine" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
+    { name = "sqlalchemy" },
+]
 database = [
     { name = "alembic", specifier = ">=1.20.1" },
+    { name = "duckdb" },
+    { name = "duckdb-engine" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
+    { name = "sqlalchemy" },
     { name = "val-scout", editable = "backend" },
 ]
 dev = [
     { name = "alembic", specifier = ">=1.20.1" },
+    { name = "duckdb" },
+    { name = "duckdb-engine" },
     { name = "httpx2", specifier = ">=2.18.1" },
     { name = "prek", specifier = ">=0.6.1" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.7" },
+    { name = "sqlalchemy" },
     { name = "ty", specifier = ">=1.4.0" },
     { name = "val-scout", editable = "backend" },
 ]

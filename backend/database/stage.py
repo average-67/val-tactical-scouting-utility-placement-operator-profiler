@@ -38,9 +38,9 @@ OLD_NAMES = {
 
 
 class Stage:
-    def __init__(self, only: str = "true", night: dict | None = None):
-        """`night`: only new and changed matches are read (night.py); what it must know about the others comes from the database."""
-        self.only, self.night, self.said = only, night, []
+    def __init__(self, only: str = "true", only_new: dict | None = None):
+        """`only_new`: only new and changed matches are read (grid_open_access_data_loading.py); what it must know about the others comes from the database."""
+        self.only, self.only_new, self.said = only, only_new, []
         self.db = duckdb.connect()
         self.db.execute(
             "set timezone = 'UTC'; set memory_limit = '2GB'; set threads = 3; set preserve_insertion_order = false"
@@ -116,8 +116,8 @@ class Stage:
             mine[n : n + 1] = [last]
             out.append((team, f"{key} {n}" if n else key, name))
         self.table("team_name", "team varchar, grp varchar, name varchar", out)
-        if self.night:
-            names = {slug(n) for n in self.night["teams"].values()}
+        if self.only_new:
+            names = {slug(n) for n in self.only_new["teams"].values()}
             for (name,) in self.q(
                 "select name from team_name where team not in (select source from ids.ids where kind = 'team') order by 1"
             ):
@@ -127,19 +127,19 @@ class Stage:
                     )
             self.keep_known("team_name", "team")
             # every team we know: a planned match can be between any two of them
-            self.table("known_team", "id int, name varchar", list(self.night["teams"].items()))
+            self.table("known_team", "id int, name varchar", list(self.only_new["teams"].items()))
             self.db.execute(
                 "insert into team_name select i.source, '#' || i.id, t.name from ids.ids i join known_team t using (id) where i.kind = 'team' and i.source not in (select team from team_name)"
             )
 
     def keep_known(self, table: str, kind: str) -> None:
-        """At night one ID keeps its number and a new ID gets a new one: which IDs belong together needs all matches, so a full update decides that."""
+        """When only new matches are read, one ID keeps its number and a new ID gets a new one: which IDs belong together needs all matches, so a full update decides that."""
         self.db.execute(
             f"update {table} set grp = coalesce((select '#' || i.id from ids.ids i where i.kind = '{kind}' and i.source = {table}.{kind}), '+' || {kind})"
         )
 
     def other_names(self, kind: str, select: str) -> None:
-        """GRID IDs the reader joined with another one (`src`, `id`): the night job meets them alone, so their number is kept too."""
+        """GRID IDs the reader joined with another one (`src`, `id`): the nightly loading meets them alone, so their number is kept too."""
         self.db.execute(
             f"insert or ignore into ids.ids select '{kind}', src, any_value(id) from ({select}) group by src having count(distinct id) = 1"
         )
@@ -162,7 +162,7 @@ class Stage:
                 for (p,) in self.q(f"select distinct player from ({select}) order by 1")
             ],
         )
-        if self.night:
+        if self.only_new:
             self.keep_known("same", "player")
 
     def final_players(self, select: str) -> None:
@@ -230,8 +230,8 @@ class Stage:
         listed = json.loads((folder / "sync.json").read_text())["listed_at"]
         ours = {t for (t,) in self.q("select team from team_name")}
         # near: the hackathon teams and the teams they met
-        if self.night:
-            scouted, near = self.night["ours"], self.night["near"]
+        if self.only_new:
+            scouted, near = self.only_new["ours"], self.only_new["near"]
         else:
             scouted, near = ({t for (t,) in self.q(x)} for x in (scouted, near))
         known = {s for (s,) in self.q(f"select distinct {SERIES} from b.games")}
@@ -299,9 +299,9 @@ class Stage:
                 if not state.get("finished")
                 else "missing here",
             )
-        # the starter files say it in their own list; the night job never touches a match that is in them
+        # the starter files say it in their own list; the nightly loading never touches a match that is in them
         wrong, series = [], {}
-        if not self.night:
+        if not self.only_new:
             wrong, series = self.starter_matches(known)
         for r in wrong:
             sid, teams, s = r["series_id"], (r["team1_id"], r["team2_id"]), series[r["series_id"]]
@@ -348,7 +348,7 @@ class Stage:
         stages: dict[str, set] = {}
         lists = (STARTER / "meta/tournaments.csv", STARTER / TITLE / "series.csv")
         tournaments, series = (
-            [] if self.night else list(csv.DictReader(p.open(encoding="utf-8"))) for p in lists
+            [] if self.only_new else list(csv.DictReader(p.open(encoding="utf-8"))) for p in lists
         )
         for r in tournaments:
             if r["title"] == TITLE:
