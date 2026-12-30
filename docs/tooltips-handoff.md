@@ -7,20 +7,19 @@ Every tooltip of Vantage is being rebuilt on the branch `refactoor-tooltips`: pi
 - Wave 0, audit: done. The table is at the end of this file.
 - Wave 1, foundation: done. One layer opens and draws every tooltip of the page: labels, cards, the neutral colours, mouse, keyboard and touch.
 - Wave 2: done. Cards with pictures, the charts (bars, one cut bar, line, ring), the builders in `lib/stats/tip-cards.ts`, the shared parts, the pictures at the top of a page, the maps and the frame of the app.
-- After wave 2 the owner looked at the first cards and set four rules (see "The four rules"). The shared code follows them. An open tooltip glides from mark to mark inside a tile, as in the shadcn example "Tooltip - Advanced".
-- Wave 3, the texts of the pages: in work. The table says for each place whether it is done. A place that is open still shows its old text, but already without brackets, without the gap in words and with the trophy.
-- The page `/design` is being brought up to date at the same time.
-- Wave 4, review in the running app by somebody new: open.
+- Wave 3, the texts of the pages: done for every row of the table. The old helpers for texts with line breaks are deleted, and `tests/design-kit.test.ts` fails when a page writes `data-tip` or a native `title` itself.
+- While the pages were in work the owner looked at them and set six rules (see "The six rules"). All pages follow them.
+- `/design` shows every shared part as the pages draw it now, with the tooltips next to it.
+- `main` is merged in up to #215. Type-check, lint, format check, unit tests and build pass.
+- Wave 4, review in the running app by somebody who wrote none of this: open.
 
 The branch starts from `main`. Before the work, on a clean checkout, the type-check, lint, format check, tests and build all passed, so there is no old failure to leave alone.
 
 ## What is left
 
-- [ ] Every row of the table below with the state "open": the pages still pass strings with line breaks as `data-tip`. Move each one to a card with a builder.
-- [ ] `/design`: samples that look older than the same part on a page, and parts that are missing there.
-- [ ] After that, delete what only the old texts need: `tip`, `fewNote`, `gamesLine`, `againstLine`, `gapLine`, `pointsLine` and `shareTip` in `lib/stats/tip.ts`, the branch for strings in `components/shared/tip-body.tsx`, and the string branch in `components/shared/hero.tsx`.
-- [ ] A test that no page writes `data-tip=` itself and that no tooltip holds a bracket or a gap in words.
+- [ ] Wave 4: the review, and its findings.
 - [ ] The browser tests (`npm run e2e`) have not run on this branch yet.
+- [ ] A last look at each type in dark and light, with the safe colours and more contrast, at the edges, at 375 px, by keyboard and with reduced motion.
 
 ## See it
 
@@ -33,9 +32,11 @@ The branch starts from `main`. Before the work, on a clean checkout, the type-ch
 | File in `frontend/src/` | What it does |
 | -- | -- |
 | `lib/stats/tip.ts` | The type `TipCard` and what follows from it: `tipText` (the card as plain lines), `tipWords` (what a screen reader hears), `rowsOf` |
-| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip`; for a row of a card: `shareRow` |
+| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip`; for a row of a card `shareRow`, and `rowOf` to turn a card into a row |
 | `lib/app/tips.ts` | `tipOn(tip)`: what a page spreads on an element to give it a tooltip |
 | `components/shared/tip-layer.tsx` | The one bubble of the page: which tooltip, when, where. Mounted in `components/app/shell.tsx` |
+| `lib/app/tip-target.ts` | Which element answers the pointer, and `onlyNew`: what stands at the place is left out of the card |
+| `lib/app/tip-events.ts` | When it opens and closes: mouse, keyboard, touch, scrolling |
 | `components/shared/tip-body.tsx` | Draws a label or a card |
 | `components/shared/tip-chart.tsx` | Draws the four small charts: bars, one cut bar, line, ring |
 | `components/shared/hint.tsx` | `Tip` wraps one child. `Hint` is something else: a note that opens on a press and may hold a link |
@@ -86,6 +87,7 @@ A card of your own. It is plain data, so the page says what it knows and nothing
 ```
 
 - Hand over the full card. The layer takes out what the place itself prints and draws (`onlyNew` in `lib/app/tip-target.ts`). It knows a drawn share by the attribute `data-bar`: `ShareBar`, `Ring` and their like have it, a drawing of your own needs `data-bar=""`.
+- A row with several bars or numbers: give each of them its own `tipOn`, and the row a card with `parts`, so one stop of the keyboard gets them all. `PairBars` in `components/shared/bars.tsx` does that, and `Plot` takes `barTips` and `noteTip`.
 - An element that needs its own `ref` passes it as the second argument, `tipOn(tip, ref)`.
 - The thing pointed at must be able to take the keyboard focus when the card says more than the page prints.
 
@@ -97,14 +99,16 @@ Which type:
 
 The rules for the words and the look are in `docs/design.md` under "Tooltips". The short form: the title says what is counted, the number comes first and its count under it, every number has its sample, and a card uses the colours of the thing pointed at.
 
-## The four rules
+## The six rules
 
-The owner set them after looking at the first new cards on the real pages. They win over the table at the end of this file.
+The owner set them while looking at the new cards on the real pages. They win over the table at the end of this file.
 
 1. **A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the samples, "40/47 rounds", or "2/13 series, 🏆 151 series" where the page prints both percents. Where nothing is left, nothing opens.
 1. **No brackets** in a tooltip.
 1. **The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
 1. **No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
+1. **A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the note stands right after its number: "63% 🏆 70%, 76/120 rounds".
+1. **One tooltip, one thing.** It speaks for the thing under the pointer. On the map icon with "45" it says "Maps", not "45 maps, 19 series". Every bar of a plot, every name and every percent has its own. A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
 
 ## Decisions
 
@@ -116,34 +120,48 @@ The owner set them after looking at the first new cards on the real pages. They 
 - **Touch**: a tap opens a tooltip on things that do nothing else. On links and buttons a tap does its job, and holding for 350 ms opens the tooltip.
 - **Neutral colours** (`data-tip-theme="neutral"`) are for the frame of the app: sidebar, header, filters, the report editor. Each repo has only the colours of its own game, so the demo shows that game and neutral. For the other game, open the sibling app.
 - **The page hands over the full card, the layer takes out what is there already.** So a shared part needs no switch for "the page prints this", and `data-tip` keeps the whole text for tests and screen readers. The first plan kept the bar in the card, also over a row with the same bar; the owner took that back (rule 1).
-- **The head of a card is two short lines.** Title on the left and number on the right, then the samples: the one of the team on the left, the one of the league with its trophy on the right. The first head piled everything up on the right and left the space under the title empty; the owner called it strange. For the same reason the note of a row stands right after its number: "63% 🏆 70%, 76/120 rounds".
+- **A row is one stop for the keyboard.** The pointer gets the small tooltip of the part it is on. Somebody with a keyboard would need five stops in one row for that, so the card of the row carries them as `parts`, and only the keyboard reads those.
+- **A link over a whole row does not hide the parts.** The layer looks under the link (`underPointer` in `lib/app/tip-target.ts`), so a bar in such a row still answers the pointer and the finger.
 - **The league is a line, never a second bar.** That is the rule of `docs/design.md`; the first plan said two bars in a few places.
 - **Few cases** are faded and say "Fewer than 8" by themselves.
 
 Rows of the table below that changed their type after the owner's OK:
 
-- The four rules changed most rows that say "bar against the league": the page draws that bar already, so the tooltip is the sample as a label, or a second picture that the page does not have.
+- The six rules changed most rows that say "bar against the league": the page draws that bar already, so the tooltip is the sample as a label.
+- A row that says "Info" with a picture has no picture where the same one stands under the pointer. A name of an icon is a label, without its icon.
+- A row with "4 values" or "5 values" is now one value with its sample. The other values are neighbours on the page, and each has its own tooltip.
 - Wherever the plan said two bars, one for the team and one for the league, it is one bar with the league line. Leads with a sign and clock times have numbers only.
-- A ring has two to four parts. With more parts it is one cut bar.
+- A ring has two to four parts. With more parts it is one cut bar. No page of this app needs a ring or a cut bar any more; both stay in the kit, because the sibling app draws one.
 - Notes behind a title or a word stay popovers that open on a press; only their surface is new.
 - Six labels of the report editor are small cards of two lines, because a label holds one line.
+- `components/teams/team-counts.tsx`: "Maps" and "Series" on the two icons. How often two teams have met is the tooltip of the tile on the page that chooses the opponent.
 - `matchup/difference-map.tsx` was missing in the table and is in it now.
 - `operator/gun-map.tsx` has two different tooltips and two rows.
+- The Maps page and the veto on Head to head came with #215 after the table was written; they use the same parts.
 
 ## Known problems
 
-- A small thing with a tooltip inside a card that is one big link does not open it by tap on a phone: the browser gives the tap to the link. What matters there has to be on the card's own tooltip or on the page.
-- The bubble on a map cannot be pointed at, and the marks of a map take no keyboard focus. The same numbers are in the list beside the map.
+- On a card or a row that is one link, a tap follows the link. Holding for 350 ms opens the tooltip of the part under the finger. Nobody tells a visitor that, so what matters has to stand on the page.
+- The bubble on a map cannot be pointed at. Its marks take the keyboard focus, and the arrow keys go from one to the next. Where a list stands beside the map (`quiet`), the bubble opens on narrow screens only.
 - An open tooltip follows a change of its text. If only its picture changes, it keeps the old picture until it opens again.
-- An icon with its own name tooltip inside something bigger that has a tooltip wins when the pointer is on it. `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
-- `matchup/meetings.tsx` and `matchup/difference-map.tsx` draw their maps with `quiet`, so the cards of those marks are built and never shown.
+- An icon with its own name inside something bigger that has a tooltip wins when the pointer is on it. `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
+- `docs/design.md` lists the shared parts of both apps. `TimeDots` and `GapList` are drawn by the sibling app only, so `/design` of this app leaves them out as samples (`components/design/game-lists.ts`).
 - Touch was checked with the touch mode of Chrome, not on a real phone, and the words for screen readers in the page, not with a real screen reader.
+
+Texts on the pages that look wrong and were so before this work. They are not tooltips, so they are as they were:
+
+- `components/veto/veto-answer.tsx`, `components/veto/veto-sections.tsx` and the maps card of `components/dash/widgets.tsx`: "Out of the series where the map was in the veto". The number is out of every series with a recorded veto.
+- The tile "Also plays" on Players prints "Picked 36% (16/45 maps)" with the count in brackets, unlike the other tiles.
+- The word of a `Hint` (`components/players/player-card.tsx`, `components/economy/buy-card.tsx`) has no sign that it can be pressed.
 
 ## Popover candidates
 
 A tooltip holds nothing to click. These spots want a link or a button and stay `Hint` popovers:
 
 - `components/shared/layout.tsx`, `TitleTip`: the note behind the title of a block. No text there holds a link today.
+- `components/economy/buy-card.tsx` and `components/players/player-card.tsx`: what a buy costs, and why a play style fits.
+- `components/economy/round-by-round.tsx`: a round could open that round on the match page.
+- `components/match/used-most.tsx`: an ability could open its spots on Utility.
 
 ## Better with new data
 
@@ -151,6 +169,10 @@ These would need a new request or a new picture, so they are not built:
 
 - `components/dash/last-matches.tsx`: the card of a past match could show the score of each map; the history answer has it (`HistorySeries.games`), the card does not use it yet.
 - `components/page-head/team-kpis.tsx`: the numbers at the top of a page have no league number to stand beside them, because the answer does not carry one.
+- Players: the league's share for KAST, headshots and first kills. The page has the averages of the roles only for some of them.
+- Economy: the score of the other rounds of a map and the league's share for each round and for the pistol rows.
+- Utility: how often each player casts one ability, and the name of the busiest spot.
+- Maps: in how many series a map was in the pool.
 
 ## Commands
 
@@ -227,54 +249,54 @@ Line numbers are those of the branch point on `main` (ad5c0cdf). Paths are under
 
 | Where | Text before | Data there | Type | State |
 | -- | -- | -- | -- | -- |
-| `components/dash/widgets.tsx:133` | Player: kills, deaths, assists a map | agent icon, three averages, maps | Info: agent icon, 3 values | open |
-| `components/dash/widgets.tsx:203, 237` | Rifle rounds, or rounds and maps won on a map | share, second gun, map shares | Chart: two bars | open |
-| `components/economy/buy-card.tsx:11` | What a buy costs | text, gun picture | Note that opens on a press, new surface | open |
-| `components/economy/buy-vs.tsx:44, 74` | Same | text, gun picture | Note that opens on a press, new surface | open |
-| `components/economy/economy-answer.tsx:38` | Side, rounds, gap to the league | share, league, side | Chart: bar against the league | open |
-| `components/economy/money-data.ts:31` | Round, credits, gap to the league, maps | both lines, 24 rounds | Chart: line of both amounts over the rounds, this one marked | open |
-| `components/economy/round-by-round.tsx:41` | "Round 4: won" | all rounds of the map, winner | Label: the rounds already stand there | open |
-| `components/economy/round-by-round.tsx:77` | "Against Fnatic" | badge, name | Info: badge, name, date | open |
-| `components/economy/round-by-round.tsx:138` | Round, maps won | share for each round | Chart: bar with its maps | open |
-| `components/habits/habit-board.tsx:64` | "This team", gap to the league | share, league | Chart: bar against the league | open |
-| `components/habits/spike.tsx:129, 186` | Planter with share; map with plants, sites, wins | agent icon, shares by site, league | Info for a planter; Chart for a map: ring of the sites, wins in the rows | open |
+| `components/dash/widgets.tsx:133` | Player: kills, deaths, assists a map | agent icon, three averages, maps | Info: agent icon, 3 values | done |
+| `components/dash/widgets.tsx:203, 237` | Rifle rounds, or rounds and maps won on a map | share, second gun, map shares | Chart: two bars | done |
+| `components/economy/buy-card.tsx:11` | What a buy costs | text, gun picture | Note that opens on a press, new surface | done |
+| `components/economy/buy-vs.tsx:44, 74` | Same | text, gun picture | Note that opens on a press, new surface | done |
+| `components/economy/economy-answer.tsx:38` | Side, rounds, gap to the league | share, league, side | Chart: bar against the league | done |
+| `components/economy/money-data.ts:31` | Round, credits, gap to the league, maps | both lines, 24 rounds | Chart: line of both amounts over the rounds, this one marked | done |
+| `components/economy/round-by-round.tsx:41` | "Round 4: won" | all rounds of the map, winner | Label: the rounds already stand there | done |
+| `components/economy/round-by-round.tsx:77` | "Against Fnatic" | badge, name | Info: badge, name, date | done |
+| `components/economy/round-by-round.tsx:138` | Round, maps won | share for each round | Chart: bar with its maps | done |
+| `components/habits/habit-board.tsx:64` | "This team", gap to the league | share, league | Chart: bar against the league | done |
+| `components/habits/spike.tsx:129, 186` | Planter with share; map with plants, sites, wins | agent icon, shares by site, league | Info for a planter; Chart for a map: ring of the sites, wins in the rows | done |
 | `components/map/heat-map.tsx:54` | Place, count | place, count, total | Info without a picture | done |
-| `components/match/parts.tsx:91` | First kills on a map | share | Chart: one bar | open |
-| `components/match/players.tsx:35` | Player on agent, K, D, A, damage, rounds | agent icon, 5 values | Info: agent icon, 4 values | open |
-| `components/match/round-strip.tsx:84` | Round, result, score, chance | end mark, score, chance for each round | Chart: line of their chance over the rounds, this one marked | open |
-| `components/match/round-strip.tsx:131` | Team name | badge | Label | open |
-| `components/match/used-most.tsx:29` | Ability, casts, caster, rounds | ability icon, casts, share | Info: ability icon, 3 values | open |
-| `components/matchup/duels.tsx:93` | "a against b", kills | both players, two shares | Chart: two bars | open |
+| `components/match/parts.tsx:91` | First kills on a map | share | Chart: one bar | done |
+| `components/match/players.tsx:35` | Player on agent, K, D, A, damage, rounds | agent icon, 5 values | Info: agent icon, 4 values | done |
+| `components/match/round-strip.tsx:84` | Round, result, score, chance | end mark, score, chance for each round | Chart: line of their chance over the rounds, this one marked | done |
+| `components/match/round-strip.tsx:131` | Team name | badge | Label | done |
+| `components/match/used-most.tsx:29` | Ability, casts, caster, rounds | ability icon, casts, share | Info: ability icon, 3 values | done |
+| `components/matchup/duels.tsx:93` | "a against b", kills | both players, two shares | Chart: two bars | done |
 | `components/matchup/matchup-data.tsx:37` | What clears it: ability list | ability icons, casts | Info: row for each ability with its icon | done |
-| `components/operator/gun-map.tsx:86` | Share of gun kills, best player | gun picture, share, player | Chart: bar, the player as a row | open |
-| `components/operator/gun-map.tsx:150` | Rounds with the gun, league | gun picture, share, league | Chart: bar against the league | open |
-| `components/operator/operator-data.tsx:44` | Share, league | share, league | Chart: bar against the league | open |
-| `components/operator/operator-extras.tsx:48` | Buy tier by side, league, won | two sides, league, won | Chart: attack and defence bars, league, won | open |
-| `components/operator/operator-extras.tsx:83` | Who had the gun last | agent art, maps | Info: agent icon, maps | open |
-| `components/operator/operator-sections.tsx:157` | Agent, rounds held | agent art, share | Info: agent icon, share | open |
-| `components/players/big-rounds.tsx:53` | Player, key round, share | share | Chart: one bar | open |
-| `components/players/player-card.tsx:70` | Agent: maps played and won | agent icon, two shares | Info: agent icon, 2 values | open |
-| `components/players/player-card.tsx:98, 110, 115` | K/D, ADR, KAST with meaning | kills, deaths, assists, share | Info for K/D and ADR; Chart: one bar for KAST | open |
-| `components/players/player-card.tsx:127` | Why a play style fits | text | Note that opens on a press, new surface | open |
-| `components/players/player-card.tsx:174` | Gun, rounds | gun picture, share | Info: gun picture, share | open |
-| `components/players/player-tables.tsx:27, 77, 87, 115` | K/D by side, by map, plays alone; column hint | side mark, map picture, values | Info: map picture or side mark; Label for the column | open |
-| `components/players/players-fights.tsx:38, 51, 259` | Percent with cases; averages; maps played | share, totals | Chart: one bar for a percent; Info for averages | open |
-| `components/players/players-fights.tsx:76, 83, 91, 99, 107, 115, 123, 131` | What a column means (8 texts) | text | Label | open |
-| `components/players/players-fights.tsx:38, 51, 279` | Agent on a map: played, won, kills, deaths, place | agent icon, 5 values | Info: agent icon, 4 values | open |
-| `components/players/trade-grid.tsx:35` | Two trade shares | two shares | Chart: two bars | open |
+| `components/operator/gun-map.tsx:86` | Share of gun kills, best player | gun picture, share, player | Chart: bar, the player as a row | done |
+| `components/operator/gun-map.tsx:150` | Rounds with the gun, league | gun picture, share, league | Chart: bar against the league | done |
+| `components/operator/operator-data.tsx:44` | Share, league | share, league | Chart: bar against the league | done |
+| `components/operator/operator-extras.tsx:48` | Buy tier by side, league, won | two sides, league, won | Chart: attack and defence bars, league, won | done |
+| `components/operator/operator-extras.tsx:83` | Who had the gun last | agent art, maps | Info: agent icon, maps | done |
+| `components/operator/operator-sections.tsx:157` | Agent, rounds held | agent art, share | Info: agent icon, share | done |
+| `components/players/big-rounds.tsx:53` | Player, key round, share | share | Chart: one bar | done |
+| `components/players/player-card.tsx:70` | Agent: maps played and won | agent icon, two shares | Info: agent icon, 2 values | done |
+| `components/players/player-card.tsx:98, 110, 115` | K/D, ADR, KAST with meaning | kills, deaths, assists, share | Info for K/D and ADR; Chart: one bar for KAST | done |
+| `components/players/player-card.tsx:127` | Why a play style fits | text | Note that opens on a press, new surface | done |
+| `components/players/player-card.tsx:174` | Gun, rounds | gun picture, share | Info: gun picture, share | done |
+| `components/players/player-tables.tsx:27, 77, 87, 115` | K/D by side, by map, plays alone; column hint | side mark, map picture, values | Info: map picture or side mark; Label for the column | done |
+| `components/players/players-fights.tsx:38, 51, 259` | Percent with cases; averages; maps played | share, totals | Chart: one bar for a percent; Info for averages | done |
+| `components/players/players-fights.tsx:76, 83, 91, 99, 107, 115, 123, 131` | What a column means (8 texts) | text | Label | done |
+| `components/players/players-fights.tsx:38, 51, 279` | Agent on a map: played, won, kills, deaths, place | agent icon, 5 values | Info: agent icon, 4 values | done |
+| `components/players/trade-grid.tsx:35` | Two trade shares | two shares | Chart: two bars | done |
 | `components/shared/agent-icon.tsx:15` | Agent name | agent and role icon | Info: agent icon, name, role | done |
 | `components/shared/icons.tsx:49, 88, 196` | Ability, role or gun name | icon | Label with its icon | done |
 | `components/shared/map-image.tsx:23` | Map name | map picture | Label | done |
 | `components/shared/pair-table.tsx:81` | Passes on the text of a pair | from the page | Carrier, no text of its own | done |
-| `components/teams/team-shares.tsx:28` | Team, "Won 3/5 maps" | badge, share | Info: badge, share | open |
-| `components/utility/usage.tsx:124, 181` | Uses a map; kind with count | kind colour, count, maps | Info: colour mark, 2 values | open |
-| `components/utility/usage.tsx:217` | Player: uses a map by kind | 8 kinds with colours | Chart: one bar cut into the kinds | open |
-| `components/utility/utility-extra.tsx:113` | Row and time span, rounds | share | Chart: one bar | open |
-| `components/utility/utility-extra.tsx:151` | Combo, rounds | ability icons, share | Info: ability icons, share | open |
-| `components/utility/utility-sections.tsx:110, 122` | Rounds there, league; casts timed | share, league | Chart: bar against the league; Label for the time | open |
-| `components/utility/utility-tiles.tsx:51` | Ability: rounds, casts, buy phase | ability icon, shares | Info: ability icon, 3 values | open |
-| `components/veto/map-rates.tsx:51` | Map: banned, first, later, picked, decider | map picture, 5 shares | Chart: ring of banned, picked and decider, the rest unlit | open |
-| `components/veto/veto-steps.tsx:40` | Sentence of a veto step | map picture, team, action | Info: map picture, team | open |
+| `components/teams/team-shares.tsx:28` | Team, "Won 3/5 maps" | badge, share | Info: badge, share | done |
+| `components/utility/usage.tsx:124, 181` | Uses a map; kind with count | kind colour, count, maps | Info: colour mark, 2 values | done |
+| `components/utility/usage.tsx:217` | Player: uses a map by kind | 8 kinds with colours | Chart: one bar cut into the kinds | done |
+| `components/utility/utility-extra.tsx:113` | Row and time span, rounds | share | Chart: one bar | done |
+| `components/utility/utility-extra.tsx:151` | Combo, rounds | ability icons, share | Info: ability icons, share | done |
+| `components/utility/utility-sections.tsx:110, 122` | Rounds there, league; casts timed | share, league | Chart: bar against the league; Label for the time | done |
+| `components/utility/utility-tiles.tsx:51` | Ability: rounds, casts, buy phase | ability icon, shares | Info: ability icon, 3 values | done |
+| `components/veto/map-rates.tsx:51` | Map: banned, first, later, picked, decider | map picture, 5 shares | Chart: ring of banned, picked and decider, the rest unlit | done |
+| `components/veto/veto-steps.tsx:40` | Sentence of a veto step | map picture, team, action | Info: map picture, team | done |
 | `hooks/use-head-art.ts:57, 70` | Map record or agent of a player | picture, share | Info: picture, record | done |
 | `components/map/map-overlay.tsx:18` | Place on the map, percent and count, side, "Press to pin" | agent and ability icon, share, side | Info: agent or ability icon, share, side | done |
 | `components/matchup/difference-map.tsx:36` | Both teams at a place of the map | names, two shares | Chart: two bars | done |

@@ -228,7 +228,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 
 ## Widgets and graphs
 
-One look per job, the same in both apps: the parts below are the same files in the two repos, and only the colours differ. A new card takes one of them. The page `/design` shows each with sample numbers. Their sizes come from `styles/widgets.css`.
+One look per job, the same in both apps: the parts below are the same files in the two repos, and only the colours differ. A new card takes one of them. The page `/design` shows each that this app draws, with sample numbers; those that only the sibling app draws are named in `components/design/game-lists.ts`. Their sizes come from `styles/widgets.css`.
 
 | Job | Part | Look |
 | -- | -- | -- |
@@ -265,10 +265,13 @@ One look per job, the same in both apps: the parts below are the same files in t
 
 ## Tooltips
 
-- One layer (`TipLayer`) draws every tooltip. A page spreads `tipOn(tip)` on the element, or wraps one child in `Tip`. No native `title`, no second tooltip part. `Hint` is a note that opens on a press and may hold a link; a tooltip never holds anything to click.
-- A **label** is one line, for icon buttons and short hints. An **info** card is for something with an identity: picture or icon, name, two to four values. A **chart** card is for a number with a history or a breakdown: the value and one small chart.
-- A tooltip says what the page does not say: out of how many, how the league does, the parts behind a number, the run behind one step. It never draws the graphic under the pointer again, and it never only repeats the name and the number that stand there. The layer helps: it leaves out a bar and the percents of the team and the league that are at the place itself, and where only the samples are left the tooltip is a small label, "40/47 rounds" or "2/13 series, 🏆 151 series". Where nothing is left, nothing opens. A chart in a card is always a second picture.
-- The title says what is counted, in about six words. When the title is a name, the line under it says what the number counts. The head has the title on the left and the number on the right of one line; the samples share the line under it, the one of the team on the left and the one of the league, with its trophy, on the right. In a row the note follows its number: "63% 🏆 70%, 76/120 rounds". The league is the trophy with its percent right beside the number of the team, "85% 🏆 71%", as on the pages, never a row or a sentence of its own. The two numbers say the gap: no "14 points more than the league", no "0:32 faster", no "pts". No brackets in a tooltip.
+- One layer (`TipLayer`) draws every tooltip. A page spreads `tipOn(tip)` on the element, or wraps one child in `Tip`; a percent written with `Share` opens its own sample. No `data-tip` by hand and no native `title`: `tests/design-kit.test.ts` fails on both. `Hint` is a note that opens on a press and may hold a link; a tooltip never holds anything to click.
+- A **label** is one line, for icon buttons, short hints and a sample alone, "40/47 rounds". An **info** card is for something with an identity: its name, two to four values, and a picture only where none stands under the pointer. A **chart** card is for a number with a history or a breakdown: the value and one small chart.
+- One tooltip, one thing. It speaks for the thing under the pointer and not for its neighbours: each bar of a plot, each name and each percent has its own. A number beside an icon gets the word of the icon, "Maps". A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
+- A tooltip says what the place does not say. The layer leaves out what stands there: a bar, the percents of the team and the league, a sample, a total, the title of the widget. Where only the samples are left the tooltip is a label, "2/13 series, 🏆 151 series", and where nothing is left, nothing opens. A chart in a card is always a second picture.
+- The title says what is counted, in about six words. When the title is a name, the line under it says what the number counts. The head has the title on the left and the number on the right of one line; the samples share the line under it, the one of the team on the left and the one of the league, with its trophy, on the right. In a row the note follows its number: "63% 🏆 70%, 76/120 rounds". A sample that is the same in every row stands once, in the head.
+- The league is the trophy with its percent right beside the number of the team, "85% 🏆 71%", as on the pages, never a row or a sentence of its own. Another side has its short name, "85% Role 71%". The two numbers say the gap: no "14 points more than the league", no "0:32 faster", no "pts". No brackets in a tooltip.
+- A row of a widget is one stop for the keyboard. Its card then holds the parts that a pointer reads one by one: `parts` on the card.
 - A card uses the colours of the thing pointed at.
 - The frame of the app (sidebar, header, filters, the report editor) has neutral tooltips: `data-tip-theme="neutral"` on its container.
 - It opens after 300 ms under the mouse, at once on keyboard focus, on a tap, and on links and buttons while a finger holds. Escape closes it, and the pointer may rest on it. A fact that stands only in a card needs a target one can focus.
