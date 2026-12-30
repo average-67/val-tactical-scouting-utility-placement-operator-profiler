@@ -74,7 +74,8 @@ def run_open_access(args: argparse.Namespace) -> int:
     from val_scout.openaccess.client import Client, OpenAccessError
 
     settings = Settings.from_env()
-    store = sync.Store(args.dir or settings.open_access_dir, TITLE)
+    teams = sync.starter_teams(settings.data_dir, TITLE) if args.starter_teams else None
+    store = sync.Store(args.dir or settings.open_access_dir, TITLE, teams)
     if args.action == "status":
         sys.stdout.write(json.dumps(sync.status(store), indent=2) + "\n")
         return 0
@@ -159,6 +160,11 @@ def parser() -> argparse.ArgumentParser:
         help="list series scheduled from this date (default: all on the first run)",
     )
     a.add_argument("--limit", type=int, default=None, help="fetch at most this many states")
+    a.add_argument(
+        "--starter-teams",
+        action="store_true",
+        help="fetch only series with a team of the starter data",
+    )
     a.set_defaults(run=run_open_access)
     return root
 

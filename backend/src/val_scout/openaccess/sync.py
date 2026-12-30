@@ -1,5 +1,6 @@
 # Writes outside the repository: nothing here may reach git, an export or the app (terms 5.2).
 
+import csv
 import hashlib
 import itertools
 import json
@@ -51,6 +52,7 @@ def _at(text: str | None) -> datetime | None:
 class Store:
     root: Path
     title: str
+    teams: frozenset[str] | None = None  # fetch only series of these teams
 
     @staticmethod
     def _read(path: Path) -> Json | None:
@@ -115,6 +117,16 @@ def finished(state: Json | None) -> bool:
     return bool(series.get("finished"))
 
 
+def starter_teams(data_dir: Path, title: str) -> frozenset[str]:
+    with (data_dir / "meta/games.csv").open(newline="", encoding="utf-8") as f:
+        rows = [row for row in csv.DictReader(f) if row["title"] == title]
+    return frozenset(row[side] for row in rows for side in ("team1_id", "team2_id"))
+
+
+def _of(node: Json, teams: frozenset[str]) -> bool:
+    return any((t.get("baseInfo") or {}).get("id") in teams for t in node.get("teams") or [])
+
+
 # A series is fetched when it has started and has no stored state yet, or when its stored state
 # is unfinished and it was scheduled within RECENT.
 def due(catalog: dict[str, Json], store: Store, now: datetime) -> list[str]:
@@ -122,7 +134,7 @@ def due(catalog: dict[str, Json], store: Store, now: datetime) -> list[str]:
     out = []
     for sid, node in sorted(catalog.items(), key=lambda kv: kv[1].get("startTimeScheduled") or ""):
         start = _at(node.get("startTimeScheduled"))
-        if start is None or start > now:
+        if start is None or start > now or (store.teams is not None and not _of(node, store.teams)):
             continue
         if sid not in stored or (start > now - RECENT and not finished(store.state(sid))):
             out.append(sid)

@@ -21,6 +21,7 @@ from val_scout.openaccess.sync import (
     Store,
     _paced,
     due,
+    starter_teams,
     status,
     sync,
 )
@@ -167,6 +168,22 @@ def test_sync_fetches_new_and_recent_unfinished_series_only(tmp_path: Path) -> N
     # rerun: 1 is finished, 3 is old and unfinished (cancelled), 2 is recent and unfinished
     assert due(store.catalog(), store, NOW) == ["2"]
     assert status(store)["states"] == 3
+
+
+def test_only_series_of_the_starter_teams_are_fetched(tmp_path: Path) -> None:
+    (tmp_path / "meta").mkdir()
+    (tmp_path / "meta/games.csv").write_text("title,team1_id,team2_id\nval,7,8\nother,9,9\n")
+    teams = starter_teams(tmp_path, "val")
+    assert teams == {"7", "8"}
+    series = [
+        _node(sid, 40) | {"teams": [{"baseInfo": {"id": t}} for t in ids]}
+        for sid, ids in {"ours": ("5", "7"), "others": ("5", "9"), "new": ("5", "6")}.items()
+    ]
+    series.append(_node("closed", 40))  # no teams open to this key
+    store = Store(tmp_path / "x", "val", teams)
+    sync(FakeClient(series, finished={"ours"}), store, now=NOW)
+    assert store.stored() == {"ours"}
+    assert len(store.catalog()) == 4
 
 
 def test_missing_key_names_the_variable(monkeypatch: pytest.MonkeyPatch) -> None:
