@@ -39,7 +39,7 @@ OLD_NAMES = {
 
 class Stage:
     def __init__(self, only: str = "true", only_new: dict | None = None):
-        """`only_new`: only new and changed matches are read (grid_open_access_data_loading.py); what it must know about the others comes from the database."""
+        """`only_new`: only new and changed matches are read (grid_loader.py); what it must know about the others comes from the database."""
         self.only, self.only_new, self.said = only, only_new, []
         self.db = duckdb.connect()
         self.db.execute(

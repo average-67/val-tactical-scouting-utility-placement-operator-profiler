@@ -3,8 +3,8 @@ members = ["backend"]
 
 [dependency-groups]
 # the nightly loading of backend/database: only what it uses, no web server
-data-loading = ["alembic>=1.20.1", "duckdb", "duckdb-engine", "psycopg[binary,pool]>=3.3.11", "sqlalchemy"]
-database = ["val-scout", { include-group = "data-loading" }]
+grid-loader = ["alembic>=1.20.1", "duckdb", "duckdb-engine", "psycopg[binary,pool]>=3.3.11", "sqlalchemy"]
+database = ["val-scout", { include-group = "grid-loader" }]
 dev = [{ include-group = "database" }, "httpx2>=2.18.1", "prek>=0.6.1", "pytest>=9.2.0", "ruff>=0.17.7", "ty>=1.4.0"]
 
 [tool.uv.sources]

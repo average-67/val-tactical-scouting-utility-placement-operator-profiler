@@ -22,7 +22,7 @@ It holds every match GRID has of the 159 teams in the hackathon data, from 2022 
 | Measure the speed | `uv run python bench.py` |
 | Check that everything is saved, and saved right | `uv run python audit.py`, `compare.py` |
 | Test | `uv run python test_sync.py`, `test_metrics.py`, `test_feed.py`, `test_standards.py`, `test_repeat.py` |
-| Rehearse a night, without a key | `uv run python test_grid_open_access_data_loading.py` (half a minute) |
+| Rehearse a night, without a key | `uv run python test_grid_loader.py` (half a minute) |
 | The same for `./update.sh grid` | `uv run python test_grid.py` (a few minutes) |
 
 ## Add something
@@ -109,7 +109,7 @@ create view sniper_positions as select * from movement_points where weapon_kind 
 
 ## Every night
 
-`python grid_open_access_data_loading.py` is the whole job. It belongs to this app: it writes only to this app's database, with this app's GRID key.
+`python grid_loader.py` is the whole job. It belongs to this app: it writes only to this app's database, with this app's GRID key.
 
 | Step | What |
 | -- | -- |
@@ -139,7 +139,7 @@ Only the address changes, and an empty database is filled by the same command: `
 | `metrics.toml`, `questions.sql` | the metrics, the questions of a team page |
 | `rows.py` | which column comes from where |
 | `sync.py`, `stage.py`, `finals.py`, `feed.py`, `pg.py`, `config.py` | the update |
-| `grid_open_access_data_loading.py`, `reader.py`, `Dockerfile` | the nightly loading from GRID Open Access |
+| `grid_loader.py`, `reader.py`, `Dockerfile` | the nightly loading from GRID Open Access |
 | `metrics.py`, `questions.py`, `serve.py`, `page.html` | the test page |
 
 The match files are not here: what was read from them is in `database-files/vantage` beside the repositories (`DATABASE_FILES` can name another folder), and it can be made again. `data_loading.grid_ids` remembers which of our numbers belongs to which GRID ID. Only the update reads that table: no page and no API may show it. That folder and any copy of the database never go to git, and nobody outside the team may download them.

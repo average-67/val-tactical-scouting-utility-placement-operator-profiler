@@ -8,13 +8,6 @@ members = [
 ]
 
 [manifest.dependency-groups]
-data-loading = [
-    { name = "alembic", specifier = ">=1.20.1" },
-    { name = "duckdb" },
-    { name = "duckdb-engine" },
-    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
-    { name = "sqlalchemy" },
-]
 database = [
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "duckdb" },
@@ -35,6 +28,13 @@ dev = [
     { name = "sqlalchemy" },
     { name = "ty", specifier = ">=1.4.0" },
     { name = "val-scout", editable = "backend" },
+]
+grid-loader = [
+    { name = "alembic", specifier = ">=1.20.1" },
+    { name = "duckdb" },
+    { name = "duckdb-engine" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
+    { name = "sqlalchemy" },
 ]
 
 [[package]]

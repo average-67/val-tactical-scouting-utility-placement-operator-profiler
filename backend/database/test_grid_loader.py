@@ -1,4 +1,4 @@
-"""Rehearses one night, without the internet and without a key:   python test_grid_open_access_data_loading.py
+"""Rehearses one night, without the internet and without a key:   python test_grid_loader.py
 
 In a copy of the database matches are taken away: the newest ones, one that waits for its result, and a team no hackathon
 team had met before, with all its matches. A stand-in for GRID, made from our own copy of GRID's data, then answers the

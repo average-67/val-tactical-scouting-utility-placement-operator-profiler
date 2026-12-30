@@ -14,7 +14,7 @@ Every run is one row in data_loading.load_logs: completed, failed or refused.
 import argparse, fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, time
 from datetime import datetime
 
-import grid_open_access_data_loading, reader, rows
+import grid_loader, reader, rows
 from config import BUILD, HOME, OPEN_ACCESS, REPO, SINCE, STARTER, TITLE, WORK
 from pg import migrate, migration_files, only_one, psql
 from stage import Stage
@@ -329,7 +329,7 @@ def read_files() -> None:
 
 
 def load_new(client=None, now: datetime | None = None) -> dict:
-    found = grid_open_access_data_loading.fetch(client, now)
+    found = grid_loader.fetch(client, now)
     if found["matches"]:
         reader.read_new()
         read_files()
@@ -345,7 +345,7 @@ if __name__ == "__main__":
     p.add_argument("--grid", action="store_true")
     p.add_argument(
         "--only-new", action="store_true", help=argparse.SUPPRESS
-    )  # grid_open_access_data_loading.py calls it
+    )  # grid_loader.py calls it
     p.add_argument("--accept", default="", metavar="REASON")
     o = p.parse_args()
     files = open(WORK / "lock", "w")  # the files of WORK; pg.only_one guards the database
@@ -368,7 +368,7 @@ if __name__ == "__main__":
         else sync(o.plan, o.accept, before=read)
     )
     if not o.only_new and not o.plan:
-        grid_open_access_data_loading.save_fields(OPEN_ACCESS / TITLE / "schema")
+        grid_loader.save_fields(OPEN_ACCESS / TITLE / "schema")
     print(
         f"{r['added']} new, {r['changed']} changed, {r['removed']} removed, {r['unchanged']} the same"
         + (f" (plan only) {r['problems'] or ''}" if o.plan else f", {r['total']} s")

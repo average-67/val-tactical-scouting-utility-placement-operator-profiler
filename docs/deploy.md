@@ -48,7 +48,7 @@ Logos are never in git. Locally, keep them in a folder outside the repo: `VAL_SC
 
 ## The nightly data loading
 
-The service `vantage-grid-open-access-data-loading` in the Railway project of the PostgreSQL server fills the database `vantage-db` every night. It has no address and no disk: it starts, loads what is new, and ends. The code is [backend/database](../backend/database/README.md#every-night), built from the `Dockerfile` in that folder, not from the one of the app. That image holds only the job: the database folder, six folders of the app's code and their libraries, no web server.
+The service `vantage-grid-loader` in the Railway project of the PostgreSQL server fills the database `vantage-db` every night. It has no address and no disk: it starts, loads what is new, and ends. The code is [backend/database](../backend/database/README.md#every-night), built from the `Dockerfile` in that folder, not from the one of the app. That image holds only the job: the database folder, six folders of the app's code and their libraries, no web server.
 
 | Setting | Value |
 | -- | -- |
