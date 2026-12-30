@@ -28,7 +28,7 @@ type League = Share | number | null
 
 type About = { sub?: string; picture?: ReactNode; hint?: string }
 
-const footOfHint = (hint?: string) => hint?.split('\n') ?? []
+const footOfHint = (hint?: string) => (hint ? [hint] : [])
 
 const empty = (
   title: string,

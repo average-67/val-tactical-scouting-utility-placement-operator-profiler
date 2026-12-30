@@ -48,7 +48,6 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
               {r.cells.map((c, i) => (
                 <td key={BIG_COLUMNS[i]} className={cn('h-14 px-2', split(i))}>
                   <HeatCell
-                    sm
                     share={c?.share}
                     tip={
                       c ? shareCard(r.name, c.share, { sub: c.what, unit: 'rounds' }) : undefined

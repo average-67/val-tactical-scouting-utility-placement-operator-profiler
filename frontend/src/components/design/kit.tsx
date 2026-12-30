@@ -95,18 +95,8 @@ export function Cards() {
             title="Cloud9 took"
             taken={ROWS[2].name}
             said={[
-              {
-                who: 'You',
-                name: ROWS[2].name,
-                art: picture(ROWS[2].name, 36),
-                right: true,
-              },
-              {
-                who: 'Forecast',
-                name: ROWS[0].name,
-                art: picture(ROWS[0].name, 36),
-                right: false,
-              },
+              { who: 'You', name: ROWS[2].name, art: picture(ROWS[2].name, 36), right: true },
+              { who: 'Forecast', name: ROWS[0].name, art: picture(ROWS[0].name, 36), right: false },
             ]}
           />
         </Spec>

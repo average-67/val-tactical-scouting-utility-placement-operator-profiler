@@ -12,7 +12,6 @@ type HeatCellProps = {
   tip?: TipData
   heat?: string
   depth?: number
-  sm?: boolean
 }
 
 export function HeatCell({ share, tip, heat = 'var(--chart-1)', depth = 0 }: HeatCellProps) {

@@ -32,7 +32,7 @@ export function Columns({ steps, scale, label, hl, onHover }: ColumnsProps) {
   const up = (n: number) => `${(100 * n) / scale.top}%`
   return (
     <div className="relative pt-2.5 pl-8">
-      <div aria-hidden className={'absolute right-0 left-8 h-plot'}>
+      <div aria-hidden className="absolute right-0 left-8 h-plot">
         {scale.ticks.map((v) => (
           <span key={v} className="absolute inset-x-0 border-t" style={{ bottom: up(v) }}>
             <span className="absolute right-full -translate-y-1/2 pr-2 text-label text-faint">
@@ -46,7 +46,7 @@ export function Columns({ steps, scale, label, hl, onHover }: ColumnsProps) {
           const total = parts.reduce((sum, p) => sum + p.value, 0)
           const inner = (
             <>
-              <span aria-hidden className={'relative flex h-plot w-full items-end justify-center'}>
+              <span aria-hidden className="relative flex h-plot w-full items-end justify-center">
                 <span className="absolute inset-y-0 border-l border-dotted border-line-strong" />
                 <span
                   className={cn(

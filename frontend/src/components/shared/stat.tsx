@@ -20,12 +20,7 @@ import { cn } from '@/lib/utils'
 import { type League, ShareBar } from './bars'
 import { Glyph } from './glyph'
 
-type FigureProps = {
-  value: ReactNode
-  sample?: ReactNode
-  sm?: boolean
-  className?: string
-}
+type FigureProps = { value: ReactNode; sample?: ReactNode; sm?: boolean; className?: string }
 
 export const Figure = ({ value, sample, sm, className }: FigureProps) => (
   <span
@@ -41,11 +36,7 @@ export const Figure = ({ value, sample, sm, className }: FigureProps) => (
   </span>
 )
 
-type ShareFigureProps = {
-  share: ShareValue
-  sample?: ReactNode
-  className?: string
-}
+type ShareFigureProps = { share: ShareValue; sample?: ReactNode; className?: string }
 
 export const ShareFigure = ({ share, sample, className }: ShareFigureProps) => (
   <Figure

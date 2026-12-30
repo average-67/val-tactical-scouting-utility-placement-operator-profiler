@@ -1,47 +1,5 @@
 import { expect, it } from 'vitest'
-import { countText } from '@/lib/stats/shapes'
-import {
-  againstLine,
-  gamesLine,
-  gapLine,
-  pointsLine,
-  shareTip,
-  tip,
-  ChartKind,
-  isLabel,
-  rowsOf,
-  type TipCard,
-  tipText,
-  tipWords,
-} from '@/lib/stats/tip'
-
-const s = (count: number, total: number) => ({ count, total })
-
-it('puts the title first and leaves empty lines out', () => {
-  expect(tip('A', undefined, false, 'B')).toBe('A\nB')
-})
-
-it('gives a share its games, and a percent only from 8 games', () => {
-  expect(gamesLine(s(12, 20), 'games')).toBe('60%, 12/20 games')
-  expect(gamesLine(s(3, 5), 'games')).toBe('60%, 3/5 games, fewer than 8')
-  expect(gamesLine(s(0, 0), 'games')).toBe('None in this window')
-})
-
-it('gives the number of the other side, never the gap in words', () => {
-  expect(againstLine(s(12, 20), s(50, 100), undefined, 'games')).toBe('The league: 50%, 100 games')
-  expect(againstLine(s(0, 2000), s(9, 3110), undefined, 'games')).toBe(
-    'The league: <1%, 3,110 games',
-  )
-  expect(againstLine(s(12, 20), 61)).toBe('The league: 61%')
-  expect(againstLine(s(12, 20), s(1, 5))).toBeUndefined()
-  expect(againstLine(s(0, 0), 50, 'the league on blue side')).toBe('The league on blue side: 50%')
-  expect(shareTip('Baron', s(3, 5), s(100, 200), 'games')).toBe(
-    'Baron\n60%, 3/5 games, fewer than 8\nThe league: 50%, 200 games',
-  )
-  expect(gapLine(1100, 2900, countText)).toBe('The league: 2,900')
-  expect(gapLine(8, null, countText)).toBeUndefined()
-  expect(pointsLine(27.4, 20.5, 'the role')).toBe('The role: 21%')
-})
+import { ChartKind, isLabel, rowsOf, type TipCard, tipText, tipWords } from '@/lib/stats/tip'
 
 const CARD: TipCard = {
   title: 'Ascent',
@@ -90,7 +48,6 @@ it('says the ends of a line to a screen reader, not every point', () => {
 
 it('knows a label from a card', () => {
   expect(isLabel('Smaller')).toBe(true)
-  expect(isLabel('a\nb')).toBe(false)
   expect(isLabel({ title: 'Jett', sub: 'Duelist' })).toBe(true)
   expect(isLabel({ title: 'Jett', count: '30/40 rounds' })).toBe(false)
 })

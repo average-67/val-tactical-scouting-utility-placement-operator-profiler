@@ -2,7 +2,7 @@ import { TipBody } from '@/components/shared/tip-body'
 import { buttonVariants } from '@/components/ui/button'
 import { tipOn } from '@/lib/app/tips'
 import { ChartKind, type TipCard, type TipData } from '@/lib/stats/tip'
-import { picture, SIDES, UNIT, WHO } from './sample'
+import { picture, UNIT, WHO } from './sample'
 
 const THEMES = [
   { name: 'Game colours', theme: undefined },
@@ -38,19 +38,14 @@ export const TipFrame = ({ name, tip }: TipFrameProps) => (
   </div>
 )
 
-const FLAG = <img src="/flags/dk.svg" alt="" className="h-3 w-4 rounded-[2px] object-cover" />
-
 const LABELS: [string, TipData][] = [
   ['Label', 'Smaller'],
   ['Label with a key', { title: 'Undo', keys: 'Ctrl Z' }],
-  ['Label with a colour mark', { title: SIDES[0], look: 'bg-chart-1' }],
-  ['Label with a flag', { title: 'Denmark', picture: FLAG }],
   [
     'Name of a picture',
     {
       title: WHO.name,
       sub: WHO.role,
-      picture: picture(WHO.name, 20),
       quiet: true,
     },
   ],

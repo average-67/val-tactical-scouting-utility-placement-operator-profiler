@@ -28,7 +28,6 @@ type TimeDotsProps = {
   format: (seconds: number) => string
   label: string
   few?: string
-  joined?: boolean
   titled?: boolean
 }
 
@@ -106,11 +105,7 @@ export function TimeDots({ rows, marks, format, label, few, titled }: TimeDotsPr
     <>
       {(named.length > 0 || faded) && (
         <Legend
-          items={named.map(({ name, look }) => ({
-            name,
-            look,
-            mark: Mark.dot,
-          }))}
+          items={named.map(({ name, look }) => ({ name, look, mark: Mark.dot }))}
           few={faded}
         />
       )}

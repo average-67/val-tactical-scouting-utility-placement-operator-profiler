@@ -21,9 +21,6 @@ const bubbleClass = cn(
   'data-[side=top]:slide-in-from-bottom-1 data-[side=bottom]:slide-in-from-top-1 data-[side=right]:slide-in-from-left-1',
 )
 
-const bubbleOf = (tip: ReactNode) =>
-  cn(bubbleClass, typeof tip === 'string' && tip.includes('\n') && 'first-line:font-semibold')
-
 const place = { align: 'center', sideOffset: 6, collisionPadding: 12 } as const
 
 type HintProps = {
@@ -88,7 +85,7 @@ export function Hint({ tip, children, side = 'top', wide, plain }: HintProps) {
           onCloseAutoFocus={(e) => e.preventDefault()}
           onPointerEnter={hover(true)}
           onPointerLeave={hover(false)}
-          className={bubbleOf(tip)}
+          className={bubbleClass}
         >
           {tip}
         </Popover.Content>

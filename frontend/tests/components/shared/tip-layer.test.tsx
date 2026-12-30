@@ -59,7 +59,7 @@ const escape = (el: Element = document.body) => {
 const two = (
   <>
     <p data-tip="Row one">one</p>
-    <p data-tip={'Eclipse\n12/52 games'}>
+    <p data-tip="Eclipse">
       <span>two</span>
     </p>
   </>
@@ -72,7 +72,7 @@ it('opens after 300 ms, at once again when warm, and closes 100 ms after the poi
   rest(1)
   expect(shown()).toBe('Row one')
   hover(screen.getByText('two'), 60)
-  expect(shown()).toBe('Eclipse\n12/52 games')
+  expect(shown()).toBe('Eclipse')
   expect(screen.getByRole('tooltip').dataset.warm).toBe('true')
   hover(screen.getByText('outside'), 99)
   expect(shown()).toBeDefined()
@@ -347,15 +347,13 @@ it('closes over a place that prints all its card has to say', () => {
 it('puts a trophy for the league and a short name for another side', () => {
   layered(
     <>
-      <p data-tip={'Full buy\nThe league: 29%, 2,000 rounds\n45 maps, the league 1,938 maps'}>
-        old
-      </p>
+      <p data-tip="45 maps, the league 1,938 maps">samples</p>
       <p {...tipOn(valueCard('Gold', 320, { league: 200, against: 'the role' }))}>role</p>
     </>,
   )
-  hover(screen.getByText('old'))
-  expect(shown()).toBe('Full buy\n29%, 2,000 rounds\n45 maps, 1,938 maps')
-  expect(screen.getByRole('tooltip').querySelectorAll('svg')).toHaveLength(2)
+  hover(screen.getByText('samples'))
+  expect(shown()).toBe('45 maps, 1,938 maps')
+  expect(screen.getByRole('tooltip').querySelectorAll('svg')).toHaveLength(1)
   hover(screen.getByText('role'))
   expect(shown()).toBe('Gold320Role 200')
 })

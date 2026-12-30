@@ -43,7 +43,7 @@ const statTip = (title: string, { value, sample, tip, league }: Counted) => {
   const count = countOf(value, sample)
   if (!count || (tip && tipText(tip).includes(count))) return tip
   if (!tip) return typeof value === 'string' ? countTip(title, value, count, league) : count
-  return typeof tip === 'string' ? `${tip}\n${count}` : { ...tip, count }
+  return typeof tip === 'string' ? { title: tip, count } : { ...tip, count }
 }
 
 export type HeroProps = {

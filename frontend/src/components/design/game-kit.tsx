@@ -202,7 +202,6 @@ function Counts() {
                 return (
                   <TableCell key={b.name}>
                     <HeatCell
-                      sm
                       share={share}
                       heat={b.heat}
                       tip={shareCard(`${r.name}, ${b.name}`, share, {

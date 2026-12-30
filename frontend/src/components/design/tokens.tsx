@@ -71,12 +71,7 @@ function useToken(name: string) {
   return value
 }
 
-type SwatchProps = {
-  name: string
-  role?: string
-  copied: boolean
-  onCopy: () => void
-}
+type SwatchProps = { name: string; role?: string; copied: boolean; onCopy: () => void }
 
 function Swatch({ name, role, copied, onCopy }: SwatchProps) {
   const value = useToken(name)

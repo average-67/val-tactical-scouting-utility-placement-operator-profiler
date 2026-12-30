@@ -19,9 +19,8 @@ export const TIP_SURFACE =
 
 type LabelProps = { card: TipCard }
 
-const Label = ({ card: { title, sub, look, keys } }: LabelProps) => (
+const Label = ({ card: { title, sub, keys } }: LabelProps) => (
   <div className={cn(TIP_SURFACE, 'flex items-center gap-2 rounded-sm px-[9px] py-[5px]')}>
-    {look && <span className={cn('size-mark shrink-0 rounded-[2px]', look)} />}
     <span className="min-w-0 font-medium break-words">
       {title}
       {sub && <span className="ml-1.5 font-normal text-muted-foreground">{sub}</span>}
@@ -228,14 +227,7 @@ function Card({ card }: LabelProps) {
 export function TipBody({ tip }: { tip: TipData }) {
   if (typeof tip === 'string')
     return (
-      <div
-        className={cn(
-          TIP_SURFACE,
-          isLabel(tip)
-            ? 'rounded-sm px-[9px] py-[5px] font-medium'
-            : 'rounded-md px-3 py-2 whitespace-pre-line first-line:font-semibold',
-        )}
-      >
+      <div className={cn(TIP_SURFACE, 'rounded-sm px-[9px] py-[5px] font-medium')}>
         {withSign(tip)}
       </div>
     )

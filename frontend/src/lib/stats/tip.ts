@@ -1,15 +1,6 @@
 import type { ReactNode } from 'react'
 import { APP } from '@/lib/game/app'
-import { capitalise } from '@/lib/text/format'
-import {
-  countText,
-  GREY_UNDER,
-  leagueOf,
-  percentText,
-  type Share,
-  wholePercent,
-  xOfN,
-} from './shapes'
+import { GREY_UNDER } from './shapes'
 
 export type TipRow = {
   name: string
@@ -52,7 +43,6 @@ export type TipCard = {
   sub?: string
   picture?: ReactNode
   keys?: string
-  look?: string
   quiet?: boolean
   value?: string
   league?: TipLeague
@@ -69,7 +59,7 @@ export type TipCard = {
 export type TipData = string | TipCard
 
 export function isLabel(tip: TipData) {
-  if (typeof tip === 'string') return !tip.includes('\n')
+  if (typeof tip === 'string') return true
   const { value, league, count, chart, rows, total, strips, foot } = tip
   if (value || league || count || chart || total) return false
   return !rows?.length && !strips?.length && !foot?.length
@@ -139,44 +129,3 @@ export function tipWords(tip: TipData) {
   const line = chart?.kind === ChartKind.line ? lineWords(chart.points) : undefined
   return line ? `${tipText(tip)}\n${line}` : tipText(tip)
 }
-
-type Line = string | false | null | undefined
-
-export const tip = (title: string, ...lines: Line[]) => [title, ...lines.filter(Boolean)].join('\n')
-
-export const fewNote = (cases: number) => (cases < GREY_UNDER ? `, fewer than ${GREY_UNDER}` : '')
-
-export const gamesLine = (s: Share, unit?: string) =>
-  s.total === 0
-    ? 'None in this window'
-    : `${listed(percentText(s), xOfN(s, unit))}${fewNote(s.total)}`
-
-type League = Share | number | null
-
-const besideLine = (who: string, ...said: (string | undefined)[]) =>
-  `${capitalise(who)}: ${listed(...said)}`
-
-export const pointsLine = (_own: number, other: number, who: string, games?: string) =>
-  besideLine(who, wholePercent(other), games)
-
-export function againstLine(
-  _own: Share,
-  league?: League,
-  name = 'the league',
-  unit: string = APP.unit,
-) {
-  const at = leagueOf(league)
-  if (at === undefined) return undefined
-  const games = typeof league === 'object' && league ? `${countText(league.total)} ${unit}` : ''
-  return besideLine(name === 'league' ? 'the league' : name, wholePercent(at), games)
-}
-
-export const gapLine = (
-  _own: number,
-  league: number | null | undefined,
-  fmt: (v: number) => string,
-  name = 'the league',
-) => (league == null ? undefined : besideLine(name, fmt(league)))
-
-export const shareTip = (title: string, s: Share, league?: League, unit?: string) =>
-  tip(title, gamesLine(s, unit), againstLine(s, league, undefined, unit))

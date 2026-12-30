@@ -38,14 +38,7 @@ it('writes a percentage for fewer than 8 cases, and keeps the count', () => {
 
 it('names the league on every row', () => {
   render(
-    <BarList
-      items={['a', 'b'].map((key) => ({
-        key,
-        label: key,
-        share: many,
-        ref: league,
-      }))}
-    />,
+    <BarList items={['a', 'b'].map((key) => ({ key, label: key, share: many, ref: league }))} />,
   )
   expect(screen.getAllByText('league')).toHaveLength(2)
 })
@@ -95,7 +88,7 @@ describe('GapChart', () => {
     label: key,
     gap,
     text: String(gap),
-    tip: `Step ${key}\n${gap}`,
+    tip: { title: `Step ${key}`, value: String(gap) },
     few: isFew,
   })
 

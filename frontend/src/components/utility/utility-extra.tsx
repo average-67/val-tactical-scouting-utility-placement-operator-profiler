@@ -109,7 +109,6 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
                   return (
                     <td key={w.start}>
                       <HeatCell
-                        sm
                         share={s}
                         tip={s && shareCard(`${r.label}, ${span(w)}`, s, { unit: 'rounds' })}
                         depth={s ? percentOf(s) / top : 0}

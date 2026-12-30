@@ -24,11 +24,7 @@ export type LegendItem = {
 
 export const fewKey = (unit: string = APP.cases) => `Faded: fewer than ${GREY_UNDER} ${unit}`
 
-type LegendProps = {
-  items: LegendItem[]
-  few?: string | false
-  children?: ReactNode
-}
+type LegendProps = { items: LegendItem[]; few?: string | false; children?: ReactNode }
 
 export const Legend = ({ items, few, children }: LegendProps) => (
   <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
