@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { placeTip } from '@/lib/app/tip-place'
+import { placeOnMap, placeTip } from '@/lib/app/tip-place'
 
 const view = { width: 800, height: 600 }
 const bubble = { width: 200, height: 100 }
@@ -38,6 +38,16 @@ it('stands right of the mouse as a card, or left without room', () => {
     placeTip({ target: at(700, 300), bubble, view, point: { x: 720, y: 310 }, beside }).left,
   ).toBe(506)
   expect(placeTip({ target: at(100, 300), bubble, view, point: { x: 500, y: 310 } }).left).toBe(20)
+})
+
+it('stands beside a mark on a map, and over or under it when it is too wide', () => {
+  const map = { width: 300, height: 300 }
+  const small = { width: 100, height: 60 }
+  expect(placeOnMap({ x: 100, y: 150 }, small, map)).toEqual({ left: 114, top: 120 })
+  expect(placeOnMap({ x: 250, y: 10 }, small, map)).toEqual({ left: 136, top: 4 })
+  const wide = { width: 280, height: 100 }
+  expect(placeOnMap({ x: 100, y: 200 }, wide, map)).toEqual({ left: 4, top: 76 })
+  expect(placeOnMap({ x: 100, y: 60 }, wide, map)).toEqual({ left: 4, top: 84 })
 })
 
 it('keeps near the mouse on a high target', () => {

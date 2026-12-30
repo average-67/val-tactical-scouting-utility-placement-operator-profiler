@@ -43,3 +43,19 @@ function leftOf({ target, bubble, view, point, beside }: Placing) {
 }
 
 export const placeTip = (placing: Placing) => ({ left: leftOf(placing), ...topOf(placing) })
+
+const MAP_EDGE = 4
+const MARK = 24
+
+export function placeOnMap({ x, y }: Point, bubble: Size, map: Size) {
+  const [right, left] = [x + ASIDE, x - ASIDE - bubble.width]
+  const farthest = map.width - MAP_EDGE - bubble.width
+  const lowest = map.height - MAP_EDGE - bubble.height
+  const beside = right <= farthest || left >= MAP_EDGE
+  const above = y - MARK - bubble.height
+  const clear = above >= MAP_EDGE ? above : y + MARK
+  return {
+    left: clamp(right <= farthest ? right : left, MAP_EDGE, farthest),
+    top: clamp(beside ? y - bubble.height / 2 : clear, MAP_EDGE, lowest),
+  }
+}
