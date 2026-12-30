@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { isFaded, isSmall, live, pct } from '@/lib/stats/shapes'
 import type { TipRow } from '@/lib/stats/tip'
@@ -127,6 +127,11 @@ type BarListProps = {
 
 const WIDE_LABEL = '18rem'
 
+const pictureOf = (icon: ReactNode) =>
+  isValidElement<{ children?: unknown }>(icon) && typeof icon.props.children === 'string'
+    ? undefined
+    : icon
+
 export function BarList({
   items,
   hl,
@@ -171,7 +176,7 @@ export function BarList({
               unit: counted,
               league: it.ref,
               against: refName,
-              picture: it.picture ?? it.icon,
+              picture: it.picture ?? pictureOf(it.icon),
               look: it.fill,
               rows: it.rows,
               hint: it.hint,
@@ -276,7 +281,7 @@ export function PairBars({
                 { name: names[0], share: it.a },
                 { name: names[1], share: it.b },
               ],
-              { unit: it.unit ?? unit, picture: it.picture ?? it.icon, hint: it.hint },
+              { unit: it.unit ?? unit, picture: it.picture ?? pictureOf(it.icon), hint: it.hint },
             )}
             on={hl === undefined ? undefined : hl === it.key}
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
