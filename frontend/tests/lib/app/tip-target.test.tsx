@@ -129,12 +129,23 @@ it('takes the title of a card for printed, and drops the values of rows that pri
         <h3>Force buy</h3>
         <p {...tipOn(shareCard('Force buy', share, { unit: 'rounds' }))}>85%</p>
       </section>
+      <section>
+        <h3>
+          Gold lead <span hidden>Right is ahead</span>
+        </h3>
+        <ul>
+          <li>
+            <p {...tipOn({ title: 'Loki', sub: 'Gold lead', count: '9 games' })}>+58</p>
+          </li>
+        </ul>
+      </section>
       <p {...tipOn({ title: 'Jett', rows })}>Jett 85% 71%</p>
       <p {...tipOn({ title: 'Jett', rows })}>Jett 85%</p>
     </>,
   )
-  const [titled, all, some] = screen.getAllByRole('paragraph').map((p) => tipAt(p))
+  const [titled, under, all, some] = screen.getAllByRole('paragraph').map((p) => tipAt(p))
   expect(titled).toBe('40/47 rounds')
+  expect(under).toMatchObject({ title: 'Loki', sub: undefined, count: '9 games' })
   expect(all).toMatchObject({ rows: [{ name: 'Picked', note: '40/47 maps' }, { name: 'Won' }] })
   expect(JSON.stringify(all)).not.toContain('%')
   expect(some).toMatchObject({ rows: [{ value: '85%' }, { value: '71%' }] })

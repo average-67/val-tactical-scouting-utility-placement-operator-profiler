@@ -71,7 +71,8 @@ function withoutNumbers(card: TipCard, seen: string): TipCard {
 function headOf(at: Element | null): string {
   const box = at?.closest('section, article, li, .tile')
   if (!box) return ''
-  return box.querySelector('h2, h3')?.textContent ?? headOf(box.parentElement)
+  const head = box.querySelector('h2, h3')
+  return head ? seenText(head) : headOf(box.parentElement)
 }
 
 function onlyNew(card: TipCard, at: Element): TipData | undefined {
