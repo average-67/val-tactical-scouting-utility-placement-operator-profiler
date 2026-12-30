@@ -90,6 +90,10 @@ It has results, comps and vetoes for many more maps, without positions, casts or
 
 `ingest` keeps only its games in which a team of the starter data plays, and only those teams get pages. A coach finds the teams of this hackathon, each with its whole record. The cost: a count over a league we hold only partly covers our teams' games in it.
 
+## PostgreSQL beside the app
+
+`backend/database/` loads the same matches into a PostgreSQL database of this app, so a new metric is one entry instead of a new export. The pages still read DuckDB. Each app has its own database and its own copy of the code: the two use the same table names and the same rules, and never read each other's data. Alembic keeps the tables, and only this repository changes them.
+
 ## Running the pipeline
 
 `ingest`, `evaluate` and `export` use 6 workers, and only one of them runs at a time across both apps, under 8 GB of memory. The full export of December 27, 2026 took 80 minutes with 2 workers and at most 7.1 GB. DuckDB writes what does not fit to the temporary folder: where `/tmp` is in memory, set `TMPDIR` to a folder on disk.

@@ -34,6 +34,7 @@ Work
 ## Where things are
 
 - `backend/` (bury7): Python API over DuckDB. Read `backend/AGENTS.md` before working there.
+- `backend/database/`: this app's own PostgreSQL database (tables with Alembic, loader, checks). It stands beside the app and shares nothing with the other one. Read its `README.md`.
 - `frontend/` (zdtexus): React app. Read `frontend/AGENTS.md` before working there, and agree guidance changes with its developer.
 - `.agents/skills/`: skills for Junie and other agents, copied from MIT-licensed packs; each folder keeps its `LICENSE` and a `SOURCE` note.
 - `docs/architecture.md`: how it works, the window keys, the errors, and what to know before reading a GRID feed.
