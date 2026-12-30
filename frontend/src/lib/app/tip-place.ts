@@ -38,17 +38,22 @@ function topOf({ target, bubble, view, point }: Placing) {
   }
 }
 
-function leftOf({ target, bubble, view, point, beside }: Placing) {
+function leftOf({ target, bubble, view, point, beside }: Placing, top: number) {
   const most = view.width - EDGE - bubble.width
   if (!point || !beside) {
     const [from, to] = near(target.left, target.right, point?.x)
     return clamp((from + to - bubble.width) / 2, EDGE, most)
   }
-  const right = point.x + ASIDE
-  return clamp(right <= most ? right : point.x - ASIDE - bubble.width, EDGE, most)
+  const covers = top < point.y && point.y < top + bubble.height
+  const aside = covers ? ASIDE : -ASIDE
+  const right = point.x + aside
+  return clamp(right <= most ? right : point.x - aside - bubble.width, EDGE, most)
 }
 
-export const placeTip = (placing: Placing) => ({ left: leftOf(placing), ...topOf(placing) })
+export function placeTip(placing: Placing) {
+  const { top, side } = topOf(placing)
+  return { left: leftOf(placing, top), top, side }
+}
 
 const MAP_EDGE = 4
 const MARK = 24

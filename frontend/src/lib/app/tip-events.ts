@@ -11,6 +11,7 @@ const HOLD_MS = 350
 const TOUCH_SLOP = 10
 const ACTION = 'a[href], button, input, select, textarea, label, summary, [role="button"]'
 const OFF = ':disabled, [aria-disabled="true"]'
+const PRESS = ['Enter', ' ']
 const BUBBLE = '[role="tooltip"]'
 export const WORDS_ID = 'tip-words'
 
@@ -252,8 +253,10 @@ function page(tips: Control): Listener[] {
     if (!e.relatedTarget) leave()
   }
   const key = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return
     const open = tips.open()
+    const presses = PRESS.includes(e.key) && acts(e.target as Element)
+    if (presses && open?.by === TipBy.keyboard) return tips.shut(open.at)
+    if (e.key !== 'Escape') return
     if (!open) return tips.hold()
     e.preventDefault()
     e.stopPropagation()

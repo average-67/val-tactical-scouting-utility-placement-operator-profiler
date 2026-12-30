@@ -3,7 +3,7 @@ import { TipBody } from '@/components/shared/tip-body'
 import { placeOnMap } from '@/lib/app/tip-place'
 import type { TipCard } from '@/lib/stats/tip'
 
-type MapTipProps = { fx: number; fy: number; card: TipCard; onClose?: () => void }
+type MapTipProps = { fx: number; fy: number; card: TipCard; onClose: () => void }
 
 export function MapTip({ fx, fy, card, onClose }: MapTipProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -18,15 +18,14 @@ export function MapTip({ fx, fy, card, onClose }: MapTipProps) {
     setAt((p) => (p?.left === next.left && p.top === next.top ? p : next))
   }, [fx, fy, card])
   useEffect(() => {
-    if (!onClose) return
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || e.defaultPrevented) return
       e.preventDefault()
       e.stopImmediatePropagation()
       onClose()
     }
-    window.addEventListener('keydown', key, true)
-    return () => window.removeEventListener('keydown', key, true)
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
   }, [onClose])
   return (
     <div

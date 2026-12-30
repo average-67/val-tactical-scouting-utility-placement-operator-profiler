@@ -34,11 +34,13 @@ const LOOK = {
     won: 'bg-[color-mix(in_oklab,var(--chart-1)_40%,var(--track))]',
     few: 'bg-[color-mix(in_oklab,var(--chart-1)_20%,var(--track))]',
     beside: 'right-full mr-1 items-end',
+    half: 'before:left-0',
   },
   right: {
     won: 'bg-[color-mix(in_oklab,var(--chart-2)_var(--fill-right,40%),var(--track))]',
     few: 'bg-[color-mix(in_oklab,var(--chart-2)_20%,var(--track))]',
     beside: 'left-full ml-1 items-start',
+    half: 'before:right-0',
   },
 } as const
 
@@ -70,31 +72,35 @@ type CountProps = Omit<CountsProps, 'left' | 'right' | 'tips'> & {
 const Count = ({ share, tip, gap, side, beside, narrow, always, filled }: CountProps) => (
   <span
     {...tipOn(tip)}
-    className={cn(
-      'relative grid h-cell-sm min-w-8 place-items-center rounded-xs bg-track px-1 text-section font-medium text-muted-foreground tabular-nums',
-      !narrow && '@3xl:min-w-11',
-      (filled || gap > 0) && [
-        'text-foreground',
-        isSmall(share) && !filled ? LOOK[side].few : LOOK[side].won,
-      ],
-    )}
+    className={cn(tip && 'before:absolute before:inset-y-0 before:w-1/2', tip && LOOK[side].half)}
   >
-    {share.count.toLocaleString('en')}
-    {beside && (
-      <span
-        className={cn(
-          'invisible absolute top-1/2 flex -translate-y-1/2 flex-col text-label leading-4 group-hover/pair:visible group-focus-visible/pair:visible',
-          isLong(share)
-            ? 'min-[1700px]:group-data-lit/pair:visible'
-            : 'group-data-lit/pair:visible',
-          LOOK[side].beside,
-        )}
-      >
-        {!isLong(share) && <Gap n={gap} />}
-        {(always || !isSmall(share)) && (
-          <span className="font-normal text-muted-foreground">{percentText(share)}</span>
-        )}
-      </span>
-    )}
+    <span
+      className={cn(
+        'relative z-1 grid h-cell-sm min-w-8 place-items-center rounded-xs bg-track px-1 text-section font-medium text-muted-foreground tabular-nums',
+        !narrow && '@3xl:min-w-11',
+        (filled || gap > 0) && [
+          'text-foreground',
+          isSmall(share) && !filled ? LOOK[side].few : LOOK[side].won,
+        ],
+      )}
+    >
+      {share.count.toLocaleString('en')}
+      {beside && (
+        <span
+          className={cn(
+            'invisible absolute top-1/2 flex -translate-y-1/2 flex-col text-label leading-4 group-hover/pair:visible group-focus-visible/pair:visible',
+            isLong(share)
+              ? 'min-[1700px]:group-data-lit/pair:visible'
+              : 'group-data-lit/pair:visible',
+            LOOK[side].beside,
+          )}
+        >
+          {!isLong(share) && <Gap n={gap} />}
+          {(always || !isSmall(share)) && (
+            <span className="font-normal text-muted-foreground">{percentText(share)}</span>
+          )}
+        </span>
+      )}
+    </span>
   </span>
 )

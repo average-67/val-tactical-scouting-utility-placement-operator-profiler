@@ -10,7 +10,13 @@ const point = { id: '1', u: 0.5, v: 0.5, weight: 5, label: 'A Site' }
 
 const textOf = (more: object, pinnable = false) =>
   render(
-    <ActiveTip point={{ ...point, ...more }} unit="rounds" pinnable={pinnable} pinned={false} />,
+    <ActiveTip
+      point={{ ...point, ...more }}
+      unit="rounds"
+      pinnable={pinnable}
+      pinned={false}
+      onClose={() => {}}
+    />,
   ).container.textContent
 
 it('says a share with its sample, the side and that a few cases are few', () => {

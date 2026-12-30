@@ -25,7 +25,7 @@ type ActiveTipProps = {
   unit: string
   pinnable: boolean
   pinned: boolean
-  onClose?: () => void
+  onClose: () => void
 }
 
 export function ActiveTip({ point: p, unit, pinnable, pinned, onClose }: ActiveTipProps) {

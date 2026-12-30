@@ -46,7 +46,10 @@ const tap = (el: Element) => {
 }
 
 const focus = (el: Element) => {
-  vi.spyOn(el, 'matches').mockImplementation((asked) => asked === ':focus-visible')
+  const matches = el.matches.bind(el)
+  vi.spyOn(el, 'matches').mockImplementation(
+    (asked) => asked === ':focus-visible' || matches(asked),
+  )
   act(() => void fireEvent.focusIn(el))
 }
 
@@ -241,6 +244,26 @@ it('does not describe an element with words of its own name', () => {
   expect(close!.hasAttribute('aria-describedby')).toBe(true)
   focus(counted!)
   expect(counted!.hasAttribute('aria-describedby')).toBe(false)
+})
+
+it('closes when a key presses its button, so a drag hears the first Escape', () => {
+  layered(
+    <>
+      <button data-tip="Drag Icebox">grip</button>
+      <button data-tip="Nothing to undo" aria-disabled="true">
+        undo
+      </button>
+    </>,
+  )
+  const [grip, undo] = screen.getAllByRole('button')
+  focus(grip!)
+  expect(shown()).toBe('Drag Icebox')
+  act(() => void fireEvent.keyDown(grip!, { key: ' ' }))
+  expect(shown()).toBeUndefined()
+  expect(escape(grip)).toBe(false)
+  focus(undo!)
+  act(() => void fireEvent.keyDown(undo!, { key: 'Enter' }))
+  expect(shown()).toBe('Nothing to undo')
 })
 
 it('takes Escape once for the bubble, and leaves the next one to what is below', () => {

@@ -148,7 +148,7 @@ export function MapView({
               unit={unit}
               pinnable={!!onSelect}
               pinned={selected === active.id}
-              onClose={hovered ? close : undefined}
+              onClose={close}
             />
           </div>
         )}

@@ -29,15 +29,22 @@ it('goes below without room above, and to the roomier side when neither fits', (
   })
 })
 
-it('stands right of the mouse as a card, or left without room', () => {
+it('hangs over the mouse as a card, so the mouse gets onto it straight up', () => {
   const beside = true
   expect(
     placeTip({ target: at(100, 300), bubble, view, point: { x: 120, y: 310 }, beside }).left,
-  ).toBe(134)
+  ).toBe(106)
   expect(
     placeTip({ target: at(700, 300), bubble, view, point: { x: 720, y: 310 }, beside }).left,
-  ).toBe(506)
+  ).toBe(534)
   expect(placeTip({ target: at(100, 300), bubble, view, point: { x: 500, y: 310 } }).left).toBe(20)
+})
+
+it('stands beside the mouse where a high card has no room over or under it', () => {
+  const tall = { width: 200, height: 560 }
+  const place = (x: number) =>
+    placeTip({ target: at(x, 300), bubble: tall, view, point: { x, y: 310 }, beside: true }).left
+  expect([place(120), place(720)]).toEqual([134, 506])
 })
 
 it('stands beside a mark on a map, and over or under it when it is too wide', () => {

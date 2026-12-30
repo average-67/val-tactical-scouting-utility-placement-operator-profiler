@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { PairTable } from '@/components/shared/pair-table'
+import { pickTip } from '@/lib/app/tip-target'
 import type { HalfTips } from '@/lib/stats/tip-cards'
 
 vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
@@ -47,7 +48,7 @@ it('shows both counts, and the rest in the tooltip where there is no room beside
 
 it('says at each count what this count is', () => {
   show(false)
-  const [left, right] = ['20', '13'].map((count) => screen.getByText(count).dataset.tip)
+  const [left, right] = ['20', '13'].map((count) => pickTip(screen.getByText(count))?.dataset.tip)
   expect([left, right]).toEqual(['20 to 13', '13 to 20'])
 })
 
