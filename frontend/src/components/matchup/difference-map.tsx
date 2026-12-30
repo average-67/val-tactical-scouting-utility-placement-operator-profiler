@@ -7,7 +7,7 @@ import type { MapPoint } from '@/components/map/map-view'
 import { MapView } from '@/components/map/map-view'
 import { cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
-import { fraction, isFaded, pct, percentText, type Share } from '@/lib/stats/shapes'
+import { isFaded, pct, percentText, type Share, xOfN } from '@/lib/stats/shapes'
 import { ChartKind, type TipBar } from '@/lib/stats/tip'
 import { tellApart } from '@/lib/text/format'
 import type { SIDES } from './matchup-data'
@@ -28,7 +28,7 @@ const sideBar = (name: string, share: Share, look: string): TipBar => ({
   look,
   part: pct(share),
   value: share.total ? percentText(share) : undefined,
-  note: share.total ? fraction(share) : 'no rounds',
+  note: xOfN(share, 'rounds'),
   few: isFaded(share),
 })
 

@@ -1,7 +1,7 @@
 import { Block } from '@/components/shared/layout'
 import { PairTable } from '@/components/shared/pair-table'
 import { useLinks } from '@/hooks/use-links'
-import { shareRow } from '@/lib/stats/tip-cards'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { type Fought, tradeNames, tradePair } from './fights-data'
 
 type TradeGridBlockProps = { players: Fought[]; roster: Fought[] }
@@ -32,13 +32,10 @@ export function TradeGridBlock({ players, roster }: TradeGridBlockProps) {
           return (
             pair && {
               ...pair,
-              tip: {
-                title: `${row} and ${col}`,
-                rows: [
-                  shareRow(`${row} traded ${col}`, pair.left, { unit: 'deaths' }),
-                  shareRow(`${col} traded ${row}`, pair.right, { unit: 'deaths' }),
-                ],
-              },
+              tips: [
+                shareCard(`${row} traded ${col}`, pair.left, { unit: 'deaths' }),
+                shareCard(`${col} traded ${row}`, pair.right, { unit: 'deaths' }),
+              ],
             }
           )
         }}

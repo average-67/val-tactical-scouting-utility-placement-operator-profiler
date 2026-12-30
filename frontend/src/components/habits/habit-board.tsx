@@ -66,7 +66,6 @@ export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
               tip: shareCard(habitName(top.h), top.h.rate, {
                 unit: habitUnit(top.h.key),
                 league: top.h.league,
-                sub: top.h.side ? `On ${sideWord(top.h.side)}` : undefined,
                 hint: HELP[top.h.key],
               }),
             },

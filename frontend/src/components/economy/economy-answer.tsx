@@ -7,7 +7,7 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { splash } from '@/lib/game/head-art'
 import { live, numberOf, pct, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { sampleOf, shareCard } from '@/lib/stats/tip-cards'
 import { BUY, sideWord } from '@/lib/text/format'
 import { biggestGap, BUYS, BUY_GUN, BUY_LIMIT, BUY_VERB, moreThanLeague } from './economy-data'
 
@@ -75,8 +75,9 @@ const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistol
         value,
         word: 'bought',
         few,
-        sample: `${sample}${other ? `, else ${other}` : ''}`,
+        sample: [sample, other].filter(Boolean).join(', '),
         league: solid(league) ? `league ${percentOf(league)}%` : undefined,
+        leagueCount: sampleOf(league, 'rounds'),
         art: <GunArt gun={gun} />,
         test,
       }}
@@ -110,7 +111,9 @@ function afterPistols(h: HabitsOut, test: ReactNode) {
             gun={BUY_GUN[most.k]}
             share={most.share}
             league={h.bonus!.league_buys[most.k]}
-            other={next?.share.count ? BUY[next.k].toLowerCase() : undefined}
+            other={
+              next?.share.count ? `${BUY[next.k].toLowerCase()} in ${next.share.count}` : undefined
+            }
           />,
         ]
       : []),

@@ -43,7 +43,7 @@ const agentCard = (a: Fought['agents'][number]): TipCard => {
   const role = roleOf(a.agent)
   return shareCard(capitalise(a.agent), a.games, {
     unit: 'maps',
-    sub: role && ROLE_NAME[role],
+    sub: role ? `${ROLE_NAME[role]}, picked` : 'Picked',
     rows: a.won ? [shareRow('Won', a.won, { unit: 'maps' })] : [],
   })
 }

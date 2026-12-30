@@ -14,6 +14,7 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { splash, still } from '@/lib/game/head-art'
 import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
 import { isSmall, live, numberOf, percentOf, percentText } from '@/lib/stats/shapes'
+import { sampleOf } from '@/lib/stats/tip-cards'
 import { agentKey } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -22,6 +23,7 @@ export const numbers = (share: ShareValue, unit: string, league?: ShareValue | n
   ...numberOf(share, unit),
   ...(live(league) && {
     league: `league ${percentText(league)}`,
+    leagueCount: sampleOf(league, unit),
     versus: isSmall(share)
       ? undefined
       : { own: percentOf(share), league: percentOf(league), percent: true },

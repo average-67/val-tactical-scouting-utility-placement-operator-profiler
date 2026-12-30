@@ -49,7 +49,7 @@ const otherSide = (value: string, against = 'league', count?: string): TipLeague
   count,
 })
 
-const sampleOf = (league: League | undefined, unit: string) =>
+export const sampleOf = (league: League | undefined, unit: string) =>
   typeof league === 'object' && league
     ? `${countText(league.total)} ${unitOf(league.total, unit)}`
     : undefined
@@ -91,7 +91,9 @@ const UNDER_ONE = 0.4
 
 const numberIn = (text: string) => Number(text.replaceAll(',', ''))
 
-export function countTip(title: string, value: string, count: string, league?: unknown): TipData {
+type Said = { value: string; count: string; league?: unknown; leagueCount?: string }
+
+export function countTip(title: string, { value, count, league, leagueCount }: Said): TipData {
   const counted = COUNT.exec(count)
   const other = typeof league === 'string' ? LEAGUE_TEXT.exec(league) : null
   if (!counted || !other || !value.endsWith('%')) return count
@@ -99,7 +101,8 @@ export function countTip(title: string, value: string, count: string, league?: u
   const share = { count: numberIn(own!), total: numberIn(total!) }
   const unit = noun!.replace(/s?( won)?$/, 's$1')
   const at = other[1] ? UNDER_ONE : Number(other[2])
-  return { ...shareCard(title, share, { unit, league: at }), count }
+  const card = shareCard(title, share, { unit, league: at })
+  return { ...card, count, league: { ...card.league, count: leagueCount } }
 }
 
 type RowOptions = { unit?: string; look?: string; league?: League }
@@ -118,6 +121,10 @@ export const rowOf = ({ title, value, league, count, few, unit }: TipCard): TipR
   const note = [theirs, count].filter(Boolean).join(', ')
   return { name: title, value, note: note || undefined, few, unit }
 }
+
+export type HalfTips = [left: TipCard, right: TipCard]
+
+export const cellCard = ([left, right]: HalfTips): TipCard => ({ ...left, parts: [rowOf(right)] })
 
 export type PairSide = { name: string; look?: string } & (
   | { share: Share }

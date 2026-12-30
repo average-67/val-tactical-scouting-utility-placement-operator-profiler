@@ -81,7 +81,7 @@ function onlyNew(card: TipCard, at: Element): TipData | undefined {
   const seen = seenText(spot)
   const head = plain(headOf(spot))
   const { sub: under, ...rest } = withoutNumbers(withoutBars(card, spot, seen), seen)
-  const sub = under && plain(under) !== head ? under : undefined
+  const sub = under && !says(seen, under) && plain(under) !== head ? under : undefined
   const left = { ...rest, sub }
   const { title, league, count } = left
   const names = (sub ? `${title}, ${sub}` : title).split(', ')

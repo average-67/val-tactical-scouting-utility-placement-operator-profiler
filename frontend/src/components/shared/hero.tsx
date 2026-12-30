@@ -21,6 +21,7 @@ export type HeroStat = {
   word?: string
   sample?: ReactNode
   league?: string
+  leagueCount?: string
   few?: boolean
   test?: ReactNode
   tip?: TipData
@@ -37,12 +38,12 @@ const countOf = (value: ReactNode, sample: ReactNode) =>
 
 const isBeside = (league?: ReactNode) => typeof league === 'string' && league.startsWith('league ')
 
-type Counted = Pick<HeroStat, 'value' | 'sample' | 'tip'> & { league?: ReactNode }
+type Counted = Pick<HeroStat, 'value' | 'sample' | 'tip' | 'leagueCount'> & { league?: ReactNode }
 
-const statTip = (title: string, { value, sample, tip, league }: Counted) => {
+const statTip = (title: string, { value, sample, tip, ...theirs }: Counted) => {
   const count = countOf(value, sample)
   if (!count || (tip && tipText(tip).includes(count))) return tip
-  if (!tip) return typeof value === 'string' ? countTip(title, value, count, league) : count
+  if (!tip) return typeof value === 'string' ? countTip(title, { value, count, ...theirs }) : count
   return typeof tip === 'string' ? { title: tip, count } : { ...tip, count }
 }
 
@@ -248,7 +249,7 @@ function tileTip(call: PictureTileProps['call'], count?: string) {
     return { counted, said: counted && tipText(counted) }
   }
   if (!count) return { counted: call.tip, said: call.tip }
-  return { counted: countTip(call.title, String(call.value), count, call.league), said: count }
+  return { counted: countTip(call.title, { ...call, count }), said: count }
 }
 
 /** One more thing beside the answer: the number on the left, its picture on the right. */

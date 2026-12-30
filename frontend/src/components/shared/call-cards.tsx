@@ -24,6 +24,7 @@ export type Call = Picture & {
   value: string
   few?: boolean
   league?: string
+  leagueCount?: string
   versus?: Versus
   /** for a lead, where the league is 0: its place from the worst (0) to the best (100) */
   place?: number
@@ -37,9 +38,9 @@ const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
 const countOf = ({ value, sample }: Pick<Call, 'value' | 'sample'>) =>
   ONLY_COUNT.test(sample) || (value.endsWith('%') && /^\d/.test(sample)) ? sample : undefined
 
-function cardTip({ title, value, sample, league }: Call) {
-  const count = countOf({ value, sample })
-  return count ? countTip(title, value, count, league) : undefined
+function cardTip({ title, ...said }: Call) {
+  const count = countOf(said)
+  return count ? countTip(title, { ...said, count }) : undefined
 }
 
 export type CallGroup = { name: string; calls: Call[] }

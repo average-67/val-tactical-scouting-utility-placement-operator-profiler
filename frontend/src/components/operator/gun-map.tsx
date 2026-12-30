@@ -34,7 +34,7 @@ const COUNTED: Record<View, string> = {
 }
 
 const busiestRow = ({ player, agent }: { player: string; agent: string }) => ({
-  name: 'Busiest spots',
+  name: 'Most kills there',
   value: player,
   note: `on ${capitalise(agent)}`,
   icon: <AgentIcon name={agent} size={20} />,

@@ -128,19 +128,27 @@ it('shares one list of points between the cards of a line', () => {
 })
 
 it('makes a counted number a share card only with the league in reach', () => {
-  expect(countTip('A', '45%', '31/50 rounds')).toBe('31/50 rounds')
-  expect(tipText(countTip('A', '62%', '31/50 rounds', 'league 50%'))).toBe(
+  const said = { value: '62%', count: '31/50 rounds' }
+  expect(countTip('A', said)).toBe('31/50 rounds')
+  expect(tipText(countTip('A', { ...said, league: 'league 50%' }))).toBe(
     'A\n62%, 31/50 rounds\nLeague: 50%',
+  )
+  expect(tipText(countTip('A', { ...said, league: 'league 50%', leagueCount: '900 rounds' }))).toBe(
+    'A\n62%, 31/50 rounds\nLeague: 50%, 900 rounds',
   )
 })
 
 it('names the counted thing in the plural and keeps the sample as the page wrote it', () => {
-  const text = tipText(countTip('A', '100%', '1/1 round, else full buy', 'league 50%'))
-  expect(text).toContain('100%, 1/1 round, else full buy')
+  const text = tipText(
+    countTip('A', { value: '100%', count: '1/1 round, full buy', league: 'league 50%' }),
+  )
+  expect(text).toContain('100%, 1/1 round, full buy')
   expect(text).toContain('Fewer than 8 rounds')
-  expect(text).not.toContain('rounds, else')
+  expect(text).not.toContain('rounds, full buy')
 })
 
 it('keeps a league under 1% as printed', () => {
-  expect(tipText(countTip('A', '5%', '1/20 rounds', 'league <1%'))).toContain('League: <1%')
+  expect(
+    tipText(countTip('A', { value: '5%', count: '1/20 rounds', league: 'league <1%' })),
+  ).toContain('League: <1%')
 })

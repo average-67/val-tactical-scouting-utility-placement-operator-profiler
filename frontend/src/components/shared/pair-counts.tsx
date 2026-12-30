@@ -1,7 +1,10 @@
 import type { Share } from '@/api/generated'
 import { useMedia } from '@/hooks/use-media'
 import { useAccess } from '@/lib/app/theme'
+import { tipOn } from '@/lib/app/tips'
 import { isSmall, percentText } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import type { HalfTips } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 
 export type Pair = { left: Share; right: Share }
@@ -43,27 +46,30 @@ const isLong = (s: Share) => s.total >= 1000
 
 type CountsProps = Pair & {
   beside: boolean
+  tips?: HalfTips
   narrow?: boolean
   always?: boolean
   filled?: boolean
 }
 
-export const Counts = ({ left, right, ...look }: CountsProps) => (
+export const Counts = ({ left, right, tips, ...look }: CountsProps) => (
   <span className="inline-flex items-center gap-1 @3xl:gap-1.5">
-    <Count share={left} gap={left.count - right.count} side="left" {...look} />
+    <Count share={left} tip={tips?.[0]} gap={left.count - right.count} side="left" {...look} />
     <span className="text-faint">×</span>
-    <Count share={right} gap={right.count - left.count} side="right" {...look} />
+    <Count share={right} tip={tips?.[1]} gap={right.count - left.count} side="right" {...look} />
   </span>
 )
 
-type CountProps = Omit<CountsProps, 'left' | 'right'> & {
+type CountProps = Omit<CountsProps, 'left' | 'right' | 'tips'> & {
   share: Share
+  tip?: TipCard
   gap: number
   side: keyof typeof LOOK
 }
 
-const Count = ({ share, gap, side, beside, narrow, always, filled }: CountProps) => (
+const Count = ({ share, tip, gap, side, beside, narrow, always, filled }: CountProps) => (
   <span
+    {...tipOn(tip)}
     className={cn(
       'relative grid h-cell-sm min-w-8 place-items-center rounded-xs bg-track px-1 text-section font-medium text-muted-foreground tabular-nums',
       !narrow && '@3xl:min-w-11',

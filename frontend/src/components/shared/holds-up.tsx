@@ -46,10 +46,7 @@ function testTip(row: TestedCall, unit?: string): TipCard {
       look: 'bg-chart-5',
     },
   ]
-  return {
-    ...pairCard(title, sides, { sub: 'Right on later games' }),
-    foot: [WHY[result]],
-  }
+  return pairCard(title, sides, { sub: 'Right on later games' })
 }
 
 type HoldsUpProps = { row?: TestedCall; unit?: string; label?: string }

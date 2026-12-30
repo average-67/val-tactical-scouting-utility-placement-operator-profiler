@@ -48,7 +48,6 @@ type SpecProps = {
   children: ReactNode
 }
 
-/** One part of the kit in a card of the app: its name in the corner, when to use it behind the title. */
 export function Spec({
   mark = MARKS[0],
   title,

@@ -41,7 +41,9 @@ const WHOLE = 'All maps, both sides'
 const nextCard = ({ conversion, bonus }: OverviewOut['pistol']) =>
   shareCard('After a won pistol', conversion, {
     unit: 'rounds',
-    rows: live(bonus) ? [shareRow('After winning both', bonus, { unit: 'rounds' })] : [],
+    rows: live(bonus)
+      ? [shareRow('Round 3, after winning 1 and 2', bonus, { unit: 'rounds' })]
+      : [],
   })
 
 const operatorCard = (held: OperatorOut) =>

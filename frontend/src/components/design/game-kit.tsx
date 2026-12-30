@@ -160,9 +160,10 @@ function Duels() {
           return {
             left,
             right,
-            tip: shareCard(`${row} against ${col}`, left, {
-              unit: 'duels',
-            }),
+            tips: [
+              shareCard(`${row} against ${col}`, left, { unit: 'duels' }),
+              shareCard(`${col} against ${row}`, right, { unit: 'duels' }),
+            ],
           }
         }}
       />

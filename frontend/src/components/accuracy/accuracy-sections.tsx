@@ -93,7 +93,7 @@ function Call({ rows, test }: CallProps) {
         {r.ours && r.guess && (
           <div className="text-label">
             <span className="sr-only">We, then the plain guess:</span>
-            <Pair a={r.ours} b={r.guess} />
+            <Pair a={r.ours} b={r.guess} unit={unitOf(r, test.on)} />
           </div>
         )}
         {r.in_three && (

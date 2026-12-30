@@ -100,7 +100,10 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
           return (
             pair && {
               ...pair,
-              tip: shareCard(`${row} against ${col}`, pair.left, { unit: COUNTED[mode] }),
+              tips: [
+                shareCard(`${row} against ${col}`, pair.left, { unit: COUNTED[mode] }),
+                shareCard(`${col} against ${row}`, pair.right, { unit: COUNTED[mode] }),
+              ],
             }
           )
         }}
