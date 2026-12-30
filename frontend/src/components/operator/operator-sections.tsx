@@ -134,7 +134,7 @@ const TOP_AGENTS = 5
 
 const holderRows = (h: { won_with: ShareValue; opening_duels: ShareValue }) => [
   shareRow('Won with it', h.won_with, 'rounds'),
-  shareRow('First duels won', h.opening_duels, 'duels'),
+  { ...shareRow('First duels won', h.opening_duels, 'duels'), few: false },
 ]
 
 type HolderBlockProps = { o: OperatorOut; gun: string; map?: string }

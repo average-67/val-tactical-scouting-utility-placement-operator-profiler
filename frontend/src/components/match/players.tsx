@@ -23,10 +23,7 @@ function playerCard(p: MapPlayer): TipCard {
     sub: p.agent ? capitalise(p.agent) : undefined,
     picture: p.agent && <AgentIcon name={p.agent} size={36} className="rounded-full" />,
     count: unitCount(p.rounds, 'rounds'),
-    rows: [
-      ...FIGHTS.map(({ name, look }, i) => ({ name, look, value: String(fightsOf(p)[i]) })),
-      { name: 'Damage a round', value: String(Math.round(p.damage / Math.max(p.rounds, 1))) },
-    ],
+    rows: [{ name: 'Damage a round', value: String(Math.round(p.damage / Math.max(p.rounds, 1))) }],
   }
 }
 

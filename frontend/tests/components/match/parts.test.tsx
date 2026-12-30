@@ -113,9 +113,7 @@ it('draws the fights of both teams on the chosen map and links players and agent
   const theirs = screen.getByRole('list', { name: 'Kills, deaths and assists of NRG' })
   const [net, oxy] = within(ours).getAllByRole('listitem')
   expect(net.textContent).toBe('26146neTOmen')
-  expect(net.dataset.tip).toBe(
-    'neT\nOmen\n20 rounds\nKills: 26\nDeaths: 14\nAssists: 6\nDamage a round: 150',
-  )
+  expect(net.dataset.tip).toBe('neT\nOmen\n20 rounds\nDamage a round: 150')
   expect(oxy.textContent).toContain('OXYJett')
   expect(within(ours).getByRole('link', { name: 'Omen' }).getAttribute('href')).toBe(
     '/teams/c9/players?window=all&map=haven&agent=omen',

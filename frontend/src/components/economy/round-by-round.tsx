@@ -59,11 +59,6 @@ function MapCard({ m }: { m: PlayedMap }) {
   const links = useLinks()
   const lost = m.score.total - m.score.count
   const tag = options.find((o) => o.slug === m.against)?.tag ?? m.against.slice(0, 3)
-  const against = {
-    title: `Against ${name(m.against)}`,
-    sub: shortDate(m.day),
-    picture: <TeamBadge slug={m.against} tag={tag} className="size-9" />,
-  }
   return (
     <li className="lift relative isolate flex flex-col gap-3 overflow-hidden rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)">
       <span
@@ -85,7 +80,7 @@ function MapCard({ m }: { m: PlayedMap }) {
           </GoLink>
           <span className="block text-muted-foreground">{shortDate(m.day)}</span>
         </span>
-        <span {...tipOn(against)} className="relative z-2">
+        <span {...tipOn(`Against ${name(m.against)}`)} className="relative z-2">
           <TeamBadge slug={m.against} tag={tag} className="size-7" />
         </span>
       </span>

@@ -23,7 +23,7 @@ import { mapImage, MapImageKind } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import {
-  fraction,
+  countText,
   GREY_UNDER,
   leagueOf,
   live,
@@ -33,7 +33,7 @@ import {
 } from '@/lib/stats/shapes'
 import { shareRow } from '@/lib/stats/share-row'
 import type { TipCard } from '@/lib/stats/tip'
-import { pairCard, partsCard, shareCard } from '@/lib/stats/tip-cards'
+import { partsCard, shareCard } from '@/lib/stats/tip-cards'
 import { BUY, capitalise, mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -49,19 +49,20 @@ type OverviewProps = {
 }
 const WHOLE = 'All maps, both sides'
 
-const pistolCard = ({ pistol, conversion, bonus }: OverviewOut['pistol']) =>
-  pairCard(
-    'After a pistol round',
-    [
-      { name: 'Pistol round', share: pistol, look: 'bg-(--kind-smoke)' },
-      { name: 'Next round', share: conversion, look: 'bg-(--kind-wall)' },
-      { name: 'Third round', share: bonus, look: 'bg-(--kind-stall)' },
-    ],
-    {
-      unit: 'rounds',
-      hint: 'Each round counts only after the ones before it were won.',
-    },
-  )
+const PISTOL_ROUNDS = [
+  ['pistol', 'Pistol round'],
+  ['conversion', 'Next round'],
+  ['bonus', 'Third round'],
+] as const
+
+const pistolCard = (rounds: OverviewOut['pistol'], here: 'pistol' | 'conversion'): TipCard => ({
+  title: 'Rounds won from the pistol',
+  unit: 'rounds',
+  rows: PISTOL_ROUNDS.filter(([key]) => key !== here).map(([key, name]) =>
+    shareRow(name, rounds[key], 'rounds'),
+  ),
+  foot: ['Each round counts only after the ones before it were won.'],
+})
 
 function fullBuyCard(o: OverviewOut) {
   const won = (buy: string) => o.economy.find((e) => e.buy === buy)?.won ?? NONE
@@ -94,21 +95,20 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
   const links = useLinks()
   const economy = teamTarget(team, 'economy', { window })
-  const chain = pistolCard(o.pistol)
   const tiles = [
     {
       mark: 'crosshair' as const,
       label: 'Pistol rounds won',
       share: o.pistol.pistol,
       go: economy,
-      tip: chain,
+      tip: pistolCard(o.pistol, 'pistol'),
     },
     {
       mark: 'credits' as const,
       label: 'After a won pistol',
       share: o.pistol.conversion,
       go: economy,
-      tip: chain,
+      tip: pistolCard(o.pistol, 'conversion'),
     },
     {
       mark: 'shield' as const,
@@ -175,6 +175,7 @@ function fightCard(p: Fought, each: string[], maps: number): TipCard {
   return {
     title: p.name,
     sub: 'In an average map',
+    unit: 'rounds',
     picture: agent && <AgentIcon name={agent} size={36} className="rounded-full" />,
     count: `${unitCount(maps)} with round detail`,
     rows: [
@@ -265,7 +266,7 @@ function rifleCard(rifles: { weapon: string; count: number }[], total: number) {
       name: capitalise(weapon),
       size: count,
       value: percentText(share),
-      note: fraction(share),
+      note: countText(count),
       look,
       icon: (
         <span className="grid justify-items-center gap-0.5">
@@ -277,9 +278,9 @@ function rifleCard(rifles: { weapon: string; count: number }[], total: number) {
   })
   return partsCard('Their rifles', parts, {
     total,
-    count: `${unitCount(total, 'rounds')} with a rifle`,
+    count: `${unitCount(total, 'player rounds')} with a rifle`,
     few: total < GREY_UNDER,
-    unit: 'rounds',
+    unit: 'player rounds',
   })
 }
 
@@ -335,7 +336,7 @@ export function Maps({ maps }: { maps: MapRecord[] }) {
               tip={shareCard(mapTitle(m.map), m.rounds, {
                 unit: 'rounds',
                 sub: 'Rounds won',
-                rows: [shareRow('Maps won', m.maps, 'maps')],
+                rows: [{ ...shareRow('Maps won', m.maps, 'maps'), few: false }],
               })}
               art={
                 <img

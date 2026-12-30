@@ -60,7 +60,9 @@ const rowsOfRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string
     { name: us!, value: capitalise(resultOf(r)) },
     ...(r.ended ? [{ name: 'Ended', value: ENDS[r.ended].word }] : []),
     { name: 'Score after it', value: scoreOf(rounds.filter((x) => x.number <= r.number)) },
-    ...(theirs === null ? [] : [{ name: `Chance for ${them}`, value: wholePercent(theirs) }]),
+    ...(theirs === null
+      ? []
+      : [{ name: `Chance for ${them} before it`, value: wholePercent(theirs) }]),
   ]
 }
 
@@ -75,7 +77,7 @@ function roundCard(r: HistoryRound, { rounds, points, names }: RoundAbout): TipC
   const foot = r.turning ? ['One of the least expected wins'] : []
   if (r.chance_before === null) return { ...card, rows, foot }
   const line = seriesCard(card.title, points, rounds.indexOf(r), {
-    sub: `Chance for ${names[0]}`,
+    sub: `Chance for ${names[0]} before it`,
     picture: card.picture,
     text: wholePercent,
     top: 100,

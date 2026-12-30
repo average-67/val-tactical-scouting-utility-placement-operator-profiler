@@ -24,23 +24,17 @@ export const mostOften = (maps: VetoMap[]) =>
     .filter((m) => m.bans.total > 0)
     .toSorted((a, b) => partOf(b) - partOf(a) || b.bans.count - a.bans.count)
 
-function vetoCard({ map, bans, first_bans: first, picks, decider }: VetoMap): TipCard {
+function vetoCard({ map, bans, first_bans: first }: VetoMap): TipCard {
   const of = (count: number) => ({ count, total: bans.total })
   return {
     title: mapTitle(map),
-    sub: 'Series with it in the veto',
+    sub: 'Their vetoes',
     count: unitCount(bans.total, 'series'),
     unit: 'series',
     few: isSmall(bans),
     rows: [
       shareRow('Banned first', first, 'series', 'bg-chart-1'),
       shareRow('Banned later', of(bans.count - first.count), 'series', 'bg-chart-1/45'),
-      shareRow(
-        'Banned or picked by the other team',
-        of(bans.total - bans.count - picks.count - decider.count),
-        'series',
-        'bg-foreground/12',
-      ),
     ],
   }
 }

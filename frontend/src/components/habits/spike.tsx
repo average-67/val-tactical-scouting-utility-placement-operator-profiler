@@ -16,17 +16,9 @@ import { useLinks } from '@/hooks/use-links'
 import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import {
-  fraction,
-  isSmall,
-  leagueOf,
-  live,
-  percentText,
-  wholePercent,
-  xOfN,
-} from '@/lib/stats/shapes'
+import { isSmall, leagueOf, live, percentText, wholePercent, xOfN } from '@/lib/stats/shapes'
 import { shareRow } from '@/lib/stats/share-row'
-import { gamesLine, type TipCard } from '@/lib/stats/tip'
+import { ChartKind, gamesLine, type TipCard } from '@/lib/stats/tip'
 import { partsCard, shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
@@ -156,29 +148,28 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
 
 function mapCard(map: string, s: SpikeSide): TipCard {
   const sites = s.sites.toSorted((a, b) => a.site.localeCompare(b.site))
-  const card = partsCard(
-    mapTitle(map),
-    sites.map((x) => ({
-      name: x.site,
-      look: SITE_MARK[letter(x.site)],
-      size: x.planted.count,
-      value: percentText(x.planted),
-      note: `won ${percentText(x.won)}, ${fraction(x.won)}`,
-      few: isSmall(x.planted),
-    })),
-    {
-      total: s.planted.count,
-      sub: 'Rounds with a plant',
-      value: percentText(s.planted),
-      count: xOfN(s.planted, 'rounds'),
-      league: s.league,
-      unit: 'rounds',
-    },
-  )
+  const parts = sites.map((x) => ({
+    name: x.site,
+    look: SITE_MARK[letter(x.site)],
+    size: x.planted.count,
+    value: percentText(x.planted),
+    note: `won ${percentText(x.won)}, ${xOfN(x.won, 'plants')}`,
+    few: isSmall(x.won),
+  }))
+  const card = partsCard(mapTitle(map), parts, {
+    total: s.planted.count,
+    sub: 'Rounds with a plant',
+    value: percentText(s.planted),
+    count: xOfN(s.planted, 'rounds'),
+    league: s.league,
+    unit: 'rounds',
+  })
   const won = shareRow(wonText(s), s.won, 'rounds')
   const beside = leagueOf(s.league_won)
   return {
     ...card,
+    unit: 'plants',
+    chart: { kind: ChartKind.stack, parts, total: s.planted.count },
     rows: [
       beside === undefined ? won : { ...won, note: `${won.note}, league ${wholePercent(beside)}` },
     ],
