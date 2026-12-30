@@ -64,16 +64,16 @@ function Head({ card: { title, sub, picture, value, league, count, few } }: Labe
         </span>
       )}
       <div className="min-w-0 flex-1 text-muted-foreground tabular-nums">
-        <div className="flex items-baseline justify-between gap-4">
-          <span className="min-w-0 text-body font-semibold break-words text-popover-foreground">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <span className="min-w-min flex-1 text-body font-semibold break-words text-popover-foreground">
             {title}
           </span>
           {(value || league?.value) && (
-            <span className="shrink-0 whitespace-nowrap">
+            <span>
               {value && (
                 <span
                   className={cn(
-                    'font-label text-kpi-sm font-bold',
+                    'font-label text-kpi-sm font-bold whitespace-nowrap',
                     !few && 'text-popover-foreground',
                   )}
                 >
@@ -81,7 +81,7 @@ function Head({ card: { title, sub, picture, value, league, count, few } }: Labe
                 </span>
               )}
               {league?.value && (
-                <span className={cn(value && 'ml-2')}>
+                <span className={cn('whitespace-nowrap', value && 'ml-2')}>
                   <Whose {...league} />
                   {league.value}
                 </span>
