@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BarList } from '@/components/shared/bars'
+import { TipLayer } from '@/components/shared/tip-layer'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
@@ -20,12 +21,19 @@ it('accepts rate as an alias of share', () => {
   expect(container.textContent).toContain('3/10')
 })
 
-it('gives the test icon a tooltip of its own, beside the one of its row', async () => {
+it('gives the test icon a tooltip of its own, beside the one of its row', () => {
   const test = { row: { kind: 'habit.pace', result: 'record_only' } } as const
-  render(<BarList items={[{ key: 'a', label: 'A', rate: { count: 3, total: 10 }, test }]} />)
+  render(
+    <>
+      <TipLayer />
+      <BarList items={[{ key: 'a', label: 'A', rate: { count: 3, total: 10 }, test }]} />
+    </>,
+  )
   expect(screen.getByRole('listitem').dataset.tip).toContain('3/10 rounds')
-  fireEvent.focus(screen.getByRole('link', { name: 'History only' }))
-  const tip = await screen.findByRole('tooltip')
+  const link = screen.getByRole('link', { name: 'History only' })
+  vi.spyOn(link, 'matches').mockImplementation((asked) => asked === ':focus-visible')
+  fireEvent.focusIn(link)
+  const tip = screen.getByRole('tooltip')
   expect(tip.textContent).toContain('History only')
 })
 

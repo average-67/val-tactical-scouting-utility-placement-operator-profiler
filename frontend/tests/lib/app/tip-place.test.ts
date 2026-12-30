@@ -1,0 +1,46 @@
+import { expect, it } from 'vitest'
+import { placeTip } from '@/lib/app/tip-place'
+
+const view = { width: 800, height: 600 }
+const bubble = { width: 200, height: 100 }
+const at = (left: number, top: number, width = 40, height = 20) => ({
+  left,
+  top,
+  right: left + width,
+  bottom: top + height,
+})
+
+it('stands centred over the target, 12 px from every edge', () => {
+  expect(placeTip({ target: at(400, 300), bubble, view })).toEqual({
+    left: 320,
+    top: 192,
+    side: 'above',
+  })
+  expect(placeTip({ target: at(0, 300), bubble, view }).left).toBe(12)
+  expect(placeTip({ target: at(780, 300), bubble, view }).left).toBe(588)
+})
+
+it('goes below without room above, and to the roomier side when neither fits', () => {
+  expect(placeTip({ target: at(400, 40), bubble, view })).toMatchObject({ top: 68, side: 'below' })
+  const tall = { width: 200, height: 580 }
+  expect(placeTip({ target: at(400, 100), bubble: tall, view })).toMatchObject({
+    top: 12,
+    side: 'below',
+  })
+})
+
+it('stands right of the mouse as a card, or left without room', () => {
+  const beside = true
+  expect(
+    placeTip({ target: at(100, 300), bubble, view, point: { x: 120, y: 310 }, beside }).left,
+  ).toBe(134)
+  expect(
+    placeTip({ target: at(700, 300), bubble, view, point: { x: 720, y: 310 }, beside }).left,
+  ).toBe(506)
+  expect(placeTip({ target: at(100, 300), bubble, view, point: { x: 500, y: 310 } }).left).toBe(20)
+})
+
+it('keeps near the mouse on a high target', () => {
+  const target = at(100, 0, 40, 600)
+  expect(placeTip({ target, bubble, view, point: { x: 120, y: 400 } }).top).toBe(232)
+})

@@ -50,6 +50,7 @@ export function FilterDialog({ dialog, setDialog, shut, doneText, children }: Fi
     <dialog
       ref={setDialog}
       aria-label="Filters"
+      data-tip-theme="neutral"
       onClick={(e) => e.target === dialog && shut()}
       onCancel={(e) => {
         e.preventDefault()

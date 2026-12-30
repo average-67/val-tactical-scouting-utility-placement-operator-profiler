@@ -27,7 +27,7 @@ export function AboutProduct() {
   const team = getSavedTeam() ?? CLOUD9
   const search = useCarriedSearch(team, true)
   return (
-    <section className="mt-(--g)">
+    <section className="mt-(--g)" data-tip-theme="neutral">
       <h2 className={SECTION}>What {APP.name} is</h2>
       <Card className="grid grid-cols-12 gap-x-3 gap-y-5 p-(--g)">
         <p className="col-span-12 max-w-[68ch] text-body lg:col-span-9">

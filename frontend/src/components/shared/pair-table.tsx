@@ -1,3 +1,5 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { Table } from '@/components/ui/table'
 import { type ReactNode, useState } from 'react'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -19,7 +21,7 @@ type PairTableProps = {
   corner: [left: ReactNode, top: ReactNode]
   rows: PairPlayer[]
   cols: PairPlayer[]
-  pairOf: (row: string, col: string) => (Pair & { tip: string }) | undefined
+  pairOf: (row: string, col: string) => (Pair & { tip: TipData }) | undefined
   linkOf?: (player: string) => Go
 }
 
@@ -78,7 +80,7 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
                 <td
                   key={c.name}
                   tabIndex={pair && 0}
-                  data-tip={beside ? undefined : pair?.tip}
+                  {...tipOn(beside ? undefined : pair?.tip)}
                   data-lit={(beside && (lit.row === r.name || lit.col === c.name)) || undefined}
                   className="group/pair h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0"
                 >

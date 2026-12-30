@@ -190,6 +190,7 @@ export function FilterPanel(p: PanelProps) {
       ref={bar}
       role="group"
       aria-label="Filters"
+      data-tip-theme="neutral"
       data-stuck={stuck || undefined}
       className="pin no-print mt-(--g)"
     >

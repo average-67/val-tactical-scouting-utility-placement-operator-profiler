@@ -1,3 +1,5 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { type ReactNode, useState } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
@@ -16,7 +18,7 @@ type PlotItem = {
   picture?: ReactNode
   name: ReactNode
   note?: ReactNode
-  tip: string
+  tip: TipData
   go?: Go
   onTop?: number[]
 }
@@ -64,7 +66,7 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
         {items.map(({ key, values, picture, name, note: from, tip, go, onTop }) => (
           <li
             key={key}
-            data-tip={tip}
+            {...tipOn(tip)}
             aria-current={key === chosen || undefined}
             tabIndex={go ? undefined : 0}
             className={cn(
@@ -150,10 +152,12 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
         {rows.map((r) => (
           <li
             key={r.key}
-            data-tip={tip(
-              r.label,
-              `${names[0]}: ${gamesLine(r.left, unit)}`,
-              `${names[1]}: ${gamesLine(r.right, unit)}`,
+            {...tipOn(
+              tip(
+                r.label,
+                `${names[0]}: ${gamesLine(r.left, unit)}`,
+                `${names[1]}: ${gamesLine(r.right, unit)}`,
+              ),
             )}
             tabIndex={r.go ? undefined : 0}
             className={cn(
@@ -286,7 +290,7 @@ export function Ring({ share, label, unit, league, look = 'fill-bar', go, onPick
     <button
       type="button"
       aria-pressed={!!on}
-      data-tip={about}
+      {...tipOn(about)}
       onClick={onPick}
       className={cn(box, 'press rounded-md')}
     >
@@ -294,7 +298,7 @@ export function Ring({ share, label, unit, league, look = 'fill-bar', go, onPick
     </button>
   ) : (
     <div
-      data-tip={about}
+      {...tipOn(about)}
       tabIndex={go ? undefined : 0}
       className={cn(box, 'rounded-full', go && 'row-live')}
     >
@@ -348,11 +352,8 @@ export function SplitRing({ label, unit, parts }: SplitRingProps) {
         {parts.map(({ key, name, share, league, look, hint }) => (
           <li
             key={key}
-            data-tip={tip(
-              name,
-              gamesLine(share, unit),
-              againstLine(share, league, undefined, unit),
-              hint,
+            {...tipOn(
+              tip(name, gamesLine(share, unit), againstLine(share, league, undefined, unit), hint),
             )}
             tabIndex={0}
             onPointerEnter={() => setChosen(key)}

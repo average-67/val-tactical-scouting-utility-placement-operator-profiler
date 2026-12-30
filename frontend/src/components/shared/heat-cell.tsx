@@ -1,3 +1,5 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { Share } from '@/api/generated'
 import { fraction, isSmall, live, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
@@ -15,7 +17,7 @@ const FOCUS = 'focus-visible:outline-2 focus-visible:outline-ring'
 
 type HeatCellProps = {
   share?: Share | null
-  tip?: string
+  tip?: TipData
   /** one of `Heat`, or the colour of a kind */
   heat?: string
   depth?: number
@@ -30,7 +32,7 @@ export function HeatCell({ share, tip, heat = Heat.often, depth = 0, sm }: HeatC
   if (!live(share))
     return (
       <span
-        data-tip={tip}
+        {...tipOn(tip)}
         tabIndex={tip ? 0 : undefined}
         className={cn(box, FOCUS, 'text-muted-foreground')}
       >
@@ -40,7 +42,7 @@ export function HeatCell({ share, tip, heat = Heat.often, depth = 0, sm }: HeatC
   const few = isSmall(share)
   return (
     <span
-      data-tip={tip}
+      {...tipOn(tip)}
       tabIndex={0}
       className={cn(box, FOCUS, few && 'text-muted-foreground')}
       style={

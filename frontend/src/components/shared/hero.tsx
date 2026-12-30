@@ -1,3 +1,5 @@
+import { type TipData, tipText } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { TileTools } from '@/components/shared/bento'
@@ -20,7 +22,7 @@ export type HeroStat = {
   league?: string
   few?: boolean
   test?: ReactNode
-  tip?: string
+  tip?: TipData
 }
 
 const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
@@ -34,9 +36,11 @@ const countOf = (value: ReactNode, sample: ReactNode) =>
 
 const isBeside = (league?: ReactNode) => typeof league === 'string' && league.startsWith('league ')
 
-const statTip = ({ value, sample, tip }: HeroStat) => {
+const statTip = ({ value, sample, tip }: Pick<HeroStat, 'value' | 'sample' | 'tip'>) => {
   const count = countOf(value, sample)
-  return count && !tip?.includes(count) ? [tip, count].filter(Boolean).join('\n') : tip
+  if (!count || (tip && tipText(tip).includes(count))) return tip
+  if (!tip) return count
+  return typeof tip === 'string' ? `${tip}\n${count}` : { ...tip, count }
 }
 
 export type HeroProps = {
@@ -141,7 +145,7 @@ export const Hero = ({
             {stats.map((s) => (
               <div
                 key={s.label}
-                data-tip={statTip(s)}
+                {...tipOn(statTip(s))}
                 tabIndex={statTip(s) ? 0 : undefined}
                 className="row-span-2 grid grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
               >
@@ -224,7 +228,7 @@ const TileNumber = ({ few, test, children }: TileNumberProps) => (
 type PictureTileProps = {
   name: string
   call: Omit<Call, 'id' | 'page' | 'league'> &
-    Partial<Pick<Call, 'page'>> & { league?: ReactNode; tip?: string; word?: string }
+    Partial<Pick<Call, 'page'>> & { league?: ReactNode; tip?: TipData; word?: string }
   on?: boolean
   children?: ReactNode
 }
@@ -236,7 +240,7 @@ const COUNTED = 'relative rounded-xs focus-visible:outline-2 focus-visible:outli
 export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
   const beside = isBeside(call.league)
   const count = countOf(call.value, call.sample)
-  const counted = count ?? call.tip
+  const counted = typeof call.tip === 'object' ? statTip(call) : (count ?? call.tip)
   const numbers = (
     <>
       <TileNumber few={call.few}>{call.value}</TileNumber>
@@ -244,7 +248,7 @@ export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
       {beside && (
         <span className="text-label text-muted-foreground">{withLeague(call.league)}</span>
       )}
-      {counted && <span className="sr-only">{counted}</span>}
+      {counted && <span className="sr-only">{tipText(counted)}</span>}
     </>
   )
   return (
@@ -283,11 +287,11 @@ export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
             {!counted ? (
               <span className={NUMBERS}>{numbers}</span>
             ) : call.page ? (
-              <Link {...call.page} data-tip={counted} className={cn(NUMBERS, COUNTED)}>
+              <Link {...call.page} {...tipOn(counted)} className={cn(NUMBERS, COUNTED)}>
                 {numbers}
               </Link>
             ) : (
-              <span tabIndex={0} data-tip={counted} className={cn(NUMBERS, COUNTED)}>
+              <span tabIndex={0} {...tipOn(counted)} className={cn(NUMBERS, COUNTED)}>
                 {numbers}
               </span>
             )}

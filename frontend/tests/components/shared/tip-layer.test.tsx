@@ -1,94 +1,316 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TipLayer } from '@/components/shared/tip-layer'
+import { tipOn } from '@/lib/app/tips'
 
 beforeEach(() => vi.useFakeTimers())
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
-const hover = (el: Element) => {
-  fireEvent(el, new MouseEvent('pointerover', { bubbles: true }))
-  act(() => void vi.advanceTimersByTime(400))
-}
-
-it('shows the text of the row under the pointer, and hides it on leaving, Escape and scroll', () => {
+const layered = (children: ReactNode) =>
   render(
     <>
       <TipLayer />
       <p>outside</p>
-      <ul>
-        <li data-tip={'Eclipse\n12/52 games'}>
-          <span>icon</span>
-        </li>
-      </ul>
+      {children}
     </>,
   )
-  hover(screen.getByText('icon'))
-  expect(screen.getByRole('tooltip').textContent).toBe('Eclipse\n12/52 games')
-  hover(screen.getByText('outside'))
-  expect(screen.queryByRole('tooltip')).toBeNull()
-  for (const leave of [
-    () => fireEvent.keyDown(document, { key: 'Escape' }),
-    () => fireEvent.scroll(document),
-  ]) {
-    hover(screen.getByText('icon'))
-    expect(screen.queryByRole('tooltip')).not.toBeNull()
-    act(() => void leave())
-    expect(screen.queryByRole('tooltip')).toBeNull()
-  }
+
+const rest = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+const shown = () => screen.queryByRole('tooltip')?.textContent
+
+type Given = { pointerType?: string; clientX?: number; clientY?: number; buttons?: number }
+
+const send = (el: Element, type: string, { pointerType, ...init }: Given = {}) => {
+  const event = new MouseEvent(type, {
+    bubbles: type !== 'pointerleave',
+    cancelable: true,
+    ...init,
+  })
+  act(() => void fireEvent(el, Object.assign(event, { pointerType })))
+}
+
+const hover = (el: Element, wait = 400) => {
+  send(el, 'pointerover')
+  rest(wait)
+}
+
+const tap = (el: Element) => {
+  send(el, 'pointerdown', { pointerType: 'touch' })
+  send(el, 'pointerup', { pointerType: 'touch' })
+}
+
+const focus = (el: Element) => {
+  vi.spyOn(el, 'matches').mockImplementation((asked) => asked === ':focus-visible')
+  act(() => void fireEvent.focusIn(el))
+}
+
+const escape = (el: Element = document.body) => {
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  act(() => void el.dispatchEvent(event))
+  return event.defaultPrevented
+}
+
+const two = (
+  <>
+    <p data-tip="Row one">one</p>
+    <p data-tip={'Eclipse\n12/52 games'}>
+      <span>two</span>
+    </p>
+  </>
+)
+
+it('opens after 300 ms, at once again when warm, and closes 100 ms after the pointer left', () => {
+  layered(two)
+  hover(screen.getByText('one'), 299)
+  expect(shown()).toBeUndefined()
+  rest(1)
+  expect(shown()).toBe('Row one')
+  hover(screen.getByText('two'), 60)
+  expect(shown()).toBe('Eclipse\n12/52 games')
+  expect(screen.getByRole('tooltip').dataset.warm).toBe('true')
+  hover(screen.getByText('outside'), 99)
+  expect(shown()).toBeDefined()
+  rest(1)
+  expect(shown()).toBeUndefined()
 })
 
-it('shows the text of the row when a button in it gets the keyboard, and names it for a reader', () => {
-  render(
-    <>
-      <TipLayer />
-      <div data-tip="Eclipse">
-        <button type="button">Pick</button>
-      </div>
-    </>,
+it('stays open while the pointer is on the bubble, and closes on a press on it', () => {
+  layered(two)
+  hover(screen.getByText('one'))
+  hover(screen.getByText('outside'), 50)
+  hover(screen.getByRole('tooltip').firstElementChild!)
+  expect(shown()).toBe('Row one')
+  send(screen.getByRole('tooltip'), 'pointerdown')
+  expect(shown()).toBeUndefined()
+})
+
+it('opens nothing while a mouse button is down', () => {
+  layered(two)
+  send(screen.getByText('one'), 'pointerover', { buttons: 1 })
+  rest(400)
+  expect(shown()).toBeUndefined()
+})
+
+it('closes on a scroll and stays shut until the pointer has left', () => {
+  layered(two)
+  const one = screen.getByText('one')
+  hover(one)
+  act(() => void fireEvent.scroll(document))
+  expect(shown()).toBeUndefined()
+  hover(one)
+  expect(shown()).toBeUndefined()
+  hover(screen.getByText('outside'))
+  hover(one)
+  expect(shown()).toBe('Row one')
+})
+
+it('follows its target: a new text shows, a removed target closes', async () => {
+  layered(two)
+  const one = document.body.appendChild(document.createElement('p'))
+  one.dataset.tip = 'Row one'
+  hover(one)
+  await act(async () => one.setAttribute('data-tip', 'Row 1'))
+  expect(shown()).toBe('Row 1')
+  await act(async () => one.remove())
+  expect(shown()).toBeUndefined()
+})
+
+it('opens on keyboard focus at once and adds its words to the description', () => {
+  layered(
+    <div data-tip="Eclipse, 12/52 games">
+      <button type="button" aria-describedby="drag">
+        Pick
+      </button>
+    </div>,
   )
   const button = screen.getByRole('button')
-  vi.spyOn(button, 'matches').mockImplementation((asked) => asked === ':focus-visible')
-  fireEvent.focusIn(button)
-  act(() => void vi.advanceTimersByTime(1))
-  expect(screen.getByRole('tooltip').textContent).toBe('Eclipse')
-  expect(button.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id)
-  fireEvent.scroll(document)
-  expect(screen.getByRole('tooltip').textContent).toBe('Eclipse')
-  fireEvent.focusOut(button)
-  expect(screen.queryByRole('tooltip')).toBeNull()
+  focus(button)
+  expect(shown()).toBe('Eclipse, 12/52 games')
+  expect(button.getAttribute('aria-describedby')).toBe('drag tip-words')
+  expect(document.getElementById('tip-words')!.textContent).toBe('Eclipse, 12/52 games')
+  act(() => void fireEvent.scroll(document))
+  expect(shown()).toBe('Eclipse, 12/52 games')
+  act(() => void fireEvent.focusOut(button))
+  expect(shown()).toBeUndefined()
+  expect(button.getAttribute('aria-describedby')).toBe('drag')
+})
+
+it('does not describe an element with its own name', () => {
+  layered(
+    <button type="button" data-tip="Smaller" aria-label="Smaller">
+      -
+    </button>,
+  )
+  const button = screen.getByRole('button')
+  focus(button)
+  expect(shown()).toBe('Smaller')
   expect(button.hasAttribute('aria-describedby')).toBe(false)
 })
 
-it('leaves the pointer to a button in the row that opens a list of its own', () => {
-  render(
-    <>
-      <TipLayer />
-      <div data-tip="the row">
-        <button data-state="closed">12/52</button>
-      </div>
-    </>,
-  )
-  hover(screen.getByRole('button'))
-  expect(screen.queryByRole('tooltip')).toBeNull()
+it('takes Escape once for the bubble, and leaves the next one to what is below', () => {
+  layered(two)
+  const below = vi.fn()
+  document.addEventListener('keydown', below)
+  hover(screen.getByText('one'))
+  expect(escape()).toBe(true)
+  expect(shown()).toBeUndefined()
+  expect(below).not.toHaveBeenCalled()
+  expect(escape()).toBe(false)
+  expect(below).toHaveBeenCalledOnce()
+  document.removeEventListener('keydown', below)
 })
 
-it('stays open after a tap, also when the row tapped before loses the focus', () => {
-  render(
+it('opens on a tap on a plain thing, and closes on the same again or elsewhere', () => {
+  layered(two)
+  const one = screen.getByText('one')
+  tap(one)
+  expect(shown()).toBe('Row one')
+  send(document.documentElement, 'pointerleave', { pointerType: 'touch' })
+  act(() => void fireEvent.focusOut(one))
+  rest(500)
+  expect(shown()).toBe('Row one')
+  tap(one)
+  expect(shown()).toBeUndefined()
+  tap(one)
+  tap(screen.getByText('outside'))
+  expect(shown()).toBeUndefined()
+})
+
+it('does not take a swipe for a tap', () => {
+  layered(two)
+  const one = screen.getByText('one')
+  send(one, 'pointerdown', { pointerType: 'touch' })
+  send(one, 'pointermove', { pointerType: 'touch', clientY: 20 })
+  send(one, 'pointerup', { pointerType: 'touch', clientY: 20 })
+  expect(shown()).toBeUndefined()
+})
+
+it('lets a tap on a link do its job, and opens on a hold that drops the click', () => {
+  const clicked = vi.fn()
+  layered(
+    <a href="#x" data-tip="To the map" onClick={clicked}>
+      Haven
+    </a>,
+  )
+  const link = screen.getByRole('link')
+  tap(link)
+  act(() => void fireEvent.click(link))
+  expect(shown()).toBeUndefined()
+  expect(clicked).toHaveBeenCalledTimes(1)
+  send(link, 'pointerdown', { pointerType: 'touch' })
+  rest(350)
+  expect(shown()).toBe('To the map')
+  send(link, 'pointerup', { pointerType: 'touch' })
+  act(() => void fireEvent.click(link))
+  expect(clicked).toHaveBeenCalledTimes(1)
+  expect(shown()).toBe('To the map')
+  tap(link)
+  expect(shown()).toBeUndefined()
+})
+
+it('takes the colours of the frame and draws into an open dialog', () => {
+  document.documentElement.dataset.game = 'val'
+  layered(
     <>
-      <TipLayer />
-      <p data-tip="Row one">one</p>
-      <p data-tip="Row two">two</p>
+      <p data-tip="game">game</p>
+      <div data-tip-theme="neutral">
+        <p data-tip="frame">frame</p>
+      </div>
+      <dialog open>
+        <p data-tip="inside">inside</p>
+      </dialog>
     </>,
   )
-  const pointerLeavesPage = (pointerType: string) =>
-    fireEvent(document.documentElement, Object.assign(new Event('pointerleave'), { pointerType }))
-  hover(screen.getByText('two'))
-  pointerLeavesPage('touch')
-  fireEvent.focusOut(screen.getByText('one'))
-  expect(screen.getByRole('tooltip').textContent).toBe('Row two')
-  pointerLeavesPage('mouse')
-  expect(screen.queryByRole('tooltip')).toBeNull()
-  hover(screen.getByText('two'))
-  fireEvent.focusOut(screen.getByText('two'))
-  expect(screen.queryByRole('tooltip')).toBeNull()
+  hover(screen.getByText('game'))
+  expect(screen.getByRole('tooltip').dataset.tipTheme).toBe('val')
+  hover(screen.getByText('frame'))
+  expect(screen.getByRole('tooltip').dataset.tipTheme).toBe('neutral')
+  hover(screen.getByText('inside'))
+  expect(screen.getByRole('tooltip').closest('dialog')).not.toBeNull()
+  delete document.documentElement.dataset.game
+})
+
+it('draws a card from what `tipOn` kept', () => {
+  layered(
+    <p
+      {...tipOn({
+        title: 'Retakes',
+        value: '44%',
+        count: '3/5 rounds',
+        few: true,
+        unit: 'rounds',
+        rows: [{ league: true, name: 'League', value: '38%' }],
+        gap: '6 points more than the league',
+      })}
+    >
+      card
+    </p>,
+  )
+  hover(screen.getByText('card'))
+  expect(shown()).toBe('Retakes44%3/5 roundsLeague38%Fewer than 8 rounds')
+})
+
+it('stays shut after a press that takes the focus from somewhere else', () => {
+  layered(
+    <>
+      <input aria-label="name" />
+      <button type="button" data-tip="Smaller">
+        <span>icon</span>
+      </button>
+    </>,
+  )
+  const button = screen.getByRole('button')
+  hover(button)
+  send(button, 'pointerdown')
+  act(() => void fireEvent.focusOut(screen.getByRole('textbox')))
+  hover(screen.getByText('icon'))
+  expect(shown()).toBeUndefined()
+})
+
+it('gives a screen reader the new words of a focused control', async () => {
+  layered(
+    <button type="button" aria-label="Whole row: Maps" data-tip="Whole row">
+      x
+    </button>,
+  )
+  const button = screen.getByRole('button')
+  focus(button)
+  button.setAttribute('aria-label', 'Smaller: Maps')
+  button.dataset.tip = 'Smaller'
+  await act(async () => {})
+  expect(document.getElementById('tip-words')!.textContent).toBe('Smaller')
+})
+
+it('keeps a tap on the bubble off what lies under it', () => {
+  layered(two)
+  tap(screen.getByText('one'))
+  const bubble = screen.getByRole('tooltip')
+  send(bubble, 'pointerdown', { pointerType: 'touch' })
+  send(bubble, 'pointerup', { pointerType: 'touch' })
+  expect(shown()).toBe('Row one')
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+  act(() => void bubble.dispatchEvent(click))
+  expect(click.defaultPrevented).toBe(true)
+  expect(shown()).toBeUndefined()
+})
+
+it('drops a hold that is under way when the layer goes', () => {
+  const { rerender } = render(
+    <>
+      <TipLayer />
+      <a href="/x" data-tip="To the map">
+        map
+      </a>
+    </>,
+  )
+  send(screen.getByRole('link'), 'pointerdown', { pointerType: 'touch' })
+  const watched = vi.spyOn(MutationObserver.prototype, 'observe')
+  rerender(<a href="/x">map</a>)
+  rest(400)
+  expect(watched).not.toHaveBeenCalled()
+  watched.mockRestore()
 })

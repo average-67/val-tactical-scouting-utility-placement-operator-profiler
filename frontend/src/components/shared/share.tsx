@@ -1,3 +1,4 @@
+import { tipOn } from '@/lib/app/tips'
 import { Swords } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { APP } from '@/lib/game/app'
@@ -67,7 +68,7 @@ type ShareIconProps = { share: ShareValue; unit?: string }
 export function ShareIcon({ share, unit = APP.unit }: ShareIconProps) {
   const Icon = unit === 'series' ? Swords : APP.unitIcon
   return (
-    <span data-tip={xOfN(share, unit)} className="whitespace-nowrap">
+    <span {...tipOn(xOfN(share, unit))} className="whitespace-nowrap">
       {percentText(share)} <Icon aria-hidden className="inline size-3.5 align-[-2px]" />
       <span className="sr-only">({xOfN(share, unit)})</span>
     </span>
