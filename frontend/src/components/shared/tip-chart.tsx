@@ -111,7 +111,7 @@ function Line({ points, league, at, top }: LineProps) {
       })
       .join('')
   const value = points[at]?.value ?? null
-  const ends = points.length > 1 ? [points[0]!, points.at(-1)!] : points
+  const ends = points.length > 1 ? [0, points.length - 1] : [0]
   return (
     <div>
       <div className="relative h-14">
@@ -137,9 +137,12 @@ function Line({ points, league, at, top }: LineProps) {
         </div>
       </div>
       <p className="flex justify-between gap-2 text-caption text-muted-foreground">
-        {ends.map((p, i) => (
+        {ends.map((i) => (
           <span key={i} className={cn(ends.length === 1 && 'mx-auto')}>
-            {p.name}
+            {points[i]!.name}
+            {i !== at && points[i]!.value !== null && (
+              <b className="ml-1.5 font-semibold text-popover-foreground">{points[i]!.text}</b>
+            )}
           </span>
         ))}
       </p>

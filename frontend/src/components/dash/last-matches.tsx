@@ -63,7 +63,6 @@ export function LastMatches({
       />
     ),
     value: `${s.score.count}:${s.score.total - s.score.count}`,
-    count: s.won ? 'Series won' : 'Series lost',
   })
   return (
     <Block mark={mark} title={title} lead={lead}>

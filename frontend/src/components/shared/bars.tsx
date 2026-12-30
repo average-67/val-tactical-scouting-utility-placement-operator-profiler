@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { isFaded, isSmall, live, pct } from '@/lib/stats/shapes'
 import type { TipRow } from '@/lib/stats/tip'
-import { cardTitle, pairCard, shareCard } from '@/lib/stats/tip-cards'
+import { cardTitle, shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { tipOn } from '@/lib/app/tips'
 import { LeagueBeside } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
@@ -202,12 +203,18 @@ export type PairItem = {
   link?: Go
 }
 
-type PairProps = { a: ShareValue; b: ShareValue; unit?: string }
+type PairNames = [string, string]
+type PairProps = { a: ShareValue; b: ShareValue; unit?: string; names?: PairNames }
 
-const PairLines = ({ a, b }: PairProps) => (
-  <span className="grid gap-1">
-    <ShareBar share={a} fill="bg-chart-1" />
-    <ShareBar share={b} fill="bg-chart-2" />
+const FILLS = ['bg-chart-1', 'bg-chart-2']
+
+const PairLines = ({ a, b, unit, names }: PairProps) => (
+  <span className="-my-0.5 grid">
+    {[a, b].map((share, i) => (
+      <span key={i} {...tipOn(names && shareCard(names[i]!, share, { unit }))} className="py-0.5">
+        <ShareBar share={share} fill={FILLS[i]} />
+      </span>
+    ))}
   </span>
 )
 
@@ -225,7 +232,7 @@ export const Pair = (props: PairProps) => (
 
 type PairBarsProps = {
   items: PairItem[]
-  names: [string, string]
+  names: PairNames
   unit?: string
   hl?: string
   chosen?: string
@@ -255,31 +262,31 @@ export function PairBars({
         few={few && unit}
       />
       <Rows label={label}>
-        {items.map((it) => (
-          <Row
-            key={it.key}
-            label={<span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>}
-            link={it.link}
-            icon={it.icon}
-            note={it.note}
-            more={it.more}
-            chosen={chosen === it.key}
-            value={<PairValues a={it.a} b={it.b} unit={unit} />}
-            tip={pairCard(
-              cardTitle(it.name, it.label, it.key),
-              [
-                { name: names[0], share: it.a },
-                { name: names[1], share: it.b },
-              ],
-              { unit: it.unit ?? unit, hint: it.hint },
-            )}
-            on={hl === undefined ? undefined : hl === it.key}
-            onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
-            onPick={onPick && (() => onPick(it.key))}
-          >
-            <PairLines a={it.a} b={it.b} />
-          </Row>
-        ))}
+        {items.map((it) => {
+          const pair = { a: it.a, b: it.b, unit: it.unit ?? unit }
+          return (
+            <Row
+              key={it.key}
+              label={<span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>}
+              link={it.link}
+              icon={it.icon}
+              note={it.note}
+              more={it.more}
+              chosen={chosen === it.key}
+              value={<PairValues {...pair} />}
+              tip={{
+                title: cardTitle(it.name, it.label, it.key),
+                foot: it.hint ? [it.hint] : undefined,
+                parts: [it.a, it.b].map((share, i) => shareRow(names[i]!, share, pair)),
+              }}
+              on={hl === undefined ? undefined : hl === it.key}
+              onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
+              onPick={onPick && (() => onPick(it.key))}
+            >
+              <PairLines {...pair} names={names} />
+            </Row>
+          )
+        })}
       </Rows>
     </div>
   )

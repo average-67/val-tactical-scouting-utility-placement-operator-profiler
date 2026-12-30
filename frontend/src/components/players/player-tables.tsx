@@ -12,7 +12,7 @@ import type { TipCard } from '@/lib/stats/tip'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle, SIDE_LABEL, sideWord } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { bestWorst, kdText, perMap, strongSide } from './fights-data'
+import { bestWorst, kdText, strongSide } from './fights-data'
 import type { Fought } from './fights-data'
 import { siteOf } from './site-badge'
 
@@ -69,28 +69,21 @@ function Place({ map, ...tile }: PlaceProps) {
   )
 }
 
-const placeCard = (m: MapFights): TipCard => {
-  const [kills, deaths] = perMap(m.fights, m.won.total)
-  return {
-    title: mapTitle(m.map),
-    unit: 'maps',
-    count: xOfN(m.won, 'maps won'),
-    few: isSmall(m.won),
-    rows: [
-      ...(m.agent
-        ? [
-            {
-              name: `Played ${capitalise(m.agent)}`,
-              icon: <AgentIcon name={m.agent} size={20} />,
-              value: `${m.agent_maps}/${unitCount(m.won.total, 'maps')}`,
-            },
-          ]
-        : []),
-      { name: 'Kills a map', value: kills },
-      { name: 'Deaths a map', value: deaths },
-    ],
-  }
-}
+const placeCard = (m: MapFights): TipCard => ({
+  title: mapTitle(m.map),
+  unit: 'maps',
+  count: xOfN(m.won, 'maps won'),
+  few: isSmall(m.won),
+  rows: m.agent
+    ? [
+        {
+          name: `Played ${capitalise(m.agent)}`,
+          icon: <AgentIcon name={m.agent} size={20} />,
+          value: `${m.agent_maps}/${unitCount(m.won.total, 'maps')}`,
+        },
+      ]
+    : [],
+})
 
 const mapPlace = (above: string, m: MapFights) => (
   <Place

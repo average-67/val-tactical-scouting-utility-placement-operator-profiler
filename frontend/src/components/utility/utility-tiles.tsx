@@ -13,16 +13,17 @@ const about = (r: AbilityRow) =>
   shareCard(`${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}`, r.rounds, {
     unit: 'rounds',
     rows: [
-      ...(r.top_player ? [{ name: 'Mostly', value: r.top_player }] : []),
+      ...(r.buy_phase.count > 0
+        ? [shareRow('Cast in buy phase', r.buy_phase, { unit: 'casts' })]
+        : []),
       ...(r.median_s === null
         ? []
         : [
-            { name: 'Usually at', value: `${Math.round(r.median_s)} s` },
-            shareRow('Casts timed', r.timed, { unit: 'casts' }),
+            {
+              name: r.buy_phase.count > 0 ? 'The others, usually at' : 'Usually at',
+              value: `${Math.round(r.median_s)} s`,
+            },
           ]),
-      ...(r.buy_phase.total > 0
-        ? [shareRow('Cast in buy phase', r.buy_phase, { unit: 'casts' })]
-        : []),
     ],
   })
 

@@ -18,11 +18,11 @@ import {
 } from '@/components/ui/table'
 import { useKept } from '@/hooks/use-kept'
 import { useLinks } from '@/hooks/use-links'
+import type { Go } from '@/lib/nav/go'
 import { countText, percentText, solid, rankOf } from '@/lib/stats/shapes'
-import type { TipCard } from '@/lib/stats/tip'
-import { shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { rowOf, shareCard } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips'
-import { capitalise, mapTitle } from '@/lib/text/format'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { detailMaps, kd, kdText, mapRows, perMap, perRound, sideCard } from './fights-data'
@@ -240,23 +240,35 @@ const mapsPlayed = (players: Fought[], map: string) => {
   return unitCount(n, 'maps')
 }
 
-function mapAgentCard(player: string, line: MapFights & { agent: string }): TipCard {
-  const [kills, deaths] = perMap(line.fights, line.won.total)
-  return shareCard(
-    capitalise(line.agent),
+type MapAgentProps = { line: MapFights & { agent: string }; go: Go }
+
+function MapAgent({ line, go }: MapAgentProps) {
+  const agent = capitalise(line.agent)
+  const site = siteOf(line.site)
+  const held =
+    site && line.site_rounds
+      ? shareCard(`Defends ${line.site}`, line.site_rounds, { unit: 'rounds' })
+      : undefined
+  const played = shareCard(
+    agent,
     { count: line.agent_maps, total: line.won.total },
-    {
-      unit: 'maps',
-      sub: `${player} on ${mapTitle(line.map)}, maps played`,
-      rows: [
-        shareRow('Won', line.won, { unit: 'maps' }),
-        { name: 'Kills a map', value: kills },
-        { name: 'Deaths a map', value: deaths },
-        ...(line.site_rounds
-          ? [shareRow(`Defends ${line.site}`, line.site_rounds, { unit: 'rounds' })]
-          : []),
-      ],
-    },
+    { unit: 'maps' },
+  )
+  return (
+    <span className="flex items-center justify-center gap-1.5">
+      {site ? (
+        <span className="flex" {...tipOn(held)}>
+          <SiteBadge site={site} said="defends" />
+        </span>
+      ) : (
+        <span className="size-6.5 shrink-0" />
+      )}
+      <span className="flex" {...tipOn({ ...played, parts: held && [rowOf(held)] })}>
+        <GoPicture go={go} label={agent}>
+          <AgentIcon name={line.agent} size={26} />
+        </GoPicture>
+      </span>
+    </span>
   )
 }
 
@@ -302,21 +314,9 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                       —
                     </TableCell>
                   )
-                const site = siteOf(line.site)
                 return (
                   <TableCell key={p.name}>
-                    <Tip tip={mapAgentCard(p.name, { ...line, agent: line.agent })}>
-                      <span className="flex items-center justify-center gap-1.5">
-                        {site ? (
-                          <SiteBadge site={site} said="defends" />
-                        ) : (
-                          <span className="size-6.5 shrink-0" />
-                        )}
-                        <GoPicture go={links.agent(line.agent)} label={capitalise(line.agent)}>
-                          <AgentIcon name={line.agent} size={26} />
-                        </GoPicture>
-                      </span>
-                    </Tip>
+                    <MapAgent line={{ ...line, agent: line.agent }} go={links.agent(line.agent)} />
                   </TableCell>
                 )
               })}

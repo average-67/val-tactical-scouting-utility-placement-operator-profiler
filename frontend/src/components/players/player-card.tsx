@@ -28,7 +28,6 @@ import {
   gunsOf,
   kdText,
   KIND_WORD,
-  perMap,
   perRound,
   sideCard,
   snipersOf,
@@ -42,31 +41,23 @@ const NONE = { count: 0, total: 0 }
 
 const agentCard = (a: Fought['agents'][number]): TipCard => {
   const role = roleOf(a.agent)
-  return {
-    title: capitalise(a.agent),
+  return shareCard(capitalise(a.agent), a.games, {
+    unit: 'maps',
     sub: role && ROLE_NAME[role],
-    rows: [
-      shareRow('Played', a.games, { unit: 'maps' }),
-      ...(a.won ? [shareRow('Won', a.won, { unit: 'maps' })] : []),
-    ],
-  }
+    rows: a.won ? [shareRow('Won', a.won, { unit: 'maps' })] : [],
+  })
 }
 
-const kdCard = (p: Fought): TipCard => {
-  const f = p.fights
-  const each = perMap(f, detailMaps(p))
-  return {
-    title: 'K/D',
-    sub: 'Kills for each death',
-    value: kdText(f),
-    count: unitCount(detailMaps(p), 'maps'),
-    rows: (['Kills', 'Deaths', 'Assists'] as const).map((name, i) => ({
-      name,
-      value: countText([f.kills, f.deaths, f.assists][i]!),
-      note: `${each[i]} a map`,
-    })),
-  }
-}
+const kdCard = (p: Fought): TipCard => ({
+  title: 'K/D',
+  sub: 'Kills for each death',
+  value: kdText(p.fights),
+  count: unitCount(detailMaps(p), 'maps'),
+  rows: [
+    { name: 'Kills', value: countText(p.fights.kills) },
+    { name: 'Deaths', value: countText(p.fights.deaths) },
+  ],
+})
 
 const adrCard = (p: Fought): TipCard => ({
   title: 'ADR',

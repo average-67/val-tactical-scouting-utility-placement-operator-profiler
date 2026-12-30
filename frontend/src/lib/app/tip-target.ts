@@ -55,11 +55,12 @@ function withoutBars(card: TipCard, spot: Element, seen: string): TipCard {
 }
 
 function withoutNumbers(card: TipCard, seen: string): TipCard {
-  const { league, rows } = card
+  const { league, rows, total } = card
   const sampled = rows?.every((row) => row.value && row.note && says(seen, row.value))
   return {
     ...card,
     ...(sampled && { rows: rows!.map(({ value: _printed, ...row }) => row) }),
+    ...(total?.value && says(seen, total.value) && { total: undefined }),
     ...(saysNumbers(seen, card) && {
       value: undefined,
       league: league && { ...league, value: undefined },
@@ -73,11 +74,13 @@ const headOf = (at: Element) =>
 function onlyNew(card: TipCard, at: Element): TipData | undefined {
   const spot = at.hasChildNodes() ? at : (at.parentElement ?? at)
   const seen = seenText(spot)
-  const left = withoutNumbers(withoutBars(card, spot, seen), seen)
-  const { title, sub, league, count } = left
+  const head = plain(headOf(spot))
+  const { sub: under, ...rest } = withoutNumbers(withoutBars(card, spot, seen), seen)
+  const sub = under && plain(under) !== head ? under : undefined
+  const left = { ...rest, sub }
+  const { title, league, count } = left
   const names = (sub ? `${title}, ${sub}` : title).split(', ')
   const label = !league?.value && isLabel({ ...left, league: undefined, count: undefined })
-  const head = plain(headOf(spot))
   if (!label || !names.every((name) => says(seen, name) || plain(name) === head)) return left
   const theirs = league?.count && `${league.who ?? 'league'} ${league.count}`
   return [count, theirs].filter(Boolean).join(', ') || undefined

@@ -173,7 +173,7 @@ function kindCard(kind: string, whole: Usage, players: PlayerUsage[], use: Use):
       value: amountText(per(p)),
       part: (100 * per(p)) / most,
       look: KIND_FILL[kind],
-      note: unitCount(p.maps),
+      note: p.maps === whole.maps ? undefined : unitCount(p.maps),
       few: p.maps < GREY_UNDER,
     }))
   return {

@@ -24,8 +24,14 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
       <Plot
         label="Guns they buy, by class"
         bars={[
-          { name: SIDE_LABEL.attacker, look: 'bg-side-1' },
-          { name: SIDE_LABEL.defender, look: 'bg-side-2' },
+          {
+            name: SIDE_LABEL.attacker,
+            look: 'bg-side-1',
+          },
+          {
+            name: SIDE_LABEL.defender,
+            look: 'bg-side-2',
+          },
         ]}
         items={tiers.map(tierItem)}
       />

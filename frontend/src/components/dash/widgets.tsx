@@ -63,12 +63,7 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
   const economy = teamTarget(team, 'economy', { window })
   const full = o.economy.find((e) => e.buy === 'full')?.won ?? NONE
   const tiles = [
-    {
-      mark: 'crosshair' as const,
-      label: 'Pistol rounds won',
-      share: o.pistol.pistol,
-      go: economy,
-    },
+    { mark: 'crosshair' as const, label: 'Pistol rounds won', share: o.pistol.pistol, go: economy },
     {
       mark: 'credits' as const,
       label: 'After a won pistol',

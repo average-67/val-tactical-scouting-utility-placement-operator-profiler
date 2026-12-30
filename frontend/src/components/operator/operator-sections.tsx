@@ -131,10 +131,8 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
 
 const TOP_AGENTS = 5
 
-const holderRows = (h: { won_with: ShareValue; opening_duels: ShareValue }) => [
-  shareRow('Won with it', h.won_with, { unit: 'rounds' }),
-  shareRow('First duels won', h.opening_duels, { unit: 'duels' }),
-]
+const wonRow = (h: { won_with: ShareValue }) =>
+  shareRow('Won with it', h.won_with, { unit: 'rounds' })
 
 type HolderBlockProps = { o: OperatorOut; gun: string; map?: string }
 
@@ -162,7 +160,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
                   tip={shareCard(capitalise(a.agent), a.held, {
                     unit: 'rounds',
                     sub: 'Rounds held',
-                    rows: holderRows(a),
+                    rows: [wonRow(a)],
                   })}
                   art={<AgentArt name={a.agent} />}
                   name={capitalise(a.agent)}
@@ -184,7 +182,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
             share: r.held,
             won: r.won_with,
             link: player(r.player, map),
-            rows: holderRows(r),
+            rows: [wonRow(r)],
           }))}
         />
         {passed.total > 0 && (

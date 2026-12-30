@@ -192,7 +192,7 @@ it('leaves only the samples when both percents and the bar stand at the place', 
   expect(printed).toBeUndefined()
 })
 
-it('keeps both numbers of a comparison, and the samples of two sides', () => {
+it('keeps both numbers of a comparison, and gives the two sides of a pair to the keyboard', () => {
   const items = [{ key: 'a', label: 'Force buy', share }]
   render(
     <>
@@ -200,14 +200,14 @@ it('keeps both numbers of a comparison, and the samples of two sides', () => {
       <PairBars names={['Attack', 'Defence']} items={[{ ...items[0]!, a: share, b: league }]} />
     </>,
   )
-  const [row, pair] = screen.getAllByRole('listitem').map((li) => tipAt(li))
-  expect(row).toMatchObject({
+  const [row, pair] = screen.getAllByRole('listitem')
+  expect(tipAt(row!)).toMatchObject({
     value: '85%',
     chart: undefined,
     league: { who: 'Role', value: '71%' },
   })
-  expect(pair).toMatchObject({
-    chart: undefined,
+  expect(tipAt(pair!)).toBeUndefined()
+  expect(tipAt(pair!, true)).toMatchObject({
     rows: [
       { name: 'Attack', note: '40/47 rounds' },
       { name: 'Defence', note: '1,420/2,000 rounds' },

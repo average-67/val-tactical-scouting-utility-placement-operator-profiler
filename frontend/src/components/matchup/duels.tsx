@@ -3,15 +3,13 @@ import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
 import { Block, Note } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
-import type { Pair } from '@/components/shared/pair-counts'
 import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
 import { TeamPicture } from '@/components/teams/team-picture'
 import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
-import { pairCard } from '@/lib/stats/tip-cards'
-import { capitalise } from '@/lib/text/format'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { unitCount } from '@/lib/text/units'
 import { busiest, DuelMode, duelPair, DuelSide } from './duels-data'
 
@@ -37,17 +35,6 @@ const COUNTED: Record<DuelMode, string> = {
   trade: 'trade kills',
   damage: 'damage',
   operator: 'Operator kills',
-}
-
-function duelCard([row, col]: [string, string], mode: DuelMode, { left, right }: Pair) {
-  return pairCard(
-    `${row} against ${col}`,
-    [
-      { name: row, share: left },
-      { name: col, share: right },
-    ],
-    { unit: COUNTED[mode], sub: capitalise(KIND[mode]) },
-  )
 }
 
 const SIDE_SIZE = 5
@@ -110,7 +97,12 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
         cols={cols}
         pairOf={(row, col) => {
           const pair = duelPair(duels, row, col, mode)
-          return pair && { ...pair, tip: duelCard([row, col], mode, pair) }
+          return (
+            pair && {
+              ...pair,
+              tip: shareCard(`${row} against ${col}`, pair.left, { unit: COUNTED[mode] }),
+            }
+          )
         }}
       />
     </Block>

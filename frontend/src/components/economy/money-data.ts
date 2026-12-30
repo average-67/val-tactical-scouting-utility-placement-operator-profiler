@@ -1,7 +1,6 @@
 import type { Money, MoneyLeague } from '@/api/generated'
 import { countText, GREY_UNDER } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
-import { seriesCard } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { toHundred, unitCount } from '@/lib/text/units'
 
@@ -35,35 +34,27 @@ export function roundTip(
   kind: MoneyKind,
   round: number,
 ): TipCard {
-  const amounts = money[kind].by_round
-  const theirs = league[kind].by_round.map((v) => (v === null ? null : toHundred(v)))
-  const mine = amounts[round]
+  const mine = money[kind].by_round[round]
+  const rest = league[kind].by_round[round]
   const maps = money.maps_by_round[round]
-  const title = `Round ${round + 1}`
-  const sub = kind === MoneyKind.gear ? 'Gear value' : 'Credits left'
-  const count = unitCount(league.maps)
-  const rest = theirs[round]
-  if (mine === null) {
-    const beside =
-      rest === null ? undefined : { who: league.name ?? undefined, value: creditsText(rest), count }
-    return { title, sub, league: beside, foot: ['Not played'] }
-  }
-  const points = amounts.map((v, i) => ({
-    name: `Round ${i + 1}`,
-    value: v === null ? null : toHundred(v),
-    text: v === null ? '' : creditsText(v),
-  }))
-  const card = seriesCard(title, points, round, {
-    league: theirs,
-    against: league.name ?? 'league',
-    text: countText,
-    sub,
-    count: unitCount(maps),
+  const card = {
+    title: `Round ${round + 1}`,
+    sub: kind === MoneyKind.gear ? 'Gear value' : 'Credits left',
     unit: 'maps',
-  })
+    league:
+      rest === null
+        ? undefined
+        : {
+            who: league.name ?? undefined,
+            value: creditsText(rest),
+            count: unitCount(league.maps),
+          },
+  }
+  if (mine === null) return { ...card, foot: ['Not played'] }
   return {
     ...card,
-    league: card.league && { ...card.league, count },
+    value: creditsText(mine),
+    count: unitCount(maps),
     few: maps < GREY_UNDER,
   }
 }
