@@ -19,7 +19,6 @@ type Layer = { key: number; art: HeadPicture; fresh: boolean }
 
 let lastArt: HeadPicture | undefined
 
-// "Won: 50% (5/10 maps)", "C9: won 50% (5/10 maps), fewer than 8", "C9: has not played it"
 const LINE = /^(.*?): (?:won )?(.*?)(?: \((.*)\))?(, fewer than \d+)?$/
 
 function sliceCard(tip: TipData, picture: ReactNode): TipCard {

@@ -33,7 +33,7 @@ type SwatchProps = { accent: Accent }
 const Swatch = ({ accent }: SwatchProps) => (
   <span
     aria-hidden
-    className="size-3.5 rounded-full bg-brand"
+    className="size-3.5 rounded-full bg-primary"
     style={'light' in accent ? { background: accent.light } : undefined}
   />
 )

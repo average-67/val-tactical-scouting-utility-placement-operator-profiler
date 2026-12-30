@@ -268,6 +268,7 @@ function Token({ block, r, index, name, editing, icon, go, onKey, onRemove }: To
       onKeyDown={
         editing
           ? (e) => {
+              if (e.target !== e.currentTarget) return
               s.listeners?.onKeyDown?.(e)
               if (!s.active && !e.defaultPrevented) onKey(e)
             }
