@@ -22,6 +22,15 @@ export const ROWS = [
   { name: 'Raze', own: [9, 48], other: [6, 51] },
 ] as const
 export const SIDES = ['Attack', 'Defence'] as const
+export const WHO = {
+  name: 'Jett',
+  role: 'Duelist',
+  rows: [
+    { name: 'Kills a map', value: '18.2' },
+    { name: 'Deaths a map', value: '13.1' },
+    { name: 'Assists a map', value: '4.0' },
+  ],
+}
 export const HERO = {
   name: 'Split',
   ground: splash('split'),

@@ -3,7 +3,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { tipOn } from '@/lib/app/tips'
 import { fraction, percentText, pct, type Share, unitOf, xOfN } from '@/lib/stats/shapes'
 import { ChartKind, pointsGap, type TipCard, type TipData } from '@/lib/stats/tip'
-import { picture, UNIT } from './sample'
+import { picture, ROWS, SIDES, UNIT, WHO } from './sample'
 import { useSample } from './spec'
 
 const THEMES = [
@@ -45,11 +45,11 @@ const FLAG = <img src="/flags/dk.svg" alt="" className="h-3 w-4 rounded-[2px] ob
 const LABELS: [string, TipData][] = [
   ['Label', 'Smaller'],
   ['Label with a key', { title: 'Undo', keys: 'Ctrl Z' }],
-  ['Label with a colour mark', { title: 'Attack', look: 'bg-chart-1' }],
+  ['Label with a colour mark', { title: SIDES[0], look: 'bg-chart-1' }],
   ['Label with a flag', { title: 'Denmark', picture: FLAG }],
   [
     'Name of a picture',
-    { title: 'Jett', sub: 'Duelist', picture: picture('Jett', 20), quiet: true },
+    { title: WHO.name, sub: WHO.role, picture: picture(WHO.name, 20), quiet: true },
   ],
   ['Old text, until its page moves over', 'Full buy\n34% (120/350 rounds)'],
 ]
@@ -57,7 +57,7 @@ const LABELS: [string, TipData][] = [
 const LEAGUE = { count: 210, total: 420 }
 
 function shareSample(share: Share): TipCard {
-  const title = 'Rounds won after the first kill'
+  const title = 'Won after the first kill'
   if (!share.total) return { title, foot: ['None in this window'] }
   return {
     title,
@@ -71,41 +71,37 @@ function shareSample(share: Share): TipCard {
   }
 }
 
-const AGENT: TipCard = {
-  title: 'Jett',
-  sub: 'Duelist, picked',
-  picture: picture('Jett', 36),
+const PICKED: TipCard = {
+  title: WHO.name,
+  sub: `${WHO.role}, picked`,
+  picture: picture(WHO.name, 36),
   value: '39%',
-  count: '12/31 maps',
+  count: `12/31 ${UNIT}`,
 }
 
 function cardsOf(share: ReturnType<typeof useSample>): [string, TipData][] {
   const [own, other] = [share([31, 50]), share([2, 6])]
   return [
-    ['Card with a picture and a number', AGENT],
+    ['Card with a picture and a number', PICKED],
     [
       'Card with rows',
       {
-        title: 'Jett',
-        sub: 'Duelist, on 31 maps',
-        picture: picture('Jett', 36),
-        rows: [
-          { name: 'Kills a map', value: '18.2' },
-          { name: 'Deaths a map', value: '13.1' },
-          { name: 'Assists a map', value: '4.0' },
-        ],
+        title: WHO.name,
+        sub: WHO.role,
+        picture: picture(WHO.name, 36),
+        rows: WHO.rows,
       },
     ],
     ['Bar with the league line', shareSample(share([31, 50]))],
     [
       'Two bars, one with few cases',
       {
-        title: 'Pistol rounds won',
+        title: 'Won on each side',
         unit: UNIT,
         chart: {
           kind: ChartKind.bars,
           bars: [own, other].map((s, i) => ({
-            name: ['Attack', 'Defence'][i],
+            name: SIDES[i],
             look: ['bg-chart-1', 'bg-chart-2'][i],
             part: pct(s),
             value: percentText(s),
@@ -118,24 +114,23 @@ function cardsOf(share: ReturnType<typeof useSample>): [string, TipData][] {
     [
       'Icons and a foot line',
       {
-        title: 'Haven',
-        sub: 'Agents picked here',
+        title: 'Picks of the last month',
         strips: [
           {
             name: 'Most picked',
-            icons: ['Jett', 'Omen', 'Sova'].map((name) => ({ name, icon: picture(name, 24) })),
+            icons: ROWS.slice(0, 3).map(({ name }) => ({ name, icon: picture(name, 24) })),
           },
         ],
-        foot: ['Counted on maps with a full round list'],
+        foot: [`Counted on ${UNIT} with full data`],
       },
     ],
     [
       'Long team name',
       {
         title: 'Pacific Ascension Academy Esports of the Northern Lights',
-        sub: 'Maps won this season',
+        sub: 'Won this season',
         value: '54%',
-        count: '1,204/2,230 maps',
+        count: `1,204/2,230 ${UNIT}`,
         rows: [
           {
             look: 'bg-chart-2',
@@ -150,11 +145,11 @@ function cardsOf(share: ReturnType<typeof useSample>): [string, TipData][] {
 }
 
 const EDGE_TIP: TipCard = {
-  title: 'Retakes won',
+  title: 'Won from behind',
   value: '44%',
-  count: '22/50 rounds',
+  count: `22/50 ${UNIT}`,
   chart: { kind: ChartKind.bars, bars: [{ part: 44, line: 38 }] },
-  rows: [{ league: true, name: 'League', value: '38%', note: '420 rounds' }],
+  rows: [{ league: true, name: 'League', value: '38%', note: `420 ${UNIT}` }],
 }
 
 const Edges = () => (
@@ -182,10 +177,14 @@ const Edges = () => (
       ))}
     </ul>
     <div className="flex flex-wrap items-center gap-3">
-      <a href="#tooltips" {...tipOn(AGENT)} className="go">
+      <a href="#tooltips" {...tipOn(PICKED)} className="go">
         A link: tap follows it, hold shows the tip
       </a>
-      <button type="button" {...tipOn(EDGE_TIP)} className={buttonVariants({ variant: 'outline' })}>
+      <button
+        type="button"
+        {...tipOn(EDGE_TIP)}
+        className={buttonVariants({ variant: 'outline', size: 'touch' })}
+      >
         A button
       </button>
     </div>

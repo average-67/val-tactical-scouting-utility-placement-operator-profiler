@@ -1,4 +1,5 @@
 import { ChartKind } from '@/lib/stats/tip'
+import { UNIT } from './sample'
 import { TipFrame } from './tip-samples'
 
 export const TipCharts = () => (
@@ -6,9 +7,9 @@ export const TipCharts = () => (
     <TipFrame
       name="Chart"
       tip={{
-        title: 'Plants on A',
+        title: 'Won after the first kill',
         value: '62%',
-        count: '31/50 rounds',
+        count: `31/50 ${UNIT}`,
         chart: { kind: ChartKind.bars, bars: [{ part: 62 }] },
       }}
     />
