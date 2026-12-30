@@ -44,9 +44,9 @@ function ArtLayer({ art, fresh }: ArtLayerProps) {
   }
   return (
     <div className={`${fade} flex justify-end`}>
-      {art.slices?.map(({ id, image, size = 'cover', at = 'center 12%', tip }, index, all) => (
+      {art.slices?.map(({ image, size = 'cover', at = 'center 12%', tip }, index, all) => (
         <span
-          key={id}
+          key={index}
           {...tipOn(tip)}
           className={`${index < all.length - 3 ? 'hidden md:block ' : ''}${tip ? 'md:pointer-events-auto' : ''} w-[132px] min-w-0 bg-card bg-no-repeat motion-safe:transition-[opacity,translate] ${EASE} ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
           style={{
