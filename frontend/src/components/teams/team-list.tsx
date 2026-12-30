@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import { type ComponentProps, useEffect, useRef } from 'react'
 import { useKept } from '@/hooks/use-kept'
 import type { Go } from '@/lib/nav/go'
+import { tipOn } from '@/lib/app/tips'
 import { cn } from '@/lib/utils'
 import { GoSign } from '@/components/shared/go'
 import { Flag } from '@/components/shared/player-flag'
@@ -162,7 +163,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
                 t.off ? 'text-muted-foreground [&_img]:opacity-45 [&_img]:grayscale' : 'lift',
               )}
             >
-              <Tile go={t.off ? undefined : linkOf(t.slug)}>
+              <Tile go={t.off ? undefined : linkOf(t.slug)} met={t.met}>
                 <TeamBadge slug={t.slug} tag={t.tag} />
                 <span className="min-w-0">
                   <span className="block font-semibold break-words">
@@ -186,11 +187,11 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
   )
 }
 
-type TileProps = ComponentProps<'div'> & { go?: Go }
+type TileProps = ComponentProps<'div'> & { go?: Go; met?: string }
 
-const Tile = ({ go, children, className }: TileProps) =>
+const Tile = ({ go, met, children, className }: TileProps) =>
   go ? (
-    <Link {...go} className={className}>
+    <Link {...go} {...tipOn(met)} className={className}>
       {children}
     </Link>
   ) : (
