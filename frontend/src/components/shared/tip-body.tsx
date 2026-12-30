@@ -19,16 +19,8 @@ export const TIP_SURFACE =
 
 type LabelProps = { card: TipCard }
 
-const Label = ({ card: { title, sub, picture, look, keys } }: LabelProps) => (
+const Label = ({ card: { title, sub, look, keys } }: LabelProps) => (
   <div className={cn(TIP_SURFACE, 'flex items-center gap-2 rounded-sm px-[9px] py-[5px]')}>
-    {picture && (
-      <span
-        aria-hidden
-        className="grid h-5 shrink-0 place-items-center overflow-hidden empty:hidden *:max-h-5"
-      >
-        {picture}
-      </span>
-    )}
     {look && <span className={cn('size-mark shrink-0 rounded-[2px]', look)} />}
     <span className="min-w-0 font-medium break-words">
       {title}

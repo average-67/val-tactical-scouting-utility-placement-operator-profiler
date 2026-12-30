@@ -61,12 +61,12 @@ function onlyNew(card: TipCard, at: Element): TipData | undefined {
   const spot = at.hasChildNodes() ? at : (at.parentElement ?? at)
   const seen = seenText(spot)
   const left = withoutNumbers(withoutBar(card, spot, seen), seen)
-  const { title, league, count } = left
+  const { title, sub, league, count } = left
+  const names = (sub ? `${title}, ${sub}` : title).split(', ')
   const label = !league?.value && isLabel({ ...left, league: undefined, count: undefined })
-  if (!label || !title.split(', ').every((part) => says(seen, part))) return left
+  if (!label || !names.every((name) => says(seen, name))) return left
   const theirs = league?.count && `${league.who ?? 'league'} ${league.count}`
-  const counts = [count, theirs].filter(Boolean).join(', ')
-  return counts || (card.value || league ? undefined : left)
+  return [count, theirs].filter(Boolean).join(', ') || undefined
 }
 
 export function tipAt(at: Tipped): TipData | undefined {

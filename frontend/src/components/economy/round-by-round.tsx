@@ -43,7 +43,7 @@ const HalfRounds = ({ m, from }: HalfProps) => (
       return (
         <span
           key={n}
-          data-tip={r && `Round ${n}: ${won ? 'won' : 'lost'}`}
+          {...tipOn(r && `Round ${n}: ${won ? 'won' : 'lost'}`)}
           className={cn(
             'relative z-2 h-3 rounded-xs',
             !r ? 'bg-foreground/8' : won ? 'bg-positive' : 'bg-negative/45',

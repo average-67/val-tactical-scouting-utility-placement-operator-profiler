@@ -91,6 +91,6 @@ it('says the ends of a line to a screen reader, not every point', () => {
 it('knows a label from a card', () => {
   expect(isLabel('Smaller')).toBe(true)
   expect(isLabel('a\nb')).toBe(false)
-  expect(isLabel({ title: 'Jett', sub: 'Duelist', quiet: true })).toBe(true)
-  expect(isLabel({ title: 'Jett', sub: 'Duelist' })).toBe(false)
+  expect(isLabel({ title: 'Jett', sub: 'Duelist' })).toBe(true)
+  expect(isLabel({ title: 'Jett', count: '30/40 rounds' })).toBe(false)
 })

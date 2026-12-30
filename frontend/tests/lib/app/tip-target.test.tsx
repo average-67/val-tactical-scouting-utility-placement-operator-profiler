@@ -134,12 +134,18 @@ it('leaves only the samples when both percents and the bar stand at the place', 
       <p {...tipOn({ ...twice, count: undefined })}>
         Lotus 85% 71% <ShareBar share={share} />
       </p>
+      <p {...tipOn({ title: 'Lotus', sub: 'Picked by NRG', count: '4/9 maps' })}>Lotus</p>
+      <p {...tipOn({ title: 'Lotus', sub: 'Picked' })}>Picked Lotus</p>
     </>,
   )
-  const [tile, same, nothing] = screen.getAllByRole('paragraph').map((p) => tipAt(p))
+  const [tile, same, nothing, named, printed] = screen
+    .getAllByRole('paragraph')
+    .map((p) => tipAt(p))
   expect(tile).toBe('40/47 series, league 2,000 series')
   expect(same).toMatchObject({ value: '85%', league: { value: '85%' } })
   expect(nothing).toBeUndefined()
+  expect(named).toMatchObject({ sub: 'Picked by NRG', count: '4/9 maps' })
+  expect(printed).toBeUndefined()
 })
 
 it('keeps both numbers of a comparison, and the samples of two sides', () => {

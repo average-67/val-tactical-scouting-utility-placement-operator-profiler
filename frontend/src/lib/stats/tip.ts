@@ -70,9 +70,9 @@ export type TipData = string | TipCard
 
 export function isLabel(tip: TipData) {
   if (typeof tip === 'string') return !tip.includes('\n')
-  const { sub, value, league, count, chart, rows, total, strips, foot, quiet } = tip
+  const { value, league, count, chart, rows, total, strips, foot } = tip
   if (value || league || count || chart || total) return false
-  return !rows?.length && !strips?.length && !foot?.length && (!sub || !!quiet)
+  return !rows?.length && !strips?.length && !foot?.length
 }
 
 function chartRows(chart?: TipChart): TipRow[] {

@@ -158,7 +158,7 @@ function Lanes({ slugs, className }: LanesProps) {
   return (
     <span className={cn('grid auto-rows-[1.75rem] content-start gap-0.5 pb-5', className)}>
       {slugs.map((slug) => (
-        <span key={slug} data-tip={name(slug)} className="grid place-items-center">
+        <span key={slug} {...tipOn(name(slug))} className="grid place-items-center">
           <TeamBadge
             slug={slug}
             tag={options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)}
