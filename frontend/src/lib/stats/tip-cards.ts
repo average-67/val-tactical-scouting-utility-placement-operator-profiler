@@ -109,17 +109,24 @@ type RowOptions = { unit?: string; look?: string; league?: League }
 export function shareRow(name: string, share: Share, options: RowOptions = {}): TipRow {
   const { unit, look, league } = options
   const at = leagueOf(league)
-  const sample = xOfN(share, unit)
-  const note = at === undefined ? sample : `league ${wholePercent(at)}, ${sample}`
-  if (!share.total) return { name, look, note }
-  return { name, look, value: percentText(share), note, unit, few: isSmall(share) }
+  const row = {
+    name,
+    look,
+    league: at === undefined ? undefined : { value: wholePercent(at) },
+    note: xOfN(share, unit),
+  }
+  if (!share.total) return row
+  return { ...row, value: percentText(share), unit, few: isSmall(share) }
 }
 
-export const rowOf = ({ title, value, league, count, few, unit }: TipCard): TipRow => {
-  const theirs = league?.value && `${league.who ?? 'league'} ${league.value}`
-  const note = [theirs, count].filter(Boolean).join(', ')
-  return { name: title, value, note: note || undefined, few, unit }
-}
+export const rowOf = ({ title, value, league, count, few, unit }: TipCard): TipRow => ({
+  name: title,
+  value,
+  league: league && { ...league, count: undefined },
+  note: count,
+  few,
+  unit,
+})
 
 export type HalfTips = [left: TipCard, right: TipCard]
 

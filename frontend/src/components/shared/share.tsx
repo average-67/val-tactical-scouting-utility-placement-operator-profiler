@@ -2,7 +2,14 @@ import { tipOn } from '@/lib/app/tips'
 import { Swords } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { APP } from '@/lib/game/app'
-import { fraction, isSmall, percentText, type Share as ShareValue, xOfN } from '@/lib/stats/shapes'
+import {
+  fraction,
+  isSmall,
+  percentText,
+  type Share as ShareValue,
+  unitOf,
+  xOfN,
+} from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 type CountedProps = { percent: string; count: string }
@@ -47,17 +54,17 @@ export function Share({ share, unit, percent, compact, className }: ShareProps) 
       </span>
     )
   const small = isSmall(share)
+  const counted = `${fraction(share)} ${unitOf(share.total, unit)}`.trim()
   return (
     <span
       className={cn(!percent && 'whitespace-nowrap', small && 'text-muted-foreground', className)}
     >
       {percent ? (
-        <Counted percent={percentText(share)} count={`${fraction(share)}${unit && ` ${unit}`}`} />
+        <Counted percent={percentText(share)} count={counted} />
+      ) : compact ? (
+        fraction(share)
       ) : (
-        <>
-          {fraction(share)}
-          {!compact && ` ${unit}`}
-        </>
+        counted
       )}
     </span>
   )

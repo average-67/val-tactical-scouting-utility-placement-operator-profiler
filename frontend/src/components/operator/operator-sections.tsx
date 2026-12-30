@@ -165,6 +165,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
                   art={<AgentArt name={a.agent} />}
                   name={capitalise(a.agent)}
                   share={a.held}
+                  unit="rounds"
                   bar
                   on={a.agent === pick}
                   className="min-h-44"

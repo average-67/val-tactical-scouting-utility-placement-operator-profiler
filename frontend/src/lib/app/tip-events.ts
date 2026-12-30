@@ -22,10 +22,10 @@ export type OpenTip = { at: Tipped; tip: TipData; by: TipBy; warm: boolean; poin
 type Listener = [EventTarget, string, (e: never) => void]
 
 const bare = (text: string) =>
-  text
+  ` ${text
     .replace(/[\s.]+/g, ' ')
     .trim()
-    .toLowerCase()
+    .toLowerCase()} `
 
 const acts = (target: Element) => target.closest(ACTION)?.matches(OFF) === false
 
@@ -45,7 +45,7 @@ function describer(words: HTMLElement) {
   const add = (el: Element, tip: TipData) => {
     clear()
     const said = tipWords(tip)
-    if (bare(said) === bare(el.getAttribute('aria-label') ?? el.textContent ?? '')) return
+    if (bare(el.getAttribute('aria-label') ?? el.textContent ?? '').includes(bare(said))) return
     words.textContent = said
     on = el
     el.setAttribute('aria-describedby', [...ids(el), WORDS_ID].join(' '))

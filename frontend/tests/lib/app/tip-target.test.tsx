@@ -128,6 +128,7 @@ it('takes the title of a card for printed, and drops the values of rows that pri
     shareRow('Picked', share, { unit: 'maps' }),
     shareRow('Won', league, { unit: 'maps' }),
   ]
+  const beside = [shareRow('Won', share, { unit: 'maps', league })]
   render(
     <>
       <section>
@@ -146,14 +147,20 @@ it('takes the title of a card for printed, and drops the values of rows that pri
       </section>
       <p {...tipOn({ title: 'Jett', rows })}>Jett 85% 71%</p>
       <p {...tipOn({ title: 'Jett', rows })}>Jett 85%</p>
+      <p {...tipOn({ title: 'Jett', rows: beside })}>Jett 85% 71%</p>
+      <p {...tipOn({ title: 'Jett', rows: beside })}>Jett 85%</p>
     </>,
   )
-  const [titled, under, all, some] = screen.getAllByRole('paragraph').map((p) => tipAt(p))
+  const [titled, under, all, some, both, own] = screen
+    .getAllByRole('paragraph')
+    .map((p) => tipAt(p))
   expect(titled).toBe('40/47 rounds')
   expect(under).toMatchObject({ title: 'Loki', sub: undefined, count: '9 games' })
   expect(all).toMatchObject({ rows: [{ name: 'Picked', note: '40/47 maps' }, { name: 'Won' }] })
   expect(JSON.stringify(all)).not.toContain('%')
   expect(some).toMatchObject({ rows: [{ value: '85%' }, { value: '71%' }] })
+  expect(JSON.stringify(both)).not.toContain('%')
+  expect(own).toMatchObject({ rows: [{ value: '85%', league: { value: '71%' } }] })
 })
 
 it('gives the pointer the part it is on, through a link over the row, and the keyboard all parts', () => {
@@ -182,6 +189,7 @@ it('leaves only the samples when both percents and the bar stand at the place', 
   const card = shareCard('Lotus, most played', share, { league, unit: 'series' })
   const even = shareCard('Lotus', share, { league: 85 })
   const twice = shareCard('Lotus', share, { league: 71 })
+  const few = shareCard('Lotus', { count: 2, total: 4 }, { league, unit: 'series' })
   render(
     <>
       <p {...tipOn(card)}>
@@ -197,9 +205,10 @@ it('leaves only the samples when both percents and the bar stand at the place', 
       <p {...tipOn({ title: 'Lotus', sub: 'Picked by NRG', count: '4/9 maps' })}>Lotus</p>
       <p {...tipOn({ title: 'Lotus', sub: 'Picked' })}>Picked Lotus</p>
       <p {...tipOn({ title: 'Lotus', count: '5 maps', few: true })}>Lotus, 5 maps</p>
+      <p {...tipOn(few)}>Lotus 50% 71%</p>
     </>,
   )
-  const [tile, same, nothing, named, printed, sampled] = screen
+  const [tile, same, nothing, named, printed, sampled, faded] = screen
     .getAllByRole('paragraph')
     .map((p) => tipAt(p))
   expect(tile).toBe('40/47 series, league 2,000 series')
@@ -208,6 +217,7 @@ it('leaves only the samples when both percents and the bar stand at the place', 
   expect(named).toMatchObject({ sub: 'Picked by NRG', count: '4/9 maps' })
   expect(printed).toBeUndefined()
   expect(sampled).toBeUndefined()
+  expect(faded).toBe('2/4 series, fewer than 8, league 2,000 series')
 })
 
 it('keeps both numbers of a comparison, and gives the two sides of a pair to the keyboard', () => {

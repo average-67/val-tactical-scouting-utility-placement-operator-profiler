@@ -256,6 +256,7 @@ export function TopRifle({ team, window, map }: TeamProps) {
         name={gun}
         note={next && `then ${capitalise(next.weapon)}`}
         share={share}
+        unit="rounds"
         bar
         className="min-h-48"
       />
@@ -289,6 +290,7 @@ export function Maps({ maps }: { maps: MapRecord[] }) {
               }
               name={mapTitle(m.map)}
               share={m.rounds}
+              unit="rounds"
               bar
               className="min-h-30"
             />

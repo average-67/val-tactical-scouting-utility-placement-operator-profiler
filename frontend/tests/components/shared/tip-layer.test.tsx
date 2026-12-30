@@ -219,16 +219,28 @@ it('shows at its place when the focus comes before a menu is on the screen', () 
   expect(screen.getByRole('tooltip').style.visibility).toBe('')
 })
 
-it('does not describe an element with its own name', () => {
+it('does not describe an element with words of its own name', () => {
   layered(
-    <button type="button" data-tip="Smaller" aria-label="Smaller">
-      -
-    </button>,
+    <>
+      <button type="button" data-tip="Smaller" aria-label="Smaller">
+        -
+      </button>
+      <button type="button" data-tip="2 games">
+        Vi, 12 games
+      </button>
+      <button type="button" data-tip="12 games">
+        Vi, 12 games.
+      </button>
+    </>,
   )
-  const button = screen.getByRole('button')
-  focus(button)
+  const [named, close, counted] = screen.getAllByRole('button')
+  focus(named!)
   expect(shown()).toBe('Smaller')
-  expect(button.hasAttribute('aria-describedby')).toBe(false)
+  expect(named!.hasAttribute('aria-describedby')).toBe(false)
+  focus(close!)
+  expect(close!.hasAttribute('aria-describedby')).toBe(true)
+  focus(counted!)
+  expect(counted!.hasAttribute('aria-describedby')).toBe(false)
 })
 
 it('takes Escape once for the bubble, and leaves the next one to what is below', () => {

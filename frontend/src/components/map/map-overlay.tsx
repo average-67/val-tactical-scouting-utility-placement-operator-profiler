@@ -25,9 +25,10 @@ type ActiveTipProps = {
   unit: string
   pinnable: boolean
   pinned: boolean
+  onClose?: () => void
 }
 
-export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) {
+export function ActiveTip({ point: p, unit, pinnable, pinned, onClose }: ActiveTipProps) {
   const card: TipCard = {
     title: p.label,
     sub: p.side && SIDE_LABEL[p.side],
@@ -38,5 +39,5 @@ export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) 
     rows: p.rows,
     foot: pinnable ? [pinned ? 'Pinned: press to unpin' : 'Press to pin'] : undefined,
   }
-  return <MapTip fx={p.u} fy={p.v} card={card} />
+  return <MapTip fx={p.u} fy={p.v} card={card} onClose={onClose} />
 }

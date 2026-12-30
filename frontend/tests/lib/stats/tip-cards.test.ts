@@ -58,7 +58,10 @@ it('puts two sides on two bars', () => {
 
 it('writes a row with the league right after the percent', () => {
   const won = shareRow('Won', share(76, 120), { unit: 'rounds', league: 70 })
-  expect(won).toMatchObject({ value: '63%', note: 'league 70%, 76/120 rounds', few: false })
+  expect(won).toMatchObject({ value: '63%', league: { value: '70%' }, few: false })
+  expect(tipText({ title: 'Lotus', rows: [won] })).toBe(
+    'Lotus\nWon: 63%, 76/120 rounds, league 70%',
+  )
   const none = shareRow('Won', share(0, 0), { unit: 'rounds', look: 'bg-chart-1' })
   expect(none).toEqual({ name: 'Won', look: 'bg-chart-1', note: 'no rounds' })
 })

@@ -1,22 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { listenTips, type OpenTip, WORDS_ID } from '@/lib/app/tip-events'
-import { placeTip } from '@/lib/app/tip-place'
+import { placeTip, Side } from '@/lib/app/tip-place'
 import { inOneTile } from '@/lib/app/tip-target'
 import { isLabel } from '@/lib/stats/tip'
 import { TipBody } from './tip-body'
 
 function settle(node: HTMLElement, { at, tip, point }: OpenTip) {
-  const now = node.getBoundingClientRect()
-  const moved = (getComputedStyle(node).translate || '').split(' ').map(Number.parseFloat)
   const target = at.getBoundingClientRect()
   const view = { width: document.documentElement.clientWidth, height: window.innerHeight }
   const bubble = { width: node.offsetWidth, height: node.offsetHeight }
   const spot = placeTip({ target, bubble, view, point, beside: !isLabel(tip) })
-  const x = Math.round(spot.left - now.left + (moved[0] || 0))
-  const y = Math.round(spot.top - now.top + (moved[1] || 0))
-  node.style.translate = `${x}px ${y}px`
+  if (node.dataset.side !== spot.side) node.removeAttribute('data-glide')
   node.dataset.side = spot.side
+  const now = node.getBoundingClientRect()
+  const moved = (getComputedStyle(node).translate || '').split(' ').map(Number.parseFloat)
+  const down = spot.side === Side.above ? spot.top + bubble.height - now.bottom : spot.top - now.top
+  const x = Math.round(spot.left - now.left + (moved[0] || 0))
+  const y = Math.round(down + (moved[1] || 0))
+  node.style.translate = `${x}px ${y}px`
   const gone =
     target.bottom < 0 || target.top > view.height || target.right < 0 || target.left > view.width
   node.style.visibility = gone ? 'hidden' : ''
@@ -51,7 +53,7 @@ function Bubble({ open }: BubbleProps) {
       role="tooltip"
       data-tip-theme={themeOf(open.at)}
       data-warm={open.warm || undefined}
-      className={`tip-scope no-print fixed top-0 left-0 z-50 w-max ${GLIDE}`}
+      className={`tip-scope no-print fixed top-0 left-0 z-50 w-max data-[side=above]:top-auto data-[side=above]:bottom-0 ${GLIDE}`}
     >
       <TipBody tip={open.tip} />
     </div>

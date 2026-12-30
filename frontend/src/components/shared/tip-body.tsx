@@ -69,7 +69,7 @@ function Head({ card: { title, sub, picture, value, league, count, few } }: Labe
             {title}
           </span>
           {(value || league?.value) && (
-            <span>
+            <span className="flex flex-wrap items-baseline gap-x-2">
               {value && (
                 <span
                   className={cn(
@@ -81,7 +81,7 @@ function Head({ card: { title, sub, picture, value, league, count, few } }: Labe
                 </span>
               )}
               {league?.value && (
-                <span className={cn('whitespace-nowrap', value && 'ml-2')}>
+                <span className="whitespace-nowrap">
                   <Whose {...league} />
                   {league.value}
                 </span>
@@ -116,12 +116,29 @@ function Mark({ row: { icon, look }, faded }: MarkProps) {
   )
 }
 
+type RowProps = { row: TipRow }
+
+const Theirs = ({ row: { league } }: RowProps) =>
+  league?.value && (
+    <>
+      <Whose {...league} />
+      {league.value}
+    </>
+  )
+
 type RowsProps = { rows: TipRow[]; total?: TipRow; few?: boolean }
 
 function RowList({ rows, total, few }: RowsProps) {
   const marked = rows.some((r) => r.icon || r.look)
-  const noted = !!total?.note || rows.some((r) => r.note)
-  const columns = [marked && 'auto', 'minmax(min-content,1fr)', 'auto', noted && 'auto']
+  const beside = rows.some((r) => r.value && r.league?.value)
+  const noted = !!total?.note || rows.some((r) => r.note || r.league?.count)
+  const columns = [
+    marked && 'auto',
+    'minmax(min-content,1fr)',
+    'auto',
+    beside && 'auto',
+    noted && 'auto',
+  ]
   return (
     <div
       className="grid min-w-0 grow items-baseline gap-x-2 gap-y-1 tabular-nums"
@@ -137,9 +154,14 @@ function RowList({ rows, total, few }: RowsProps) {
               row.few && 'text-muted-foreground',
             )}
           >
-            {row.value}
+            {row.value ?? <Theirs row={row} />}
           </span>
-          {noted && <span className="text-muted-foreground">{withSign(row.note)}</span>}
+          {beside && (
+            <span className="whitespace-nowrap text-muted-foreground">
+              {row.value && <Theirs row={row} />}
+            </span>
+          )}
+          {noted && <span className="text-muted-foreground">{row.note ?? row.league?.count}</span>}
         </div>
       ))}
       {total && (
@@ -148,6 +170,7 @@ function RowList({ rows, total, few }: RowsProps) {
           <span className="text-right font-mono font-semibold whitespace-nowrap">
             {total.value}
           </span>
+          {beside && <span />}
           {noted && <span className="font-normal text-muted-foreground">{total.note}</span>}
         </div>
       )}

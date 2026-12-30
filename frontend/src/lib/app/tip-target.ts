@@ -1,5 +1,14 @@
 import { cardOf } from '@/lib/app/tips'
-import { ChartKind, isLabel, rowsOf, type TipCard, type TipData } from '@/lib/stats/tip'
+import {
+  ChartKind,
+  FEWER,
+  isLabel,
+  listed,
+  rowsOf,
+  type TipCard,
+  type TipData,
+  type TipRow,
+} from '@/lib/stats/tip'
 
 export type Tipped = HTMLElement | SVGElement
 
@@ -40,7 +49,7 @@ function says(text: string, words: string) {
   return new RegExp(`(?<![\\p{L}\\p{N}])${asked}(?![\\p{L}\\p{N}])`, 'u').test(plain(text))
 }
 
-const saysNumbers = (seen: string, { value = '', league }: TipCard) =>
+const saysNumbers = (seen: string, { value = '', league }: Pick<TipRow, 'value' | 'league'>) =>
   (!value || says(seen, value)) && (!league?.value || says(seen.replace(value, ' '), league.value))
 
 function withoutBars(card: TipCard, spot: Element, seen: string): TipCard {
@@ -56,10 +65,10 @@ function withoutBars(card: TipCard, spot: Element, seen: string): TipCard {
 
 function withoutNumbers(card: TipCard, seen: string): TipCard {
   const { league, rows, total, count } = card
-  const sampled = rows?.every((row) => row.value && row.note && says(seen, row.value))
+  const sampled = rows?.every((row) => row.value && row.note && saysNumbers(seen, row))
   return {
     ...card,
-    ...(sampled && { rows: rows!.map(({ value: _printed, ...row }) => row) }),
+    ...(sampled && { rows: rows!.map(({ value: _own, league: _theirs, ...row }) => row) }),
     ...(total?.value && says(seen, total.value) && { total: undefined }),
     ...(count && says(seen, count) && { count: undefined }),
     ...(saysNumbers(seen, card) && {
@@ -83,12 +92,12 @@ function onlyNew(card: TipCard, at: Element): TipData | undefined {
   const { sub: under, ...rest } = withoutNumbers(withoutBars(card, spot, seen), seen)
   const sub = under && !says(seen, under) && plain(under) !== head ? under : undefined
   const left = { ...rest, sub }
-  const { title, league, count } = left
+  const { title, league, count, few } = left
   const names = (sub ? `${title}, ${sub}` : title).split(', ')
   const label = !league?.value && isLabel({ ...left, league: undefined, count: undefined })
   if (!label || !names.every((name) => says(seen, name) || plain(name) === head)) return left
   const theirs = league?.count && `${league.who ?? 'league'} ${league.count}`
-  return [count, theirs].filter(Boolean).join(', ') || left.keys
+  return listed(count, count && few && FEWER, theirs) || left.keys
 }
 
 export function tipAt(at: Tipped, byKeys = false): TipData | undefined {

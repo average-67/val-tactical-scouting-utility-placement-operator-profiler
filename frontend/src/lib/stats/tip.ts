@@ -2,9 +2,12 @@ import type { ReactNode } from 'react'
 import { APP } from '@/lib/game/app'
 import { GREY_UNDER } from './shapes'
 
+export type TipLeague = { who?: string; value?: string; count?: string }
+
 export type TipRow = {
   name: string
   value?: string
+  league?: TipLeague
   note?: string
   unit?: string
   look?: string
@@ -34,8 +37,6 @@ export type TipChart =
     }
 
 export type TipStrip = { name: string; icons: { name: string; icon: ReactNode }[] }
-
-export type TipLeague = { who?: string; value?: string; count?: string }
 
 export type TipCard = {
   title: string
@@ -73,8 +74,9 @@ function chartRows(chart?: TipChart): TipRow[] {
 
 export const rowsOf = ({ chart, rows = [] }: TipCard): TipRow[] => [...chartRows(chart), ...rows]
 
-function fewLine({ few, unit = APP.unit, ...card }: TipCard) {
-  if (few) return `Fewer than ${GREY_UNDER} ${unit}`
+const fewLine = ({ few, unit = APP.unit }: TipCard) => few && `Fewer than ${GREY_UNDER} ${unit}`
+
+function fadedLine({ unit = APP.unit, ...card }: TipCard) {
   const bars = card.chart?.kind === ChartKind.bars ? card.chart.bars : []
   const faded = [...rowsOf(card), ...bars].flatMap((r) => (r.few ? (r.unit ?? unit) : []))
   if (!faded.length) return undefined
@@ -82,14 +84,17 @@ function fewLine({ few, unit = APP.unit, ...card }: TipCard) {
 }
 
 export function footOf(card: TipCard): string[] {
-  const few = fewLine(card)
+  const few = fewLine(card) || fadedLine(card)
   return few ? [few, ...(card.foot ?? [])] : (card.foot ?? [])
 }
 
-const listed = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(', ')
+export const FEWER = `fewer than ${GREY_UNDER}`
 
-const rowText = ({ name, value, note, few }: TipRow) => {
-  const said = listed(value, note, few ? `fewer than ${GREY_UNDER}` : undefined)
+export const listed = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(', ')
+
+const rowText = ({ name, value, league, note, few }: TipRow) => {
+  const theirs = league?.value && `${league.who ?? 'league'} ${league.value}`
+  const said = listed(value, note, few && FEWER, theirs, league?.count)
   return said ? `${name}: ${said}` : name
 }
 
@@ -104,7 +109,8 @@ export function tipText(tip: TipData) {
     ...rowsOf(tip).map(rowText),
     tip.total && rowText(tip.total),
     ...(tip.strips ?? []).map((s) => `${s.name}: ${s.icons.map((i) => i.name).join(', ')}`),
-    ...footOf(tip),
+    fewLine(tip),
+    ...(tip.foot ?? []),
   ]
     .filter(Boolean)
     .join('\n')

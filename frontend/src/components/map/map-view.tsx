@@ -55,6 +55,10 @@ export function MapView({
   const { drawn, ordered, active, hovered, names } = view
   const lighted = drawn.some((p) => isLit(p, lit))
   const Mark = (onSelect ? 'button' : 'span') as 'button'
+  const close = () => {
+    view.set(undefined)
+    onSelect?.(undefined)
+  }
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
       <div
@@ -78,11 +82,6 @@ export function MapView({
           const d = h + grow
           const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
             if (e.altKey || e.ctrlKey || e.metaKey) return
-            if (e.key === 'Escape' && selected) {
-              e.preventDefault()
-              onSelect?.(undefined)
-              return
-            }
             const next = nextIndex(e.key, index, ordered.length)
             if (next === undefined) return
             view.focusMark(ordered[next].id)
@@ -149,6 +148,7 @@ export function MapView({
               unit={unit}
               pinnable={!!onSelect}
               pinned={selected === active.id}
+              onClose={hovered ? close : undefined}
             />
           </div>
         )}

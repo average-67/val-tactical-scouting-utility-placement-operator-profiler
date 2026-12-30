@@ -35,7 +35,7 @@ function testTip(row: TestedCall, unit?: string): TipCard {
   const title = STATUS_WORDS[result]
   const line = result === 'holds_up' && testLine(row, unit)
   if (!line || !ours || !guess) return { title, foot: [line || WHY[result]] }
-  const counted = testUnit(unit)
+  const counted = testUnit(row, unit)
   const note = counted ? xOfN(ours, counted) : fraction(ours)
   const sides = [
     { name: 'Our call', value: percentText(ours), part: pct(ours), note },

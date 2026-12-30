@@ -1,5 +1,13 @@
 import { expect, it } from 'vitest'
-import { ChartKind, isLabel, rowsOf, type TipCard, tipText, tipWords } from '@/lib/stats/tip'
+import {
+  ChartKind,
+  footOf,
+  isLabel,
+  rowsOf,
+  type TipCard,
+  tipText,
+  tipWords,
+} from '@/lib/stats/tip'
 
 const CARD: TipCard = {
   title: 'Ascent',
@@ -21,9 +29,20 @@ const CARD: TipCard = {
 
 it('lists a card as plain lines, its title first', () => {
   expect(tipText(CARD)).toBe(
-    'Ascent\nMap, 31 vetoes\n32%, 10/31 vetoes\nBanned: 45%, 14/31\nPicked: 6%, 2/31, fewer than 8\nLeague: 27%\nOpen: Jett, Omen\nFaded: fewer than 8 vetoes\nBoth teams counted',
+    'Ascent\nMap, 31 vetoes\n32%, 10/31 vetoes\nBanned: 45%, 14/31\nPicked: 6%, 2/31, fewer than 8\nLeague: 27%\nOpen: Jett, Omen\nBoth teams counted',
   )
+  expect(footOf(CARD)).toEqual(['Faded: fewer than 8 vetoes', 'Both teams counted'])
   expect(tipText({ ...CARD, few: true })).toContain('Fewer than 8 vetoes')
+})
+
+it('says the league of a row after the own sample, and the sample of a league alone after it', () => {
+  const rows = [
+    { name: 'Won', value: '80%', league: { value: '70%' }, note: '4/5 rounds', few: true },
+    { name: 'Banned', league: { who: 'Role', value: '57%', count: '34/60 games' } },
+  ]
+  expect(tipText({ title: 'Vi', rows })).toBe(
+    'Vi\nWon: 80%, 4/5 rounds, fewer than 8, league 70%\nBanned: Role 57%, 34/60 games',
+  )
 })
 
 it('takes the rows from the parts and the named bars, then its own', () => {
