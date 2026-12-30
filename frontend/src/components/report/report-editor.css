@@ -151,8 +151,8 @@
   .ed-btn { background: var(--card); }
   .ed-btn { align-self: flex-start; padding: 3px 8px; }
   .ed-icon { flex: none; width: 24px; padding: 0; border-color: transparent; color: var(--muted-foreground); }
-  .ed-btn:hover, .ed-icon:hover:not(:disabled) { background: var(--secondary); color: var(--foreground); }
-  .ed-icon:disabled { opacity: .35; cursor: default; }
+  .ed-btn:hover, .ed-icon:hover:not(:disabled, [aria-disabled=true]) { background: var(--secondary); color: var(--foreground); }
+  .ed-icon:is(:disabled, [aria-disabled=true]) { opacity: .35; cursor: default; }
   .ed-onoff[aria-pressed="false"] { border-style: dashed; color: var(--faint); }
   .ed-onoff[aria-pressed="true"] { border-color: var(--primary); background: var(--secondary); }
   .ed-field { min-height: 24px; padding: 2px 6px; border: 1px solid var(--input); border-radius: 6px; background: var(--background); color: var(--foreground); font-size: 13px; line-height: 18px; }

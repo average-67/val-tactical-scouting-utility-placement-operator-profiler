@@ -72,25 +72,24 @@ const resize = (change: () => void) =>
     ? document.startViewTransition({ update: change, types: ['text-size'] })
     : change()
 
-const choice = (name: string, look: ReactNode) => (
-  <span data-tip={name} className="grid min-w-5 place-items-center">
-    <span aria-hidden>{look}</span>
-    <span className="sr-only">{name}</span>
+const themeIcon = (Icon: LucideIcon) => <Icon aria-hidden className="size-4" />
+
+const THEMES: [ThemeMode, ReactNode, string][] = [
+  ['system', themeIcon(Monitor), 'Like my system'],
+  ['dark', themeIcon(Moon), 'Dark'],
+  ['light', themeIcon(Sun), 'Light'],
+]
+
+const sizeMark = (size: string) => (
+  <span aria-hidden className={`min-w-5 text-center ${size}`}>
+    A
   </span>
 )
 
-const themeIcon = (Icon: LucideIcon) => <Icon className="size-4" />
-
-const THEMES: [ThemeMode, ReactNode][] = [
-  ['system', choice('Like my system', themeIcon(Monitor))],
-  ['dark', choice('Dark', themeIcon(Moon))],
-  ['light', choice('Light', themeIcon(Sun))],
-]
-
-const SIZES: [TextSize, ReactNode][] = [
-  ['normal', choice('Normal text', <span className="text-caption">A</span>)],
-  ['large', choice('Large text', <span className="text-section">A</span>)],
-  ['larger', choice('Larger text', <span className="text-lg">A</span>)],
+const SIZES: [TextSize, ReactNode, string][] = [
+  ['normal', sizeMark('text-caption'), 'Normal text'],
+  ['large', sizeMark('text-section'), 'Large text'],
+  ['larger', sizeMark('text-lg'), 'Larger text'],
 ]
 
 export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boolean }) {
@@ -123,6 +122,7 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
       <Popover.Portal>
         <Popover.Content
           aria-label="Display settings"
+          data-tip-theme="neutral"
           side={compact ? 'bottom' : 'right'}
           align="end"
           sideOffset={compact ? 8 : rail ? 22 : 28}

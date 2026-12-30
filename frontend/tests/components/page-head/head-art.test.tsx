@@ -1,6 +1,8 @@
 import { act, render } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { HeadPicture } from '@/lib/app/head-picture'
+import { cardOf } from '@/lib/app/tips'
+import { tipText } from '@/lib/stats/tip'
 
 const now = vi.hoisted(() => ({ art: undefined as HeadPicture | undefined }))
 vi.mock('@/hooks/use-head-art', () => ({ useHeadArt: () => now.art }))
@@ -45,4 +47,21 @@ it('is a picture with notes, with nothing to press', async () => {
   expect(container.querySelectorAll('button, a, [tabindex]')).toHaveLength(0)
   expect(container.querySelector('[data-tip^="b,"]')).toBeTruthy()
   expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
+})
+
+it('draws a record as a card with its picture, its sample and both sides', async () => {
+  const slices = [
+    { id: 'a', image: '/a.webp', tip: 'Haven\nWon: 63% (5/8 maps)' },
+    {
+      id: 'b',
+      image: '/b.webp',
+      tip: 'Bind\nC9: won 25% (1/4 maps), fewer than 8\nG2: has not played it',
+    },
+  ]
+  const { container } = await show({ id: 'a,b', slices })
+  const [one, two] = [...container.querySelectorAll('[data-tip]')].map((e) => cardOf(e)!)
+  expect(one).toMatchObject({ sub: 'Maps won', value: '63%', count: '5/8 maps', few: false })
+  expect(tipText(two!)).toBe(
+    'Bind\nMaps won\nC9: 25% (1/4 maps), fewer than 8\nG2: has not played it\nFaded: fewer than 8 maps',
+  )
 })

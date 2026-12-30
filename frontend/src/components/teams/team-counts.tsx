@@ -1,4 +1,5 @@
 import { Swords } from 'lucide-react'
+import { tipOn } from '@/lib/app/tips'
 import { APP } from '@/lib/game/app'
 import type { TeamOption } from '@/lib/teams/team-option'
 
@@ -7,7 +8,7 @@ type TeamCountsProps = { team: TeamOption }
 export function TeamCounts({ team }: TeamCountsProps) {
   return (
     <span
-      data-tip={team.sub}
+      {...tipOn(team.sub)}
       className="mt-0.5 flex w-fit items-center gap-3 text-caption text-faint"
     >
       <span className="sr-only">{team.sub}</span>

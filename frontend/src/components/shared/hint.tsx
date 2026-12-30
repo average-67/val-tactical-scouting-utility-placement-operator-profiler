@@ -17,7 +17,8 @@ const CLOSE_DELAY_MS = 150
 
 const bubbleClass = cn(
   TIP_SURFACE,
-  'z-50 rounded-md px-3 py-2 whitespace-pre-line animate-in fade-in-0',
+  'z-50 rounded-md p-3 whitespace-pre-line motion-safe:animate-in motion-safe:fade-in-0',
+  'data-[side=top]:slide-in-from-bottom-1 data-[side=bottom]:slide-in-from-top-1 data-[side=right]:slide-in-from-left-1',
 )
 
 const bubbleOf = (tip: ReactNode) =>
