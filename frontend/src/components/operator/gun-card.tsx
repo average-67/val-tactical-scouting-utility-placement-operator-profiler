@@ -12,7 +12,7 @@ export function GunCard({ gun, by, map }: GunCardProps) {
   const facts = GUNS[gun]
   if (!facts) return null
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-border py-4">
+    <div className="turns mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-border py-4">
       <Gun weapon={gun} width={180} />
       {by && (
         <span className="flex items-center gap-2.5 text-label sm:order-last sm:ml-auto">

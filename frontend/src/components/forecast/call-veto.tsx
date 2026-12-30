@@ -13,6 +13,7 @@ import { useLinks } from '@/hooks/use-links'
 import { earlier } from '@/lib/forecast/earlier'
 import { APP } from '@/lib/game/app'
 import { splash } from '@/lib/game/head-art'
+import { vetoTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -182,10 +183,8 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
         </div>
       ) : (
         <SeriesEnd
-          team={team}
-          page="veto"
+          to={vetoTarget(team, { vs })}
           plan="Plan the maps"
-          vs={vs}
           match={links.match(series.key)}
           again={calls.again}
           called={calls.calls.some(Boolean)}

@@ -251,8 +251,7 @@ export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
     <Card
       asChild
       className={cn(
-        'group/tile tile relative isolate min-h-40 overflow-hidden p-(--g)',
-        call.page && 'turns',
+        'group/tile tile turns relative isolate min-h-40 overflow-hidden p-(--g)',
         on && 'border-brand',
       )}
     >

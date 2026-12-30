@@ -23,7 +23,7 @@ const HIDDEN = ['self_scout_utility', 'operator_kill_angle']
 export const shown = (r: CallRow) => r.result !== 'too_few_games' && !HIDDEN.includes(r.kind)
 
 export const TABS = [
-  { key: 'maps', mark: 'pin', label: 'Maps', to: '/teams/$team/veto' },
+  { key: 'maps', mark: 'pin', label: 'Maps', to: '/teams/$team/maps' },
   { key: 'weapons', mark: 'scope', label: 'Weapons', to: '/teams/$team/operator' },
   { key: 'utility', mark: 'smoke', label: 'Utility', to: '/teams/$team/utility' },
   { key: 'habits', mark: 'crosshair', label: 'Habits', to: '/teams/$team/habits' },
@@ -35,9 +35,9 @@ export const TABS = [
 type TabKey = (typeof TABS)[number]['key']
 
 const TAB_OF: Record<string, TabKey> = {
-  veto_first_ban: 'maps',
-  veto_pick: 'maps',
-  veto_decider: 'maps',
+  veto_first_ban: 'matchup',
+  veto_pick: 'matchup',
+  veto_decider: 'matchup',
   first_ban_in_event: 'maps',
   comp: 'maps',
   agent_pool_last20_on_map: 'maps',

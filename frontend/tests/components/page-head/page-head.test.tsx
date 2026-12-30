@@ -52,7 +52,7 @@ it('says how many of the played maps have round detail, on a page that counts on
   const { rerender } = render(<PageHead detail />)
   expect(screen.getByText('21/27 maps have round detail')).toBeTruthy()
   rerender(<PageHead detail map="haven" />)
-  expect(screen.getByRole('link', { name: 'Haven' }).getAttribute('href')).toBe('/teams/a/veto')
+  expect(screen.getByRole('link', { name: 'Haven' }).getAttribute('href')).toBe('/teams/a/maps')
   expect(screen.getByText('8/14 maps have round detail')).toBeTruthy()
   rerender(<PageHead detail map="lotus" />)
   expect(screen.queryByText(/round detail/)).toBeNull()

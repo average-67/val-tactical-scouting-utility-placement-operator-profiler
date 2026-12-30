@@ -1,13 +1,14 @@
-import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
+import { type Habit, HabitKey, type Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Glyph } from '@/components/shared/glyph'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
+import { TONE_FILL } from '@/components/shared/stat'
 import { splash } from '@/lib/game/head-art'
 import { habitPicture, markOf, numbers } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { TONE } from '@/lib/game/tones'
+import { TONE, type Tone } from '@/lib/game/tones'
 import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 import { live, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
 import { againstLine, tip } from '@/lib/stats/tip'
@@ -21,15 +22,16 @@ export const byGap = (rows: Habit[]) =>
       Number(live(b.rate)) - Number(live(a.rate)) || Math.abs(gapOf(b)) - Math.abs(gapOf(a)),
   )
 
-type Extra = { label: string; help: string; share: ShareValue; unit: string }
+type Extra = { label: string; help: string; share: ShareValue; unit: string; tone: Tone }
 
-type HabitMarkProps = { of?: HabitKey }
+const toneOf = (key?: HabitKey) => (key === HabitKey.pace ? 'green' : TONE[markOf(key)])
 
-export function HabitMark({ of }: HabitMarkProps) {
-  const name = markOf(of)
+type HabitMarkProps = { of?: HabitKey; tone?: Tone }
+
+export function HabitMark({ of, tone = toneOf(of) }: HabitMarkProps) {
   return (
-    <span data-tone={TONE[name]} className="shrink-0 text-tone">
-      <Glyph name={name} className="size-[18px]" />
+    <span data-tone={tone} className="shrink-0 text-tone">
+      <Glyph name={markOf(of)} className="size-[18px]" />
     </span>
   )
 }
@@ -109,6 +111,7 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
           ...byGap(rows).map((x) => ({
             key: habitId(x),
             icon: <HabitMark of={x.key} />,
+            fill: TONE_FILL[toneOf(x.key)],
             label: habitName(x),
             hint: HELP[x.key],
             share: x.rate,
@@ -118,7 +121,8 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
           })),
           ...extra.map((x) => ({
             key: x.label,
-            icon: <HabitMark />,
+            icon: <HabitMark tone={x.tone} />,
+            fill: TONE_FILL[x.tone],
             label: x.label,
             hint: x.help,
             share: x.share,

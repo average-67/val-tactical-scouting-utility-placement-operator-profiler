@@ -18,13 +18,14 @@ const on = (tab: string, search: object, of?: string) => {
 const chosenIn = (go: Go) => JSON.parse(JSON.stringify(go.search))
 
 it('keeps what is chosen on the page itself', () => {
-  const search = { window: '2025', vs: 'g2', gone: 'icebox', chosen: 'bind' }
-  expect(chosenIn(on('veto', search).map('ascent'))).toEqual({ ...search, chosen: 'ascent' })
+  const search = { window: '2025', side: 'attacker', player: 'OXY', agent: 'jett' }
+  const links = on('utility', search)
+  expect(chosenIn(links.ability('slow-orb'))).toEqual({ ...search, ability: 'slow-orb' })
 })
 
-it('takes only the window and the opponent to another page', () => {
+it('takes only the window to another page', () => {
   const links = on('players', { window: '2025', player: 'OXY', map: 'bind' })
-  expect(chosenIn(links.map('ascent'))).toEqual({ window: '2025', vs: 'g2', chosen: 'ascent' })
+  expect(chosenIn(links.map('ascent'))).toEqual({ window: '2025', chosen: 'ascent' })
   expect(chosenIn(links.gun('vandal'))).toEqual({ window: '2025', weapon: 'vandal' })
 })
 

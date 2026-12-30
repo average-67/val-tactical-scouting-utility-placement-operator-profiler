@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { VetoAction, VetoWho } from '@/api/generated'
-import { habitAt, inOurWords, mapsAt, namedAt, turnsOf } from '@/lib/veto/room'
+import { habitAt, inOurWords, mapsAt, namedAt, seriesOf, turnsOf } from '@/lib/veto/room'
 
 const POOL = ['ascent', 'breeze', 'haven', 'lotus', 'split', 'summit', 'sunset']
 const plan = [
@@ -63,6 +63,19 @@ it('names a likely map from the plan, but none for the second bans', () => {
 it('never gives one map to two steps, also while an older plan is still shown', () => {
   const maps = mapsAt(turnsOf(POOL, ['haven', 'split'], VetoWho.team), plan)
   expect(maps).toEqual(['haven', 'split', 'lotus', undefined, undefined, undefined, undefined])
+})
+
+it('names the maps they play with their place, also when one of them has no name yet', () => {
+  expect(seriesOf(turnsOf(POOL, [], VetoWho.team), plan)).toEqual([
+    { map: 'split', who: VetoWho.team, place: 1 },
+    { map: 'haven', who: VetoWho.both, place: 3 },
+  ])
+  const played = seriesOf(turnsOf(POOL, POOL.slice(0, 6), VetoWho.opponent))
+  expect(played.map((s) => [s.map, s.who, s.place])).toEqual([
+    ['haven', 'opponent', 1],
+    ['lotus', 'team', 2],
+    ['sunset', 'both', 3],
+  ])
 })
 
 it('turns the plan around when the opponent bans first', () => {
