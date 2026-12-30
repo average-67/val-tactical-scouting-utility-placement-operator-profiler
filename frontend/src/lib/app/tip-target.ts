@@ -1,14 +1,11 @@
 import { cardOf } from '@/lib/app/tips'
-import type { TipData } from '@/lib/stats/tip'
+import { ChartKind, isLabel, rowsOf, type TipCard, type TipData } from '@/lib/stats/tip'
 
 export type Tipped = HTMLElement | SVGElement
 
 const TIPPED = '[data-tip], [data-count]'
 const UNSEEN = '.sr-only, .count, [hidden]'
 const PICTURE_LINK = '.go-picture:not(.go-whole)'
-
-export const tipAt = (at: Tipped): TipData | undefined =>
-  cardOf(at) ?? at.dataset.tip ?? at.dataset.count
 
 const seenText = (el: Element): string =>
   el.matches(UNSEEN) || el.checkVisibility?.() === false
@@ -33,6 +30,31 @@ const plain = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase()
 function says(text: string, words: string) {
   const asked = plain(words).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp(`(?<![\\p{L}\\p{N}])${asked}(?![\\p{L}\\p{N}])`, 'u').test(plain(text))
+}
+
+function onlyNew(card: TipCard, at: Element): TipData {
+  const spot = at.hasChildNodes() ? at : (at.parentElement ?? at)
+  const seen = seenText(spot)
+  const printed = (words?: string) => !words || says(seen, words)
+  const { title, value, league, chart, rows = [] } = card
+  const bars = chart?.kind === ChartKind.bars ? chart.bars : undefined
+  const drawn = !!spot.querySelector('[data-bar]') && bars?.every((bar) => printed(bar.value))
+  const samples = rowsOf({ title, chart }).flatMap(({ value: _printed, ...row }) =>
+    row.note ? row : [],
+  )
+  const read = !!value && printed(value) && printed(league?.value)
+  const left: TipCard = {
+    ...card,
+    ...(drawn && { chart: undefined, rows: [...samples, ...rows] }),
+    ...(read && { value: undefined, league: league?.count ? { count: league.count } : undefined }),
+  }
+  const only = isLabel({ ...left, count: undefined }) && printed(title)
+  return only && left.count ? left.count : left
+}
+
+export function tipAt(at: Tipped): TipData | undefined {
+  const card = cardOf(at)
+  return card ? onlyNew(card, at) : (at.dataset.tip ?? at.dataset.count)
 }
 
 function innermost(from: Element | null): Tipped | null {

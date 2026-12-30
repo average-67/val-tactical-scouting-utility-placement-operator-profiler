@@ -2,8 +2,10 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { LeagueNumber } from '@/components/shared/league'
 import { Share } from '@/components/shared/share'
-import { pickTip } from '@/lib/app/tip-target'
+import { BarList, PairBars, ShareBar } from '@/components/shared/bars'
+import { pickTip, tipAt } from '@/lib/app/tip-target'
 import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 afterEach(cleanup)
 
@@ -90,4 +92,48 @@ it('leaves the pointer to a popover trigger inside the row', () => {
   )
   expect(picked(screen.getByText('open'))).toBeUndefined()
   expect(picked(screen.getByText('toggle'))).toBe('the row')
+})
+
+const share = { count: 40, total: 47 }
+const league = { count: 1420, total: 2000 }
+
+it('says only what the tile under the pointer does not say or draw', () => {
+  const won = shareCard('After a won pistol', share, { unit: 'rounds' })
+  render(
+    <>
+      <p {...tipOn(won)}>
+        After a won pistol 85% <ShareBar share={share} />
+      </p>
+      <p {...tipOn(won)}>85%</p>
+      <p {...tipOn({ ...won, foot: ['Bought before the round'] })}>After a won pistol, 85%</p>
+      <p {...tipOn(shareCard('Force buy', share, { league }))}>
+        Force buy 85% <LeagueNumber>71%</LeagueNumber>
+      </p>
+    </>,
+  )
+  const [tile, number, noted, beside] = screen.getAllByRole('paragraph').map((p) => tipAt(p))
+  expect(tile).toBe('40/47 rounds')
+  expect(number).toMatchObject({ title: 'After a won pistol', count: '40/47 rounds' })
+  expect(noted).toMatchObject({ value: undefined, count: '40/47 rounds' })
+  expect(beside).toMatchObject({ value: undefined, league: { count: '2,000 maps' } })
+  expect(beside).toMatchObject({ gap: '14 points more than the league' })
+})
+
+it('keeps the share beside a league that the row only draws, and the samples of two sides', () => {
+  const items = [{ key: 'a', label: 'Force buy', share }]
+  render(
+    <>
+      <BarList refName="the role" items={items.map((it) => ({ ...it, ref: league }))} />
+      <PairBars names={['Attack', 'Defence']} items={[{ ...items[0]!, a: share, b: league }]} />
+    </>,
+  )
+  const [row, pair] = screen.getAllByRole('listitem').map((li) => tipAt(li))
+  expect(row).toMatchObject({ value: undefined, chart: undefined, rows: [{ value: '71%' }] })
+  expect(pair).toMatchObject({
+    chart: undefined,
+    rows: [
+      { name: 'Attack', note: '40/47 rounds' },
+      { name: 'Defence', note: '1,420/2,000 rounds' },
+    ],
+  })
 })

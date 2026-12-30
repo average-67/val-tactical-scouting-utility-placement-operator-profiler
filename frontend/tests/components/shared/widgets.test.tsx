@@ -32,7 +32,7 @@ it('writes a percentage for fewer than 8 cases, and keeps the count', () => {
   const tips = [...container.querySelectorAll<HTMLElement>('[data-tip]')].map((e) => e.dataset.tip)
   expect(container.textContent).toContain('50%')
   expect(container.textContent).toContain('1/2')
-  expect(tips.join()).toContain('50% (1/2 games)')
+  expect(tips.join()).toContain('50%, 1/2 games')
   expect(tips.join()).toContain('Fewer than 8 games')
 })
 

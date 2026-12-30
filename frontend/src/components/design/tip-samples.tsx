@@ -1,7 +1,7 @@
 import { TipBody } from '@/components/shared/tip-body'
 import { buttonVariants } from '@/components/ui/button'
 import { tipOn } from '@/lib/app/tips'
-import { fraction, percentText, pct, type Share, unitOf, xOfN } from '@/lib/stats/shapes'
+import { countText, fraction, percentText, pct, type Share, unitOf } from '@/lib/stats/shapes'
 import { ChartKind, pointsGap, type TipCard, type TipData } from '@/lib/stats/tip'
 import { picture, ROWS, SIDES, UNIT, WHO } from './sample'
 import { useSample } from './spec'
@@ -65,8 +65,8 @@ function shareSample(share: Share): TipCard {
     value: percentText(share),
     count: `${fraction(share)} ${unitOf(share.total, UNIT)}`,
     few: share.total < 8,
+    league: { value: percentText(LEAGUE), count: `${countText(LEAGUE.total)} ${UNIT}` },
     chart: { kind: ChartKind.bars, bars: [{ part: pct(share), line: pct(LEAGUE) }] },
-    rows: [{ league: true, name: 'League', value: percentText(LEAGUE), note: xOfN(LEAGUE, UNIT) }],
     gap: pointsGap(pct(share), pct(LEAGUE)),
   }
 }
@@ -148,8 +148,8 @@ const EDGE_TIP: TipCard = {
   title: 'Won from behind',
   value: '44%',
   count: `22/50 ${UNIT}`,
+  league: { value: '38%', count: `420 ${UNIT}` },
   chart: { kind: ChartKind.bars, bars: [{ part: 44, line: 38 }] },
-  rows: [{ league: true, name: 'League', value: '38%', note: `420 ${UNIT}` }],
 }
 
 const Edges = () => (

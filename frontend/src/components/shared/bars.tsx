@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { isFaded, isSmall, live, pct } from '@/lib/stats/shapes'
 import type { TipRow } from '@/lib/stats/tip'
@@ -42,6 +42,7 @@ export function ShareBar({
   return (
     <span
       aria-hidden
+      data-bar=""
       className={cn('relative block rounded-full bg-track', sm ? 'h-bar-sm' : 'h-bar', className)}
     >
       {live(share) && (
@@ -97,7 +98,6 @@ export type BarItem = {
   name?: string
   hint?: string
   unit?: string
-  picture?: ReactNode
   rows?: TipRow[]
   test?: { row?: TestedCall; unit?: string }
   note?: ReactNode
@@ -124,11 +124,6 @@ type BarListProps = {
 }
 
 const WIDE_LABEL = '18rem'
-
-const pictureOf = (icon: ReactNode) =>
-  isValidElement<{ children?: unknown }>(icon) && typeof icon.props.children === 'string'
-    ? undefined
-    : icon
 
 export function BarList({
   items,
@@ -174,8 +169,6 @@ export function BarList({
               unit: counted,
               league: it.ref,
               against: refName,
-              picture: it.picture ?? pictureOf(it.icon),
-              look: it.fill,
               rows: it.rows,
               hint: it.hint,
             })}
@@ -204,7 +197,6 @@ export type PairItem = {
   name?: string
   hint?: string
   unit?: string
-  picture?: ReactNode
   note?: ReactNode
   more?: ReactNode
   link?: Go
@@ -279,7 +271,7 @@ export function PairBars({
                 { name: names[0], share: it.a },
                 { name: names[1], share: it.b },
               ],
-              { unit: it.unit ?? unit, picture: it.picture ?? pictureOf(it.icon), hint: it.hint },
+              { unit: it.unit ?? unit, hint: it.hint },
             )}
             on={hl === undefined ? undefined : hl === it.key}
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}

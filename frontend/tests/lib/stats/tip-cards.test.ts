@@ -13,13 +13,13 @@ import { ChartKind, tipText } from '@/lib/stats/tip'
 const share = (count: number, total: number) => ({ count, total })
 const league = share(580, 2000)
 
-it('builds a share with its league bar, row and gap', () => {
+it('builds a share with its league bar, league beside it and gap', () => {
   const card = shareCard('Full buy', share(120, 350), {
     unit: 'rounds',
     league,
   })
   expect(tipText(card)).toBe(
-    'Full buy\n34% (120/350 rounds)\nLeague: 29% (2,000 rounds)\n5 points more than the league',
+    'Full buy\n34%, 120/350 rounds\nLeague: 29%, 2,000 rounds\n5 points more than the league',
   )
   expect(card.chart).toMatchObject({ bars: [{ line: 29 }] })
 })
@@ -41,7 +41,7 @@ it('leaves out a league too small to name, and takes a bare number or another si
   expect(shareCard('A', share(5, 10), { league: share(1, 2) }).rows).toEqual([])
   expect(tipText(shareCard('A', share(5, 10), { league: 40 }))).toContain('10 points more')
   const role = tipText(shareCard('A', share(1, 1200), { league: 2, against: 'the role' }))
-  expect(role).toContain('<1% (1/1,200')
+  expect(role).toContain('<1%, 1/1,200')
   expect(role).toContain('Role: 2%')
   expect(role).toContain('2 points less than the role')
 })
@@ -52,7 +52,7 @@ it('puts two sides on two bars', () => {
     { name: 'Defence', share: share(0, 0) },
   ]
   expect(tipText(pairCard('Won', sides, { unit: 'rounds' }))).toBe(
-    'Won\nAttack: 54% (27/50 rounds)\nDefence (no rounds)',
+    'Won\nAttack: 54%, 27/50 rounds\nDefence: no rounds',
   )
   const none = pairCard('Won', [sides[1]!, sides[1]!])
   expect(none.chart).toBeUndefined()
@@ -99,7 +99,7 @@ it('adds amounts up in a last row, and has no headline number', () => {
   ]
   const card = sumCard('Jett', rows, { value: '8.3', note: 'a map' }, { count: '12 maps' })
   expect(card.chart).toBeUndefined()
-  expect(tipText(card)).toBe('Jett\n12 maps\nSmoke: 5.2\nFlash: 3.1\nTotal: 8.3 (a map)')
+  expect(tipText(card)).toBe('Jett\n12 maps\nSmoke: 5.2\nFlash: 3.1\nTotal: 8.3, a map')
   expect(tipText(sumCard('Jett', [], { value: '0' }))).toBe('Jett\nNone in this window')
 })
 
@@ -125,7 +125,7 @@ it('makes a counted number a share card only with the league in reach', () => {
 
 it('names the counted thing in the plural and keeps the sample as the page wrote it', () => {
   const text = tipText(countTip('A', '100%', '1/1 round, else full buy', 'league 50%'))
-  expect(text).toContain('100% (1/1 round, else full buy)')
+  expect(text).toContain('100%, 1/1 round, else full buy')
   expect(text).toContain('Fewer than 8 rounds')
   expect(text).not.toContain('rounds, else')
 })

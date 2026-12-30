@@ -3,17 +3,8 @@ import { tipOn } from '@/lib/app/tips'
 import { type ReactNode, useState } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
-import {
-  countText,
-  fraction,
-  isSmall,
-  pct,
-  percentText,
-  solid,
-  unitOf,
-  xOfN,
-} from '@/lib/stats/shapes'
-import { partsCard, pairCard, shareCard, fractionNote } from '@/lib/stats/tip-cards'
+import { countText, fraction, isSmall, pct, percentText, solid, unitOf } from '@/lib/stats/shapes'
+import { pairCard, shareCard } from '@/lib/stats/tip-cards'
 import { useArrival } from '@/hooks/use-arrival'
 import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
@@ -168,7 +159,7 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
                   { name: names[0], share: r.left, look: LOOKS[0] },
                   { name: names[1], share: r.right, look: LOOKS[1] },
                 ],
-                { unit, picture: r.icon },
+                { unit },
               ),
             )}
             tabIndex={r.go ? undefined : 0}
@@ -199,6 +190,7 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
                 >
                   <span
                     aria-hidden
+                    data-bar=""
                     className={cn('bar-fill h-bar', LOOKS[right], isSmall(s) && 'opacity-few')}
                     style={{ width: `${(LONGEST * pct(s)) / most}%` }}
                   />
@@ -229,7 +221,7 @@ const UNLIT = 'fill-foreground/12'
 type TicksProps = { lookOf: (tick: number) => string; long?: number; className: string }
 
 const Ticks = ({ lookOf, long, className }: TicksProps) => (
-  <svg aria-hidden viewBox="-50 -50 100 100" className={cn('absolute', className)}>
+  <svg aria-hidden data-bar="" viewBox="-50 -50 100 100" className={cn('absolute', className)}>
     {Array.from({ length: TICKS }, (_, i) => (
       <rect
         key={i}
@@ -278,7 +270,7 @@ export function Ring({ share, label, unit, league, look = 'fill-bar', go, onPick
   const lit = Math.round((TICKS * pct(share)) / 100)
   const other = solid(league) ? league : undefined
   const at = other && Math.round((TICKS * pct(other)) / 100) % TICKS
-  const about = shareCard(label, share, { unit, league: other, look: look.replace('fill-', 'bg-') })
+  const about = shareCard(label, share, { unit, league: other })
   const box =
     'relative grid aspect-square w-full max-w-36 place-items-center focus-visible:outline-2 focus-visible:outline-ring'
   const inner = (
@@ -339,13 +331,6 @@ export function SplitRing({ label, unit, parts }: SplitRingProps) {
   const [chosen, setChosen] = useState<string>()
   const whole = parts[0]!.share
   const ends = endsOf(parts.map((p) => p.share))
-  const slices = parts.map(({ name, share, look }) => ({
-    name,
-    size: share.count,
-    value: percentText(share),
-    note: fractionNote(share),
-    look: look.replaceAll('text-', 'bg-'),
-  }))
   const lookOf = (tick: number) => {
     const part = parts[ends.findIndex((end) => tick < end)]
     if (!part) return UNLIT
@@ -368,22 +353,10 @@ export function SplitRing({ label, unit, parts }: SplitRingProps) {
         </span>
       </div>
       <ul aria-label={label} className="grid min-w-64 flex-1 grid-cols-3 gap-x-2">
-        {parts.map(({ key, name, share, league, look, hint }, at) => (
+        {parts.map(({ key, name, share, league, look, hint }) => (
           <li
             key={key}
-            {...tipOn(
-              partsCard(name, slices, {
-                at,
-                total: whole.total,
-                sub: label,
-                value: share.total ? percentText(share) : undefined,
-                count: xOfN(share, unit),
-                few: isSmall(share),
-                unit,
-                league,
-                hint,
-              }),
-            )}
+            {...tipOn(shareCard(name, share, { unit, league, hint }))}
             tabIndex={0}
             onPointerEnter={() => setChosen(key)}
             onPointerLeave={() => setChosen(undefined)}

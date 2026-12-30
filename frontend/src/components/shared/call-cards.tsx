@@ -227,7 +227,7 @@ const SwapButton = ({ label, onClick, children }: SwapButtonProps) => (
 type FilledBarProps = { width: number; line?: number }
 
 const FilledBar = ({ width, line }: FilledBarProps) => (
-  <span aria-hidden className="relative h-bar-sm rounded-full bg-foreground/15">
+  <span aria-hidden data-bar="" className="relative h-bar-sm rounded-full bg-foreground/15">
     <span
       className="absolute inset-y-0 left-0 rounded-full bg-bar"
       style={{ width: `${width}%` }}

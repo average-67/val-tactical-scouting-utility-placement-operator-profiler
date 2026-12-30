@@ -1,8 +1,8 @@
-import { Trophy } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import type { Share } from '@/api/generated'
 import { leagueOf, wholePercent } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
+import { LeagueSign } from './marks'
 import { withCounts } from './share'
 
 const NUMBER = String.raw`[<+-]?\d+(?:[.,:]\d+)*[%k]?(?: \([^)]*\))?`
@@ -14,7 +14,7 @@ type LeagueNumberProps = { children: ReactNode }
 export const LeagueNumber = ({ children }: LeagueNumberProps) => (
   <span className="whitespace-nowrap">
     <span {...tipOn({ title: 'League', quiet: true })}>
-      <Trophy aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
+      <LeagueSign />
       <span className="sr-only">league </span>
     </span>
     {children}

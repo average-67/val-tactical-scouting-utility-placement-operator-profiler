@@ -8,7 +8,6 @@ export type TipRow = {
   value?: string
   note?: string
   look?: string
-  league?: boolean
   icon?: ReactNode
   few?: boolean
 }
@@ -37,6 +36,8 @@ export type TipChart =
 
 export type TipStrip = { name: string; icons: { name: string; icon: ReactNode }[] }
 
+export type TipLeague = { value?: string; count?: string }
+
 export type TipCard = {
   title: string
   sub?: string
@@ -45,6 +46,7 @@ export type TipCard = {
   look?: string
   quiet?: boolean
   value?: string
+  league?: TipLeague
   count?: string
   few?: boolean
   unit?: string
@@ -60,8 +62,8 @@ export type TipData = string | TipCard
 
 export function isLabel(tip: TipData) {
   if (typeof tip === 'string') return !tip.includes('\n')
-  const { sub, value, count, chart, rows, total, strips, gap, foot, quiet } = tip
-  if (value || count || chart || total || gap) return false
+  const { sub, value, league, count, chart, rows, total, strips, gap, foot, quiet } = tip
+  if (value || league || count || chart || total || gap) return false
   return !rows?.length && !strips?.length && !foot?.length && (!sub || !!quiet)
 }
 
@@ -87,11 +89,12 @@ export function footOf(card: TipCard): string[] {
 
 export const gapOf = ({ few, gap }: TipCard) => (few ? undefined : gap)
 
-const rowText = ({ name, value, note, few }: TipRow) =>
-  `${name}${value ? `: ${value}` : ''}${note ? ` (${note})` : ''}${few ? `, fewer than ${GREY_UNDER}` : ''}`
+const listed = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(', ')
 
-const headline = ({ value, count }: TipCard) =>
-  value && count ? `${value} (${count})` : value || count
+const rowText = ({ name, value, note, few }: TipRow) => {
+  const said = listed(value, note, few ? `fewer than ${GREY_UNDER}` : undefined)
+  return said ? `${name}: ${said}` : name
+}
 
 export function tipText(tip: TipData) {
   if (typeof tip === 'string') return tip
@@ -99,7 +102,8 @@ export function tipText(tip: TipData) {
     tip.title,
     tip.sub,
     tip.keys,
-    headline(tip),
+    listed(tip.value, tip.count),
+    tip.league && `League: ${listed(tip.league.value, tip.league.count)}`,
     ...rowsOf(tip).map(rowText),
     tip.total && rowText(tip.total),
     ...(tip.strips ?? []).map((s) => `${s.name}: ${s.icons.map((i) => i.name).join(', ')}`),

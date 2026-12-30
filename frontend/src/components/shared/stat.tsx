@@ -111,8 +111,7 @@ export function Stat({
 }: StatProps) {
   const other = leagueOf(league)
   const counted = share && live(share)
-  const about =
-    text ?? (share && shareCard(title, share, { unit, league, against: name, look: fill, hint }))
+  const about = text ?? (share && shareCard(title, share, { unit, league, against: name, hint }))
   return (
     <div
       data-tone={mark && TONE[mark]}

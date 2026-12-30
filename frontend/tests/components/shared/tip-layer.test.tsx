@@ -321,7 +321,7 @@ it('draws a card from what `tipOn` kept', () => {
         count: '3/5 rounds',
         few: true,
         unit: 'rounds',
-        rows: [{ league: true, name: 'League', value: '38%' }],
+        league: { value: '38%' },
         gap: '6 points more than the league',
       })}
     >
@@ -329,7 +329,7 @@ it('draws a card from what `tipOn` kept', () => {
     </p>,
   )
   hover(screen.getByText('card'))
-  expect(shown()).toBe('Retakes44%3/5 roundsLeague38%Fewer than 8 rounds')
+  expect(shown()).toBe('Retakes44%38%3/5 roundsFewer than 8 rounds')
 })
 
 it('draws the parts beside their ring, other rows under them, and a total last', () => {
@@ -343,7 +343,7 @@ it('draws the parts beside their ring, other rows under them, and a total last',
         {...tipOn({
           title: 'Guns',
           chart: { kind: ChartKind.donut, parts },
-          rows: [{ league: true, name: 'League', value: '55%' }],
+          rows: [{ name: 'League', value: '55%' }],
         })}
       >
         ring

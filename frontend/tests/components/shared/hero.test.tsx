@@ -10,6 +10,6 @@ it('keeps a card beside a sample that is a count', () => {
     <PictureTile name="Picked" call={{ ...call, tip: { title: 'Jett', value: '39%' } }} />,
   )
   expect(container.querySelector<HTMLElement>('[data-tip]')!.dataset.tip).toBe(
-    'Jett\n39% (12/31 maps)',
+    'Jett\n39%, 12/31 maps',
   )
 })

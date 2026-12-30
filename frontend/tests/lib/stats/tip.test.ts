@@ -81,7 +81,7 @@ const CARD: TipCard = {
 
 it('lists a card as plain lines, its title first', () => {
   expect(tipText(CARD)).toBe(
-    'Ascent\nMap, 31 vetoes\n32% (10/31 vetoes)\nBanned: 45% (14/31)\nPicked: 6% (2/31), fewer than 8\nLeague: 27%\nOpen: Jett, Omen\n5 points more than the league\nFaded: fewer than 8 vetoes\nBoth teams counted',
+    'Ascent\nMap, 31 vetoes\n32%, 10/31 vetoes\nBanned: 45%, 14/31\nPicked: 6%, 2/31, fewer than 8\nLeague: 27%\nOpen: Jett, Omen\n5 points more than the league\nFaded: fewer than 8 vetoes\nBoth teams counted',
   )
   expect(tipText({ ...CARD, few: true })).toContain('Fewer than 8 vetoes')
   expect(tipText({ ...CARD, few: true })).not.toContain('more than')

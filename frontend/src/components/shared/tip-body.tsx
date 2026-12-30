@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import {
   ChartKind,
   footOf,
@@ -10,6 +11,7 @@ import {
   type TipStrip,
 } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+import { LeagueSign } from './marks'
 import { TipChartView } from './tip-chart'
 
 export const TIP_SURFACE =
@@ -40,7 +42,17 @@ const Label = ({ card: { title, sub, picture, look, keys } }: LabelProps) => (
   </div>
 )
 
-const Head = ({ card: { title, sub, picture, value, count, few } }: LabelProps) => (
+const LEAGUE = /(?:the )?league(?: (?=[\d<+-])|$)/i
+
+const withSign = (text?: string) =>
+  text?.split(LEAGUE).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <LeagueSign />}
+      {part}
+    </Fragment>
+  ))
+
+const Head = ({ card: { title, sub, picture, value, league, count, few } }: LabelProps) => (
   <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1">
     {picture && (
       <span
@@ -54,19 +66,35 @@ const Head = ({ card: { title, sub, picture, value, count, few } }: LabelProps) 
       <span className="block text-body font-semibold break-words">{title}</span>
       {sub && <span className="block text-muted-foreground">{sub}</span>}
     </span>
-    {(value || count) && (
-      <span className="ml-auto text-right tabular-nums">
-        {value && (
-          <span
-            className={cn(
-              'block font-label text-kpi-sm font-bold whitespace-nowrap',
-              few && 'text-muted-foreground',
+    {(value || league || count) && (
+      <span className="ml-auto text-right whitespace-nowrap text-muted-foreground tabular-nums">
+        {(value || league?.value) && (
+          <span className="block">
+            {value && (
+              <span
+                className={cn(
+                  'font-label text-kpi-sm font-bold',
+                  !few && 'text-popover-foreground',
+                )}
+              >
+                {value}
+              </span>
             )}
-          >
-            {value}
+            {league?.value && (
+              <span className={cn(value && 'ml-2')}>
+                <LeagueSign />
+                {league.value}
+              </span>
+            )}
           </span>
         )}
-        {count && <span className="block whitespace-nowrap text-muted-foreground">{count}</span>}
+        {count && <span className="block">{count}</span>}
+        {league?.count && (
+          <span className="block">
+            <LeagueSign />
+            {league.count}
+          </span>
+        )}
       </span>
     )}
   </div>
@@ -74,7 +102,7 @@ const Head = ({ card: { title, sub, picture, value, count, few } }: LabelProps) 
 
 type MarkProps = { row: TipRow; faded?: boolean }
 
-function Mark({ row: { icon, league, look }, faded }: MarkProps) {
+function Mark({ row: { icon, look }, faded }: MarkProps) {
   return (
     <span
       className={cn('grid h-lh min-w-mark place-items-center self-start', faded && 'opacity-few')}
@@ -83,8 +111,6 @@ function Mark({ row: { icon, league, look }, faded }: MarkProps) {
         <span aria-hidden className="grid place-items-center *:max-h-5 *:max-w-5">
           {icon}
         </span>
-      ) : league ? (
-        <span aria-hidden className="h-3.5 w-line bg-foreground" />
       ) : (
         look && <span aria-hidden className={cn('size-mark rounded-[2px]', look)} />
       )}
@@ -95,7 +121,7 @@ function Mark({ row: { icon, league, look }, faded }: MarkProps) {
 type RowsProps = { rows: TipRow[]; total?: TipRow; few?: boolean; at?: number }
 
 function RowList({ rows, total, few, at }: RowsProps) {
-  const marked = rows.some((r) => r.icon || r.league || r.look)
+  const marked = rows.some((r) => r.icon || r.look)
   const noted = !!total?.note || rows.some((r) => r.note)
   const columns = [marked && 'auto', 'minmax(0,1fr)', 'auto', noted && 'auto']
   return (
@@ -123,7 +149,9 @@ function RowList({ rows, total, few, at }: RowsProps) {
             {row.value}
           </span>
           {noted && (
-            <span className="text-right whitespace-nowrap text-muted-foreground">{row.note}</span>
+            <span className="text-right whitespace-nowrap text-muted-foreground">
+              {withSign(row.note)}
+            </span>
           )}
         </div>
       ))}
@@ -201,10 +229,10 @@ function Card({ card }: LabelProps) {
       ))}
       {(gap || foot.length > 0) && (
         <div className="border-t border-border pt-2">
-          {gap && <p className="font-medium">{gap}</p>}
+          {gap && <p className="font-medium">{withSign(gap)}</p>}
           {foot.map((line) => (
             <p key={line} className="text-muted-foreground">
-              {line}
+              {withSign(line)}
             </p>
           ))}
         </div>
