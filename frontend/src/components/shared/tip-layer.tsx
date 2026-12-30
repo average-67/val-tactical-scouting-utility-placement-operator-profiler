@@ -2,18 +2,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { listenTips, type OpenTip, WORDS_ID } from '@/lib/app/tip-events'
 import { placeTip } from '@/lib/app/tip-place'
+import { inOneTile } from '@/lib/app/tip-target'
 import { isLabel } from '@/lib/stats/tip'
 import { TipBody } from './tip-body'
 
 function settle(node: HTMLElement, { at, tip, point }: OpenTip) {
-  node.style.left = node.style.top = '0px'
-  const origin = node.getBoundingClientRect()
+  const now = node.getBoundingClientRect()
+  const moved = (getComputedStyle(node).translate || '').split(' ').map(Number.parseFloat)
   const target = at.getBoundingClientRect()
   const view = { width: document.documentElement.clientWidth, height: window.innerHeight }
   const bubble = { width: node.offsetWidth, height: node.offsetHeight }
   const spot = placeTip({ target, bubble, view, point, beside: !isLabel(tip) })
-  node.style.left = `${spot.left - origin.left}px`
-  node.style.top = `${spot.top - origin.top}px`
+  const x = Math.round(spot.left - now.left + (moved[0] || 0))
+  const y = Math.round(spot.top - now.top + (moved[1] || 0))
+  node.style.translate = `${x}px ${y}px`
   node.dataset.side = spot.side
   const gone =
     target.bottom < 0 || target.top > view.height || target.right < 0 || target.left > view.width
@@ -24,16 +26,28 @@ const themeOf = (at: Element) =>
   at.closest<HTMLElement>('[data-tip-theme]')?.dataset.tipTheme ??
   document.documentElement.dataset.game
 
+const GLIDE =
+  'motion-safe:data-glide:transition-[translate] motion-safe:data-glide:duration-(--dur-slow) motion-safe:data-glide:ease-(--ease)'
+
+const inOneGraph = (a: Element, b: Element) =>
+  a !== b && (a.parentElement === b.parentElement || inOneTile(a, b))
+
 function Bubble({ open }: { open: OpenTip }) {
   const node = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => settle(node.current!, open), [open])
+  const from = useRef<Element>(undefined)
+  useLayoutEffect(() => {
+    const last = from.current
+    from.current = open.at
+    node.current!.toggleAttribute('data-glide', !!last && inOneGraph(last, open.at))
+    settle(node.current!, open)
+  }, [open])
   return (
     <div
       ref={node}
       role="tooltip"
       data-tip-theme={themeOf(open.at)}
       data-warm={open.warm || undefined}
-      className="tip-scope no-print fixed z-50 w-max"
+      className={`tip-scope no-print fixed top-0 left-0 z-50 w-max ${GLIDE}`}
     >
       <TipBody tip={open.tip} />
     </div>

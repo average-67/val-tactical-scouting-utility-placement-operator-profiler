@@ -88,6 +88,72 @@ it('stays open while the pointer is on the bubble, and closes on a press on it',
   expect(shown()).toBeUndefined()
 })
 
+it('glides from mark to mark of one graph, and starts anew in another', () => {
+  layered(
+    <>
+      <ul>
+        <li data-tip="Round 1">first</li>
+        <li data-tip="Round 2">second</li>
+      </ul>
+      <section className="tile">
+        <b data-tip="Attack">attack</b>
+        <div>
+          <b data-tip="Defence">defence</b>
+        </div>
+      </section>
+    </>,
+  )
+  const glides = (text: string) => {
+    hover(screen.getByText(text))
+    return screen.getByRole('tooltip').hasAttribute('data-glide')
+  }
+  expect(['first', 'second', 'attack', 'defence', 'first'].map(glides)).toEqual([
+    false,
+    true,
+    false,
+    true,
+    false,
+  ])
+})
+
+it('waits longer over a gap inside the tile it is on', () => {
+  layered(
+    <section className="tile">
+      <b data-tip="Attack">attack</b>
+      <i>gap</i>
+    </section>,
+  )
+  hover(screen.getByText('attack'))
+  hover(screen.getByText('gap'), 299)
+  expect(shown()).toBe('Attack')
+  rest(1)
+  expect(shown()).toBeUndefined()
+})
+
+it('keeps the bubble while the focus goes from one mark to the next', () => {
+  layered(
+    <ul>
+      <li tabIndex={0} data-tip="Round 1">
+        first
+      </li>
+      <li tabIndex={0} data-tip="Round 2">
+        second
+      </li>
+      <li tabIndex={0}>plain</li>
+    </ul>,
+  )
+  const [first, second, plain] = ['first', 'second', 'plain'].map((t) => screen.getByText(t))
+  focus(first!)
+  const bubble = screen.getByRole('tooltip')
+  act(() => void fireEvent.focusOut(first!, { relatedTarget: second }))
+  focus(second!)
+  expect(screen.getByRole('tooltip')).toBe(bubble)
+  expect(shown()).toBe('Round 2')
+  act(() => void fireEvent.focusOut(second!, { relatedTarget: plain }))
+  focus(plain!)
+  expect(shown()).toBeUndefined()
+})
+
 it('opens nothing while a mouse button is down', () => {
   layered(two)
   send(screen.getByText('one'), 'pointerover', { buttons: 1 })

@@ -50,6 +50,11 @@ function innermost(from: Element | null): Tipped | null {
   return says(readBeside(at), card.title) ? outer : at
 }
 
+export function inOneTile(a: Element, b: Element) {
+  const tile = a.closest('.tile')
+  return !!tile && tile === b.closest('.tile')
+}
+
 export function pickTip(target: EventTarget | null) {
   if (!(target instanceof Element)) return null
   const at = innermost(target)
