@@ -36,7 +36,7 @@ const countOf = (value: ReactNode, sample: ReactNode) =>
 
 const isBeside = (league?: ReactNode) => typeof league === 'string' && league.startsWith('league ')
 
-const statTip = ({ value, sample, tip }: HeroStat) => {
+const statTip = ({ value, sample, tip }: Pick<HeroStat, 'value' | 'sample' | 'tip'>) => {
   const count = countOf(value, sample)
   if (!count || (tip && tipText(tip).includes(count))) return tip
   if (!tip) return count
@@ -240,7 +240,7 @@ const COUNTED = 'relative rounded-xs focus-visible:outline-2 focus-visible:outli
 export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
   const beside = isBeside(call.league)
   const count = countOf(call.value, call.sample)
-  const counted = count ?? call.tip
+  const counted = typeof call.tip === 'object' ? statTip(call) : (count ?? call.tip)
   const numbers = (
     <>
       <TileNumber few={call.few}>{call.value}</TileNumber>

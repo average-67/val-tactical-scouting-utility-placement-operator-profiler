@@ -1,4 +1,3 @@
-/* the app's own frame has no game colours: its tooltips are drawn in ink */
 .tip-scope[data-tip-theme="neutral"] {
   --bar: var(--ink-12);
   --brand: var(--ink-12);
@@ -11,7 +10,6 @@
   --side-2: var(--chart-2);
 }
 
-/* a finger held on a link or a button shows its tooltip, not the menu of the system */
 @media (pointer: coarse) {
   :is(a, button)[data-tip] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 }

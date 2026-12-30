@@ -40,7 +40,6 @@ function Bubble({ open }: { open: OpenTip }) {
   )
 }
 
-/** One bubble for the whole page: anything with `tipOn` shows it on hover, focus, tap or hold. */
 export function TipLayer() {
   const [open, setOpen] = useState<OpenTip>()
   const words = useRef<HTMLSpanElement>(null)

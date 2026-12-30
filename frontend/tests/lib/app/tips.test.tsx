@@ -30,3 +30,9 @@ it('keeps a card from mount, over a new render, until it is gone', () => {
   expect(cardOf(row)).toBeUndefined()
   expect(at.current).toBeNull()
 })
+
+it('leaves a ref spread before it alone', () => {
+  const ref = () => {}
+  expect({ ref, ...tipOn('Drag to move') }.ref).toBe(ref)
+  expect({ ref, ...tipOn(undefined) }.ref).toBe(ref)
+})

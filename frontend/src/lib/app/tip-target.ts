@@ -50,7 +50,6 @@ function innermost(from: Element | null): Tipped | null {
   return says(readBeside(at), card.title) ? outer : at
 }
 
-/** The element whose tooltip the pointer or the focus on `target` asks for. */
 export function pickTip(target: EventTarget | null) {
   if (!(target instanceof Element)) return null
   const at = innermost(target)

@@ -90,6 +90,7 @@ describe('Tip', () => {
   })
 
   it('gives a picture name way to the outer tip that already says it', () => {
+    vi.useFakeTimers()
     layered(
       <Tip tip="Jett on Haven">
         <a href="/x">
@@ -100,7 +101,7 @@ describe('Tip', () => {
       </Tip>,
     )
     fireEvent.pointerOver(screen.getByText('icon'))
-    focus(screen.getByRole('link'))
+    rest(300)
     expect(shown()).toBe('Jett on Haven')
   })
 

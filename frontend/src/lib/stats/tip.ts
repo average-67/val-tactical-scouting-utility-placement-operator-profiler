@@ -6,21 +6,15 @@ import { countText, GREY_UNDER, isSmall, pct, type Share, shareText, wholePercen
 export type TipRow = {
   name: string
   value?: string
-  /** muted, after the value: its sample "24/50", or on a row with a league of its own "league 48%" */
   note?: string
-  /** a square mark: a background class from a token, as in Legend */
   look?: string
-  /** the mark is the thin line that stands for the league on a bar */
   league?: boolean
-  /** a picture of 16 to 20 px in place of the mark */
   icon?: ReactNode
-  /** under 8 cases */
   few?: boolean
 }
 
 export const ChartKind = { bars: 'bars', stack: 'stack', line: 'line', donut: 'donut' } as const
 
-/** `part` from 0 to 100; `line` is the place of the league */
 export type TipBar = Partial<TipRow> & { part: number; line?: number }
 export type TipPart = TipRow & { size: number }
 export type TipPoint = { name: string; value: number | null; text: string; few?: boolean }
@@ -90,7 +84,6 @@ export function footOf(card: TipCard): string[] {
   return few ? [few, ...(card.foot ?? [])] : (card.foot ?? [])
 }
 
-/** No gap is claimed for a headline with few cases. */
 export const gapOf = ({ few, gap }: TipCard) => (few ? undefined : gap)
 
 const rowText = ({ name, value, note, few }: TipRow) =>
@@ -129,18 +122,15 @@ function lineWords(points: TipPoint[]) {
   ].join(', ')
 }
 
-/** `tipText`, and for a line one sentence more: a screen reader hears this. */
 export function tipWords(tip: TipData) {
   const chart = typeof tip === 'string' ? undefined : tip.chart
   const line = chart?.kind === ChartKind.line ? lineWords(chart.points) : undefined
   return line ? `${tipText(tip)}\n${line}` : tipText(tip)
 }
 
-/** "300 credits more than the league": `size` is the gap with its unit, the sign of `by` picks the word. */
 export const gapWords = (by: number, size: string, who = 'the league') =>
   by === 0 ? `Same as ${who}` : `${size} ${by > 0 ? 'more' : 'less'} than ${who}`
 
-/** "9 points more than the league" */
 export function pointsGap(own: number, other: number, who?: string) {
   const gap = Math.round(own) - Math.round(other)
   return gapWords(gap, `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'}`, who)
@@ -148,7 +138,6 @@ export function pointsGap(own: number, other: number, who?: string) {
 
 type Line = string | false | null | undefined
 
-/** The text of a `data-tip`: what the number is, then a line each for its games, the league and what it means. */
 export const tip = (title: string, ...lines: Line[]) => [title, ...lines.filter(Boolean)].join('\n')
 
 export const fewNote = (cases: number) => (cases < GREY_UNDER ? `, fewer than ${GREY_UNDER}` : '')
@@ -161,7 +150,6 @@ type League = Share | number | null
 export const pointsLine = (own: number, other: number, who: string, games = '') =>
   `${pointsGap(own, other, who)} (${wholePercent(other)}${games && `, ${games}`})`
 
-/** "9 points more than the league (50%, 200 games)"; under 8 games of their own only "The league: 50% (200 games)". */
 export function againstLine(
   s: Share,
   league?: League,
@@ -177,7 +165,6 @@ export function againstLine(
   return pointsLine(pct(s), other, who, games)
 }
 
-/** "0.3 more than the league (8.8)" for a measure that is not a share of games. */
 export function gapLine(
   value: number,
   league: number | null | undefined,

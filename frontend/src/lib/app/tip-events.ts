@@ -49,12 +49,12 @@ function describer(words: HTMLElement) {
   return { add, clear }
 }
 
-/** What is open and what is about to be: the handlers below only say what happened. */
 function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
   const described = describer(words)
   let open: OpenTip | undefined
   let text: string | undefined
   let pending: Tipped | undefined
+  let focused: Element | undefined
   let opening = 0
   let closing = 0
   let closedAt = -WARM_FOR_MS
@@ -75,8 +75,9 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
   const watch = new MutationObserver(() => {
     if (!open || (open.at.isConnected && textOf(open.at) === text)) return
     const tip = open.at.isConnected ? tipAt(open.at) : undefined
-    if (tip) set({ ...open, tip, warm: true })
-    else close()
+    if (!tip) return close()
+    set({ ...open, tip, warm: true })
+    if (open.by === TipBy.keyboard) described.add(focused!, tip)
   })
   function close() {
     hold()
@@ -119,10 +120,12 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
     hold,
     leave,
     plan,
-    describe: (el: Element) => open && described.add(el, open.tip),
+    describe: (el: Element) => {
+      focused = el
+      if (open) described.add(el, open.tip)
+    },
     open: () => open,
     pending: () => pending,
-    /** shut until the pointer or the focus has left it */
     shut: (at: Element | null) => {
       state.muted = at
       close()
@@ -165,7 +168,7 @@ function mouse(tips: Control): Listener[] {
 
 type Touch = { x: number; y: number; at: Tipped | null; action: boolean; held: boolean }
 
-function touch(tips: Control): Listener[] {
+function touch(tips: Control) {
   let start: Touch | undefined
   let timer = 0
   let drop = false
@@ -177,7 +180,7 @@ function touch(tips: Control): Listener[] {
     drop = false
     if (e.pointerType !== 'touch') return
     stop()
-    if (inBubble(e.target)) return tips.close()
+    if (inBubble(e.target)) return
     const at = pickTip(e.target)
     const action = !!(e.target as Element).closest(ACTION)
     const now: Touch = { x: e.clientX, y: e.clientY, at, action, held: false }
@@ -200,13 +203,15 @@ function touch(tips: Control): Listener[] {
     else tips.close()
   }
   const click = (e: Event) => {
-    if (!drop) return
+    const onBubble = inBubble(e.target)
+    if (!drop && !onBubble) return
     drop = false
     e.preventDefault()
     e.stopPropagation()
+    if (onBubble) tips.close()
   }
   const menu = (e: Event) => (drop || (start?.at && start.action)) && e.preventDefault()
-  return [
+  const listeners: Listener[] = [
     [document, 'pointerdown', down],
     [document, 'pointermove', move],
     [document, 'pointercancel', stop],
@@ -215,6 +220,7 @@ function touch(tips: Control): Listener[] {
     [window, 'click', click],
     [window, 'contextmenu', menu],
   ]
+  return { listeners, stop }
 }
 
 function page(tips: Control): Listener[] {
@@ -227,8 +233,8 @@ function page(tips: Control): Listener[] {
     tips.show(at, TipBy.keyboard)
     tips.describe(focused)
   }
-  const blur = () => {
-    state.muted = null
+  const blur = (e: FocusEvent) => {
+    if (state.muted?.contains(e.target as Node)) state.muted = null
     if (tips.open()?.by === TipBy.keyboard) tips.close()
   }
   const key = (e: KeyboardEvent) => {
@@ -260,15 +266,16 @@ function page(tips: Control): Listener[] {
   ]
 }
 
-/** All tooltips of the page come from these few listeners. Returns what takes them off again. */
 export function listenTips(onChange: (open?: OpenTip) => void, words: HTMLElement) {
   const tips = control(onChange, words)
-  const listeners = [...mouse(tips), ...touch(tips), ...page(tips)]
+  const finger = touch(tips)
+  const listeners = [...mouse(tips), ...finger.listeners, ...page(tips)]
   for (const [on, type, handle] of listeners)
     on.addEventListener(type, handle as EventListener, true)
   return () => {
     for (const [on, type, handle] of listeners)
       on.removeEventListener(type, handle as EventListener, true)
+    finger.stop()
     tips.close()
   }
 }

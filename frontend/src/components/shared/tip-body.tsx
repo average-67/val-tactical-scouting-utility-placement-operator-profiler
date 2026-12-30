@@ -44,7 +44,7 @@ const Head = ({ card: { title, sub, picture, value, count, few } }: LabelProps) 
         {picture}
       </span>
     )}
-    <span className="min-w-36 flex-1">
+    <span className="max-w-max min-w-0 grow basis-36">
       <span className="block text-body font-semibold break-words">{title}</span>
       {sub && <span className="block text-muted-foreground">{sub}</span>}
     </span>
@@ -70,7 +70,9 @@ type MarkProps = { row: TipRow; faded?: boolean }
 
 function Mark({ row: { icon, league, look }, faded }: MarkProps) {
   return (
-    <span className={cn('grid h-lh min-w-mark place-items-center', faded && 'opacity-few')}>
+    <span
+      className={cn('grid h-lh min-w-mark place-items-center self-start', faded && 'opacity-few')}
+    >
       {icon ? (
         <span className="grid place-items-center *:max-h-5 *:max-w-5">{icon}</span>
       ) : league ? (
@@ -90,7 +92,7 @@ function RowList({ rows, few, at }: RowsProps) {
   const columns = [marked && 'auto', 'minmax(0,1fr)', 'auto', noted && 'auto']
   return (
     <div
-      className="grid min-w-0 flex-1 items-start gap-x-2 gap-y-1 tabular-nums"
+      className="grid min-w-0 flex-1 items-baseline gap-x-2 gap-y-1 tabular-nums"
       style={{ gridTemplateColumns: columns.filter(Boolean).join(' ') }}
     >
       {rows.map((row, i) => (

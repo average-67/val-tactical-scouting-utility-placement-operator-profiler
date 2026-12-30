@@ -15,9 +15,7 @@ type Placing = {
   target: Box
   bubble: Size
   view: Size
-  /** where the mouse is; without it the bubble is centred */
   point?: Point
-  /** a card stands beside the pointer, a label over its target */
   beside?: boolean
 }
 

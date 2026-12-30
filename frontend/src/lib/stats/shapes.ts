@@ -39,11 +39,9 @@ export const wholePercent = (value: number) =>
 
 export const percentText = (s: Share) => (s.total === 0 ? '0%' : wholePercent(pct(s)))
 
-/** "47% (146/310 kills)" */
 export const shareText = (s: Share, unit?: string) =>
   s.total === 0 ? NONE : `${percentText(s)} (${xOfN(s, unit)})`
 
-/** A share as a number and what it was counted from: "44%" and "7/16 games"; `few` under 8 cases. */
 export const numberOf = (s: Share, unit: string = APP.unit) => ({
   value: percentText(s),
   sample: xOfN(s, unit),
@@ -56,7 +54,6 @@ export const sumShares = (parts: Share[]): Share =>
     total: 0,
   })
 
-/** The league's percent, or nothing where its own sample is too small to show. */
 export const leagueOf = (league?: Share | number | null) => {
   if (typeof league === 'number') return league
   return solid(league) ? pct(league) : undefined

@@ -16,7 +16,6 @@ const TRIGGER =
 
 type TipFrameProps = { name: string; tip: TipData }
 
-/** A tip drawn open in place and as something to point at, in the game's colours and in neutral ones. */
 export const TipFrame = ({ name, tip }: TipFrameProps) => (
   <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
     <h3 className="text-label font-medium">{name}</h3>
@@ -28,9 +27,13 @@ export const TipFrame = ({ name, tip }: TipFrameProps) => (
           className="tip-scope grid grid-cols-[minmax(0,1fr)] content-start justify-items-start gap-2 rounded-md border border-border p-3 [&_.tip-surface]:max-w-[min(20rem,100%)]"
         >
           <TipBody tip={tip} />
-          <span tabIndex={0} {...tipOn(tip)} className={TRIGGER}>
-            {colours}, live
-          </span>
+          <div>
+            <div>
+              <span tabIndex={0} {...tipOn(tip)} className={TRIGGER}>
+                {colours}, live
+              </span>
+            </div>
+          </div>
         </div>
       ))}
     </div>

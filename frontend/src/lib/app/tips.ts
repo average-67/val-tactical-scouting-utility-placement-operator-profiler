@@ -10,13 +10,13 @@ function give<T>(ref: Ref<T> | undefined, node: T | null) {
   if (ref) ref.current = node
 }
 
-/** Spread on any element: it then has a tooltip. A second ref of the element goes in here too. */
 export function tipOn<T extends Element>(
   tip: TipData | undefined,
   ref?: Ref<T>,
 ): { 'data-tip'?: string; ref?: Ref<T> } {
-  if (!tip) return { ref }
-  if (typeof tip === 'string') return { 'data-tip': tip, ref }
+  const own = ref ? { ref } : {}
+  if (!tip) return own
+  if (typeof tip === 'string') return { 'data-tip': tip, ...own }
   return {
     'data-tip': tipText(tip),
     ref: (node: T | null) => {

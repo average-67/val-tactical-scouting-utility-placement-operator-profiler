@@ -253,3 +253,64 @@ it('draws a card from what `tipOn` kept', () => {
   hover(screen.getByText('card'))
   expect(shown()).toBe('Retakes44%3/5 roundsLeague38%Fewer than 8 rounds')
 })
+
+it('stays shut after a press that takes the focus from somewhere else', () => {
+  layered(
+    <>
+      <input aria-label="name" />
+      <button type="button" data-tip="Smaller">
+        <span>icon</span>
+      </button>
+    </>,
+  )
+  const button = screen.getByRole('button')
+  hover(button)
+  send(button, 'pointerdown')
+  act(() => void fireEvent.focusOut(screen.getByRole('textbox')))
+  hover(screen.getByText('icon'))
+  expect(shown()).toBeUndefined()
+})
+
+it('gives a screen reader the new words of a focused control', async () => {
+  layered(
+    <button type="button" aria-label="Whole row: Maps" data-tip="Whole row">
+      x
+    </button>,
+  )
+  const button = screen.getByRole('button')
+  focus(button)
+  button.setAttribute('aria-label', 'Smaller: Maps')
+  button.dataset.tip = 'Smaller'
+  await act(async () => {})
+  expect(document.getElementById('tip-words')!.textContent).toBe('Smaller')
+})
+
+it('keeps a tap on the bubble off what lies under it', () => {
+  layered(two)
+  tap(screen.getByText('one'))
+  const bubble = screen.getByRole('tooltip')
+  send(bubble, 'pointerdown', { pointerType: 'touch' })
+  send(bubble, 'pointerup', { pointerType: 'touch' })
+  expect(shown()).toBe('Row one')
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+  act(() => void bubble.dispatchEvent(click))
+  expect(click.defaultPrevented).toBe(true)
+  expect(shown()).toBeUndefined()
+})
+
+it('drops a hold that is under way when the layer goes', () => {
+  const { rerender } = render(
+    <>
+      <TipLayer />
+      <a href="/x" data-tip="To the map">
+        map
+      </a>
+    </>,
+  )
+  send(screen.getByRole('link'), 'pointerdown', { pointerType: 'touch' })
+  const watched = vi.spyOn(MutationObserver.prototype, 'observe')
+  rerender(<a href="/x">map</a>)
+  rest(400)
+  expect(watched).not.toHaveBeenCalled()
+  watched.mockRestore()
+})
