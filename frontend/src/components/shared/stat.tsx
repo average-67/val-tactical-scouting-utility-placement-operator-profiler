@@ -1,11 +1,21 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { APP } from '@/lib/game/app'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE, type Tone } from '@/lib/game/tones'
-import { fraction, isSmall, live, NONE, percentText, wholePercent } from '@/lib/stats/shapes'
+import {
+  fraction,
+  isSmall,
+  leagueOf,
+  live,
+  NONE,
+  percentText,
+  wholePercent,
+} from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { leagueOf, withLeague } from '@/components/shared/league'
+import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { type League, ShareBar } from './bars'
 import { Glyph } from './glyph'
@@ -79,7 +89,7 @@ type StatProps = {
   hint?: string
   note?: ReactNode
   art?: ReactNode
-  tip?: string
+  tip?: TipData
   fill?: string
 }
 
@@ -107,7 +117,7 @@ export function Stat({
   return (
     <div
       data-tone={mark && TONE[mark]}
-      data-tip={about}
+      {...tipOn(about)}
       tabIndex={about ? 0 : undefined}
       className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
     >

@@ -1,0 +1,32 @@
+/* the app's own frame has no game colours: its tooltips are drawn in ink */
+.tip-scope[data-tip-theme="neutral"] {
+  --bar: var(--ink-12);
+  --brand: var(--ink-12);
+  --chart-1: var(--ink-12);
+  --chart-2: color-mix(in oklab, var(--ink-12) 55%, var(--ink-3));
+  --chart-3: color-mix(in oklab, var(--ink-12) 45%, var(--ink-3));
+  --chart-4: color-mix(in oklab, var(--ink-12) 40%, var(--ink-3));
+  --chart-5: color-mix(in oklab, var(--ink-12) 35%, var(--ink-3));
+  --side-1: var(--chart-1);
+  --side-2: var(--chart-2);
+}
+
+/* a finger held on a link or a button shows its tooltip, not the menu of the system */
+@media (pointer: coarse) {
+  :is(a, button)[data-tip] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [role="tooltip"]:not([data-warm]) > .tip-surface { animation: tip-in 150ms var(--ease) backwards; }
+  [role="tooltip"]:not([data-warm]) .tip-grow { transform-origin: left; animation: tip-grow 300ms var(--ease) backwards; }
+  [role="tooltip"]:not([data-warm]) .tip-wipe { animation: tip-wipe 300ms var(--ease) backwards; }
+  [role="tooltip"]:not([data-warm]) .tip-fade { animation: tip-fade 300ms var(--ease) backwards; }
+}
+
+.tip-scope { --tip-from: 4px; }
+.tip-scope[data-side="below"] { --tip-from: -4px; }
+
+@keyframes tip-in { from { opacity: 0; translate: 0 var(--tip-from); } }
+@keyframes tip-grow { from { transform: scaleX(0); } }
+@keyframes tip-wipe { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
+@keyframes tip-fade { from { opacity: 0; } }

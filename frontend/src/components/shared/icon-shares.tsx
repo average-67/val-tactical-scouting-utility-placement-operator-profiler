@@ -1,3 +1,5 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
@@ -15,7 +17,7 @@ export type IconShare = {
   name?: string
   share: ShareValue
   league?: League
-  tip: string
+  tip: TipData
   link?: Go
 }
 
@@ -26,7 +28,7 @@ export const IconShares = ({ items, label, fill }: IconSharesProps) => (
     {items.map(({ key, icon, name, share, league, tip, link }) => (
       <li
         key={key}
-        data-tip={tip}
+        {...tipOn(tip)}
         tabIndex={link ? undefined : 0}
         className={cn(
           'relative -my-1 grid w-[4.5rem] content-start justify-items-center gap-1 rounded-sm py-1 focus-visible:outline-2 focus-visible:outline-ring',

@@ -1,3 +1,5 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import { APP } from '@/lib/game/app'
 import { GREY_UNDER } from '@/lib/stats/shapes'
@@ -15,7 +17,7 @@ const SHAPE: Record<Mark, string> = {
 
 export const LEAGUE_DOT = 'border-2 border-chart-5 bg-card'
 
-export type LegendItem = { name: ReactNode; look: string; mark?: Mark; tip?: string }
+export type LegendItem = { name: ReactNode; look: string; mark?: Mark; tip?: TipData }
 
 export const fewKey = (unit: string = APP.cases) => `Faded: fewer than ${GREY_UNDER} ${unit}`
 
@@ -26,7 +28,7 @@ export const Legend = ({ items, few, children }: LegendProps) => (
     {items.map(({ name, look, mark = Mark.area, tip }, i) => (
       <span
         key={i}
-        data-tip={tip}
+        {...tipOn(tip)}
         tabIndex={tip ? 0 : undefined}
         className="inline-flex items-center gap-1.5 rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
       >

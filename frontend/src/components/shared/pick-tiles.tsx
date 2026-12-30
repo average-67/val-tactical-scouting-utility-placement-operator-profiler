@@ -1,3 +1,4 @@
+import type { TipData } from '@/lib/stats/tip'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { Tip } from '@/components/shared/hint'
@@ -11,7 +12,7 @@ export type PickTile = {
   image: ReactNode
   mark?: ReactNode
   note?: ReactNode
-  tip?: string
+  tip?: TipData
   share?: ShareValue
 }
 

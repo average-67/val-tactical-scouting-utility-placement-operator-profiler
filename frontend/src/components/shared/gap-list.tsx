@@ -1,6 +1,7 @@
+import type { TipData } from '@/lib/stats/tip'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { LeagueLine } from './bars'
+import { LeagueLine } from './marks'
 import type { Go } from '@/lib/nav/go'
 import { Against, Row, Rows } from './row'
 
@@ -14,7 +15,7 @@ export type GapItem = {
   text: string
   leagueText?: string
   games: string
-  tip: string
+  tip: TipData
   small?: boolean
   link?: Go
 }

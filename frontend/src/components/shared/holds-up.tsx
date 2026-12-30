@@ -21,24 +21,17 @@ const ICON: Record<HoldsStatus, LucideIcon> = {
   too_few_games: CircleDashed,
 }
 
-type TestProps = { row?: TestedCall; unit?: string }
+const lineOf = (row: TestedCall, unit?: string) =>
+  (row.result === 'holds_up' && testLine(row, unit)) || WHY[row.result]
 
-const TestWords = ({ row, unit }: TestProps) =>
-  row && (
-    <>
-      <span className="block font-medium">{STATUS_WORDS[row.result]}</span>
-      {(row.result === 'holds_up' && testLine(row, unit)) || WHY[row.result]}
-    </>
-  )
-
-type HoldsUpProps = TestProps & { label?: string }
+type HoldsUpProps = { row?: TestedCall; unit?: string; label?: string }
 
 export function HoldsUp({ row, unit, label }: HoldsUpProps) {
   if (!row) return null
   const word = STATUS_WORDS[row.result]
   const Icon = ICON[row.result]
   return (
-    <Tip tip={<TestWords row={row} unit={unit} />}>
+    <Tip tip={{ title: word, foot: [lineOf(row, unit)] }}>
       <Link
         to="/accuracy"
         hash={row.result === 'too_few_games' ? undefined : row.kind}

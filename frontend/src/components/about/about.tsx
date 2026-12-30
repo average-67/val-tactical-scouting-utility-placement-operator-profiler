@@ -95,7 +95,7 @@ function PersonCard({ person }: { person: Person }) {
 
 export function AboutTeam() {
   return (
-    <section className="mt-(--g)">
+    <section className="mt-(--g)" data-tip-theme="neutral">
       <h2 className={SECTION}>Who built it</h2>
       <Card className="group p-(--g)">
         <div className="flex flex-wrap items-center gap-4">

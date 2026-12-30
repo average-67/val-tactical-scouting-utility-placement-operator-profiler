@@ -1,3 +1,5 @@
+import { type TipData, tipText } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { Scale } from '@/lib/stats/scale'
@@ -9,7 +11,7 @@ export type ColumnPart = { key: string; value: number; fill: string }
 export type ColumnStep = {
   key: string
   parts: ColumnPart[]
-  tip: string
+  tip: TipData
   few?: boolean
   foot?: ReactNode
   link?: Go
@@ -75,21 +77,21 @@ export function Columns({ steps, scale, label, sm, ends, hl, onHover }: ColumnsP
                   )}
                 </span>
               </span>
-              {foot ?? <span className="sr-only">{tip}</span>}
+              {foot ?? <span className="sr-only">{tipText(tip)}</span>}
             </>
           )
           const look = 'flex w-full min-w-0 flex-col items-center gap-2'
           return (
             <li
               key={key}
-              data-tip={link ? undefined : tip}
+              {...tipOn(link ? undefined : tip)}
               tabIndex={link || sm ? undefined : 0}
               onPointerEnter={() => onHover?.(key)}
               onPointerLeave={() => onHover?.()}
               className="relative min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
             >
               {link ? (
-                <Link {...link} data-tip={tip} className={cn(LINK, look, 'pb-1.5')}>
+                <Link {...link} {...tipOn(tip)} className={cn(LINK, look, 'pb-1.5')}>
                   {inner}
                 </Link>
               ) : (

@@ -71,7 +71,10 @@ function FooterLinkItem({ label, to, href, mark }: FooterLink) {
 export function SiteFooter() {
   const team = useRouteTeam() ?? getSavedTeam()
   return (
-    <footer className="relative isolate overflow-hidden border-t border-border bg-card pt-[clamp(96px,13vw,190px)] pb-6 print:hidden">
+    <footer
+      data-tip-theme="neutral"
+      className="relative isolate overflow-hidden border-t border-border bg-card pt-[clamp(96px,13vw,190px)] pb-6 print:hidden"
+    >
       <FooterWord />
       <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-(--g) gap-y-8 px-4 sm:px-6 lg:px-8 min-[90rem]:px-12 md:grid-cols-12 md:*:col-span-4 lg:*:col-span-2 lg:*:first:col-span-4">
         <div>

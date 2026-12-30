@@ -30,7 +30,7 @@ type FlagProps = {
 
 export function Flag({ src, name = '', className = '' }: FlagProps) {
   return (
-    <Tip tip={name}>
+    <Tip tip={name ? { title: name, quiet: true } : undefined}>
       <img
         src={src}
         alt={name}

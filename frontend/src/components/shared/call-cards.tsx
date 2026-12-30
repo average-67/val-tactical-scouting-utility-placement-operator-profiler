@@ -1,7 +1,8 @@
+import { tipOn } from '@/lib/app/tips'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { LeagueLine } from '@/components/shared/bars'
+import { LeagueLine } from '@/components/shared/marks'
 import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion'
 import type { Go } from '@/lib/nav/go'
@@ -153,7 +154,7 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
             <Link
               {...c.page}
               aria-label={c.title}
-              data-tip={countOf(c)}
+              {...tipOn(countOf(c))}
               className="call-link absolute inset-0 z-1 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             />
             {c.ground}

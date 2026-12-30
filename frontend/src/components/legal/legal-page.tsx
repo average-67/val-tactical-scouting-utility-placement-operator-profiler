@@ -35,7 +35,7 @@ export function LegalPage({ title, updated, sections }: LegalPageProps) {
   return (
     <>
       <PageHead title={title} sub={`Last updated ${updated}`} />
-      <div className="mt-(--g) grid gap-(--g) md:grid-cols-2">
+      <div className="mt-(--g) grid gap-(--g) md:grid-cols-2" data-tip-theme="neutral">
         {sections.map((s, i) => (
           <Card
             asChild

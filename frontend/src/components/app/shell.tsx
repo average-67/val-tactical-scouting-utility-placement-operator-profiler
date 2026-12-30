@@ -245,7 +245,10 @@ function PhoneNav() {
       </SheetTrigger>
       <SheetContent onClick={closeOnLink}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
-        <Sidebar className="relative isolate h-full overflow-y-auto px-4 py-5">
+        <Sidebar
+          data-tip-theme="neutral"
+          className="relative isolate h-full overflow-y-auto px-4 py-5"
+        >
           <SidebarSky />
           <SidebarHeader className="justify-between">
             <Brand />
@@ -269,6 +272,7 @@ export function AppShell() {
   const team = useNavTeam()
   const { rail, width } = useRail()
   const settling = useSettling()
+  const path = useLocation({ select: (l) => l.pathname })
   return (
     <>
       <div data-app className="flex min-h-svh">
@@ -279,8 +283,9 @@ export function AppShell() {
           Skip to the page
         </a>
         <Intro name={APP.name} />
-        <TipLayer />
+        <TipLayer key={path} />
         <Sidebar
+          data-tip-theme="neutral"
           data-rail={rail || undefined}
           className={cn(
             'sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
@@ -303,7 +308,10 @@ export function AppShell() {
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
+          <header
+            data-tip-theme="neutral"
+            className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden"
+          >
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
               <div className="flex items-center gap-1">
                 <PhoneNav />

@@ -1,3 +1,5 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import type { Share } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
@@ -18,7 +20,7 @@ type PhotoTileProps = {
   bar?: boolean
   value?: ReactNode
   sample?: ReactNode
-  tip?: string
+  tip?: TipData
   /** the page it opens, or what a press does; with neither it is a picture */
   go?: Go
   onPick?: () => void
@@ -74,7 +76,7 @@ export function PhotoTile(props: PhotoTileProps) {
       <button
         type="button"
         aria-pressed={!!on}
-        data-tip={tip}
+        {...tipOn(tip)}
         onClick={onPick}
         className={cn(look, 'press lift', className)}
       >
@@ -83,7 +85,7 @@ export function PhotoTile(props: PhotoTileProps) {
     )
   return (
     <div
-      data-tip={tip}
+      {...tipOn(tip)}
       tabIndex={tip && !go ? 0 : undefined}
       aria-current={on || undefined}
       className={cn(

@@ -12,7 +12,7 @@ type AgentIconProps = {
 export function AgentIcon({ name, size = 24, className }: AgentIconProps) {
   const f = agentKey(name)
   return (
-    <Tip tip={capitalise(name)}>
+    <Tip tip={{ title: capitalise(name), quiet: true }}>
       <span
         className={cn(
           'relative inline-grid shrink-0 place-items-center overflow-hidden rounded-sm bg-secondary text-caption text-muted-foreground',

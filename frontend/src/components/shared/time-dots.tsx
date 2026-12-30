@@ -1,3 +1,5 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import { clockScale } from '@/lib/stats/scale'
 import { cn } from '@/lib/utils'
@@ -5,7 +7,7 @@ import type { Go } from '@/lib/nav/go'
 import { Legend, type LegendItem, Mark } from './legend'
 import { Row, Rows } from './row'
 
-export type TimeDot = { key: string; seconds: number | null; tip?: string }
+export type TimeDot = { key: string; seconds: number | null; tip?: TipData }
 
 export type TimeRow = {
   key: string
@@ -16,7 +18,7 @@ export type TimeRow = {
   dots: TimeDot[]
   few?: boolean
   group?: string
-  tip: string
+  tip: TipData
   link?: Go
 }
 
@@ -96,7 +98,7 @@ export function TimeDots({ rows, marks, format, label, few, joined, titled }: Ti
             d.seconds != null && (
               <span
                 key={d.key}
-                data-tip={d.tip}
+                {...tipOn(d.tip)}
                 className={cn(
                   'absolute top-1/2 -translate-1/2 rounded-full',
                   joined ? 'size-3' : 'size-mark',

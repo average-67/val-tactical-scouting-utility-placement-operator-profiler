@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { isFaded, isSmall, live, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
@@ -7,14 +7,9 @@ import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
 import { HoldsUp, type TestedCall } from './holds-up'
 import { Legend } from './legend'
+import { LeagueLine } from './marks'
 import { Row, Rows } from './row'
 import { Share } from './share'
-
-type LeagueLineProps = { at: number; look?: string } & Omit<ComponentProps<'span'>, 'className'>
-
-export const LeagueLine = ({ at, look = 'bg-foreground', ...props }: LeagueLineProps) => (
-  <span {...props} className={cn('absolute -inset-y-1 w-line', look)} style={{ left: `${at}%` }} />
-)
 
 export type League = ShareValue | number | null
 

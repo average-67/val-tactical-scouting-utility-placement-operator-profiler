@@ -46,7 +46,7 @@ type GlyphProps = {
 function Glyph({ src, w, h, label, className }: GlyphProps) {
   const m = `url("${src}")`
   return (
-    <Tip tip={label}>
+    <Tip tip={{ title: label, quiet: true }}>
       <span
         role="img"
         aria-label={label}
@@ -85,7 +85,7 @@ export function AbilityIcon({ ability, size = 22, className }: AbilityIconProps)
       className={cn('bg-muted-foreground', className)}
     />
   ) : (
-    <Tip tip={name}>
+    <Tip tip={{ title: name, quiet: true }}>
       <span
         className="inline-grid shrink-0 place-items-center rounded-sm bg-secondary text-caption text-muted-foreground"
         style={{ width: size, height: size }}
@@ -193,7 +193,7 @@ type GunProps = { weapon: string; width: number; name?: string }
 /** A gun in a row or a tile, shaded like `GunArt`; `WeaponImage` is its shape alone, for a mark on colour. */
 export const Gun = ({ weapon, width, name = capitalise(weapon) }: GunProps) =>
   hasWeaponImage(weapon) ? (
-    <Tip tip={name}>
+    <Tip tip={{ title: name, quiet: true }}>
       <img
         src={weaponImage(weapon)}
         alt={name}
