@@ -19,6 +19,7 @@ const player = (name: string, kills: number) =>
     agents: [],
     guns: [],
     maps: [{ won: share(5, 10) }],
+    sides: [],
     fights: {
       kills,
       deaths: 10,

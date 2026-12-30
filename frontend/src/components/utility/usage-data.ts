@@ -40,5 +40,16 @@ export const playersUsage = (players: Player[], use: Use): PlayerUsage[] =>
     .toSorted((a, b) => b.maps - a.maps)
     .slice(0, SHOWN_PLAYERS)
 
+export const KIND_FILL: Record<string, string> = {
+  smoke: 'bg-(--kind-smoke)',
+  flash: 'bg-(--kind-flash)',
+  stall: 'bg-(--kind-stall)',
+  recon: 'bg-(--kind-recon)',
+  placeable: 'bg-(--kind-placeable)',
+  wall: 'bg-(--kind-wall)',
+  ultimate: 'bg-(--kind-ultimate)',
+  other: 'bg-(--kind-other)',
+}
+
 export const amountText = (n: number) =>
   n > 0 && n < 0.1 ? '<0.1' : n.toLocaleString('en', { maximumFractionDigits: n < 10 ? 1 : 0 })

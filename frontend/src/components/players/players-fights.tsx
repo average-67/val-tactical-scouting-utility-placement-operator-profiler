@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Fights, Share as ShareValue } from '@/api/generated'
+import type { Fights, MapFights, Share as ShareValue } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Dashes } from '@/components/shared/bars'
 import { GoPicture } from '@/components/shared/go'
@@ -18,24 +18,32 @@ import {
 } from '@/components/ui/table'
 import { useKept } from '@/hooks/use-kept'
 import { useLinks } from '@/hooks/use-links'
-import { countText, percentText, solid, rankOf } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise } from '@/lib/text/format'
+import { countText, isSmall, percentText, solid, rankOf, xOfN } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { tipOn } from '@/lib/app/tips'
+import { capitalise, mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-import { detailMaps, kd, kdText, mapRows, perMap, perRound } from './fights-data'
+import { detailMaps, kd, kdText, mapRows, perMap, perRound, sideCard } from './fights-data'
 import type { Fought } from './fights-data'
 import { SiteBadge, siteOf } from './site-badge'
 
 const num = 'px-2 tabular-nums whitespace-nowrap'
 
-type PctProps = { name: string; label: string; share: ShareValue; unit?: string }
+type PctProps = {
+  p: Fought
+  label: string
+  pick: (f: Fights) => ShareValue
+  unit?: string
+}
 
-function Pct({ name, label, share, unit = 'rounds' }: PctProps) {
+function Pct({ p, label, pick, unit }: PctProps) {
+  const share = pick(p.fights)
   return (
     <span
       tabIndex={0}
-      data-tip={tip(name, `${label}: ${gamesLine(share, unit)}`)}
+      {...tipOn(sideCard(p.name, pick, p, { sub: label, unit }))}
       className={solid(share) ? undefined : 'text-muted-foreground'}
     >
       {percentText(share)}
@@ -43,22 +51,29 @@ function Pct({ name, label, share, unit = 'rounds' }: PctProps) {
   )
 }
 
-type AverageProps = { name: string; fights: Fights; maps: number }
+type AverageProps = { p: Fought }
 
-const Average = ({ name, fights, maps }: AverageProps) => (
-  <span
-    tabIndex={0}
-    data-tip={tip(
-      name,
-      `Kills: ${countText(fights.kills)}`,
-      `Deaths: ${countText(fights.deaths)}`,
-      `Assists: ${countText(fights.assists)}`,
-      `Maps: ${countText(maps)}`,
-    )}
-  >
-    {perMap(fights, maps).join(' / ')}
-  </span>
-)
+const Average = ({ p }: AverageProps) => {
+  const { fights } = p
+  const maps = detailMaps(p)
+  return (
+    <span
+      tabIndex={0}
+      {...tipOn({
+        title: p.name,
+        sub: 'Totals',
+        count: unitCount(maps, 'maps'),
+        rows: [
+          { name: 'Kills', value: countText(fights.kills) },
+          { name: 'Deaths', value: countText(fights.deaths) },
+          { name: 'Assists', value: countText(fights.assists) },
+        ],
+      })}
+    >
+      {perMap(fights, maps).join(' / ')}
+    </span>
+  )
+}
 
 type Col = {
   key: string
@@ -66,7 +81,7 @@ type Col = {
   tip: string
   dashes?: string
   sort: (f: Fights, maps: number) => number
-  cell: (f: Fights, maps: number, name: string) => ReactNode
+  cell: (p: Fought) => ReactNode
 }
 
 const COLS: Col[] = [
@@ -75,14 +90,14 @@ const COLS: Col[] = [
     label: 'Maps',
     tip: 'Maps these numbers count',
     sort: (_, maps) => maps,
-    cell: (_, maps) => maps,
+    cell: detailMaps,
   },
   {
     key: 'kda',
     label: 'K / D / A',
-    tip: 'Kills, deaths and damage assists (hit a player a teammate then killed), average a map',
+    tip: 'Kills, deaths and damage assists, average a map. An assist: they hit a player a teammate then killed',
     sort: (f, maps) => f.kills / Math.max(maps, 1),
-    cell: (f, maps, name) => <Average name={name} fights={f} maps={maps} />,
+    cell: (p) => <Average p={p} />,
   },
   {
     key: 'kd',
@@ -90,7 +105,7 @@ const COLS: Col[] = [
     label: 'K/D',
     tip: 'Kills for each death',
     sort: kd,
-    cell: kdText,
+    cell: (p) => kdText(p.fights),
   },
   {
     key: 'adr',
@@ -98,15 +113,15 @@ const COLS: Col[] = [
     label: 'ADR',
     tip: 'Average damage to the other team a round',
     sort: perRound,
-    cell: perRound,
+    cell: (p) => perRound(p.fights),
   },
   {
     key: 'kast',
     dashes: 'bg-(--kind-recon)',
     label: 'KAST',
-    tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
+    tip: 'Rounds with a kill, an assist, a survival or a trade within 5 s',
     sort: (f) => rankOf(f.kast),
-    cell: (f, _, name) => <Pct name={name} label="KAST" share={f.kast} />,
+    cell: (p) => <Pct p={p} label="KAST" pick={(f) => f.kast} />,
   },
   {
     key: 'head',
@@ -114,7 +129,7 @@ const COLS: Col[] = [
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
     sort: (f) => rankOf(f.head),
-    cell: (f, _, name) => <Pct name={name} label="Headshots" share={f.head} unit="hits" />,
+    cell: (p) => <Pct p={p} label="Headshots" pick={(f) => f.head} unit="hits" />,
   },
   {
     key: 'fk',
@@ -122,7 +137,7 @@ const COLS: Col[] = [
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
     sort: (f) => rankOf(f.first_kills),
-    cell: (f, _, name) => <Pct name={name} label="First kills" share={f.first_kills} />,
+    cell: (p) => <Pct p={p} label="First kills" pick={(f) => f.first_kills} />,
   },
   {
     key: 'fd',
@@ -130,7 +145,7 @@ const COLS: Col[] = [
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
     sort: (f) => rankOf(f.first_deaths),
-    cell: (f, _, name) => <Pct name={name} label="First deaths" share={f.first_deaths} />,
+    cell: (p) => <Pct p={p} label="First deaths" pick={(f) => f.first_deaths} />,
   },
 ]
 
@@ -209,11 +224,11 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
                 <TableCell key={c.key} className={num}>
                   {c.dashes ? (
                     <span className="inline-block w-14">
-                      {c.cell(p.fights, detailMaps(p), p.name)}
+                      {c.cell(p)}
                       <Dashes part={partOf(c, p, rows)} look={c.dashes} />
                     </span>
                   ) : (
-                    c.cell(p.fights, detailMaps(p), p.name)
+                    c.cell(p)
                   )}
                 </TableCell>
               ))}
@@ -228,6 +243,31 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
 const mapsPlayed = (players: Fought[], map: string) => {
   const n = Math.max(...players.map((p) => p.maps.find((m) => m.map === map)?.won.total ?? 0))
   return unitCount(n, 'maps')
+}
+
+function mapAgentCard(player: string, line: MapFights & { agent: string }): TipCard {
+  const [kills, deaths] = perMap(line.fights, line.won.total)
+  const row = (name: string, s: ShareValue, unit: string) => ({
+    name,
+    value: percentText(s),
+    note: xOfN(s, unit),
+    few: isSmall(s),
+  })
+  return shareCard(
+    capitalise(line.agent),
+    { count: line.agent_maps, total: line.won.total },
+    {
+      unit: 'maps',
+      sub: `${player} on ${mapTitle(line.map)}, maps played`,
+      picture: <AgentIcon name={line.agent} size={36} />,
+      rows: [
+        row('Won', line.won, 'maps'),
+        { name: 'Kills a map', value: kills },
+        { name: 'Deaths a map', value: deaths },
+        ...(line.site_rounds ? [row(`Defends ${line.site}`, line.site_rounds, 'rounds')] : []),
+      ],
+    },
+  )
 }
 
 export function MapAgentsBlock({ players }: { players: Fought[] }) {
@@ -275,17 +315,7 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
                 const site = siteOf(line.site)
                 return (
                   <TableCell key={p.name}>
-                    <Tip
-                      tip={tip(
-                        capitalise(line.agent),
-                        `Played: ${gamesLine({ count: line.agent_maps, total: line.won.total })}`,
-                        `Won: ${gamesLine(line.won)}`,
-                        `Kills a map: ${perMap(line.fights, line.won.total)[0]}`,
-                        `Deaths a map: ${perMap(line.fights, line.won.total)[1]}`,
-                        line.site_rounds &&
-                          `Nearest ${line.site}: ${gamesLine(line.site_rounds, 'defence rounds')}`,
-                      )}
-                    >
+                    <Tip tip={mapAgentCard(p.name, { ...line, agent: line.agent })}>
                       <span className="flex items-center justify-center gap-1.5">
                         {site ? (
                           <SiteBadge site={site} said="defends" />

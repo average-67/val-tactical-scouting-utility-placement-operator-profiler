@@ -1,24 +1,37 @@
-import type { AbilityRow } from '@/api/generated'
+import type { AbilityRow, Share } from '@/api/generated'
 import { CastIcon } from '@/components/shared/icons'
 import { Select } from '@/components/filters/select'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { usePick } from '@/hooks/use-pick'
 import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
-import { shareText } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { isSmall, percentText, xOfN } from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
 
+const shareRow = (name: string, s: Share) => ({
+  name,
+  value: percentText(s),
+  note: xOfN(s, 'casts'),
+  few: isSmall(s),
+})
+
 const about = (r: AbilityRow) =>
-  tip(
-    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}`,
-    gamesLine(r.rounds, 'rounds'),
-    r.top_player && `Mostly ${r.top_player}`,
-    r.median_s !== null &&
-      `Usually at: ${Math.round(r.median_s)}\u00a0s\nCasts timed: ${shareText(r.timed, 'casts')}`,
-    r.buy_phase.total > 0 && `In the buy phase: ${gamesLine(r.buy_phase, 'casts')}`,
-  )
+  shareCard(`${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}`, r.rounds, {
+    unit: 'rounds',
+    picture: <CastIcon agent={capitalise(r.agent)} ability={r.ability} size={32} />,
+    rows: [
+      ...(r.top_player ? [{ name: 'Mostly', value: r.top_player }] : []),
+      ...(r.median_s === null
+        ? []
+        : [
+            { name: 'Usually at', value: `${Math.round(r.median_s)} s` },
+            shareRow('Casts timed', r.timed),
+          ]),
+      ...(r.buy_phase.total > 0 ? [shareRow('Cast in buy phase', r.buy_phase)] : []),
+    ],
+  })
 
 type AbilityPickerProps = { v: UtilityView; none?: boolean }
 
