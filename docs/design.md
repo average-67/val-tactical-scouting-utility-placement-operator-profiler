@@ -174,7 +174,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Utility used and left (`UsageBlock`) is one block on Head to head (both teams, on one scale), Utility and Players: a `Stack` of the kinds, the number of each kind per map in its colour, then one of the `Columns` for each of the five players with the most maps. The switch in the controls turns to what was left. A kind opens the Utility page on it, a player the Players page; on that page itself it goes up to the answer. Under 8 maps the bars are faded.
 - The match report is tiles with pictures: map art, agents, guns and abilities. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - The report opens as the full sheet; One page and Veto are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark; the light one is a soft grey on a screen and prints white, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
-- One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. "x of n" stays only in full sentences and places such as "rank 2 of 20".
+- One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). On screen the count moves to the tooltip; the printed report keeps it. Under 8 cases the percent stays, faded, and nothing counted yet reads `0%`. "x of n" stays only in full sentences and places such as "rank 2 of 20".
 - No bare totals: a page says how often, or how many a map, never how many in the whole season.
 - A row that reacts to the pointer says more about its number or can be clicked; otherwise it does not react.
 - The sidebar holds one match card (the opponent row and the map row, each opens its chooser). Nav items are one line; only the current item gets its icon tile.
@@ -255,7 +255,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 
 - A card reads from the top: title, controls (`controls` on `Block`), legend, graph. A switch never stands in the title row or under the graph.
 - One colour, one meaning: `chart-1` is the scouted team or the first of two parts, `chart-2` the other one, `chart-5` the rest. Won and better than the league are `positive`, lost and worse are `negative`; nothing else takes these two.
-- Few cases look the same everywhere: the mark at half strength, the count without a percent, and a line in the legend that says so.
+- Few cases look the same everywhere: the mark at half strength, the percent in grey with its count in the tooltip, and a line in the legend that says so.
 - One number format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that is not zero but rounds to it.
 - A row or a tile with a tooltip opens it on hover, touch and keyboard focus.
 - A different size is an option of the part (`sm`, `stacked`), never a second look.
