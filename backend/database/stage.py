@@ -54,7 +54,7 @@ class Stage:
             "attach ':memory:' as ids; create table ids.ids (kind varchar, source varchar, id integer, primary key (kind, source)); create temp table saved_ids (kind varchar, source varchar, id integer)"
         )
         with tempfile.NamedTemporaryFile("w", dir=WORK, suffix=".csv") as f:
-            f.write(psql("copy pipeline.grid_ids (kind, grid_id, id) to stdout csv"))
+            f.write(psql("copy data_loading.grid_ids (kind, grid_id, id) to stdout csv"))
             f.flush()
             self.db.execute(
                 f"insert into saved_ids select * from read_csv('{f.name}', header = false, columns = {{'kind': 'varchar', 'source': 'varchar', 'id': 'int'}}, auto_detect = false, delim = ',', quote = '\"', escape = '\"')"
@@ -385,7 +385,7 @@ class Stage:
                     country_code=v.get("country"),
                     region=v.get("region"),
                     main_colour=v.get("colour"),
-                    is_hackathon_team=scouted,
+                    is_tracked=scouted,
                 )
             )
         return out

@@ -13,7 +13,7 @@ from datetime import datetime
 
 from finals import read_files
 
-VERSION = 2  # raise after a change below: every file is read again
+VERSION = 3  # raise after a change below: every file is read again
 STEP = 2  # seconds between two places of a player
 GAP = 10  # seconds: without a reading for longer, the place is not known
 TABLES = {
@@ -23,6 +23,8 @@ TABLES = {
     "buffs": "sid varchar, game varchar, player varchar, name varchar, t double, until double",
     # deaths that are not a kill by an enemy, and coming back in the same round; `by` = who did it, when it was another player
     "life": "sid varchar, game varchar, round smallint, t double, player varchar, by_player varchar, kind varchar",
+    # what each player still had when the buy phase began
+    "round_start": "sid varchar, game varchar, round smallint, player varchar, credits int, items varchar",
 }
 LIFE = {
     "player-selfkilled-player": "own death",
@@ -99,6 +101,19 @@ def helpers(e: dict) -> str:
     return ",".join(h["playerId"] for h in got.get("killAssistsReceivedFromPlayer") or [])
 
 
+def at_start(e: dict) -> list[tuple]:
+    game = next(g for g in e["seriesState"]["games"] if g["id"] == e["actor"]["id"])
+    return [
+        (
+            p["id"],
+            p.get("money"),
+            ",".join(i["id"] for i in (p.get("inventory") or {}).get("items") or []),
+        )
+        for t in game["teams"]
+        for p in t.get("players") or []
+    ]
+
+
 def read_state(game: dict, tracks: dict, team_of: dict, t: float) -> None:
     for team in game.get("teams") or []:
         for p in team.get("players") or []:
@@ -149,6 +164,7 @@ def rows(job: tuple[str, str]) -> tuple:
                 for t, v, h in kills
             ],
             [(sid, open_["game"], open_["n"], round(t - open_["zero"], 2), *x) for t, *x in life],
+            [(sid, open_["game"], open_["n"], *x) for x in open_["start"]],
         )
 
     for line in lines(path):
@@ -167,6 +183,7 @@ def rows(job: tuple[str, str]) -> tuple:
                     "n": e["actor"]["stateDelta"]["segments"][0]["sequenceNumber"],
                     "zero": None,
                     "won": None,
+                    "start": at_start(e),
                 }
                 began[e["id"]] = open_["game"], open_["n"]
             elif kind == "game-!started-round":
@@ -203,6 +220,7 @@ def rows(job: tuple[str, str]) -> tuple:
         [k for r in rounds.values() for k in r[1]],
         [],
         [x for r in rounds.values() for x in r[2]],
+        [x for r in rounds.values() for x in r[3]],
     )
 
 

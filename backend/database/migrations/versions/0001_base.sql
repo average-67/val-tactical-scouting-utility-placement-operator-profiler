@@ -1,9 +1,11 @@
--- The tables of Vantage (VALORANT), as they were designed on 2026-12-30. This file ran: never edit it, add a new change with Alembic (see README.md).
+-- The tables of Vantage (VALORANT). After the first release this file never changes: add a new version with Alembic (see README.md).
 --   public    lists, games and the numbers per game: what pages normally read
 --   events    one row per thing that happened: the smallest facts, so any new metric can be worked out
 --   raw       every other number GRID gives, as it came: nothing is lost, even before it has a column
---   pipeline  what the updates did
--- "timeline only" in a note: known only for the hackathon games. An empty value means "not known", never 0. No GRID ID is stored anywhere.
+--   data_loading  what the updates did, and which of our numbers is which GRID ID
+-- A table holds what GRID sends, once. What we count ourselves from it (leads, buys, tactics) is a view in views.sql, so two numbers can never disagree.
+-- Every table in events starts the same: game, number in the game, when, who, for which team. "action" is what was done, "kind" is what sort of thing it is.
+-- "timeline only" in a note: known only for the hackathon games. An empty value means "not known", never 0. GRID IDs are only in data_loading.grid_ids.
 -- A round is what a minute is in League: happened_at = seconds after the buy phase of the round, negative during it.
 create schema events;
 create schema raw;
@@ -14,6 +16,7 @@ create type tier_type as enum ('main','qualifier','showmatch');
 create type data_source as enum ('hackathon','open access');
 create type match_status as enum ('planned','played','excluded');
 create type excluded_reason as enum ('marked as wrong by GRID','not finished','no game data','missing here');
+create type load_kind as enum ('full','night');
 create type load_status as enum ('running','completed','failed','refused');
 create type match_change as enum ('added','changed','removed');
 create type side as enum ('attacker','defender');
@@ -21,15 +24,16 @@ create type agent_role as enum ('duelist','initiator','controller','sentinel');
 create type ability_slot as enum ('grenade','ability 1','ability 2','ultimate','passive');
 create type ability_kind as enum ('placeable','recon','smoke','wall','stall','flash','ultimate','other');
 create type weapon_kind as enum ('sidearm','smg','shotgun','rifle','sniper','heavy','melee');
-create type veto_kind as enum ('ban','pick','decider');
+create type veto_action as enum ('ban','pick','decider');
 create type win_type as enum ('elimination','defuse','explosion','time');
-create type buy_type as enum ('pistol','eco','half','full');
-create type operator_origin as enum ('bought','kept','passed','dropped','unclear');
+create type buy_type as enum ('pistol','eco','half','full'); -- made by the view team_round_facts
+create type weapon_origin as enum ('bought','kept','passed','dropped','unclear'); -- made by the view player_round_facts
+create type shield as enum ('light','heavy');
 create type body_part as enum ('head','body','leg','other');
-create type spike_kind as enum ('pickup','drop','plant','defuse start','defuse checkpoint','defuse stop','defuse');
-create type life_event_kind as enum ('spike','own death','team kill','revived','self revived');
+create type spike_action as enum ('picked up','dropped','planted','defuse started','defuse checkpoint','defuse stopped','defused');
+create type death_cause as enum ('spike','self','teammate');
 
--- One row per team: the hackathon teams and everyone they played.
+-- One row per team: the teams we follow and everyone they played.
 create table teams (
   id int primary key, -- our own number
   slug text not null check (slug ~ '^[a-z0-9-]+$'), -- page address and logo file name
@@ -38,7 +42,7 @@ create table teams (
   country_code char(2) check (country_code ~ '^[a-z]{2}$'), -- flag
   region region, -- filter
   main_colour text check (main_colour ~ '^#[0-9a-f]{6}$'), -- the team's colour, for a badge when there is no logo
-  is_hackathon_team boolean not null default false, -- one of the teams in the hackathon files
+  is_tracked boolean not null default false, -- a team we follow: every match of it is loaded, also by the night job. The others are here because they played one of these. Today: the teams in the hackathon files
   unique (slug) deferrable initially deferred -- two teams may swap addresses in one update
 );
 
@@ -87,7 +91,8 @@ create table patches (
 create table maps (
   id smallint primary key,
   slug text not null unique, -- page address and picture name
-  name text not null unique
+  name text not null unique,
+  metres_wide real not null check (metres_wide > 0) -- how wide the minimap picture is in the game: places run from 0 to 1, so this turns them into metres
 );
 
 -- One row per agent.
@@ -113,7 +118,8 @@ create table weapons (
   id smallint primary key,
   slug text not null unique, -- picture name
   name text not null unique,
-  kind weapon_kind not null
+  kind weapon_kind not null,
+  price smallint not null check (price >= 0) -- credits in the shop, today
 );
 
 -- Two teams meet: best of 1, 3 or 5. GRID calls this a series.
@@ -136,19 +142,16 @@ create table matches (
   check (status <> 'planned' or team_1_score is null)
 );
 
--- One step of choosing the maps before a match: the teams ban and pick in turns, the last map left is the decider. The team that did not pick a map chooses its side on it.
+-- One step of choosing the maps before a match: the teams ban and pick in turns, the last map left is the decider. The team that did not pick a map chooses its side on it: the view veto_facts shows that.
 create table veto_steps (
   match_id int not null references matches on delete cascade,
   step_number smallint not null check (step_number > 0),
-  kind veto_kind not null,
+  action veto_action not null,
   team_id int references teams, -- who banned or picked; empty for the decider, nobody chose it
   map_id smallint not null references maps,
-  side_chosen_by_team_id int references teams, -- the team that chose the side it starts on. Empty for a ban, and for most picks: GRID rarely sends it
-  chosen_side side, -- the side that team chose; empty as side_chosen_by_team_id
   primary key (match_id, step_number),
   unique (match_id, map_id),
-  check ((kind = 'decider') = (team_id is null)),
-  check ((side_chosen_by_team_id is null) = (chosen_side is null))
+  check ((action = 'decider') = (team_id is null))
 );
 create index on veto_steps (team_id);
 
@@ -160,13 +163,13 @@ create table games (
   map_id smallint not null references maps,
   patch_id smallint references patches, -- the game version; empty when GRID does not say it: before the autumn of 2024
   started_at timestamptz not null,
-  duration_seconds int check (duration_seconds > 0), -- how long it took, when known
+  duration_seconds int check (duration_seconds > 0), -- how long it was played, without pauses, when known. GRID sends the start and the length, never the end
   source data_source not null, -- hackathon: the files of the hackathon, with every event; open access: GRID Open Access, only the final numbers
   has_timeline boolean generated always as (source = 'hackathon') stored, -- we know what happened when, so the event tables have rows. PostgreSQL fills it from source
   unique (match_id, game_number)
 );
 
--- One team in one game: two rows per game. The end result of the game, as on the scoreboard. What happened when is in team_rounds and events.
+-- One team in one game: two rows per game. Kills, deaths and damage of the team are the sum of its players: the view team_game_facts has them.
 create table team_games (
   game_id int not null references games on delete cascade,
   team_id int not null references teams,
@@ -174,15 +177,9 @@ create table team_games (
   start_side side, -- the side in the first half; empty in seven games of 2022
   is_winner boolean not null, -- the only place that says who won the game
   rounds_won smallint not null check (rounds_won >= 0), -- the score of the map
-  kills smallint, -- as on the scoreboard
-  deaths smallint,
-  assists smallint,
-  head_hits smallint, -- bullets that hit the head
-  plants smallint,
-  defuses smallint,
-  orbs smallint, -- ultimate orbs taken
-  damage_dealt int, -- timeline only
-  damage_taken int, -- timeline only
+  plants smallint, -- spikes planted. Not the sum of the players: GRID misses some of theirs
+  defuses smallint, -- as plants
+  orbs smallint, -- ultimate orbs taken; as plants
   primary key (game_id, team_id),
   check (opponent_id <> team_id),
   foreign key (game_id, opponent_id) references team_games (game_id, team_id) deferrable initially deferred,
@@ -201,8 +198,8 @@ create table player_games (
   kills smallint,
   deaths smallint,
   assists smallint, -- kills of teammates this player helped with. Who helped whom is in assist_pairs
-  damage_dealt int, -- timeline only
-  damage_taken int, -- timeline only
+  damage_dealt int, -- empty in Open Access games before December 17, 2026: GRID did not send it
+  damage_taken int, -- empty in Open Access games before December 17, 2026: GRID did not send it
   head_hits smallint, -- bullets that hit the head
   plants smallint,
   defuses smallint,
@@ -231,31 +228,27 @@ create table rounds (
   round_number smallint not null check (round_number > 0),
   win_type win_type, -- how it was won, when known
   is_after_timeout boolean, -- timeline only; a timeout of 60 seconds was taken just before this round. GRID does not say by which team
-  buy_phase_seconds real, -- timeline only; length of the buy phase
   decided_at real, -- timeline only; the second the winner was clear: the last enemy died, the spike went off or was defused, or the time was over
   ended_at real, -- timeline only; the second the next round began: a few seconds after decided_at, players can still shoot and die until then
   primary key (game_id, round_number)
 );
 
--- One team in one round: two rows per round.
+-- One team in one round: two rows per round. What the team spent and carried is the sum of its players: the view team_round_facts has it.
 create table team_rounds (
   game_id int not null,
   round_number smallint not null,
   team_id int not null,
   side side, -- the side the team was on; empty in seven games of 2022
   is_winner boolean, -- empty when GRID does not say who won
-  buy_type buy_type, -- timeline only; how much the team spent
-  loadout_value int, -- timeline only; credits: worth of all weapons, shields and abilities
-  weapons text[], -- timeline only; the main weapons of the five players: 'operator' = any(weapons)
   primary key (game_id, round_number, team_id),
   unique (game_id, round_number, side),
   foreign key (game_id, round_number) references rounds on delete cascade,
   foreign key (game_id, team_id) references team_games on delete cascade
 );
 create unique index one_round_winner on team_rounds (game_id, round_number) where is_winner;
-create index on team_rounds (team_id, game_id) include (round_number, side, is_winner, buy_type);
+create index on team_rounds (team_id, game_id) include (round_number, side, is_winner);
 
--- One player in one round.
+-- One player in one round. Where a gun came from is in the view player_round_facts.
 create table player_rounds (
   game_id int not null,
   round_number smallint not null,
@@ -265,27 +258,50 @@ create table player_rounds (
   deaths smallint not null,
   assists smallint not null,
   head_hits smallint not null, -- bullets that hit the head
-  damage_dealt smallint, -- timeline only
-  damage_taken smallint, -- timeline only
+  damage_dealt smallint, -- empty in Open Access games before December 17, 2026: GRID did not send it
+  damage_taken smallint, -- empty in Open Access games before December 17, 2026: GRID did not send it
   orbs smallint not null, -- ultimate orbs taken
-  has_first_kill boolean, -- made the first kill of the round
+  has_first_kill boolean, -- made the first kill of the round, as GRID says. It is here because Open Access games have no list of kills; empty in Open Access games before December 17, 2026: GRID did not send it
   has_planted boolean not null,
   has_defused boolean not null,
   has_survived boolean, -- alive when the round was completely over: false also after a death in the spike explosion, which is not in deaths
-  weapon_id smallint references weapons, -- timeline only; the gun the player started the round with: the bought one, else the pistol. A gun picked up later is in events.kills
-  loadout_items text[], -- timeline only; all weapons and shields carried at the start of the round
-  loadout_value int, -- timeline only; credits: worth of weapons, shields and abilities
-  credits_left int, -- timeline only; money left after buying
-  operator_origin operator_origin, -- timeline only; only with an Operator, the 4,700 credit sniper rifle. bought; kept: saved from the round before; passed: a teammate who had it gave it; dropped: a teammate bought it for this player; unclear
   has_used_ultimate boolean, -- timeline only; used the ultimate in this round, seen from the ultimate points going down
-  unused_abilities text[], -- timeline only; abilities left at the end of the round, with how many: recon-bolt:1
-  weapon_kills jsonb, -- kills with each weapon, empty without a kill; read it through the view player_weapons
+  primary_weapon_id smallint references weapons, -- timeline only; the big gun at the end of the buy phase; empty: only a pistol. A gun picked up later is in events.kills
+  sidearm_id smallint references weapons, -- timeline only; the pistol at the end of the buy phase
+  kept_weapon_id smallint references weapons, -- timeline only; the big gun the player still had from the round before, when the buy phase began
+  shield shield, -- timeline only; empty: none
+  credits_before_buy int, -- timeline only; money when the buy phase began
+  credits_after_buy int, -- timeline only; money left when it ended
+  loadout_value int, -- timeline only; credits: worth of weapons, shields and abilities at the end of the buy phase
   primary key (game_id, round_number, player_id),
   foreign key (game_id, round_number) references rounds on delete cascade,
   foreign key (game_id, player_id) references player_games on delete cascade,
   foreign key (game_id, team_id) references team_games on delete cascade
 );
 create index on player_rounds (player_id, game_id);
+create index team_loadout on player_rounds (game_id, round_number, team_id) include (loadout_value) where loadout_value is not null; -- the view team_round_facts adds them up
+
+-- Kills of one player with one weapon in one round. It is a table because GRID gives it also for games without events.
+create table player_round_weapons (
+  game_id int not null,
+  round_number smallint not null,
+  player_id int not null,
+  weapon_id smallint not null references weapons,
+  kills smallint not null check (kills > 0),
+  primary key (game_id, round_number, player_id, weapon_id),
+  foreign key (game_id, round_number, player_id) references player_rounds on delete cascade
+);
+
+-- Abilities a player still had when the round ended. Timeline only.
+create table player_round_abilities (
+  game_id int not null,
+  round_number smallint not null,
+  player_id int not null,
+  ability_id smallint not null references abilities,
+  unused smallint not null check (unused > 0), -- how many were left
+  primary key (game_id, round_number, player_id, ability_id),
+  foreign key (game_id, round_number, player_id) references player_rounds on delete cascade
+);
 
 -- One kill. Places run from 0 to 1 on the minimap, from the top left.
 create table events.kills (
@@ -322,6 +338,7 @@ create table events.damage (
   attacker_id int not null,
   victim_id int not null,
   attacker_team_id int not null,
+  victim_team_id int not null,
   weapon_id smallint references weapons,
   ability_id smallint references abilities,
   amount smallint not null,
@@ -334,7 +351,8 @@ create table events.damage (
   foreign key (game_id, round_number) references rounds on delete cascade,
   foreign key (game_id, attacker_id) references player_games on delete cascade,
   foreign key (game_id, victim_id) references player_games on delete cascade,
-  foreign key (game_id, attacker_team_id) references team_games on delete cascade
+  foreign key (game_id, attacker_team_id) references team_games on delete cascade,
+  foreign key (game_id, victim_team_id) references team_games on delete cascade
 );
 
 -- One use of an ability: every ability of every agent. The place is where the player stood.
@@ -357,7 +375,7 @@ create table events.casts (
   foreign key (game_id, team_id) references team_games on delete cascade
 );
 
--- One thing that happened to the spike: picked up, dropped, planted, a step of a defuse. Filter by kind.
+-- One thing that happened to the spike: picked up, dropped, planted, a step of a defuse. The view plant_facts says more about each plant.
 create table events.spike (
   game_id int not null,
   event_number smallint not null, -- order in the game
@@ -365,16 +383,15 @@ create table events.spike (
   happened_at real not null,
   player_id int, -- empty for a few plants
   team_id int not null,
-  kind spike_kind not null, -- defuse: the finished one
+  action spike_action not null,
   x real,
   y real,
-  attackers_far_away smallint, -- only for a plant: attackers alive and more than 15 metres from the spike, who can come back from another side. The after-plant page shows it
   primary key (game_id, event_number),
   foreign key (game_id, round_number) references rounds on delete cascade,
   foreign key (game_id, player_id) references player_games on delete cascade,
   foreign key (game_id, team_id) references team_games on delete cascade
 );
-create unique index one_plant on events.spike (game_id, round_number) where kind = 'plant';
+create unique index one_plant on events.spike (game_id, round_number) where action = 'planted';
 
 -- One ultimate orb taken.
 create table events.orbs (
@@ -392,19 +409,38 @@ create table events.orbs (
   foreign key (game_id, team_id) references team_games on delete cascade
 );
 
--- Deaths that are not a kill by an enemy, and players who came back in the same round.
-create table events.other_deaths_and_revives (
+-- Deaths without an enemy killer. Kills by enemies are in events.kills.
+create table events.other_deaths (
   game_id int not null,
   event_number smallint not null, -- order in the game
   round_number smallint not null,
   happened_at real not null,
-  player_id int not null, -- who died or came back
-  other_player_id int, -- who killed or revived this player, when there was one
-  kind life_event_kind not null, -- spike (caught in the explosion), own death, team kill, revived (by a teammate), self revived. GRID counts a death only until rounds.decided_at, so spike is almost never in player_games.deaths
+  victim_id int not null,
+  victim_team_id int not null,
+  killer_id int, -- the teammate who did it; empty for the other causes
+  cause death_cause not null, -- spike: caught in the explosion; self: by their own doing, GRID does not say how; teammate. GRID counts a death only until rounds.decided_at, so spike is almost never in player_games.deaths
+  primary key (game_id, event_number),
+  foreign key (game_id, round_number) references rounds on delete cascade,
+  foreign key (game_id, victim_id) references player_games on delete cascade,
+  foreign key (game_id, killer_id) references player_games on delete cascade,
+  foreign key (game_id, victim_team_id) references team_games on delete cascade,
+  check ((cause = 'teammate') = (killer_id is not null))
+);
+
+-- Players who died and came back in the same round.
+create table events.revives (
+  game_id int not null,
+  event_number smallint not null, -- order in the game
+  round_number smallint not null,
+  happened_at real not null,
+  player_id int not null, -- who came back
+  team_id int not null,
+  reviver_id int not null, -- who did it: a Sage, or the same player (Clove)
   primary key (game_id, event_number),
   foreign key (game_id, round_number) references rounds on delete cascade,
   foreign key (game_id, player_id) references player_games on delete cascade,
-  foreign key (game_id, other_player_id) references player_games on delete cascade
+  foreign key (game_id, reviver_id) references player_games on delete cascade,
+  foreign key (game_id, team_id) references team_games on delete cascade
 );
 
 -- Where every player was, every 2 seconds: one row per player and round. Read it through the view movement_points.
@@ -413,8 +449,6 @@ create table events.movement (
   player_id int not null,
   round_number smallint not null,
   team_id int not null,
-  side side, -- beside the places, so a question reads one table
-  weapon_id smallint references weapons, -- as in player_rounds, here for the same reason as the side
   xs real[] not null, -- 0 to 1 on the minimap, from the left. The first is the end of the buy phase, then 2, 4 seconds later. Empty: dead or not known
   ys real[] not null, -- as xs, from the top
   primary key (game_id, round_number, player_id),
@@ -423,7 +457,7 @@ create table events.movement (
   foreign key (game_id, player_id) references player_games on delete cascade,
   foreign key (game_id, team_id) references team_games on delete cascade
 );
-create index on events.movement (team_id, game_id, weapon_id);
+create index on events.movement (team_id, game_id);
 
 -- Every number GRID gives for a team at the end of a game.
 create table raw.team_games (
@@ -444,8 +478,9 @@ create table raw.player_games (
 );
 
 -- One row per update, also for one that failed.
-create table pipeline.load_logs (
+create table data_loading.load_logs (
   id int generated always as identity primary key,
+  kind load_kind not null default 'full', -- full: every match file was compared; night: only what GRID changed since the last good run
   status load_status not null default 'running', -- running; completed: saved; failed: an error, nothing was saved; refused: too much would change, nothing was saved until a person says yes
   started_at timestamptz not null default now(),
   finished_at timestamptz, -- empty while it runs
@@ -455,22 +490,37 @@ create table pipeline.load_logs (
   matches_changed int, -- matches with a different number
   matches_removed int, -- matches no longer in the files
   matches_unchanged int, -- checked and left alone
+  grid_checked_at timestamptz, -- everything GRID changed until this moment is here. The next night starts at the newest one
   message text, -- the error, or the reason a person gave for a large change
   check ((status = 'running') = (finished_at is null)),
   check (status not in ('failed', 'refused') or message is not null)
 );
 
 -- What each update did to each match.
-create table pipeline.load_log_matches (
-  load_log_id int not null references pipeline.load_logs on delete cascade,
+create table data_loading.load_log_matches (
+  load_log_id int not null references data_loading.load_logs on delete cascade,
   match_id int not null, -- no link: a removed match stays in the log
   change match_change not null,
   primary key (load_log_id, match_id)
 );
 
 -- One fingerprint of all rows of a match. The next update compares it: the same fingerprint means nothing to do.
-create table pipeline.match_hashes (
+create table data_loading.match_hashes (
   match_id int primary key references matches on delete cascade,
   content_hash text not null, -- md5 of every row of the match
-  load_log_id int not null references pipeline.load_logs -- the update that last wrote the match
+  load_log_id int not null references data_loading.load_logs -- the update that last wrote the match
+);
+
+-- Which of our numbers belongs to which GRID ID. Only the update reads it: no page and no API may show it.
+create table data_loading.grid_ids (
+  kind text not null, -- what the number is of: team, player, match, game...
+  grid_id text not null, -- GRID's ID; its name for things without an ID, such as a league
+  id int not null, -- our number: the id in the table of that kind
+  primary key (kind, grid_id)
+);
+
+-- The fields GRID lets our key read. Finding them takes minutes, so they are kept.
+create table data_loading.grid_fields (
+  name text primary key, -- the part of GRID and its version
+  fields text not null -- the names, as a query needs them
 );

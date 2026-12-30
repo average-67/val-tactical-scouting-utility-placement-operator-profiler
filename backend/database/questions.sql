@@ -13,7 +13,7 @@ select f.map, r.side, count(distinct f.game_id) maps, count(*) rounds, count(*) 
 join team_rounds r on r.game_id = f.game_id and r.team_id = f.team_id where f.team = :team and (:year = 0 or f.year = :year) group by 1, 2 order by rounds desc;
 
 -- name: Map bans and picks
-select mp.name map, v.kind, v.step_number, count(*) times from teams t join veto_steps v on v.team_id = t.id join maps mp on mp.id = v.map_id
+select mp.name map, v.action, v.step_number, count(*) times from teams t join veto_steps v on v.team_id = t.id join maps mp on mp.id = v.map_id
 join matches m on m.id = v.match_id join tournaments tr on tr.id = m.tournament_id where t.name = :team and (:year = 0 or tr.year = :year) group by 1, 2, 3 order by times desc;
 
 -- name: Players and agents
@@ -25,8 +25,8 @@ select map, line_up, count(*) maps, count(*) filter (where is_winner) wins from 
 from player_game_facts f where team = :team and (:year = 0 or year = :year) group by 1, 2, 3) x group by 1, 2 order by maps desc limit 30;
 
 -- name: Money: how each buy goes
-select r.side, r.buy_type, o.buy_type opponent_buy_type, count(*) rounds, count(*) filter (where r.is_winner) won from team_game_facts f join team_rounds r on r.game_id = f.game_id and r.team_id = f.team_id
-join team_rounds o on o.game_id = r.game_id and o.round_number = r.round_number and o.team_id = f.opponent_id where f.team = :team and (:year = 0 or f.year = :year) and r.buy_type is not null group by 1, 2, 3 order by rounds desc;
+select r.side, r.buy_type, r.opponent_buy_type, count(*) rounds, count(*) filter (where r.is_winner) won from team_game_facts f join team_round_facts r on r.game_id = f.game_id and r.team_id = f.team_id
+where f.team = :team and (:year = 0 or f.year = :year) and r.buy_type is not null group by 1, 2, 3 order by rounds desc;
 
 -- name: First kills
 select f.player, r.side, count(*) rounds, count(*) filter (where r.has_first_kill) first_kills, count(*) filter (where r.has_first_kill and r.is_round_winner) then_won
@@ -39,7 +39,7 @@ where f.team = :team and (:year = 0 or f.year = :year) group by 1, 2 order by 1,
 
 -- name: Plants on the minimap
 select f.map, floor(p.x * 40) square_x, floor(p.y * 40) square_y, count(*) plants, count(*) filter (where r.is_winner) won, round(avg(p.happened_at)::numeric, 1) happened_at
-from team_game_facts f join events.spike p on p.game_id = f.game_id and p.team_id = f.team_id and p.kind = 'plant' join team_rounds r on r.game_id = p.game_id and r.round_number = p.round_number and r.team_id = p.team_id
+from team_game_facts f join events.spike p on p.game_id = f.game_id and p.team_id = f.team_id and p.action = 'planted' join team_rounds r on r.game_id = p.game_id and r.round_number = p.round_number and r.team_id = p.team_id
 where f.team = :team and (:year = 0 or f.year = :year) group by 1, 2, 3;
 
 -- name: Kills on the minimap
@@ -53,7 +53,7 @@ join team_rounds r on r.game_id = c.game_id and r.round_number = c.round_number 
 where f.team = :team and (:year = 0 or f.year = :year) and f.map = (select map from team_game_facts where team = :team group by 1 order by count(*) desc limit 1) group by 1, 2, 3, 4, 5 order by uses desc limit 200;
 
 -- name: Operator: who, where from, how it goes
-select f.player, r.side, r.operator_origin, count(*) rounds, count(*) filter (where r.is_round_winner) won, sum(r.kills) kills from player_game_facts f
+select f.player, r.side, r.weapon_origin, count(*) rounds, count(*) filter (where r.is_round_winner) won, sum(r.kills) kills from player_game_facts f
 join player_round_facts r on r.game_id = f.game_id and r.player_id = f.player_id and r.weapon = 'operator' where f.team = :team and (:year = 0 or f.year = :year) group by 1, 2, 3 order by rounds desc;
 
 -- name: Defenders at 20 seconds, all maps

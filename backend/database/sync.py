@@ -8,7 +8,7 @@
 
 One match is the unit: a new match is added, a match with any different number is replaced whole,
 all others are not touched. Everything happens in one step: if a check fails, nothing is saved.
-Every run is one row in pipeline.load_logs: completed, failed or refused.
+Every run is one row in data_loading.load_logs: completed, failed or refused.
 """
 
 import argparse, fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, time
@@ -71,8 +71,8 @@ def text(value: str) -> str:
 def start_log(kind: str) -> int:
     """One row in load_logs for this run. A row still "running" belongs to a run that was killed: only one runs at a time."""
     return int(
-        psql(f"""update pipeline.load_logs set status = 'failed', finished_at = now(), message = 'stopped half way, nothing was saved' where status = 'running';
-        insert into pipeline.load_logs (kind, code_version) values ('{kind}', '{code_version()}') returning id;""")
+        psql(f"""update data_loading.load_logs set status = 'failed', finished_at = now(), message = 'stopped half way, nothing was saved' where status = 'running';
+        insert into data_loading.load_logs (kind, code_version) values ('{kind}', '{code_version()}') returning id;""")
     )
 
 
@@ -93,7 +93,7 @@ def sync(
             if log:
                 status = "refused" if isinstance(e, Refused) else "failed"
                 psql(
-                    f"update pipeline.load_logs set status = '{status}', finished_at = clock_timestamp(), message = {text((str(e) or type(e).__name__)[:1000])} where id = {log} and status = 'running';"
+                    f"update data_loading.load_logs set status = '{status}', finished_at = clock_timestamp(), message = {text((str(e) or type(e).__name__)[:1000])} where id = {log} and status = 'running';"
                 )
             raise
 
@@ -106,24 +106,26 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
     t0 = time.time()
     if night and not night["matches"]:
         psql(
-            f"update pipeline.load_logs set status = 'completed', finished_at = clock_timestamp(), grid_checked_at = '{night['checked']}', message = {text(night['said'])}, matches_added = 0, matches_changed = 0, matches_removed = 0, matches_unchanged = 0 where id = {log};"
+            f"update data_loading.load_logs set status = 'completed', finished_at = clock_timestamp(), grid_checked_at = '{night['checked']}', message = {text(night['said'])}, matches_added = 0, matches_changed = 0, matches_removed = 0, matches_unchanged = 0 where id = {log};"
         )
         return dict.fromkeys(("added", "changed", "removed", "unchanged"), 0) | {"total": 0}
     have = [
         x.split("|")
         for x in psql(
-            "select m.id, h.content_hash, m.status = 'played' from matches m left join pipeline.match_hashes h on h.match_id = m.id"
+            "select m.id, h.content_hash, m.status = 'played' from matches m left join data_loading.match_hashes h on h.match_id = m.id"
         ).splitlines()
     ]
     old_version = psql(
-        "select code_version from pipeline.load_logs where status = 'completed' and kind = 'full' order by id desc limit 1"
+        "select code_version from data_loading.load_logs where status = 'completed' and kind = 'full' order by id desc limit 1"
     ).strip()
     newest = psql(
-        "select max(grid_checked_at) from pipeline.load_logs where status = 'completed'"
+        "select max(grid_checked_at) from data_loading.load_logs where status = 'completed'"
     ).strip()
     s = Stage(only, night)
     if have and not s.q("select count(*) from ids.ids where kind = 'match'")[0][0]:
-        sys.exit("The database has matches, but pipeline.grid_ids is empty. Nothing was changed.")
+        sys.exit(
+            "The database has matches, but data_loading.grid_ids is empty. Nothing was changed."
+        )
     lists, cols = staged(s)
     if night and night["said"]:
         s.said.insert(0, night["said"])
@@ -191,14 +193,14 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
             s.db.execute(
                 f"copy (select {log}, id, change from change where change <> 'unchanged') to '{tmp}/changes.csv' (header false)"
             )
-            sql.append(f"\\copy pipeline.load_log_matches from '{tmp}/changes.csv' csv")
+            sql.append(f"\\copy data_loading.load_log_matches from '{tmp}/changes.csv' csv")
             # many changes: write everything new, which is faster and leaves no holes on the disk
             whole = not night and count["changed"] + count["removed"] > MOST_REPLACED * len(have)
             if count["changed"] + count["removed"]:
                 sql.append(
                     "truncate matches cascade;"
                     if whole
-                    else f"delete from matches where id in (select match_id from pipeline.load_log_matches where load_log_id = {log} and change <> 'added');"
+                    else f"delete from matches where id in (select match_id from data_loading.load_log_matches where load_log_id = {log} and change <> 'added');"
                 )
             wanted = f"c.change in ('added', 'changed'{', ' + repr('unchanged') if whole else ''})"
             for name, keys in cols.items():
@@ -215,14 +217,14 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
             s.db.execute(
                 f"copy (select p.id, p.content_hash, {log} from prints p join change c using (id) where {wanted} order by 1) to '{tmp}/hashes.csv' (header false)"
             )
-            sql.append(f"\\copy pipeline.match_hashes from '{tmp}/hashes.csv' csv")
+            sql.append(f"\\copy data_loading.match_hashes from '{tmp}/hashes.csv' csv")
         s.db.execute(
             f"copy (select * from ids.ids except select * from saved_ids) to '{tmp}/ids.csv' (header false)"
         )
         sql += [
-            "create temp table new_ids (like pipeline.grid_ids) on commit drop;",
+            "create temp table new_ids (like data_loading.grid_ids) on commit drop;",
             f"\\copy new_ids from '{tmp}/ids.csv' csv",
-            "insert into pipeline.grid_ids select * from new_ids on conflict (kind, grid_id) do update set id = excluded.id;",
+            "insert into data_loading.grid_ids select * from new_ids on conflict (kind, grid_id) do update set id = excluded.id;",
         ]
         # a list row nothing uses any more goes, like a player whose two GRID IDs turned out to be one person
         sql += [
@@ -239,7 +241,7 @@ def load(log: int | None, accept: str, only: str, night: dict | None) -> dict:
         said = [accept] if accept else ["new rules"] if have and new_rules and not night else []
         message = text("; ".join(said + s.said)[:1000]) if said + s.said else "null"
         # the last step of the same transaction: "completed" and the data are saved together, or neither
-        sql.append(f"""do $$ begin update pipeline.load_logs set status = 'completed', finished_at = clock_timestamp(), message = {message}, grid_checked_at = '{night["checked"] if night else checked}',
+        sql.append(f"""do $$ begin update data_loading.load_logs set status = 'completed', finished_at = clock_timestamp(), message = {message}, grid_checked_at = '{night["checked"] if night else checked}',
             matches_added = {count["added"]}, matches_changed = {count["changed"]}, matches_removed = {count["removed"]}, matches_unchanged = {count["unchanged"]} where id = {log} and status = 'running';
             if not found then raise exception 'another update started at the same time: run again'; end if; end $$; commit;""")
         try:

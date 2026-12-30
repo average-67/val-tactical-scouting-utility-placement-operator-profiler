@@ -69,6 +69,13 @@ MAP_CODES = {
     "duality": "bind",
     "triad": "haven",
 }  # Riot's names inside the game files of 2022
+# credits in the shop, from Riot's content catalog
+PRICES = {
+    **{"classic": 0, "shorty": 300, "frenzy": 450, "ghost": 500, "bandit": 600, "sheriff": 800},
+    **{"stinger": 1100, "spectre": 1600, "bucky": 850, "judge": 1850, "ares": 1600, "odin": 3200},
+    **{"bulldog": 2050, "guardian": 2250, "phantom": 2900, "vandal": 2900, "warden": 2900},
+    **{"marshal": 950, "outlaw": 2400, "operator": 4700, "melee": 0},
+}
 SLOTS = {
     "GRENADE": "grenade",
     "ABILITY_1": "ability 1",
@@ -129,6 +136,7 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
     )
     db.execute("""create temp table ability as select src, mode(agent) agent, mode(slot) slot from (
         select ability src, agent, slot from b.casts where ability is not null
+        union all select split_part(unnest(split(unused, ',')), ':', 1), agent, null from b.loadouts where unused <> ''
         union all select damage_source, null, null from b.damage_events where damage_source <> '' and damage_source not in (select src from weapon_kind)) group by 1""")
     s.number("team", "select team as key, grp from team_name")
     s.number("player", "select player as key, grp from same")
@@ -209,7 +217,12 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
         for a, b in [map(int, p.split("."))]
     ]
     lists["maps"] = [
-        dict(id=i, slug=n, name=MINIMAPS[n].name)
+        dict(
+            id=i,
+            slug=n,
+            name=MINIMAPS[n].name,
+            metres_wide=round(abs(1 / MINIMAPS[n].x_mult) / 100, 1),
+        )
         for i, n in q("select id, src from map_id order by 1")
     ]
     lists["agents"] = [
@@ -230,7 +243,7 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
         )
     ]
     lists["weapons"] = [
-        dict(id=i, slug=n, name=title(n), kind=k)
+        dict(id=i, slug=n, name=title(n), kind=k, price=PRICES[n])
         for i, n, k in q(
             "select i.id, x.src, x.kind from weapon_kind x join weapon_id i on i.src = x.src order by 1"
         )
@@ -245,9 +258,10 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
     db.execute(
         "create temp table pos as select g.game, gi.id as game_id, g.starter, sc.* exclude (map) from g join game_id gi on gi.src = g.game join scale sc on sc.map = g.map"
     )
-    # what each player fights with: the bought gun, else the pistol, else the knife
-    db.execute("""create temp table main_weapon as select game_id, round, player_id, arg_max(i.id, p) id, arg_max(i.src, p) weapon
-        from (select game_id, round, player_id, trim(unnest(split(items, ','))) item from b.loadouts) u join (select src, case kind when 'melee' then 0 when 'sidearm' then 1 else 2 end p from weapon_kind) k on k.src = u.item join weapon_id i on i.src = u.item group by 1, 2, 3""")
+    # what each player holds at the end of the buy phase, and below what was left from the round before when it began
+    db.execute("""create temp table held as select game_id, round, player_id, any_value(i.id) filter (kind not in ('sidearm', 'melee')) big, arg_max(i.id, i.src <> 'classic') filter (kind = 'sidearm') sidearm,
+          case when bool_or(item = 'heavyshield') then 'heavy' when bool_or(item = 'lightshield') then 'light' end shield
+        from (select game_id, round, player_id, unnest(split(items, ',')) item from b.loadouts) u left join weapon_kind k on k.src = u.item left join weapon_id i on i.src = u.item group by 1, 2, 3""")
     # GRID names no weapon for a kill with an ability: the last damage before it tells which one
     db.execute("""create temp table killed_by as select k.game_id, k.round, k.t, k.victim_id, arg_max(d.damage_source, d.t) ability from b.kills k join b.damage_events d
         on d.game_id = k.game_id and d.round = k.round and d.victim_id = k.victim_id and d.attacker_id = k.killer_id and d.t between k.t - 0.5 and k.t + 0.05
@@ -256,6 +270,9 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
         on d.game_id = k.game_id and d.round = k.round and d.victim_id = k.victim_id and d.attacker_id = k.killer_id and d.damage_source = k.weapon and d.t between k.t - 0.5 and k.t + 0.05
         where k.weapon is not null group by 1, 2, 3, 4""")
     s.final_players("select game, player, agent as played from r")
+    db.execute("""create temp table at_start as select s.game as game_id, s.round, coalesce(w.player, s.player) player_id, any_value(s.credits) credits, any_value(i.id) big
+        from (select * exclude (items), unnest(split(coalesce(items, ''), ',')) item from e.round_start) s left join who w on w.game = s.game and w.src = s.player
+        left join weapon_id i on i.src = s.item and i.src in (select src from weapon_kind where kind not in ('sidearm', 'melee')) group by 1, 2, 3""")
     # deaths without an enemy killer, and players who came back
     db.execute("""create temp table came_and_went as select l.game as game_id, l.round, l.t, l.kind, coalesce(w.player, l.player) player, coalesce(v.player, l.by_player) by_player
         from e.life l left join who w on w.game = l.game and w.src = l.player left join who v on v.game = l.game and v.src = l.by_player""")
@@ -267,6 +284,10 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
     team = lambda col="team_id", t="ti": f"join team_id {t} on {t}.src = x.{col}"
     player = lambda col="player_id", p="pi": f"join player_id {p} on {p}.src = x.{col}"
 
+    in_team = (
+        "join r on r.game = x.game_id and r.player = x.player join team_id vt on vt.src = r.team"
+    )
+
     # places on the minimap image, 0 to 1 from the top left; the game's own x runs up the image
     # far outside is where the game parks dead players: then the place is not known
     def place(x: str, y: str, to: str) -> str:
@@ -276,8 +297,8 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
 
     final = lambda n: f"(j->>'{n}')::int"
     goal = lambda n: f"case when j is not null then coalesce((j->'objectives'->>'{n}')::int, 0) end"
-    totals = f"""{final("kills")} as kills, {final("deaths")} as deaths, {final("killAssistsGiven")} as assists, {final("headshots")} as head_hits,
-              {goal("plantBomb")} as plants, {goal("defuseBomb")} as defuses, {goal("captureUltimateOrb")} as orbs, {final("damageDealt")} as damage_dealt, {final("damageTaken")} as damage_taken"""
+    totals = f"""{final("kills")} as kills, {final("deaths")} as deaths, {final("killAssistsGiven")} as assists, {final("headshots")} as head_hits, {final("damageDealt")} as damage_dealt, {final("damageTaken")} as damage_taken"""
+    objectives = f"""{goal("plantBomb")} as plants, {goal("defuseBomb")} as defuses, {goal("captureUltimateOrb")} as orbs"""
 
     # one table of events: numbered inside each game, in the order of time
     def events(select: str) -> str:
@@ -291,6 +312,9 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
         )
         return f"select game_id, (row_number() over (partition by game_id order by {order}))::int as event_number, {', '.join(cols)} from ({select})"
 
+    db.execute(f"""create temp table player_round as select pos.game_id as game_id, x.game, x.round, x.player_id src, pi.id player, ti.id team, x.j
+        from (select w.game, y.round, w.player as player_id, y.numbers::json j from f.player_rounds y join who w on w.game = y.game and w.src = y.player) x join pos on pos.game = x.game {player()}
+        join r on r.game = x.game and r.player = x.player_id join team_id ti on ti.src = r.team semi join b.rounds b on b.game_id = x.game and b.round = x.round""")
     sec = "x.round as round_number, round(x.t, 2)::real as happened_at"
     tables = {
         "matches": s.all_matches(
@@ -300,66 +324,62 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
             left join f.files f on f.sid = x.series left join match_group mg on mg.src = x.series order by m.id, x.game_number""",
             "select series, winner_team_id as team from g",
         ),
-        "veto_steps": """select m.id as match_id, x.seq as step_number, x.action as kind, t.id as team_id, mi.id as map_id, st.id as side_chosen_by_team_id, c.side as chosen_side from b.vetoes x join match_id m on m.src = x.series_id semi join g on g.series = x.series_id
-            join alias a on a.src = lower(x.map) join map_id mi on mi.src = a.map left join team_id t on t.src = x.team_id
-            left join (select c.series_id, a.map, arg_max(c.team_id, c.seq) team_id, arg_max(c.side, c.seq) side from b.side_choices c join alias a on a.src = lower(c.map) group by all) c on c.series_id = x.series_id and c.map = a.map left join team_id st on st.src = c.team_id""",
+        "veto_steps": """select m.id as match_id, x.seq as step_number, x.action, t.id as team_id, mi.id as map_id from b.vetoes x join match_id m on m.src = x.series_id semi join g on g.series = x.series_id
+            join alias a on a.src = lower(x.map) join map_id mi on mi.src = a.map left join team_id t on t.src = x.team_id""",
         "games": """select gi.id as id, m.id as match_id, x.game_number, split_part(x.patch, '.', 1)::int * 100 + split_part(x.patch, '.', 2)::int as patch_id, x.started_at,
               t.seconds as duration_seconds, case when x.starter then 'hackathon' else 'open access' end as source, mi.id as map_id
             from g x join game_id gi on gi.src = x.game join match_id m on m.src = x.series join map_id mi on mi.src = x.map
             left join (select game_id, round(sum(freeze_seconds + end_seconds))::int as seconds from b.round_times group by 1) t on t.game_id = x.game""",
         "team_games": f"""with x as (select game as game_id, series, team1_id team, team2_id opp, team1_side side, team1_score score, winner_team_id w from g
                 union all select game, series, team2_id, team1_id, team2_side, team2_score, winner_team_id from g)
-            select pos.game_id as game_id, ti.id as team_id, o.id as opponent_id, nullif(x.side, 'none') as start_side, x.w = x.team as is_winner, x.score as rounds_won, {totals}
+            select pos.game_id as game_id, ti.id as team_id, o.id as opponent_id, nullif(x.side, 'none') as start_side, x.w = x.team as is_winner, x.score as rounds_won, {objectives}
             from x {G} {team("team")} join team_id o on o.src = x.opp left join (select game, team, numbers::json j from final_team) z on z.game = x.game_id and z.team = x.team""",
-        "player_games": f"""select pos.game_id as game_id, pi.id as player_id, ti.id as team_id, a.id as agent_id, {totals}
+        "player_games": f"""select pos.game_id as game_id, pi.id as player_id, ti.id as team_id, a.id as agent_id, {totals}, {objectives}
             from (select game as game_id, * exclude (game) from r) x {G} {team("team")} {player("player")} left join agent_id a on a.src = replace(x.agent, '/', '')
             left join final_player z on z.game = x.game_id and z.id = pi.id""",
         "assist_pairs": """select gi.id as game_id, k.id as killer_id, h.id as assister_id, sum(z.assists)::int as kills from f.helped z join who a on a.game = z.game and a.src = z.player join who c on c.game = z.game and c.src = z.helper
             join game_id gi on gi.src = z.game join player_id k on k.src = a.player join player_id h on h.src = c.player group by all""",
         "rounds": f"""select any_value(pos.game_id) as game_id, x.round as round_number, case any_value(x.win_type) when 'opponentEliminated' then 'elimination' when 'bombDefused' then 'defuse' when 'bombExploded' then 'explosion' when 'timeExpired' then 'time' end as win_type,
-              case when any_value(pos.starter) then coalesce(bool_or(p.round is not null), false) end as is_after_timeout, any_value(t.freeze_seconds) as buy_phase_seconds, any_value(t.live_seconds) as decided_at, any_value(t.end_seconds) as ended_at
+              case when any_value(pos.starter) then coalesce(bool_or(p.round is not null), false) end as is_after_timeout, any_value(t.live_seconds) as decided_at, any_value(t.end_seconds) as ended_at
             from b.rounds x {G} left join b.round_times t on t.game_id = x.game_id and t.round = x.round left join b.timeouts p on p.game_id = x.game_id and p.round = x.round group by x.game_id, x.round""",
-        "team_rounds": f"""select pos.game_id as game_id, x.round as round_number, ti.id as team_id, nullif(x.side, 'none') as side, case when bool_or(x.won) over (partition by x.game_id, x.round) then x.won end as is_winner,
-              l.loadout as loadout_value, l.buy as buy_type, mw.weapons from b.rounds x {G} {team()} left join b.team_round l on l.game_id = x.game_id and l.round = x.round and l.team_id = x.team_id and l.source = 'grid'
-            left join (select m.game_id, m.round, r.team, '{{' || string_agg(m.weapon, ',' order by m.weapon) || '}}' weapons from main_weapon m join r on r.game = m.game_id and r.player = m.player_id group by all) mw on mw.game_id = x.game_id and mw.round = x.round and mw.team = x.team_id""",
-        "player_rounds": f"""select pos.game_id as game_id, x.round as round_number, pi.id as player_id, ti.id as team_id, {final("kills")} as kills, {final("deaths")} as deaths, {final("killAssistsGiven")} as assists, {final("headshots")} as head_hits,
-              (j->>'alive')::boolean as has_survived, (j->'objectives'->>'plantBomb') is not null as has_planted, (j->'objectives'->>'defuseBomb') is not null as has_defused, {goal("captureUltimateOrb")} as orbs,
-              nullif((j->'weaponKills')::varchar, '{{}}') as weapon_kills, (j->>'firstKill')::boolean as has_first_kill, {final("damageDealt")} as damage_dealt, {final("damageTaken")} as damage_taken,
-              l.loadout as loadout_value, l.money as credits_left, {array("split(nullif(l.items, ''), ',')")} as loadout_items, l.op_source as operator_origin, l.ult as has_used_ultimate, {array("split(nullif(l.unused, ''), ',')")} as unused_abilities, w.id as weapon_id
-            from (select w.game as game_id, y.round, w.player as player_id, y.numbers::json j from f.player_rounds y join who w on w.game = y.game and w.src = y.player) x {G} {player()}
-            join r on r.game = x.game_id and r.player = x.player_id join team_id ti on ti.src = r.team
-            semi join b.rounds b on b.game_id = x.game_id and b.round = x.round
-            left join b.loadouts l on l.game_id = x.game_id and l.round = x.round and l.player_id = x.player_id
-            left join main_weapon w on w.game_id = x.game_id and w.round = x.round and w.player_id = x.player_id""",
+        "team_rounds": f"""select pos.game_id as game_id, x.round as round_number, ti.id as team_id, nullif(x.side, 'none') as side, case when bool_or(x.won) over (partition by x.game_id, x.round) then x.won end as is_winner from b.rounds x {G} {team()}""",
+        "player_rounds": f"""select x.game_id, x.round as round_number, x.player as player_id, x.team as team_id, {totals}, {goal("captureUltimateOrb")} as orbs,
+              (j->>'alive')::boolean as has_survived, (j->>'firstKill')::boolean as has_first_kill, (j->'objectives'->>'plantBomb') is not null as has_planted, (j->'objectives'->>'defuseBomb') is not null as has_defused,
+              l.ult as has_used_ultimate, h.big as primary_weapon_id, h.sidearm as sidearm_id, a.big as kept_weapon_id, h.shield, if(l.round is not null, a.credits, null) as credits_before_buy, l.money as credits_after_buy, l.loadout as loadout_value
+            from player_round x left join b.loadouts l on l.game_id = x.game and l.round = x.round and l.player_id = x.src
+            left join held h on h.game_id = x.game and h.round = x.round and h.player_id = x.src left join at_start a on a.game_id = x.game and a.round = x.round and a.player_id = x.src""",
+        "player_round_weapons": """select x.game_id, x.round as round_number, x.player as player_id, w.id as weapon_id, x.used.value::int as kills
+            from (select * exclude (j), unnest(map_entries((j->'weaponKills')::map(varchar, int))) used from player_round where (j->'weaponKills') is not null) x join weapon_id w on w.src = x.used.key""",
+        "player_round_abilities": """select x.game_id, x.round as round_number, x.player as player_id, a.id as ability_id, split_part(u.item, ':', 2)::int as unused
+            from (select game_id, round, player_id, unnest(split(unused, ',')) item from b.loadouts where unused <> '') u join player_round x on x.game = u.game_id and x.round = u.round and x.src = u.player_id join ability_id a on a.src = split_part(u.item, ':', 1)""",
         "events.kills": events(f"""select pos.game_id as game_id, {sec}, k.id as killer_id, v.id as victim_id, kt.id as killer_team_id, vt.id as victim_team_id, w.id as weapon_id, {place("kx", "ky", "killer_")}, {place("vx", "vy", "victim_")},
               '{{' || coalesce((select string_agg(h.id::varchar, ',' order by h.id) from player_id h where list_contains(split(d.helpers, ','), h.src)), '') || '}}' as assister_ids, ka.id as ability_id, lh.headshot as is_headshot
             from b.kills x {G} left join killed_by kb on kb.game_id = x.game_id and kb.round = x.round and kb.t = x.t and kb.victim_id = x.victim_id left join ability_id ka on ka.src = kb.ability
             left join last_hit lh on lh.game_id = x.game_id and lh.round = x.round and lh.t = x.t and lh.victim_id = x.victim_id left join (select game, round, t, victim, any_value(helpers) helpers from (select k.* exclude (victim), coalesce(w.player, k.victim) as victim from e.kills k left join who w on w.game = k.game and w.src = k.victim) group by all) d on d.game = x.game_id and d.round = x.round and d.t = x.t and d.victim = x.victim_id {player("killer_id", "k")} {player("victim_id", "v")} {team("killer_team", "kt")} {team("victim_team", "vt")} left join weapon_id w on w.src = x.weapon"""),
-        "events.damage": events(f"""select pos.game_id as game_id, {sec}, k.id as attacker_id, v.id as victim_id, kt.id as attacker_team_id, w.id as weapon_id, a.id as ability_id, x.amount,
+        "events.damage": events(f"""select pos.game_id as game_id, {sec}, k.id as attacker_id, v.id as victim_id, kt.id as attacker_team_id, vt.id as victim_team_id, w.id as weapon_id, a.id as ability_id, x.amount,
               case x.body_part when 'general' then 'other' else x.body_part end as body_part, {place("ax", "ay", "attacker_")}, {place("vx", "vy", "victim_")}
-            from b.damage_events x {G} {player("attacker_id", "k")} {player("victim_id", "v")} {team("attacker_team", "kt")} left join weapon_id w on w.src = x.damage_source left join ability_id a on a.src = x.damage_source"""),
+            from b.damage_events x {G} {player("attacker_id", "k")} {player("victim_id", "v")} {team("attacker_team", "kt")} {team("victim_team", "vt")} left join weapon_id w on w.src = x.damage_source left join ability_id a on a.src = x.damage_source"""),
         "events.casts": events(f"""select pos.game_id as game_id, {sec}, pi.id as player_id, ti.id as team_id, a.id as ability_id, {place("x", "y", "")},
               round(x.vy, 3)::real as look_x, round(-x.vx, 3)::real as look_y, round(x.vz, 3)::real as look_z from b.casts x {G} {player()} {team()} join ability_id a on a.src = x.ability"""),
-        "events.spike": events(f"""select pos.game_id as game_id, {sec}, pi.id as player_id, ti.id as team_id, x.action as kind, {place("x", "y", "")}, x.attackers_far as attackers_far_away
-            from (select game_id, round, t, player_id, team_id, action, x, y, null::int attackers_far from b.spike_events
-              union all select game_id, round, t, player_id, team_id, if(step = 'finish', 'defuse', 'defuse ' || step), x, y, null from b.defuses
-              union all select game_id, round, t, player_id, team_id, 'plant', x, y, attackers_far from b.plants) x {G} left join player_id pi on pi.src = x.player_id {team()}"""),
+        "events.spike": events(f"""select pos.game_id as game_id, {sec}, pi.id as player_id, ti.id as team_id, x.action, {place("x", "y", "")}
+            from (select game_id, round, t, player_id, team_id, case action when 'pickup' then 'picked up' when 'drop' then 'dropped' end as action, x, y from b.spike_events
+              union all select game_id, round, t, player_id, team_id, case step when 'start' then 'defuse started' when 'stop' then 'defuse stopped' when 'finish' then 'defused' else 'defuse ' || step end, x, y from b.defuses
+              union all select game_id, round, t, player_id, team_id, 'planted', x, y from b.plants) x {G} left join player_id pi on pi.src = x.player_id {team()}"""),
         "events.orbs": events(
             f"select pos.game_id as game_id, {sec}, pi.id as player_id, ti.id as team_id, {place('x', 'y', '')} from b.orb_captures x {G} {player()} {team()}"
         ),
-        "events.other_deaths": events(f"""select pos.game_id as game_id, {sec}, v.id as victim_id, k.id as killer_id,
-              case when x.kind = 'team kill' then 'teammate' when r.win_type = 'bombExploded' and x.t >= r.decided - 0.5 then 'spike' else 'self' end as cause
-            from came_and_went x {G} {player("player", "v")} left join player_id k on k.src = x.by_player
-            join (select r.game_id, r.round, any_value(r.win_type) win_type, any_value(c.live_seconds) decided from b.rounds r left join b.round_times c on c.game_id = r.game_id and c.round = r.round group by all) r on r.game_id = x.game_id and r.round = x.round
+        "events.other_deaths": events(f"""select pos.game_id as game_id, {sec}, v.id as victim_id, vt.id as victim_team_id, k.id as killer_id,
+              case when x.kind = 'team kill' then 'teammate' when o.win_type = 'bombExploded' and x.t >= o.decided - 0.5 then 'spike' else 'self' end as cause
+            from came_and_went x {G} {player("player", "v")} {in_team} left join player_id k on k.src = x.by_player
+            join (select r.game_id, r.round, any_value(r.win_type) win_type, any_value(c.live_seconds) decided from b.rounds r left join b.round_times c on c.game_id = r.game_id and c.round = r.round group by all) o on o.game_id = x.game_id and o.round = x.round
             where x.kind in ('own death', 'team kill')"""),
-        "events.revives": events(f"""select pos.game_id as game_id, {sec}, pi.id as player_id, h.id as reviver_id
-            from came_and_went x {G} {player("player")} join player_id h on h.src = coalesce(x.by_player, x.player)
-            semi join b.rounds r on r.game_id = x.game_id and r.round = x.round where x.kind in ('revived', 'self revived')"""),
-        "events.movement": f"""select pos.game_id as game_id, pi.id as player_id, x.part as round_number, ti.id as team_id, {places("list_transform(spots, lambda p: p.u)")} as xs, {places("list_transform(spots, lambda p: p.v)")} as ys, mw.id as weapon_id, b.side
+        "events.revives": events(f"""select pos.game_id as game_id, {sec}, pi.id as player_id, vt.id as team_id, h.id as reviver_id
+            from came_and_went x {G} {player("player")} {in_team} join player_id h on h.src = coalesce(x.by_player, x.player)
+            semi join b.rounds o on o.game_id = x.game_id and o.round = x.round where x.kind in ('revived', 'self revived')"""),
+        "events.movement": f"""select pos.game_id as game_id, pi.id as player_id, x.part as round_number, ti.id as team_id, {places("list_transform(spots, lambda p: p.u)")} as xs, {places("list_transform(spots, lambda p: p.v)")} as ys
             from (select x.*, list_transform(list_transform(list_zip(x.xs::double[], x.ys::double[]), lambda p: {{'u': p[2] * pos.xm + pos.xa, 'v': p[1] * pos.ym + pos.ya}}),
                 lambda p: case when p.u between -0.05 and 1.05 and p.v between -0.05 and 1.05 then p end) spots from (select m.* exclude (player), coalesce(w.player, m.player) player, m.game as game_id from e.movement m left join who w on w.game = m.game and w.src = m.player) x {G}) x
-            {G} {player("player")} join r on r.game = x.game_id and r.player = x.player join b.rounds b on b.game_id = x.game_id and b.round = x.part and b.team_id = r.team join team_id ti on ti.src = r.team
-            left join main_weapon mw on mw.game_id = x.game_id and mw.round = x.part and mw.player_id = x.player""",
+            {G} {player("player")} join r on r.game = x.game_id and r.player = x.player join team_id ti on ti.src = r.team""",
         "raw.team_games": f"select pos.game_id as game_id, ti.id as team_id, x.numbers as stats from (select game as game_id, * exclude (game) from final_team) x {G} {team('team')}",
         "raw.player_games": f"select pos.game_id as game_id, pi.id as player_id, z.j::varchar as stats from (select game as game_id, * exclude (game) from r) x {G} {player('player')} join final_player z on z.game = x.game_id and z.id = pi.id",
     }

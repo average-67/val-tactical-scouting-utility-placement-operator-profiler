@@ -31,14 +31,14 @@ def column(sql: str) -> set[str]:
 
 def ids(kind: str, where: str) -> set[str]:
     return column(
-        f"select grid_id from pipeline.grid_ids i where kind = '{kind}' and id in ({where})"
+        f"select grid_id from data_loading.grid_ids i where kind = '{kind}' and id in ({where})"
     )
 
 
 def save_fields(folder: Path) -> None:
     psql(
         "\n".join(
-            f"insert into pipeline.grid_fields values ('{p.name}', $x${p.read_text(encoding='utf-8')}$x$) on conflict (name) do update set fields = excluded.fields;"
+            f"insert into data_loading.grid_fields values ('{p.name}', $x${p.read_text(encoding='utf-8')}$x$) on conflict (name) do update set fields = excluded.fields;"
             for p in folder.glob("state*.selection")
         )
     )
@@ -47,7 +47,7 @@ def save_fields(folder: Path) -> None:
 def failed(why: dict[str, str]) -> str:
     """GRID's reasons, with our numbers of the matches: its own IDs stay out of the log."""
     return "; ".join(
-        f"match {psql(f"select id from pipeline.grid_ids where kind = 'match' and grid_id = '{sid}'").strip() or 'not here yet'}: {reason}"
+        f"match {psql(f"select id from data_loading.grid_ids where kind = 'match' and grid_id = '{sid}'").strip() or 'not here yet'}: {reason}"
         for sid, reason in list(why.items())[:5]
     )
 
@@ -55,7 +55,9 @@ def failed(why: dict[str, str]) -> str:
 def fetch(client: Client | None = None, now: datetime | None = None) -> dict:
     """Downloads into the empty folder OPEN_ACCESS. Gives what `Stage` must know about the matches that are not read."""
     now = now or datetime.now(UTC)
-    last = psql("select max(grid_checked_at) from pipeline.load_logs where status = 'completed'")
+    last = psql(
+        "select max(grid_checked_at) from data_loading.load_logs where status = 'completed'"
+    )
     if not last.strip():
         sys.exit("This database is empty: fill it once with ./update.sh")
     last = datetime.fromisoformat(last.strip())
@@ -65,16 +67,17 @@ def fetch(client: Client | None = None, now: datetime | None = None) -> dict:
     fields = store.root / "schema"
     fields.mkdir(parents=True)
     for name, text in (
-        x.split("|", 1) for x in psql("select name, fields from pipeline.grid_fields").splitlines()
+        x.split("|", 1)
+        for x in psql("select name, fields from data_loading.grid_fields").splitlines()
     ):
         (fields / name).write_text(text, encoding="utf-8")
     title = client.title_id(TITLE)
-    ours = ids("team", "select id from teams where is_hackathon_team")
+    ours = ids("team", "select id from teams where is_tracked")
     met = f"""select unnest(array[team_1_id, team_2_id]) from matches where status = 'played' and started_at >= '{SINCE}'
-        and (team_1_id in (select id from teams where is_hackathon_team) or team_2_id in (select id from teams where is_hackathon_team))"""
+        and (team_1_id in (select id from teams where is_tracked) or team_2_id in (select id from teams where is_tracked))"""
     near = ours | ids("team", met)
     never = column(
-        "select grid_id from pipeline.grid_ids where kind = 'hackathon match'"
+        "select grid_id from data_loading.grid_ids where kind = 'hackathon match'"
     )  # those files say more
     counts: Counter = Counter()
     why: dict[str, str] = {}  # what GRID answered for a match that could not be read

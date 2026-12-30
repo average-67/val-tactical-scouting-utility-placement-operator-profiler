@@ -4,7 +4,7 @@ from collections import defaultdict
 
 from pg import psql
 
-TABLES = "pg_class k join pg_namespace n on n.oid = k.relnamespace and n.nspname in ('public', 'events', 'raw', 'pipeline')"
+TABLES = "pg_class k join pg_namespace n on n.oid = k.relnamespace and n.nspname in ('public', 'events', 'raw', 'data_loading')"
 COLUMNS = (
     f"{TABLES} join pg_attribute a on a.attrelid = k.oid and a.attnum > 0 and not a.attisdropped"
 )
@@ -16,6 +16,7 @@ NO_LINK = {
 SAME_NAME_OTHER_TYPE = {
     "id",
     "kind",
+    "action",
     "status",
 }  # small lists have small numbers; every table has its own words
 RULES = {
@@ -26,13 +27,13 @@ RULES = {
         and not exists (select 1 from pg_constraint c where c.conrelid = k.oid and c.contype = 'f' and a.attnum = any(c.conkey))""",
     "a link that is not checked": "select conrelid::regclass || ' ' || conname from pg_constraint where not convalidated",
     "a broken index": "select indexrelid::regclass::text from pg_index where not indisvalid",
-    "two equal indexes": "select min(indexrelid::regclass::text) from pg_index join pg_class k on k.oid = indrelid join pg_namespace n on n.oid = relnamespace and nspname in ('public', 'events', 'raw', 'pipeline') group by indrelid, indkey::text, coalesce(pg_get_expr(indpred, indrelid), '') having count(*) > 1",
+    "two equal indexes": "select min(indexrelid::regclass::text) from pg_index join pg_class k on k.oid = indrelid join pg_namespace n on n.oid = relnamespace and nspname in ('public', 'events', 'raw', 'data_loading') group by indrelid, indkey::text, coalesce(pg_get_expr(indpred, indrelid), '') having count(*) > 1",
     "a yes or no that does not start with is_ or has_": f"select relname || '.' || attname from {COLUMNS} where atttypid = 'bool'::regtype and attname !~ '^(is|has)_'",
     "a name with is_ or has_ that is not a yes or no": f"select relname || '.' || attname from {COLUMNS} where atttypid <> 'bool'::regtype and attname ~ '^(is|has)_'",
     "a date that does not end with _at": f"select relname || '.' || attname from {COLUMNS} where relkind = 'r' and atttypid in ('timestamptz'::regtype, 'timestamp'::regtype) and attname !~ '_at$'",
     "a name that does not say what it is": f"select relname || '.' || attname from {COLUMNS} where relkind = 'r' and attname in ('number', 'seconds', 'length', 'value', 'data', 'info', 'note', 'state', 'date', 'time', 'score', 'won', 'step', 'round', 'country')",
     "an empty table": "select relid::regclass::text from pg_stat_user_tables where n_live_tup = 0",
-    "a kind called something else": f"select relname || '.' || attname from {COLUMNS} where relkind = 'r' and attname in ('type', 'action', 'category')",
+    "a kind called something else": f"select relname || '.' || attname from {COLUMNS} where relkind = 'r' and attname in ('type', 'category', 'event', 'verb')",
     "a text column with only a few words, that should be a type": """select format('%s.%s', s.tablename, s.attname) from pg_stats s join information_schema.columns c on (c.table_schema, c.table_name, c.column_name) = (s.schemaname, s.tablename, s.attname)
         where s.schemaname in ('public', 'events') and c.data_type = 'text' and s.n_distinct between 1 and 12 and s.tablename not in ('leagues', 'tournaments', 'patches', 'maps', 'weapons', 'agents') and s.attname not in ('stage', 'group_name')""",
 }

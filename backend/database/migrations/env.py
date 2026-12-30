@@ -54,9 +54,9 @@ with engine.begin() as c:
     def run(text: str) -> None:  # a whole file at once, without looking for :names or %s in it
         c.connection.cursor().execute(text + notes(text))
 
-    context.configure(connection=c, version_table_schema="pipeline", run=run)
+    context.configure(connection=c, version_table_schema="data_loading", run=run)
     with context.begin_transaction():
-        run("set local client_min_messages = warning; create schema if not exists pipeline;")
+        run("set local client_min_messages = warning; create schema if not exists data_loading;")
         # views hold no data: drop and make them again, so a new column shows up in them and an old one can go
         run("""do $$ declare v record; begin for v in select viewname from pg_views where schemaname = 'public'
             loop execute format('drop view if exists public.%I cascade', v.viewname); end loop; end $$;""")

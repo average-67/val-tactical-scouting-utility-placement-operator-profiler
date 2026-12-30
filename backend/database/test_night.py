@@ -111,7 +111,7 @@ def content() -> dict[str, str]:
     }
     return out | {
         "hashes": psql(
-            "select count(*), sum(hashtextextended(match_id || content_hash, 0)::numeric) from pipeline.match_hashes"
+            "select count(*), sum(hashtextextended(match_id || content_hash, 0)::numeric) from data_loading.match_hashes"
         )
     }
 
@@ -135,15 +135,15 @@ def run() -> None:
     )
     before = content()
     grid_id = lambda i: psql(
-        f"select grid_id from pipeline.grid_ids where kind = 'match' and id = {i}"
+        f"select grid_id from data_loading.grid_ids where kind = 'match' and id = {i}"
     ).strip()
     newest = psql(
         "select m.id from matches m where status = 'played' and not exists (select from games g where g.match_id = m.id and source = 'hackathon') order by started_at desc limit 5"
     ).split()
 
     # a team that hackathon teams met for the first time not long ago, and that played others too
-    psql("""create table met as select h.id as match_id, h.started_at, t.id as team_id from matches h join teams t on t.id in (h.team_1_id, h.team_2_id) and not t.is_hackathon_team
-        where status = 'played' and (select bool_or(is_hackathon_team) from teams o where o.id in (h.team_1_id, h.team_2_id));""")
+    psql("""create table met as select h.id as match_id, h.started_at, t.id as team_id from matches h join teams t on t.id in (h.team_1_id, h.team_2_id) and not t.is_tracked
+        where status = 'played' and (select bool_or(is_tracked) from teams o where o.id in (h.team_1_id, h.team_2_id));""")
     stranger, met = (
         psql(f"""select team_id, min(started_at) from met where started_at >= '{config.SINCE}' and team_id not in (select team_id from met where started_at < '{config.SINCE}')
         group by 1 having (select count(*) from matches m where status = 'played' and team_id in (team_1_id, team_2_id) and not exists (select from met x where x.match_id = m.id)
@@ -161,7 +161,7 @@ def run() -> None:
         f"select id from matches m where status = 'played' and started_at < '{last - timedelta(days=5)}' and not exists (select from games g where g.match_id = m.id and source = 'hackathon') order by started_at desc limit 1"
     ).strip()
     psql(
-        f"delete from games where match_id = {waits}; delete from pipeline.match_hashes where match_id = {waits};"
+        f"delete from games where match_id = {waits}; delete from data_loading.match_hashes where match_id = {waits};"
         + (
             "delete from veto_steps where match_id = %s;" % waits
             if "veto_steps" in "".join(before)
@@ -173,7 +173,7 @@ def run() -> None:
         f"delete from teams t where id = {stranger} and not exists (select from matches where t.id in (team_1_id, team_2_id)) returning id"
     ).strip()
     gone = int(before["public.matches"].split("|")[0]) - int(psql("select count(*) from matches"))
-    psql(f"update pipeline.load_logs set grid_checked_at = '{last}'")
+    psql(f"update data_loading.load_logs set grid_checked_at = '{last}'")
     assert content() != before
     print(
         f"ok  taken away: {gone} matches, one result{', one team' if unused else ''}; the last good run was on {last:%Y-%m-%d}"
@@ -189,7 +189,7 @@ def run() -> None:
         "ok ",
         {k: r[k] for k in ("added", "changed", "removed", "unchanged")},
         "|",
-        psql("select message from pipeline.load_logs order by id desc limit 1").strip(),
+        psql("select message from data_loading.load_logs order by id desc limit 1").strip(),
     )
     assert wanted <= set(grid.asked) and (r["added"], r["changed"], r["removed"]) == (gone, 1, 0), r
     after = content()
@@ -197,7 +197,7 @@ def run() -> None:
     assert not wrong, wrong
     print(f"ok  all {len(before) - 1} tables are the same as before")
 
-    checked = psql("select max(grid_checked_at) from pipeline.load_logs")
+    checked = psql("select max(grid_checked_at) from data_loading.load_logs")
     grid.asked.clear()
     shutil.rmtree(tmp / "grid")
     r = job.sync(before=lambda: job.tonight(grid, NOW + timedelta(hours=1)), kind="night")
@@ -211,11 +211,13 @@ def run() -> None:
                 raise client.OpenAccessError("no answer")
             return super().ask(url, text)
 
-    checked = psql("select max(grid_checked_at) from pipeline.load_logs where status = 'completed'")
+    checked = psql(
+        "select max(grid_checked_at) from data_loading.load_logs where status = 'completed'"
+    )
     shutil.rmtree(tmp / "grid")
     job.sync(before=lambda: job.tonight(Silent("no key"), NOW + timedelta(hours=1)), kind="night")
     row = psql(
-        "select message, grid_checked_at from pipeline.load_logs order by id desc limit 1"
+        "select message, grid_checked_at from data_loading.load_logs order by id desc limit 1"
     ).strip()
     assert "could not be read" in row and row.endswith(checked.strip()) and content() == after, row
     print("ok  matches that cannot be downloaded stay as they are, and the next night asks again")
@@ -224,7 +226,9 @@ def run() -> None:
     def broken(*_):
         raise client.OpenAccessError("no answer")
 
-    checked = psql("select max(grid_checked_at) from pipeline.load_logs where status = 'completed'")
+    checked = psql(
+        "select max(grid_checked_at) from data_loading.load_logs where status = 'completed'"
+    )
     Grid.ask, ask = broken, Grid.ask
     shutil.rmtree(tmp / "grid")
     try:
@@ -234,12 +238,14 @@ def run() -> None:
         pass
     Grid.ask = ask
     assert (
-        psql("select status, message from pipeline.load_logs order by id desc limit 1").strip()
+        psql("select status, message from data_loading.load_logs order by id desc limit 1").strip()
         == "failed|no answer"
     )
     assert (
         checked
-        == psql("select max(grid_checked_at) from pipeline.load_logs where status = 'completed'")
+        == psql(
+            "select max(grid_checked_at) from data_loading.load_logs where status = 'completed'"
+        )
         and content() == after
     )
     print(

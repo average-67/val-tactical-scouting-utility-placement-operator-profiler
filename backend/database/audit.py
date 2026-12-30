@@ -25,6 +25,8 @@ SOURCES = {
     "rounds": "(select distinct game_id, round from b.rounds)",
     "team_rounds": "b.rounds",
     "player_rounds": "(select distinct game, round, player from f.player_rounds)",
+    "player_round_weapons": "(select distinct game, round, player, unnest(json_keys(numbers::json->'weaponKills')) from f.player_rounds)",
+    "player_round_abilities": "(select game_id, unnest(split(unused, ',')) from b.loadouts where unused <> '')",
     "events.movement": "e.movement",
 }
 CSV = """delim = ',', quote = '"', escape = '"'"""
@@ -107,7 +109,6 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
             for c in kinds
             if (name, c)
             in {
-                ("player_rounds", "weapon_kills"),
                 ("raw.team_games", "stats"),
                 ("raw.player_games", "stats"),
             }

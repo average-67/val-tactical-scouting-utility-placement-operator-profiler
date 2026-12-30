@@ -19,41 +19,41 @@ show = "share"
 
 [rounds_won]
 label = "Rounds won"
-table = "team_rounds"
+table = "team_round_facts"
 value = "x.is_winner"
 show = "share"
 
 [attack_rounds_won]
 label = "Attack rounds won"
-table = "team_rounds"
+table = "team_round_facts"
 where = "x.side = 'attacker'"
 value = "x.is_winner"
 show = "share"
 
 [defense_rounds_won]
 label = "Defense rounds won"
-table = "team_rounds"
+table = "team_round_facts"
 where = "x.side = 'defender'"
 value = "x.is_winner"
 show = "share"
 
 [pistols_won]
 label = "Pistol rounds won"
-table = "team_rounds"
+table = "team_round_facts"
 where = "x.round_number in (1, 13)"
 value = "x.is_winner"
 show = "share"
 
 [eco_won]
 label = "Eco rounds won"
-table = "team_rounds"
+table = "team_round_facts"
 where = "x.buy_type = 'eco'"
 value = "x.is_winner"
 show = "share"
 
 [operator_rounds]
 label = "Rounds with an Operator"
-table = "team_rounds"
+table = "team_round_facts"
 value = "'operator' = any(x.weapons)"
 show = "share"
 
@@ -68,7 +68,7 @@ show = "share"
 [plant_time]
 label = "Plant after"
 table = "events.spike"
-where = "x.kind = 'plant'"
+where = "x.action = 'planted'"
 value = "x.happened_at"
 show = "seconds"
 

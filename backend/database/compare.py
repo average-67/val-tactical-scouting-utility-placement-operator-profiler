@@ -92,7 +92,7 @@ for name, i in ID.items():
         {
             k[0]: k[1:]
             for k in pg(
-                f"select r.buy_type, count(*), sum(cardinality(array_positions(r.weapons, 'operator'))), sum(r.loadout_value) from team_rounds r join teams t on t.id = r.team_id where t.name = '{name}' and buy_type is not null group by 1"
+                f"select r.buy_type, count(*), sum(cardinality(array_positions(r.weapons, 'operator'))), sum(r.loadout_value) from team_round_facts r join teams t on t.id = r.team_id where t.name = '{name}' and buy_type is not null and is_winner is not null group by 1"
             )
         },
         {
@@ -107,7 +107,7 @@ for table, theirs in {
     "events.kills": "kills",
     "events.damage": "damage_events",
     "events.casts": "casts",
-    "events.spike where kind = 'plant'": "plants",
+    "events.spike where action = 'planted'": "plants",
     "events.orbs": "orb_captures",
 }.items():
     same(
@@ -135,7 +135,7 @@ assert int(near[1]) > 0.97 * int(near[0])
 db.execute("attach ':memory:' as ids; create table ids.ids (kind varchar, source varchar, id int)")
 db.executemany(
     "insert into ids.ids values (?, ?, ?)",
-    pg("select kind, grid_id, id from pipeline.grid_ids where kind in ('game', 'player')"),
+    pg("select kind, grid_id, id from data_loading.grid_ids where kind in ('game', 'player')"),
 )
 got = {
     k[:4]: (float(k[4]), float(k[5]))

@@ -99,7 +99,7 @@ def tables() -> list[dict]:
           (select coalesce(json_agg(json_build_object('on', regexp_replace(pg_get_indexdef(i.indexrelid), '^.*USING btree ', ''), 'kind', case when i.indisprimary then 'key' when i.indisunique then 'unique' else 'fast' end,
             'bytes', pg_relation_size(i.indexrelid)) order by i.indisprimary desc, i.indisunique desc, i.indexrelid), '[]') from pg_index i where i.indrelid = c.oid) as indexes
         from pg_class c join pg_namespace n on n.oid = c.relnamespace join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped left join pk on pk.conrelid = c.oid
-        where n.nspname in ('public', 'events', 'raw', 'pipeline') and c.relkind in ('r', 'v') group by c.oid, n.nspname, pk.conkey order by c.oid""",
+        where n.nspname in ('public', 'events', 'raw', 'data_loading') and c.relkind in ('r', 'v') group by c.oid, n.nspname, pk.conkey order by c.oid""",
         {},
     )[0]
 
@@ -107,7 +107,7 @@ def tables() -> list[dict]:
 @web.get("/api/updates")
 def updates() -> list[dict]:
     return ask(
-        "select id, kind, status, started_at, grid_checked_at, round(duration_seconds::numeric, 1)::float8 duration_seconds, matches_added, matches_changed, matches_removed, matches_unchanged, message from pipeline.load_logs order by id desc limit 50",
+        "select id, kind, status, started_at, grid_checked_at, round(duration_seconds::numeric, 1)::float8 duration_seconds, matches_added, matches_changed, matches_removed, matches_unchanged, message from data_loading.load_logs order by id desc limit 50",
         {},
     )[0]
 

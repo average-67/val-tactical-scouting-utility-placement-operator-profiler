@@ -25,16 +25,17 @@ build = rows.build
 
 
 def refused(why: str, **k) -> None:
-    before = everything(), one("select count(*) from pipeline.load_log_matches")
+    before = everything(), one("select count(*) from data_loading.load_log_matches")
     try:
         sync(**k)
     except SystemExit as e:
         assert why in str(e), e
-        assert before == (everything(), one("select count(*) from pipeline.load_log_matches")), (
-            "something was saved"
-        )
+        assert before == (
+            everything(),
+            one("select count(*) from data_loading.load_log_matches"),
+        ), "something was saved"
         status, message = one(
-            "select status, message from pipeline.load_logs order by id desc limit 1"
+            "select status, message from data_loading.load_logs order by id desc limit 1"
         ).split("|", 1)
         assert why in message and status == (
             "failed" if "check" in why or "one_winner" in why else "refused"
@@ -53,11 +54,13 @@ try:
     r = sync(only=f"source = 'grid' and {part(2)}")
     assert (
         numbers(r) == (0, 0, 0, first)
-        and one("select count(distinct load_log_id) from pipeline.load_log_matches") == "1"
+        and one("select count(distinct load_log_id) from data_loading.load_log_matches") == "1"
     ), r
     print(
         "ok  the same files again: nothing written, and the log says so:",
-        one("select status, matches_unchanged from pipeline.load_logs order by id desc limit 1"),
+        one(
+            "select status, matches_unchanged from data_loading.load_logs order by id desc limit 1"
+        ),
     )
     r = sync(only=part(2))
     added = r["added"]
@@ -67,7 +70,7 @@ try:
     now, total = everything(), first + added
 
     one(
-        "update player_games set kills = 99 where game_id in (select g.id from games g join matches m on m.id = g.match_id where m.id in (select min(id) from matches where status = 'played' union select max(id) from matches where status = 'played')); update pipeline.match_hashes set content_hash = 'old' where match_id in (select min(id) from matches where status = 'played' union select max(id) from matches where status = 'played')"
+        "update player_games set kills = 99 where game_id in (select g.id from games g join matches m on m.id = g.match_id where m.id in (select min(id) from matches where status = 'played' union select max(id) from matches where status = 'played')); update data_loading.match_hashes set content_hash = 'old' where match_id in (select min(id) from matches where status = 'played' union select max(id) from matches where status = 'played')"
     )
     assert everything() != now
     r = sync(only=part(2))
@@ -75,7 +78,7 @@ try:
     print("ok  2 changed matches: only those 2 replaced, all numbers right again")
 
     refused("would be removed", only=f"source = 'grid' and {part(1)}")
-    one("update pipeline.match_hashes set content_hash = 'old'")
+    one("update data_loading.match_hashes set content_hash = 'old'")
     refused("changed, although the rules did not", only=part(2))
     r = sync(only=part(2), accept="test")
     assert numbers(r) == (0, total, 0, 0) and everything() == now, r
@@ -120,7 +123,7 @@ try:
     sync(only=part(2))
     assert one("select count(*) from tournaments where tier is null") == "0"
     print("ok  a new league does not stop the update")
-    one("update pipeline.match_hashes set content_hash = 'old'")
+    one("update data_loading.match_hashes set content_hash = 'old'")
     before = everything()
     p = subprocess.Popen(
         [
@@ -146,12 +149,12 @@ try:
     assert (
         stopped
         and everything() == before
-        and one("select count(*) from pipeline.match_hashes where content_hash <> 'old'") == "0"
+        and one("select count(*) from data_loading.match_hashes where content_hash <> 'old'") == "0"
     ), "a stopped update left something"
     sync(only=part(2), accept="test")
     assert everything() == now
     assert "stopped half way" in one(
-        "select message from pipeline.load_logs where status = 'failed' order by id desc limit 1"
+        "select message from data_loading.load_logs where status = 'failed' order by id desc limit 1"
     )
     print(
         "ok  an update killed while writing: nothing saved, the next one repairs it and the log says it"
@@ -173,7 +176,7 @@ try:
 
     rows.build = two_winners
     one(
-        "update pipeline.match_hashes set content_hash = 'old' where match_id = (select min(id) from matches where status = 'played')"
+        "update data_loading.match_hashes set content_hash = 'old' where match_id = (select min(id) from matches where status = 'played')"
     )
     refused("one_winner", only=part(2), accept="test")
 
@@ -228,11 +231,11 @@ try:
     shutil.rmtree(extra, ignore_errors=True)
     extra.mkdir()
     (extra / "test.py").write_text("""from alembic import op
-revision, down_revision = "test", "0003"
+revision, down_revision = "test", "0001"
 def upgrade(): op.execute("alter table teams drop column main_colour; alter table teams rename column short_name to tag")
 """)
     pg.migrate(extra)
-    assert one("select version_num from pipeline.alembic_version") == "test"
+    assert one("select version_num from data_loading.alembic_version") == "test"
     shutil.rmtree(extra)
     assert (
         one(

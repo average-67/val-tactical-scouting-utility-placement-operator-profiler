@@ -78,7 +78,7 @@ def run() -> None:
         s
         for s in ask(
             db,
-            f"select grid_id from pipeline.grid_ids where kind = 'match' and id in ({','.join(last)})",
+            f"select grid_id from data_loading.grid_ids where kind = 'match' and id in ({','.join(last)})",
         ).split()
     ]
     assert len(new) == NEW
@@ -111,7 +111,7 @@ def run() -> None:
     before = content(db)
     ask(
         name,
-        f"delete from matches where id in ({','.join(last)}); update pipeline.load_logs set grid_checked_at = '{now - timedelta(days=30)}'",
+        f"delete from matches where id in ({','.join(last)}); update data_loading.load_logs set grid_checked_at = '{now - timedelta(days=30)}'",
     )
     assert content(name) != before
 
