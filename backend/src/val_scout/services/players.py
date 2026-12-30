@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 _OLDEST = datetime.min.replace(tzinfo=UTC)  # a map without a time counts as the oldest
-SHOWN = 7
 # held out: agents ranked by a player's last 20 maps on the prepared map beat all earlier maps
 # at the next pick; with none of the last 20 on the map, all of the last 20 are ranked
 LAST_MAPS = 20
@@ -98,7 +97,7 @@ def build(
     if p is None or not p.maps:
         return None
     anywhere = found[window, ""]
-    names = rows.handles(conn)
+    names = rows.lineup(conn, team, window)
     utility = utility_use.build(conn, team, window, map_name)
     players = []
     for player, n in p.maps.items():
@@ -138,7 +137,7 @@ def build(
         )
     five, last = next_agents.build(conn, team, map_name) if map_name else ([], None)
     return PlayersOut(
-        players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN],
+        players=sorted(players, key=lambda x: (-x.played.count, x.name)),
         gun_wins=fights.gun_wins(conn, team, window, map_name),
         utility=utility.get(utility_use.WHOLE_TEAM),
         next_five=five,

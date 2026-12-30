@@ -26,7 +26,7 @@ type ColumnsProps = {
 }
 
 const LINK =
-  'tap rounded-sm no-underline hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
+  'tap rounded-sm hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
 
 export function Columns({ steps, scale, label, sm, ends, hl, onHover }: ColumnsProps) {
   const plot = sm ? 'h-plot-sm' : 'h-plot'

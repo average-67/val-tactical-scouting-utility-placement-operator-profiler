@@ -10,11 +10,11 @@ export const flagUnit = (f: Pick<Flag, 'kind'>) =>
     : 'series'
 
 const NOTE: Partial<Record<AccuracyKind, string>> = {
-  operator_hold: 'At the end of the buy phase',
-  operator_agent: 'Of the rounds they hold one',
+  operator_hold: 'After the buy phase',
+  operator_agent: 'When they hold one',
   first_ban_in_event: 'At this event',
-  protect_best_win_rate: 'This team’s best map',
-  protect_most_played: 'This team’s most played map',
+  protect_best_win_rate: 'Best map',
+  protect_most_played: 'Most played map',
 }
 
 export function flagText(f: Flag): string {
@@ -57,5 +57,5 @@ export const saidTwice = (f: Flag, all: Flag[]) =>
 
 export const flagNote = (f: Flag, all: Flag[]) =>
   f.kind === AccuracyKind.protect_best_win_rate && sameMap(f, all, AccuracyKind.protect_most_played)
-    ? 'This team’s best and most played map'
+    ? 'Best and most played map'
     : NOTE[f.kind]

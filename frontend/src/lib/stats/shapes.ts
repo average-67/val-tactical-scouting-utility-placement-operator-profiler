@@ -37,21 +37,18 @@ export const NONE = 'none in this window'
 export const wholePercent = (value: number) =>
   value > 0 && value < 0.5 ? '<1%' : `${Math.round(value)}%`
 
-export const percentText = (s: Share) => (s.total === 0 ? '—' : wholePercent(pct(s)))
+export const percentText = (s: Share) => (s.total === 0 ? '0%' : wholePercent(pct(s)))
 
-export const rateText = (s: Share) => (live(s) && isSmall(s) ? fraction(s) : percentText(s))
-
-/** "47% (146/310 kills)"; under 8 only the count. */
+/** "47% (146/310 kills)" */
 export const shareText = (s: Share, unit?: string) =>
-  s.total === 0 ? NONE : isSmall(s) ? xOfN(s, unit) : `${percentText(s)} (${xOfN(s, unit)})`
+  s.total === 0 ? NONE : `${percentText(s)} (${xOfN(s, unit)})`
 
-/** A share as a number and what it was counted from: "44%" and "7/16 games", under 8 "3/5" and "games". */
-export const numberOf = (s: Share, unit: string = APP.unit) => {
-  if (s.total === 0) return { value: percentText(s), sample: `no ${unit}`, few: true }
-  return isSmall(s)
-    ? { value: fraction(s), sample: unitOf(s.total, unit), few: true }
-    : { value: percentText(s), sample: xOfN(s, unit) }
-}
+/** A share as a number and what it was counted from: "44%" and "7/16 games"; `few` under 8 cases. */
+export const numberOf = (s: Share, unit: string = APP.unit) => ({
+  value: percentText(s),
+  sample: xOfN(s, unit),
+  ...(isSmall(s) && { few: true }),
+})
 
 export const sumShares = (parts: Share[]): Share =>
   parts.reduce((a, p) => ({ count: a.count + p.count, total: a.total + p.total }), {

@@ -7,6 +7,7 @@ export type TeamOption = {
   sub: string
   group: string
   games: number
+  series: number
   country?: string | null
   region?: string | null
   tags?: string[]

@@ -58,9 +58,10 @@ def _most(found: Counter[str]) -> str:
 
 
 # the spots (cells of ANGLE_GRID) a gun killed from most, each as the cone it fired in
-def lines(conn: Connection, map_name: str, weapon: str, found: list[Shot]) -> list[SightLine]:
+def lines(
+    handles: dict[str, str], map_name: str, weapon: str, found: list[Shot]
+) -> list[SightLine]:
     out: list[SightLine] = []
-    handles = rows.handles(conn)
     for side in sorted({f.side for f in found}):
         mine = [f for f in found if f.side == side]
         spots: dict[int, list[Shot]] = defaultdict(list)

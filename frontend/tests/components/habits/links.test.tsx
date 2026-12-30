@@ -54,12 +54,12 @@ vi.stubGlobal(
 
 afterEach(cleanup)
 
-const hrefOf = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
+const hrefOf = (name: string | RegExp) => screen.getByRole('link', { name }).getAttribute('href')
 
 describe('clicks on Habits', () => {
-  it('opens a map from the plants table and a planter on the chosen map', () => {
+  it('opens a map from the plants graph and a planter on the chosen map', () => {
     render(<SpikeBlock team="a" />)
-    expect(hrefOf('Lotus')).toBe('/maps/lotus')
+    expect(hrefOf(/Lotus/)).toBe('/maps/lotus')
     cleanup()
     render(<SpikeBlock team="a" map="lotus" />)
     expect(hrefOf('neT')).toBe('/players/neT/lotus')

@@ -18,7 +18,7 @@ export const MapsBlock = ({ maps, chosen }: MapsBlockProps) => (
   <Block
     mark="ban"
     title="Which maps do they ban and pick?"
-    sub="Out of the series where the map was in the veto. Point at a row for the counts."
+    sub="Out of the series where the map was in the veto. The dark part of a ban: not the first one. Point at a map for the counts."
     lead="Bans show maps they avoid, picks maps they want. Most often banned, picked or decider first."
   >
     <MapRates maps={maps} chosen={chosen} />

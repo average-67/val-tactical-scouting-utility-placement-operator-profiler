@@ -1,7 +1,6 @@
 @theme {
   --spacing-bar: 8px;
   --spacing-bar-sm: 4px;
-  --spacing-stack: 28px;
   --spacing-line: 2px;
   --spacing-mark: 10px;
   --spacing-cell: 44px;
@@ -52,8 +51,6 @@
     position: relative;
     margin: -5px -4px;
     padding: 5px 4px;
-    text-decoration: underline 1px;
-    text-underline-offset: 3px;
     border-radius: var(--radius-xs);
   }
   .go:hover {
@@ -127,9 +124,6 @@
 }
 
 @media print {
-  .go {
-    text-decoration: none;
-  }
   .go-picture {
     box-shadow: none;
   }
@@ -158,4 +152,41 @@
   color: var(--muted-foreground);
   font-size: var(--text-label);
   line-height: var(--text-label--line-height);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.bg-raised, .turns).rounded-md:has(.go-whole):not(:has(.row-live)),
+  .tile.turns:has(> a) {
+    transition-property: translate, box-shadow, border-color, background-color;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease);
+  }
+  :is(.bg-raised, .turns).rounded-md:has(.go-whole):not(:has(.row-live)):hover,
+  .tile.turns:has(> a):hover {
+    translate: 0 -2px;
+    box-shadow: var(--shadow-2);
+  }
+  .bg-raised.rounded-md:not(.border):has(.go-whole):not(:has(.row-live)):hover {
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-2);
+  }
+  :is(.bg-raised, .turns).rounded-md:has(.go-whole:active):not(:has(.row-live)),
+  .tile.turns:has(> a):active {
+    translate: 0 1px;
+  }
+  .tile.turns:has(> a):hover h3,
+  .call-link:hover ~ * h3 {
+    color: var(--accent-text);
+  }
+}
+
+@media screen {
+  .count:not(.paper .count) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

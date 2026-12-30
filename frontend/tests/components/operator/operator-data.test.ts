@@ -20,7 +20,7 @@ describe('operator visuals data', () => {
       ],
     } as unknown as OperatorTimingOut
     const [w] = windowLayers(t)
-    expect(w.label).toBe('0 to 20\u00a0s')
+    expect(w.label).toBe('0 → 20\u00a0s')
     expect(w.cells[0]).toMatchObject({ weight: 5, rate: { count: 5, total: 12 } })
   })
   it('has a weapon file for every tier', () => {

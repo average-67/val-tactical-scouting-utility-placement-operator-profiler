@@ -43,21 +43,28 @@ export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
         className="size-7 @3xs:size-8"
       />
       <span className="min-w-0">
-        <span className="block leading-5 font-semibold text-pretty">
-          <GoLink go={go && rival && links.team(s.opponent)} className="z-2">
+        <span
+          className={cn(
+            'block leading-5 font-semibold text-pretty',
+            go && 'group-hover/match:text-(--accent-text)',
+          )}
+        >
+          <GoLink
+            go={go && rival && links.team(s.opponent)}
+            className="z-2 inline-block before:absolute before:top-0 before:right-full before:h-12 before:w-10"
+          >
             {name(s.opponent)}
           </GoLink>
         </span>
         <span className="block text-caption text-muted-foreground">
-          <DateText date={s.date} />
-          {news && `, ${news}`}
+          <DateText date={s.date} news={news} />
         </span>
       </span>
       <GoLink
         go={go}
         whole
         label={`${name(s.opponent)}, ${word} ${score}, ${dateTip(s.date)}, ${s.event}`}
-        className="flex items-center gap-1 no-underline"
+        className="flex items-center gap-1"
       >
         <span className={cn('font-label text-section font-bold tabular-nums', look)}>
           {score}
@@ -68,10 +75,17 @@ export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
     </>
   )
   return onPick ? (
-    <button type="button" aria-pressed={!!on} onClick={onPick} className={cn(LOOK, 'press')}>
+    <button type="button" aria-pressed={!!on} onClick={onPick} className={cn(LOOK, 'press lift')}>
       {inner}
     </button>
   ) : (
-    <div className={cn(LOOK, go && 'row-live')}>{inner}</div>
+    <div
+      className={cn(
+        LOOK,
+        go && 'group/match lift border border-transparent hover:border-(--line-strong)',
+      )}
+    >
+      {inner}
+    </div>
   )
 }

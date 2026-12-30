@@ -1,4 +1,4 @@
-import { fraction, isSmall, percentText } from '@/lib/stats/shapes'
+import { fraction, percentText } from '@/lib/stats/shapes'
 import { fewNote } from '@/lib/stats/tip'
 import { sideWord } from '@/lib/text/format'
 import { AbilityIcon } from '@/components/shared/icons'
@@ -26,9 +26,7 @@ export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) 
           p.value
         ) : p.rate ? (
           <>
-            {!isSmall(p.rate) && (
-              <span className="font-medium text-foreground">{percentText(p.rate)} </span>
-            )}
+            <span className="font-medium text-foreground">{percentText(p.rate)} </span>
             <span className="xn">
               {fraction(p.rate)} {unit}
             </span>
@@ -37,7 +35,7 @@ export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) 
         ) : (
           <span className="xn">
             {p.weight}
-            {p.of ? ` of ${p.of}` : ''} {unit}
+            {p.of ? `/${p.of}` : ''} {unit}
           </span>
         )}
         {p.side && <span>, {sideWord(p.side)}</span>}

@@ -9,7 +9,7 @@ export function windowCount(p: PanelProps) {
   const cut = p.total !== undefined && p.total !== winCount
   return {
     winCount,
-    winText: `${name}, ${cut ? `${p.total} of ${winCount}` : winCount} ${p.unit}`,
+    winText: `${name}, ${cut ? `${p.total}/${winCount}` : winCount} ${p.unit}`,
   }
 }
 

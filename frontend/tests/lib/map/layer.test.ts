@@ -8,11 +8,11 @@ const rows = [
 ]
 
 test('one ability names it with drawn of total', () => {
-  expect(drawnLine(rows, 'trapwire')).toBe('Trapwire: 73 of 110 casts drawn on the map.')
+  expect(drawnLine(rows, 'trapwire')).toBe('Trapwire: 73/110 casts drawn on the map.')
 })
 
 test('no ability sums the published totals only', () => {
-  expect(drawnLine(rows)).toBe('73 of 130 casts drawn on the map.')
+  expect(drawnLine(rows)).toBe('73/130 casts drawn on the map.')
 })
 
 test('a hidden total gives no number', () => {

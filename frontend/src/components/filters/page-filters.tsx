@@ -13,6 +13,7 @@ import { MapImage } from '@/components/shared/map-image'
 import { patchChoices, windowAnswer, windowChoices } from './filter-derive'
 import { WindowKind } from '@/lib/nav/window'
 import { type Choice, type Field, FilterPanel, type Group } from './filter-panel'
+import { useLineup } from '@/hooks/use-lineup'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { useCarry } from '@/lib/nav/carry'
 import { unitCount } from '@/lib/text/units'
@@ -155,8 +156,12 @@ const valueChoices = (
   g: FiltersOut | undefined,
   kind: 'agent' | 'player',
   picked: string[],
+  lineup: { name: string }[],
 ): Choice[] => {
-  const known = (kind === 'agent' ? g?.agents : g?.players) ?? []
+  const players = g?.players.filter(
+    (x) => lineup.length === 0 || lineup.some((p) => p.name === x.value),
+  )
+  const known = (kind === 'agent' ? g?.agents : players) ?? []
   const gone = picked.filter((p) => !known.some((x) => x.value === p))
   return [...known, ...(g ? gone.map((value) => ({ value, games: 0 })) : [])].map((x) => ({
     value: x.value,
@@ -197,6 +202,7 @@ function useFilterFields({ keys, map, scope }: FilterProps) {
   const search = usePageSearch()
   const navigate = useNavigate()
   const { list: teams, name } = useTeamList()
+  const { lineup } = useLineup()
   const data = useFilterData(search, team)
   const { f, g, base, listed, inWindow } = data
   const current = search.window ?? WindowKind.all
@@ -213,7 +219,7 @@ function useFilterFields({ keys, map, scope }: FilterProps) {
     listed,
     inWindow,
     g: search.map ? g : undefined,
-    choicesOf: (kind) => valueChoices(g, kind, splitCsv(search[kind])),
+    choicesOf: (kind) => valueChoices(g, kind, splitCsv(search[kind]), lineup),
   }
   const out: Record<FilterKey, () => Field[]> = {
     map: () => [mapField(ctx, f?.maps)],

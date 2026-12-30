@@ -291,7 +291,6 @@ function Gaps() {
       </Sample>
       <Sample title="Gap over steps" needs>
         <GapChart
-          names={['This team', 'League']}
           least={1000}
           axis="Step"
           few="games"
@@ -380,7 +379,7 @@ function Clicks() {
             <Hint tip="The note behind the word.">a note</Hint>
           </p>
           <div className={TILE}>
-            <GoLink go={TEAMS} whole className="no-underline">
+            <GoLink go={TEAMS} whole>
               A card
               <GoSign />
             </GoLink>

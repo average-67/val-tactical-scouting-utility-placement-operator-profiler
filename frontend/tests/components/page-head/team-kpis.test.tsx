@@ -29,9 +29,9 @@ it('gives percent and sample for all maps, and for each side', () => {
   expect(figure('Defence rounds won')).toBe('Defence rounds won60%30/50')
 })
 
-it('counts on the chosen map, and gives no percent under 8 maps', () => {
+it('counts on the chosen map, with a percent under 8 maps too', () => {
   render(<TeamKpis team="a" window="all" map="bind" />)
-  expect(figure('Maps won')).toBe('Maps won1/2')
+  expect(figure('Maps won')).toBe('Maps won50%1/2')
   expect(figure('Rounds won')).toBe('Rounds won47%14/30')
   expect(screen.queryByText('Attack rounds won')).toBeNull()
 })

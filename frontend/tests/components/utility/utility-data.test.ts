@@ -3,11 +3,14 @@ import type { AbilityRow, Spot } from '@/api/generated'
 import {
   activeRemovals,
   cellFloor,
-  chainAbilities,
+  chainOf,
   headlineSpot,
   kindAbility,
   noCellWhy,
 } from '@/components/utility/utility-data'
+
+const abilities = (combo: string, rows: Parameters<typeof chainOf>[1]) =>
+  chainOf(combo, rows).map((x) => x.ability)
 
 describe('utility data', () => {
   it('names the opponent in the cell floor when one is chosen', () => {
@@ -47,9 +50,9 @@ describe('utility helpers', () => {
     ]
     expect(kindAbility(rows, 'flash')).toBe('cascade')
     expect(kindAbility(rows, 'recon')).toBeUndefined()
-    expect(chainAbilities('flash_combo', rows)).toEqual(['cascade', 'blaze', 'nebula-dissipate'])
-    expect(chainAbilities('flash_chain', rows)).toEqual(['cascade', 'cascade'])
-    expect(chainAbilities('flash_wall', [row('blaze', 'wall', 1)])).toEqual(['blaze'])
+    expect(abilities('flash_combo', rows)).toEqual(['cascade', 'blaze', 'nebula-dissipate'])
+    expect(abilities('flash_chain', rows)).toEqual(['cascade', 'cascade'])
+    expect(abilities('flash_wall', [row('blaze', 'wall', 1)])).toEqual([undefined, 'blaze'])
   })
 })
 

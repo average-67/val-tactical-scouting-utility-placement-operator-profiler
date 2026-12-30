@@ -1,181 +1,165 @@
-import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { type HistorySeries, RoundWinner, useHistory } from '@/api/generated'
-import { Columns } from '@/components/shared/columns'
-import { Block, Seg } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { MapImage } from '@/components/shared/map-image'
+import { GapChart } from '@/components/shared/gap-chart'
+import { GoLink } from '@/components/shared/go'
+import { Block, Seg, SubHead } from '@/components/shared/layout'
+import { MapArt } from '@/components/shared/map-image'
+import { TeamBadge } from '@/components/teams/team-badge'
 import { useLinks } from '@/hooks/use-links'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { HALF, roundShares } from '@/lib/stats/rounds'
-import { scaleTo } from '@/lib/stats/scale'
-import { isSmall, live, percentOf, type Share } from '@/lib/stats/shapes'
+import { isSmall, live, percentOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { shortDate } from '@/lib/text/history-text'
 import { mapTitle } from '@/lib/text/format'
+import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
 const LATEST = 5
-const CLEAR = 6 // points from half
+const EVEN = 50
+const LEAST_GAP = 20
 const PISTOLS = [1, HALF + 1]
 const Maps = { all: 'all', latest: 'latest' } as const
 
 const said = (n: number) =>
   PISTOLS.includes(n) ? `Round ${n}, pistol round` : `Round ${n} of the map`
-const ROW =
-  'grid grid-cols-[minmax(0,1fr)] gap-x-3 gap-y-1 rounded-sm @3xl:grid-cols-[13rem_minmax(0,1fr)] @3xl:items-center'
 
-const fillOf = (s: Share) =>
-  isSmall(s)
-    ? 'bg-chart-5'
-    : percentOf(s) >= 50 + CLEAR
-      ? 'bg-positive'
-      : percentOf(s) <= 50 - CLEAR
-        ? 'bg-negative'
-        : 'bg-chart-5'
+type PlayedMap = HistorySeries['games'][number] & { key: string; day: string; against: string }
 
-/** Which rounds of a map they win, and how the latest maps went, round under round. */
-export function RoundByRound({ team, window }: { team: string; window?: string }) {
-  const { name } = useTeamList()
+type HalfProps = { m: PlayedMap; from: number }
+
+const HalfRounds = ({ m, from }: HalfProps) => (
+  <span className="grid grid-cols-12 gap-0.5">
+    {Array.from({ length: HALF }, (_, i) => {
+      const n = from + i
+      const r = m.rounds.find((x) => x.number === n)
+      const won = r?.winner === RoundWinner.team
+      return (
+        <span
+          key={n}
+          data-tip={r && `Round ${n}: ${won ? 'won' : 'lost'}`}
+          className={cn(
+            'relative z-2 h-3 rounded-xs',
+            !r ? 'bg-foreground/8' : won ? 'bg-positive' : 'bg-negative/45',
+          )}
+        />
+      )
+    })}
+  </span>
+)
+
+function MapCard({ m }: { m: PlayedMap }) {
+  const { name, options } = useTeamList()
   const links = useLinks()
-  const [over, setOver] = useState<string>()
+  const lost = m.score.total - m.score.count
+  return (
+    <li className="lift relative isolate flex flex-col gap-3 overflow-hidden rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)">
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 -z-10 h-24 [mask-image:linear-gradient(to_bottom_left,black,transparent_75%)] opacity-60"
+      >
+        <MapArt map={m.map} />
+      </span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-label">
+          <GoLink
+            go={links.match(m.key, m.map)}
+            whole
+            label={`${mapTitle(m.map)} against ${name(m.against)}, ${m.score.count}:${lost}`}
+            className="flex items-center gap-1 text-body font-semibold"
+          >
+            {mapTitle(m.map)}
+            <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+          </GoLink>
+          <span className="block text-muted-foreground">{shortDate(m.day)}</span>
+        </span>
+        <span data-tip={`Against ${name(m.against)}`} className="relative z-2">
+          <TeamBadge
+            slug={m.against}
+            tag={options.find((o) => o.slug === m.against)?.tag ?? m.against.slice(0, 3)}
+            className="size-7"
+          />
+        </span>
+      </span>
+      <span
+        className={cn(
+          'font-label text-kpi font-bold tabular-nums',
+          m.won !== null && (m.won ? 'text-positive' : 'text-negative'),
+        )}
+      >
+        {m.score.count}:{lost}
+      </span>
+      <span aria-hidden className="grid gap-1">
+        <HalfRounds m={m} from={1} />
+        <HalfRounds m={m} from={HALF + 1} />
+      </span>
+    </li>
+  )
+}
+
+export function RoundByRound({ team, window }: { team: string; window?: string }) {
   const matches = ok(useHistory(team, { window }).data)?.matches ?? []
   const maps = matches
-    .flatMap((s: HistorySeries) =>
+    .flatMap((s) =>
       s.games.toReversed().map((g) => ({ ...g, key: s.key, day: s.date, against: s.opponent })),
     )
     .filter((g) => g.rounds.length > 0)
   const latest = maps.slice(0, LATEST)
-  const [counted, setCounted] = useChoice('rounds', [
+  const choices = [
     [Maps.all, `${maps.length} maps`],
     [Maps.latest, `Last ${latest.length}`],
-  ])
+  ] as const
+  const [counted, setCounted] = useChoice('rounds', choices)
   if (maps.length === 0) return null
   const shares = roundShares(counted === Maps.all ? maps : latest)
+  const chart = {
+    beside: 'half',
+    least: LEAST_GAP,
+    few: 'maps',
+    axis: 'Round of the map and how often they win it, in %',
+    steps: shares.map((s, i) => {
+      const n = i + 1
+      return {
+        key: String(n),
+        label: (
+          <span
+            className={cn(
+              PISTOLS.includes(n) && 'font-bold text-foreground',
+              i % 3 !== 0 && '@max-md:invisible',
+            )}
+          >
+            {n}
+          </span>
+        ),
+        gap: live(s) ? percentOf(s) - EVEN : null,
+        text: live(s) ? String(percentOf(s)) : '',
+        few: isSmall(s),
+        tip: tip(said(n), `Won: ${gamesLine(s, 'maps')}`),
+      }
+    }),
+  }
   return (
     <Block
       mark="crosshair"
       title="Which rounds of a map do they win?"
-      lead="Each column: the share of maps in which they won that round. Under it: their latest maps, one mark a round. Press a map to open its match."
+      lead="The line is half of the maps. Above it: a round they win more often than not. Under the graph: their latest maps, one mark a round, the first half on top."
       sub="Round 1 and 13 are pistol rounds. Overtime is left out."
-      few="maps"
-      controls={
-        <Seg
-          label="Bars"
-          value={counted}
-          options={[
-            [Maps.all, `${maps.length} maps`],
-            [Maps.latest, `Last ${latest.length}`],
-          ]}
-          onChange={setCounted}
-        />
-      }
+      controls={<Seg label="Show" value={counted} options={choices} onChange={setCounted} />}
     >
-      <Legend
-        items={[
-          { name: 'Clearly over half', look: 'bg-positive' },
-          { name: 'About half', look: 'bg-chart-5' },
-          { name: 'Clearly under half', look: 'bg-negative' },
-        ]}
-      >
-        <span>Rows: latest maps, lit where they won the round</span>
-      </Legend>
-      <div className="grid gap-3">
-        <div className={ROW}>
-          <span className="text-label text-muted-foreground @max-3xl:hidden">Rounds won</span>
-          <Columns
-            sm
-            label="Rounds won, by round of the map"
-            scale={scaleTo(100, 2)}
-            hl={over}
-            onHover={setOver}
-            steps={shares.map((s, i) => {
-              const n = i + 1
-              return {
-                key: String(n),
-                parts: live(s) ? [{ key: 'won', value: percentOf(s), fill: fillOf(s) }] : [],
-                few: isSmall(s),
-                tip: tip(said(n), `Won: ${gamesLine(s, 'maps')}`),
-                foot: (
-                  <>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'text-mark whitespace-nowrap text-muted-foreground tabular-nums',
-                        PISTOLS.includes(n) && 'font-bold text-foreground',
-                        i % 3 !== 0 && '@max-md:invisible',
-                      )}
-                    >
-                      {n}
-                    </span>
-                    <span className="sr-only">
-                      {said(n)}: won {gamesLine(s, 'maps')}
-                    </span>
-                  </>
-                ),
-              }
-            })}
-          />
-        </div>
-        {latest.map((m) => {
-          const score = `${m.score.count}:${m.score.total - m.score.count}`
-          return (
-            <Link
-              key={`${m.key}${m.map}`}
-              {...links.match(m.key, m.map)}
-              className={cn(ROW, 'row-live focus-visible:outline-2 focus-visible:outline-ring')}
-            >
-              <span className="flex min-w-0 items-center gap-2 text-label">
-                <MapImage map={m.map} width={44} height={20} />
-                <span className="min-w-0 leading-4">
-                  <span className="block font-medium underline underline-offset-3">
-                    {mapTitle(m.map)}
-                  </span>
-                  <span className="block text-muted-foreground">
-                    {name(m.against)}, {shortDate(m.day)}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    'ml-auto font-label font-bold',
-                    m.won === null ? '' : m.won ? 'text-positive' : 'text-negative',
-                  )}
-                >
-                  {score}
-                </span>
-                <span className="sr-only">
-                  Won {m.score.count}/{m.score.total} rounds
-                </span>
-              </span>
-              <span className="flex min-w-0 gap-px pl-8">
-                {shares.map((_, i) => {
-                  const n = String(i + 1)
-                  const r = m.rounds.find((x) => x.number === i + 1)
-                  const won = r?.winner === RoundWinner.team
-                  return (
-                    <span
-                      key={n}
-                      onPointerEnter={() => setOver(n)}
-                      onPointerLeave={() => setOver(undefined)}
-                      data-tip={r && tip(`Round ${n}: ${won ? 'won' : 'lost'}`)}
-                      className="min-w-0 flex-1"
-                    >
-                      <span
-                        className={cn(
-                          'block h-4 rounded-xs transition-opacity',
-                          !r ? 'bg-transparent' : won ? 'bg-positive' : 'bg-negative/25',
-                          over !== undefined && over !== n && 'opacity-40',
-                        )}
-                      />
-                    </span>
-                  )
-                })}
-              </span>
-            </Link>
-          )
-        })}
+      <div className="hidden @2xl:block">
+        <GapChart {...chart} />
+      </div>
+      <div className="@2xl:hidden">
+        <GapChart {...chart} dense />
+      </div>
+      <div className="mt-5">
+        <SubHead>Latest maps</SubHead>
+        <ul aria-label="Latest maps" className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-5">
+          {latest.map((m) => (
+            <MapCard key={`${m.key}${m.map}`} m={m} />
+          ))}
+        </ul>
       </div>
     </Block>
   )

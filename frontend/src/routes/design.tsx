@@ -58,7 +58,7 @@ function Design() {
             <li key={id}>
               <a
                 href={`#${id}`}
-                className="block rounded-md px-2.5 py-1.5 text-label max-md:content-center max-md:min-h-11 text-muted-foreground no-underline! hover:bg-accent-tint hover:text-foreground"
+                className="block rounded-md px-2.5 py-1.5 text-label max-md:content-center max-md:min-h-11 text-muted-foreground hover:bg-accent-tint hover:text-foreground"
               >
                 {name}
               </a>

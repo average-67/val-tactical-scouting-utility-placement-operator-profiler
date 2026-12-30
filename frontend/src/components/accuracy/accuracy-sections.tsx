@@ -69,7 +69,7 @@ function Call({ rows, test }: CallProps) {
       <div className="grid content-start gap-2">
         <p className="flex items-center gap-1.5 font-medium">
           <Mark good={many ? passed > 0 : v.good} />
-          {many ? `${passed} of ${rows.length} better than a guess` : v.text}
+          {many ? `${passed}/${rows.length} better than a guess` : v.text}
         </p>
         {many && (
           <ul className="flex flex-wrap gap-x-2 gap-y-1">
@@ -137,7 +137,7 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         sub="Every call was made from earlier games and checked on later ones it had not seen."
         aside={
           <>
-            {total > 0 && `${good} of ${total} better than a guess · `}
+            {total > 0 && `${good}/${total} better than a guess · `}
             <Link to={tab.to} params={{ team: saved }} search={search} className="go">
               Open {tab.label}
             </Link>

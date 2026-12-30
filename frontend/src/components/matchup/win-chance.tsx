@@ -5,21 +5,13 @@ import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { MapArt } from '@/components/shared/map-image'
 import { TeamName } from '@/components/shared/names'
+import { TeamShares } from '@/components/teams/team-shares'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { ok } from '@/lib/query/api'
-import {
-  GREY_UNDER,
-  live,
-  numberOf,
-  percentOf,
-  percentText,
-  shareText,
-  solid,
-  xOfN,
-} from '@/lib/stats/shapes'
+import { GREY_UNDER, live, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import type { MapPair } from './matchup-data'
 
@@ -60,9 +52,7 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
       mark="crosshair"
       title="Who wins more of their maps?"
       lead="Over all games, whatever the filter says."
-      name={
-        !ready ? 'Too few maps' : close ? 'About even' : <TeamName slug={a > b ? team : opponent} />
-      }
+      name={!ready ? 'Too few maps' : close ? 'Even' : <TeamName slug={a > b ? team : opponent} />}
       ground={map && splash(map)}
       {...facing(
         leaders.map((best) => ({
@@ -111,11 +101,19 @@ export function useMapEdges({ pairs, team, opponent }: EdgeProps) {
           page: links.map(x.map),
           title: mapTitle(x.map),
           value: percentText(own),
-          sample: `${name(first)} won ${xOfN(own, 'rounds')}`,
-          league: `${name(second)} won ${shareText(other, 'rounds')}`,
+          sample: xOfN(own, 'rounds'),
           art: <MapArt map={x.map} />,
         }}
-      />
+      >
+        <TeamShares
+          unit="rounds"
+          go={links.map(x.map)}
+          rows={[
+            { slug: first, share: own },
+            { slug: second, share: other },
+          ]}
+        />
+      </PictureTile>
     )
   }
   return [

@@ -111,7 +111,7 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
   return (
     <Block
       mark="shield"
-      title={`${good} of ${total} calls did better than a guess`}
+      title={`${good}/${total} calls did better than a guess`}
       lead="One square is one call. Filled: it beat a guess. Empty: History only."
       sub="Filled calls carry the Tested mark in the app. The others are shown just as what happened."
     >

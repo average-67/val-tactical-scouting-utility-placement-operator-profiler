@@ -3,6 +3,8 @@ import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
 import { countText, fraction, isSmall, pct, percentText, solid, unitOf } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { useArrival } from '@/hooks/use-arrival'
+import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { GoLink } from './go'
 import { Legend, type LegendItem } from './legend'
@@ -16,6 +18,7 @@ type PlotItem = {
   note?: ReactNode
   tip: string
   go?: Go
+  onTop?: number[]
 }
 
 const breakable = (note: ReactNode) =>
@@ -28,6 +31,7 @@ type PlotProps = {
   /** said beside the names of the bars */
   note?: ReactNode
   most?: number
+  chosen?: string
 }
 
 const NUMBER = '1.25rem' // over the highest bar
@@ -44,10 +48,11 @@ const ROWS = [
 const rowsFor = (things: number) => ROWS.find(([most]) => things <= most)![1]
 
 /** Counts side by side: up to three thin upright bars for up to eight things. They grow with the tile. */
-export function Plot({ label, bars, items, note, most: beside = 1 }: PlotProps) {
+export function Plot({ label, bars, items, note, most: beside = 1, chosen }: PlotProps) {
+  const at = useArrival<HTMLDivElement>(chosen)
   const most = Math.max(beside, ...items.flatMap((it) => it.values))
   return (
-    <div className="flex flex-col only:h-full">
+    <div ref={at} className="flex flex-col only:h-full">
       <Legend items={bars}>{note && <span className="ml-auto">{note}</span>}</Legend>
       <ul
         aria-label={label}
@@ -56,12 +61,14 @@ export function Plot({ label, bars, items, note, most: beside = 1 }: PlotProps) 
           rowsFor(items.length),
         )}
       >
-        {items.map(({ key, values, picture, name, note: from, tip, go }) => (
+        {items.map(({ key, values, picture, name, note: from, tip, go, onTop }) => (
           <li
             key={key}
             data-tip={tip}
+            aria-current={key === chosen || undefined}
             tabIndex={go ? undefined : 0}
             className={cn(
+              key === chosen && 'chosen',
               'relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid justify-items-center gap-y-2 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-ring',
               go && 'row-live',
             )}
@@ -74,9 +81,25 @@ export function Plot({ label, bars, items, note, most: beside = 1 }: PlotProps) 
                   </span>
                   <span
                     aria-hidden
-                    className={cn('glide w-1 rounded-t-xs @md:w-1.5', bars[bar]?.look)}
+                    className={cn(
+                      'glide relative w-1 overflow-hidden rounded-t-xs @md:w-1.5',
+                      bars[bar]?.look,
+                    )}
                     style={{ height: `calc((100% - ${NUMBER}) * ${value / most})` }}
-                  />
+                  >
+                    {!!onTop?.[bar] && (
+                      <>
+                        <span className="absolute inset-0 bg-black/55" />
+                        <span
+                          className={cn(
+                            'absolute inset-x-0 bottom-0 rounded-t-xs',
+                            bars[bar]?.look,
+                          )}
+                          style={{ height: `${100 - (100 * onTop[bar]) / value}%` }}
+                        />
+                      </>
+                    )}
+                  </span>
                 </span>
               ))}
             </span>
@@ -164,10 +187,15 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
                     style={{ width: `${(LONGEST * pct(s)) / most}%` }}
                   />
                   <span className="grid leading-4 tabular-nums">
-                    {!isSmall(s) && (
-                      <span className="font-label text-label font-bold">{percentText(s)}</span>
-                    )}
-                    <span className="text-caption text-muted-foreground">{fraction(s)}</span>
+                    <span
+                      className={cn(
+                        'font-label text-label font-bold',
+                        isSmall(s) && 'text-muted-foreground',
+                      )}
+                    >
+                      {percentText(s)}
+                    </span>
+                    <span className="count text-caption text-muted-foreground">{fraction(s)}</span>
                   </span>
                 </span>
               ))}
@@ -204,11 +232,15 @@ type RingNumbersProps = { share: ShareValue; league?: ShareValue | null; unit: s
 
 const RingNumbers = ({ share, league, unit }: RingNumbersProps) => (
   <>
-    {!isSmall(share) && <span className="font-label text-kpi font-bold">{percentText(share)}</span>}
-    <span className={isSmall(share) ? 'font-label text-kpi-sm font-bold' : 'xn'}>
+    <span className={cn('font-label font-bold', isSmall(share) ? 'text-kpi-sm' : 'text-kpi')}>
+      {percentText(share)}
+    </span>
+    <span className={cn('xn', share.total && 'count')}>
       {share.total ? fraction(share) : `no ${unit}`}
     </span>
-    {solid(league) && <span className="xn leading-4">league {percentText(league)}</span>}
+    {solid(league) && (
+      <span className="xn leading-4">{withLeague(`league ${percentText(league)}`)}</span>
+    )}
   </>
 )
 

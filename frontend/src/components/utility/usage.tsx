@@ -38,7 +38,7 @@ const TITLE = {
 const PER_MAP = { [Use.used]: 'Used per map', [Use.unused]: 'Unused per map' }
 
 const LINK =
-  'tap rounded-sm no-underline hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
+  'tap rounded-sm hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring'
 
 const KIND_FILL: Record<string, string> = {
   smoke: 'bg-(--kind-smoke)',
@@ -76,7 +76,7 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
       busy={mine.isPlaceholderData || theirs.isPlaceholderData}
       title={`${TITLE[use][opponent ? 'two' : 'one']}${map ? ` on ${mapTitle(map)}` : ''}?`}
       lead="Average per map, whole team, both sides, every agent and opponent. Press a kind or a player to open their page."
-      sub="Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the five players with the most maps."
+      sub="Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the current five."
       controls={<Seg label="Show" value={use} options={USES} onChange={setUse} />}
     >
       {sides.some((s) => [s.whole, ...s.players].some((u) => u.maps < GREY_UNDER)) && (
@@ -119,9 +119,12 @@ function TeamUsage({ slug, vs, map, whole, players, use, scale }: TeamUsageProps
           <h3 className="text-section font-semibold break-words">
             <TeamName slug={slug} />
           </h3>
-          <p className="text-caption text-muted-foreground">{unitCount(whole.maps)}</p>
         </div>
-        <p className="ml-auto shrink-0 text-right">
+        <p
+          data-tip={tip(PER_MAP[use], unitCount(whole.maps))}
+          tabIndex={0}
+          className="ml-auto shrink-0 rounded-sm text-right focus-visible:outline-2 focus-visible:outline-ring"
+        >
           <span className="block text-caption text-muted-foreground">{PER_MAP[use]}</span>
           <span className="font-label text-kpi-sm font-bold">
             {amountText(whole.total / whole.maps)}
@@ -188,7 +191,7 @@ function Kinds({ open, whole, use }: KindsProps) {
               >
                 {amountText(count / maps)}
               </span>
-              <span className="block text-caption wrap-anywhere text-muted-foreground underline underline-offset-3 in-aria-[current=page]:text-accent-text">
+              <span className="block text-caption wrap-anywhere text-muted-foreground in-aria-[current=page]:text-accent-text">
                 {kindLabel(kind)}
               </span>
             </Link>
@@ -234,7 +237,7 @@ function Bars({ open, players, use, scale }: BarsProps) {
                 {amountText(total / maps)}
               </span>
               <Face name={name} agent={agent} />
-              <span className="max-w-full text-center text-label font-semibold wrap-anywhere underline underline-offset-3 in-aria-[current=page]:text-accent-text sm:truncate">
+              <span className="max-w-full text-center text-label font-semibold wrap-anywhere in-aria-[current=page]:text-accent-text sm:truncate">
                 {name}
               </span>
             </>

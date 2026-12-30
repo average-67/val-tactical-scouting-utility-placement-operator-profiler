@@ -5,13 +5,13 @@ import { LeagueLine } from '@/components/shared/bars'
 import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion'
 import type { Go } from '@/lib/nav/go'
-import { gapPoints } from '@/lib/stats/tip'
+import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { GoSign } from './go'
 
 export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
 
-export type Versus = { own: number; league: number; percent?: boolean; digits?: number }
+export type Versus = { own: number; league: number; percent?: boolean }
 
 export type CallPage = Go
 
@@ -23,10 +23,17 @@ export type Call = Picture & {
   few?: boolean
   league?: string
   versus?: Versus
-  note?: string
+  /** for a lead, where the league is 0: its place from the worst (0) to the best (100) */
+  place?: number
+  note?: ReactNode
   sample: string
   test?: ReactNode
 }
+
+const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
+
+const countOf = ({ value, sample }: Pick<Call, 'value' | 'sample'>) =>
+  ONLY_COUNT.test(sample) || (value.endsWith('%') && /^\d/.test(sample)) ? sample : undefined
 
 export type CallGroup = { name: string; calls: Call[] }
 
@@ -146,7 +153,8 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
             <Link
               {...c.page}
               aria-label={c.title}
-              className="absolute inset-0 z-1 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              data-tip={countOf(c)}
+              className="call-link absolute inset-0 z-1 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             />
             {c.ground}
             <div
@@ -209,62 +217,49 @@ const SwapButton = ({ label, onClick, children }: SwapButtonProps) => (
   </Button>
 )
 
-const gapOf = ({ own, league, percent, digits }: Versus) => {
-  const gap = percent
-    ? gapPoints(own, league)
-    : `${own > league ? '▲' : '▼'} ${Math.abs(own - league).toFixed(digits)}`
-  return gap === 'same' || own === league ? 'Same as league' : gap
-}
+type FilledBarProps = { width: number; line?: number }
+
+const FilledBar = ({ width, line }: FilledBarProps) => (
+  <span aria-hidden className="relative h-bar-sm rounded-full bg-foreground/15">
+    <span
+      className="absolute inset-y-0 left-0 rounded-full bg-bar"
+      style={{ width: `${width}%` }}
+    />
+    {line !== undefined && <LeagueLine at={line} />}
+  </span>
+)
 
 function VersusBar({ own, league, percent }: Versus) {
   const full = percent ? 100 : Math.max(own, league) * 1.25
-  return (
-    <span aria-hidden className="relative h-bar-sm rounded-full bg-foreground/15">
-      <span
-        className="absolute inset-y-0 left-0 rounded-full bg-bar"
-        style={{ width: `${(100 * own) / full}%` }}
-      />
-      <LeagueLine at={(100 * league) / full} />
-    </span>
-  )
+  return <FilledBar width={(100 * own) / full} line={(100 * league) / full} />
 }
 
-const CallText = ({ title, value, league, versus, note, sample, test }: Call) => (
+const CallText = ({ title, value, league, versus, place, note, sample, test }: Call) => (
   <div className="relative @container flex flex-col bg-card">
     <div className="flex flex-1 flex-col px-4 py-2.5 text-caption">
       <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 @3xs:grid-cols-[1fr_auto] @3xs:gap-x-3">
-        <h3 className="order-3 col-span-2 text-body leading-5 font-semibold @3xs:order-1 @3xs:col-span-1 @3xs:self-end">
+        <h3 className="order-3 col-span-2 text-body leading-5 font-semibold @3xs:order-1 @3xs:col-span-1">
           {title}
           <GoSign />
         </h3>
-        <p className="order-1 font-label text-kpi-sm font-bold @3xs:order-2 @3xs:self-end @3xs:text-right">
-          {value}
+        <p className="order-1 whitespace-nowrap @3xs:order-2 @3xs:text-right">
+          <span className="font-label text-kpi-sm font-bold">{value}</span>
+          {league && (
+            <span className="xn ml-1.5 text-caption [&_svg]:size-3">{withLeague(league)}</span>
+          )}
         </p>
-        {league && (
-          <p className="order-2 font-medium @3xs:order-4 @3xs:col-start-2 @3xs:text-right">
-            {league}
-          </p>
-        )}
-        {note && (
-          <p
-            className={cn(
-              'order-4 col-span-2 text-pretty text-muted-foreground @3xs:order-3',
-              league && '@3xs:col-span-1',
-            )}
-          >
-            {note}
-          </p>
-        )}
+        {note && <p className="order-4 col-span-2 text-pretty text-muted-foreground">{note}</p>}
       </div>
       <div className="mt-auto grid pt-1">
         {versus ? (
           <VersusBar {...versus} />
+        ) : place !== undefined ? (
+          <FilledBar width={place} />
         ) : (
           <span aria-hidden className="h-bar-sm border-t border-foreground/20" />
         )}
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
-          <span>{sample}</span>
-          {versus && <span>{gapOf(versus)}</span>}
+          <span className={cn(countOf({ value, sample }) && 'count')}>{sample}</span>
           {test && <span className="relative z-2 ml-auto">{test}</span>}
         </div>
       </div>

@@ -1949,7 +1949,7 @@ export interface PlayersOut {
   next_five?: NextAgent[];
   /** The team's last time on the map, counted to its latest map: `next_five` is right less often the longer ago it was, and after a loss (`agents_by_last` in /accuracy). Null when `next_five` is empty. */
   next_last?: LastTime | null;
-  /** Up to 7, most maps first (ties by name). */
+  /** The five with the latest maps of the window, most maps first (ties by name). */
   players: Player[];
   /** Of everyone who played for the team in the slice, listed in `players` or not; null without round detail. */
   utility: UtilityUse | null;
@@ -5553,7 +5553,7 @@ export const getPlayersUrl = (team: string,
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
+ * The five players with the latest maps of the window, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export const players = async (team: string,
@@ -5613,7 +5613,7 @@ export type PlayersQueryError = ErrorOut
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
+ * The five players with the latest maps of the window, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5630,7 +5630,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
+ * The five players with the latest maps of the window, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5647,7 +5647,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
+ * The five players with the latest maps of the window, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5658,7 +5658,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which agents each player played on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
+ * The five players with the latest maps of the window, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside the players of the games the team did not play (null with a map or without Operator rounds). `utility`: how much utility of each kind the team and each player used, and how many charges were left when the rounds ended.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(

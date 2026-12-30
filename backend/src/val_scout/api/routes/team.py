@@ -82,7 +82,8 @@ def router() -> APIRouter:
         response_model=PlayersOut,
         summary="Show a team's players and agent pools",
         description="Decision: which agents each player played on each map.\n\n"
-        "Up to 7 players, most maps first, each with their maps for the team and the agents they "
+        "The five players with the latest maps of the window, most maps first, each with their "
+        "maps for the team and the agents they "
         "played (count/total of their maps). With a map: the players and their agent pool on "
         "that map "
         "alone. "

@@ -64,7 +64,6 @@ export function Hint({ tip, children, side = 'top', wide, plain }: HintProps) {
             plain
               ? 'relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5'
               : [
-                  'underline decoration-dotted underline-offset-4',
                   wide
                     ? 'block pointer-coarse:min-h-10'
                     : 'inline-flex min-h-6 items-center pointer-coarse:min-h-11',

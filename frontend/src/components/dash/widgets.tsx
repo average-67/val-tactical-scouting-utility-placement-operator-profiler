@@ -15,6 +15,7 @@ import { PhotoTile } from '@/components/shared/photo-tile'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Mirror, Plot } from '@/components/shared/plots'
 import { Stat, Stats } from '@/components/shared/stat'
+import { MapRates } from '@/components/veto/map-rates'
 import { useLinks } from '@/hooks/use-links'
 import { mapImage, MapImageKind } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
@@ -103,7 +104,7 @@ const useFive = ({ team, window, map }: TeamProps) =>
 export const FIGHTS = [
   { name: 'Kills', look: 'bg-chart-1' },
   { name: 'Deaths', look: 'bg-chart-2' },
-  { name: 'Assists', look: 'bg-chart-5' },
+  { name: 'Assists', look: 'bg-(--kind-flash)' },
 ]
 
 /** The five with the most maps, each on their agent: kills, deaths and assists in an average map. */
@@ -141,7 +142,6 @@ export function Players(props: TeamProps) {
                 {p.name}
               </>
             ),
-            note: unitCount(maps),
           }
         })}
       />
@@ -198,6 +198,7 @@ export function TopRifle({ team, window, map }: TeamProps) {
   return (
     <Block mark="crosshair" title="Their rifle" lead="Out of the rounds they had a rifle.">
       <PhotoTile
+        plain
         go={links.gun(top.weapon, map)}
         tip={tip(
           gun,
@@ -257,53 +258,18 @@ export function Maps({ maps }: { maps: MapRecord[] }) {
   )
 }
 
-const VETO = [
-  { name: 'Banned', look: 'bg-chart-1' },
-  { name: 'Picked', look: 'bg-chart-2' },
-  { name: 'Decider', look: 'bg-chart-5' },
-]
-const VETO_MAPS = 8
-
 /** What they do with each map in the veto, in series. */
 export function MapVeto({ team, window }: TeamProps) {
-  const links = useLinks()
   const maps = ok(useVeto(team, { window }).data)?.maps ?? []
   if (maps.length === 0) return null
-  const shown = maps
-    .toSorted((a, b) => b.bans.count + b.picks.count - a.bans.count - a.picks.count)
-    .slice(0, VETO_MAPS)
   return (
     <Block
       mark="ban"
       title="Which maps do they ban and pick?"
       lead="Press a map to plan its veto."
-      sub="Out of the series where the map was in the veto."
+      sub="Out of the series where the map was in the veto. The dark part of a ban: not the first one."
     >
-      <Plot
-        label="Bans and picks of each map"
-        bars={VETO}
-        note="Number of series"
-        items={shown.map((m) => ({
-          key: m.map,
-          values: [m.bans, m.picks, m.decider].map((s) => s.count),
-          go: links.map(m.map),
-          tip: tip(
-            mapTitle(m.map),
-            `Banned: ${gamesLine(m.bans, 'series')}`,
-            `Picked: ${gamesLine(m.picks, 'series')}`,
-            `Decider: ${gamesLine(m.decider, 'series')}`,
-          ),
-          picture: (
-            <img
-              src={mapImage(m.map, MapImageKind.list)}
-              alt=""
-              className="h-8 w-full max-w-14 rounded-sm object-cover"
-            />
-          ),
-          name: mapTitle(m.map),
-          note: unitCount(m.bans.total, 'series'),
-        }))}
-      />
+      <MapRates maps={maps} />
     </Block>
   )
 }

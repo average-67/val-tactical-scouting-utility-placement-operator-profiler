@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { LEAGUE_DOT, Legend, Mark } from './legend'
+import { Legend, Mark } from './legend'
 
-const TEAM_DOT = 'bg-bar'
+const MORE_DOT = 'bg-positive'
+const LESS_DOT = 'bg-negative'
 const CHARS_ON_PHONES = 36
 
 const fitsPhones = (texts: (string | undefined)[]) =>
@@ -25,15 +26,26 @@ export function widestGap(steps: Pick<GapStep, 'gap' | 'few'>[]) {
 }
 
 type GapChartProps = {
-  names: [string, string]
+  beside?: string
   steps: GapStep[]
   least: number
   axis: ReactNode
   caption?: ReactNode
   few?: string
+  plain?: boolean
+  dense?: boolean
 }
 
-export function GapChart({ names, steps, least, axis, caption, few }: GapChartProps) {
+export function GapChart({
+  beside = 'league',
+  steps,
+  least,
+  axis,
+  caption,
+  few,
+  plain,
+  dense,
+}: GapChartProps) {
   const gaps = steps.map((s) => s.gap ?? 0)
   const top = Math.max(0, ...gaps)
   const span = top - Math.min(0, ...gaps)
@@ -45,15 +57,17 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
   const amountsFit = fitsPhones(steps.map((s) => s.amount))
   return (
     <>
-      <Legend
-        items={[
-          { name: names[0], look: TEAM_DOT, mark: Mark.dot },
-          { name: names[1], look: LEAGUE_DOT, mark: Mark.dot },
-        ]}
-        few={steps.some((s) => s.gap != null && s.few) && few}
-      >
-        {caption && <span className="max-sm:basis-full sm:ml-auto">{caption}</span>}
-      </Legend>
+      {!plain && (
+        <Legend
+          items={[
+            { name: <>Above {beside}</>, look: MORE_DOT, mark: Mark.dot },
+            { name: <>Below {beside}</>, look: LESS_DOT, mark: Mark.dot },
+          ]}
+          few={steps.some((s) => s.gap != null && s.few) && few}
+        >
+          {caption && <span className="max-sm:basis-full sm:ml-auto">{caption}</span>}
+        </Legend>
+      )}
       <div className="flex h-plot text-caption">
         {steps.map(({ key, ...step }, i) => (
           <Step
@@ -65,6 +79,8 @@ export function GapChart({ names, steps, least, axis, caption, few }: GapChartPr
             widest={i === widest}
             amounts={amounts}
             amountsFit={amountsFit}
+            plain={plain}
+            dense={dense}
           />
         ))}
       </div>
@@ -80,6 +96,8 @@ type StepProps = Omit<GapStep, 'key'> & {
   widest: boolean
   amounts: boolean
   amountsFit: boolean
+  plain?: boolean
+  dense?: boolean
 }
 
 function Step({
@@ -95,6 +113,8 @@ function Step({
   widest,
   amounts,
   amountsFit,
+  plain,
+  dense,
 }: StepProps) {
   const less = gap != null && gap < 0
   const end = zero - (gap ?? 0) * unit
@@ -112,16 +132,28 @@ function Step({
           {gap != null && (
             <span
               className={cn(
-                'glide absolute left-1/2 w-3 -translate-x-1/2 from-bar/5 to-bar/65 sm:w-4',
-                less ? 'bg-linear-to-b' : 'bg-linear-to-t',
+                'glide absolute left-1/2 -translate-x-1/2',
+                dense ? 'w-2.5' : 'w-3 sm:w-4',
+                less
+                  ? 'bg-linear-to-b from-negative/5 to-negative/65'
+                  : plain
+                    ? 'bg-linear-to-t from-bar/5 to-bar/65'
+                    : 'bg-linear-to-t from-positive/5 to-positive/65',
               )}
               style={{ top: `${Math.min(zero, end)}%`, height: `${Math.abs(end - zero)}%` }}
             />
           )}
-          <Dot at={zero} look={cn('size-2 sm:size-mark', LEAGUE_DOT)} />
-          {gap != null && <Dot at={end} look={cn('size-3 sm:size-4', TEAM_DOT)} />}
+          {gap != null && (
+            <Dot
+              at={end}
+              look={cn(
+                dense ? 'size-2.5' : 'size-3 sm:size-4',
+                less ? LESS_DOT : plain ? 'bg-bar' : MORE_DOT,
+              )}
+            />
+          )}
         </span>
-        {gap != null && (roomy || !few) && (
+        {gap != null && (roomy || !few) && (!dense || widest) && (
           <span
             className={cn(
               'glide absolute left-1/2 -translate-x-1/2 font-label font-bold',

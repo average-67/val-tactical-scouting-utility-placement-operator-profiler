@@ -1,9 +1,9 @@
-import type {
+import {
   BuyKind,
-  OperatorOut,
-  OperatorTimingOut,
-  Share as ShareValue,
-  WeaponTier,
+  type OperatorOut,
+  type OperatorTimingOut,
+  type Share as ShareValue,
+  type WeaponTier,
 } from '@/api/generated'
 import type { MapPoint } from '@/components/map/map-view'
 import { cellToUv } from '@/lib/map/layer'
@@ -16,14 +16,14 @@ import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 export const buyRows = (o: OperatorOut) =>
   (Object.keys(BUY) as BuyKind[]).flatMap((b) => {
     const share = o.by_buy[b]
-    return share ? [{ key: b, label: BUY[b], share }] : []
+    return share && b !== BuyKind.pistol ? [{ key: b, label: BUY[b], share }] : []
   })
 
 export const mapNumberRows = ({ by_map_number: n }: OperatorOut) =>
   n
     ? [
         { key: 'early', label: 'Full buy, maps 1 and 2', share: n.early },
-        { key: 'late', label: 'Full buy, map 3 and later', share: n.late },
+        { key: 'late', label: 'Full buy, map 3+', share: n.late },
       ]
     : []
 
@@ -76,7 +76,7 @@ export const TIER_LABEL: Record<WeaponTier, string> = {
 // the share's total is the team's defence rounds
 export const windowLayers = (t: OperatorTimingOut) =>
   t.windows.map((w) => ({
-    label: `${w.start_s} to ${w.end_s}\u00a0s`,
+    label: `${w.start_s} → ${w.end_s}\u00a0s`,
     total: w.no_operator_alive.total,
     cells: w.cells.map((c): MapPoint => ({
       id: String(c.cell),

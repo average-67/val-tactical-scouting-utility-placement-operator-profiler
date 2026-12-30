@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { CallCards, cardsOf, type Versus } from '@/components/shared/call-cards'
+import { CallCards, cardsOf } from '@/components/shared/call-cards'
 import { teamTarget } from '@/lib/nav/nav'
 
 type LinkProps = { to: string; 'aria-label': string }
@@ -142,17 +142,4 @@ it('opens the page of the call', () => {
   threeCards()
   const link = screen.getByRole('link', { name: 'Call d' })
   expect(link.getAttribute('href')).toBe('/teams/$team/players')
-})
-
-it.each<[Versus, string]>([
-  [{ own: 60, league: 45, percent: true }, '▲ 15 pts'],
-  [{ own: 3, league: 4, percent: true }, '▼ 1 pt'],
-  [{ own: 9.2, league: 8.6, digits: 1 }, '▲ 0.6'],
-  [{ own: 1200, league: 1250, digits: 0 }, '▼ 50'],
-  [{ own: 45, league: 45, percent: true }, 'Same as league'],
-  [{ own: 1.2, league: 1.2, digits: 1 }, 'Same as league'],
-])('says how far %o is from the league', (versus, text) => {
-  const [call] = group('A', 'a').calls
-  render(<CallCards groups={[{ name: 'A', calls: [{ ...call, versus }] }]} />)
-  expect(screen.getByText(text)).toBeTruthy()
 })

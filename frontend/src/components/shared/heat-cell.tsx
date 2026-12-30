@@ -34,7 +34,7 @@ export function HeatCell({ share, tip, heat = Heat.often, depth = 0, sm }: HeatC
         tabIndex={tip ? 0 : undefined}
         className={cn(box, FOCUS, 'text-muted-foreground')}
       >
-        {sm ? '' : '—'}
+        {sm ? '' : '0%'}
       </span>
     )
   const few = isSmall(share)
@@ -59,8 +59,8 @@ export function HeatCell({ share, tip, heat = Heat.often, depth = 0, sm }: HeatC
         )
       ) : (
         <>
-          {!few && <span className="block">{percentText(share)}</span>}
-          <span className="block text-caption font-normal">{fraction(share)}</span>
+          <span className="block">{percentText(share)}</span>
+          <span className="count block text-caption font-normal">{fraction(share)}</span>
         </>
       )}
     </span>

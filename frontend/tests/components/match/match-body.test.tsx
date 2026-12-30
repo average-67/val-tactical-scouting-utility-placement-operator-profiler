@@ -71,7 +71,7 @@ const s = {
   score: { count: 2, total: 3 },
   games,
 }
-const heads = () => screen.queryAllByRole('heading').map((h) => h.textContent!.split('\u00a0')[0])
+const heads = () => screen.queryAllByRole('heading').map((h) => h.textContent!.split('Press a')[0])
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -101,7 +101,7 @@ it('shows the result and the three parts in one order', () => {
   expect(screen.getByText('Look 1')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'NRG' }).getAttribute('href')).toBe('/teams/nrg')
   expect(screen.getAllByText('Tile 1')).toHaveLength(2)
-  expect(screen.getByText(/^Only 2 of 3/)).toBeTruthy()
+  expect(screen.getByText(/^Only 2\/3/)).toBeTruthy()
 })
 
 it('has a tab of its own for what we called', () => {

@@ -66,8 +66,8 @@ const CHAIN: Record<string, string[]> = {
 export const kindAbility = (rows: AbilityRow[], kind: string) =>
   rows.filter((r) => r.cls === kind).sort((a, b) => b.rounds.count - a.rounds.count)[0]?.ability
 
-export const chainAbilities = (combo: string, rows: AbilityRow[]) =>
-  (CHAIN[combo] ?? []).flatMap((k) => kindAbility(rows, k) ?? [])
+export const chainOf = (combo: string, rows: AbilityRow[]) =>
+  (CHAIN[combo] ?? []).map((kind) => ({ kind, ability: kindAbility(rows, kind) }))
 
 export function headlineSpot(rows: AbilityRow[], spots: Spot[]) {
   const placed = new Set(rows.filter((r) => r.cls === 'placeable').map((r) => r.ability))

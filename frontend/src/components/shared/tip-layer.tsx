@@ -10,12 +10,16 @@ const ROOM = 96 // under this much space above the row the bubble goes below it
 const GAP = 8
 const ID = 'tip-bubble'
 
+const textOf = ({ dataset }: HTMLElement | SVGElement) => dataset.tip ?? dataset.count
+
 /** The nearest element with a `data-tip`, unless something in between opens a bubble of its own. */
 export function tipOf(target: EventTarget | null) {
   if (!(target instanceof Element)) return null
-  const at = target.closest<HTMLElement | SVGElement>('[data-tip]')
+  const row = target.closest<HTMLElement | SVGElement>('[data-tip]')
+  const share = target.closest<HTMLElement>('[data-count]')
+  const at = share && !row?.dataset.tip?.includes(share.dataset.count!) ? share : row
   const own = target.closest('[data-state]')
-  return at?.dataset.tip && !(own && own !== at && at.contains(own)) ? at : null
+  return at && textOf(at) && !(own && own !== at && at.contains(own)) ? at : null
 }
 
 function placed(at: Element, x: number): Bubble {
@@ -23,7 +27,7 @@ function placed(at: Element, x: number): Bubble {
   const below = box.top < ROOM
   const edge = Math.min(HALF + 12, innerWidth / 2)
   return {
-    text: (at as HTMLElement).dataset.tip!,
+    text: textOf(at as HTMLElement)!,
     x: Math.min(Math.max(x, edge), innerWidth - edge),
     y: below ? box.bottom + GAP : box.top - GAP,
     below,

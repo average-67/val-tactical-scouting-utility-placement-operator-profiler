@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 const SITE_LOOK: Record<string, string> = {
   A: 'bg-chart-1/35',
   B: 'bg-chart-2/35',
-  C: 'bg-chart-5/35',
+  C: 'bg-(--kind-flash)/35',
 }
 const COUNT_LOOK = 'bg-track'
 

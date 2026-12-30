@@ -27,11 +27,9 @@ describe('accuracy data', () => {
   })
   it('words the verdict', () => {
     expect(verdictOf(row('holds_up', { count: 5, total: 10 })).text).toBe('Better than a guess')
-    expect(verdictOf(row('record_only', { count: 5, total: 10 })).text).toBe(
-      'About the same as a guess',
-    )
+    expect(verdictOf(row('record_only', { count: 5, total: 10 })).text).toBe('Same as a guess')
     const up = { ...row('record_only', { count: 8, total: 10 }), guess: { count: 5, total: 10 } }
-    expect(verdictOf(up).text).toBe('Not clearly better than a guess')
+    expect(verdictOf(up).text).toBe('Better, but not proven')
     const worse = { ...row('record_only', { count: 1, total: 10 }), guess: { count: 5, total: 10 } }
     expect(verdictOf(worse).text).toBe('Worse than a guess')
   })

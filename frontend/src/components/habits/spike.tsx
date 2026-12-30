@@ -7,18 +7,16 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { IconShares } from '@/components/shared/icon-shares'
 import { Block, Note, Seg, SubHead } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { MapImage } from '@/components/shared/map-image'
-import { MapName } from '@/components/shared/names'
-import { Table } from '@/components/ui/table'
+import { MapThumb } from '@/components/shared/map-image'
 import { PlaceList } from '@/components/shared/place-list'
-import { Share } from '@/components/shared/share'
-import { Stack } from '@/components/shared/stack'
 import { heatCells } from '@/lib/map/heat'
+import { Plot } from '@/components/shared/plots'
+import { WonRate } from '@/components/shared/won-rate'
+import { useLinks } from '@/hooks/use-links'
 import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, live, percentOf, rateText } from '@/lib/stats/shapes'
+import { isSmall, live, percentText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
@@ -29,13 +27,13 @@ const SIDES = [
 
 const letter = (site: string) => site[0]
 
-const SITE_FILL: Record<string, string> = {
-  A: 'bg-chart-1 text-primary-foreground',
-  B: 'bg-chart-2 text-background',
-  C: 'bg-chart-5 text-background',
+const SITE_MARK: Record<string, string> = {
+  A: 'bg-chart-1',
+  B: 'bg-chart-2',
+  C: 'bg-(--kind-flash)',
 }
 
-const SITE_MARK: Record<string, string> = { A: 'bg-chart-1', B: 'bg-chart-2', C: 'bg-chart-5' }
+const THIRD_SITE = 'C'
 
 type SpikeBlockProps = { team: string; window?: string; map?: string }
 
@@ -50,7 +48,11 @@ export function SpikeBlock({ team, window, map }: SpikeBlockProps) {
       mark="spike"
       title={map ? `Spike plants on ${mapTitle(map)}` : 'Spike plants'}
       sub="Rounds with a plant, the site it went down on, and the rounds this team won after it: on attack they held it, on defence they took the site back."
-      lead="Which site, when, and who wins after it."
+      lead={
+        map
+          ? 'Which site, when, and who wins after it.'
+          : 'Height: rounds with a plant. Colours: the site. Bright part: rounds this team won after it, dark part: lost. Under each map: how often they win after it, beside the league. Maps with fewer than 8 rounds are left out.'
+      }
       few="plants"
       controls={<Seg label="Spike" value={side} options={SIDES} onChange={setSide} />}
     >
@@ -109,7 +111,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
             unit="plants"
             items={s.times.map((t) => ({
               key: String(t.from_s),
-              label: t.to_s ? `${t.from_s} to ${t.to_s} s` : `${t.from_s} s and later`,
+              label: t.to_s ? `${t.from_s} → ${t.to_s} s` : `${t.from_s} s+`,
               share: t.planted,
             }))}
           />
@@ -140,99 +142,56 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   )
 }
 
-const siteParts = (s: SpikeSide) =>
-  [...s.sites]
-    .sort((a, b) => a.site.localeCompare(b.site))
-    .map((x) => ({
-      key: x.site,
-      count: x.planted.count,
-      fill: SITE_FILL[letter(x.site)],
-      short: letter(x.site),
-      text: rateText(x.planted),
-      bright: live(x.won) ? percentOf(x.won) : undefined,
-      tip: tip(
-        x.site,
-        gamesLine(x.planted, 'plants'),
-        againstLine(x.planted, x.league, undefined, 'plants'),
-        `${wonText(s)}: ${gamesLine(x.won, 'rounds')}`,
-      ),
-    }))
+const siteLines = (s: SpikeSide) =>
+  bySite(s).map(
+    (x) =>
+      `${x.site}: ${gamesLine(x.planted, 'plants')}, ${wonText(s).toLowerCase()} ${percentText(x.won)}`,
+  )
 
-const plantsOf = (s: SpikeSide) => s.sites.reduce((sum, x) => sum + x.planted.count, 0)
+const bySite = (s: SpikeSide) => s.sites.toSorted((a, b) => a.site.localeCompare(b.site))
 
-const isFew = (s: SpikeSide) => plantsOf(s) > 0 && plantsOf(s) < GREY_UNDER
+function barsOf(s: SpikeSide, sites: string[]) {
+  const bars = sites.flatMap((site) => {
+    const at = s.sites.find((x) => letter(x.site) === site)
+    if (!at) return site === THIRD_SITE ? [] : [{ value: 0, lost: 0 }]
+    const value = (100 * at.planted.count) / s.planted.total
+    const lost = at.won.total > 0 ? value * (1 - at.won.count / at.won.total) : 0
+    return [{ value, lost }]
+  })
+  return { values: bars.map((b) => b.value), onTop: bars.map((b) => b.lost) }
+}
 
-function AllMaps({ maps, side }: { maps: SpikeMap[]; side: Side }) {
-  const planted = (m: SpikeMap) => m.sides.find((s) => s.side === Side.attacker)?.planted.count ?? 0
+type AllMapsProps = { maps: SpikeMap[]; side: Side }
+
+function AllMaps({ maps, side }: AllMapsProps) {
   const rows = maps
-    .toSorted((a, b) => planted(b) - planted(a))
     .flatMap((m) => m.sides.filter((s) => s.side === side).map((s) => ({ map: m.map, s })))
-    .filter((r) => live(r.s.planted))
+    .filter((r) => live(r.s.planted) && !isSmall(r.s.planted))
+    .toSorted((a, b) => b.s.planted.total - a.s.planted.total)
   const sites = [...new Set(rows.flatMap((r) => r.s.sites.map((x) => letter(x.site))))].sort()
-  const won = side === Side.attacker ? 'Won after planting' : 'Took the site back'
+  const links = useLinks()
+  if (rows.length === 0) return <Note>No map with 8 rounds or more in this window.</Note>
   return (
-    <>
-      <Legend
-        items={sites.map((site) => ({ name: `${site} site`, look: SITE_MARK[site] }))}
-        few={rows.some((r) => isFew(r.s)) && 'plants'}
-      >
-        <span className="@4xl:hidden">Bright part: {won.toLowerCase()}</span>
-      </Legend>
-      <Table label="Plants by map and site" className="@max-4xl:block">
-        <caption className="sr-only">Plants by map and site</caption>
-        <thead className="@max-4xl:sr-only">
-          <tr>
-            <th scope="col" className="w-44">
-              Map
-            </th>
-            <th scope="col" className="text-left">
-              Plants by site, bright part: {won.toLowerCase()}
-            </th>
-            <th scope="col" className="w-52">
-              Rounds with a plant
-            </th>
-            <th scope="col" className="w-48">
-              {won}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="@max-4xl:block">
-          {rows.map(({ map, s }) => (
-            <tr
-              key={map}
-              tabIndex={0}
-              data-tip={tip(
-                mapTitle(map),
-                `Plants: ${gamesLine(s.planted, 'rounds')}`,
-                againstLine(s.planted, s.league, undefined, 'rounds'),
-                `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
-                againstLine(s.won, s.league_won, undefined, 'rounds'),
-              )}
-              className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @max-4xl:grid @max-4xl:grid-cols-2 @max-4xl:gap-2 @max-4xl:border-t @max-4xl:p-3 @max-4xl:first:border-t-0 @max-4xl:*:border-0! @max-4xl:*:p-0!"
-            >
-              <th scope="row" className="font-medium @max-4xl:col-span-2 @max-4xl:bg-transparent!">
-                <span className="flex items-center gap-2">
-                  <MapImage map={map} width={64} height={28} />
-                  <MapName map={map} />
-                </span>
-              </th>
-              <td className="@max-4xl:col-span-2">
-                <Stack parts={siteParts(s)} total={plantsOf(s)} few={isFew(s)} />
-              </td>
-              <td className="@max-4xl:text-left">
-                <span className="block text-label text-muted-foreground @4xl:hidden">
-                  Rounds with a plant
-                </span>
-                <Share share={s.planted} unit="rounds" percent compact />
-              </td>
-              <td className="@max-4xl:text-left">
-                <span className="block text-label text-muted-foreground @4xl:hidden">{won}</span>
-                <Share share={s.won} unit="rounds" percent compact />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </>
+    <Plot
+      label="Rounds with a plant, by map and site"
+      bars={sites.map((site) => ({ name: `${site} site`, look: SITE_MARK[site] }))}
+      note="Percent of rounds, dark: lost"
+      items={rows.map(({ map, s }) => ({
+        key: map,
+        ...barsOf(s, sites),
+        go: links.map(map),
+        picture: <MapThumb map={map} />,
+        name: mapTitle(map),
+        note: <WonRate won={s.won} league={s.league_won} />,
+        tip: tip(
+          mapTitle(map),
+          `Planted: ${gamesLine(s.planted, 'rounds')}`,
+          againstLine(s.planted, s.league, undefined, 'rounds'),
+          ...siteLines(s),
+          `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
+          againstLine(s.won, s.league_won, undefined, 'rounds'),
+        ),
+      }))}
+    />
   )
 }
