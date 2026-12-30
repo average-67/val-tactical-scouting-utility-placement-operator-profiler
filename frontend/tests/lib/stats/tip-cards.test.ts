@@ -5,6 +5,7 @@ import {
   partsCard,
   seriesCard,
   shareCard,
+  shareRow,
   sumCard,
   valueCard,
 } from '@/lib/stats/tip-cards'
@@ -53,6 +54,13 @@ it('puts two sides on two bars', () => {
   )
   const none = pairCard('Won', [sides[1]!, sides[1]!])
   expect(none.chart).toBeUndefined()
+})
+
+it('writes a row with the league right after the percent', () => {
+  const won = shareRow('Won', share(76, 120), { unit: 'rounds', league: 70 })
+  expect(won).toMatchObject({ value: '63%', note: 'league 70%, 76/120 rounds', few: false })
+  const none = shareRow('Won', share(0, 0), { unit: 'rounds', look: 'bg-chart-1' })
+  expect(none).toEqual({ name: 'Won', look: 'bg-chart-1', note: 'no rounds' })
 })
 
 it('gives amounts a bar, and leads and clock times rows only', () => {

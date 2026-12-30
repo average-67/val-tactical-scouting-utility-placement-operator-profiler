@@ -331,6 +331,19 @@ it('draws a card from what `tipOn` kept', () => {
   expect(shown()).toBe('Retakes44%38%3/5 roundsFewer than 8 rounds')
 })
 
+it('closes over a place that prints all its card has to say', () => {
+  layered(
+    <>
+      <p data-tip="Row one">one</p>
+      <p {...tipOn({ title: 'Gold', value: '320' })}>Gold 320</p>
+    </>,
+  )
+  hover(screen.getByText('one'))
+  expect(shown()).toBe('Row one')
+  hover(screen.getByText('Gold 320'))
+  expect(shown()).toBeUndefined()
+})
+
 it('puts a trophy for the league and a short name for another side', () => {
   layered(
     <>

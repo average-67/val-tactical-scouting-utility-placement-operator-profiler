@@ -29,31 +29,44 @@ const readBeside = (at: Element) => {
   return near ? seenText(near) : ''
 }
 
-const plain = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase()
+const plain = (text: string) =>
+  text
+    .replace(/[,.:;]?(\s+|$)/g, ' ')
+    .trim()
+    .toLowerCase()
 
 function says(text: string, words: string) {
   const asked = plain(words).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp(`(?<![\\p{L}\\p{N}])${asked}(?![\\p{L}\\p{N}])`, 'u').test(plain(text))
 }
 
-function onlyNew(card: TipCard, at: Element): TipData {
-  const spot = at.hasChildNodes() ? at : (at.parentElement ?? at)
-  const seen = seenText(spot)
-  const printed = (words?: string) => !words || says(seen, words)
-  const { title, value, league, chart, rows = [] } = card
-  const bars = chart?.kind === ChartKind.bars ? chart.bars : undefined
-  const drawn = !!spot.querySelector('[data-bar]') && bars?.every((bar) => printed(bar.value))
+function withoutBar(card: TipCard, spot: Element, seen: string): TipCard {
+  const { title, chart, rows = [] } = card
+  if (chart?.kind !== ChartKind.bars || !spot.querySelector('[data-bar]')) return card
+  if (chart.bars.some((bar) => bar.value && !says(seen, bar.value))) return card
   const samples = rowsOf({ title, chart }).flatMap(({ value: _printed, ...row }) =>
     row.note ? row : [],
   )
-  const read = !league && printed(value)
-  const left: TipCard = {
-    ...card,
-    ...(drawn && { chart: undefined, rows: [...samples, ...rows] }),
-    ...(read && { value: undefined }),
-  }
-  const only = isLabel({ ...left, count: undefined }) && printed(title)
-  return only && left.count ? left.count : left
+  return { ...card, chart: undefined, rows: [...samples, ...rows] }
+}
+
+function withoutNumbers(card: TipCard, seen: string): TipCard {
+  const { value = '', league, chart } = card
+  if (value && !says(seen, value)) return card
+  if (league?.value && (chart || !says(seen.replace(value, ' '), league.value))) return card
+  return { ...card, value: undefined, league: league && { ...league, value: undefined } }
+}
+
+function onlyNew(card: TipCard, at: Element): TipData | undefined {
+  const spot = at.hasChildNodes() ? at : (at.parentElement ?? at)
+  const seen = seenText(spot)
+  const left = withoutNumbers(withoutBar(card, spot, seen), seen)
+  const { title, league, count } = left
+  const label = !league?.value && isLabel({ ...left, league: undefined, count: undefined })
+  if (!label || !title.split(', ').every((part) => says(seen, part))) return left
+  const theirs = league?.count && `${league.who ?? 'league'} ${league.count}`
+  const counts = [count, theirs].filter(Boolean).join(', ')
+  return counts || (card.value || league ? undefined : left)
 }
 
 export function tipAt(at: Tipped): TipData | undefined {

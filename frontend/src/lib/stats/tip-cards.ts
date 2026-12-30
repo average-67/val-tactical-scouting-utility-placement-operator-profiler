@@ -102,6 +102,17 @@ export function countTip(title: string, value: string, count: string, league?: u
   return { ...shareCard(title, share, { unit, league: at }), count }
 }
 
+type RowOptions = { unit?: string; look?: string; league?: League }
+
+export function shareRow(name: string, share: Share, options: RowOptions = {}): TipRow {
+  const { unit, look, league } = options
+  const at = leagueOf(league)
+  const sample = xOfN(share, unit)
+  const note = at === undefined ? sample : `league ${wholePercent(at)}, ${sample}`
+  if (!share.total) return { name, look, note }
+  return { name, look, value: percentText(share), note, few: isSmall(share) }
+}
+
 export type PairSide = { name: string; look?: string } & (
   | { share: Share }
   | { value: string; part: number; note?: string }
@@ -112,16 +123,7 @@ const SIDE_LOOKS = ['bg-chart-1', 'bg-chart-2', 'bg-chart-5']
 function sideBar(side: PairSide, i: number, unit: string): TipBar {
   const { name, look = SIDE_LOOKS[i] } = side
   if (!('share' in side)) return { name, look, part: side.part, value: side.value, note: side.note }
-  const { share } = side
-  if (!share.total) return { name, look, part: 0, note: `no ${unit}` }
-  return {
-    name,
-    look,
-    part: pct(share),
-    value: percentText(share),
-    note: xOfN(share, unit),
-    few: isSmall(share),
-  }
+  return { ...shareRow(name, side.share, { unit, look }), part: pct(side.share) }
 }
 
 type PairOptions = About & { unit?: string }

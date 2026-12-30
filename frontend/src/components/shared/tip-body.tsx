@@ -54,53 +54,58 @@ const withSign = (text?: string) =>
 
 const Whose = ({ who }: TipLeague) => (who ? `${who} ` : <LeagueSign />)
 
-const Head = ({ card: { title, sub, picture, value, league, count, few } }: LabelProps) => (
-  <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1">
-    {picture && (
-      <span
-        aria-hidden
-        className="grid shrink-0 place-items-center empty:hidden *:max-h-9 *:max-w-18"
-      >
-        {picture}
-      </span>
-    )}
-    <span className="max-w-max min-w-0 grow basis-36">
-      <span className="block text-body font-semibold break-words">{title}</span>
-      {sub && <span className="block text-muted-foreground">{sub}</span>}
-    </span>
-    {(value || league || count) && (
-      <span className="ml-auto text-right whitespace-nowrap text-muted-foreground tabular-nums">
-        {(value || league) && (
-          <span className="block">
-            {value && (
-              <span
-                className={cn(
-                  'font-label text-kpi-sm font-bold',
-                  !few && 'text-popover-foreground',
-                )}
-              >
-                {value}
-              </span>
-            )}
-            {league && (
-              <span className={cn(value && 'ml-2')}>
-                <Whose {...league} />
-                {league.value}
-              </span>
-            )}
+function Head({ card: { title, sub, picture, value, league, count, few } }: LabelProps) {
+  const theirs = league?.count && (
+    <>
+      <Whose {...league} />
+      {league.count}
+    </>
+  )
+  const samples = theirs ? [count, theirs] : [sub, count]
+  return (
+    <div className="flex items-start gap-2.5">
+      {picture && (
+        <span
+          aria-hidden
+          className="grid shrink-0 place-items-center empty:hidden *:max-h-9 *:max-w-18"
+        >
+          {picture}
+        </span>
+      )}
+      <div className="min-w-0 flex-1 text-muted-foreground tabular-nums">
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="min-w-0 text-body font-semibold break-words text-popover-foreground">
+            {title}
           </span>
-        )}
-        {count && <span className="block">{count}</span>}
-        {league?.count && (
-          <span className="block">
-            <Whose {...league} />
-            {league.count}
-          </span>
-        )}
-      </span>
-    )}
-  </div>
-)
+          {(value || league?.value) && (
+            <span className="shrink-0 whitespace-nowrap">
+              {value && (
+                <span
+                  className={cn(
+                    'font-label text-kpi-sm font-bold',
+                    !few && 'text-popover-foreground',
+                  )}
+                >
+                  {value}
+                </span>
+              )}
+              {league?.value && (
+                <span className={cn(value && 'ml-2')}>
+                  <Whose {...league} />
+                  {league.value}
+                </span>
+              )}
+            </span>
+          )}
+        </div>
+        {theirs && sub && <div>{sub}</div>}
+        <div className="flex flex-wrap justify-between gap-x-4 empty:hidden">
+          {samples.map((said, i) => said && <span key={i}>{said}</span>)}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 type MarkProps = { row: TipRow; faded?: boolean }
 
@@ -151,9 +156,7 @@ function RowList({ rows, total, few, at }: RowsProps) {
             {row.value}
           </span>
           {noted && (
-            <span className="text-right whitespace-nowrap text-muted-foreground">
-              {withSign(row.note)}
-            </span>
+            <span className="whitespace-nowrap text-muted-foreground">{withSign(row.note)}</span>
           )}
         </div>
       ))}
@@ -164,7 +167,7 @@ function RowList({ rows, total, few, at }: RowsProps) {
             {total.value}
           </span>
           {noted && (
-            <span className="text-right font-normal whitespace-nowrap text-muted-foreground">
+            <span className="font-normal whitespace-nowrap text-muted-foreground">
               {total.note}
             </span>
           )}

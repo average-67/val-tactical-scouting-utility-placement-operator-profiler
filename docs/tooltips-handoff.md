@@ -33,7 +33,7 @@ The branch starts from `main`. Before the work, on a clean checkout, the type-ch
 | File in `frontend/src/` | What it does |
 | -- | -- |
 | `lib/stats/tip.ts` | The type `TipCard` and what follows from it: `tipText` (the card as plain lines), `tipWords` (what a screen reader hears), `rowsOf` |
-| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip` |
+| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip`; for a row of a card: `shareRow` |
 | `lib/app/tips.ts` | `tipOn(tip)`: what a page spreads on an element to give it a tooltip |
 | `components/shared/tip-layer.tsx` | The one bubble of the page: which tooltip, when, where. Mounted in `components/app/shell.tsx` |
 | `components/shared/tip-body.tsx` | Draws a label or a card |
@@ -101,7 +101,7 @@ The rules for the words and the look are in `docs/design.md` under "Tooltips". T
 
 The owner set them after looking at the first new cards on the real pages. They win over the table at the end of this file.
 
-1. **A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the sample, "40/47 rounds".
+1. **A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the samples, "40/47 rounds", or "2/13 series, 🏆 151 series" where the page prints both percents. Where nothing is left, nothing opens.
 1. **No brackets** in a tooltip.
 1. **The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
 1. **No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
@@ -116,6 +116,7 @@ The owner set them after looking at the first new cards on the real pages. They 
 - **Touch**: a tap opens a tooltip on things that do nothing else. On links and buttons a tap does its job, and holding for 350 ms opens the tooltip.
 - **Neutral colours** (`data-tip-theme="neutral"`) are for the frame of the app: sidebar, header, filters, the report editor. Each repo has only the colours of its own game, so the demo shows that game and neutral. For the other game, open the sibling app.
 - **The page hands over the full card, the layer takes out what is there already.** So a shared part needs no switch for "the page prints this", and `data-tip` keeps the whole text for tests and screen readers. The first plan kept the bar in the card, also over a row with the same bar; the owner took that back (rule 1).
+- **The head of a card is two short lines.** Title on the left and number on the right, then the samples: the one of the team on the left, the one of the league with its trophy on the right. The first head piled everything up on the right and left the space under the title empty; the owner called it strange. For the same reason the note of a row stands right after its number: "63% 🏆 70%, 76/120 rounds".
 - **The league is a line, never a second bar.** That is the rule of `docs/design.md`; the first plan said two bars in a few places.
 - **Few cases** are faded and say "Fewer than 8" by themselves.
 

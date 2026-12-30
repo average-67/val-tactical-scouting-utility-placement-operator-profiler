@@ -97,7 +97,7 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
     const soon = warm()
     hold()
     described.clear()
-    if (!at.isConnected || !tip) return
+    if (!at.isConnected || !tip) return close()
     watch.observe(document.body, {
       subtree: true,
       childList: true,

@@ -118,6 +118,30 @@ it('says only what the tile under the pointer does not say or draw', () => {
   expect(beside).toMatchObject({ value: '85%', league: { value: '71%', count: '2,000 rounds' } })
 })
 
+it('leaves only the samples when both percents and the bar stand at the place', () => {
+  const card = shareCard('Lotus, most played', share, { league, unit: 'series' })
+  const even = shareCard('Lotus', share, { league: 85 })
+  const twice = shareCard('Lotus', share, { league: 71 })
+  render(
+    <>
+      <p {...tipOn(card)}>
+        Lotus <small>most played</small> 85% <LeagueNumber>71%</LeagueNumber>
+        <ShareBar share={share} league={league} />
+      </p>
+      <p {...tipOn(even)}>
+        Lotus 85% <ShareBar share={share} />
+      </p>
+      <p {...tipOn({ ...twice, count: undefined })}>
+        Lotus 85% 71% <ShareBar share={share} />
+      </p>
+    </>,
+  )
+  const [tile, same, nothing] = screen.getAllByRole('paragraph').map((p) => tipAt(p))
+  expect(tile).toBe('40/47 series, league 2,000 series')
+  expect(same).toMatchObject({ value: '85%', league: { value: '85%' } })
+  expect(nothing).toBeUndefined()
+})
+
 it('keeps both numbers of a comparison, and the samples of two sides', () => {
   const items = [{ key: 'a', label: 'Force buy', share }]
   render(
