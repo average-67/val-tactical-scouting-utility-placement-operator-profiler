@@ -5,7 +5,7 @@ team had met before, with all its matches. A stand-in for GRID, made from our ow
 night job. At the end every table must be the same as before.
 """
 
-import json, os, re, shutil, subprocess, time
+import json, os, re, shutil, subprocess, sys, time
 from compression import zstd
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -15,6 +15,7 @@ import config
 real, db = config.OPEN_ACCESS / config.TITLE, config.DATABASE
 tmp, name = config.WORK / "tmp/night", f"{db}-night"
 shutil.rmtree(tmp, ignore_errors=True)
+as_usual = dict(os.environ)
 os.environ |= {"DATABASE_FILES": str(tmp), "GRID_OA_DIR": str(tmp / "grid"), "DATABASE_URL": name}
 for part in (
     "FILES",
@@ -125,7 +126,13 @@ def run() -> None:
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    pg.migrate()  # the settings of the database, which a dump leaves out
+    # real nights loaded newer matches than our copy of GRID has: go back to what the copy says
+    subprocess.run(
+        [sys.executable, config.HOME / "sync.py", "--accept", "test"],
+        env=as_usual | {"DATABASE_URL": name},
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
     before = content()
     grid_id = lambda i: psql(
         f"select grid_id from pipeline.grid_ids where kind = 'match' and id = {i}"

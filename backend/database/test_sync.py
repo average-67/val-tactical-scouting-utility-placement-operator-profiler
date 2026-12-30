@@ -157,6 +157,15 @@ try:
         "ok  an update killed while writing: nothing saved, the next one repairs it and the log says it"
     )
 
+    with pg.only_one():
+        try:
+            sync(only=part(2))
+        except SystemExit as e:
+            assert "Another update is running" in str(e), e
+        else:
+            raise SystemExit("two updates ran at once")
+    print("ok  two updates at once: the second one stops")
+
     def two_winners(s):
         lists, tables = build(s)
         tables["team_games"] = f"select * replace (true as is_winner) from ({tables['team_games']})"
@@ -219,7 +228,7 @@ try:
     shutil.rmtree(extra, ignore_errors=True)
     extra.mkdir()
     (extra / "test.py").write_text("""from alembic import op
-revision, down_revision = "test", "0002"
+revision, down_revision = "test", "0003"
 def upgrade(): op.execute("alter table teams drop column main_colour; alter table teams rename column short_name to tag")
 """)
     pg.migrate(extra)

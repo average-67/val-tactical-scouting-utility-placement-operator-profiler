@@ -13,7 +13,7 @@ from sqlalchemy import create_engine, pool
 
 HOME = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HOME))
-from config import DATABASE
+from config import ADDRESS
 
 
 def notes(text: str) -> str:
@@ -46,7 +46,7 @@ def notes(text: str) -> str:
 
 engine = create_engine(
     "postgresql+psycopg://",
-    creator=lambda: psycopg.connect(DATABASE if "://" in DATABASE else f"dbname='{DATABASE}'"),
+    creator=lambda: psycopg.connect(ADDRESS),
     poolclass=pool.NullPool,
 )
 with engine.begin() as c:

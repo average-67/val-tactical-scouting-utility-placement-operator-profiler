@@ -16,7 +16,7 @@ from datetime import datetime
 
 import night, reader, rows
 from config import BUILD, HOME, OPEN_ACCESS, REPO, SINCE, STARTER, TITLE, WORK
-from pg import migrate, migration_files, psql
+from pg import migrate, migration_files, only_one, psql
 from stage import Stage
 
 MOST_CHANGED, MOST_REMOVED, FEW, MOST_REPLACED = (
@@ -84,17 +84,18 @@ def sync(
     kind: str = "full",
 ) -> dict:
     """`before`: reading new files; an error in it is written to the log too. At night it gives what `Stage` calls `night`."""
-    migrate()
-    log = None if plan else start_log(kind)
-    try:
-        return load(log, accept, only, before())
-    except BaseException as e:
-        if log:
-            status = "refused" if isinstance(e, Refused) else "failed"
-            psql(
-                f"update pipeline.load_logs set status = '{status}', finished_at = clock_timestamp(), message = {text((str(e) or type(e).__name__)[:1000])} where id = {log} and status = 'running';"
-            )
-        raise
+    with only_one():
+        migrate()
+        log = None if plan else start_log(kind)
+        try:
+            return load(log, accept, only, before())
+        except BaseException as e:
+            if log:
+                status = "refused" if isinstance(e, Refused) else "failed"
+                psql(
+                    f"update pipeline.load_logs set status = '{status}', finished_at = clock_timestamp(), message = {text((str(e) or type(e).__name__)[:1000])} where id = {log} and status = 'running';"
+                )
+            raise
 
 
 class Refused(SystemExit):
@@ -343,9 +344,9 @@ if __name__ == "__main__":
     p.add_argument("--night", action="store_true", help=argparse.SUPPRESS)  # night.py calls it
     p.add_argument("--accept", default="", metavar="REASON")
     o = p.parse_args()
-    only_one = open(WORK / "lock", "w")  # freed by itself when this program ends, however it ends
+    files = open(WORK / "lock", "w")  # the files of WORK; pg.only_one guards the database
     try:
-        fcntl.flock(only_one, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(files, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         sys.exit("Another update is running. Nothing was changed.")
     for old in WORK.glob("tmp????????"):  # left by a run that was killed

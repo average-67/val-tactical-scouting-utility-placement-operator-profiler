@@ -43,7 +43,7 @@ A widget then asks for it: `/api/metrics?metric=late_plants&by=map&team=Cloud9`.
 
 **A column or a table**: Alembic keeps the versions.
 
-1. `uv run alembic revision --rev-id 0002 -m "solo kills"` makes the file. Write the `alter table` in it, with a note for the column.
+1. `uv run alembic revision --rev-id 0004 -m "solo kills"` makes the file. Write the `alter table` in it, with a note for the column.
 1. Fill it in `rows.py`: `... as solo_kills`.
 1. `./update.sh`: the column is added and filled for every game, and the views show it.
 
@@ -116,6 +116,8 @@ create view sniper_positions as select * from movement_points where weapon_kind 
 | Something fails | nothing is saved, the log says why, and the next night starts at the same moment |
 
 It keeps no files, so it can run anywhere: it needs `DATABASE_URL`, `VAL_SCOUT_KEY`, and the programs `psql` and `zstd`.
+
+`Dockerfile` is that job as an image: a server starts it once a night, it ends by itself. Two updates at once cannot happen, also not from two computers: the lock is in the database.
 
 The night job does not decide two things, because they need all matches: whether a new GRID ID is a team or player we already know (the log says `NEW TEAM WITH A KNOWN NAME`), and new values for old matches after a change in `rows.py`. For these run `./update.sh grid` on the computer with the files, now and then. It refuses to run with files older than the database.
 

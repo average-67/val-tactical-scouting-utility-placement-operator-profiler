@@ -6,14 +6,14 @@ from functools import cache
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from config import DATABASE, HOME
+from config import ADDRESS, HOME
 
 
 @cache
 def pool() -> ConnectionPool:
     # read only: a page can never change the data; every question is prepared on first use
     return ConnectionPool(
-        DATABASE if "://" in DATABASE else f"dbname='{DATABASE}'",
+        ADDRESS,
         min_size=2,
         max_size=8,
         open=True,

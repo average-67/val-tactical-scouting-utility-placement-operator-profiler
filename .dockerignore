@@ -6,6 +6,7 @@
 !.python-version
 !backend/pyproject.toml
 !backend/src/
+!backend/database/
 !deploy/start.sh
 !frontend/
 frontend/node_modules

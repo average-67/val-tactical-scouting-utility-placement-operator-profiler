@@ -10,7 +10,7 @@ It reads no old match and keeps no file: what it must remember is in the databas
 5. sync.py writes them, with the same checks as a full update. If anything fails nothing is saved, and the next run starts at the same point.
 """
 
-import json, os, subprocess, sys, tempfile
+import json, logging, os, subprocess, sys, tempfile
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -44,6 +44,14 @@ def save_fields(folder: Path) -> None:
     )
 
 
+def failed(why: dict[str, str]) -> str:
+    """GRID's reasons, with our numbers of the matches: its own IDs stay out of the log."""
+    return "; ".join(
+        f"match {psql(f"select id from pipeline.grid_ids where kind = 'match' and grid_id = '{sid}'").strip() or 'not here yet'}: {reason}"
+        for sid, reason in list(why.items())[:5]
+    )
+
+
 def fetch(client: Client | None = None, now: datetime | None = None) -> dict:
     """Downloads into the empty folder OPEN_ACCESS. Gives what `Stage` must know about the matches that are not read."""
     now = now or datetime.now(UTC)
@@ -69,6 +77,14 @@ def fetch(client: Client | None = None, now: datetime | None = None) -> dict:
         "select grid_id from pipeline.grid_ids where kind = 'hackathon match'"
     )  # those files say more
     counts: Counter = Counter()
+    why: dict[str, str] = {}  # what GRID answered for a match that could not be read
+
+    def heard(r: logging.LogRecord) -> bool:
+        if r.levelno == logging.WARNING and len(r.args or ()) == 2:
+            why[r.args[0]] = str(r.args[1]).replace(r.args[0], "")
+        return True
+
+    grid.log.addFilter(heard)
 
     def listed(teams: set[str], start: datetime | None) -> dict:
         window = ("startTimeScheduled", start) if start else ("updatedAt", last - grid.OVERLAP)
@@ -116,7 +132,9 @@ def fetch(client: Client | None = None, now: datetime | None = None) -> dict:
     store.save_meta({"listed_at": now.isoformat()})
     save_fields(fields)
     said = (
-        [f"{counts['failed']} matches could not be read, the next run tries again"]
+        [
+            f"matches that could not be read: {counts['failed']}, the next run tries again ({failed(why)})"
+        ]
         if counts["failed"]
         else []
     )

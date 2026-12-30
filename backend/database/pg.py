@@ -1,10 +1,12 @@
 """Talks to PostgreSQL through psql, and keeps the tables up to date with Alembic (migrations/)."""
 
-import os, subprocess
+import os, subprocess, sys
 from datetime import datetime
 from pathlib import Path
 
-from config import DATABASE, HOME
+import psycopg
+
+from config import ADDRESS, DATABASE, HOME
 
 
 def psql(sql: str) -> str:
@@ -17,6 +19,15 @@ def psql(sql: str) -> str:
     if r.returncode:
         raise RuntimeError(r.stderr.strip()[-1500:])
     return r.stdout
+
+
+def only_one() -> psycopg.Connection:
+    """One update at a time, on whichever computer it runs. The lock is free again when this connection ends, however it ends."""
+    c = psycopg.connect(ADDRESS, autocommit=True)
+    if not c.execute("select pg_try_advisory_lock(68)").fetchone()[0]:
+        c.close()
+        sys.exit("Another update is running. Nothing was changed.")
+    return c
 
 
 def patches() -> list[tuple[datetime, str]]:

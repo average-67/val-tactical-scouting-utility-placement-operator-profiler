@@ -256,6 +256,9 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
         on d.game_id = k.game_id and d.round = k.round and d.victim_id = k.victim_id and d.attacker_id = k.killer_id and d.damage_source = k.weapon and d.t between k.t - 0.5 and k.t + 0.05
         where k.weapon is not null group by 1, 2, 3, 4""")
     s.final_players("select game, player, agent as played from r")
+    # deaths without an enemy killer, and players who came back
+    db.execute("""create temp table came_and_went as select l.game as game_id, l.round, l.t, l.kind, coalesce(w.player, l.player) player, coalesce(v.player, l.by_player) by_player
+        from e.life l left join who w on w.game = l.game and w.src = l.player left join who v on v.game = l.game and v.src = l.by_player""")
     s.final_teams("select game, team1_id team from g union all select game, team2_id from g")
     s.new_names(
         "plantBomb|captureUltimateOrb|(begin|stop)?[dD]efuseBomb|reachDefuseBombCheckpoint|explodeBomb"
@@ -344,10 +347,14 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
         "events.orbs": events(
             f"select pos.game_id as game_id, {sec}, pi.id as player_id, ti.id as team_id, {place('x', 'y', '')} from b.orb_captures x {G} {player()} {team()}"
         ),
-        "events.other_deaths_and_revives": events(f"""select pos.game_id as game_id, {sec}, pi.id as player_id, bi.id as other_player_id, case when x.kind = 'own death' and r.win_type = 'bombExploded' and x.t >= r.decided - 0.5 then 'spike' else x.kind end as kind
-            from (select l.game as game_id, l.round, l.t, l.kind, coalesce(w.player, l.player) player, coalesce(v.player, l.by_player) by_player from e.life l left join who w on w.game = l.game and w.src = l.player left join who v on v.game = l.game and v.src = l.by_player) x
-            {G} {player("player")} left join player_id bi on bi.src = x.by_player
-            join (select r.game_id, r.round, any_value(r.win_type) win_type, any_value(c.live_seconds) decided from b.rounds r left join b.round_times c on c.game_id = r.game_id and c.round = r.round group by all) r on r.game_id = x.game_id and r.round = x.round"""),
+        "events.other_deaths": events(f"""select pos.game_id as game_id, {sec}, v.id as victim_id, k.id as killer_id,
+              case when x.kind = 'team kill' then 'teammate' when r.win_type = 'bombExploded' and x.t >= r.decided - 0.5 then 'spike' else 'self' end as cause
+            from came_and_went x {G} {player("player", "v")} left join player_id k on k.src = x.by_player
+            join (select r.game_id, r.round, any_value(r.win_type) win_type, any_value(c.live_seconds) decided from b.rounds r left join b.round_times c on c.game_id = r.game_id and c.round = r.round group by all) r on r.game_id = x.game_id and r.round = x.round
+            where x.kind in ('own death', 'team kill')"""),
+        "events.revives": events(f"""select pos.game_id as game_id, {sec}, pi.id as player_id, h.id as reviver_id
+            from came_and_went x {G} {player("player")} join player_id h on h.src = coalesce(x.by_player, x.player)
+            semi join b.rounds r on r.game_id = x.game_id and r.round = x.round where x.kind in ('revived', 'self revived')"""),
         "events.movement": f"""select pos.game_id as game_id, pi.id as player_id, x.part as round_number, ti.id as team_id, {places("list_transform(spots, lambda p: p.u)")} as xs, {places("list_transform(spots, lambda p: p.v)")} as ys, mw.id as weapon_id, b.side
             from (select x.*, list_transform(list_transform(list_zip(x.xs::double[], x.ys::double[]), lambda p: {{'u': p[2] * pos.xm + pos.xa, 'v': p[1] * pos.ym + pos.ya}}),
                 lambda p: case when p.u between -0.05 and 1.05 and p.v between -0.05 and 1.05 then p end) spots from (select m.* exclude (player), coalesce(w.player, m.player) player, m.game as game_id from e.movement m left join who w on w.game = m.game and w.src = m.player) x {G}) x

@@ -13,6 +13,7 @@ folder = lambda name, usual: Path(os.environ.get(name) or usual)
 DATABASE = (
     os.environ.get("DATABASE_URL") or "vantage-db"
 )  # a database on this computer, or an address: postgresql://...
+ADDRESS = DATABASE if "://" in DATABASE else f"dbname='{DATABASE}'"  # as psycopg wants it
 TITLE, SERIES = (
     "val",
     "series_id",
