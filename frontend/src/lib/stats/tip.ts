@@ -54,6 +54,7 @@ export type TipCard = {
   total?: TipRow
   strips?: TipStrip[]
   foot?: string[]
+  parts?: TipRow[]
 }
 
 export type TipData = string | TipCard

@@ -4,11 +4,8 @@ import { MapThumb } from '@/components/shared/map-image'
 import { Plot } from '@/components/shared/plots'
 import { useArrival } from '@/hooks/use-arrival'
 import { useLinks } from '@/hooks/use-links'
-import { isSmall } from '@/lib/stats/shapes'
-import type { TipCard } from '@/lib/stats/tip'
-import { shareRow } from '@/lib/stats/tip-cards'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { mapTitle } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
 
 const BARS = [
   { name: 'Banned', look: 'bg-chart-1' },
@@ -24,23 +21,14 @@ export const mostOften = (maps: VetoMap[]) =>
     .filter((m) => m.bans.total > 0)
     .toSorted((a, b) => partOf(b) - partOf(a) || b.bans.count - a.bans.count)
 
-function vetoCard({ map, bans, first_bans: first }: VetoMap): TipCard {
-  const of = (count: number) => ({ count, total: bans.total })
-  return {
-    title: mapTitle(map),
-    sub: 'Their vetoes',
-    count: unitCount(bans.total, 'series'),
+const vetoTips = ({ bans, first_bans: first, picks, decider }: VetoMap) => [
+  shareCard('Banned', bans, {
     unit: 'series',
-    few: isSmall(bans),
-    rows: [
-      shareRow('Banned first', first, { unit: 'series', look: 'bg-chart-1' }),
-      shareRow('Banned later', of(bans.count - first.count), {
-        unit: 'series',
-        look: 'bg-chart-1/45',
-      }),
-    ],
-  }
-}
+    rows: bans.count ? [shareRow('Banned first', first, { unit: 'series' })] : [],
+  }),
+  shareCard('Picked', picks, { unit: 'series' }),
+  shareCard('Decider', decider, { unit: 'series' }),
+]
 
 type MapRatesProps = { maps: VetoMap[]; chosen?: string }
 
@@ -68,7 +56,8 @@ export function MapRates({ maps, chosen }: MapRatesProps) {
             values: [bans, picks, decider].map((s) => s.count),
             onTop: [bans.count - first.count],
             go: links.map(map),
-            tip: vetoCard(m),
+            tip: { title: mapTitle(map) },
+            barTips: vetoTips(m),
             picture: <MapThumb map={map} />,
             name: mapTitle(map),
           }

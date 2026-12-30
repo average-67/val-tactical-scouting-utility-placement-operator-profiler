@@ -7,7 +7,6 @@ import {
   usePlayers,
   useVeto,
 } from '@/api/generated'
-import { BUY_FILL } from '@/components/economy/economy-data'
 import { detailMaps, type Fought, fought, perMap } from '@/components/players/fights-data'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block } from '@/components/shared/layout'
@@ -22,12 +21,11 @@ import { useLinks } from '@/hooks/use-links'
 import { mapImage, MapImageKind } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { countText, GREY_UNDER, live, percentText, rankOf } from '@/lib/stats/shapes'
+import { countText, live, rankOf } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
-import { partsCard, shareCard, shareRow } from '@/lib/stats/tip-cards'
-import { BUY, capitalise, mapTitle } from '@/lib/text/format'
+import { shareCard, shareRow, sumCard } from '@/lib/stats/tip-cards'
+import { capitalise, mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { cn } from '@/lib/utils'
 
 const NONE: Share = { count: 0, total: 0 }
 
@@ -40,31 +38,11 @@ type OverviewProps = {
 }
 const WHOLE = 'All maps, both sides'
 
-const PISTOL_ROUNDS = [
-  ['pistol', 'Pistol round'],
-  ['conversion', 'Next round'],
-  ['bonus', 'Third round'],
-] as const
-
-const pistolCard = (rounds: OverviewOut['pistol'], here: 'pistol' | 'conversion'): TipCard => ({
-  title: 'Rounds won from the pistol',
-  unit: 'rounds',
-  rows: PISTOL_ROUNDS.filter(([key]) => key !== here).map(([key, name]) =>
-    shareRow(name, rounds[key], { unit: 'rounds' }),
-  ),
-  foot: ['Each round counts only after the ones before it were won.'],
-})
-
-function fullBuyCard(o: OverviewOut) {
-  const won = (buy: string) => o.economy.find((e) => e.buy === buy)?.won ?? NONE
-  return shareCard('Full buys won', won('full'), {
+const nextCard = ({ conversion, bonus }: OverviewOut['pistol']) =>
+  shareCard('After a won pistol', conversion, {
     unit: 'rounds',
-    league: o.buy_style.find((b) => b.buy === 'full')?.league_won,
-    rows: (['eco', 'half'] as const).map((b) =>
-      shareRow(BUY[b], won(b), { unit: 'rounds', look: BUY_FILL[b] }),
-    ),
+    rows: live(bonus) ? [shareRow('After winning both', bonus, { unit: 'rounds' })] : [],
   })
-}
 
 const operatorCard = (held: OperatorOut) =>
   shareCard('Won with the Operator', held.won_with, {
@@ -83,27 +61,30 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
   const links = useLinks()
   const economy = teamTarget(team, 'economy', { window })
+  const full = o.economy.find((e) => e.buy === 'full')?.won ?? NONE
   const tiles = [
     {
       mark: 'crosshair' as const,
       label: 'Pistol rounds won',
       share: o.pistol.pistol,
       go: economy,
-      tip: pistolCard(o.pistol, 'pistol'),
     },
     {
       mark: 'credits' as const,
       label: 'After a won pistol',
       share: o.pistol.conversion,
       go: economy,
-      tip: pistolCard(o.pistol, 'conversion'),
+      tip: nextCard(o.pistol),
     },
     {
       mark: 'shield' as const,
       label: 'Full buys won',
-      share: o.economy.find((e) => e.buy === 'full')?.won ?? NONE,
+      share: full,
       go: economy,
-      tip: fullBuyCard(o),
+      tip: shareCard('Full buys won', full, {
+        unit: 'rounds',
+        league: o.buy_style.find((b) => b.buy === 'full')?.league_won,
+      }),
     },
     ...(held && live(held.won_with)
       ? [
@@ -158,12 +139,9 @@ export const FIGHTS = [
   { name: 'Assists', look: 'bg-(--kind-flash)' },
 ]
 
-const fightCard = (p: Fought, each: string[], maps: number): TipCard => ({
+const fightCard = (p: Fought): TipCard => ({
   title: p.name,
-  sub: 'In an average map',
-  count: `${unitCount(maps)} with round detail`,
   rows: [
-    ...FIGHTS.map(({ name, look }, i) => ({ name, look, value: each[i] })),
     shareRow('KAST', p.fights.kast, { unit: 'rounds' }),
     shareRow('Survived', p.fights.survived, { unit: 'rounds' }),
   ],
@@ -192,7 +170,12 @@ export function Players(props: TeamProps) {
             key: p.name,
             values: each.map(Number),
             go: links.player(p.name),
-            tip: fightCard(p, each, maps),
+            tip: fightCard(p),
+            barTips: FIGHTS.map(({ name }, i) => ({
+              title: `${name} a map`,
+              value: each[i],
+              count: unitCount(maps),
+            })),
             picture: agent && <AgentIcon name={agent} size={40} className="rounded-full" />,
             name: (
               <>
@@ -239,33 +222,12 @@ export function Openings(props: TeamProps) {
   )
 }
 
-const RIFLE_LOOKS = ['bg-chart-1', 'bg-chart-2', 'bg-chart-5', 'bg-chart-3', 'bg-chart-4']
-
-function rifleCard(rifles: { weapon: string; count: number }[], total: number) {
-  const parts = rifles.map(({ weapon, count }, i) => {
-    const look = RIFLE_LOOKS[i % RIFLE_LOOKS.length]
-    const share = { count, total }
-    return {
-      name: capitalise(weapon),
-      size: count,
-      value: percentText(share),
-      note: countText(count),
-      look,
-      icon: (
-        <span className="grid justify-items-center gap-0.5">
-          <GunArt gun={weapon} className="h-3 w-5 object-contain" />
-          <span className={cn('h-0.5 w-5 rounded-full', look)} />
-        </span>
-      ),
-    }
-  })
-  return partsCard('Their rifles', parts, {
-    total,
-    count: `${unitCount(total, 'player rounds')} with a rifle`,
-    few: total < GREY_UNDER,
-    unit: 'player rounds',
-  })
-}
+const rifleCard = (rifles: { weapon: string; count: number }[], total: number) =>
+  sumCard(
+    'Rounds with a rifle',
+    rifles.map(({ weapon, count }) => ({ name: capitalise(weapon), value: countText(count) })),
+    { value: countText(total) },
+  )
 
 /** The rifle they carry most. */
 export function TopRifle({ team, window, map }: TeamProps) {

@@ -13,7 +13,6 @@ import { Flag } from '@/components/shared/player-flag'
 import { Mirror, Plot } from '@/components/shared/plots'
 import { WonRate } from '@/components/shared/won-rate'
 import { Button } from '@/components/ui/button'
-import { ChartKind } from '@/lib/stats/tip'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { HERO, MARKS, photo, picture, ROWS, UNIT } from './sample'
 import { NOT_DRAWN } from './game-lists'
@@ -51,19 +50,11 @@ function Upright() {
             key: r.name,
             values,
             onTop: values.map((v) => Math.round(v / 3)),
-            tip: {
-              title: r.name,
-              sub: `${count(r.own[1])} games`,
-              picture: picture(r.name, 36, 'rounded-full'),
-              chart: {
-                kind: ChartKind.bars,
-                bars: COUNTS.map((c, bar) => ({
-                  ...c,
-                  part: (100 * values[bar]!) / count(r.own[1]),
-                  value: String(values[bar]),
-                })),
-              },
-            },
+            tip: { title: r.name, count: `${count(r.own[1])} games` },
+            barTips: COUNTS.map((c, bar) =>
+              shareCard(c.name, { count: values[bar]!, total: count(r.own[1]) }, { unit: 'games' }),
+            ),
+            noteTip: shareCard('Won', won, { unit: 'games', league: LEAGUE }),
             picture: picture(r.name, 40, 'rounded-full'),
             name: (
               <>

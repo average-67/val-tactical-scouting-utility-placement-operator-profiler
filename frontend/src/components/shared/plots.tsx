@@ -1,10 +1,10 @@
-import type { TipData } from '@/lib/stats/tip'
+import type { TipCard } from '@/lib/stats/tip'
 import { tipOn } from '@/lib/app/tips'
 import { type ReactNode, useState } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
 import { countText, fraction, isSmall, pct, percentText, solid, unitOf } from '@/lib/stats/shapes'
-import { pairCard, shareCard } from '@/lib/stats/tip-cards'
+import { rowOf, shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { useArrival } from '@/hooks/use-arrival'
 import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
@@ -18,10 +18,27 @@ type PlotItem = {
   picture?: ReactNode
   name: ReactNode
   note?: ReactNode
-  tip: TipData
+  tip: TipCard
+  /** one for each bar */
+  barTips: TipCard[]
+  noteTip?: TipCard
   go?: Go
   onTop?: number[]
 }
+
+const allOf = (
+  { tip, barTips, noteTip }: Pick<PlotItem, 'tip' | 'barTips' | 'noteTip'>,
+  bars: PlotProps['bars'],
+): TipCard => ({
+  ...tip,
+  parts: [
+    ...barTips.flatMap((card, i) => [
+      { ...rowOf(card), look: bars[i]?.look },
+      ...(card.rows ?? []),
+    ]),
+    ...(noteTip ? [rowOf(noteTip)] : []),
+  ],
+})
 
 const breakable = (note: ReactNode) =>
   typeof note === 'string' ? note.replace('/', '/\u200b') : note
@@ -63,10 +80,10 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
           rowsFor(items.length),
         )}
       >
-        {items.map(({ key, values, picture, name, note: from, tip, go, onTop }) => (
+        {items.map(({ key, values, picture, name, note: from, go, onTop, ...it }) => (
           <li
             key={key}
-            {...tipOn(tip)}
+            {...tipOn(allOf(it, bars))}
             aria-current={key === chosen || undefined}
             tabIndex={go ? undefined : 0}
             className={cn(
@@ -75,9 +92,13 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
               go && 'row-live',
             )}
           >
-            <span className="flex h-full items-end gap-1 @md:gap-2.5">
+            <span className="flex h-full items-end">
               {values.map((value, bar) => (
-                <span key={bar} className="flex h-full flex-col items-center justify-end gap-1">
+                <span
+                  key={bar}
+                  {...tipOn(it.barTips[bar])}
+                  className="flex h-full flex-col items-center justify-end gap-1 px-0.5 @md:px-1.25"
+                >
                   <span className="text-caption text-muted-foreground tabular-nums">
                     {Math.round(value)}
                   </span>
@@ -112,7 +133,11 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
                   {name}
                 </GoLink>
               </span>
-              {from && <span className="xn">{breakable(from)}</span>}
+              {from && (
+                <span {...tipOn(it.noteTip)} className="xn">
+                  {breakable(from)}
+                </span>
+              )}
             </span>
           </li>
         ))}
@@ -138,6 +163,8 @@ type MirrorProps = {
   unit: string
 }
 
+const sidesOf = ({ left, right }: MirrorRow) => [left, right]
+
 const LONGEST = 55 // percent of its half, the number stands beside it
 const LOOKS = ['bg-chart-2', 'bg-chart-1']
 
@@ -152,16 +179,10 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
         {rows.map((r) => (
           <li
             key={r.key}
-            {...tipOn(
-              pairCard(
-                r.label,
-                [
-                  { name: names[0], share: r.left, look: LOOKS[0] },
-                  { name: names[1], share: r.right, look: LOOKS[1] },
-                ],
-                { unit },
-              ),
-            )}
+            {...tipOn({
+              title: r.label,
+              parts: sidesOf(r).map((s, i) => shareRow(names[i]!, s, { unit, look: LOOKS[i] })),
+            })}
             tabIndex={r.go ? undefined : 0}
             className={cn(
               'relative -mx-1.5 grid grid-cols-[minmax(0,8rem)_1fr] items-center gap-2 rounded-md px-1.5 focus-visible:outline-2 focus-visible:outline-ring',
@@ -180,9 +201,10 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
               </span>
             </span>
             <span className="grid grid-cols-2">
-              {[r.left, r.right].map((s, right) => (
+              {sidesOf(r).map((s, right) => (
                 <span
                   key={right}
+                  {...tipOn(shareCard(names[right]!, s, { unit }))}
                   className={cn(
                     'flex items-center gap-2 py-1.5',
                     right ? 'border-l border-foreground/40' : 'flex-row-reverse text-right',

@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import type { OperatorOut } from '@/api/generated'
 import { TiersBlock } from '@/components/operator/operator-extras'
+import { tipAt } from '@/lib/app/tip-target'
 
 afterEach(cleanup)
 
@@ -26,21 +27,28 @@ const o = {
 } as unknown as OperatorOut
 
 const row = (name: string) => screen.getByText(name).closest('li')!
+const tips = (el: Element) => [...el.querySelectorAll<HTMLElement>('[data-tip]')]
 
-it('shows a class on each side and its rounds won, with the counts in the tooltip', () => {
+it('shows a class on each side and its rounds won, each with its own tooltip', () => {
   render(<TiersBlock o={o} />)
-  expect(row('Sniper').textContent).toBe('839Sniperwon 57%')
-  expect(row('Sniper').dataset.tip).toBe(
-    [
-      'Sniper',
-      'Rounds with one',
-      '27%, 47/172 rounds',
-      'League: 24%, 15,930 rounds',
-      'Attack: 9%, 8/92 rounds',
-      'Defence: 49%, 39/80 rounds',
-      'Rounds won: 57%, 27/47 rounds',
-    ].join('\n'),
+  const sniper = row('Sniper')
+  expect(sniper.textContent).toBe('839Sniperwon 57%')
+  expect(sniper.dataset.tip).toBe(
+    'Sniper\nRounds with one\n27%, 47/172 rounds\nLeague: 24%, 15,930 rounds',
   )
+  expect(tips(sniper).map((el) => el.dataset.tip)).toEqual([
+    'Attack\n9%, 8/92 rounds',
+    'Defence\n49%, 39/80 rounds',
+    'Sniper',
+    'Rounds won\n57%, 27/47 rounds',
+  ])
+  expect(tipAt(sniper, true)).toMatchObject({
+    rows: [
+      { name: 'Attack', value: '9%', note: '8/92 rounds', look: 'bg-side-1' },
+      { name: 'Defence', value: '49%', note: '39/80 rounds', look: 'bg-side-2' },
+      { name: 'Rounds won', value: '57%', note: '27/47 rounds' },
+    ],
+  })
 })
 
 it('keeps the count of a rare class, and its rounds won as a percent', () => {

@@ -3,9 +3,9 @@ import { afterEach, expect, it } from 'vitest'
 import { LeagueNumber } from '@/components/shared/league'
 import { Share } from '@/components/shared/share'
 import { BarList, PairBars, ShareBar } from '@/components/shared/bars'
-import { pickTip, tipAt } from '@/lib/app/tip-target'
+import { pickTip, tipAt, underPointer } from '@/lib/app/tip-target'
 import { tipOn } from '@/lib/app/tips'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 
 afterEach(cleanup)
 
@@ -115,7 +115,48 @@ it('says only what the tile under the pointer does not say or draw', () => {
   expect(tile).toBe('40/47 rounds')
   expect(number).toMatchObject({ title: 'After a won pistol', count: '40/47 rounds' })
   expect(noted).toMatchObject({ value: undefined, count: '40/47 rounds' })
-  expect(beside).toMatchObject({ value: '85%', league: { value: '71%', count: '2,000 rounds' } })
+  expect(beside).toBe('40/47 rounds, league 2,000 rounds')
+})
+
+it('takes the title of a card for printed, and drops the values of rows that print them all', () => {
+  const rows = [shareRow('Picked', share), shareRow('Won', league)]
+  render(
+    <>
+      <section>
+        <h3>Force buy</h3>
+        <p {...tipOn(shareCard('Force buy', share, { unit: 'rounds' }))}>85%</p>
+      </section>
+      <p {...tipOn({ title: 'Jett', rows })}>Jett 85% 71%</p>
+      <p {...tipOn({ title: 'Jett', rows })}>Jett 85%</p>
+    </>,
+  )
+  const [titled, all, some] = screen.getAllByRole('paragraph').map((p) => tipAt(p))
+  expect(titled).toBe('40/47 rounds')
+  expect(all).toMatchObject({ rows: [{ name: 'Picked', note: '40/47 maps' }, { name: 'Won' }] })
+  expect(JSON.stringify(all)).not.toContain('%')
+  expect(some).toMatchObject({ rows: [{ value: '85%' }, { value: '71%' }] })
+})
+
+it('gives the pointer the part it is on, through a link over the row, and the keyboard all parts', () => {
+  const parts = [shareRow('Attack', share, { unit: 'rounds' })]
+  render(
+    <p {...tipOn({ title: 'Rifle', count: '51/60 rounds', parts })}>
+      <b {...tipOn(shareCard('Attack', share, { unit: 'rounds' }))}>40</b>
+      <a href="#a" className="go-whole">
+        Rifle
+      </a>
+    </p>,
+  )
+  const bar = screen.getByText('40')
+  const link = screen.getByRole('link')
+  document.elementsFromPoint = () => [link, bar, bar.parentElement!]
+  const point = { target: link, clientX: 0, clientY: 0 } as unknown as PointerEvent
+  expect(picked(underPointer(point) as Element)).toBe('Attack\n85%, 40/47 rounds')
+  expect(picked(link)).toBe('Rifle\n51/60 rounds')
+  expect(tipAt(pickTip(link)!)).toBe('51/60 rounds')
+  expect(tipAt(pickTip(link)!, true)).toMatchObject({
+    rows: [{ name: 'Attack', value: '85%', note: '40/47 rounds' }],
+  })
 })
 
 it('leaves only the samples when both percents and the bar stand at the place', () => {

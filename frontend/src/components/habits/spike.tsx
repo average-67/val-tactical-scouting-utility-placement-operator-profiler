@@ -16,9 +16,9 @@ import { useLinks } from '@/hooks/use-links'
 import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { isSmall, live, percentText, shareText, xOfN } from '@/lib/stats/shapes'
-import { ChartKind, type TipCard } from '@/lib/stats/tip'
-import { partsCard, shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { isSmall, live, pct, shareText, xOfN } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
 const SIDES = [
@@ -145,41 +145,24 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   )
 }
 
-function mapCard(map: string, s: SpikeSide): TipCard {
-  const sites = s.sites.toSorted((a, b) => a.site.localeCompare(b.site))
-  const parts = sites.map((x) => ({
-    name: x.site,
-    look: SITE_MARK[letter(x.site)],
-    size: x.planted.count,
-    value: percentText(x.planted),
-    note: `won ${percentText(x.won)}, ${xOfN(x.won, 'plants')}`,
-    unit: 'plants',
-    few: isSmall(x.won),
-  }))
-  const card = partsCard(mapTitle(map), parts, {
-    total: s.planted.count,
-    sub: 'Rounds with a plant',
-    value: percentText(s.planted),
-    count: xOfN(s.planted, 'rounds'),
-    league: s.league,
-    unit: 'rounds',
+function barsOf({ sites: planted, planted: { total } }: SpikeSide, sites: string[]) {
+  const bars = sites.flatMap((site) => {
+    const at = planted.find((x) => letter(x.site) === site)
+    if (!at && site === THIRD_SITE) return []
+    const share = { count: at?.planted.count ?? 0, total }
+    const lost = at?.won.total ? 1 - at.won.count / at.won.total : 0
+    const tip: TipCard = {
+      title: at?.site ?? `${site} Site`,
+      count: xOfN(share, 'rounds'),
+      rows: at && [shareRow('Won', at.won, { unit: 'plants' })],
+    }
+    return [{ value: pct(share), lost: pct(share) * lost, tip }]
   })
   return {
-    ...card,
-    chart: { kind: ChartKind.stack, parts, total: s.planted.count },
-    rows: [shareRow(wonText(s), s.won, { unit: 'rounds', league: s.league_won })],
+    values: bars.map((b) => b.value),
+    onTop: bars.map((b) => b.lost),
+    barTips: bars.map((b) => b.tip),
   }
-}
-
-function barsOf(s: SpikeSide, sites: string[]) {
-  const bars = sites.flatMap((site) => {
-    const at = s.sites.find((x) => letter(x.site) === site)
-    if (!at) return site === THIRD_SITE ? [] : [{ value: 0, lost: 0 }]
-    const value = (100 * at.planted.count) / s.planted.total
-    const lost = at.won.total > 0 ? value * (1 - at.won.count / at.won.total) : 0
-    return [{ value, lost }]
-  })
-  return { values: bars.map((b) => b.value), onTop: bars.map((b) => b.lost) }
 }
 
 type AllMapsProps = { maps: SpikeMap[]; side: Side }
@@ -204,7 +187,12 @@ function AllMaps({ maps, side }: AllMapsProps) {
         picture: <MapThumb map={map} />,
         name: mapTitle(map),
         note: <WonRate won={s.won} league={s.league_won} />,
-        tip: mapCard(map, s),
+        tip: shareCard(mapTitle(map), s.planted, {
+          unit: 'rounds',
+          sub: 'Rounds with a plant',
+          league: s.league,
+        }),
+        noteTip: shareCard(wonText(s), s.won, { unit: 'rounds', league: s.league_won }),
       }))}
     />
   )

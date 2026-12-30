@@ -113,6 +113,12 @@ export function shareRow(name: string, share: Share, options: RowOptions = {}): 
   return { name, look, value: percentText(share), note, unit, few: isSmall(share) }
 }
 
+export const rowOf = ({ title, value, league, count, few, unit }: TipCard): TipRow => {
+  const theirs = league?.value && `${league.who ?? 'league'} ${league.value}`
+  const note = [theirs, count].filter(Boolean).join(', ')
+  return { name: title, value, note: note || undefined, few, unit }
+}
+
 export type PairSide = { name: string; look?: string } & (
   | { share: Share }
   | { value: string; part: number; note?: string }

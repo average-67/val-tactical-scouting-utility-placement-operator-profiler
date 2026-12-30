@@ -1,4 +1,4 @@
-import { inOneTile, pickTip, tipAt, type Tipped } from '@/lib/app/tip-target'
+import { inOneTile, isCover, pickTip, tipAt, type Tipped, underPointer } from '@/lib/app/tip-target'
 import type { Point } from '@/lib/app/tip-place'
 import { type TipData, tipWords } from '@/lib/stats/tip'
 
@@ -78,7 +78,7 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
   }
   const watch = new MutationObserver(() => {
     if (!open || (open.at.isConnected && textOf(open.at) === text)) return
-    const tip = open.at.isConnected ? tipAt(open.at) : undefined
+    const tip = open.at.isConnected ? tipAt(open.at, open.by === TipBy.keyboard) : undefined
     if (!tip) return close()
     set({ ...open, tip, warm: true })
     if (open.by === TipBy.keyboard) described.add(focused!, tip)
@@ -93,7 +93,7 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
     onChange(undefined)
   }
   function show(at: Tipped, by: TipBy) {
-    const tip = tipAt(at)
+    const tip = tipAt(at, by === TipBy.keyboard)
     const soon = warm()
     hold()
     described.clear()
@@ -149,11 +149,16 @@ function mouse(tips: Control): Listener[] {
     if (e.pointerType === 'touch' || e.buttons) return
     at(e)
     if (inBubble(e.target)) return tips.hold()
-    const target = pickTip(e.target)
+    const target = pickTip(underPointer(e))
     if (target !== state.muted) state.muted = null
     if (!target) return tips.leave(e.target)
     if (target === tips.open()?.at) return tips.hold()
     if (target !== state.muted) tips.plan(target)
+  }
+  const move = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return
+    at(e)
+    if (isCover(e.target)) over(e)
   }
   const out = (e: PointerEvent) => {
     if (e.pointerType === 'touch' || e.target !== document.documentElement) return
@@ -162,11 +167,11 @@ function mouse(tips: Control): Listener[] {
   }
   const press = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return
-    tips.shut(inBubble(e.target) ? (tips.open()?.at ?? null) : pickTip(e.target))
+    tips.shut(inBubble(e.target) ? (tips.open()?.at ?? null) : pickTip(underPointer(e)))
   }
   return [
     [document, 'pointerover', over],
-    [document, 'pointermove', (e: PointerEvent) => e.pointerType !== 'touch' && at(e)],
+    [document, 'pointermove', move],
     [document, 'pointerdown', press],
     [document.documentElement, 'pointerleave', out],
   ]
@@ -187,7 +192,7 @@ function touch(tips: Control) {
     if (e.pointerType !== 'touch') return
     stop()
     if (inBubble(e.target)) return
-    const at = pickTip(e.target)
+    const at = pickTip(underPointer(e))
     const action = acts(e.target as Element)
     const now: Touch = { x: e.clientX, y: e.clientY, at, action, held: false }
     start = now

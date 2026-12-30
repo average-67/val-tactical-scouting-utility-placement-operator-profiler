@@ -40,38 +40,54 @@ function says(text: string, words: string) {
   return new RegExp(`(?<![\\p{L}\\p{N}])${asked}(?![\\p{L}\\p{N}])`, 'u').test(plain(text))
 }
 
-function withoutBar(card: TipCard, spot: Element, seen: string): TipCard {
+const saysNumbers = (seen: string, { value = '', league }: TipCard) =>
+  (!value || says(seen, value)) && (!league?.value || says(seen.replace(value, ' '), league.value))
+
+function withoutBars(card: TipCard, spot: Element, seen: string): TipCard {
   const { title, chart, rows = [] } = card
-  if (chart?.kind !== ChartKind.bars || !spot.querySelector('[data-bar]')) return card
-  if (chart.bars.some((bar) => bar.value && !says(seen, bar.value))) return card
-  const samples = rowsOf({ title, chart }).flatMap(({ value: _printed, ...row }) =>
-    row.note ? row : [],
-  )
-  return { ...card, chart: undefined, rows: [...samples, ...rows] }
+  if (chart?.kind !== ChartKind.bars) return card
+  const sides = chart.bars.filter((bar) => bar.value)
+  const printed = sides.length
+    ? sides.every((bar) => says(seen, bar.value!))
+    : saysNumbers(seen, card)
+  if (!printed && !spot.querySelector('[data-bar]')) return card
+  return { ...card, chart: undefined, rows: [...rowsOf({ title, chart }), ...rows] }
 }
 
 function withoutNumbers(card: TipCard, seen: string): TipCard {
-  const { value = '', league, chart } = card
-  if (value && !says(seen, value)) return card
-  if (league?.value && (chart || !says(seen.replace(value, ' '), league.value))) return card
-  return { ...card, value: undefined, league: league && { ...league, value: undefined } }
+  const { league, rows } = card
+  const sampled = rows?.every((row) => row.value && row.note && says(seen, row.value))
+  return {
+    ...card,
+    ...(sampled && { rows: rows!.map(({ value: _printed, ...row }) => row) }),
+    ...(saysNumbers(seen, card) && {
+      value: undefined,
+      league: league && { ...league, value: undefined },
+    }),
+  }
 }
+
+const headOf = (at: Element) =>
+  at.closest('section, article, li, .tile')?.querySelector('h2, h3')?.textContent ?? ''
 
 function onlyNew(card: TipCard, at: Element): TipData | undefined {
   const spot = at.hasChildNodes() ? at : (at.parentElement ?? at)
   const seen = seenText(spot)
-  const left = withoutNumbers(withoutBar(card, spot, seen), seen)
+  const left = withoutNumbers(withoutBars(card, spot, seen), seen)
   const { title, sub, league, count } = left
   const names = (sub ? `${title}, ${sub}` : title).split(', ')
   const label = !league?.value && isLabel({ ...left, league: undefined, count: undefined })
-  if (!label || !names.every((name) => says(seen, name))) return left
+  const head = plain(headOf(spot))
+  if (!label || !names.every((name) => says(seen, name) || plain(name) === head)) return left
   const theirs = league?.count && `${league.who ?? 'league'} ${league.count}`
   return [count, theirs].filter(Boolean).join(', ') || undefined
 }
 
-export function tipAt(at: Tipped): TipData | undefined {
+export function tipAt(at: Tipped, byKeys = false): TipData | undefined {
   const card = cardOf(at)
-  return card ? onlyNew(card, at) : (at.dataset.tip ?? at.dataset.count)
+  if (!card) return at.dataset.tip ?? at.dataset.count
+  const { rows = [], parts = [] } = card
+  return onlyNew(byKeys ? { ...card, rows: [...rows, ...parts] } : card, at)
 }
 
 function innermost(from: Element | null): Tipped | null {
@@ -94,6 +110,16 @@ export function inOneTile(a: Element, b: Element) {
   const tile = a.closest('.tile')
   return !!tile && tile === b.closest('.tile')
 }
+
+const COVER = '.go-whole, .call-link'
+
+export const isCover = (target: EventTarget | null) =>
+  target instanceof Element && target.matches(COVER)
+
+export const underPointer = ({ target, clientX, clientY }: PointerEvent) =>
+  isCover(target)
+    ? (document.elementsFromPoint?.(clientX, clientY).find((el) => !isCover(el)) ?? target)
+    : target
 
 export function pickTip(target: EventTarget | null) {
   if (!(target instanceof Element)) return null

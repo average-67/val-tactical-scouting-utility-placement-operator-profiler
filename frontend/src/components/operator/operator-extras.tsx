@@ -7,7 +7,7 @@ import { WonRate } from '@/components/shared/won-rate'
 import { Block } from '@/components/shared/layout'
 import { useLineup } from '@/hooks/use-lineup'
 import { shareText } from '@/lib/stats/shapes'
-import { shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
 import { TIER_LABEL, TIER_WEAPON } from './operator-data'
 
@@ -19,19 +19,13 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
       mark="credits"
       title="What do they buy?"
       lead="Rounds where at least one player had a gun of this class after the buy."
-      sub="The green percent: how many of those rounds they won, both sides together. Point at a class for the counts."
+      sub="The green percent: how many of those rounds they won, both sides together. Point at a bar for its rounds."
     >
       <Plot
         label="Guns they buy, by class"
         bars={[
-          {
-            name: SIDE_LABEL.attacker,
-            look: 'bg-side-1',
-          },
-          {
-            name: SIDE_LABEL.defender,
-            look: 'bg-side-2',
-          },
+          { name: SIDE_LABEL.attacker, look: 'bg-side-1' },
+          { name: SIDE_LABEL.defender, look: 'bg-side-2' },
         ]}
         items={tiers.map(tierItem)}
       />
@@ -49,12 +43,12 @@ function tierItem(t: TierHold) {
       unit: 'rounds',
       sub: 'Rounds with one',
       league: t.league_held,
-      rows: [
-        shareRow(SIDE_LABEL.attacker, t.by_side.attacker, { unit: 'rounds', look: 'bg-side-1' }),
-        shareRow(SIDE_LABEL.defender, t.by_side.defender, { unit: 'rounds', look: 'bg-side-2' }),
-        shareRow('Rounds won', t.won, { unit: 'rounds' }),
-      ],
     }),
+    barTips: [
+      shareCard(SIDE_LABEL.attacker, t.by_side.attacker, { unit: 'rounds' }),
+      shareCard(SIDE_LABEL.defender, t.by_side.defender, { unit: 'rounds' }),
+    ],
+    noteTip: shareCard('Rounds won', t.won, { unit: 'rounds' }),
     picture: (
       <span className="grid h-7 place-items-center">
         <Gun weapon={TIER_WEAPON[t.tier]} name={name} width={64} />
