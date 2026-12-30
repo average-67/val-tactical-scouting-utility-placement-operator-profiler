@@ -7,7 +7,6 @@ import {
   numberOf,
   pct,
   percentText,
-  rateText,
   shareText,
   xOfN,
 } from '@/lib/stats/shapes'
@@ -28,7 +27,7 @@ it('prints x of n, with a comma over 999', () => {
 it('never rounds something that happened down to zero', () => {
   expect(percentText(s(2, 486))).toBe('<1%')
   expect(percentText(s(0, 486))).toBe('0%')
-  expect(percentText(s(0, 0))).toBe('—')
+  expect(percentText(s(0, 0))).toBe('0%')
 })
 
 it('flags a small sample', () => {
@@ -37,12 +36,14 @@ it('flags a small sample', () => {
   expect(pct(s(1, 0))).toBe(0)
 })
 
-it('writes a rate under 8 cases as its count, and says so', () => {
-  expect(rateText(s(4, 8))).toBe('50%')
-  expect(rateText(s(4, 6))).toBe('4/6')
-  expect(rateText(s(0, 0))).toBe('—')
-  expect(numberOf(s(4, 6), 'meetings')).toEqual({ value: '4/6', sample: 'meetings', few: true })
-  expect(numberOf(s(0, 0), 'meetings')).toEqual({ value: '—', sample: 'no meetings', few: true })
+it('writes a rate under 8 cases as a percent too, and says it is few', () => {
+  expect(shareText(s(4, 6), 'meetings')).toBe('67% (4/6 meetings)')
+  expect(numberOf(s(4, 6), 'meetings')).toEqual({
+    value: '67%',
+    sample: '4/6 meetings',
+    few: true,
+  })
+  expect(numberOf(s(0, 0), 'meetings')).toEqual({ value: '0%', sample: 'no meetings', few: true })
   expect(numberOf(s(4, 8), 'meetings')).toEqual({ value: '50%', sample: '4/8 meetings' })
 })
 

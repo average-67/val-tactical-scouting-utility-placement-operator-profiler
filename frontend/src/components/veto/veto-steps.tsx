@@ -42,7 +42,7 @@ export function VetoSteps({ turns, now, plan, team, opponent, links }: VetoSteps
               vetoSentence({ ...t, kind: t.action, map: t.map }, name(team), name(opponent))
             }
             className={cn(
-              'min-w-0 rounded-md border border-border p-1.5 @md:p-2',
+              'min-w-0 rounded-md border border-transparent bg-raised p-1.5 @md:p-2',
               t === now && 'border-brand bg-accent-tint',
             )}
           >

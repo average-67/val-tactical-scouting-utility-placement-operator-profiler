@@ -11,6 +11,7 @@ import { searchTeams } from '@/lib/teams/team-search'
 import { REGIONS, regionOf, TOP_LEAGUES } from '@/lib/teams/team-region'
 import { type Field, FilterPanel } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
+import { TeamCounts } from './team-counts'
 import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
 import { Card } from '@/components/ui/card'
 import { useTop } from '@/components/shared/use-top'
@@ -136,7 +137,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
         unit="teams"
         onClear={() => fields.forEach((f) => f.onChange([]))}
       />
-      <div className="mt-(--g) flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input
@@ -157,7 +158,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
             <Card
               asChild
               className={cn(
-                'flex h-full w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-5',
+                'flex h-full w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-3',
                 t.off ? 'text-muted-foreground [&_img]:opacity-45 [&_img]:grayscale' : 'lift',
               )}
             >
@@ -169,7 +170,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
                     {!t.off && <GoSign />}
                   </span>
                   <TeamPlace team={t} />
-                  <span className="mt-0.5 block text-caption text-faint">{t.sub}</span>
+                  <TeamCounts team={t} />
                   {t.off && <span className="block text-caption text-faint">{t.off}</span>}
                 </span>
               </Tile>

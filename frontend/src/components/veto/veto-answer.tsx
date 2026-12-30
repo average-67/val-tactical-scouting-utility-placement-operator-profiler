@@ -12,6 +12,7 @@ import {
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
 import { MapArt } from '@/components/shared/map-image'
 import { MapName } from '@/components/shared/names'
+import { TeamShares } from '@/components/teams/team-shares'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
@@ -85,8 +86,6 @@ export function useSeriesTiles({ team, opponent, window, turns, plan, veto }: Se
         : `${early}${early ? 'expect' : 'Expect'} ${names}.`}
     </Hero>,
     ...rest.map((s, i) => {
-      const [mine] = stat(`${name(team)} won`, recordOn(own, s.map))
-      const [theirs] = stat(`${name(opponent)} won`, recordOn(other, s.map))
       return (
         <PictureTile
           key={s.map}
@@ -94,19 +93,20 @@ export function useSeriesTiles({ team, opponent, window, turns, plan, veto }: Se
           call={{
             page: links.map(s.map),
             title: mapTitle(s.map),
-            value: mine ? String(mine.value) : '—',
-            few: mine ? mine.few : true,
-            sample: !mine
-              ? 'No maps played on it'
-              : mine.few
-                ? `${mine.sample} ${mine.label}`
-                : `${mine.label} ${mine.sample}`,
-            league:
-              theirs &&
-              `${theirs.label} ${theirs.value} ${theirs.few ? theirs.sample : `(${theirs.sample})`}`,
+            value: '',
+            sample: '',
             art: <MapArt map={s.map} />,
           }}
-        />
+        >
+          <TeamShares
+            unit="maps"
+            go={links.map(s.map)}
+            rows={[
+              { slug: team, share: recordOn(own, s.map) },
+              { slug: opponent, share: recordOn(other, s.map) },
+            ]}
+          />
+        </PictureTile>
       )
     }),
   ]
@@ -136,6 +136,7 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
             label: 'They ban first',
             map: ban.map,
             share: ban.first_bans,
+            word: 'bans',
           },
         ]
       : []),
@@ -146,6 +147,7 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
             label: 'Most often the decider',
             map: left.map,
             share: left.decider,
+            word: 'decider',
           },
         ]
       : []),
@@ -161,7 +163,11 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
       ground={main && splash(main.map)}
       stats={
         main && [
-          ...stat(pick ? 'Picked' : 'Banned first', pick ? pick.picks : main.first_bans, 'series'),
+          ...stat(
+            pick ? 'Picked' : 'Banned first',
+            pick ? pick.picks : main.first_bans,
+            'series',
+          ).map((s) => ({ ...s, word: pick ? 'picks' : 'bans' })),
           ...stat('Won on it', recordOn(own, main.map)),
           ...stat('Rounds won', own?.maps.find((m) => m.map === main.map)?.rounds, 'rounds'),
         ]
@@ -180,6 +186,7 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
           title: mapTitle(s.map),
           value: percentText(s.share),
           sample: xOfN(s.share, 'series'),
+          word: s.word,
           art: <MapArt map={s.map} />,
         }}
       />

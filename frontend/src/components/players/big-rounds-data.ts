@@ -1,5 +1,4 @@
 import type { Player, Share } from '@/api/generated'
-import { Heat } from '@/components/shared/heat-cell'
 import { live } from '@/lib/stats/shapes'
 
 type BigCell = { share: Share; what: string }
@@ -14,12 +13,16 @@ export const BIG_COLUMNS = [
   'Defuses',
 ]
 
-const steps = (heat: Heat, columns: readonly number[]) =>
-  columns.map((_, i) => ({ heat, depth: (i + 1) / columns.length }))
+const PALEST = 0.4
 
-export const COLUMN_HEAT: { heat?: Heat; depth?: number }[] = [
-  ...steps(Heat.often, MULTIKILLS),
-  ...steps(Heat.second, CLUTCHES),
+const steps = (heat: string, columns: readonly number[]) =>
+  columns.map((_, i) => ({ heat, depth: PALEST + ((1 - PALEST) * i) / (columns.length - 1) }))
+
+export const COLUMN_HEAT: { heat: string; depth: number }[] = [
+  ...steps('var(--kind-smoke)', MULTIKILLS),
+  ...steps('var(--kind-flash)', CLUTCHES),
+  { heat: 'var(--kind-stall)', depth: 1 },
+  { heat: 'var(--kind-recon)', depth: 1 },
 ]
 
 export function bigRoundsGrid(players: Player[]): BigRow[] {

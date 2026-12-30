@@ -81,7 +81,7 @@ export const ChooseGame = ({ s, game, onPick }: ChooseGameProps) => (
       />
       {s.games.length < s.score.total && (
         <Note>
-          Only {s.games.length} of {s.score.total} {APP.unit} are in the data.
+          Only {s.games.length}/{s.score.total} {APP.unit} are in the data.
         </Note>
       )}
       {!game && <Note>The chosen {ONE} is not in the data for this match.</Note>}

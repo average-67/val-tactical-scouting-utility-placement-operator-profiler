@@ -2,7 +2,6 @@ import { AccuracyKind } from '@/api/generated'
 import type { Flag, MapReadiness, NextMap } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
-import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLinks } from '@/hooks/use-links'
 import { MapImage } from '@/components/shared/map-image'
@@ -97,10 +96,8 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
       lead="Past the league line: opponents take the map away on purpose."
       few="series"
     >
-      <Legend items={[LEAGUE_LINE]} />
       <div className={LABEL}>
         <BarList
-          nameLine={false}
           unit="series"
           refName="league"
           items={rows.map((f) => ({

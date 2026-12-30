@@ -37,12 +37,6 @@ export function againstLine(
   return pointsLine(pct(s), other, who, games)
 }
 
-export function gapPoints(own: number, league: number) {
-  const gap = Math.round(own) - Math.round(league)
-  if (gap === 0) return 'same'
-  return `${gap > 0 ? '▲' : '▼'} ${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'pt' : 'pts'}`
-}
-
 /** "0.3 more than the league (8.8)" for a measure that is not a share of games. */
 export function gapLine(
   value: number,

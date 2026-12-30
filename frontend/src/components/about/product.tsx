@@ -40,11 +40,11 @@ export function AboutProduct() {
           {FEATURED.map(({ to, label, sub, icon: Icon }) => (
             <li
               key={to}
-              className="relative col-span-12 rounded-md border border-transparent bg-raised p-3 hover:border-brand hover:bg-accent-tint sm:col-span-6 lg:col-span-3"
+              className="relative col-span-12 rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong) sm:col-span-6 lg:col-span-3"
             >
               <Icon aria-hidden className="size-5 text-brand" />
               <p className="mt-2 font-semibold">
-                <GoLink go={{ to, params: { team }, search }} whole className="no-underline">
+                <GoLink go={{ to, params: { team }, search }} whole>
                   {label}
                   <GoSign />
                 </GoLink>

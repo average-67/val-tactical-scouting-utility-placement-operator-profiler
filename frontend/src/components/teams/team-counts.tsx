@@ -1,0 +1,24 @@
+import { Swords } from 'lucide-react'
+import { APP } from '@/lib/game/app'
+import type { TeamOption } from '@/lib/teams/team-option'
+
+type TeamCountsProps = { team: TeamOption }
+
+export function TeamCounts({ team }: TeamCountsProps) {
+  return (
+    <span
+      data-tip={team.sub}
+      className="mt-0.5 flex w-fit items-center gap-3 text-caption text-faint"
+    >
+      <span className="sr-only">{team.sub}</span>
+      <span aria-hidden className="flex items-center gap-1">
+        <APP.unitIcon className="size-3.5" />
+        {team.games}
+      </span>
+      <span aria-hidden className="flex items-center gap-1">
+        <Swords className="size-3.5" />
+        {team.series}
+      </span>
+    </span>
+  )
+}

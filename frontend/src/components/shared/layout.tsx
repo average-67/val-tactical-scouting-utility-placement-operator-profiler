@@ -1,5 +1,4 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
-import { Info } from 'lucide-react'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
@@ -7,6 +6,7 @@ import { TileTools } from './bento'
 import { Glyph } from './glyph'
 import { Hint } from './hint'
 import { fewKey } from './legend'
+import { withCounts } from './share'
 import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
@@ -18,10 +18,6 @@ export const TitleTip = ({ tip, children }: TitleTipProps) =>
   tip ? (
     <Hint side="right" tip={tip} plain>
       {children}
-      <span className="whitespace-nowrap">
-        &nbsp;
-        <Info aria-hidden className="inline size-3.5 align-[-2px] text-faint" />
-      </span>
     </Hint>
   ) : (
     children
@@ -101,7 +97,7 @@ export function Block({
               {test && <span className="ml-0.5 *:align-top">{test}</span>}
             </div>
           </div>
-          {aside && <span className="xn">{aside}</span>}
+          {aside && <span className="xn">{withCounts(aside)}</span>}
           <TileTools title={title} />
         </div>
         {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}

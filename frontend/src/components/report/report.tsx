@@ -4,7 +4,7 @@ import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import type { Go } from '@/lib/nav/go'
 import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
-import { GREY_UNDER, isFaded, isSmall, percentText, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, isFaded, percentText, xOfN } from '@/lib/stats/shapes'
 import { shortDate } from '@/lib/text/history-text'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -200,13 +200,11 @@ type RateProps = { share: ShareValue; unit: string; value?: string }
 /** The figure on a tile: the percent (or the measure) large, its games small, and the same share drawn. */
 function Rate({ share, unit, value }: RateProps) {
   const { count, total } = share
-  const big = value ?? (isSmall(share) ? undefined : percentText(share))
+  const big = value ?? percentText(share)
   return (
     <span className="rp-val">
-      {big && <b>{big}</b>}
-      <span className={big ? undefined : 'rp-few'}>
-        {value && count === total ? unitCount(total, unit) : xOfN(share, unit)}
-      </span>
+      <b>{big}</b>
+      <span>{value && count === total ? unitCount(total, unit) : xOfN(share, unit)}</span>
       {!value && (
         <span className="rp-bar" aria-hidden>
           <i

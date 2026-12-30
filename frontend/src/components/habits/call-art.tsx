@@ -11,7 +11,7 @@ import { type Picture, pictured } from '@/components/shared/call-cards'
 import { Glyph, MarkArt } from '@/components/shared/glyph'
 import { GunArt } from '@/components/shared/icons'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { still } from '@/lib/game/head-art'
+import { splash, still } from '@/lib/game/head-art'
 import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
 import { isSmall, live, numberOf, percentOf, percentText } from '@/lib/stats/shapes'
 import { agentKey } from '@/lib/text/format'
@@ -48,19 +48,29 @@ export const gunArt = (side: Side | null, name: string) =>
     <GunArt gun={name} className="absolute inset-y-0 left-[10%] my-auto w-4/5 [--turn:-12deg]" />,
   )
 
-const holderArt = (agent: string): Picture =>
-  AGENTS.has(agentKey(agent))
-    ? pictured(
-        portrait(agent),
-        '-top-8 left-1/2 h-[250%] -translate-x-1/2 @3xs:-top-11',
-        'scale-300 brightness-200 saturate-150',
-      )
-    : gunArt(null, 'operator')
+const agentArt = (agent: string, map?: string): Picture => {
+  const picture = pictured(
+    portrait(agent),
+    '-top-8 left-1/2 h-[250%] -translate-x-1/2 @3xs:-top-11',
+    'scale-300 brightness-200 saturate-150',
+  )
+  if (!map || !MAPS.has(map)) return picture
+  return {
+    ...picture,
+    ground: (
+      <img
+        src={splash(map)}
+        alt=""
+        className="absolute inset-x-0 top-0 h-42 w-full scale-105 object-cover blur-[2px] brightness-60"
+      />
+    ),
+  }
+}
 
-export function flagArt({ kind, subject, side }: Flag): Picture {
+export function flagArt({ kind, subject, side }: Flag, map?: string): Picture {
   if (kind === AccuracyKind.operator_hold) return gunArt(side, 'operator')
   const name = subject ?? ''
-  if (AGENTS.has(agentKey(name))) return holderArt(name)
+  if (AGENTS.has(agentKey(name))) return agentArt(name, map)
   return MAPS.has(name) ? pictured(still(name)) : {}
 }
 

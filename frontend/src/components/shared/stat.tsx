@@ -2,18 +2,10 @@ import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { APP } from '@/lib/game/app'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { TONE } from '@/lib/game/tones'
-import {
-  fraction,
-  isSmall,
-  live,
-  NONE,
-  pct,
-  percentOf,
-  percentText,
-  wholePercent,
-} from '@/lib/stats/shapes'
-import { againstLine, gamesLine, gapPoints, tip } from '@/lib/stats/tip'
+import { TONE, type Tone } from '@/lib/game/tones'
+import { fraction, isSmall, live, NONE, percentText, wholePercent } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { leagueOf, withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { type League, ShareBar } from './bars'
 import { Glyph } from './glyph'
@@ -34,14 +26,21 @@ export const Figure = ({ value, sample, sm, className }: FigureProps) => (
   </span>
 )
 
-type ShareFigureProps = { share: ShareValue; className?: string }
+type ShareFigureProps = { share: ShareValue; sample?: ReactNode; className?: string }
 
-export const ShareFigure = ({ share, className }: ShareFigureProps) =>
-  isSmall(share) ? (
-    <Figure sm value={fraction(share)} className={className} />
-  ) : (
-    <Figure value={percentText(share)} sample={fraction(share)} className={className} />
-  )
+export const ShareFigure = ({ share, sample, className }: ShareFigureProps) => (
+  <Figure
+    sm={isSmall(share)}
+    value={
+      <>
+        {percentText(share)}
+        <span className="count ml-2 text-label font-medium text-faint">{fraction(share)}</span>
+      </>
+    }
+    sample={sample}
+    className={className}
+  />
+)
 
 type StatsProps = { children: ReactNode; label?: string }
 
@@ -56,38 +55,14 @@ export const Stats = ({ children, label }: StatsProps) => (
   </div>
 )
 
-const leagueOf = (league?: League) => {
-  if (typeof league === 'number') return league
-  return live(league) && !isSmall(league) ? pct(league) : undefined
-}
-
-type VersusProps = { share: ShareValue; league: number; name: string }
-
-function Versus({ share, league, name }: VersusProps) {
-  const gap = gapPoints(percentOf(share), league)
-  return (
-    <>
-      <span className="font-medium text-foreground">{gap === 'same' ? 'Same as' : gap}</span>{' '}
-      <span className="whitespace-nowrap">
-        {gap !== 'same' && 'vs '}
-        {name} {wholePercent(league)}
-      </span>
-    </>
-  )
-}
-
-type UnderProps = {
-  share?: ShareValue
-  league?: number
-  name: string
-  note?: ReactNode
-}
-
-function underOf({ share, league, name, note }: UnderProps) {
-  if (!live(share)) return note
-  if (!isSmall(share) && league !== undefined)
-    return <Versus share={share} league={league} name={name} />
-  return note
+const TONE_FILL: Record<Tone, string> = {
+  gold: 'bg-(--kind-flash)',
+  orange: 'bg-(--kind-stall)',
+  pink: 'bg-(--kind-ultimate)',
+  violet: 'bg-(--kind-placeable)',
+  blue: 'bg-(--kind-smoke)',
+  cyan: 'bg-(--kind-wall)',
+  green: 'bg-(--kind-recon)',
 }
 
 type StatProps = {
@@ -105,6 +80,7 @@ type StatProps = {
   note?: ReactNode
   art?: ReactNode
   tip?: string
+  fill?: string
 }
 
 export function Stat({
@@ -121,10 +97,10 @@ export function Stat({
   note,
   art = mark && <Glyph name={mark} className="size-6 shrink-0 text-tone" />,
   tip: text,
+  fill = mark && TONE_FILL[TONE[mark]],
 }: StatProps) {
   const other = leagueOf(league)
   const counted = share && live(share)
-  const under = underOf({ share, league: other, name, note })
   const about =
     text ??
     (share && tip(title, gamesLine(share, unit), againstLine(share, league, name, unit), hint))
@@ -138,16 +114,27 @@ export function Stat({
       <dt className="row-start-2 mt-1.5 text-label text-muted-foreground">{label}</dt>
       <dd className="row-start-1 flex items-start justify-between gap-2">
         {!share && <Figure value={value} sample={sample} />}
-        {counted && <ShareFigure share={share} />}
+        {counted && (
+          <ShareFigure
+            share={share}
+            sample={
+              other !== undefined && (
+                <span className="text-muted-foreground">
+                  {withLeague(`${name} ${wholePercent(other)}`)}
+                </span>
+              )
+            }
+          />
+        )}
         {share && !counted && <span className="text-label text-faint">{NONE}</span>}
         {art}
       </dd>
       {share && (
         <dd className="row-start-3 mt-3 self-end">
-          <ShareBar share={share} league={other} />
+          <ShareBar share={share} league={other} fill={fill} />
         </dd>
       )}
-      {under && <dd className="row-start-4 mt-2 text-label text-muted-foreground">{under}</dd>}
+      {note && <dd className="row-start-4 mt-2 text-label text-muted-foreground">{note}</dd>}
     </div>
   )
 }

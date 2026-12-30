@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useId } from 'react'
 import { useArrival } from '@/hooks/use-arrival'
 import type { Go } from '@/lib/nav/go'
+import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { GoLink } from './go'
 
@@ -13,16 +14,14 @@ const LINE_NOTED = 'grid-cols-[auto_minmax(min-content,1fr)_auto]'
 type RowsProps = {
   children: ReactNode
   label?: string
-  stacked?: boolean
-  named?: boolean
   labelWidth?: string
 }
 
-export const Rows = ({ children, label, stacked, named, labelWidth }: RowsProps) => (
+export const Rows = ({ children, label, labelWidth }: RowsProps) => (
   <div className="@container fill -mx-1.5 min-w-0">
     <ul
       aria-label={label}
-      className={cn('grid gap-1', named && !stacked && '@md:pt-3')}
+      className="grid gap-1 has-[>li>button]:gap-2"
       style={labelWidth ? ({ '--label': labelWidth } as CSSProperties) : undefined}
     >
       {children}
@@ -30,13 +29,37 @@ export const Rows = ({ children, label, stacked, named, labelWidth }: RowsProps)
   </div>
 )
 
-type AgainstProps = { text: ReactNode; league?: string; sample?: ReactNode; few?: boolean }
+type AgainstProps = {
+  text: ReactNode
+  league?: string
+  sample?: ReactNode
+  few?: boolean
+  big?: boolean
+}
 
-export const Against = ({ text, league, sample, few }: AgainstProps) => (
+export const Against = ({ text, league, sample, few, big }: AgainstProps) => (
   <span className={cn('block', few && 'text-muted-foreground')}>
-    {text}
-    {league && <span className="xn"> league {league}</span>}
-    {sample && <span className="block text-caption text-muted-foreground">{sample}</span>}
+    <span className={cn('font-label font-bold tabular-nums', big ? 'text-section' : 'text-body')}>
+      {text}
+    </span>
+    {league && (
+      <span
+        className={cn(
+          'xn ml-1',
+          big
+            ? 'text-[length:calc(12px*var(--fs,1))] [&_svg]:size-3'
+            : 'text-[length:calc(11px*var(--fs,1))] [&_svg]:size-2.75',
+        )}
+      >
+        {' '}
+        {withLeague(`league ${league}`)}
+      </span>
+    )}
+    {sample && (
+      <span className={cn('block text-caption text-muted-foreground', !few && 'count')}>
+        {sample}
+      </span>
+    )}
   </span>
 )
 
@@ -49,14 +72,13 @@ type CellsProps = {
   more?: ReactNode
   badge?: ReactNode
   stacked?: boolean
-  named?: boolean
   link?: Go
 }
 
 const noteUnder = ({ stacked, icon, note }: CellsProps) => !!(stacked && icon && note)
 
 function Cells({ id, ...props }: CellsProps & { id?: string }) {
-  const { label, value, children, icon, note, more, badge, stacked, named, link } = props
+  const { label, value, children, icon, note, more, badge, stacked, link } = props
   const under = noteUnder(props)
   const name = (
     <span className="flex min-w-0 items-center gap-2">
@@ -95,7 +117,6 @@ function Cells({ id, ...props }: CellsProps & { id?: string }) {
       <span
         className={cn(
           'order-last col-span-full min-w-0',
-          named && 'mt-3.5',
           !stacked && '@md:order-none @md:col-span-1 @md:mt-0',
         )}
       >
@@ -110,7 +131,10 @@ function Cells({ id, ...props }: CellsProps & { id?: string }) {
   )
 }
 
+const SPLIT =
+  'relative mt-3 before:absolute before:inset-x-1.5 before:-top-2 before:h-px before:bg-border'
 const LIVE = 'row-live min-h-11 sm:min-h-0'
+const PANEL = 'mx-1.5 w-auto rounded-md bg-raised px-3 py-2.5 hover:bg-accent-tint @md:py-2.5'
 
 type RowProps = CellsProps & {
   tip?: string
@@ -119,6 +143,7 @@ type RowProps = CellsProps & {
   onHover?: (on: boolean) => void
   onPick?: () => void
   chosen?: boolean
+  split?: boolean
 }
 
 export function Row({
@@ -128,6 +153,7 @@ export function Row({
   onHover,
   onPick,
   chosen = false,
+  split,
   ...cells
 }: RowProps) {
   const at = useArrival<HTMLLIElement>(chosen)
@@ -147,6 +173,8 @@ export function Row({
         LINE,
         noteUnder(cells) && LINE_NOTED,
         !stacked && LINE_WIDE,
+        split && SPLIT,
+        onPick && PANEL,
         on && 'bg-accent-tint',
         chosen && 'chosen',
         (link || onPick) && ['relative', LIVE],
@@ -162,8 +190,8 @@ export function Row({
           onFocus={enter}
           onBlur={leave}
           className={cn(
-            'absolute inset-0 z-1 rounded-sm inset-ring-1 focus-visible:outline-2 focus-visible:outline-ring',
-            pressed ? 'inset-ring-brand' : 'inset-ring-border',
+            'absolute inset-0 z-1 rounded-md focus-visible:outline-2 focus-visible:outline-ring',
+            pressed && 'inset-ring-1 inset-ring-brand',
           )}
         />
       )}

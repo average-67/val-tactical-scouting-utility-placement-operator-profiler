@@ -9,7 +9,6 @@ import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
 import { busiest, DuelMode, duelPair, DuelSide } from './duels-data'
@@ -62,21 +61,16 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
       </Block>
     )
   const badge = (slug: string) => <TeamPicture slug={slug} className="size-7 @md:size-10" />
-  const five = (side: DuelSide) => busiest(duels, side).slice(0, SIDE_SIZE).map(faces[side])
+  const five = (side: DuelSide) =>
+    busiest(duels, side).filter(faces[side].plays).slice(0, SIDE_SIZE).map(faces[side].of)
   const [rows, cols] = [five(DuelSide.ours), five(DuelSide.theirs)]
-  const few = rows.some((r) =>
-    cols.some((c) => {
-      const pair = duelPair(duels, r.name, c.name, mode)
-      return !!pair && pair.left.total > 0 && pair.left.total < GREY_UNDER
-    }),
-  )
   return (
     <Block
       mark="skull"
       busy={q.isPlaceholderData}
       title={title}
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
-      sub={`The five players of each side who met most, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
+      sub={`The current five of each side, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
       controls={
         <Select
           label="Show"
@@ -87,7 +81,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
         />
       }
     >
-      {few && <Legend items={[]} few="kills" />}
+      <Legend items={[]} few={mode === DuelMode.damage ? 'damage' : 'kills'} />
       <PairTable
         caption={`${KIND[mode]} between the players of ${name(team)} and ${name(opponent)}`}
         corner={[badge(team), badge(opponent)]}
@@ -106,9 +100,13 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
 
 function useFaces(team: string) {
   const { lineup, player } = useLineup(team)
-  return (name: string): PairPlayer => ({
-    name,
-    link: player(name),
-    agent: lineup.find((p) => p.name === name)?.agents[0]?.agent,
-  })
+  const one = (name: string) => lineup.find((p) => p.name === name)
+  return {
+    plays: (name: string) => lineup.length === 0 || !!one(name),
+    of: (name: string): PairPlayer => ({
+      name,
+      link: player(name),
+      agent: one(name)?.agents[0]?.agent,
+    }),
+  }
 }

@@ -29,7 +29,7 @@ it('windowCount names the window and the cut when the total differs', () => {
   expect(windowCount(props())).toEqual({ winCount: 40, winText: 'All games, 40 maps' })
   expect(windowCount(props({ total: 12 }))).toEqual({
     winCount: 40,
-    winText: 'All games, 12 of 40 maps',
+    winText: 'All games, 12/40 maps',
   })
   expect(windowCount(props({ window: 'x', windows: [] }))).toEqual({
     winCount: undefined,

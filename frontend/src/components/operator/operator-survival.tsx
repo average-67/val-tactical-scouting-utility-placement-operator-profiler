@@ -6,7 +6,8 @@ import { Block } from '@/components/shared/layout'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { useLineup } from '@/hooks/use-lineup'
 import { ok } from '@/lib/query/api'
-import { isSmall, live, xOfN } from '@/lib/stats/shapes'
+import { Share } from '@/components/shared/share'
+import { isSmall, live } from '@/lib/stats/shapes'
 
 type OperatorSurvivalProps = { team: string; window?: string; map?: string }
 
@@ -48,7 +49,7 @@ export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
               <li key={p.name} className="flex items-center gap-2 text-label text-muted-foreground">
                 {p.agents[0] && <AgentIcon name={p.agents[0].agent} size={24} />}
                 <PlayerName name={p.name} map={map} />
-                {xOfN(share, 'rounds')}
+                <Share share={share} unit="rounds" percent />
               </li>
             ))}
           </ul>

@@ -29,7 +29,7 @@ from val_scout.core.rules import (
     TRADE_WINDOW,
 )
 from val_scout.core.weapons import PRIMARY_TIERS, WeaponTier, tier_weapons
-from val_scout.core.windows import ALL
+from val_scout.core.windows import ALL, OPPONENT
 from val_scout.dao.build_reads.joins import first_kills, holding, in_game, in_round
 from val_scout.dao.build_reads.sources import (
     casts,
@@ -56,6 +56,7 @@ if TYPE_CHECKING:
         CursorResult,
         FromClause,
         Select,
+        Subquery,
         Table,
     )
 
@@ -368,12 +369,40 @@ def series_records(conn: Connection, k: Table) -> CursorResult:
 
 
 # from the loadouts, and from the line-up for a game with results only
-def player_maps(conn: Connection, k: Table, team: str) -> CursorResult:
+def _played() -> Subquery:
     lo, ro = loadouts.c, rosters.c
     listed = select(
         ro.team_id, ro.player_id, func.nullif(ro.character_name, "UNKNOWN"), ro.game_id
     ).where(ro.game_id.not_in(select(detail_games.c.game_id)))
-    played = union(select(lo.team_id, lo.player_id, lo.agent, lo.game_id), listed).subquery()
+    return union(select(lo.team_id, lo.player_id, lo.agent, lo.game_id), listed).subquery()
+
+
+# (team, window, player): the players whose last map in the window is the newest, most maps first
+def latest_players(conn: Connection, k: Table, size: int) -> CursorResult:
+    played = _played()
+    p = played.c
+    order = func.row_number().over(
+        partition_by=(k.c.team_id, k.c.window),
+        order_by=(
+            func.max(k.c.started_at).desc().nulls_last(),
+            func.count(distinct(p.game_id)).desc(),
+            p.player_id,
+        ),
+    )
+    found = (
+        select(k.c.team_id, k.c.window, p.player_id, order.label("place"))
+        .join_from(played, k, in_game(p, k))
+        .where(k.c.kind != OPPONENT)
+        .group_by(k.c.team_id, k.c.window, p.player_id)
+        .subquery()
+    )
+    f = found.c
+    query = select(f.team_id, f.window, f.player_id).where(f.place <= size)
+    return conn.execute(query.order_by(f.team_id, f.window, f.place))
+
+
+def player_maps(conn: Connection, k: Table, team: str) -> CursorResult:
+    played = _played()
     p, gt = played.c, game_team.c
     query = (
         select(k.c.window, p.player_id, p.agent, p.game_id, k.c.map, gt.started_at)

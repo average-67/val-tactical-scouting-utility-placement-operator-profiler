@@ -4,15 +4,15 @@ import type { GunWin, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { GoLink, GoSign } from '@/components/shared/go'
 import { Block, Note, Seg } from '@/components/shared/layout'
-import { LEAGUE_LINE, Legend } from '@/components/shared/legend'
+import { Legend } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
 import { Gun } from '@/components/shared/icons'
 import { useLinks } from '@/hooks/use-links'
 import { useChoice, usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { isFaded, percentOf, solid } from '@/lib/stats/shapes'
-import { gapPoints } from '@/lib/stats/tip'
+import { isFaded, solid } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
+import { LeagueBeside } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { chosenFirst, gunsOfBuy, KINDS, playerGuns } from './guns-data'
 
@@ -24,7 +24,7 @@ const SHOWN = 8
 
 const TEXT = {
   team: {
-    lead: 'Held: rounds with the gun. Won: rounds won with it. Arrow: win rate, in points above or below the league.',
+    lead: 'Held: rounds with the gun. Won: rounds won with it. White line: the league.',
     sub: 'Rounds a player had the gun after the buy, and how many of them the team won.',
   },
   full: {
@@ -67,7 +67,6 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
   const few = player
     ? own.some((g) => isFaded(g.share))
     : guns.some((g) => isFaded(g.held) || isFaded(g.won))
-  const compared = !player && guns.some((g) => solid(g.league_held) || solid(g.league_won))
   return (
     <Block
       mark="crosshair"
@@ -83,7 +82,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
       }
     >
       {none && <Note>{none}</Note>}
-      {(few || compared) && <Legend items={compared ? [LEAGUE_LINE] : []} few={few && unit} />}
+      {few && <Legend items={[]} few={unit} />}
       <ul className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
         {player
           ? own.map((g) => (
@@ -92,13 +91,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
               </GunCard>
             ))
           : guns.map((g) => (
-              <GunCard
-                key={g.weapon}
-                weapon={g.weapon}
-                map={map}
-                chosen={g.weapon === gun}
-                aside={gapOf(g)}
-              >
+              <GunCard key={g.weapon} weapon={g.weapon} map={map} chosen={g.weapon === gun}>
                 <GunBars
                   weapon={g.weapon}
                   unit={unit}
@@ -114,22 +107,14 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
   )
 }
 
-function gapOf(g: GunWin) {
-  if (!solid(g.won) || !solid(g.league_won)) return undefined
-  const league = percentOf(g.league_won)
-  const gap = gapPoints(percentOf(g.won), league)
-  return gap === 'same' ? `Same as league ${league}%` : `${gap} vs league ${league}%`
-}
-
 type GunCardProps = {
   weapon: string
   map?: string
   chosen: boolean
-  aside?: string
   children: ReactNode
 }
 
-function GunCard({ weapon, map, chosen, aside, children }: GunCardProps) {
+function GunCard({ weapon, map, chosen, children }: GunCardProps) {
   const links = useLinks()
   return (
     <li
@@ -144,12 +129,11 @@ function GunCard({ weapon, map, chosen, aside, children }: GunCardProps) {
           <Gun weapon={weapon} width={150} />
         </div>
         <p className="font-medium">
-          <GoLink go={links.gun(weapon, map)} whole className="no-underline">
+          <GoLink go={links.gun(weapon, map)} whole>
             {capitalise(weapon)}
           </GoLink>
           <GoSign />
         </p>
-        {aside && <p className="text-label text-muted-foreground">{aside}</p>}
       </div>
       {children}
     </li>
@@ -166,7 +150,6 @@ const GunBars = ({ weapon, unit, rows }: GunBarsProps) => (
   <div className="mt-1.5">
     <BarList
       stacked
-      nameLine={false}
       unit={unit}
       items={rows.map(([label, share, league]) => ({
         key: label,
@@ -175,13 +158,10 @@ const GunBars = ({ weapon, unit, rows }: GunBarsProps) => (
         share,
         ref: solid(league) ? league : undefined,
         text: (
-          <Share
-            share={share}
-            unit={unit}
-            percent
-            compact
-            className="@min-[22rem]:@max-md:[&_.xn]:block"
-          />
+          <>
+            <Share share={share} unit={unit} percent compact />
+            <LeagueBeside league={league} />
+          </>
         ),
       }))}
     />

@@ -31,15 +31,11 @@ export function UsedMost({ m, team, opponent }: UsedMostProps) {
                 `${unitCount(casts, 'casts')}${caster ? ` by ${caster}` : ''}`,
                 gamesLine(rounds, 'rounds'),
               )}
-              className="relative flex items-center gap-3 rounded-md border border-transparent bg-raised p-3 hover:border-brand hover:bg-accent-tint"
+              className="relative flex items-center gap-3 rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)"
             >
               <CastIcon agent={agent} ability={ability} size={32} />
               <span className="min-w-0">
-                <GoLink
-                  go={links.ability(ability, m.map, opponent)}
-                  whole
-                  className="font-medium no-underline"
-                >
+                <GoLink go={links.ability(ability, m.map, opponent)} whole className="font-medium">
                   {abilityTitle(ability)}
                   <GoSign />
                 </GoLink>

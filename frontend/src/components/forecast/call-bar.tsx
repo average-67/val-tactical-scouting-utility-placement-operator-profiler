@@ -53,7 +53,7 @@ export const StepMarks = ({ calls }: { calls: Omit<Calls, 'turn'> }) => (
       ))}
     </ol>
     <p className="text-label text-muted-foreground tabular-nums">
-      {calls.no > calls.of ? `All ${calls.of} steps` : `Call ${calls.no} of ${calls.of}`}
+      {calls.no > calls.of ? `All ${calls.of} steps` : `Call ${calls.no}/${calls.of}`}
     </p>
   </div>
 )

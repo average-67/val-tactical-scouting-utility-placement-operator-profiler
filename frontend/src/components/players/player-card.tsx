@@ -1,15 +1,17 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import type { GunPick } from '@/api/generated'
+import { AgentIcon } from '@/components/shared/agent-icon'
+import { GoPicture } from '@/components/shared/go'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Hint } from '@/components/shared/hint'
 import { Gun } from '@/components/shared/icons'
 import { Block } from '@/components/shared/layout'
-import { AgentName } from '@/components/shared/names'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useLinks } from '@/hooks/use-links'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
@@ -32,6 +34,7 @@ import {
 import type { Fought, Style } from './fights-data'
 import { Places, SidesLine } from './player-tables'
 
+const MOST = 3
 const NONE = { count: 0, total: 0 }
 
 type PlayerHeroProps = { p: Fought; styles: Style[]; map?: string }
@@ -39,6 +42,7 @@ type PlayerHeroProps = { p: Fought; styles: Style[]; map?: string }
 /** The player picked, on the agent they play most: what they are known for, and how they fight. */
 export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
   const { row } = useAccuracyRows()
+  const links = useLinks()
   const f = p.fights
   const main = p.agents[0]
   const role = main && roleOf(main.agent)
@@ -58,10 +62,27 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
       }
       note={
         main && (
-          <>
-            <AgentName name={main.agent} map={map} /> on {shareText(main.games, 'maps')}
-            {main.won && `, won ${shareText(main.won, 'maps')}`}
-          </>
+          <span className="mt-1 inline-flex gap-2 align-middle">
+            {p.agents.slice(0, MOST).map((a) => (
+              <span
+                key={a.agent}
+                className="flex"
+                data-tip={tip(
+                  capitalise(a.agent),
+                  `Played: ${gamesLine(a.games, 'maps')}`,
+                  a.won && `Won: ${gamesLine(a.won, 'maps')}`,
+                )}
+              >
+                <GoPicture
+                  go={links.agent(a.agent, map)}
+                  label={capitalise(a.agent)}
+                  className="lift shadow-none! hover:shadow-(--shadow-2)!"
+                >
+                  <AgentIcon name={a.agent} size={32} />
+                </GoPicture>
+              </span>
+            ))}
+          </span>
         )
       }
       test={
@@ -86,11 +107,7 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
           label: 'ADR',
           value: perRound(f),
           sample: unitCount(f.rounds, 'rounds'),
-          tip: tip(
-            'ADR',
-            'Average damage to the other team a round',
-            `Rounds: ${countText(f.rounds)}`,
-          ),
+          tip: tip('ADR', 'Average damage to the other team a round'),
         },
         {
           label: 'KAST',
@@ -122,14 +139,16 @@ type AgentTileProps = { p: Fought; a: Fought['agents'][number] }
 export function AgentTile({ p, a }: AgentTileProps) {
   const team = useRouteTeam() ?? ''
   const { window, map } = usePageSearch()
+  const won = numberOf(a.won ?? NONE, 'maps won')
   return (
     <PictureTile
       name="Also plays"
       call={{
         page: teamTarget(team, 'players', { window, map, player: p.name, agent: a.agent }),
         title: capitalise(a.agent),
-        ...numberOf(a.won ?? NONE, 'maps won'),
-        league: `On ${shareText(a.games, 'maps')}${a.fights ? `, K/D ${kdText(a.fights)}` : ''}`,
+        ...won,
+        word: 'won',
+        league: `Picked ${shareText(a.games, 'maps')}${a.fights ? `, K/D ${kdText(a.fights)}` : ''}`,
         art: (
           <img
             src={portrait(a.agent)}
@@ -153,7 +172,7 @@ function GunRow({ g, player, map }: GunProps) {
       <Link
         {...teamTarget(team, 'operator', { window, map, weapon: g.weapon, player })}
         data-tip={tip(capitalise(g.weapon), `${capitalise(unit)}: ${gamesLine(g.rounds, unit)}`)}
-        className="flex min-h-16 items-center gap-3 rounded-md bg-foreground/4 px-3 py-2 no-underline! hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring @sm:gap-4"
+        className="flex min-h-16 items-center gap-3 rounded-md bg-foreground/4 px-3 py-2 hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring @sm:gap-4"
       >
         <span className="flex w-16 shrink-0 justify-center @sm:w-28 [&>*]:max-w-full">
           <Gun weapon={g.weapon} width={104} />

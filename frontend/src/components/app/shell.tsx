@@ -24,6 +24,7 @@ import {
 import { Intro } from './intro'
 import { ScopeMark } from './scope-mark'
 import { TeamBadge } from '@/components/teams/team-badge'
+import { TeamCounts } from '@/components/teams/team-counts'
 import { Flag } from '@/components/shared/player-flag'
 import { TipLayer } from '@/components/shared/tip-layer'
 import { teamPlace } from '@/lib/teams/team-info'
@@ -103,9 +104,7 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
               <span className="truncate">{place.label}</span>
             </span>
           )}
-          {current && (
-            <span className="block text-caption whitespace-nowrap text-faint">{current.sub}</span>
-          )}
+          {current && <TeamCounts team={current} />}
           {!detail && (
             <span className="block text-caption whitespace-nowrap text-faint">
               {APP.resultsOnly}

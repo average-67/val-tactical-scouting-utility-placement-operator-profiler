@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { LeagueLine, LineName } from './bars'
+import { LeagueLine } from './bars'
 import type { Go } from '@/lib/nav/go'
 import { Against, Row, Rows } from './row'
 
@@ -33,9 +33,9 @@ export function gapWidths(
   return gaps.map((g) => (50 * g) / full)
 }
 
-type GapBarProps = { width: number; more: boolean; small?: boolean; name?: string }
+type GapBarProps = { width: number; more: boolean; small?: boolean }
 
-export const GapBar = ({ width, more, small, name }: GapBarProps) => (
+export const GapBar = ({ width, more, small }: GapBarProps) => (
   <span aria-hidden className="relative block h-bar rounded-full bg-track">
     <span
       className={cn(
@@ -45,17 +45,16 @@ export const GapBar = ({ width, more, small, name }: GapBarProps) => (
       )}
       style={{ width: `${width}%` }}
     />
-    <LeagueLine at={50}>{name && <LineName at={50}>{name}</LineName>}</LeagueLine>
+    <LeagueLine at={50} />
   </span>
 )
 
-type GapListProps = { items: GapItem[]; name?: string; least?: number }
+type GapListProps = { items: GapItem[]; least?: number }
 
-export function GapList({ items, name = 'league', least }: GapListProps) {
+export function GapList({ items, least }: GapListProps) {
   const widths = gapWidths(items, least)
-  const named = name ? items.find((it) => it.league !== null)?.key : undefined
   return (
-    <Rows named={!!named}>
+    <Rows>
       {items.map((it, i) => (
         <Row
           key={it.key}
@@ -63,17 +62,13 @@ export function GapList({ items, name = 'league', least }: GapListProps) {
           link={it.link}
           icon={it.icon}
           badge={it.badge}
-          value={<Against text={it.text} league={it.leagueText} sample={it.games} few={it.small} />}
+          value={
+            <Against text={it.text} league={it.leagueText} sample={it.games} few={it.small} big />
+          }
           tip={it.tip}
-          named={it.key === named}
         >
           {it.league !== null && (
-            <GapBar
-              width={widths[i]}
-              more={it.value >= it.league}
-              small={it.small}
-              name={it.key === named ? name : undefined}
-            />
+            <GapBar width={widths[i]} more={it.value >= it.league} small={it.small} />
           )}
         </Row>
       ))}

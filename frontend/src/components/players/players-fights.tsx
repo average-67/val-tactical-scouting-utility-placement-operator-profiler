@@ -8,7 +8,6 @@ import { Block } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { MapName, PlayerName } from '@/components/shared/names'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { Share } from '@/components/shared/share'
 import {
   Table,
   TableBody,
@@ -33,9 +32,12 @@ const num = 'px-2 tabular-nums whitespace-nowrap'
 type PctProps = { name: string; label: string; share: ShareValue; unit?: string }
 
 function Pct({ name, label, share, unit = 'rounds' }: PctProps) {
-  if (!solid(share)) return <Share share={share} unit={unit} compact />
   return (
-    <span tabIndex={0} data-tip={tip(name, `${label}: ${gamesLine(share, unit)}`)}>
+    <span
+      tabIndex={0}
+      data-tip={tip(name, `${label}: ${gamesLine(share, unit)}`)}
+      className={solid(share) ? undefined : 'text-muted-foreground'}
+    >
       {percentText(share)}
     </span>
   )
@@ -62,7 +64,7 @@ type Col = {
   key: string
   label: string
   tip: string
-  dashes?: boolean
+  dashes?: string
   sort: (f: Fights, maps: number) => number
   cell: (f: Fights, maps: number, name: string) => ReactNode
 }
@@ -84,7 +86,7 @@ const COLS: Col[] = [
   },
   {
     key: 'kd',
-    dashes: true,
+    dashes: 'bg-(--kind-smoke)',
     label: 'K/D',
     tip: 'Kills for each death',
     sort: kd,
@@ -92,7 +94,7 @@ const COLS: Col[] = [
   },
   {
     key: 'adr',
-    dashes: true,
+    dashes: 'bg-(--kind-flash)',
     label: 'ADR',
     tip: 'Average damage to the other team a round',
     sort: perRound,
@@ -100,7 +102,7 @@ const COLS: Col[] = [
   },
   {
     key: 'kast',
-    dashes: true,
+    dashes: 'bg-(--kind-recon)',
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
     sort: (f) => rankOf(f.kast),
@@ -108,7 +110,7 @@ const COLS: Col[] = [
   },
   {
     key: 'head',
-    dashes: true,
+    dashes: 'bg-(--kind-placeable)',
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
     sort: (f) => rankOf(f.head),
@@ -116,7 +118,7 @@ const COLS: Col[] = [
   },
   {
     key: 'fk',
-    dashes: true,
+    dashes: 'bg-(--kind-wall)',
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
     sort: (f) => rankOf(f.first_kills),
@@ -124,7 +126,7 @@ const COLS: Col[] = [
   },
   {
     key: 'fd',
-    dashes: true,
+    dashes: 'bg-(--kind-stall)',
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
     sort: (f) => rankOf(f.first_deaths),
@@ -208,7 +210,7 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
                   {c.dashes ? (
                     <span className="inline-block w-14">
                       {c.cell(p.fights, detailMaps(p), p.name)}
-                      <Dashes part={partOf(c, p, rows)} />
+                      <Dashes part={partOf(c, p, rows)} look={c.dashes} />
                     </span>
                   ) : (
                     c.cell(p.fights, detailMaps(p), p.name)
@@ -254,14 +256,11 @@ export function MapAgentsBlock({ players }: { players: Fought[] }) {
           {maps.map((m) => (
             <TableRow key={m}>
               <TableCell>
-                <span className="flex items-center gap-2.5">
-                  <span className="relative isolate flex h-8 w-24 items-end overflow-hidden rounded-sm px-1.5 pb-0.5 font-semibold text-white [--accent-text:#fff]">
+                <span className="flex w-fit items-center" data-tip={mapsPlayed(players, m)}>
+                  <span className="relative isolate flex h-8 w-24 items-end overflow-hidden rounded-sm px-1.5 pb-0.5 font-semibold text-white [--accent-text:var(--accent-photo)]">
                     <MapImage map={m} width={96} height={32} className="absolute inset-0 -z-10" />
                     <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/50" />
                     <MapName map={m} />
-                  </span>
-                  <span className="text-muted-foreground tabular-nums">
-                    {mapsPlayed(players, m)}
                   </span>
                 </span>
               </TableCell>

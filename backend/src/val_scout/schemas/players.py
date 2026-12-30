@@ -259,7 +259,9 @@ class NextAgent(Out):
 class PlayersOut(Windowed):
     """The team's players in the window."""
 
-    players: list[Player] = Field(description="Up to 7, most maps first (ties by name).")
+    players: list[Player] = Field(
+        description="The five with the latest maps of the window, most maps first (ties by name)."
+    )
     gun_wins: list[GunWin] = Field(
         description="Full-buy guns, half-buy guns, then pistol-round sidearms, most held first "
         "(ties by name). A record."

@@ -52,5 +52,5 @@ export function drawnLine(
     rows.reduce((t, a) => t + a.casts_drawn, 0),
     rows.reduce((t, a) => t + (a.casts_total ?? 0), 0),
   ]
-  return `${ability ? `${abilityTitle(ability)}: ` : ''}${countText(drawn)} of ${countText(total)} casts drawn on the map.`
+  return `${ability ? `${abilityTitle(ability)}: ` : ''}${countText(drawn)}/${countText(total)} casts drawn on the map.`
 }

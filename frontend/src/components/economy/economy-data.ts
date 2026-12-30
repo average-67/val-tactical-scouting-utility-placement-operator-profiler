@@ -1,12 +1,18 @@
 import type { BuyKind, BuyShare, BuyStyle, BuyVs } from '@/api/generated'
-import { live, pct, percentOf, solid } from '@/lib/stats/shapes'
+import { pct, percentOf, solid } from '@/lib/stats/shapes'
 
 type Buy = Exclude<BuyKind, 'pistol'>
 
 export const BUY_LOOK: Record<Buy, string> = {
-  eco: 'text-chart-5',
+  eco: 'text-(--kind-flash)',
   half: 'text-chart-3',
   full: 'text-chart-2 in-data-[theme=light]:text-chart-4',
+}
+
+export const BUY_FILL: Record<Buy, string> = {
+  eco: 'bg-(--kind-flash)',
+  half: 'bg-chart-3',
+  full: 'bg-chart-2 in-data-[theme=light]:bg-chart-4',
 }
 
 export const BUY_LIMIT: Record<Buy, string> = {
@@ -46,42 +52,49 @@ export const BUY_GUN = { eco: 'classic', half: 'spectre', full: 'vandal' } as co
 export const buyGrid = (vs: BuyVs[]): (BuyVs | undefined)[][] =>
   BUYS.map((buy) => BUYS.map((against) => vs.find((v) => v.buy === buy && v.against === against)))
 
-const TINT_FULL = 15 // percentage points
-export const TINT_MAX = 45 // % of the colour
-
-export function vsTint(
-  c: BuyVs,
-): { tone: 'positive' | 'negative'; mix: number; diff: number } | null {
-  if (!live(c.won) || !live(c.league)) return null
-  const diff = Math.round(pct(c.won) - pct(c.league))
-  return {
-    tone: diff >= 0 ? 'positive' : 'negative',
-    mix: Math.round(Math.min(1, Math.abs(diff) / TINT_FULL) * TINT_MAX),
-    diff,
-  }
-}
-
 export const STYLE_ROWS = [
-  { key: 'won', label: 'Rounds won', unit: 'rounds' },
-  { key: 'first_kill', label: 'First kill', unit: 'rounds' },
-  { key: 'early_plant', label: 'Plant in the first 40 s', unit: 'attack rounds' },
+  { key: 'won', label: 'Rounds won', unit: 'rounds', fill: 'bg-(--kind-smoke)' },
+  { key: 'first_kill', label: 'First kill', unit: 'rounds', fill: 'bg-(--kind-wall)' },
+  {
+    key: 'early_plant',
+    label: 'Plant in the first 40 s',
+    unit: 'attack rounds',
+    fill: 'bg-(--kind-stall)',
+  },
 ] as const
 
 const STYLE_GAP = 1
 
-export function styleEnds(style: BuyStyle[]) {
-  const gaps = style
-    .flatMap((s) =>
-      STYLE_ROWS.flatMap(({ key }) => {
-        const [mine, league] = [s[key], s[`league_${key}` as const]]
-        if (!solid(mine) || !solid(league)) return []
-        return [{ buy: s.buy, key, gap: pct(mine) - pct(league) }]
-      }),
-    )
-    .sort((a, b) => b.gap - a.gap)
+type Gap = { buy: string; key: string; gap: number }
+export type Ends = { best?: Gap; worst?: Gap }
+
+function endsOf(found: Gap[]): Ends {
+  const gaps = found.toSorted((a, b) => b.gap - a.gap)
   const [best, worst] = [gaps[0], gaps.at(-1)]
   return {
     best: best && best.gap >= STYLE_GAP ? best : undefined,
     worst: worst && worst.gap <= -STYLE_GAP ? worst : undefined,
   }
+}
+
+export const styleEnds = (style: BuyStyle[]) =>
+  endsOf(
+    style.flatMap((s) =>
+      STYLE_ROWS.flatMap(({ key }) => {
+        const [mine, league] = [s[key], s[`league_${key}` as const]]
+        if (!solid(mine) || !solid(league)) return []
+        return [{ buy: s.buy, key, gap: pct(mine) - pct(league) }]
+      }),
+    ),
+  )
+
+const END_WORDS = {
+  best: 'Their best against the league.',
+  worst: 'Their worst against the league.',
+} as const
+export type End = keyof typeof END_WORDS
+
+export function endAt(ends: Ends, buy: string, key: string) {
+  const at = (['best', 'worst'] as const).find((e) => ends[e]?.buy === buy && ends[e]?.key === key)
+  return { end: at, hint: at && END_WORDS[at] }
 }

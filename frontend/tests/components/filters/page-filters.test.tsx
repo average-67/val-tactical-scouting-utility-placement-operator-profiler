@@ -5,6 +5,7 @@ import { type FilterKey, PageFilters } from '@/components/filters/page-filters'
 const state = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
+vi.mock('@/hooks/use-lineup', () => ({ useLineup: () => ({ lineup: [] }) }))
 vi.mock('@/hooks/use-teams', () => ({
   useRouteTeam: () => 'cloud9',
   usePageSearch: () => state.search,

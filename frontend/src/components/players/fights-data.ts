@@ -1,6 +1,6 @@
 import type { Fights, GunPick, MapFights, Player, Share } from '@/api/generated'
 import { Side } from '@/api/generated'
-import type { Pair } from '@/components/shared/pair-table'
+import type { Pair } from '@/components/shared/pair-counts'
 import { countText, GREY_UNDER, percentOf, solid } from '@/lib/stats/shapes'
 export type Fought = Player & { fights: Fights }
 
@@ -18,7 +18,7 @@ export const perMap = (f: Pick<Fights, 'kills' | 'deaths' | 'assists'>, maps: nu
   [f.kills, f.deaths, f.assists].map((n) => (n / Math.max(maps, 1)).toFixed(1))
 export const perRound = (f: Fights) => Math.round(f.damage / Math.max(f.rounds, 1))
 
-const ofRounds = (s: Share) => `${countText(s.count)} of ${countText(s.total)}`
+const ofRounds = (s: Share) => `${countText(s.count)}/${countText(s.total)}`
 
 const MAP_MIN = 3
 

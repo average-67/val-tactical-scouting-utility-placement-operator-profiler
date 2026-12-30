@@ -75,11 +75,7 @@ export function verdictOf(r: CallRow): { text: string; good: boolean } {
   if (!r.ours || !r.guess) return { text: 'Not proven', good: false }
   const gap = r.ours.count / r.ours.total - r.guess.count / r.guess.total
   const text =
-    gap < -0.03
-      ? 'Worse than a guess'
-      : gap > 0.03
-        ? 'Not clearly better than a guess'
-        : 'About the same as a guess'
+    gap < -0.03 ? 'Worse than a guess' : gap > 0.03 ? 'Better, but not proven' : 'Same as a guess'
   return { text, good: false }
 }
 
