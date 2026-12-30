@@ -4,9 +4,11 @@ import { MapThumb } from '@/components/shared/map-image'
 import { Plot } from '@/components/shared/plots'
 import { useArrival } from '@/hooks/use-arrival'
 import { useLinks } from '@/hooks/use-links'
-import type { Share } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { isSmall } from '@/lib/stats/shapes'
+import { shareRow } from '@/lib/stats/share-row'
+import type { TipCard } from '@/lib/stats/tip'
 import { mapTitle } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 const BARS = [
   { name: 'Banned', look: 'bg-chart-1' },
@@ -22,7 +24,26 @@ export const mostOften = (maps: VetoMap[]) =>
     .filter((m) => m.bans.total > 0)
     .toSorted((a, b) => partOf(b) - partOf(a) || b.bans.count - a.bans.count)
 
-const line = (name: string, s: Share) => `${name}: ${gamesLine(s, 'series')}`
+function vetoCard({ map, bans, first_bans: first, picks, decider }: VetoMap): TipCard {
+  const of = (count: number) => ({ count, total: bans.total })
+  return {
+    title: mapTitle(map),
+    sub: 'Series with it in the veto',
+    count: unitCount(bans.total, 'series'),
+    unit: 'series',
+    few: isSmall(bans),
+    rows: [
+      shareRow('Banned first', first, 'series', 'bg-chart-1'),
+      shareRow('Banned later', of(bans.count - first.count), 'series', 'bg-chart-1/45'),
+      shareRow(
+        'Banned or picked by the other team',
+        of(bans.total - bans.count - picks.count - decider.count),
+        'series',
+        'bg-foreground/12',
+      ),
+    ],
+  }
+}
 
 type MapRatesProps = { maps: VetoMap[]; chosen?: string }
 
@@ -43,22 +64,18 @@ export function MapRates({ maps, chosen }: MapRatesProps) {
         bars={BARS}
         note="Number of series"
         chosen={missing ? undefined : chosen}
-        items={rows.map(({ map, bans, first_bans: first, picks, decider }) => ({
-          key: map,
-          values: [bans, picks, decider].map((s) => s.count),
-          onTop: [bans.count - first.count],
-          go: links.map(map),
-          tip: tip(
-            mapTitle(map),
-            line('Banned', bans),
-            line('Banned first', first),
-            line('Banned later', { count: bans.count - first.count, total: bans.total }),
-            line('Picked', picks),
-            line('Decider', decider),
-          ),
-          picture: <MapThumb map={map} />,
-          name: mapTitle(map),
-        }))}
+        items={rows.map((m) => {
+          const { map, bans, first_bans: first, picks, decider } = m
+          return {
+            key: map,
+            values: [bans, picks, decider].map((s) => s.count),
+            onTop: [bans.count - first.count],
+            go: links.map(map),
+            tip: vetoCard(m),
+            picture: <MapThumb map={map} />,
+            name: mapTitle(map),
+          }
+        })}
       />
     </>
   )

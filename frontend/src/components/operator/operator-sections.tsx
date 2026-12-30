@@ -1,5 +1,5 @@
 import { Side } from '@/api/generated'
-import type { OperatorOut } from '@/api/generated'
+import type { OperatorOut, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Hero } from '@/components/shared/hero'
 import { Block } from '@/components/shared/layout'
@@ -16,7 +16,8 @@ import { usePick } from '@/hooks/use-pick'
 import { splash } from '@/lib/game/head-art'
 import { AGENTS, portrait } from '@/lib/game/val-assets'
 import { sumShares } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/stats/share-row'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { gunLine } from './fights-data'
 import { ALL, layeredGun, type PickedGun } from './use-gun-map'
@@ -131,6 +132,11 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
 
 const TOP_AGENTS = 5
 
+const holderRows = (h: { won_with: ShareValue; opening_duels: ShareValue }) => [
+  shareRow('Won with it', h.won_with, 'rounds'),
+  shareRow('First duels won', h.opening_duels, 'duels'),
+]
+
 type HolderBlockProps = { o: OperatorOut; gun: string; map?: string }
 
 export function HolderBlock({ o, gun, map }: HolderBlockProps) {
@@ -154,7 +160,11 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
               <li key={a.agent}>
                 <PhotoTile
                   go={links.agent(a.agent, map)}
-                  tip={tip(capitalise(a.agent), gamesLine(a.held, 'rounds'))}
+                  tip={shareCard(capitalise(a.agent), a.held, {
+                    unit: 'rounds',
+                    sub: 'Rounds held',
+                    rows: holderRows(a),
+                  })}
                   art={<AgentArt name={a.agent} />}
                   name={capitalise(a.agent)}
                   share={a.held}
@@ -175,7 +185,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
             share: r.held,
             won: r.won_with,
             link: player(r.player, map),
-            hint: `Won with it: ${gamesLine(r.won_with, 'rounds')}\nFirst duels won: ${gamesLine(r.opening_duels, 'duels')}`,
+            rows: holderRows(r),
           }))}
         />
         {passed.total > 0 && (
