@@ -119,7 +119,10 @@ it('says only what the tile under the pointer does not say or draw', () => {
 })
 
 it('takes the title of a card for printed, and drops the values of rows that print them all', () => {
-  const rows = [shareRow('Picked', share), shareRow('Won', league)]
+  const rows = [
+    shareRow('Picked', share, { unit: 'maps' }),
+    shareRow('Won', league, { unit: 'maps' }),
+  ]
   render(
     <>
       <section>
