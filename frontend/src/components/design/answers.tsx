@@ -54,7 +54,7 @@ export function Answers() {
           art={HERO.art}
           labels={['A label under the picture', 'And another']}
         >
-          The same tile, for a gun or a piece of a map.
+          The same tile, for a thing or a piece of a map.
         </Hero>
       </Tile>
       {HERO.beside.map((b, i) => (

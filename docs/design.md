@@ -210,7 +210,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 ## Clear at first look
 
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the picture. No explaining line stands under the title: it sits behind the title, first what to do or how to read it (`lead`), then the longer reading (`sub`).
-- Every number answers the pointer and the keyboard: its tooltip names it, says how many maps or rounds it counts and how far it is from the league.
+- Every number answers the pointer and the keyboard: its tooltip names it, says how many maps or rounds it counts and how the league does.
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
 - The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.

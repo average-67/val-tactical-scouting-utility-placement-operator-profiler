@@ -11,6 +11,7 @@ import { partsCard, sumCard, valueCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { signedText } from '@/lib/text/units'
 import { picture, ROWS } from './sample'
+import { NOT_DRAWN } from './game-lists'
 import { Spec, useSampleState } from './spec'
 
 const GAPS = [200, 900, -400, -1200, 300, 1500]
@@ -292,12 +293,16 @@ export const GraphSamples = () => (
     <Tile id="dense" span={4}>
       <DenseGap />
     </Tile>
-    <Tile id="columns" span={6}>
-      <Amounts />
-    </Tile>
-    <Tile id="clock" span={6}>
-      <Clock />
-    </Tile>
+    {!NOT_DRAWN.includes('Columns') && (
+      <Tile id="columns" span={NOT_DRAWN.includes('TimeDots') ? 12 : 6}>
+        <Amounts />
+      </Tile>
+    )}
+    {!NOT_DRAWN.includes('TimeDots') && (
+      <Tile id="clock" span={NOT_DRAWN.includes('Columns') ? 12 : 6}>
+        <Clock />
+      </Tile>
+    )}
     <Tile id="stack" span={12}>
       <Rows />
     </Tile>

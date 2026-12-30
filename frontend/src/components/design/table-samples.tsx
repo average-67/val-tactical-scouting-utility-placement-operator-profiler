@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { ShareBar, Dashes } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
 import { DateText } from '@/components/shared/date-text'
-import { Tip } from '@/components/shared/hint'
 import { LeagueBeside } from '@/components/shared/league'
-import { PlayerFlag } from '@/components/shared/player-flag'
+import { Flag } from '@/components/shared/player-flag'
 import { Share, ShareIcon, ShareStack } from '@/components/shared/share'
 import { useTop } from '@/components/shared/use-top'
 import { WonRate } from '@/components/shared/won-rate'
@@ -18,7 +17,7 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { MARKS, picture, ROWS, SIDES, UNIT, WHO } from './sample'
-import { Spec, useSample } from './spec'
+import { Spec, useSample, useSampleState } from './spec'
 
 const COLUMNS = [
   { name: 'First', look: 'bg-(--kind-wall)' },
@@ -26,15 +25,16 @@ const COLUMNS = [
   { name: 'Third', look: 'bg-bar' },
 ] as const
 
-const AMOUNTS = ROWS.map((r) => ({
-  name: r.name,
-  values: [r.own[0], r.other[0], r.own[0] + r.other[0]],
-}))
-
 function Most() {
+  const of = useSample()
+  const few = useSampleState() === 'few'
+  const amounts = ROWS.map((r) => {
+    const [own, other] = [of(r.own).count, of(r.other).count]
+    return { name: r.name, values: [own, other, own + other] }
+  })
   const [by, setBy] = useState(0)
   const [up, setUp] = useState(false)
-  const sorted = AMOUNTS.toSorted((a, b) => (up ? 1 : -1) * (a.values[by]! - b.values[by]!))
+  const sorted = amounts.toSorted((a, b) => (up ? 1 : -1) * (a.values[by]! - b.values[by]!))
   const { rows, toggle } = useTop('design rows', sorted, 3)
   return (
     <Spec
@@ -42,6 +42,7 @@ function Most() {
       title="Who has the most of it?"
       part="Table, Dashes, useTop"
       use="A colour a column, press a head to sort. A long list shows its first rows."
+      needs
     >
       <Table label="Dashes under numbers">
         <TableHeader>
@@ -77,10 +78,10 @@ function Most() {
               <TableCell>{r.name}</TableCell>
               {COLUMNS.map((c, i) => (
                 <TableCell key={c.name}>
-                  <span className="inline-block w-14">
+                  <span className={cn('inline-block w-14', few && 'text-muted-foreground')}>
                     {r.values[i]}
                     <Dashes
-                      part={r.values[i]! / Math.max(...AMOUNTS.map((a) => a.values[i]!))}
+                      part={r.values[i]! / Math.max(...amounts.map((a) => a.values[i]!))}
                       look={c.look}
                     />
                   </span>
@@ -168,10 +169,8 @@ export function Tables() {
               <WonRate won={of([29, 48])} league={{ count: 210, total: 420 }} />
               <DateText date="2026-08-17" />
               <span>
-                <PlayerFlag handle={WHO.player} />
-                <Tip tip="A player without a known country has no flag">
-                  <span tabIndex={0}>{WHO.player}</span>
-                </Tip>
+                <Flag src="/flags/dk.svg" name="Denmark" className="mr-1.5" />
+                {WHO.player}
               </span>
             </p>
             <span className="w-fit rounded-sm bg-raised px-4 py-2">

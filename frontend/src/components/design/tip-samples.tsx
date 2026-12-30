@@ -73,14 +73,6 @@ const CARDS: [string, TipData][] = [
       sub: 'Won this season',
       value: '54%',
       count: `1,204/2,230 ${UNIT}`,
-      rows: [
-        {
-          look: 'bg-chart-2',
-          name: 'Pacific Ascension Academy Esports of the Northern Lights',
-          value: '54%',
-          note: '1,204/2,230',
-        },
-      ],
     },
   ],
 ]

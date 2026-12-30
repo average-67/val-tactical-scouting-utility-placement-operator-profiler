@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useTheme } from '@/lib/app/theme'
 import { TONES } from '@/lib/game/tones'
 import { MARKS } from './sample'
+import { KIND_USES } from './game-lists'
 
 const COLOURS = [
   ['background', 'page'],
@@ -28,14 +29,14 @@ const COLOURS = [
 ] as const
 const CHARTS = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const
 const KINDS = [
-  ['kind-smoke', 'smokes'],
-  ['kind-flash', 'flashes'],
-  ['kind-stall', 'mollies and slows'],
-  ['kind-recon', 'recon'],
-  ['kind-placeable', 'placeables'],
-  ['kind-wall', 'walls'],
-  ['kind-ultimate', 'ultimates'],
-  ['kind-other', 'other'],
+  'kind-smoke',
+  'kind-flash',
+  'kind-stall',
+  'kind-recon',
+  'kind-placeable',
+  'kind-wall',
+  'kind-ultimate',
+  'kind-other',
 ] as const
 const TYPE = [
   ['text-answer', 'font-heading font-bold', 'Answer 44'],
@@ -124,7 +125,7 @@ function Colours() {
       </Part>
       <Part title="Colours of the kinds, in this order" className="mt-5">
         <ul className="grid grid-cols-2 gap-3 @md:grid-cols-4 @3xl:grid-cols-8">
-          {KINDS.map(([name, role]) => swatch(name, role))}
+          {KINDS.map((k, i) => swatch(k, KIND_USES[i]))}
         </ul>
       </Part>
       <Part title="Tones: one for each subject, set by its mark" className="mt-5">

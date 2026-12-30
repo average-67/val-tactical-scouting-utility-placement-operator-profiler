@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { ChartKind } from '@/lib/stats/tip'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { HERO, MARKS, photo, picture, ROWS, UNIT } from './sample'
+import { NOT_DRAWN } from './game-lists'
 import { LEAGUE, TEAMS, useShare } from './share-samples'
 import { Spec, useSampleState } from './spec'
 
@@ -43,7 +44,7 @@ function Upright() {
         label="Counts side by side"
         bars={COUNTS}
         note="Dark: lost"
-        items={ROWS.map((r, i) => {
+        items={ROWS.slice(0, 4).map((r, i) => {
           const values = [count(r.own[0]), count(r.own[0] - 4 - i), count(4 + i)]
           const won = share(Math.round(r.own[0] / 2), r.own[0])
           return {
@@ -108,7 +109,7 @@ function Tiles() {
       part="PhotoTile"
       use="Its name and one share on its own art. A line above the name says who."
     >
-      <ul className="grid h-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
         {ROWS.slice(0, 3).map((r, i) => (
           <li key={r.name}>
             <PhotoTile
@@ -280,12 +281,14 @@ function Clicks({ plain }: { plain?: boolean }) {
 
 export const PictureSamples = () => (
   <Bento page="design-pictures">
-    <Tile id="plot" span={6}>
+    <Tile id="plot" span={NOT_DRAWN.includes('Mirror') ? 12 : 6}>
       <Upright />
     </Tile>
-    <Tile id="mirror" span={6}>
-      <Against />
-    </Tile>
+    {!NOT_DRAWN.includes('Mirror') && (
+      <Tile id="mirror" span={6}>
+        <Against />
+      </Tile>
+    )}
     <Tile id="photo" span={12}>
       <Tiles />
     </Tile>

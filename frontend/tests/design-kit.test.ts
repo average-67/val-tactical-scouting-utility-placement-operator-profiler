@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { NOT_DRAWN } from '../src/components/design/game-lists'
 
 const FILES = import.meta.glob<string>('../src/{components,routes}/**/*.tsx', {
   query: '?raw',
@@ -31,6 +32,14 @@ const sharedIn = (keep: (file: string) => boolean) =>
       .flatMap(([, code]) => [...code.matchAll(/'@\/components\/shared\/([\w-]+)'/g)])
       .map(([, part]) => part),
   )
+
+it('leaves out of /design the parts no page of this app draws', () => {
+  const pages = Object.entries(FILES).filter(([file]) => !file.includes('/components/design/'))
+  const undrawn = ['Columns', 'GapList', 'Mirror', 'SplitRing', 'TimeDots'].filter(
+    (part) => !pages.some(([, code]) => new RegExp(`<${part}[\\s/>]`).test(code)),
+  )
+  expect(undrawn).toEqual([...NOT_DRAWN].sort())
+})
 
 it('shows on /design every shared part that a page imports', () => {
   const inDesign = (file: string) => file.includes('/components/design/')

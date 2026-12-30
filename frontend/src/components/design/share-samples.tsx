@@ -10,6 +10,7 @@ import type { Go } from '@/lib/nav/go'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
 import { valueCard } from '@/lib/stats/tip-cards'
 import { MARKS, picture, ROWS, SIDES, UNIT } from './sample'
+import { NOT_DRAWN } from './game-lists'
 import { Spec, useSample, useSampleState } from './spec'
 
 export const LEAGUE = { count: 210, total: 420 }
@@ -240,7 +241,7 @@ function OneRing() {
       part="Ring"
       use="One share a card. The long tick is the league."
     >
-      <div className="grid h-full grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] place-items-center gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] place-items-center gap-4">
         <Ring label="Won" share={share(29, 48)} unit={UNIT} league={share(500, 1000)} />
         <Ring label="Few games" share={{ count: 3, total: 6 }} unit="games" />
         <Ring
@@ -294,17 +295,21 @@ export const ShareSamples = () => (
     <Tile id="wide" span={8}>
       <Wide />
     </Tile>
-    <Tile id="pair" span={6}>
+    <Tile id="pair" span={NOT_DRAWN.includes('GapList') ? 12 : 6}>
       <Pairs />
     </Tile>
-    <Tile id="gaps" span={6}>
-      <LeagueGaps />
-    </Tile>
-    <Tile id="ring" span={6}>
+    {!NOT_DRAWN.includes('GapList') && (
+      <Tile id="gaps" span={6}>
+        <LeagueGaps />
+      </Tile>
+    )}
+    <Tile id="ring" span={NOT_DRAWN.includes('SplitRing') ? 12 : 6}>
       <OneRing />
     </Tile>
-    <Tile id="split" span={6}>
-      <Split />
-    </Tile>
+    {!NOT_DRAWN.includes('SplitRing') && (
+      <Tile id="split" span={6}>
+        <Split />
+      </Tile>
+    )}
   </Bento>
 )
