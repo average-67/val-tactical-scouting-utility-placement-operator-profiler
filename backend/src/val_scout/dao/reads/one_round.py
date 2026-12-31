@@ -32,3 +32,13 @@ def casts_of(store: Store, game: int, number: int) -> list[Row]:
 
 def spike_of(store: Store, game: int, number: int) -> list[Row]:
     return _of(store, t.spike, game, number, "t")
+
+
+def loadouts_of(store: Store, game: int, number: int) -> list[Row]:
+    return _of(store, t.loadouts, game, number, "team", "player")
+
+
+def kills_before(store: Store, game: int, number: int) -> list[Row]:
+    c = t.kills.c
+    query = select(c.killer, c.killer_team, c.victim, c.victim_team, c.assisters)
+    return store.dicts(query.where(c.game == game, c.round < number))

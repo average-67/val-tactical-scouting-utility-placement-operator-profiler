@@ -82,7 +82,11 @@ const strip = (u: number, v: number, deg: number, [length, width]: [number, numb
   return path([side(0, 1), side(length, 1), side(length, -1), side(0, -1)])
 }
 
-export function castReach(id: string, s: Spot, view: ReachView): Reach {
+export type CastShape = Pick<Spot, 'side' | 'cell' | 'ability'> & {
+  aim?: { bearing?: number | null; pitch?: number } | null
+}
+
+export function castReach(id: string, s: CastShape, view: ReachView): Reach {
   const { floor, metre, grid = 20 } = view
   const cell = cellToUv(s.cell, grid)
   const size = ABILITY_SIZES[s.ability] ?? { how: 'thrown' }

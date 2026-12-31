@@ -108,6 +108,7 @@ def _map(store: Store, game: Game, team: str) -> HistoryMap:
         game_number=game.game_number,
         date=game.day,
         map=game.map,
+        detail=game.detail,
         won=game.winner == team,
         score=Share(count=won, total=won + lost),
         picked_by=_picked_by(_veto(store, game.series, team), game.map),

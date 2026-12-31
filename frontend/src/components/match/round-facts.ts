@@ -1,5 +1,5 @@
 import { type OneRoundOut, Side, SpikeAct, type StepWho } from '@/api/generated'
-import type { GlyphName } from '@/lib/game/glyphs'
+import { capitalise } from '@/lib/text/format'
 
 export const sidesOf = ({ side }: Pick<OneRoundOut, 'side'>): Record<StepWho, Side> => ({
   team: side,
@@ -18,22 +18,19 @@ export const SPIKE_WORD: Record<SpikeAct, string> = {
   [SpikeAct.defused]: 'defused',
 }
 
-export type RoundEvent = { key: string; t: number; who: StepWho; mark: GlyphName; text: string }
+export const killText = ({ killer, victim, weapon, ability }: OneRoundOut['kills'][number]) =>
+  `${killer} killed ${victim}${weapon || ability ? ` with ${capitalise(weapon ?? ability!)}` : ''}`
 
-export const eventsOf = (one: Pick<OneRoundOut, 'kills' | 'spike'>): RoundEvent[] =>
-  [
-    ...one.kills.map((k, i) => ({
-      key: `kill${i}`,
-      t: k.t,
-      who: k.who,
-      mark: 'skull' as GlyphName,
-      text: `${k.killer} killed ${k.victim}`,
-    })),
-    ...one.spike.map((x, i) => ({
-      key: `spike${i}`,
-      t: x.t,
-      who: x.who,
-      mark: (x.act === 'planted' ? 'spike' : 'scissors') as GlyphName,
-      text: `${x.name ?? 'Somebody'} ${SPIKE_WORD[x.act]} the spike`,
-    })),
-  ].sort((a, b) => a.t - b.t)
+export const spikeText = ({ name, act }: OneRoundOut['spike'][number]) =>
+  `${name ?? 'Somebody'} ${SPIKE_WORD[act]} the spike`
+
+type Who = { who: StepWho; name: string }
+
+export function playerAt(one: Pick<OneRoundOut, 'kills'>, { who, name }: Who, t: number) {
+  const past = one.kills.filter((k) => k.t <= t)
+  return {
+    kills: past.filter((k) => k.who === who && k.killer === name).length,
+    deaths: past.filter((k) => k.who !== who && k.victim === name).length,
+    assists: past.filter((k) => k.who === who && k.assists.includes(name)).length,
+  }
+}

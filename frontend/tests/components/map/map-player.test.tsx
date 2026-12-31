@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { MapPlayer } from '@/components/map/map-player'
-import { placeAt } from '@/components/map/replay'
+import { placeAt, trailsOf } from '@/components/map/replay'
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -28,6 +28,28 @@ it('finds the place between two steps, none while out', () => {
   expect(placeAt({ steps: [], out: [] }, 15)).toBeUndefined()
 })
 
+it('breaks a path where the player died', () => {
+  const walked = [0, 10, 20, 30].map((t) => ({ t, u: t / 40, v: 0 }))
+  const trails = trailsOf({ steps: walked, out: [[12, 20]] }, 0, 30)
+  expect(trails.map((trail) => trail.map((p) => p.t))).toEqual([
+    [0, 10],
+    [20, 30, 30],
+  ])
+})
+
+const side = { title: null, rows: [] }
+const events = [
+  {
+    key: 'k',
+    t: 90,
+    row: 0 as const,
+    layer: 'kills',
+    name: 'Ann killed Bob',
+    look: '',
+    mark: null,
+  },
+]
+
 const player = () =>
   render(
     <MapPlayer
@@ -35,32 +57,34 @@ const player = () =>
       floor={null}
       speed={30}
       step={5}
-      length={60}
-      tracks={[{ key: 'a', name: 'Ann', picture: null, look: '', steps, out: [] }]}
-      marks={[{ key: 'k', t: 30, u: 0, v: 0, name: 'Ann killed Bob', look: '' }]}
-      markName="kill"
-    >
-      {(t) => <p>now {t}</p>}
-    </MapPlayer>,
+      length={120}
+      tracks={[{ key: 'a', name: 'Ann', picture: null, look: '', ink: '', steps, out: [] }]}
+      events={events}
+      layers={[{ key: 'kills', label: 'Kills', icon: null }]}
+      rows={['Ours', 'Theirs']}
+      teams={() => [side, side]}
+    />,
   )
 
-it('stands still until it is played, and stops at the end', () => {
+const shown = () => screen.getByRole('img').getAttribute('aria-label')
+
+it('stands still until it is played, faster when asked, and stops at the end', () => {
   vi.useFakeTimers()
   player()
   act(() => void vi.advanceTimersByTime(1000))
-  expect(screen.getByText('now 0')).toBeTruthy()
+  expect(shown()).toBe('The map at 0:00')
+  fireEvent.click(screen.getByRole('button', { name: '4x' }))
   fireEvent.click(screen.getByRole('button', { name: 'Play' }))
-  act(() => void vi.advanceTimersByTime(5000))
-  expect(screen.getByText('now 60')).toBeTruthy()
+  act(() => void vi.advanceTimersByTime(1050))
+  expect(shown()).toBe('The map at 2:00')
   expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
 })
 
-it('jumps to a kill and shows its mark from then on', () => {
+it('jumps to just before an event, and a hidden layer leaves the rail', () => {
   player()
-  const mark = () => document.querySelector('[data-tip="Ann killed Bob"]')
-  expect(mark()).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Next kill' }))
-  expect(screen.getByRole('img', { name: 'The map at 0:30' })).toBeTruthy()
-  expect(mark()).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Next kill' }).hasAttribute('disabled')).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: '1:30: Ann killed Bob' }))
+  expect(shown()).toBe('The map at 1:00')
+  fireEvent.click(screen.getByRole('button', { name: 'Kills' }))
+  expect(screen.queryByRole('button', { name: '1:30: Ann killed Bob' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Next event' }).hasAttribute('disabled')).toBe(true)
 })

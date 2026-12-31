@@ -11,6 +11,7 @@ import type { TipCard } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { dateTip } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
+import { ReplayMark } from './replay-mark'
 import { gameCard, meetingArt } from './meeting-parts'
 
 export type GameCard = (game: MatchGame, names: Record<'team' | 'opponent', string>) => TipCard
@@ -42,8 +43,9 @@ export function MeetingCard({ s, go, team }: MeetingCardProps) {
           {art}
         </span>
       )}
-      <p className="text-label text-muted-foreground">
+      <p className="flex items-center gap-2 text-label text-muted-foreground">
         <DateText date={s.date} />
+        {s.games.some((g) => g.detail) && <ReplayMark labelled />}
       </p>
       <GoLink go={go} whole className="mt-1 flex w-fit items-center gap-2">
         <span className={cn('font-label text-kpi font-bold tabular-nums', look)}>{score}</span>

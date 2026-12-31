@@ -94,6 +94,9 @@ class HistoryMap(Out):
     game_number: int = Field(description="Place in the series, 1-5; 0 when the data has none.")
     date: str = Field(description="Date of the map, YYYY-MM-DD; empty when unknown.")
     map: str = Field(description="Map name.")
+    detail: bool = Field(
+        description="Whether the map has round detail, so its rounds can be played back."
+    )
     won: bool | None = Field(description="True when the team won the map; null when unknown.")
     score: Share = Field(
         description="count = rounds the team won; total = rounds played on the map."

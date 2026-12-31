@@ -79,6 +79,7 @@ const map = (game_number: number, name: string, rest: Partial<HistoryMap> = {}):
   won: true,
   score: { count: 13, total: 20 },
   picked_by: null,
+  detail: true,
   agents: ['jett', 'omen'],
   their_agents: ['sova'],
   rounds: [round],

@@ -56,7 +56,7 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Question | Page | Endpoint | Behind it |
 | -- | -- | -- | -- |
 | What happened in that map, round by round? | the page of a match | `history`, `matches/{series}/{game_number}` | record |
-| What did one round look like? | the page of a match | `matches/{series}/{game_number}/rounds/{number}` | record |
+| What did one round look like? | Replay, on the page of a match | `matches/{series}/{game_number}/rounds/{number}` | record |
 | Would our calls have named their maps and agents? | Beat the forecast, the page of a match | `replay/{series}` | call (`next_agent`, `veto_first_ban`) |
 | What do I take to the desk? | Match report | `sheet` | as the answers on it |
 | How far can I trust all this? | Accuracy | `/api/accuracy` | every test |
