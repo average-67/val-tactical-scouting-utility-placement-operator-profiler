@@ -161,7 +161,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
                 'flex h-full w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-3',
                 t.off
                   ? 'text-muted-foreground [&_img]:opacity-45 [&_img]:grayscale'
-                  : 'group/team lift hover:border-(--line-strong) hover:bg-(--lift-bg) hover:shadow-(--shadow-2)!',
+                  : 'group/team tile lift hover:bg-(--lift-bg) hover:shadow-(--shadow-2)!',
               )}
             >
               <Tile go={t.off ? undefined : linkOf(t.slug)} met={t.met}>

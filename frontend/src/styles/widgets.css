@@ -156,7 +156,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   :is(.bg-raised, .turns).rounded-md:has(.go-whole):not(:has(.row-live)),
-  .tile.turns:has(> a) {
+  .tile.turns:has(> a),
+  .tile.lift {
     transition-property: translate, box-shadow, border-color, background-color;
     transition-duration: var(--dur-fast);
     transition-timing-function: var(--ease);

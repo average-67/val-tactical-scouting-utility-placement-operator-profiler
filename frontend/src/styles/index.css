@@ -382,7 +382,7 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
   pointer-events: none;
 }
 @media (hover: hover) { .tile:hover::before { opacity: 1; } }
-.tile:has(> a:focus-visible)::before { opacity: 1; }
+.tile:is(:focus-visible, :has(> a:focus-visible))::before { opacity: 1; }
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
 [data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 16px; pointer-events: none; }

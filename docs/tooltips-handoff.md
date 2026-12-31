@@ -137,7 +137,7 @@ The owner set them while looking at the new cards on the real pages. They win ov
 - **A flag names its country only.** The region follows from it.
 - **Few cases** are faded and say "Fewer than 8" by themselves.
 - **For the keyboard a card stands over the thing or under it, and beside it where a low window has no room for either** (`placeTip` in `lib/app/tip-place.ts`). A note stands beside its title, over it in a window under 1024 px, and a long one scrolls.
-- **The two teams of the left bar are one part** (`components/app/side-team.tsx`): the same card and the same hover, only the size differs. The cross on the right says that a click chooses another team. It shows under the mouse, on focus and always on a touch screen. The opponent keeps its colours on pages that do not use it. The cards of `/teams` answer like the rows of "Last matches". The owner wanted no arrows on any of them.
+- **The two teams of the left bar are one part** (`components/app/side-team.tsx`): the same card and the same hover, only the size differs. The cross on the right says that a click chooses another team. It shows under the mouse, on focus and always on a touch screen. The opponent keeps its colours on pages that do not use it. The cards of `/teams` answer like the rows of "Last matches", and a light follows the pointer along their edge like on a widget (`lib/app/edge-light.ts`). The owner wanted no arrows on any of them.
 - **The habits of two teams have the colours of the habit board** ("How do their habits compare?" in `components/matchup/matchup-sections.tsx`): a colour for each habit, and the other team in grey. A paler bar already means few cases.
 
 Rows of the table below that changed their type after the owner's OK:
