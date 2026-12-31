@@ -250,7 +250,7 @@ export function RoundStrip({ rounds, team, opponent, buys = [], children }: Roun
     rounds: rounds.filter((r) => r.number >= from && r.number <= to),
   })).filter((part) => part.rounds.length > 0)
   return (
-    <div className="@container">
+    <div className="@container [--around:30.25rem]">
       <StripLegend rounds={rounds} money={most > 1} />
       <div className="flex flex-col gap-x-5 gap-y-4 @2xl:flex-row">
         {parts.map((part, i) => {

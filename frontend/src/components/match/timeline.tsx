@@ -1,6 +1,5 @@
 import { Note } from '@/components/shared/layout/block'
 import { useGame } from '@/hooks/data/use-one-game'
-import { Buys } from './buys'
 import type { MatchPartProps } from './part'
 import { RoundMap } from './round-map'
 import { RoundStrip } from './round-strip'
@@ -17,15 +16,16 @@ export function Timeline({ s, game, team }: MatchPartProps) {
       opponent={s.opponent}
     >
       {one?.detail
-        ? (round, next) => {
-            const buys = one?.rounds.find((r) => r.number === round)
-            return (
-              <>
-                <RoundMap s={s} game={game} team={team} number={round} onNext={next} />
-                {buys && <Buys buys={buys} team={team} opponent={s.opponent} />}
-              </>
-            )
-          }
+        ? (round, next) => (
+            <RoundMap
+              s={s}
+              game={game}
+              team={team}
+              number={round}
+              buys={one.rounds.find((r) => r.number === round)}
+              onNext={next}
+            />
+          )
         : undefined}
     </RoundStrip>
   )

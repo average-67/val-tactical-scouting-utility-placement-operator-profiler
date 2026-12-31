@@ -1,5 +1,13 @@
 import { Flame, Route, Swords } from 'lucide-react'
-import { type OneRoundOut, type Path, type RoundCast, Side, StepWho } from '@/api/generated'
+import {
+  type Buy,
+  type OneRoundOut,
+  type Path,
+  type RoundBuys,
+  type RoundCast,
+  Side,
+  StepWho,
+} from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Face, KillLine } from '@/components/map/kill-feed'
 import { KillMarks } from '@/components/map/kill-marks'
@@ -29,6 +37,7 @@ import { castReach } from '@/lib/map/reach'
 import { tipOn } from '@/lib/app/tips/tips'
 import { capitalise, clock, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import { boughtText } from './buys'
 import type { MatchPartProps } from './part'
 import { deathOf, killText, playerAt, sidesOf, spikeText } from './round-facts'
 
@@ -173,9 +182,16 @@ function eventsOf(one: OneRoundOut, team: string, tag: Tag): ReplayEvent[] {
   return [...kills, ...spikes].sort((a, b) => a.t - b.t)
 }
 
-type SideProps = { one: OneRoundOut; who: StepWho; slug: string; t: number; tag: Tag }
+type SideProps = {
+  one: OneRoundOut
+  who: StepWho
+  slug: string
+  t: number
+  tag: Tag
+  buy?: Buy
+}
 
-function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
+function sideOf({ one, who, slug, t, tag, buy }: SideProps): TeamSide {
   const side = sidesOf(one)[who]
   const row = (p: Path) => {
     const now = playerAt(one, { who, name: p.name }, t)
@@ -220,7 +236,9 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
           </span>
         </span>
         <span className="flex justify-between gap-2 font-normal text-muted-foreground tabular-nums">
-          <span>{SIDE_LABEL[side]}</span>
+          <span className="truncate">
+            {[SIDE_LABEL[side], buy && boughtText(buy)].filter(Boolean).join(', ')}
+          </span>
           <span>{alive} alive</span>
         </span>
       </span>
@@ -231,10 +249,11 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
 
 type RoundMapProps = MatchPartProps & {
   number: number
+  buys?: RoundBuys
   onNext?: () => void
 }
 
-export function RoundMap({ s, game, team, number, onNext }: RoundMapProps) {
+export function RoundMap({ s, game, team, number, buys, onNext }: RoundMapProps) {
   const { pending, res, one } = useRound(team, s.key, game.game_number, number)
   const { options } = useTeamList()
   useRound(team, s.key, game.game_number, number + 1, !!onNext)
@@ -278,8 +297,8 @@ export function RoundMap({ s, game, team, number, onNext }: RoundMapProps) {
       rows={[`Events of ${tag(team)}`, `Events of ${tag(one.opponent)}`]}
       ground={(t, on) => <Ground one={one} t={t} on={on} />}
       teams={(t) => [
-        sideOf({ one, who: StepWho.team, slug: team, t, tag }),
-        sideOf({ one, who: StepWho.opponent, slug: one.opponent, t, tag }),
+        sideOf({ one, who: StepWho.team, slug: team, t, tag, buy: buys?.team }),
+        sideOf({ one, who: StepWho.opponent, slug: one.opponent, t, tag, buy: buys?.opponent }),
       ]}
     />
   )

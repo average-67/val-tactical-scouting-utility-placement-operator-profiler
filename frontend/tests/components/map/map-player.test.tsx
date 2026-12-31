@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { MapPlayer } from '@/components/map/map-player'
-import { placeAt, trailsOf } from '@/components/map/replay'
+import { groupsOf, placeAt, trailsOf } from '@/components/map/replay'
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -67,6 +67,12 @@ const player = () =>
   )
 
 const shown = () => screen.getByRole('img').getAttribute('aria-label')
+
+it('puts events that would cover each other under one mark', () => {
+  const at = (...times: number[]) => times.map((t) => ({ ...events[0]!, t }))
+  const groups = groupsOf(at(10, 15, 19, 21, 60), 10)
+  expect(groups.map((group) => group.map((e) => e.t))).toEqual([[10, 15, 19], [21], [60]])
+})
 
 it('stands still until it is played, faster when asked, and stops at the end', () => {
   vi.useFakeTimers()

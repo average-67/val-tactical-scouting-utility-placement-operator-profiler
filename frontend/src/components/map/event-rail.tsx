@@ -1,9 +1,9 @@
-import type { KeyboardEvent, ReactNode } from 'react'
+import { type KeyboardEvent, type ReactNode, useCallback, useState } from 'react'
 import { Slider } from '@/components/ui/slider'
 import { tipOn } from '@/lib/app/tips/tips'
 import { clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import type { ReplayEvent } from './replay'
+import { groupsOf, type ReplayEvent } from './replay'
 
 type RailProps = {
   t: number
@@ -27,31 +27,50 @@ function arrows(e: KeyboardEvent<HTMLDivElement>) {
 
 type RowProps = Pick<RailProps, 't' | 'length' | 'events' | 'onPick'> & { label: string }
 
+const MARK_PX = 24
+
 function Row({ t, length, events, onPick, label }: RowProps) {
+  const [width, setWidth] = useState(0)
+  const row = useCallback((box: HTMLDivElement) => {
+    const size = new ResizeObserver(() => setWidth(box.clientWidth))
+    size.observe(box)
+    return () => size.disconnect()
+  }, [])
+  const groups = groupsOf(events, width ? (MARK_PX / width) * length : 0)
   const current = Math.max(
     0,
-    events.findLastIndex((e) => e.t <= t),
+    groups.findLastIndex(([e]) => e!.t <= t),
   )
   return (
-    <div role="group" aria-label={label} onKeyDown={arrows} className="relative mx-1.5 h-5">
-      {events.map((e, i) => (
-        <button
-          key={e.key}
-          type="button"
-          tabIndex={i === current ? 0 : -1}
-          aria-label={`${clock(e.t)}: ${e.name}`}
-          {...tipOn(`${clock(e.t)}: ${e.name}`)}
-          onClick={() => onPick(e)}
-          className={cn(
-            'absolute top-0 grid h-5 w-4 -translate-x-1/2 place-items-center rounded-xs hover:z-10 hover:bg-raised focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring',
-            e.look,
-            e.t > t && 'opacity-55',
-          )}
-          style={{ left: `${(e.t / length) * 100}%` }}
-        >
-          {e.mark}
-        </button>
-      ))}
+    <div ref={row} role="group" aria-label={label} onKeyDown={arrows} className="relative mx-3 h-6">
+      {groups.map((group, i) => {
+        const e = group[0]!
+        const each = group.map((x) => `${clock(x.t)}: ${x.name}`)
+        const said = (each.length > 1 ? [`${each.length} events`, ...each] : each).join('\n')
+        return (
+          <button
+            key={e.key}
+            type="button"
+            tabIndex={i === current ? 0 : -1}
+            aria-label={said}
+            {...tipOn(said)}
+            onClick={() => onPick(e)}
+            className={cn(
+              'absolute top-0 grid size-6 -translate-x-1/2 place-items-center rounded-xs hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring',
+              e.look,
+              e.t > t && 'opacity-55',
+            )}
+            style={{ left: `${(e.t / length) * 100}%` }}
+          >
+            {e.mark}
+            {group.length > 1 && (
+              <span className="absolute -right-0.5 -bottom-1 rounded-full bg-background px-0.5 font-label text-caption leading-3 font-bold text-foreground">
+                {group.length}
+              </span>
+            )}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -67,7 +86,7 @@ export function EventRail({ t, length, step, events, rows, onSeek, onPick }: Rai
     />
   )
   return (
-    <div>
+    <div className="grid gap-1.5">
       {row(0)}
       <Slider
         label={`Time, ${clock(t)}`}

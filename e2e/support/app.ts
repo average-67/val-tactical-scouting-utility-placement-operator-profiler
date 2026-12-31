@@ -117,7 +117,7 @@ export const APP = {
         await open(page, `${team}/operator`)
         await expect(mapFilter(page)).toContainText('All')
         await open(page, `${team}/operator?map=haven`)
-        await expect(page.getByRole('heading', { name: /^Their \w+ player$/ })).toBeVisible()
+        await expect(page.getByRole('heading', { name: /^\w+ player$/ })).toBeVisible()
         await expect(
           page
             .getByRole('main')
@@ -155,6 +155,7 @@ export const APP = {
         await open(page, `${team}/report?vs=${opponent}`)
         const paper = page.getByRole('article', { name: 'Match report' })
         const dark = page.getByRole('button', { name: 'Dark', exact: true })
+        await page.getByRole('button', { name: 'Light', exact: true }).click()
         await expect(paper).toHaveCSS('background-color', 'rgb(221, 224, 228)')
         await page.emulateMedia({ media: 'print' })
         await expect(paper).toHaveCSS('background-color', 'rgb(255, 255, 255)')

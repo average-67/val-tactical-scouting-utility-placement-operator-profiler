@@ -24,6 +24,16 @@ export type ReplayEvent = {
   feed?: ReactNode
 }
 
+export function groupsOf(events: ReplayEvent[], gap: number) {
+  const groups: ReplayEvent[][] = []
+  for (const e of events) {
+    const last = groups.at(-1)
+    if (last && e.t - last[0]!.t < gap) last.push(e)
+    else groups.push([e])
+  }
+  return groups
+}
+
 export type ReplayLayer = { key: string; label: string; icon: ReactNode }
 
 export type TeamRow = {

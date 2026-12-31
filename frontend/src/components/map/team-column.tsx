@@ -17,10 +17,10 @@ export function TeamColumn({ side, follow, onFollow }: TeamColumnProps) {
             <button
               type="button"
               aria-pressed={follow === r.key}
-              aria-label={`Follow ${r.name}${r.dead ? ', dead' : ''}`}
               onClick={() => onFollow(r.key)}
               className="flex h-14 w-full press items-center gap-2 rounded-md bg-raised px-2 text-left focus-visible:outline-2 focus-visible:outline-ring"
             >
+              <span className="sr-only">Follow {r.dead && 'dead'}</span>
               <span className="relative grid size-10 shrink-0 place-items-center">
                 <span className={cn('grid place-items-center', r.dead && 'opacity-35 grayscale')}>
                   {r.picture}
