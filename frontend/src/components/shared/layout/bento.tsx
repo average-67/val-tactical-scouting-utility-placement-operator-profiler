@@ -28,7 +28,7 @@ import { stillMotion } from '@/lib/app/motion/motion'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { LyingSnow } from '@/components/app/winter/lying-snow'
-import { pileOf } from '@/lib/app/winter/lying-snow'
+import { driftOf } from '@/lib/app/winter/lying-snow'
 
 const SPAN = {
   3: 'xl:col-span-3',
@@ -144,7 +144,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
   const s = useSortable({ id })
   const now = spanNow(span, turned)
   const lifted = s.transform && s.isDragging
-  const pile = pileOf(id)
+  const drift = driftOf(id)
   return (
     <TileCtx.Provider
       value={{
@@ -173,7 +173,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
         )}
       >
         {children}
-        {pile && <LyingSnow {...pile} />}
+        {drift && <LyingSnow place={`${page}:${id}`} {...drift} />}
       </div>
     </TileCtx.Provider>
   )

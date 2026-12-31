@@ -1,35 +1,25 @@
-import { useId } from 'react'
 import { useWinter } from '@/hooks/screen/use-winter'
-import { snowGround } from '@/lib/app/winter/lying-snow'
-import { FINE } from '@/lib/app/winter/winter-art'
 import { Builder, Chick, Pine, Slider, Snowman } from './figures'
+import { Pile } from './pile'
 import { Snow } from './snow'
-import { SnowBed } from './snow-bed'
-import { Sprite } from './sprite'
 
-const GROUND = snowGround(240, 10)
+type SceneProps = { place: string; live: boolean }
 
-function Ground({ live }: { live: boolean }) {
-  const id = useId()
-  const [wide, high] = [GROUND[0].length * FINE, GROUND.length * FINE]
-  return (
-    <SnowBed live={live} width="100%" height={high} className="absolute inset-x-0 bottom-0">
-      <pattern id={id} width={wide} height={high} patternUnits="userSpaceOnUse">
-        <Sprite rows={GROUND} />
-      </pattern>
-      <rect width="100%" height="100%" fill={`url(#${id})`} />
-    </SnowBed>
-  )
-}
-
-export const WinterScene = ({ live }: { live: boolean }) => (
+export const WinterScene = ({ place, live }: SceneProps) => (
   <div className="@container relative h-full">
-    <Ground live={live} />
-    <Pine live={live} className="absolute bottom-2 left-[5%]" />
-    <Snowman live={live} className="absolute bottom-2 left-[calc(5%+58px)]" />
-    <Slider live={live} className="absolute bottom-2 left-[40%]" />
-    <Chick live={live} className="absolute right-[calc(6%+104px)] bottom-2 hidden @lg:block" />
-    <Builder live={live} className="absolute right-[6%] bottom-2" />
+    <Pine live={live} className="absolute bottom-0 left-[5%]" />
+    <Snowman live={live} className="absolute bottom-0 left-[calc(5%+58px)]" />
+    <Slider live={live} className="absolute bottom-0" />
+    <Chick live={live} className="absolute right-[calc(6%+104px)] bottom-0 hidden @lg:block" />
+    <Builder live={live} className="absolute right-[6%] bottom-0" />
+    <Pile
+      place={place}
+      shape="ground"
+      rows={8}
+      edge={7}
+      live={live}
+      className="absolute inset-x-0 bottom-0"
+    />
   </div>
 )
 
@@ -51,7 +41,7 @@ export function FooterWinter() {
       data-winter="footer"
       className="pointer-events-none absolute inset-x-0 bottom-full h-[72px] print:hidden"
     >
-      <WinterScene live={live} />
+      <WinterScene place="footer" live={live} />
     </div>
   )
 }

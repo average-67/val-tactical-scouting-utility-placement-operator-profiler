@@ -275,7 +275,7 @@ export function Marks() {
         >
           {on ? (
             <div className="relative h-24 overflow-hidden rounded-md bg-background">
-              <WinterScene live={live} />
+              <WinterScene place="design" live={live} />
             </div>
           ) : (
             <Note>It comes back in December.</Note>

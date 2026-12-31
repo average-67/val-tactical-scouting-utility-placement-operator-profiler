@@ -103,7 +103,7 @@
   --snow-cap: #f5f8fc;
   --snow-body: #eaf0f7;
   --snow-shade: #a9bbd0;
-  --snow-dots: #6b7f99;
+  --snow-line: rgb(5 7 10 / 0.45);
   --snow-ink: #151c28;
   --snow-coat: #3b4d6b;
   --snow-chick: #8193ab;
@@ -242,7 +242,7 @@ html[data-game="val"][data-theme="light"] {
   --snow-cap: #ffffff;
   --snow-body: #ffffff;
   --snow-shade: #b3c2d4;
-  --snow-dots: #a3b1c2;
+  --snow-line: #9fb0c4;
   --snow-coat: #2c3a52;
   --snow-pine: #2b8f61;
   --snow-pine-dark: #1b6446;

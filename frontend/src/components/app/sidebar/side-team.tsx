@@ -54,7 +54,7 @@ export function SideTeam({ go, label, art, name, big, empty, rail, children }: S
           </span>
         )}
       </Link>
-      {!rail && <LyingSnow size={big ? 'middle' : 'small'} corner="right" />}
+      {!rail && <LyingSnow place={big ? 'team' : 'opponent'} size="small" corner="right" boxed />}
     </div>
   )
 }

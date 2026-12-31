@@ -210,7 +210,7 @@ One colour, one meaning: `chart-1` is the scouted team or the first of two parts
 - Movement uses `transform` and `opacity` only. Nothing loops, apart from the background, the sign and the `CallCards` on Start.
 - Under `prefers-reduced-motion: reduce` everything is still.
 - The background waves, and the snow from December to February, are decoration. They are slow, cover no text and take no focus, and each has a switch in the sidebar.
-- Winter is falling squares, snow that lies on some cards (`LyingSnow`), and one scene on the edge of the footer: a tree, two snowmen and three penguins in natural colours, with scarves in the accent (the `--snow` tokens). The mouse cleans the snow it passes over, and a press takes a snowball that can be thrown at the figures; the snow comes back after a while (`SnowBed`). When the scene comes into view, one penguin slides on its belly and another puts the head on a snowman, once. A click plays it again.
+- Winter is falling squares that land and pile up on some cards (`LyingSnow`), and one scene on the edge of the footer: a tree, two snowmen and three penguins in natural colours, with scarves in the accent (the `--snow` tokens). The mouse brushes the snow away, column by column, and whoever stands there sinks with it; a press takes a snowball that can be thrown at the figures. New flakes fill what is missing (`Pile`, `snow-land.ts`). When the scene comes into view, one penguin slides on its belly and another puts the head on a snowman, once. A click plays it again.
 
 ## Sign
 
