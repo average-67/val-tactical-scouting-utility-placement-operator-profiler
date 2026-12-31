@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import type { HistorySeries, ReplayOut } from '@/api/generated'
-import { CallAgents } from '@/components/forecast/call-agents'
+import { AgentCalls, CallAgents } from '@/components/forecast/call-agents'
 
 type LinkProps = { to: string; children: ReactNode }
 
@@ -56,7 +56,14 @@ it('hides each agent until it is called, then shows the whole five', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Miks' }))
   fireEvent.click(screen.getByRole('button', { name: 'Call Miks' }))
   fireEvent.click(screen.getByRole('button', { name: 'See the whole series' }))
-  expect(screen.getByText(/had 1\/3 agents right/)).toBeTruthy()
+  expect(screen.getByText(/had 1\/2 agents right/)).toBeTruthy()
   expect(screen.getByAltText('raze')).toBeTruthy()
   expect(screen.getByText('No call')).toBeTruthy()
+})
+
+it('gives no score for a map we made no call on', () => {
+  const agents = [{ player: 'Cid', played: 'sage', shown: [], hit: false }]
+  render(<AgentCalls maps={[{ game_number: 1, map: 'haven', agents }] as never} />)
+  expect(screen.getByText('No call')).toBeTruthy()
+  expect(screen.queryByText(/agents right/)).toBeNull()
 })

@@ -57,19 +57,25 @@ const wordsOf = (kind: Kind, team: string, opponent?: string) =>
 const seriesOf = (list: HistorySeries[], key?: string, vs?: string) =>
   key ? list.find((m) => m.key === key) : (list.find((m) => m.opponent === vs) ?? list.at(0))
 
+function useCalledSeries(team: string, asked: { series?: string; vs?: string }) {
+  const index = useHistory(team, EVERY)
+  const matches = ok(index.data)?.matches
+  const list = matches?.filter((m) => m.replay) ?? []
+  const series = seriesOf(list, asked.series, asked.vs)
+  const one = useReplay(team, series?.key ?? '', { query: { enabled: !!series } })
+  const replay = ok(one.data)
+  const now = series && replay?.key === series.key ? replay : undefined
+  return { index, matches, list, series, one, replay, now }
+}
+
 function Forecast() {
   const { team } = Route.useParams()
   const search = Route.useSearch()
   const navigate = useNavigate()
   const { name } = useTeamList()
   const detail = useDetail(team)
-  const index = useHistory(team, EVERY)
-  const matches = ok(index.data)?.matches
-  const list = matches?.filter((m) => m.replay) ?? []
-  const series = seriesOf(list, search.series, search.vs)
-  const one = useReplay(team, series?.key ?? '', { query: { enabled: !!series } })
-  const replay = ok(one.data)
-  const now = series && replay?.key === series.key ? replay : undefined
+  const found = useCalledSeries(team, search)
+  const { index, matches, list, series, now } = found
   const agents = !!now?.maps?.length
   const main = agents && !vetoTurns(now).length ? 'agents' : 'maps'
   const words = (kind: Kind) => wordsOf(kind, name(team), series && name(series.opponent))
@@ -83,22 +89,7 @@ function Forecast() {
         <Bento page="forecast">
           <Tile id="call" span={8} tall>
             <Block {...words(main)}>
-              {list.length === 0 && <Note>No past series to call yet.</Note>}
-              <NoSeries series={series} list={list} team={name(team)} />
-              {series && one.isPending && (
-                <Skeleton role="status" aria-label="Loading" className="late-in h-116" />
-              )}
-              {one.data && !replay && <FailedNote res={one.data} />}
-              {series && now && (
-                <SeriesCalls
-                  key={now.key}
-                  kind={main}
-                  replay={now}
-                  series={series}
-                  matches={matches}
-                  team={team}
-                />
-              )}
+              <ChosenSeries found={found} matches={matches} kind={main} team={team} />
             </Block>
           </Tile>
           <Tile id="score" span={4}>
@@ -118,7 +109,7 @@ function Forecast() {
             <Tile id="agents" span={12}>
               <Block {...words('agents')}>
                 <SeriesCalls
-                  key={now.key}
+                  key={`${team} ${now.key}`}
                   kind="agents"
                   replay={now}
                   series={series}
@@ -132,6 +123,38 @@ function Forecast() {
             {detail && <Traps team={team} map={search.map} />}
           </Tile>
         </Bento>
+      )}
+    </>
+  )
+}
+
+type ChosenSeriesProps = {
+  found: ReturnType<typeof useCalledSeries>
+  matches: HistorySeries[]
+  kind: Kind
+  team: string
+}
+
+function ChosenSeries({ found, matches, kind, team }: ChosenSeriesProps) {
+  const { list, series, one, replay, now } = found
+  const { name } = useTeamList()
+  return (
+    <>
+      {list.length === 0 && <Note>No past series to call yet.</Note>}
+      <NoSeries series={series} list={list} team={name(team)} />
+      {series && one.isPending && (
+        <Skeleton role="status" aria-label="Loading" className="late-in h-116" />
+      )}
+      {one.data && !replay && <FailedNote res={one.data} />}
+      {series && now && (
+        <SeriesCalls
+          key={`${team} ${now.key}`}
+          kind={kind}
+          replay={now}
+          series={series}
+          matches={matches}
+          team={team}
+        />
       )}
     </>
   )
@@ -210,7 +233,7 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
       {spots.data && !found && <FailedNote res={spots.data} />}
       {found &&
         (hunts(found).length ? (
-          <FindUtility key={map} found={found} map={map} team={name(team)} />
+          <FindUtility key={`${team} ${map}`} found={found} map={map} team={name(team)} />
         ) : (
           <Note>No spot there is used often enough to look for.</Note>
         ))}
