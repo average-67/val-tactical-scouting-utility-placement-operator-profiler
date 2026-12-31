@@ -1,4 +1,4 @@
-import { type Habit, HabitKey, type Share as ShareValue } from '@/api/generated'
+import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Glyph } from '@/components/shared/glyph'
 import { Hero, PictureTile } from '@/components/shared/hero'
@@ -6,9 +6,9 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
 import { TONE_FILL } from '@/components/shared/stat'
 import { splash } from '@/lib/game/head-art'
-import { habitPicture, markOf, numbers } from './call-art'
+import { habitFill, habitPicture, markOf, numbers, toneOf } from './call-art'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { TONE, type Tone } from '@/lib/game/tones'
+import type { Tone } from '@/lib/game/tones'
 import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 import { live, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
@@ -23,8 +23,6 @@ export const byGap = (rows: Habit[]) =>
   )
 
 type Extra = { label: string; help: string; share: ShareValue; unit: string; tone: Tone }
-
-const toneOf = (key?: HabitKey) => (key === HabitKey.pace ? 'green' : TONE[markOf(key)])
 
 type HabitMarkProps = { of?: HabitKey; tone?: Tone }
 
@@ -112,7 +110,7 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
           ...byGap(rows).map((x) => ({
             key: habitId(x),
             icon: <HabitMark of={x.key} />,
-            fill: TONE_FILL[toneOf(x.key)],
+            fill: habitFill(x.key),
             label: habitName(x),
             hint: HELP[x.key],
             share: x.rate,

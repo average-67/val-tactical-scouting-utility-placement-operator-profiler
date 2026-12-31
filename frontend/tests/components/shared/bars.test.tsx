@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { BarList } from '@/components/shared/bars'
+import { BarList, PairBars } from '@/components/shared/bars'
 import { TipLayer } from '@/components/shared/tip-layer'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -68,6 +68,19 @@ it('marks the one row the address chose', () => {
     null,
     'true',
   ])
+})
+
+it('draws a pair in the colour of its row, the other side in grey, and says so in the legend', () => {
+  const share = { count: 20, total: 40 }
+  const row = (key: string, fill: string) => ({ key, label: key, a: share, b: share, fill })
+  const items = [row('a', 'bg-one'), row('b', 'bg-two'), row('c', 'bg-one')]
+  const { container } = render(<PairBars names={['Us', 'Them']} items={items} />)
+  const looks = (at: string) =>
+    [...container.querySelectorAll(at)].map((e) => /\bbg-\S+/.exec(e.className)?.[0])
+  const [own, other] = ['bg-one', 'bg-chart-5']
+  expect(looks('.bar-fill')).toEqual([own, other, 'bg-two', other, own, other])
+  expect(looks('.size-mark > *')).toEqual([own, 'bg-two'])
+  expect(looks('.size-mark')).toEqual([undefined, other])
 })
 
 it('puts the tip on the button, so the keyboard reaches it', () => {

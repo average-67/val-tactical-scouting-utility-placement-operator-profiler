@@ -10,8 +10,10 @@ import {
 import { type Picture, pictured } from '@/components/shared/call-cards'
 import { Glyph, MarkArt } from '@/components/shared/glyph'
 import { GunArt } from '@/components/shared/icons'
+import { TONE_FILL } from '@/components/shared/stat'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splash, still } from '@/lib/game/head-art'
+import { TONE } from '@/lib/game/tones'
 import { AGENTS, MAPS, portrait } from '@/lib/game/val-assets'
 import { isSmall, live, numberOf, percentOf, percentText } from '@/lib/stats/shapes'
 import { sampleOf } from '@/lib/stats/tip-cards'
@@ -89,6 +91,10 @@ const MARKS: Partial<Record<HabitKey, GlyphName>> = {
 }
 
 export const markOf = (key?: HabitKey) => (key && MARKS[key]) ?? 'pin'
+
+export const toneOf = (key?: HabitKey) => (key === HabitKey.pace ? 'green' : TONE[markOf(key)])
+
+export const habitFill = (key?: HabitKey) => TONE_FILL[toneOf(key)]
 
 export const habitArt = ({ key, side }: Habit) =>
   key === HabitKey.pace

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { clockScale } from '@/lib/stats/scale'
 import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
-import { Legend, type LegendItem, Mark } from './legend'
+import { Legend, Mark } from './legend'
 import { Row, Rows } from './row'
 
 export type TimeDot = { key: string; seconds: number | null; tip?: TipData }
@@ -24,7 +24,7 @@ export type TimeRow = {
 
 type TimeDotsProps = {
   rows: TimeRow[]
-  marks: (Pick<LegendItem, 'name' | 'look'> & { key: string })[]
+  marks: { key: string; name: ReactNode; look: string }[]
   format: (seconds: number) => string
   label: string
   few?: string

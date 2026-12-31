@@ -200,15 +200,23 @@ export type PairItem = {
   unit?: string
   note?: ReactNode
   more?: ReactNode
+  fill?: string
   link?: Go
 }
 
 type PairNames = [string, string]
-type PairProps = { a: ShareValue; b: ShareValue; unit?: string; names?: PairNames }
+type PairProps = {
+  a: ShareValue
+  b: ShareValue
+  unit?: string
+  names?: PairNames
+  fill?: string
+}
 
-const FILLS = ['bg-chart-1', 'bg-chart-2']
+const fillsOf = (own?: string): [string, string] =>
+  own ? [own, 'bg-chart-5'] : ['bg-chart-1', 'bg-chart-2']
 
-const PairLines = ({ a, b, unit, names }: PairProps) => (
+const PairLines = ({ a, b, unit, names, fill }: PairProps) => (
   <span className="-my-0.5 grid">
     {[a, b].map((share, i) => (
       <span
@@ -216,7 +224,7 @@ const PairLines = ({ a, b, unit, names }: PairProps) => (
         {...tipOn(names && { ...shareCard(names[i]!, share, { unit }), value: undefined })}
         className="py-0.5"
       >
-        <ShareBar share={share} fill={FILLS[i]} />
+        <ShareBar share={share} fill={fillsOf(fill)[i]} />
       </span>
     ))}
   </span>
@@ -256,12 +264,14 @@ export function PairBars({
   label,
 }: PairBarsProps) {
   const few = items.some((it) => [it.a, it.b].some(isFaded))
+  const own = [...new Set(items.flatMap((it) => it.fill ?? []))]
+  const [first, second] = fillsOf(own[0])
   return (
     <div className="flex h-full flex-col [&>.fill]:grow [&>.fill>ul]:h-full [&>.fill>ul]:content-between">
       <Legend
         items={[
-          { name: names[0], look: 'bg-chart-1' },
-          { name: names[1], look: 'bg-chart-2' },
+          { name: names[0], look: own.length > 0 ? own : first },
+          { name: names[1], look: second },
         ]}
         few={few && unit}
       />
@@ -287,7 +297,7 @@ export function PairBars({
               onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
               onPick={onPick && (() => onPick(it.key))}
             >
-              <PairLines {...pair} names={names} />
+              <PairLines {...pair} names={names} fill={it.fill} />
             </Row>
           )
         })}

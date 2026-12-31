@@ -9,7 +9,7 @@ import { useArrival } from '@/hooks/use-arrival'
 import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { GoLink } from './go'
-import { Legend, type LegendItem } from './legend'
+import { Legend } from './legend'
 
 type PlotItem = {
   key: string
@@ -44,7 +44,7 @@ const breakable = (note: ReactNode) =>
 
 type PlotProps = {
   label: string
-  bars: Pick<LegendItem, 'name' | 'look'>[]
+  bars: { name: ReactNode; look: string }[]
   items: PlotItem[]
   /** said beside the names of the bars */
   note?: ReactNode

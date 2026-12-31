@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { Side } from '@/api/generated'
+import { HabitKey, Side } from '@/api/generated'
+import { habitFill } from '@/components/habits/call-art'
+import { HabitMark } from '@/components/habits/habit-board'
 import { HeatMap } from '@/components/map/heat-map'
 import { MapCrop } from '@/components/map/map-crop'
 import { MapView } from '@/components/map/map-view'
+import { PairBars } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { AbilityIcon, CastIcon, Gun, GunFace, RoleIcon, SideDot } from '@/components/shared/icons'
@@ -35,6 +38,12 @@ const BUYS = [
   { name: 'Pistol', heat: 'var(--kind-recon)' },
   { name: 'Force', heat: 'var(--kind-flash)' },
   { name: 'Full', heat: 'var(--kind-smoke)' },
+] as const
+const HABITS = [
+  { key: HabitKey.pace, label: 'Early first kill' },
+  { key: HabitKey.post_plant, label: 'Won after planting' },
+  { key: HabitKey.trade, label: 'Deaths traded' },
+  { key: HabitKey.light_buy, label: 'Light buy' },
 ] as const
 const CASTS = [
   { agent: 'jett', ability: 'tailwind' },
@@ -166,6 +175,30 @@ function Duels() {
             ],
           }
         }}
+      />
+    </Spec>
+  )
+}
+
+function Habits() {
+  const of = useSample()
+  return (
+    <Spec
+      mark="crosshair"
+      title="Whose habit is it?"
+      part="HabitMark, PairBars"
+      use="A row has the colour of its sign, here and on the habit board. The other team is grey."
+    >
+      <PairBars
+        unit={UNIT}
+        names={['This team', 'The other team']}
+        items={HABITS.map((h, i) => ({
+          ...h,
+          icon: <HabitMark of={h.key} />,
+          fill: habitFill(h.key),
+          a: of(ROWS[i]!.own),
+          b: of(ROWS[i]!.other),
+        }))}
       />
     </Spec>
   )
@@ -326,6 +359,9 @@ export function GameKit() {
       </Tile>
       <Tile id="counts" span={5}>
         <Counts />
+      </Tile>
+      <Tile id="habits" span={12}>
+        <Habits />
       </Tile>
       <Tile id="casts" span={4}>
         <Casts />

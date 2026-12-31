@@ -15,9 +15,9 @@ const SHAPE: Record<Mark, string> = {
   line: 'h-4 w-line',
 }
 
-export type LegendItem = {
+type LegendItem = {
   name: ReactNode
-  look: string
+  look: string | string[]
   mark?: Mark
   tip?: TipData
 }
@@ -35,7 +35,13 @@ export const Legend = ({ items, few, children }: LegendProps) => (
         tabIndex={tip ? 0 : undefined}
         className="inline-flex items-center gap-1.5 rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span aria-hidden className={cn('shrink-0', SHAPE[mark], look)} />
+        <span
+          aria-hidden
+          className={cn('flex shrink-0', SHAPE[mark], typeof look === 'string' && look)}
+        >
+          {typeof look !== 'string' &&
+            look.map((part) => <span key={part} className={cn('grow', part)} />)}
+        </span>
         <span>{withLeague(name)}</span>
       </span>
     ))}
