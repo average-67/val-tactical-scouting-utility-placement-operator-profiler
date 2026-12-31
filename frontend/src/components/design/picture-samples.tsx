@@ -234,7 +234,7 @@ const MEETINGS = MET.map((games, i) => {
     games,
     score: { count, total: games.length },
     won: 2 * count > games.length,
-    date: `2026-08-${17 - 9 * i}`,
+    date: `2026-08-${17 - 7 * i}`,
     event: 'Example event',
   }
 }) as unknown as HistorySeries[]

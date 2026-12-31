@@ -31,6 +31,12 @@ it('keeps the opened round on the match page only', () => {
   expect(searchFor('players', all)).not.toHaveProperty('round')
 })
 
+it('keeps the map and the agent of the past meetings on Head to head', () => {
+  const kept = searchFor('matchup', { matchMap: 'lotus', matchAgent: 'omen', matchVs: 'nrg' })
+  expect(kept).toMatchObject({ matchMap: 'lotus', matchAgent: 'omen' })
+  expect(kept).not.toHaveProperty('matchVs')
+})
+
 it('drops team from an old query', () => {
   expect(dropTeam({ team: 'a', window: 'all' })).toEqual({ window: 'all' })
 })
