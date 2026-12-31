@@ -21,11 +21,12 @@ const turn = (name: string) => screen.getByRole<HTMLButtonElement>('button', { n
 const matches = Array.from({ length: 12 }, (_, i) => ({
   key: `s${i}`,
   opponent: `${i}`,
+  games: [],
   date: '2026-10-01',
   event: 'Cup',
   won: i % 3 !== 0,
   score: { count: i % 3 ? 2 : 1, total: 3 },
-})) as HistorySeries[]
+})) as unknown as HistorySeries[]
 
 it('counts the latest ten and opens the one you pick', () => {
   const open = vi.fn()

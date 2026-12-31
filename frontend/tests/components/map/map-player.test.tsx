@@ -73,7 +73,7 @@ it('stands still until it is played, faster when asked, and stops at the end', (
   player()
   act(() => void vi.advanceTimersByTime(1000))
   expect(shown()).toBe('The map at 0:00')
-  fireEvent.click(screen.getByRole('radio', { name: '4x' }))
+  fireEvent.click(screen.getByRole('button', { name: '4x' }))
   fireEvent.click(screen.getByRole('button', { name: 'Play' }))
   act(() => void vi.advanceTimersByTime(1050))
   expect(shown()).toBe('The map at 2:00')

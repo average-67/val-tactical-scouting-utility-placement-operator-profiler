@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/shared/layout/section'
 import { useLinks } from '@/hooks/address/use-links'
 import { useMatchPage } from '@/hooks/address/use-match-page'
 import type { Go } from '@/lib/nav/go'
+import { ok } from '@/lib/query/api'
 import { OurCalls } from './calls'
 import type { MatchParts } from './part'
 import { PARTS, tileOf } from './parts'
@@ -44,8 +45,7 @@ export function MatchBody() {
         }
       />
     )
-  const newest =
-    q.data?.status === 200 ? q.data.data.matches.find((m) => m.games.some((g) => g.detail)) : null
+  const newest = ok(q.data)?.matches.find((m) => m.games.some((g) => g.detail))
   return (
     <>
       <Bento page="match-result">
