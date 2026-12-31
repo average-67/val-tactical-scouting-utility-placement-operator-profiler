@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useMatchup } from '@/api/generated'
 import type { CellDiff } from '@/api/generated'
+import { FailedNote } from '@/components/errors/failed-note'
 import { PairBars } from '@/components/shared/charts/bars'
 import { Note } from '@/components/shared/layout/block'
 import type { MapPoint } from '@/components/map/map-view'
 import { MapView } from '@/components/map/map-view'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { isFaded, pct, percentText, type Share, xOfN } from '@/lib/stats/shapes'
@@ -50,7 +52,8 @@ const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
 export function DifferenceMap({ team, opponent, map, window, names, side }: DifferenceMapProps) {
   const [hover, setHover] = useState<string>()
   const q = useMatchup(team, { opponent, window, map })
-  const rows = (ok(q.data)?.difference ?? [])
+  const found = ok(q.data)
+  const rows = (found?.difference ?? [])
     .filter((r) => r.side === side)
     .map((r) => ({ r, p: gapPoint(r, names) }))
     .filter((x) => x.p.weight > 0)
@@ -58,11 +61,11 @@ export function DifferenceMap({ team, opponent, map, window, names, side }: Diff
     .slice(0, SHOWN)
   const told = tellApart(rows.map((x) => x.r.callout))
   const marks = rows.map((x, i) => ({ ...x.p, label: told[i] }))
+  if (q.isPending) return <Skeleton className="h-84" role="status" aria-label="Loading" />
+  if (!found) return <FailedNote res={q.data} />
   return (
     <>
-      {rows.length === 0 && q.data && (
-        <Note>No spot where both teams cast on this map and side.</Note>
-      )}
+      {rows.length === 0 && <Note>No spot where both teams cast on this map and side.</Note>}
       {rows.length > 0 && (
         <div className="map-pair">
           <MapView

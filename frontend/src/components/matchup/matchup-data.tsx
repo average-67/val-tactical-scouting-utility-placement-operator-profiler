@@ -31,9 +31,6 @@ export function poolPairs(m: MatchupOut, pool: string[]): MapPair[] {
 
 export const counterId = (c: MatchupCounter) => `${c.spot_cell}${c.ability}`
 
-export const shownOf = (picked: string | undefined, options: string[]) =>
-  picked && options.includes(picked) ? picked : options[0]
-
 export const sideMapOf = (picked: string | undefined, sideMaps: string[], hitMaps: string[]) =>
   picked && sideMaps.includes(picked)
     ? picked
