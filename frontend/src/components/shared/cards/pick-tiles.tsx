@@ -87,16 +87,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
               >
                 {t.image}
               </span>
-              {t.mark && (
-                <span
-                  className={cn(
-                    'absolute',
-                    tight ? 'top-1 left-1 drop-shadow-[0_0_3px_#000]' : 'top-2 right-2',
-                  )}
-                >
-                  {t.mark}
-                </span>
-              )}
+              {t.mark && !tight && <span className="absolute top-2 right-2">{t.mark}</span>}
               <span className="min-w-0">
                 <span
                   className={cn('block leading-5 font-medium break-words', tight && 'text-label')}
@@ -111,6 +102,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                           {percentText(t.share)}
                         </span>
                         <span className={cn(!!t.tip && 'count')}>{fraction(t.share)}</span>
+                        {tight && t.mark}
                       </>
                     ) : (
                       <span className="grow whitespace-normal">{t.note}</span>

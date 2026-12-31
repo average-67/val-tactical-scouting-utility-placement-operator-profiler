@@ -1,3 +1,4 @@
+import { MapChoice } from '@/components/filters/map-choice'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
@@ -143,6 +144,11 @@ function Body(props: BodyProps) {
           {map && five.length > 0 && (
             <Tile id="next" span={12}>
               <NextFive five={five} map={map} last={last} />
+            </Tile>
+          )}
+          {!map && (
+            <Tile id="next" span={12}>
+              <MapChoice team={team} window={window} title="Which agents next on each map?" />
             </Tile>
           )}
           {isFought(open) && (

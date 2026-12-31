@@ -1,3 +1,4 @@
+import { MapChoice } from '@/components/filters/map-choice'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { createFileRoute, type SearchMiddleware } from '@tanstack/react-router'
 import { type PageSearch, pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -108,6 +109,11 @@ function Operator() {
           {o && map && (
             <Tile id="classes" span={6} tall>
               <TiersBlock o={o} />
+            </Tile>
+          )}
+          {o && !map && (
+            <Tile id="map" span={12}>
+              <MapChoice team={team} window={window} title="Where do they fight?" />
             </Tile>
           )}
           {map && o && (
