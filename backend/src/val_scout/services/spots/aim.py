@@ -12,6 +12,8 @@ from val_scout.core.fights.aim import (
     WALL_CM,
     aimed,
     direction,
+    tilt,
+    turned,
 )
 from val_scout.core.map.callouts import near
 from val_scout.core.map.minimaps import MINIMAPS, cell_of
@@ -71,13 +73,12 @@ def aim_line(
     if flat >= FLAT:
         to_cell = _ahead(map_name, found.point, along, REACH)
         m = MINIMAPS[map_name]
-        turned = math.atan2(along[0] * m.y_mult, along[1] * m.x_mult)
-        bearing = round(math.degrees(turned)) % 360
+        bearing = turned(along[0], along[1], m.x_mult, m.y_mult)
         wall = _wall(map_name, found, along, flat) if to_cell is not None else None
     return Aim(
         toward=None if to_cell is None else near(map_name, to_cell),
         bearing=bearing,
-        pitch=round(math.degrees(math.asin(along[2]))),
+        pitch=tilt(along[2]),
         wall=wall,
         steady=round(tight, 2),
         within=Share(count=aimed(views, along), total=len(views)),

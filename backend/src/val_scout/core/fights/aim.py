@@ -38,3 +38,11 @@ def direction(views: Iterable[Vec]) -> tuple[float, Vec | None]:
 def aimed(views: Iterable[Vec], along: Vec) -> int:
     ux, uy, uz = along
     return sum(x * ux + y * uy + z * uz >= COS for x, y, z in views)
+
+
+def turned(x: float, y: float, along_x: float, along_y: float) -> int:
+    return round(math.degrees(math.atan2(x * along_y, y * along_x))) % 360
+
+
+def tilt(z: float) -> int:
+    return round(math.degrees(math.asin(max(-1.0, min(1.0, z)))))

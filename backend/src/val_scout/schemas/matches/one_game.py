@@ -58,6 +58,11 @@ class Path(Out):
     name: str = Field(description="Player handle.")
     agent: str | None = Field(description="The agent he played; null when unknown.")
     steps: list[Step] = Field(description="The places in time order.")
+    gun: str | None = Field(description="The gun of the round; null without one or unknown.")
+    sidearm: str | None = Field(description="The sidearm of the round; null when unknown.")
+    kills: int = Field(description="Kills on the map in the rounds before this one.")
+    deaths: int = Field(description="Deaths on the map in the rounds before this one.")
+    assists: int = Field(description="Assists on the map in the rounds before this one.")
 
 
 class RoundKill(Spot):
@@ -67,7 +72,21 @@ class RoundKill(Spot):
     who: StepWho = Field(description="Whose kill it is: team or opponent.")
     killer: str = Field(description="Who got it.")
     victim: str = Field(description="Who died.")
-    weapon: str | None = Field(description="With what; null when unknown.")
+    weapon: str | None = Field(description="With which gun; null for an ability or unknown.")
+    ability: str | None = Field(description="With which ability; null for a gun or unknown.")
+    assists: list[str] = Field(description="Who helped.")
+    origin: Origin | None = Field(description="Where the killer stood; null when not known.")
+
+
+class Origin(Spot):
+    """Where a killer stood."""
+
+
+class CastAim(Out):
+    """Where the caster looked."""
+
+    bearing: int = Field(description="Degrees on the minimap image, 0 = right, 90 = down.")
+    pitch: int = Field(description="Degrees above (+) or below (-) the horizon.")
 
 
 class RoundCast(Spot):
@@ -77,6 +96,8 @@ class RoundCast(Spot):
     who: StepWho = Field(description="team or opponent.")
     name: str = Field(description="Who cast it.")
     ability: str = Field(description="The ability.")
+    ultimate: bool = Field(description="Whether it is the agent's ultimate.")
+    aim: CastAim | None = Field(description="Where the caster looked; null when not known.")
 
 
 class SpikeMoment(Spot):
@@ -104,3 +125,4 @@ class OneRoundOut(Out):
     casts: list[RoundCast] = Field(description="The abilities in time order.")
     spike: list[SpikeMoment] = Field(description="The plant and the defuse, when they happened.")
     grid: int = Field(description="Cells per side of the map image the places are rounded to.")
+    metre: float = Field(description="One metre as a part of the minimap width.")

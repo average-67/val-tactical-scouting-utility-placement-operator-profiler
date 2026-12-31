@@ -902,6 +902,27 @@
         "title": "BySide",
         "type": "object"
       },
+      "CastAim": {
+        "description": "Where the caster looked.",
+        "properties": {
+          "bearing": {
+            "description": "Degrees on the minimap image, 0 = right, 90 = down.",
+            "title": "Bearing",
+            "type": "integer"
+          },
+          "pitch": {
+            "description": "Degrees above (+) or below (-) the horizon.",
+            "title": "Pitch",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bearing",
+          "pitch"
+        ],
+        "title": "CastAim",
+        "type": "object"
+      },
       "CellDiff": {
         "description": "One minimap cell and side where either team casts utility on the map, both shares.",
         "properties": {
@@ -2107,6 +2128,11 @@
             "title": "Date",
             "type": "string"
           },
+          "detail": {
+            "description": "Whether the map has round detail, so its rounds can be played back.",
+            "title": "Detail",
+            "type": "boolean"
+          },
           "duels": {
             "description": "Each pair of the team's and the other team's players with a kill or damage between them, by player then most kills; empty without round detail.",
             "items": {
@@ -2189,6 +2215,7 @@
           "game_number",
           "date",
           "map",
+          "detail",
           "won",
           "score",
           "picked_by",
@@ -3510,6 +3537,11 @@
             "title": "Map",
             "type": "string"
           },
+          "metre": {
+            "description": "One metre as a part of the minimap width.",
+            "title": "Metre",
+            "type": "number"
+          },
           "number": {
             "description": "Round number on the map, from 1.",
             "title": "Number",
@@ -3558,7 +3590,8 @@
           "kills",
           "casts",
           "spike",
-          "grid"
+          "grid",
+          "metre"
         ],
         "title": "OneRoundOut",
         "type": "object"
@@ -3900,6 +3933,27 @@
         "title": "OrbSpot",
         "type": "object"
       },
+      "Origin": {
+        "description": "Where a killer stood.",
+        "properties": {
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "u",
+          "v"
+        ],
+        "title": "Origin",
+        "type": "object"
+      },
       "OverviewOut": {
         "description": "The team's record, map pool and buy-type win rates: counted history, no strength claim.",
         "properties": {
@@ -4045,10 +4099,49 @@
             "description": "The agent he played; null when unknown.",
             "title": "Agent"
           },
+          "assists": {
+            "description": "Assists on the map in the rounds before this one.",
+            "title": "Assists",
+            "type": "integer"
+          },
+          "deaths": {
+            "description": "Deaths on the map in the rounds before this one.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "gun": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The gun of the round; null without one or unknown.",
+            "title": "Gun"
+          },
+          "kills": {
+            "description": "Kills on the map in the rounds before this one.",
+            "title": "Kills",
+            "type": "integer"
+          },
           "name": {
             "description": "Player handle.",
             "title": "Name",
             "type": "string"
+          },
+          "sidearm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sidearm of the round; null when unknown.",
+            "title": "Sidearm"
           },
           "steps": {
             "description": "The places in time order.",
@@ -4067,7 +4160,12 @@
           "who",
           "name",
           "agent",
-          "steps"
+          "steps",
+          "gun",
+          "sidearm",
+          "kills",
+          "deaths",
+          "assists"
         ],
         "title": "Path",
         "type": "object"
@@ -4751,6 +4849,17 @@
             "title": "Ability",
             "type": "string"
           },
+          "aim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CastAim"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the caster looked; null when not known."
+          },
           "name": {
             "description": "Who cast it.",
             "title": "Name",
@@ -4765,6 +4874,11 @@
             "description": "Cell centre across the image, 0 at the left edge.",
             "title": "U",
             "type": "number"
+          },
+          "ultimate": {
+            "description": "Whether it is the agent's ultimate.",
+            "title": "Ultimate",
+            "type": "boolean"
           },
           "v": {
             "description": "Cell centre down the image, 0 at the top edge.",
@@ -4782,7 +4896,9 @@
           "t",
           "who",
           "name",
-          "ability"
+          "ability",
+          "ultimate",
+          "aim"
         ],
         "title": "RoundCast",
         "type": "object"
@@ -4835,10 +4951,41 @@
       "RoundKill": {
         "description": "One kill of the round, at the place the victim stood.",
         "properties": {
+          "ability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With which ability; null for a gun or unknown.",
+            "title": "Ability"
+          },
+          "assists": {
+            "description": "Who helped.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Assists",
+            "type": "array"
+          },
           "killer": {
             "description": "Who got it.",
             "title": "Killer",
             "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Origin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the killer stood; null when not known."
           },
           "t": {
             "description": "Seconds since the round began.",
@@ -4869,7 +5016,7 @@
                 "type": "null"
               }
             ],
-            "description": "With what; null when unknown.",
+            "description": "With which gun; null for an ability or unknown.",
             "title": "Weapon"
           },
           "who": {
@@ -4884,7 +5031,10 @@
           "who",
           "killer",
           "victim",
-          "weapon"
+          "weapon",
+          "ability",
+          "assists",
+          "origin"
         ],
         "title": "RoundKill",
         "type": "object"

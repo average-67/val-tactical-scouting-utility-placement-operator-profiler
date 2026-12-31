@@ -140,6 +140,8 @@ kills = Table(
     Column("killer_v", Double),
     Column("victim_u", Double),
     Column("victim_v", Double),
+    Column("assisters", ARRAY(Integer)),
+    Column("ability", String),
 )
 
 damage = Table(

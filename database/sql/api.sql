@@ -259,7 +259,9 @@ select
   k.killer_x killer_u,
   k.killer_y killer_v,
   k.victim_x victim_u,
-  k.victim_y victim_v
+  k.victim_y victim_v,
+  k.assister_ids assisters,
+  ab.slug ability
 from
   events.kills k
   join games g on g.id = k.game_id
@@ -270,7 +272,8 @@ from
   and tr.is_winner is not null
   join teams kt on kt.id = k.killer_team_id
   join teams vt on vt.id = k.victim_team_id
-  left join weapons w on w.id = k.weapon_id;
+  left join weapons w on w.id = k.weapon_id
+  left join abilities ab on ab.id = k.ability_id;
 
 create view api.damage as
 select
