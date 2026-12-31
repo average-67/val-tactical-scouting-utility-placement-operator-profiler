@@ -7,7 +7,7 @@ x-python: &python
     dockerfile: backend/Dockerfile
   environment: &settings
     DATABASE_URL: postgresql://vantage@postgres/vantage-db
-    VAL_SCOUT_LOGOS_URL: https://assets-web.up.railway.app/logos/val
+    LOGOS_URL: https://assets-web.up.railway.app/logos/val
 
 services:
   postgres:
@@ -64,7 +64,7 @@ services:
     profiles: [load]
     environment:
       DATABASE_URL: postgresql://vantage@postgres/vantage-db
-      VAL_SCOUT_KEY: ${VAL_SCOUT_KEY:-}
+      GRID_KEY: ${GRID_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

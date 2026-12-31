@@ -35,7 +35,7 @@ def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | s
 
 GATES = problem(
     401,
-    "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong",
+    "APP_PASSWORD is set and HTTP Basic is missing or wrong",
     ErrorCode.unauthorized,
 ) | problem(
     429,

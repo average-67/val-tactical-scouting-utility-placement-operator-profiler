@@ -53,7 +53,7 @@ scripts/load-data.sh       # in a second terminal: fills the database, once, in 
 
 Then open http://localhost:8200. The data shows within five minutes after the load. The API describes itself at http://localhost:8200/api/docs.
 
-- **More maps, with your own GRID key.** `export VAL_SCOUT_KEY=…` before the script, and it also brings every match of these teams from [GRID Open Access](docs/data-pipeline.md#grid-open-access). The first time takes about half an hour, because GRID limits how fast one key may ask.
+- **More maps, with your own GRID key.** `export GRID_KEY=…` before the script, and it also brings every match of these teams from [GRID Open Access](docs/data-pipeline.md#grid-open-access). The first time takes about half an hour, because GRID limits how fast one key may ask.
 - **Loaded once.** The database keeps the data between starts. The script also writes `vantage-db.dump` into this folder, which git ignores. If the database is ever empty again, the script fills it from that file in a minute.
 - **Pictures need no download.** They come from the internet while you look at a page.
 

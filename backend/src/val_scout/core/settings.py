@@ -23,12 +23,12 @@ class Settings:
     @classmethod
     def from_env(cls) -> Settings:
         env = os.environ
-        origins = env.get("VAL_SCOUT_CORS_ORIGINS", "").split(",")
+        origins = env.get("CORS_ORIGINS", "").split(",")
         return cls(
             database_url=env.get("DATABASE_URL") or DATABASE_URL,
-            logos_url=env.get("VAL_SCOUT_LOGOS_URL") or None,
-            password=env.get("VAL_SCOUT_PASSWORD") or None,
+            logos_url=env.get("LOGOS_URL") or None,
+            password=env.get("APP_PASSWORD") or None,
             cors_origins=tuple(origin.strip() for origin in origins if origin.strip()),
-            rate_limit=int(env.get("VAL_SCOUT_RATE_LIMIT") or RATE),
-            client_ip_header=env.get("VAL_SCOUT_CLIENT_IP_HEADER", "").lower() or None,
+            rate_limit=int(env.get("RATE_LIMIT") or RATE),
+            client_ip_header=env.get("CLIENT_IP_HEADER", "").lower() or None,
         )

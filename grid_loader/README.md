@@ -4,7 +4,7 @@ Fills the database of `DATABASE_URL` with matches from GRID.
 
 | Command | What it does |
 | -- | -- |
-| `grid-loader nightly` | loads what GRID changed since the last good update; needs `VAL_SCOUT_KEY` |
+| `grid-loader nightly` | loads what GRID changed since the last good update; needs `GRID_KEY` |
 | `grid-loader load` | loads every match file in `../stl-hackathon-2026-grid-starter` and, if it is there, `../grid-open-access`; `--hackathon` and `--open-access` name other folders |
 | `grid-loader plan` | says what `load` would change, and writes nothing |
 | `grid-loader migrate` | makes the tables and views, or brings them up to date |

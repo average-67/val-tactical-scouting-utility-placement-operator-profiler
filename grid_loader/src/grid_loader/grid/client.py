@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger("grid_loader")
 
-KEY = "VAL_SCOUT_KEY"
+KEY = "GRID_KEY"
 REGISTER = "https://riot.grid.gg/register"
 CENTRAL = "https://api-op.grid.gg/central-data/graphql"
 STATE = "https://api-op.grid.gg/live-data-feed/series-state/graphql"

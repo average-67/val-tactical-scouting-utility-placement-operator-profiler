@@ -33,7 +33,7 @@ The data stays in a Docker volume, so it is loaded once. `load-data.sh` also sav
 | Way | When |
 | -- | -- |
 | `scripts/load-data.sh` | the first time, and after new files. The first load takes 15 to 25 minutes; later ones write only what is new |
-| `docker compose run --rm grid_loader` | to fetch the newest matches from GRID, with your key in `VAL_SCOUT_KEY`. The database must have been filled once |
+| `docker compose run --rm grid_loader` | to fetch the newest matches from GRID, with your key in `GRID_KEY`. The database must have been filled once |
 | `scripts/copy-data.sh <address>` | to copy a database that has everything already, in about a minute. It replaces the local one |
 
 What the scripts do, step by step, is in [scripts/README.md](../scripts/README.md). Where the files must be, and what a load does with them, is in [data-pipeline.md](data-pipeline.md).
@@ -63,13 +63,13 @@ A laptop needs none of these. In the cloud they are variables of the service.
 | Service | Variable | Default | Meaning |
 | -- | -- | -- | -- |
 | all but frontend | `DATABASE_URL` | the database of `compose.yaml` | address of PostgreSQL |
-| backend | `VAL_SCOUT_LOGOS_URL` | unset: badges | where the team logos are |
-| backend | `VAL_SCOUT_PASSWORD` | unset: open | password for the whole app except `/api/health`, with any user name |
-| backend | `VAL_SCOUT_RATE_LIMIT` | `1200` | API requests per minute per client |
-| backend | `VAL_SCOUT_CLIENT_IP_HEADER` | unset; `x-real-ip` in the image | proxy header that names the client |
-| backend | `VAL_SCOUT_CORS_ORIGINS` | unset | other browser origins that may call the API |
+| backend | `LOGOS_URL` | unset: badges | where the team logos are |
+| backend | `APP_PASSWORD` | unset: open | password for the whole app except `/api/health`, with any user name |
+| backend | `RATE_LIMIT` | `1200` | API requests per minute per client |
+| backend | `CLIENT_IP_HEADER` | unset; `x-real-ip` in the image | proxy header that names the client |
+| backend | `CORS_ORIGINS` | unset | other browser origins that may call the API |
 | frontend | `API_ADDRESS` | `localhost:8200` | where Caddy sends `/api` |
-| grid_loader | `VAL_SCOUT_KEY` | unset | the GRID Open Access key |
+| grid_loader | `GRID_KEY` | unset | the GRID Open Access key |
 
 ## In the cloud: Railway
 

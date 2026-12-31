@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
 STARTUP_S = 60
+OURS = {"APP_PASSWORD", "CLIENT_IP_HEADER", "CORS_ORIGINS", "LOGOS_URL", "RATE_LIMIT"}
 
 
 def _free_port() -> int:
@@ -26,10 +27,10 @@ def _free_port() -> int:
 @contextmanager
 def server(database_url: str, seed: str, password: str | None = None) -> Generator[str]:
     port = _free_port()
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VAL_SCOUT_")}
+    env = {k: v for k, v in os.environ.items() if k not in OURS}
     env |= {"PYTHONHASHSEED": seed, "DATABASE_URL": database_url}
     if password:
-        env["VAL_SCOUT_PASSWORD"] = password
+        env["APP_PASSWORD"] = password
     command = [sys.executable, "-c", "from val_scout.cli import main; main()"]
     args = ["serve", "--port", str(port)]
     process = subprocess.Popen([*command, *args], env=env)  # noqa: S603

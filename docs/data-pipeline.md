@@ -87,7 +87,7 @@ A night that fails leaves the last good data in place, and the next one starts f
 Results, agents, vetoes and final numbers of many more games, without the timeline.
 
 1. Register at `riot.grid.gg/register`, one account per person.
-1. Give the loader your key in `VAL_SCOUT_KEY`. Never put it in a file, a log or a prompt. On Railway it is a sealed variable, and its owner enters it.
+1. Give the loader your key in `GRID_KEY`. Never put it in a file, a log or a prompt. On Railway it is a sealed variable, and its owner enters it.
 
 GRID's terms for this source:
 

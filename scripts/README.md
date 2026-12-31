@@ -13,7 +13,7 @@ What a person runs by hand. The app itself needs none of them: every night the [
 scripts/load-data.sh
 ```
 
-You need Docker, uv, and the hackathon's files in `../stl-hackathon-2026-grid-starter`. With your GRID Open Access key in `VAL_SCOUT_KEY`, it also asks GRID for all other matches of these teams. A folder `../grid-open-access` with saved answers is used when it is there. Where else the folders may be is in [data-pipeline.md](../docs/data-pipeline.md#two-ways-in-one-way-through).
+You need Docker, uv, and the hackathon's files in `../stl-hackathon-2026-grid-starter`. With your GRID Open Access key in `GRID_KEY`, it also asks GRID for all other matches of these teams. A folder `../grid-open-access` with saved answers is used when it is there. Where else the folders may be is in [data-pipeline.md](../docs/data-pipeline.md#two-ways-in-one-way-through).
 
 1. It starts the PostgreSQL of `compose.yaml`, waits until it answers, and makes the tables.
 
