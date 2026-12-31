@@ -99,7 +99,7 @@ export function FieldChip({
 type RowsProps = { p?: PanelProps; fields: Field[] }
 
 const Rows = ({ p, fields }: RowsProps) => (
-  <div className="grid max-w-[42rem] grid-cols-[auto_1fr] items-center justify-items-start gap-3 [&>div]:contents">
+  <div className="grid max-w-[42rem] grid-cols-[auto_1fr] items-center justify-items-start gap-3 max-sm:grid-cols-[fit-content(4.75rem)_1fr] [&>div]:contents">
     {p && <WindowControls p={p} />}
     {fields.map((f) => (
       <Control key={f.key} f={f} />

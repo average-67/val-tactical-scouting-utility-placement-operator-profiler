@@ -56,7 +56,7 @@ it('says plainly that a window has no round detail, even with a map cut', () => 
   search = { map: 'lotus' }
   show('no_round_detail', { team: 'a', window: 'patches-13.01-13.02', map: 'lotus' })
   expect(screen.getByRole('alert').textContent).toContain(
-    'No round detail in this window: these games come from result-only data. Choose an earlier window.',
+    'No round detail in this window: these games come from result-only data. Choose another window.',
   )
   expect(screen.getByRole('button', { name: 'Show all games' })).toBeTruthy()
 })

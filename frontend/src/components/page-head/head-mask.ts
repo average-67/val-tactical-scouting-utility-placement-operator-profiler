@@ -9,7 +9,7 @@ const ROUGH = 0.16
 const SOLID = 0.88
 const MISSING = { start: 0.34, end: 0.05 }
 
-export function dotSize(k: number, x: number, y: number) {
+function dotSize(k: number, x: number, y: number) {
   if (k <= 0) return 0
   if (noise(x, y) < MISSING.end + (MISSING.start - MISSING.end) * (1 - Math.min(1, k))) return 0
   const side = k + (noise(y + 57, x) - 0.5) * ROUGH

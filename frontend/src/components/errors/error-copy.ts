@@ -16,7 +16,7 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.wider,
   },
   no_round_detail: {
-    text: 'No round detail in this window: these games come from result-only data. Choose an earlier window.',
+    text: 'No round detail in this window: these games come from result-only data. Choose another window.',
     fix: ErrorFix.wider,
   },
   not_recorded: {

@@ -28,7 +28,7 @@ export function TeamShares({ rows, unit, go }: TeamSharesProps) {
               {...go}
               {...tipOn(xOfN(share, unit))}
               className={cn(
-                'relative flex items-center gap-2 rounded-xs font-label font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
+                'relative flex min-h-6 items-center gap-2 rounded-xs font-label font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
                 first ? 'text-kpi' : 'text-section text-muted-foreground',
               )}
             >

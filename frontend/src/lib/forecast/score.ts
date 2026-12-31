@@ -5,7 +5,7 @@ import { thisVisit } from '@/lib/app/kept/storage'
 
 export type Turn = { id: string; taken: string[]; list: string[]; group?: string }
 
-export type Called = {
+type Called = {
   name: string
   you: boolean
   us: boolean
