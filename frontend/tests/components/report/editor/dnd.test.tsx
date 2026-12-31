@@ -12,7 +12,9 @@ function Handle() {
   )
 }
 
-function Board({ onDragStart }: { onDragStart: () => void }) {
+type BoardProps = { onDragStart: () => void }
+
+function Board({ onDragStart }: BoardProps) {
   return (
     <DndContext sensors={useDragSensors(keyboardSlots)} onDragStart={onDragStart}>
       <Handle />

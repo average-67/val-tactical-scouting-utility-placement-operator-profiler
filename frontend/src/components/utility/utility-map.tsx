@@ -149,7 +149,9 @@ function Shown(props: Props) {
 
 const PAIR = 'mt-4 map-pair'
 
-const RoundsMap = (props: Omit<ComponentProps<typeof MapView>, 'unit' | 'limit' | 'quiet'>) => (
+type RoundsMapProps = Omit<ComponentProps<typeof MapView>, 'unit' | 'limit' | 'quiet'>
+
+const RoundsMap = (props: RoundsMapProps) => (
   <MapView unit="rounds" limit={LIST_LENGTH} quiet {...props} />
 )
 

@@ -36,6 +36,7 @@ const smooth = (a: number, b: number, x: number) => {
 
 const SCALE = 0.5
 const LEVELS = 3
+const OPACITY = 0.85
 
 type Heat = { acc: Float32Array; W: number; H: number }
 
@@ -58,10 +59,10 @@ function gather(pts: HeatPoint[], { max, radius, W, H }: Gather): Heat {
   return { acc, W, H }
 }
 
-type Tint = { colours: Uint8ClampedArray; line: number[]; contours: boolean; opacity: number }
+type Tint = { colours: Uint8ClampedArray; line: number[]; contours: boolean }
 
 function tint(data: Uint8ClampedArray, { acc, W, H }: Heat, look: Tint) {
-  const { colours, line, contours, opacity } = look
+  const { colours, line, contours } = look
   const level = (i: number) => Math.floor(Math.min(1, acc[i]) ** 0.6 * LEVELS)
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -69,7 +70,7 @@ function tint(data: Uint8ClampedArray, { acc, W, H }: Heat, look: Tint) {
       const t = Math.min(1, acc[i]) ** 0.6
       if (t < 0.02) continue
       const c = Math.round(t * 255) * 3
-      let alpha = smooth(0.04, 0.5, t) * opacity
+      let alpha = smooth(0.04, 0.5, t) * OPACITY
       let [R, G, B] = [colours[c], colours[c + 1], colours[c + 2]]
       if (
         contours &&
@@ -90,17 +91,19 @@ function tint(data: Uint8ClampedArray, { acc, W, H }: Heat, look: Tint) {
     }
 }
 
-type Paint = {
+type HeatLayerProps = {
+  points: HeatPoint[]
   max: number
   radius: number
-  ramp: string[]
-  contours: boolean
-  opacity: number
-  detail: number
+  ramp?: string[]
+  contours?: boolean
+  detail?: number
 }
 
+type Paint = Required<Omit<HeatLayerProps, 'points'>>
+
 function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], options: Paint) {
-  const { max, radius, ramp, contours, opacity, detail } = options
+  const { max, radius, ramp, contours, detail } = options
   const box = canvas.parentElement!
   const W = Math.max(1, Math.round(box.clientWidth * SCALE * detail))
   const H = Math.max(1, Math.round(box.clientHeight * SCALE * detail))
@@ -112,33 +115,20 @@ function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], options: Paint) {
   const colours = lut(canvas, ramp)
   const line = resolve(canvas, 'var(--foreground)')
   const img = ctx.createImageData(W, H)
-  tint(img.data, heat, { colours, line, contours, opacity })
+  tint(img.data, heat, { colours, line, contours })
   ctx.putImageData(img, 0, 0)
   const value = (u: number, v: number) =>
     Math.min(1, heat.acc[Math.floor(v * H) * W + Math.floor(u * W)]) ** 0.6
   heatDots(canvas, { value, colours }, detail)
 }
 
-type HeatLayerProps = {
-  points: HeatPoint[]
-  max: number
-  radius?: number
-  ramp?: string[]
-  contours?: boolean
-  opacity?: number
-  detail?: number
-  className?: string
-}
-
 export function HeatLayer({
   points,
   max,
-  radius = 0.08,
+  radius,
   ramp = HEAT_RAMP,
   contours = true,
-  opacity = 0.85,
   detail = 1,
-  className,
 }: HeatLayerProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})
@@ -153,7 +143,6 @@ export function HeatLayer({
         radius,
         ramp: rampKey.split('|'),
         contours,
-        opacity,
         detail: Math.min(3, detail),
       })
     draw.current()
@@ -164,7 +153,7 @@ export function HeatLayer({
         duration: 240,
         easing: 'ease-out',
       })
-  }, [points, max, radius, rampKey, contours, opacity, detail])
+  }, [points, max, radius, rampKey, contours, detail])
   useEffect(() => {
     const el = ref.current?.parentElement
     if (!el) return
@@ -181,11 +170,5 @@ export function HeatLayer({
       mo.disconnect()
     }
   }, [])
-  return (
-    <canvas
-      ref={ref}
-      aria-hidden
-      className={`pointer-events-none absolute inset-0 size-full ${className ?? ''}`}
-    />
-  )
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
 }
