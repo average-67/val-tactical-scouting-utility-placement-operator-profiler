@@ -4,6 +4,7 @@ export type Fills = Record<string, string>
 type Part = { ink: string; d: string }
 
 export const SNOW: Fills = {
+  c: 'var(--snow-cap)',
   w: 'var(--snow-body)',
   s: 'var(--snow-shade)',
   k: 'var(--snow-ink)',
@@ -51,6 +52,40 @@ export const PENGUIN = [
   '..ggwwwwsgg..',
   '...aaa.aaa...',
 ]
+
+export const HANDS_UP = [
+  'g...ggggg...g',
+  'gg.sgggggg.gg',
+  '.gsggggggggg.',
+  ...PENGUIN.slice(3, 8),
+  '..gwwwwwaag..',
+  '..gwwwwwwwg..',
+  '..gwwwwwwsg..',
+  ...PENGUIN.slice(11),
+]
+
+export const CHICK = [
+  '..sgggg..',
+  '.sgggggg.',
+  '.gwwgwwg.',
+  '.gkwawkg.',
+  '.gwwwwwg.',
+  'sgaaaaagg',
+  '.gwwwwwg.',
+  '..aa.aa..',
+]
+
+export const SLIDING = [
+  '............gggg..',
+  '...........gggggg.',
+  '....gggggggggwkgg.',
+  'a.gggssssgggaawwaa',
+  'aagggggggggwaawww.',
+  '..ggwwwwwwwwaawg..',
+  '....wwwwwwwwwa....',
+]
+
+export const HEAD_ROWS = 8
 
 export const STAR = ['..a..', 'aawaa', '.aaa.', '.a.a.']
 

@@ -1,6 +1,17 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { anyOf, type Move, SMALL, TRICKS } from '@/lib/app/winter/moves'
-import { FINE, type Look, PENGUIN, PINE, snowman, STAR } from '@/lib/app/winter/winter-art'
+import {
+  CHICK,
+  FINE,
+  HANDS_UP,
+  HEAD_ROWS,
+  type Look,
+  PENGUIN,
+  PINE,
+  SLIDING,
+  snowman,
+  STAR,
+} from '@/lib/app/winter/winter-art'
 import { useNotice } from '@/hooks/screen/use-notice'
 import { cn } from '@/lib/utils'
 import { type Bulb, Lights } from './lights'
@@ -14,9 +25,10 @@ type FigureProps = {
   live: boolean
   trick?: Move
   lively?: boolean
+  onTouch?: () => void
 }
 
-function Figure({ children, live, trick, lively }: FigureProps) {
+function Figure({ children, live, trick, lively, onTouch }: FigureProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const play = ({ frames, ms }: Move) =>
     ref.current?.animate?.(frames, { duration: ms, easing: 'ease-in-out' })
@@ -34,7 +46,7 @@ function Figure({ children, live, trick, lively }: FigureProps) {
       type="button"
       aria-hidden
       tabIndex={-1}
-      onClick={live ? () => play(trick ?? anyOf(TRICKS)) : undefined}
+      onClick={live ? (onTouch ?? (() => play(trick ?? anyOf(TRICKS)))) : undefined}
       className={cn('relative block', live ? 'pointer-events-auto' : 'pointer-events-none')}
     >
       {children}
@@ -77,12 +89,101 @@ export function Snowman({ live, className }: LiveProps) {
   )
 }
 
-export function Penguin({ live, className }: LiveProps) {
+export function Chick({ live, className }: LiveProps) {
   const { box, look } = useLook(live)
   return (
     <div ref={box} className={className}>
       <Figure lively live={live}>
-        <Sprite rows={PENGUIN} className={cn('edged', look === 'right' && '-scale-x-100')} />
+        <Sprite rows={CHICK} className={cn('edged', look === 'right' && '-scale-x-100')} />
+      </Figure>
+    </div>
+  )
+}
+
+function useSeen(live: boolean) {
+  const box = useRef<HTMLDivElement>(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    if (!live || !box.current) return
+    const io = new IntersectionObserver(([at]) => {
+      if (!at.isIntersecting) return
+      setSeen(true)
+      io.disconnect()
+    })
+    io.observe(box.current)
+    return () => io.disconnect()
+  }, [live])
+  return { box, seen }
+}
+
+const SLIDE = 2400
+
+export function Slider({ live, className }: LiveProps) {
+  const { box, seen } = useSeen(live)
+  const [trips, setTrips] = useState(0)
+  const [lying, setLying] = useState(false)
+  const back = trips % 2 === 1
+  const slide = () => {
+    if (lying) return
+    setTrips((n) => n + 1)
+    setLying(true)
+  }
+  useEffect(() => {
+    if (!lying) return
+    const up = setTimeout(() => setLying(false), SLIDE)
+    return () => clearTimeout(up)
+  }, [lying])
+  useEffect(() => {
+    if (seen) slide()
+  }, [seen])
+  return (
+    <div
+      ref={box}
+      className={cn(
+        className,
+        'motion-safe:transition-transform motion-safe:duration-[2400ms] motion-safe:ease-out',
+        back && 'translate-x-[14vw]',
+      )}
+    >
+      <Figure live={live} onTouch={slide}>
+        <Sprite
+          rows={lying ? SLIDING : PENGUIN}
+          className={cn('edged', lying && !back && '-scale-x-100')}
+        />
+      </Figure>
+    </div>
+  )
+}
+
+const BUILD = 1600
+const MAN = snowman('left')
+const APART = 46
+
+export function Builder({ live, className }: LiveProps) {
+  const { box, seen } = useSeen(live)
+  const [built, setBuilt] = useState(!live)
+  useEffect(() => {
+    if (!seen) return
+    const lift = setTimeout(() => setBuilt(true), BUILD)
+    return () => clearTimeout(lift)
+  }, [seen])
+  const bodyRows = MAN.length - HEAD_ROWS
+  const held = PENGUIN.length - bodyRows
+  return (
+    <div ref={box} className={className}>
+      <Figure live={live} onTouch={() => setBuilt((b) => !b)}>
+        <span className="flex items-end" style={{ gap: APART - MAN[0].length * FINE }}>
+          <Sprite rows={built ? PENGUIN : HANDS_UP} className="edged -scale-x-100" />
+          <span className="relative block">
+            <Sprite rows={MAN.slice(HEAD_ROWS)} className="edged" />
+            <span
+              className="absolute bottom-full left-0 motion-safe:transition-transform motion-safe:duration-700"
+              style={{ transform: built ? 'none' : `translate(${-APART}px, ${-held * FINE}px)` }}
+            >
+              <Sprite rows={MAN.slice(0, HEAD_ROWS)} className="edged" />
+            </span>
+          </span>
+        </span>
       </Figure>
     </div>
   )

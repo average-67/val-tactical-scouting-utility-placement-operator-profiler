@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
 import { GoLink } from '@/components/shared/layout/go'
 import { Card } from '@/components/ui/card'
+import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
   scope?: Scope
@@ -107,6 +108,8 @@ export function PageHead({
             )}
           </div>
         </Card>
+        <LyingSnow size="big" corner="left" />
+        <LyingSnow size="small" corner="right" />
       </div>
       {filters && <PageFilters keys={filters} map={map} scope={scope} actions={children} />}
       {children && !filters && (

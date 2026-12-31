@@ -100,6 +100,7 @@
 
 :root, .stage {
   --snow: var(--ink-9);
+  --snow-cap: var(--ink-12);
   --snow-body: var(--ink-11);
   --snow-shade: var(--ink-9);
   --snow-ink: var(--ink-1);
@@ -231,6 +232,7 @@ html[data-game="val"][data-theme="light"] {
   --rim: rgb(255 255 255 / 0.7);
   --bevel: rgb(18 23 29 / 0.08);
   --snow: var(--ink-7);
+  --snow-cap: #ffffff;
   --snow-body: var(--ink-2);
   --snow-shade: var(--ink-7);
   --snow-ink: var(--ink-12);

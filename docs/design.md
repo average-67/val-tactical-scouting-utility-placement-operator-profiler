@@ -209,7 +209,7 @@ One colour, one meaning: `chart-1` is the scouted team or the first of two parts
 - Movement uses `transform` and `opacity` only. Nothing loops, apart from the background, the sign and the `CallCards` on Start.
 - Under `prefers-reduced-motion: reduce` everything is still.
 - The background waves, and the snow from December to February, are decoration. They are slow, cover no text and take no focus, and each has a switch in the sidebar.
-- Winter is falling squares and one scene on the edge of the footer: a drift of halftone dots with a tree, a penguin and a snowman in the greys and the accent (the `--snow` tokens). The figures look at the pointer, and a click makes a small trick.
+- Winter is falling squares, snow that lies on some cards (`LyingSnow`), and one scene on the edge of the footer: a tree, two snowmen and three penguins in the greys and the accent (the `--snow` tokens). When the scene comes into view, one penguin slides on its belly and another puts the head on a snowman, once. A click plays it again.
 
 ## Sign
 
