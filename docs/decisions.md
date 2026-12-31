@@ -2,20 +2,27 @@
 
 What we chose and why, as it stands today. Test numbers are in [features.md](features.md) and [evaluation.md](evaluation.md); older versions are in the git history.
 
-## DuckDB, one data path
+## One PostgreSQL database
 
-DuckDB through SQLAlchemy Core, for the build database and the app database. Polars over Parquet took 175 MB of dependencies and a second query language; the standard library alone meant writing every filter and sum by hand. DuckDB takes 97 MB in all.
+Until 2026-12-30 every answer was computed on a laptop, written into a DuckDB file and uploaded by hand. A new metric meant a full export of 80 minutes, and new matches waited for a person. Now the matches are in PostgreSQL, a nightly job adds what changed, and the API counts from them.
 
-The API reads the app database only, so a laptop and the server give the same answers. Each answer is stored as its own zstd frame: a lookup unpacks one answer, not thousands.
+- **Tables hold what GRID sends, once; what we count is a view.** So two pages cannot show two numbers for the same thing, and a new metric needs no new load.
+- **Each app has its own database and user** on one server. Nothing is shared, so one app cannot break the other.
+- **The API keeps what it read.** One team's answers take 2 to 100 ms the first time and 3 ms after. It reads everything once per load, in about 30 seconds, before it takes visitors.
+- **No Redis, no queue, no second store.** One API process holds the answers in memory; a new load drops them.
+- We compared old and new answers team by team. The differences are maps the old way had wrong and places on a map, which now have their exact position in time.
 
-## Data rules and leak scan
+## Caddy in front of the pages
 
-The GRID licence forbids sharing the data (3(a)) and allows results, statistics and charts in a demo (4(b)). The organizers confirmed that single-match counts and match history are fine. So a single match may be shown; GRID files, raw events and GRID IDs may not.
+The built React app is plain files. Caddy serves them compressed, sends unknown addresses to the app and passes `/api` on, so the browser sees one address and the API stays private. It is one 20-line file; the usual alternative, nginx, needs more for the same.
 
-- Teams are slugs and players are public handles.
-- Positions are snapped to the centre of a cell on a 20 by 20 map grid.
-- The leak scan fails the export on a GRID ID, a UUID, an ID or round column, a finer grid or a point that is not a cell centre.
-- Until 2026-12-14 we also hid any number that rested on one map. The licence never asked for that, and it cost coaches data, so it was dropped.
+## What may be shown
+
+The GRID licence forbids sharing the data (3(a)) and allows results, statistics and charts in a demo (4(b)). The organizers confirmed that single-match counts and match history are fine. So a single game may be shown; GRID files, raw events and GRID IDs may not.
+
+- Teams are slugs and players are public handles. GRID IDs stay in one schema the API does not read.
+- Map answers count places on a grid of at most 20 by 20.
+- No endpoint gives events or positions in bulk.
 
 ## Small samples
 
@@ -35,7 +42,7 @@ Comps and map bans follow the patch. On 1,266 team-maps of 2026, a team's latest
 
 ## Exact windows
 
-A coach can pick a season, an event and a patch range, alone or together. Every stretch of a team's own patches is served. Inside a season or an event, ranges start and end on blocks of at least 2 maps, which keeps the database small. Several seasons or events can be chosen at once where a patch range holds exactly their maps, so only neighbours in time; the filter says "on its own" for the rest. "Last N maps" windows were removed: no page used them and they cost export time.
+A coach can pick a season, an event and a patch range, alone or together. Every stretch of a team's own patches is served. Several seasons or events can be chosen at once where a patch range holds exactly their maps, so only neighbours in time; the filter says "on its own" for the rest. "Last N maps" windows were removed: no page used them.
 
 ## What repeats, and what is only history
 
@@ -60,7 +67,7 @@ What it looks at, for each map (`services/veto/form.py`):
 
 Recent series weigh more. The weights and half-lives were chosen on the 90 vetoed series of the starter data, all before July 2026. `evaluate` counts only the series from July 2026 on (`FORECAST_FROM`); the starter data has none, so its veto test is empty. Change a weight and that day must move too.
 
-Nothing is fitted on Open Access rows, by GRID's terms (8.3). They count as a team's earlier series, but the weights and the scale of the win chance come from the starter data (`FIT_SOURCES`).
+Nothing is fitted on Open Access rows, by GRID's terms (8.3). They count as a team's earlier series, but the weights and the scale of the win chance come from the starter data.
 
 The win chance rates teams by rounds, not only by wins: a 13:3 moves a rating more than a 13:11, and a new team moves faster. On the starter data's maps this beat a rating by wins (squared error 0.2009 against 0.2072). It was then scored once on the latest season.
 
@@ -84,27 +91,22 @@ A counter appears only when its habit's test held up and the share is high enoug
 
 "Three attackers are north at 40 seconds, so it is north" was true of the league, but a team's own habit added nothing. It was removed on the owner's decision.
 
-## Data checks on every ingest
+## Data checks on every load
 
-`ingest` reports vetoes that disagree with the maps played, series split over sessions, and games GRID rolled back.
+`database/checks.sql` runs inside the load's transaction: two teams and one winner in every game, ten players, game numbers without a gap, scores that match the games won, and more like these. One wrong row and nothing is saved.
 
 ## GRID Open Access as a second source
 
-It has results, comps and vetoes for many more maps, without positions, casts or kills. Its rows share the tables of the starter data and carry a `source`. The default stays `grid`, so adding them changes no answer until someone asks for it. Where both sources hold a map, scores matched on 368 of 368.
+It has results, comps and vetoes for many more maps, without positions, casts or kills. Its rows share the tables of the starter data and carry a `source`. Where both sources hold a map, scores matched on 368 of 368, and the version with the timeline is kept.
 
-`ingest` keeps only its games in which a team of the starter data plays, and only those teams get pages. A coach finds the teams of this hackathon, each with its whole record. The cost: a count over a league we hold only partly covers our teams' games in it.
-
-## PostgreSQL beside the app
-
-`backend/database/` loads the same matches into a PostgreSQL database of this app, so a new metric is one entry instead of a new export. The pages still read DuckDB. Each app has its own database and its own copy of the code: the two use the same table names and the same rules, and never read each other's data. Alembic keeps the tables, and only this repository changes them. A table holds what GRID sends, once; team totals, buys and where a gun came from are views, so two numbers cannot disagree. Measured: one team takes 2 to 100 ms, all teams together up to half a second.
-
-## Running the pipeline
-
-`ingest`, `evaluate` and `export` use 6 workers, and only one of them runs at a time across both apps, under 8 GB of memory. The full export of December 27, 2026 took 80 minutes with 2 workers and at most 7.1 GB. DuckDB writes what does not fit to the temporary folder: where `/tmp` is in memory, set `TMPDIR` to a folder on disk.
+The loader keeps the matches of the teams in the starter data, and only those teams get pages. A coach finds the teams of this hackathon, each with its whole record. The cost: a count over a league we hold only partly covers our teams' games in it.
 
 ## Media and places
 
-- Git holds what we may commit: flags, Riot catalog files the app uses, our own images, screenshots. The Railway volume holds what git must not: the app database and the team logos.
-- Each app has its own volume, because Railway attaches a volume to one service.
+- Git holds what we may commit: the Riot catalog files the app uses, our own images, screenshots. Team logos and flags are on a small assets server.
 - Teams and players have a `country` (for the flag) and a `region` (for filters). A team's region is its league's; a player's follows their country. Russia and Belarus are never shown.
-- The facts come from Liquipedia, Logopedia and vlr.gg and are refetched by hand into `backend/src/val_scout/data/`.
+- The facts come from Liquipedia, Logopedia and vlr.gg and are refetched by hand into `grid_loader/src/grid_loader/data/`.
+
+## No comments in the code
+
+A comment ages without a test to notice. What a function does is its name, why it does it is here, and what an endpoint means is in the API docs.
