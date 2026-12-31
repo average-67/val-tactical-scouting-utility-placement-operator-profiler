@@ -18,7 +18,10 @@ Built for the Cloud9 x JetBrains Hackathon 2026, Category 1. Its sister app for 
 - **Who holds the Operator, and when?** On which buys, on which agent, where it stands and how early it pushes.
 - **Which maps will they ban and pick?** Their veto record and a suggested order for ours.
 - **What do they do round after round?** Pace, trades, plants, buys and pistols beside the league.
+- **What happened in that round?** Every match with its veto and score; where GRID sent round detail, also what both teams bought and the round played back on the map.
 - **How much can I trust this?** Every number shows the rounds or maps behind it. The Accuracy page shows how often each call came true on later games, beside a plain guess.
+
+![One round on the map, with what both teams bought](docs/img/2026-12-31-vantage-round.png)
 
 The last step is a one-page match report to print or share.
 
@@ -32,10 +35,10 @@ A small loader asks GRID every night what changed and writes it into PostgreSQL.
 
 | Folder | What it is |
 | -- | -- |
-| [frontend/](frontend) | the pages: React, TypeScript, Tailwind |
-| [backend/](backend) | the API: Python, FastAPI |
-| [grid_loader/](grid_loader) | the nightly load from GRID |
-| [database/](database) | tables, views, checks, migrations |
+| [frontend/](frontend/README.md) | the pages: React, TypeScript, Tailwind |
+| [backend/](backend/README.md) | the API: Python, FastAPI |
+| [grid_loader/](grid_loader/README.md) | the nightly load from GRID |
+| [database/](database/README.md) | tables, views, checks, migrations |
 | [e2e/](e2e) | browser tests of the running app |
 
 ## Run it

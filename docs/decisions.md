@@ -93,7 +93,7 @@ A counter appears only when its habit's test held up and the share is high enoug
 
 ## Data checks on every load
 
-`database/checks.sql` runs inside the load's transaction: two teams and one winner in every game, ten players, game numbers without a gap, scores that match the games won, and more like these. One wrong row and nothing is saved.
+`database/sql/checks.sql` runs inside the load's transaction: two teams and one winner in every game, ten players, game numbers without a gap, scores that match the games won, and more like these. One wrong row and nothing is saved.
 
 ## GRID Open Access as a second source
 

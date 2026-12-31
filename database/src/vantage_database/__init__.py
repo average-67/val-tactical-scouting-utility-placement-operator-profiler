@@ -5,7 +5,7 @@ from alembic.config import Config
 
 HOME = Path(__file__).resolve().parents[2]
 MIGRATIONS = HOME / "migrations/versions"
-CHECKS = HOME / "checks.sql"
+CHECKS = HOME / "sql/checks.sql"
 
 
 def migrate(url: str) -> None:

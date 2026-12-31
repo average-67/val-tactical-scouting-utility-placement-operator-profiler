@@ -1,0 +1,40 @@
+### Every match; the newest with a replay is used below
+GET {{host}}/api/teams/{{team}}/history
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.matches.length > 0));
+  client.global.set("series", response.body.matches.find((m) => m.replay).key);
+%}
+
+### One map: what both teams bought each round
+GET {{host}}/api/teams/{{team}}/matches/{{series}}/1
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.rounds.length > 0));
+%}
+
+### One round on the map
+GET {{host}}/api/teams/{{team}}/matches/{{series}}/1/rounds/1
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.paths.length === 10));
+%}
+
+### The veto and the agents beside our calls
+GET {{host}}/api/teams/{{team}}/replay/{{series}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.steps.length > 0));
+%}
+
+### The lines of the sheet on the maps it played
+GET {{host}}/api/teams/{{team}}/review/{{series}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.lines.length > 0));
+%}

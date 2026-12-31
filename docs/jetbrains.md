@@ -8,7 +8,7 @@ How we used JetBrains tools, with evidence. The story for judges is [AI_SHOWCASE
 | -- | -- | -- |
 | Junie (CLI, Air) | coding agent: branch rebuild, merge, test-first fixes, comment cut | `7679d78` to `eb3c8ff`, `28ad786` to `96c85c3`, `dda0203`, `6d5e8ff` |
 | JetBrains Air | agentic code review of `feat/backend` | [review](img/2026-12-09-air-review.png); findings and fixes below |
-| DataGrip | read-only queries over the app database `backend/data/app.duckdb` | [feature coverage](img/2026-12-09-datagrip-feature-coverage.png), `backend/sql/` |
+| DataGrip | read-only queries over the app database of the time, a DuckDB file | [feature coverage](img/2026-12-09-datagrip-feature-coverage.png) |
 | PyCharm | run configurations, HTTP client, debugger | [HTTP client](img/2026-12-09-pycharm-http-client.png), [debugger](img/2026-12-09-pycharm-debugger.png), `backend/http/` |
 | WebStorm | inspections over the frontend, through its MCP server | `lint_files` on 8 files of the map pages, `get_file_problems` |
 | Qodana | PyCharm's inspections over the backend and on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
@@ -23,20 +23,19 @@ Pull requests are squash-merged, so a hash below is a commit inside its pull req
 
 | Where | What it shows |
 | -- | -- |
-| `.idea/inspectionProfiles/` | shared project inspection profile |
+| `.idea/` | inspection profile with the same three inspections off as in Qodana, `#123` in a commit opens the pull request, the plugins the IDE offers to install |
+| `.run/` | run configurations for PyCharm and WebStorm: the app, the data, every check, Qodana and the HTTP requests |
+| `.junie/commands/check.md`, `.junie/skills/` | `/check` runs every CI check in order; a skill says how to judge a change to the forecasts |
 | `.air/review/review-prompt.md` | the checklist for Air code review |
-| `.agents/skills/` | twenty-six review, TDD, debugging, verification, code-style, performance, SQL, API, accessibility and AI-debt skills (Python, TypeScript, React) Junie loads (MIT, sources pinned) |
-| `.junie/commands/check.md` | `/check`: every CI check in order |
+| `.agents/skills/` | nine public skills that Junie and Air load, all MIT, each with its licence and source: `accessibility` and `performance` by Addy Osmani; `api-design-principles`, `python-testing-patterns` and `sql-optimization-patterns` by Seth Hobson; `code-review`, `diagnosing-bugs` and `tdd` by Matt Pocock; `verification-before-completion` by Jesse Vincent |
 | `qodana.yaml` | PyCharm's inspections as a Qodana run (community Python linter) |
-| `.run/` | Python run configurations for the CLI: debuggable, startable from PyCharm's MCP server |
-| `.idea/dataSources.xml`, `.idea/sqldialects.xml`, `backend/sql/` | the read-only DataGrip connection to the aggregate app database and the queries that cross-check the API |
+| `.idea/dataSources.xml`, `.idea/sqldialects.xml` | the read-only DataGrip connection to the local PostgreSQL |
 | `.junie/rules/project.md` | Junie rules: commit and pull request attribution, tasks, this Log |
 | `.aiassistant/rules/` | AI Assistant project rules |
 | `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md` | guidelines that Junie and Air agents follow |
 | The plan and task list | the spec-driven workflow JetBrains recommends for Junie; kept in the research archive outside the repo |
 | Commits | `git log --grep "Co-authored-by: Junie"` and `git log --grep "Assisted-by:"` |
 | Pull requests | the JetBrains tools ticked in each description |
-| `CHANGELOG.md` | every change, generated from the commits |
 | `docs/img/` | screenshots, named `YYYY-MM-DD-tool-topic.png` |
 
 ## Log

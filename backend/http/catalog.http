@@ -37,3 +37,11 @@ GET {{host}}/api/teams/{{team}}/filters?map={{map}}
   client.test("status", () => client.assert(response.status === 200));
   client.test("value", () => client.assert(response.body.seasons.length > 0));
 %}
+
+### Players' countries and regions
+GET {{host}}/api/players
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(Object.keys(response.body.players).length > 0));
+%}

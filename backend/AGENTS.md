@@ -31,7 +31,7 @@ The API: FastAPI over the PostgreSQL database in [database/](../database). How t
 - No comments and no docstrings. The exception is text that `/api/docs` shows: each model in `schemas/` has one line, each field a `description`, each route a `summary` and a `description` that starts with the coach's decision.
 - Fix ruff findings; a `noqa` or an ignore needs a very good reason.
 - Records are frozen dataclasses or Pydantic models. Answers extend `Out`, request bodies `In`.
-- A view the API reads is in `database/api.sql` and in `dao/tables.py`; `tests/integration/dao/test_tables.py` compares them.
+- A view the API reads is in `database/sql/api.sql` and in `dao/tables.py`; `tests/integration/dao/test_tables.py` compares them.
 
 ## API
 

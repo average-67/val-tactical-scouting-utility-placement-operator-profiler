@@ -36,7 +36,7 @@ Each service has its own Dockerfile and is built only when its own files change.
 ## From GRID to the page
 
 1. **Load.** `grid_loader` compares each match with the fingerprint of the last load. New, changed and removed matches go into temporary tables, then into the real ones, in one transaction.
-1. **Check.** [checks.sql](../database/checks.sql) runs inside that transaction. One wrong row, and nothing is saved. An update that would change more than 10% of the matches stops and waits for a person.
+1. **Check.** [checks.sql](../database/sql/checks.sql) runs inside that transaction. One wrong row, and nothing is saved. An update that would change more than 10% of the matches stops and waits for a person.
 1. **Notice.** The API looks for a new load every five minutes. It reads the new data beside the old, then swaps. Nobody waits and nobody sees half a load.
 1. **Answer.** Each question is counted once and then kept until the next load. The questions coaches ask first are counted before the first visit.
 
@@ -102,8 +102,8 @@ It holds 3,322 matches and 7,889 maps of the teams in the hackathon data and the
 
 ### Add a number to a page
 
-1. Write it as a column or a view in [views.sql](../database/views.sql). If GRID sends a field we have no column for, it is in `raw` already.
-1. Give the API what it needs in [api.sql](../database/api.sql) and [tables.py](../backend/src/val_scout/dao/tables.py). A test compares the two.
+1. Write it as a column or a view in [views.sql](../database/sql/views.sql). If GRID sends a field we have no column for, it is in `raw` already.
+1. Give the API what it needs in [api.sql](../database/sql/api.sql) and [tables.py](../backend/src/val_scout/dao/tables.py). A test compares the two.
 1. Count it in the service of its page and add a field to the answer in `schemas/`.
 1. `uv run val-scout openapi`, then `npm run api` in `frontend/`: the page now has the new field with its type.
 

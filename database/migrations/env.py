@@ -34,4 +34,4 @@ with engine.begin() as connection:
         run(DROP_VIEWS)
         context.run_migrations()
         for name in MADE_NEW:
-            run((HOME / name).read_text(encoding="utf-8"))
+            run((HOME / "sql" / name).read_text(encoding="utf-8"))

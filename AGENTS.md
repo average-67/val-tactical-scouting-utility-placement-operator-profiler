@@ -30,7 +30,7 @@ Work
 
 - Never commit to `main`: branch, pull request, green CI. Commit messages: `type(scope): summary`.
 - Credit JetBrains AI tools: Junie adds `Co-authored-by: Junie <junie@jetbrains.com>` itself; for others add a trailer such as `Assisted-by: AI Assistant`. Log real work in `docs/jetbrains.md`.
-- Never edit generated files by hand: `contract/openapi.json`, `docs/evaluation.md`, `CHANGELOG.md` (`uvx git-cliff -o CHANGELOG.md`), `frontend/src/api/generated.ts`.
+- Never edit generated files by hand: `contract/openapi.json`, `docs/evaluation.md`, `frontend/src/api/generated.ts`.
 - Create, change or delete nothing on Railway without a plain yes from the owner.
 
 ## How to work

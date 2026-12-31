@@ -44,7 +44,9 @@ http-client.private.env.json
 .idea/*
 !.idea/inspectionProfiles/
 !.idea/dataSources.xml
+!.idea/externalDependencies.xml
 !.idea/sqldialects.xml
+!.idea/vcs.xml
 .vscode/
 .awb/
 .claude/
