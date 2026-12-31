@@ -192,7 +192,7 @@ function Calls({ r, team, opponent }: CallsProps) {
               more={
                 reasons.length > 0 && (
                   <section>
-                    <SubHead>Why did we miss the others?</SubHead>
+                    <SubHead>Misses</SubHead>
                     <BarList items={reasons} unit="misses" stacked />
                   </section>
                 )
