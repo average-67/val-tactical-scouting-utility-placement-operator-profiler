@@ -232,7 +232,7 @@ function sideOf({ one, who, slug, t, tag, buy }: SideProps): TeamSide {
   const alive = aliveAt(one, who, t)
   return {
     title: (
-      <span className="grid w-full gap-0.5">
+      <span className="grid w-full grid-cols-1 gap-0.5">
         <span className={cn('flex min-w-0 items-center gap-1.5', TEXT[side])}>
           <TeamBadge slug={slug} tag={tag(slug)} className="size-5" />
           <span className="truncate">
@@ -243,7 +243,7 @@ function sideOf({ one, who, slug, t, tag, buy }: SideProps): TeamSide {
           <span className="truncate">
             {[SIDE_LABEL[side], buy && boughtText(buy)].filter(Boolean).join(', ')}
           </span>
-          <span>{alive} alive</span>
+          <span className="shrink-0">{alive} alive</span>
         </span>
       </span>
     ),

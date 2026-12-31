@@ -10,8 +10,8 @@ type TeamColumnProps = {
 export function TeamColumn({ side, follow, onFollow }: TeamColumnProps) {
   return (
     <section className="min-w-0">
-      <h3 className="mb-2 flex h-11 items-center text-label font-semibold">{side.title}</h3>
-      <ul className="grid gap-1">
+      <h3 className="mb-2 flex min-h-11 items-center text-label font-semibold">{side.title}</h3>
+      <ul className="grid grid-cols-1 gap-1">
         {side.rows.map((r) => (
           <li key={r.key}>
             <button
