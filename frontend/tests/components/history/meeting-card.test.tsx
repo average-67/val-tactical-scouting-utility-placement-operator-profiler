@@ -46,7 +46,7 @@ it('opens the match and has a square for each map, on the picture of the first',
       team="c9"
     />,
   )
-  const link = screen.getByRole('link', { name: 'Lost 1:2, 2 Jan 2025, Cup' })
+  const link = screen.getByRole('link', { name: /^1:2\s*Lost\s*, 2 Jan 2025, Cup/ })
   expect(link.getAttribute('href')).toBe('/match')
   expect(screen.getByRole('list', { name: 'Maps' })).toBeTruthy()
   expect(squares().map((square) => square.textContent)).toEqual(['L', 'W'])

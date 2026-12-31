@@ -2,12 +2,13 @@ import {
   type MapRecord,
   type OperatorOut,
   type OverviewOut,
+  type Player,
   type Share,
   useOperator,
   usePlayers,
   useVeto,
 } from '@/api/generated'
-import { detailMaps, type Fought, fought, perMap } from '@/components/players/fights-data'
+import { detailMaps, fought, perMap, totalsCard } from '@/components/players/fights-data'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block } from '@/components/shared/layout'
 import { GoLink } from '@/components/shared/go'
@@ -135,31 +136,39 @@ export const FIGHTS = [
   { name: 'Assists', look: 'bg-(--kind-flash)' },
 ]
 
-const fightCard = (p: Fought): TipCard => ({
-  title: p.name,
-  rows: [
-    shareRow('KAST', p.fights.kast, { unit: 'rounds' }),
-    shareRow('Survived', p.fights.survived, { unit: 'rounds' }),
-  ],
-})
+const fightCard = (p: Player): TipCard => {
+  const card = totalsCard(p)
+  if (!p.fights) return card
+  const { kast, survived } = p.fights
+  return {
+    ...card,
+    rows: [
+      ...(card.rows ?? []),
+      shareRow('KAST', kast, { unit: 'rounds' }),
+      shareRow('Survived', survived, { unit: 'rounds' }),
+    ],
+  }
+}
 
-export function Players(props: TeamProps) {
+export function Players({ team, window, map }: TeamProps) {
   const links = useLinks()
-  const players = useFive(props)
+  const players = (ok(usePlayers(team, { window, map }).data)?.players ?? [])
+    .filter((p) => p.totals.maps > 0)
+    .slice(0, 5)
   if (players.length === 0) return null
   return (
     <Block
       mark="skull"
       title="Fights in an average map"
       lead="Press a player to see how they play."
-      sub="Averages over their maps with round detail."
+      sub="Averages over every map they played."
     >
       <Plot
         label="Kills, deaths and assists in an average map"
         bars={FIGHTS}
         items={players.map((p) => {
-          const maps = detailMaps(p)
-          const each = perMap(p.fights, maps)
+          const { maps } = p.totals
+          const each = perMap(p.totals, maps)
           const agent = p.agents[0]?.agent
           return {
             key: p.name,

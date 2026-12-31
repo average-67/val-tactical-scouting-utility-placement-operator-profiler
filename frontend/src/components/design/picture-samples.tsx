@@ -16,6 +16,7 @@ import { Plot } from '@/components/shared/plot'
 import { WonRate } from '@/components/shared/won-rate'
 import { Button } from '@/components/ui/button'
 import { APP } from '@/lib/game/app'
+import { flagOf } from '@/lib/game/flags'
 import { pct, percentText, unitOf, xOfN } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { HERO, MARKS, photo, picture, ROWS, UNIT } from './sample'
@@ -62,7 +63,7 @@ function Upright() {
             picture: picture(r.name, 40, 'rounded-full'),
             name: (
               <>
-                <Flag src="/flags/dk.svg" name="Denmark" className="mr-1.5" />
+                <Flag src={flagOf('dk')} name="Denmark" className="mr-1.5" />
                 {r.name}
               </>
             ),

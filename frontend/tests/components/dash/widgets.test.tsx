@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
-import type { OverviewOut } from '@/api/generated'
-import { Rounds } from '@/components/dash/widgets'
+import type { OverviewOut, Player } from '@/api/generated'
+import { Players, Rounds } from '@/components/dash/widgets'
 
 const share = { count: 9, total: 18 }
 
@@ -13,10 +13,25 @@ vi.mock('@tanstack/react-router', () => ({
     <a href={`${to} ${JSON.stringify(search)}`}>{children}</a>
   ),
 }))
-vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ gun: () => undefined }) }))
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: () => ({ gun: () => undefined, player: () => undefined }),
+}))
+const player = (name: string, kills: number) =>
+  ({
+    name,
+    fights: null,
+    agents: [],
+    maps: [],
+    totals: { maps: 10, kills, deaths: 100, assists: 50, orbs: 0 },
+  }) as unknown as Player
+
 vi.mock('@/api/generated', async (original) => ({
   ...(await original<object>()),
   useOperator: () => ({ data: undefined }),
+  usePlayers: () => ({
+    data: { status: 200, data: { players: [player('OXY', 188), player('Jackk', 123)] } },
+  }),
+  usePlayerPlaces: () => ({ data: undefined }),
 }))
 
 it('opens Economy on the games its numbers were counted from', () => {
@@ -28,4 +43,10 @@ it('opens Economy on the games its numbers were counted from', () => {
   render(<Rounds o={o} team="c9" window="2025" />)
   const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
   expect(links).toEqual(Array(3).fill('/teams/$team/economy {"window":"2025"}'))
+})
+
+it('shows the fights of a player without round detail, over every map', () => {
+  render(<Players team="c9" window="all" />)
+  expect(screen.getByText('Jackk')).toBeTruthy()
+  expect(screen.getByText('12')).toBeTruthy()
 })

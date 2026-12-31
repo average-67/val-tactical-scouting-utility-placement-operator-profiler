@@ -69,7 +69,7 @@ function Pool({ p, chosen }: PoolProps) {
         <ShareIcon share={p.played} />
       </p>
       {p.totals.maps > 0 && (
-        <p className="relative mt-2 tabular-nums" {...tipOn(totalsCard(p))} tabIndex={0}>
+        <p className="relative mt-2 pr-24 tabular-nums" {...tipOn(totalsCard(p))} tabIndex={0}>
           <span className="font-semibold">{perMap(p.totals, p.totals.maps).join(' / ')}</span>{' '}
           <span className="xn">K / D / A a map, {unitCount(p.totals.maps, 'maps')}</span>
         </p>

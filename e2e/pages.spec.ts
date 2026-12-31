@@ -10,7 +10,7 @@ const sizes = [
 
 function percentsWithoutSample(page: Page) {
   return page.evaluate((allowed) => {
-    const sample = /\d+(\/| of )\d+|From [\d,]+ games/
+    const sample = /\d+(\/| of )\d+|%, [\d,]+ (games|maps)/
     const out: string[] = []
     const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {

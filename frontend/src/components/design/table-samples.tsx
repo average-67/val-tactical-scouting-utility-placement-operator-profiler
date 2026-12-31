@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { flagOf } from '@/lib/game/flags'
 import { cn } from '@/lib/utils'
 import { MARKS, picture, ROWS, SIDES, UNIT, WHO } from './sample'
 import { Spec, useSample, useSampleState } from './spec'
@@ -168,7 +169,7 @@ export function Tables() {
               <WonRate won={of([29, 48])} league={{ count: 210, total: 420 }} />
               <DateText date="2026-08-17" />
               <span>
-                <Flag src="/flags/dk.svg" name="Denmark" className="mr-1.5" />
+                <Flag src={flagOf('dk')} name="Denmark" className="mr-1.5" />
                 {WHO.player}
               </span>
             </p>

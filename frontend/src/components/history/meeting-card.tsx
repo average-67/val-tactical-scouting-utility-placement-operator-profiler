@@ -45,14 +45,10 @@ export function MeetingCard({ s, go, team }: MeetingCardProps) {
       <p className="text-label text-muted-foreground">
         <DateText date={s.date} />
       </p>
-      <GoLink
-        go={go}
-        whole
-        label={`${word} ${score}, ${dateTip(s.date)}, ${s.event}`}
-        className="mt-1 flex w-fit items-center gap-2"
-      >
+      <GoLink go={go} whole className="mt-1 flex w-fit items-center gap-2">
         <span className={cn('font-label text-kpi font-bold tabular-nums', look)}>{score}</span>
         <span className="text-label font-medium">{word}</span>
+        <span className="sr-only">{`, ${dateTip(s.date)}, ${s.event}`}</span>
         {go && <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
       </GoLink>
       <ul aria-label={capitalise(APP.unit)} className="mt-3 flex gap-1">
