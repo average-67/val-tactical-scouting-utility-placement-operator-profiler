@@ -22,6 +22,3 @@
 html[data-palette="safe"] [data-sheet="dark"] .paper { --chart-1: #ff9e3d; --chart-2: #5aa9ff; --primary: #5aa9ff; --bar: #5aa9ff; }
 [data-game="lol"][data-palette="safe"] [data-sheet="dark"] .paper { --side-1: #5aa9ff; --side-2: #ff9e3d; }
 [data-game="val"][data-palette="safe"] [data-sheet="dark"] .paper { --side-1: #ff9e3d; --side-2: #5aa9ff; }
-
-[data-game] [data-sheet][data-accent] .paper { --brand: var(--pick); --primary: var(--pick); --primary-foreground: var(--on-pick); --bar: var(--pick); --chart-1: var(--pick); }
-[data-game] [data-sheet][data-accent] .paper, [data-game] [data-sheet][data-accent] .paper [data-tone] { --tone: var(--pick); }
