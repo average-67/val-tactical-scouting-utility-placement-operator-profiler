@@ -252,8 +252,10 @@ function page(tips: Control): Listener[] {
   }
   const blur = (e: FocusEvent) => {
     const left = e.target as Element
-    if (state.muted?.contains(left) || left.contains(state.muted)) state.muted = null
-    if (!e.relatedTarget) leave()
+    const to = e.relatedTarget as Element | null
+    const around = left.contains(state.muted) && !left.contains(to)
+    if (state.muted?.contains(left) || around) state.muted = null
+    if (!to) leave()
   }
   const key = (e: KeyboardEvent) => {
     const open = tips.open()

@@ -103,8 +103,7 @@ function Marks({ lit, setLit }: Lit) {
             side: Side.defender,
             icon: <CastIcon {...CASTS[i]!} size={28} />,
             league: { count: 90 - i * 20, total: 420 },
-            player: WHO.player,
-            what: 'usually at 12 s',
+            ...(p.share.total > 0 && { player: WHO.player, what: 'usually at 12 s' }),
           }))}
         />
       </div>

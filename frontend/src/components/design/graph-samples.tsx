@@ -6,10 +6,11 @@ import { Legend } from '@/components/shared/legend'
 import { Against } from '@/components/shared/row'
 import { Stack } from '@/components/shared/stack'
 import { TimeDots } from '@/components/shared/time-dots'
+import { APP } from '@/lib/game/app'
 import { scaleTo } from '@/lib/stats/scale'
 import { shareCard, sumCard, valueCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
-import { signedText } from '@/lib/text/units'
+import { signedText, unitCount } from '@/lib/text/units'
 import { MONEY, picture, ROWS } from './sample'
 import { NOT_DRAWN } from './game-lists'
 import { Spec, useSampleState } from './spec'
@@ -32,16 +33,16 @@ function useSteps() {
     tip: valueCard(`Step ${i + 1}`, 4000 + gap, {
       league: 4000,
       text: amountText,
-      count: few || i === 5 ? '5 games' : '40 games',
+      count: few || i === 5 ? unitCount(5) : unitCount(40),
       few: few || i === 5,
-      unit: 'games',
+      unit: APP.unit,
     }),
   }))
 }
 
 function Gap() {
   const steps = useSteps()
-  const chart = { steps, least: 1000, axis: 'Step', few: 'games' }
+  const chart = { steps, least: 1000, axis: 'Step', few: APP.unit }
   return (
     <Spec
       title="The gap by step"
@@ -56,7 +57,7 @@ function Gap() {
 
 function PlainGap() {
   const steps = useSteps()
-  const chart = { steps, least: 1000, axis: 'Step', few: 'games' }
+  const chart = { steps, least: 1000, axis: 'Step', few: APP.unit }
   return (
     <Spec
       title="Without a league"
@@ -71,7 +72,7 @@ function PlainGap() {
 
 function DenseGap() {
   const steps = useSteps()
-  const chart = { steps, least: 1000, axis: 'Step', few: 'games' }
+  const chart = { steps, least: 1000, axis: 'Step', few: APP.unit }
   return (
     <Spec
       title="In a narrow place"
@@ -106,10 +107,10 @@ function Amounts() {
       title="How much does each one do?"
       part="Columns"
       use="Stacked amounts, the total and the face under each column."
-      few="games"
+      few={APP.unit}
       needs
     >
-      {few && <Legend items={[]} few="games" />}
+      {few && <Legend items={[]} few={APP.unit} />}
       <Legend items={DAY.map((d) => ({ name: d.name, look: d.fill }))} />
       <Columns
         label="Amount by player"
@@ -126,7 +127,7 @@ function Amounts() {
               look: p.fill,
             })),
             { value: String(total) },
-            { few, unit: 'games' },
+            { few, unit: APP.unit },
           ),
           foot: (
             <>
@@ -177,7 +178,7 @@ const MOMENTS = [
   },
   {
     key: 'few',
-    label: 'Few games',
+    label: `Few ${APP.unit}`,
     group: 'Late',
     at: 1300,
     league: 1260,
@@ -197,7 +198,7 @@ function Clock() {
       <TimeDots
         label="Moments on a clock"
         format={clock}
-        few="games"
+        few={APP.unit}
         titled
         marks={[
           { key: 'team', name: 'This team', look: 'bg-bar' },
@@ -214,9 +215,9 @@ function Clock() {
           tip: valueCard(r.label, at, {
             league,
             text: clock,
-            count: few || r.few ? '5 games' : '40 games',
+            count: few || r.few ? unitCount(5) : unitCount(40),
             few: few || r.few,
-            unit: 'games',
+            unit: APP.unit,
           }),
         }))}
       />
@@ -245,7 +246,7 @@ function Rows() {
       <Stack
         parts={parts.map((p) => ({
           ...p,
-          tip: shareCard(p.name, { count: p.count, total }, { unit: 'games' }),
+          tip: shareCard(p.name, { count: p.count, total }, { unit: APP.unit }),
         }))}
         total={total}
         few={few}

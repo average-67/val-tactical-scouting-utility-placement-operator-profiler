@@ -290,7 +290,7 @@ export function AppShell() {
         <div className="flex min-w-0 flex-1 flex-col">
           <header
             data-tip-theme="neutral"
-            className="sticky top-0 z-40 border-b border-border bg-card lg:hidden print:hidden"
+            className="sticky top-0 z-35 border-b border-border bg-card lg:hidden print:hidden"
           >
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
               <div className="flex items-center gap-1">

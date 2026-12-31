@@ -464,6 +464,46 @@ it('stays shut after a press that takes the focus from somewhere else', () => {
   expect(shown()).toBeUndefined()
 })
 
+it('stays shut after a click that takes the focus from the page around the tile', () => {
+  layered(
+    <main tabIndex={-1}>
+      <a href="/x" data-tip="To the map">
+        map
+      </a>
+    </main>,
+  )
+  const link = screen.getByRole('link')
+  hover(link)
+  expect(shown()).toBe('To the map')
+  send(link, 'pointerdown')
+  act(() => void fireEvent.focusOut(screen.getByRole('main'), { relatedTarget: link }))
+  hover(link)
+  expect(shown()).toBeUndefined()
+})
+
+it('stands clear of the focused name when its target fills the window', () => {
+  layered(
+    <section data-tip="Row one">
+      <a href="/x">name</a>
+    </section>,
+  )
+  const link = screen.getByRole('link')
+  const whole = new DOMRect(0, 0, 300, window.innerHeight)
+  vi.spyOn(link.parentElement!, 'getBoundingClientRect').mockReturnValue(whole)
+  vi.spyOn(link, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 100, 20))
+  const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100)
+  focus(link)
+  expect(screen.getByRole('tooltip').style.translate).toMatch(/ 192px$/)
+  height.mockRestore()
+})
+
+it('gives a line of one point no names under it', () => {
+  const points = [{ name: 'Round 1', value: 5, text: '5' }]
+  layered(<p {...tipOn({ title: 'Gold', chart: { kind: ChartKind.line, points, at: 0 } })}>line</p>)
+  hover(screen.getByText('line'))
+  expect(shown()).toBe('Gold')
+})
+
 it('gives a screen reader the new words of a focused control', async () => {
   layered(
     <button type="button" aria-label="Whole row: Maps" data-tip="Whole row">
