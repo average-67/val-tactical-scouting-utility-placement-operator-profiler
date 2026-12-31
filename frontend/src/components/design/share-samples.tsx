@@ -37,7 +37,7 @@ function useBars() {
     {
       key: 'few',
       label: 'Few games',
-      share: { count: 2, total: 5 },
+      share: share(2, 5),
       ref: LEAGUE,
     },
     { key: 'none', label: 'No games', share: { count: 0, total: 0 } },
@@ -52,6 +52,7 @@ const PARTS = [
 
 function Numbers() {
   const share = useShare()
+  const none = useSampleState() === 'none'
   return (
     <Spec
       title="What are the main numbers?"
@@ -65,7 +66,7 @@ function Numbers() {
         <Stat
           label="With a line under it"
           share={share(29, 48)}
-          note={withLeague('At 2:10 league 2:30')}
+          note={none ? undefined : withLeague('At 2:10 league 2:30')}
         />
       </Stats>
     </Spec>
@@ -243,7 +244,7 @@ function OneRing() {
     >
       <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] place-items-center gap-4">
         <Ring label="Won" share={share(29, 48)} unit={UNIT} league={share(500, 1000)} />
-        <Ring label="Few games" share={{ count: 3, total: 6 }} unit="games" />
+        <Ring label="Few games" share={share(3, 6)} unit="games" />
         <Ring
           label="To choose"
           share={share(17, 48)}

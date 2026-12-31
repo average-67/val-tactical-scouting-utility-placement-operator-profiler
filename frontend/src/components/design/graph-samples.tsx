@@ -10,13 +10,13 @@ import { scaleTo } from '@/lib/stats/scale'
 import { shareCard, sumCard, valueCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { signedText } from '@/lib/text/units'
-import { picture, ROWS } from './sample'
+import { MONEY, picture, ROWS } from './sample'
 import { NOT_DRAWN } from './game-lists'
 import { Spec, useSampleState } from './spec'
 
 const GAPS = [200, 900, -400, -1200, 300, 1500]
 
-const amountText = (v: number) => `${v.toLocaleString('en-US')} credits`
+const amountText = (v: number) => `${v.toLocaleString('en-US')} ${MONEY}`
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 

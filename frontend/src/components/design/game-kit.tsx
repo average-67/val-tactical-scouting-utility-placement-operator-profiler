@@ -102,6 +102,9 @@ function Marks({ lit, setLit }: Lit) {
             share: p.share,
             side: Side.defender,
             icon: <CastIcon {...CASTS[i]!} size={28} />,
+            league: { count: 90 - i * 20, total: 420 },
+            player: WHO.player,
+            what: 'usually at 12 s',
           }))}
         />
       </div>
@@ -147,7 +150,7 @@ function Duels() {
         caption="Example duels"
         corner={[
           <TeamBadge key="us" slug="cloud9" tag="C9" className="size-7" />,
-          <TeamBadge key="them" slug="design-sample" tag="AT" className="size-7" />,
+          <TeamBadge key="them" slug="Atlas" tag="AT" className="size-7" />,
         ]}
         rows={ROWS.map((r) => ({
           name: r.name,

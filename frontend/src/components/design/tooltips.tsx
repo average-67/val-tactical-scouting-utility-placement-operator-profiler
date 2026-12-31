@@ -1,4 +1,5 @@
 import { Bento, Tile } from '@/components/shared/bento'
+import { NOT_DRAWN } from './game-lists'
 import { Spec } from './spec'
 import { Advanced, TipCharts } from './tip-charts'
 import { TipInfos } from './tip-infos'
@@ -25,6 +26,7 @@ export const Tooltips = () => (
         title="Tooltip, advanced"
         part="TipLayer, Columns"
         use="Point along the columns, or go through them with Tab: the card glides from one to the next."
+        more={NOT_DRAWN.includes('Columns') ? 'No page of this app draws columns yet.' : undefined}
       >
         <Advanced />
       </Spec>

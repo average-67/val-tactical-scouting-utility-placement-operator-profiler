@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 
 /** Examples for `/design`: real agents, made-up numbers. */
 export const UNIT = 'rounds'
+export const MONEY = 'credits'
 export const MARKS = ['crosshair', 'scope', 'spike', 'credits'] as const satisfies GlyphName[]
 
 export const picture = (name: string, size: number, className?: string): ReactNode => (

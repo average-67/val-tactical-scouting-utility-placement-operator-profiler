@@ -23,7 +23,7 @@ import { Spec, useSampleState } from './spec'
 const COUNTS = [
   { name: 'First', look: 'bg-chart-1' },
   { name: 'Second', look: 'bg-chart-2' },
-  { name: 'The rest', look: 'bg-chart-5' },
+  { name: 'Third', look: 'bg-chart-5' },
 ]
 
 const TILE = 'relative rounded-md bg-raised p-3 font-mono text-section font-semibold'
@@ -197,7 +197,7 @@ function Calls() {
 
 const MATCHES = [...'wwlwwlwl'].map((r, i) => ({
   key: `sample-${i}`,
-  opponent: i % 2 ? 'design-sample' : 'cloud9',
+  opponent: i % 2 ? 'Atlas' : 'cloud9',
   score: { count: r === 'w' ? 2 : 1, total: 3 },
   won: r === 'w',
   date: `2026-08-${String(17 - i).padStart(2, '0')}`,

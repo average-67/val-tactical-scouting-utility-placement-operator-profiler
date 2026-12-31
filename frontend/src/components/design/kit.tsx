@@ -299,7 +299,7 @@ export function Marks() {
           <Part title="Teams" className="mt-5">
             <span className="flex gap-3">
               <TeamBadge slug="cloud9" tag="C9" className="size-10" />
-              <TeamBadge slug="design-sample" tag="AT" className="size-10" />
+              <TeamBadge slug="Atlas" tag="AT" className="size-10" />
             </span>
           </Part>
         </Spec>

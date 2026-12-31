@@ -11,7 +11,8 @@ import {
 import { scaleTo } from '@/lib/stats/scale'
 import { fraction, pct, percentText, type Share, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
-import { SIDES, UNIT } from './sample'
+import { capitalise } from '@/lib/text/format'
+import { MONEY, SIDES, UNIT } from './sample'
 import { useSample, useSampleState } from './spec'
 import { GRID, TipFrame } from './tip-samples'
 
@@ -161,9 +162,9 @@ function cardsOf(share: ReturnType<typeof useSample>, state: string): [string, T
       'Amounts',
       orNone(
         none,
-        valueCard('Credits spent', 3900, {
+        valueCard(`${capitalise(MONEY)} spent`, 3900, {
           league: 3600,
-          text: (v) => `${v.toLocaleString('en-US')} credits`,
+          text: (v) => `${v.toLocaleString('en-US')} ${MONEY}`,
           count: cases,
           few,
           unit: UNIT,
