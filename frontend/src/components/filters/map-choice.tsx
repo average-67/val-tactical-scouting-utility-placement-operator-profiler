@@ -7,10 +7,12 @@ import { mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
 
-type MapChoiceProps = { team: string; window?: string; title: string }
+type MapChoiceProps = { team: string; window?: string; against?: string; title: string }
 
-export function MapChoice({ team, window, title }: MapChoiceProps) {
-  const maps = ok(useFilterValues(team, { window }).data)?.maps ?? []
+export function MapChoice({ team, window, against, title }: MapChoiceProps) {
+  const played = ok(useFilterValues(team, { window }).data)
+  const met = played?.opponents.find((o) => o.value === against)?.by_map
+  const maps = (against ? met : played?.maps) ?? []
   const navigate = useNavigate()
   if (!maps.length) return null
   return (

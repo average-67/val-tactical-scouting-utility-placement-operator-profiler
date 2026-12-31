@@ -13,6 +13,7 @@ vi.mock('@/api/generated', async (real) => ({
           { value: 'bind', games: 4 },
           { value: 'lotus', games: 9 },
         ],
+        opponents: [{ value: 'sentinels', by_map: [{ value: 'bind', games: 1 }] }],
       },
     },
   }),
@@ -29,4 +30,12 @@ it('offers the maps they play most first and keeps the other filters', () => {
   fireEvent.click(maps[0])
   const { search } = state.navigate.mock.calls[0][0]
   expect(search({ side: 'attack' })).toEqual({ side: 'attack', map: 'lotus' })
+})
+
+it('offers only the maps played against the chosen opponent', () => {
+  const { rerender } = render(<MapChoice team="a" against="sentinels" title="Fights by map" />)
+  const maps = within(screen.getByRole('list')).getAllByRole('button')
+  expect(maps.map((b) => b.textContent)).toEqual(['Bind1 map'])
+  rerender(<MapChoice team="a" against="nobody" title="Fights by map" />)
+  expect(screen.queryByRole('list')).toBeNull()
 })

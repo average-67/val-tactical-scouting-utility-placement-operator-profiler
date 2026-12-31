@@ -89,8 +89,7 @@ export type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
-  share?: ShareValue
-  rate?: ShareValue
+  share: ShareValue
   won?: ShareValue
   ref?: League
   lines?: LineAt[]
@@ -139,7 +138,7 @@ export function BarList({
   return (
     <Rows label={label} labelWidth={wide ? WIDE_LABEL : undefined}>
       {items.map((it, i) => {
-        const share = (it.share ?? it.rate) as ShareValue
+        const { share } = it
         const counted = it.unit ?? unit
         return (
           <Row
