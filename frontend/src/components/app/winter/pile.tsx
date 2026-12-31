@@ -74,19 +74,25 @@ function draw(
   })
 }
 
-function stand(canvas: HTMLCanvasElement, pile: Column[]) {
+function stand(canvas: HTMLCanvasElement, pile: Column[], shape: Shape | 'ground') {
+  if (shape !== 'ground') return
   const box = canvas.parentElement!
-  for (const el of box.parentElement?.querySelectorAll<HTMLElement>('[data-stands]') ?? []) {
-    const { left: at, width } = el.getBoundingClientRect()
-    const from = at - box.getBoundingClientRect().left
+  const figures = [...(box.parentElement?.querySelectorAll<HTMLElement>('[data-stands]') ?? [])]
+  if (!figures.length) return
+  const start = box.getBoundingClientRect().left
+  const places = figures.map((el) => el.getBoundingClientRect())
+  figures.forEach((el, i) => {
+    const from = places[i].left - start
+    const { width } = places[i]
     const feet = pile.slice(
       Math.max(0, Math.round((from + width / 4) / CELL)),
       Math.max(0, Math.round((from + (3 * width) / 4) / CELL)),
     )
-    if (!feet.length) continue
+    if (!feet.length) return
     const high = Math.min(...feet.map((c) => (left(c) > 0 ? reach(c, left(c)).over + 1 : 0)))
-    el.style.translate = `0 ${-high * CELL}px`
-  }
+    const up = high ? `0px ${-high * CELL}px` : '0px'
+    if (el.style.translate !== up) el.style.translate = up
+  })
 }
 
 export function Pile({
@@ -126,7 +132,7 @@ export function Pile({
       frame = more ? requestAnimationFrame(tick) : 0
     }
     fade.current = () => {
-      stand(cv, pile.current)
+      stand(cv, pile.current, shape)
       if (frame) return
       last = performance.now()
       frame = requestAnimationFrame(tick)
@@ -148,12 +154,12 @@ export function Pile({
       cv.width = cols * CELL
       cv.height = rows * CELL
       paint()
-      stand(cv, made)
+      stand(cv, made, shape)
     }
-    const scene = cv.parentElement?.parentElement
+    const scene = shape === 'ground' ? cv.parentElement?.parentElement : undefined
     let walk = 0
     const follow = () => {
-      stand(cv, pile.current)
+      stand(cv, pile.current, shape)
       walk = scene?.querySelector('[data-walks]') ? requestAnimationFrame(follow) : 0
     }
     const start = () => {
