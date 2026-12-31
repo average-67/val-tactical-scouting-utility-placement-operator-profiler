@@ -8,7 +8,7 @@ from val_scout.core.evidence import Share
 from val_scout.core.floor import GRID, cell_at, inside
 from val_scout.core.minimaps import MINIMAPS
 from val_scout.dao.reads.events import kills
-from val_scout.dao.reads.games import seats, window_games
+from val_scout.dao.reads.games import seats
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import GunRange, SightLine
 from val_scout.services.slices import games_in
@@ -68,16 +68,6 @@ def fired(store: Store, s: Slice) -> dict[str, list[Shot]]:
             if shot.team == s.team:
                 out[shot.weapon].append(shot)
     return dict(out)
-
-
-def fired_by_others(store: Store, s: Slice, weapon: str) -> list[Shot]:
-    return [
-        shot
-        for g in window_games(store, s.window, s.map)
-        if s.team not in g.teams and (s.opponent is None or s.opponent in g.teams)
-        for shot in shots(store, g)
-        if shot.weapon == weapon and s.opponent in {None, shot.victim_team}
-    ]
 
 
 def _most(found: Counter[str]) -> str:

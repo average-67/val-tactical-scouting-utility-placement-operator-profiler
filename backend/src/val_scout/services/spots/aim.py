@@ -50,11 +50,10 @@ def _ahead(map_name: str, at: Point, along: Vec, reach: float) -> int | None:
 
 def _wall(map_name: str, found: Found, along: Vec, flat: float) -> Wall | None:
     reach = WALL_CM.get(found.ability)
-    here = cell_of(map_name, found.x, found.y)
     end = _ahead(map_name, found.point, along, reach / flat) if reach else None
-    if reach is None or here is None or end is None:
+    if reach is None or end is None:
         return None
-    return Wall(from_cell=here, end_cell=end, length_m=reach / 100)
+    return Wall(length_m=reach / 100)
 
 
 def aim_line(
@@ -77,7 +76,6 @@ def aim_line(
         wall = _wall(map_name, found, along, flat) if to_cell is not None else None
     return Aim(
         toward=None if to_cell is None else near(map_name, to_cell),
-        to_cell=to_cell,
         bearing=bearing,
         pitch=round(math.degrees(math.asin(along[2]))),
         wall=wall,

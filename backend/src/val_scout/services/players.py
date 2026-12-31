@@ -5,7 +5,6 @@ from val_scout.core.evidence import Share
 from val_scout.core.order import ranked
 from val_scout.dao.reads.events import loadouts
 from val_scout.dao.reads.games import seats
-from val_scout.dao.reads.rounds import round_facts
 from val_scout.dao.reads.totals import assists, weapon_kills
 from val_scout.dao.store import kept
 from val_scout.schemas.players import (
@@ -34,11 +33,10 @@ class Mapped(NamedTuple):
 
 
 @kept
-def opening_rounds(store: Store) -> Counted[tuple[int, bool]]:
-    out: dict[Pair, Counter[tuple[int, bool]]] = {}
+def player_rounds(store: Store) -> Counted[int]:
+    out: dict[Pair, Counter[int]] = {}
     for pair, found in loadouts(store).items():
-        facts = round_facts(store)[pair]
-        out[pair] = Counter((r.player, facts[r.round].opening_killer == r.player) for r in found)
+        out[pair] = Counter(r.player for r in found)
     return out
 
 
@@ -90,7 +88,7 @@ class Squad:
         self.store, self.s = store, s
         self.names = lineup(store, s)
         self.team_maps = len(games_in(store, s))
-        self.openings = own(store, opening_rounds, s)
+        self.rounds = own(store, player_rounds, s)
         self.totals = _totals(store, s)
         self.guns = own(store, weapon_kills, s)
 
@@ -121,8 +119,7 @@ class Squad:
         n = sum(s.map in {None, m.map} for m in played)
         if not n:
             return None
-        first, others = self.openings[player, True], self.openings[player, False]
-        rounds = first + others
+        rounds = self.rounds[player]
         stood = None if s.map else traits.operator_survival(self.store, s, player)
         f = fights.build(self.store, s, player)
         on = f.agents if f else {}
@@ -141,7 +138,6 @@ class Squad:
             ],
             totals=self.totals[player],
             rounds=rounds,
-            opening=Share(count=first, total=rounds),
             lurks=lurk.build(self.store, s, player),
             operator_survival=stood[0] if stood else None,
             league_operator_survival=stood[1] if stood else None,

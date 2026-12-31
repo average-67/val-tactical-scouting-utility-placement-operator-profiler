@@ -344,5 +344,4 @@ def build(store: Store, s: Slice) -> OverviewOut | None:
             with_flash=_with(duels, first=True), without_flash=_with(duels, first=False)
         ),
         rounds=sum(m.rounds.total for m in maps),
-        maps_played=len(played),
     )

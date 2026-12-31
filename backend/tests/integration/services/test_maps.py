@@ -94,7 +94,6 @@ def test_combos_hits_and_stacks(layer: UtilityLayer) -> None:
     assert (hit.cell, hit.ability, hit.rounds) == (cell_at(*SITE), "nanoswarm", share(2, 2))
     [stack] = layer.stacked
     assert (stack.area, stack.kind, stack.rounds) == ("B Site", "placeable", share(2, 14))
-    assert layer.stacked_rounds == share(2, 14)
 
 
 def test_fights_are_counted_at_the_place_of_the_own_player(fights: FightsLayer) -> None:

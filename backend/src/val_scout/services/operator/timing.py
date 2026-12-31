@@ -8,12 +8,12 @@ from val_scout.core.floor import cell_at, inside
 from val_scout.core.minimaps import place
 from val_scout.core.rules import ANGLE_WEAPON, ROUND_SECONDS, TIME_WINDOWS
 from val_scout.dao.reads.events import kills, tracks
-from val_scout.dao.reads.games import games_by_id, handles
+from val_scout.dao.reads.games import games_by_id
 from val_scout.dao.reads.rounds import round_facts
 from val_scout.dao.store import kept
 from val_scout.schemas.enums import Side, Stance, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow, WindowCell
-from val_scout.services import angles, layers, sights
+from val_scout.services import angles, layers
 from val_scout.services.landmarks import axis
 from val_scout.services.slices import detail_games, league, own
 
@@ -139,10 +139,5 @@ def build(store: Store, s: Slice, weapon: Weapon = Weapon.operator) -> OperatorT
         league=[_window(i, rate, []) for i, rate in enumerate(stood(others, weapon))],
         layer=layers.plain(name, found.held),
         kills=layers.plain(name, _killed(store, s, weapon) if layered else Counter()),
-        league_sight_lines=sights.lines(
-            handles(store), name, weapon, sights.fired_by_others(store, s, weapon)
-        )
-        if layered
-        else [],
         angles=angles.build(store, s) if weapon == ANGLE_WEAPON else [],
     )

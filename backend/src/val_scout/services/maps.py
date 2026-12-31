@@ -64,5 +64,4 @@ def build(store: Store, s: Slice) -> UtilityLayer | None:
         smoke_by=utility_stack.smoke_by(played, totals.total()),
         combos=combos.build(played),
         stacked=utility_stack.stacked(played, totals, map_name),
-        stacked_rounds=utility_stack.stacked_rounds(played, totals),
     )

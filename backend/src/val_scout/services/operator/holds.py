@@ -6,7 +6,7 @@ from val_scout.core.evidence import Share
 from val_scout.core.order import ranked
 from val_scout.core.rules import LATE_MAP
 from val_scout.core.weapons import TIERS, WeaponTier
-from val_scout.dao.reads.events import kills, loadouts
+from val_scout.dao.reads.events import loadouts
 from val_scout.dao.reads.games import games_by_id, seats, window_games
 from val_scout.dao.reads.rounds import round_facts
 from val_scout.dao.store import kept
@@ -34,7 +34,6 @@ if TYPE_CHECKING:
     from val_scout.services.slices import Counted, Pair, Slice
 
 BLOCK_WEAPONS = frozenset({Weapon.operator, Weapon.outlaw, Weapon.judge})
-GUN_BUYS = frozenset({BuyKind.half, BuyKind.full})
 
 
 class Armed(NamedTuple):
@@ -180,9 +179,6 @@ class Holds:
     def held(self, r: Armed) -> bool:
         return self.weapon in r.weapons
 
-    def held_in_gun_buy(self, r: Armed) -> bool:
-        return self.weapon in r.weapons and r.buy in GUN_BUYS
-
     def _maps_of(self, wanted: Callable[[Holder], object]) -> Share:
         count = sum(any(map(wanted, found)) for found in self.per_game.values())
         return Share(count=count, total=len(self.games))
@@ -282,20 +278,6 @@ class Holds:
             late=_share(full, self.held, lambda r: r.late),
         )
 
-    def pickups(self) -> Share:
-        rounds: dict[tuple[int, int], bool] = {}
-        for g in self.games:
-            held = {
-                (x.round, x.player): x.weapon
-                for x in loadouts(self.store).get((g.game, self.s.team), ())
-            }
-            for k in kills(self.store).get(g.game, ()):
-                if k.weapon == self.weapon and k.killer_team == self.s.team:
-                    bought = held.get((k.round, k.killer), self.weapon) == self.weapon
-                    key = (g.game, k.round)
-                    rounds[key] = rounds.get(key, False) or not bought
-        return Share(count=sum(rounds.values()), total=len(rounds))
-
     def tiers(self) -> list[TierHold]:
         if self.weapon != Weapon.operator:
             return []
@@ -331,14 +313,11 @@ class Holds:
             by_buy={b: _share(mine, held, lambda r, b=b: r.buy == b) for b in BuyKind},
             main_holder=self.main_holder(),
             changes_hands=self.changes_hands(),
-            pickups=self.pickups(),
             won_with=_share(mine, lambda r: r.won, held),
             won_without=_share(mine, lambda r: r.won, lambda r: not held(r)),
             opening_duels=_opening_duels(self.holders),
             league_opening_duels=_opening_duels(rest),
-            gun_buys=_by_side(mine, self.held_in_gun_buy),
             league_hold=_by_side(others, held),
-            league_gun_buys=_by_side(others, self.held_in_gun_buy),
             league_won_with=_share(others, lambda r: r.won, held),
             league_won_without=_share(others, lambda r: r.won, lambda r: not held(r)),
             by_map_number=self.by_map_number(),

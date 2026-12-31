@@ -93,11 +93,9 @@ def build(store: Store, s: Slice) -> list[KillAngle]:
         out += [
             KillAngle(
                 side=Side(side),
-                from_cell=a,
-                to_cell=b,
                 kills=Share(count=len(found), total=totals[side]),
                 series=len({*found}),
             )
-            for (_, a, b), found in gated[:ANGLE_TOP]
+            for _, found in gated[:ANGLE_TOP]
         ]
     return out

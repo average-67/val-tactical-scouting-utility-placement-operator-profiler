@@ -49,7 +49,6 @@ def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Flag]:
                 total=sample.total,
                 league=None,
                 value=None,
-                league_value=None,
             )
             for side, sample in (
                 (Side.attacker, out.hold.attacker),
@@ -67,7 +66,6 @@ def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Flag]:
                 total=agent.held.total,
                 league=None,
                 value=None,
-                league_value=None,
             )
             for agent in out.by_agent
             if qualifies(agent.held, MIN_ROUNDS, OPERATOR_AGENT_SHARE)
@@ -87,7 +85,6 @@ def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) 
             total=map_entry.first_bans.total,
             league=None,
             value=None,
-            league_value=None,
         )
         for map_entry in out.maps
         if qualifies(map_entry.first_bans, MIN_SERIES, FIRST_BAN_SHARE)
@@ -104,7 +101,6 @@ def protect_rules(out: ProtectOut, claims: Claims = UNTESTED) -> list[Flag]:
             total=s.rate.total,
             league=_share(s.league) if s.league else None,
             value=None,
-            league_value=None,
         )
         for s in out.suggestions
         if s.why in PROTECT_KINDS and _held(claims.rules[s.why])

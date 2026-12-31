@@ -32,7 +32,6 @@ const player = (name: string, agents: [string, number][]): Player => ({
   })),
   totals: { maps: 121, kills: 2057, deaths: 1815, assists: 605, orbs: 90 },
   rounds: 0,
-  opening: { count: 0, total: 0 },
   operator_survival: null,
   league_operator_survival: null,
   lurks: null,

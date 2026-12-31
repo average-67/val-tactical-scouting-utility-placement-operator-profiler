@@ -199,7 +199,6 @@ def build(
             matches.append(_series(store, s.team, played, listed))
     return HistoryOut(
         record=_score(m.won for match in matches for m in match.games),
-        series_record=_score(match.won for match in matches),
         matches=sorted(matches, key=lambda m: (m.date, m.key), reverse=True),
     )
 

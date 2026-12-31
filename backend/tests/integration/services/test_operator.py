@@ -59,7 +59,6 @@ def timed(data: Store) -> OperatorTimingOut:
 
 def test_rounds_with_the_gun_by_side_and_buy(ours: OperatorOut) -> None:
     assert (ours.hold.attacker, ours.hold.defender) == (share(2, 24), share(3, 14))
-    assert ours.gun_buys == ours.hold
     assert ours.by_buy[BuyKind.half] == share(1, 2)
     assert ours.by_buy[BuyKind.pistol] == share(0, 4)
     assert (ours.won_with, ours.won_without) == (share(4, 5), share(22, 33))
@@ -80,10 +79,6 @@ def test_who_holds_it(ours: OperatorOut) -> None:
         ("sova", "a-1", False),
     ]
     assert (ours.opening_duels, ours.league_opening_duels) == (share(1, 2), share(1, 1))
-
-
-def test_a_kill_without_the_gun_bought_is_a_pickup(ours: OperatorOut) -> None:
-    assert ours.pickups == share(2, 3)
 
 
 def test_other_guns_have_the_short_answer(data: Store) -> None:

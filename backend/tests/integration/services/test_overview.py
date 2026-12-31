@@ -50,7 +50,7 @@ def ours(data: Store) -> OverviewOut:
 
 
 def test_the_record_counts_series_maps_and_rounds(ours: OverviewOut) -> None:
-    assert (ours.record, ours.maps_played, ours.rounds) == (share(1, 1), 3, 57)
+    assert (ours.record, ours.rounds) == (share(1, 1), 57)
     assert {m.map: (m.maps, m.rounds, m.detail) for m in ours.maps} == {
         "ascent": (share(0, 1), share(6, 19), 1),
         "bind": (share(1, 1), share(13, 19), 1),

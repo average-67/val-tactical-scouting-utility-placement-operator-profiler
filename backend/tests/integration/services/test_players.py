@@ -66,9 +66,9 @@ def test_the_line_up_is_the_five_of_the_newest_map(ours: PlayersOut) -> None:
     ]
 
 
-def test_openings_and_totals_count_every_map(ours: PlayersOut) -> None:
+def test_rounds_and_totals_count_every_map(ours: PlayersOut) -> None:
     ace = _player(ours, "a-0")
-    assert (ace.rounds, ace.opening) == (38, share(2, 38))
+    assert ace.rounds == 38
     assert ace.totals is not None
     assert (ace.totals.maps, ace.totals.kills, ace.totals.deaths) == (3, 3, 2)
     assert {(w.weapon, w.kills) for w in ace.weapon_kills} == {

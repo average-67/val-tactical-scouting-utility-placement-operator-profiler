@@ -31,8 +31,6 @@ def _maps(body: dict[str, Any]) -> list[dict[str, Any]]:
 def test_series_are_listed_newest_first_with_their_scores(client: TestClient) -> None:
     body = _get(client)
     assert (body["games"], body["record"]["total"], len(body["matches"])) == (16, 16, 8)
-    decided = [m for m in body["matches"] if m["won"] is not None]
-    assert body["series_record"]["total"] == len(decided) < 8
     dates = [m["date"] for m in body["matches"]]
     assert dates == sorted(dates, reverse=True)
     for m in body["matches"]:

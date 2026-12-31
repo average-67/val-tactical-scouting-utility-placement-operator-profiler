@@ -83,15 +83,6 @@ def stacked(rounds: list[CastRound], totals: Counter[str], map_name: str) -> lis
     ]
 
 
-def placeables(made: Iterable[Cast]) -> int:
-    return sum(utility_class(c.ability, c.slot) == "placeable" for c in made)
-
-
-def stacked_rounds(rounds: list[CastRound], totals: Counter[str]) -> Share:
-    n = sum(r.side == Side.defender and placeables(r.used) >= STACK_CASTS for r in rounds)
-    return Share(count=n, total=totals[Side.defender])
-
-
 def _bucket(t: float) -> int | None:
     return next((i for i, (lo, hi) in enumerate(UTILITY_BUCKETS) if lo <= t < hi), None)
 

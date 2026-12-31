@@ -3,7 +3,7 @@ from pydantic import Field
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import Side, Stance
-from val_scout.schemas.maps import MapLayer, SightLine
+from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.window import Windowed
 
 
@@ -46,16 +46,12 @@ class TimingWindow(Out):
 
 
 class KillAngle(Out):
-    """One way the team's Operator killed on the map: from a killer cell to a victim cell."""
+    """One group of the team's Operator kills on the map."""
 
     side: Side = Field(description="The side the team was on.")
-    from_cell: int = Field(
-        description="Minimap cell the killer stood in: row * grid + col, as in `layer`."
-    )
-    to_cell: int = Field(description="Cell the victim stood in, counted the same way.")
     kills: Share = Field(
-        description="count = the team's Operator kills from `from_cell` to `to_cell`; total = all "
-        "its Operator kills on the map and side (both ends on the minimap)."
+        description="count = the team's Operator kills on this angle; total = all its Operator "
+        "kills on the map and side."
     )
     series: int = Field(description="Series the kills on this angle come from.")
 
@@ -78,17 +74,9 @@ class OperatorTimingOut(Windowed):
         '"side" (index into names.side), "count" (kills); every cell with a kill is listed. Empty '
         "for a weapon without a holder layer."
     )
-    league_sight_lines: list[SightLine] = Field(
-        description="`sight_lines` of `/maps/fights` over the window's games the team did not play "
-        "and map: the angles holders of the weapon usually take there, for a map where the team "
-        "has few of its own. Empty for a weapon without a holder layer."
-    )
     angles: list[KillAngle] = Field(
         description="Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ "
         "series), most kills first; cells only. Empty for any other weapon. A history of the "
         "kills; `/accuracy` operator_kill_angle tests whether the top angle is used again in the "
         "next event."
-    )
-    angle_grid: int = Field(
-        default=10, description="Cells per side of the grid `angles` cells are counted on."
     )

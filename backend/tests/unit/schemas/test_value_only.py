@@ -3,7 +3,7 @@ from typing import get_args
 from pydantic import BaseModel
 
 from val_scout.schemas.common import GameRef
-from val_scout.schemas.habits import HabitsOut, SeenMost
+from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.operator_timing import OperatorTimingOut
@@ -37,7 +37,6 @@ def walk_field_names(model: type[BaseModel], seen: set[type] | None = None) -> s
 def test_no_prose_fields() -> None:
     for model in (*FEATURES, MapLayer, SpotsOut):
         refs = set(GameRef.model_fields) if model is SpotsOut else set()
-        refs |= set(SeenMost.model_fields) if model is HabitsOut else set()
         assert not (PROSE | PER_GAME) & (walk_field_names(model) - refs), model
     assert "wins" not in walk_field_names(OverviewOut)
 

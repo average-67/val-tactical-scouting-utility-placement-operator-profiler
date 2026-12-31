@@ -150,7 +150,7 @@ class GunFrom(Out):
 
 
 class OverviewOut(Windowed):
-    """The team's record, maps played and buy-type win rates: counted history, no strength claim."""
+    """The team's record, map pool and buy-type win rates: counted history, no strength claim."""
 
     record: Share | None = Field(
         description="count = series won; total = series played; null without a series."
@@ -194,4 +194,3 @@ class OverviewOut(Windowed):
         description="Eco, half, full: rounds won, first kills, early plants, Operators. A record."
     )
     rounds: int = Field(description="Rounds analysed in the window.")
-    maps_played: int = Field(description="Maps analysed in the window.")

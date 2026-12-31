@@ -37,14 +37,11 @@ def operator_out(
         by_buy={},
         main_holder=None,
         changes_hands=rate(0, 0),
-        pickups=rate(0, 0),
         won_with=rate(0, 0),
         won_without=rate(0, 0),
         opening_duels=rate(0, 0),
         league_opening_duels=rate(0, 0),
-        gun_buys=None,
         league_hold=BySide(attacker=rate(0, 0), defender=rate(0, 0)),
-        league_gun_buys=BySide(attacker=rate(0, 0), defender=rate(0, 0)),
         league_won_with=rate(0, 0),
         league_won_without=rate(0, 0),
         by_map=[],
@@ -159,7 +156,6 @@ def flag(
         total=total,
         league=None,
         value=None,
-        league_value=None,
     )
 
 

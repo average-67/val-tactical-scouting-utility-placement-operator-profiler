@@ -8,24 +8,20 @@ from val_scout.core.rules import (
     GUN_BUYS,
     LIGHT_LOADOUT,
     PLANT_EARLY,
-    SEEN_MOST_MIN_TOTAL,
 )
 from val_scout.dao.reads.games import seats
 from val_scout.dao.reads.rounds import deaths, early_casts, round_facts
 from val_scout.dao.store import kept
 from val_scout.schemas.enums import BuyKind, HabitKey, Side, Weapon
-from val_scout.schemas.habits import Bonus, Habit, HabitsOut, Macro, SeenMost
+from val_scout.schemas.habits import Bonus, Habit, HabitsOut, Macro
 from val_scout.services import money
 from val_scout.services.slices import LINEUP, league, own
-from val_scout.services.spots.picks import is_setup
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from val_scout.dao.reads.rounds import RoundFact
     from val_scout.dao.store import Store
-    from val_scout.schemas.operator import OperatorOut
-    from val_scout.schemas.spots import SpotsOut
     from val_scout.services.slices import Counted, Pair, Slice
 
 PLANT_EARLY_KEY = "plant_early"
@@ -166,34 +162,3 @@ def build(store: Store, s: Slice) -> HabitsOut:
         ),
         money=money.build(store, s),
     )
-
-
-SEEN_MOST = 6
-SIDE_WORD = {Side.attacker: "attack", Side.defender: "defense"}
-
-
-def seen_most(
-    found: HabitsOut, spots: SpotsOut | None, operator: OperatorOut | None
-) -> list[SeenMost]:
-    lines: list[tuple[str, Share]] = []
-    for h in found.habits:
-        if h.key == HabitKey.pace and h.side:
-            lines.append((f"First kill before 20 s on {SIDE_WORD[h.side]}", h.rate))
-        elif h.key == HabitKey.comp:
-            lines.append((f"Top comp: {' '.join(h.comp or [])}", h.rate))
-    if found.bonus:
-        lines.append(("Full buy after a won pistol", found.bonus.buys[BuyKind.full]))
-    if found.macro:
-        lines.append(("Plant before 40 s on attack", found.macro.plant_before_40))
-    if operator:
-        for side, held in operator.hold:
-            lines.append((f"Operator held on {SIDE_WORD[Side(side)]}", held))
-    for s in spots.spots if spots else []:
-        place = s.callout or f"cell {s.cell}"
-        setup = "Setup: " if is_setup(s.early.count, s.early.total) else ""
-        lines.append((f"{setup}{s.agent} {s.ability} at {place}", s.rounds))
-    top = sorted(
-        (ln for ln in lines if ln[1].total >= SEEN_MOST_MIN_TOTAL),
-        key=lambda ln: (-ln[1].count / ln[1].total, -ln[1].total, ln[0]),
-    )
-    return [SeenMost(label=label, rate=r) for label, r in top[:SEEN_MOST]]

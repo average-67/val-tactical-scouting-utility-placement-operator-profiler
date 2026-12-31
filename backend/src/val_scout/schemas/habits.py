@@ -58,15 +58,6 @@ class Macro(Out):
     )
 
 
-class SeenMost(Out):
-    """One thing the team did in a share of its rounds or maps, from another answer."""
-
-    label: str = Field(description="What it is, for example `Operator held on defense`.")
-    rate: Share = Field(
-        description="count = rounds or maps with it; total = rounds or maps it is counted over."
-    )
-
-
 class HabitsOut(Windowed):
     """The team's habits on one map, or on all maps, in the window."""
 
@@ -86,12 +77,4 @@ class HabitsOut(Windowed):
         description="The team's gear and credits left after the buy by round of a half: both "
         "sides, attack, defence, in that order; a side without a recorded round is left out. "
         "A record. `side` keeps that side alone.",
-    )
-    seen_most: list[SeenMost] = Field(
-        default_factory=list,
-        description="Up to 6 things the team did in the largest share of their rounds or maps, "
-        "composed from the spots, Operator and habits answers of the same window and map "
-        "(spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by "
-        "the larger total then label. A record "
-        "of what they did; each row's `rate` carries its sample.",
     )

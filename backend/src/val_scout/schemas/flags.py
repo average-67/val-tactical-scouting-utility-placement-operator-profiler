@@ -28,9 +28,6 @@ class Flag(Out):
     value: float | None = Field(
         description="A measure's team mean; null for a count (every call of this app is a count)."
     )
-    league_value: float | None = Field(
-        description="The league's mean of the same measure; null for a count."
-    )
 
 
 class FlagsOut(Windowed):

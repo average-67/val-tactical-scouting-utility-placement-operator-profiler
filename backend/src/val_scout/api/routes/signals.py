@@ -66,7 +66,7 @@ def _record_routes(api: APIRouter) -> None:
         "that match; `how` says what the team did with `agent`, so the list holds exactly the "
         "maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to "
         "narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need "
-        "`map`. `record` and `series_record` count what is listed. History, never a forecast.",
+        "`map`. `record` counts the listed maps the team won. History, never a forecast.",
         responses=ERRORS,
     )
     def history(

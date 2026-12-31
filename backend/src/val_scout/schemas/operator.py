@@ -160,13 +160,6 @@ class OperatorOut(Windowed):
         "did. "
         "0/0 without a map. Null with `agent` or `player`: not counted per holder."
     )
-    pickups: Share | None = Field(
-        description="count = rounds where a player who held no Operator at the end of the buy "
-        "phase "
-        "killed with one (picked up mid-round); total = rounds where the team killed with an "
-        "Operator. "
-        "Null with `agent` or `player`."
-    )
     won_with: Share = Field(description="count = rounds won; total = rounds with an Operator held.")
     won_without: Share = Field(description="count = rounds won; total = rounds without one.")
     opening_duels: Share = Field(
@@ -177,15 +170,8 @@ class OperatorOut(Windowed):
     league_opening_duels: Share = Field(
         description="The same over the window's games the team did not play."
     )
-    gun_buys: BySide | None = Field(
-        description="count = rounds where a player held the weapon in a half or full buy; total "
-        "= the team's rounds on that side. Null with `agent` or `player`."
-    )
     league_hold: BySide = Field(
         description="`hold` over the window's games on the map the team did not play."
-    )
-    league_gun_buys: BySide = Field(
-        description="`gun_buys` over the window's games on the map the team did not play."
     )
     league_won_with: Share = Field(description="`won_with` over the games the team did not play.")
     league_won_without: Share = Field(

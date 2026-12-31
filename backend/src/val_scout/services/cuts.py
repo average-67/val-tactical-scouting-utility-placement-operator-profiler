@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 from val_scout.core.abilities import kind_of
 from val_scout.core.agents import ROLE_OF
 from val_scout.core.errors import InvalidInput, NotFound
-from val_scout.core.evidence import Share
 from val_scout.schemas.enums import ErrorCode, Side, Weapon
 from val_scout.schemas.maps import UtilityLayer
 from val_scout.services.operator.holds import BLOCK_WEAPONS
@@ -126,8 +125,6 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
         if whole or cut.kind is not None:
             update["smoke_by"] = []
             update["combos"] = []
-        if by_cast or cut.side == Side.attacker or cut.kind not in (None, "placeable"):
-            update["stacked_rounds"] = Share(count=0, total=0)
     return found.model_copy(update=update)
 
 
@@ -142,7 +139,6 @@ def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
             "layer": layer(out.layer, RowCut(side=cut.side), None),
             "kills": layer(out.kills, RowCut(side=cut.side), None),
             "angles": [a for a in out.angles if a.side == cut.side],
-            "league_sight_lines": [s for s in out.league_sight_lines if s.side == cut.side],
         }
     )
 
@@ -166,9 +162,7 @@ def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) ->
         | {
             "main_holder": value if name == "player" else None,
             "changes_hands": None,
-            "pickups": None,
             "by_buy": {},
-            "gun_buys": None,
             "by_map_number": None,
             "by_map": [],
             "weapons": [],

@@ -41,7 +41,7 @@ def test_a_drawn_series_is_not_in_the_record(data: Store) -> None:
         ("2026-01-10-a-b-2", False, share(0, 1)),
         ("2026-01-10-a-b", None, share(1, 2)),
     ]
-    assert (found.record, found.series_record) == (share(1, 3), share(0, 1))
+    assert found.record == share(1, 3)
 
 
 def test_series_against_an_untracked_team_are_not_listed(data: Store) -> None:

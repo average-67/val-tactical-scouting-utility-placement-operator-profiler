@@ -192,6 +192,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shared widgets, the links and the match page | Two findings: the decider's count comes from the team with more hits, while a comment says more series (true), and rings name their unit only in the tooltip (as meant). Wrote no files | Nothing yet: a test wants the first as it is, so its author decides | `style/consistent-widgets` |
 | 2026-12-30 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the percents and the redrawn cards | No findings. Wrote no files | Nothing to change | `style/percents-and-cards` |
 | 2026-12-30 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the maps on Head to head and the light on every widget | No findings. Wrote no files | Nothing to fix | `fix/gun-hover` |
+| 2026-12-31 | bury7 | Junie CLI (Junie Lite) | Take 21 answer fields out of the API that no page reads | Deleted 20 with the code that only counted them: 64 lines in, 553 out, 6 minutes. Kept `cells_any`, because Head to head counts from it, and named the one frontend test outside its folder that had to follow | Kept as is; Claude Code read the diff, changed that test and ran every check | `railway` |
 
 ## Air review findings and their fixes
 

@@ -497,18 +497,6 @@
             "title": "Steady",
             "type": "number"
           },
-          "to_cell": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Cell of the place 15 m along the mean aim (the one `toward` names), counted like `Spot.cell`; null when the aim is mostly up or down.",
-            "title": "To Cell"
-          },
           "toward": {
             "anyOf": [
               {
@@ -539,7 +527,6 @@
         },
         "required": [
           "toward",
-          "to_cell",
           "steady",
           "within",
           "league"
@@ -1208,16 +1195,6 @@
         "title": "ErrorOut",
         "type": "object"
       },
-      "Evidence": {
-        "enum": [
-          "repeats",
-          "history",
-          "estimated",
-          "untested"
-        ],
-        "title": "Evidence",
-        "type": "string"
-      },
       "FightBy": {
         "description": "A player behind a place's kills or deaths.",
         "properties": {
@@ -1573,18 +1550,6 @@
             ],
             "description": "The same count over the window's games the team did not play; null where there is no league figure for it. protect_*: count = first bans of the map, total = every first ban, both teams', in those series."
           },
-          "league_value": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The league's mean of the same measure; null for a count.",
-            "title": "League Value"
-          },
           "side": {
             "anyOf": [
               {
@@ -1633,8 +1598,7 @@
           "count",
           "total",
           "league",
-          "value",
-          "league_value"
+          "value"
         ],
         "title": "Flag",
         "type": "object"
@@ -1736,13 +1700,6 @@
           "image": {
             "description": "The map image the cells are counted on: \"val-catalog:<map uuid>\".",
             "title": "Image",
-            "type": "string"
-          },
-          "origin": {
-            "const": "top-left",
-            "default": "top-left",
-            "description": "Row 0 is the top of the image, column 0 the left.",
-            "title": "Origin",
             "type": "string"
           }
         },
@@ -2071,14 +2028,6 @@
             "title": "Money",
             "type": "array"
           },
-          "seen_most": {
-            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample.",
-            "items": {
-              "$ref": "#/components/schemas/SeenMost"
-            },
-            "title": "Seen Most",
-            "type": "array"
-          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
@@ -2286,10 +2235,6 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = listed maps the team won; total = listed maps with a known winner. After `opponent`, `map`, `agent` and `how` it counts the maps they leave."
           },
-          "series_record": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = listed series the team won; total = listed series (those with a map left) with a winner."
-          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
@@ -2297,7 +2242,6 @@
         },
         "required": [
           "record",
-          "series_record",
           "matches",
           "window",
           "games"
@@ -2551,16 +2495,11 @@
         "type": "object"
       },
       "KillAngle": {
-        "description": "One way the team's Operator killed on the map: from a killer cell to a victim cell.",
+        "description": "One group of the team's Operator kills on the map.",
         "properties": {
-          "from_cell": {
-            "description": "Minimap cell the killer stood in: row * grid + col, as in `layer`.",
-            "title": "From Cell",
-            "type": "integer"
-          },
           "kills": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = the team's Operator kills from `from_cell` to `to_cell`; total = all its Operator kills on the map and side (both ends on the minimap)."
+            "description": "count = the team's Operator kills on this angle; total = all its Operator kills on the map and side."
           },
           "series": {
             "description": "Series the kills on this angle come from.",
@@ -2570,17 +2509,10 @@
           "side": {
             "$ref": "#/components/schemas/Side",
             "description": "The side the team was on."
-          },
-          "to_cell": {
-            "description": "Cell the victim stood in, counted the same way.",
-            "title": "To Cell",
-            "type": "integer"
           }
         },
         "required": [
           "side",
-          "from_cell",
-          "to_cell",
           "kills",
           "series"
         ],
@@ -3711,17 +3643,6 @@
             "title": "Games",
             "type": "integer"
           },
-          "gun_buys": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/BySide"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "count = rounds where a player held the weapon in a half or full buy; total = the team's rounds on that side. Null with `agent` or `player`."
-          },
           "hold": {
             "$ref": "#/components/schemas/BySide",
             "description": "count = rounds where a player held an Operator at the end of the buy phase; total = the team's rounds on that side."
@@ -3743,10 +3664,6 @@
             },
             "title": "Last Holder",
             "type": "array"
-          },
-          "league_gun_buys": {
-            "$ref": "#/components/schemas/BySide",
-            "description": "`gun_buys` over the window's games on the map the team did not play."
           },
           "league_hold": {
             "$ref": "#/components/schemas/BySide",
@@ -3779,17 +3696,6 @@
           "opening_duels": {
             "$ref": "#/components/schemas/Share",
             "description": "count = first kills of the round made by a holder; total = rounds whose first kill a holder made or took (any weapon)."
-          },
-          "pickups": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Share"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "count = rounds where a player who held no Operator at the end of the buy phase killed with one (picked up mid-round); total = rounds where the team killed with an Operator. Null with `agent` or `player`."
           },
           "tiers": {
             "default": [],
@@ -3827,14 +3733,11 @@
           "by_buy",
           "main_holder",
           "changes_hands",
-          "pickups",
           "won_with",
           "won_without",
           "opening_duels",
           "league_opening_duels",
-          "gun_buys",
           "league_hold",
-          "league_gun_buys",
           "league_won_with",
           "league_won_without",
           "by_map",
@@ -3881,12 +3784,6 @@
       "OperatorTimingOut": {
         "description": "The team's Operator holders on one map in the window: stance by time and where they stand.",
         "properties": {
-          "angle_grid": {
-            "default": 10,
-            "description": "Cells per side of the grid `angles` cells are counted on.",
-            "title": "Angle Grid",
-            "type": "integer"
-          },
           "angles": {
             "description": "Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ series), most kills first; cells only. Empty for any other weapon. A history of the kills; `/accuracy` operator_kill_angle tests whether the top angle is used again in the next event.",
             "items": {
@@ -3916,14 +3813,6 @@
             "title": "League",
             "type": "array"
           },
-          "league_sight_lines": {
-            "description": "`sight_lines` of `/maps/fights` over the window's games the team did not play and map: the angles holders of the weapon usually take there, for a map where the team has few of its own. Empty for a weapon without a holder layer.",
-            "items": {
-              "$ref": "#/components/schemas/SightLine"
-            },
-            "title": "League Sight Lines",
-            "type": "array"
-          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
@@ -3942,7 +3831,6 @@
           "league",
           "layer",
           "kills",
-          "league_sight_lines",
           "angles",
           "window",
           "games"
@@ -4026,7 +3914,7 @@
         "type": "object"
       },
       "OverviewOut": {
-        "description": "The team's record, maps played and buy-type win rates: counted history, no strength claim.",
+        "description": "The team's record, map pool and buy-type win rates: counted history, no strength claim.",
         "properties": {
           "between_maps": {
             "$ref": "#/components/schemas/BetweenMaps",
@@ -4097,11 +3985,6 @@
             "title": "Maps",
             "type": "array"
           },
-          "maps_played": {
-            "description": "Maps analysed in the window.",
-            "title": "Maps Played",
-            "type": "integer"
-          },
           "overtime": {
             "$ref": "#/components/schemas/Share",
             "description": "count = maps won in overtime; total = maps that went to overtime."
@@ -4154,7 +4037,6 @@
           "buy_vs",
           "buy_style",
           "rounds",
-          "maps_played",
           "window",
           "games"
         ],
@@ -4279,10 +4161,6 @@
             "title": "Name",
             "type": "string"
           },
-          "opening": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = rounds he made the round's first kill (after the buy phase); total = `rounds`."
-          },
           "operator_survival": {
             "anyOf": [
               {
@@ -4349,7 +4227,6 @@
           "agents",
           "totals",
           "rounds",
-          "opening",
           "operator_survival",
           "lurks",
           "league_operator_survival",
@@ -5043,26 +4920,6 @@
         ],
         "title": "SampleUnit",
         "type": "string"
-      },
-      "SeenMost": {
-        "description": "One thing the team did in a share of its rounds or maps, from another answer.",
-        "properties": {
-          "label": {
-            "description": "What it is, for example `Operator held on defense`.",
-            "title": "Label",
-            "type": "string"
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = rounds or maps with it; total = rounds or maps it is counted over."
-          }
-        },
-        "required": [
-          "label",
-          "rate"
-        ],
-        "title": "SeenMost",
-        "type": "object"
       },
       "Share": {
         "description": "How often: `count` of `total` (12 of 20 games); the client divides and greys a small one.",
@@ -6377,14 +6234,6 @@
             "title": "Stacked",
             "type": "array"
           },
-          "stacked_rounds": {
-            "$ref": "#/components/schemas/Share",
-            "default": {
-              "count": 0,
-              "total": 0
-            },
-            "description": "Defense rounds with 3+ placeable casts anywhere on the map, of the team's defense rounds on it: the tested call (`/accuracy` stacked_placeables)."
-          },
           "u": {
             "description": "Per row of `rows`, the cell centre across the image, 0..1 from the left: (col + 0.5) / grid.",
             "items": {
@@ -6857,23 +6706,8 @@
         "type": "string"
       },
       "Wall": {
-        "description": "A straight wall drawn from the spot along the mean aim: an estimate, not where it landed.",
+        "description": "An estimated wall length along the mean aim.",
         "properties": {
-          "end_cell": {
-            "description": "Cell `length_m` along the mean aim from the spot, counted the same way.",
-            "title": "End Cell",
-            "type": "integer"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "default": "estimated",
-            "description": "Always estimated: the data never shows where the wall landed."
-          },
-          "from_cell": {
-            "description": "Cell of the spot, counted like `Spot.cell`.",
-            "title": "From Cell",
-            "type": "integer"
-          },
           "length_m": {
             "description": "The assumed length of the wall in metres: the 90th percentile of how far along the aim damaged victims stood.",
             "title": "Length M",
@@ -6881,8 +6715,6 @@
           }
         },
         "required": [
-          "from_cell",
-          "end_cell",
           "length_m"
         ],
         "title": "Wall",
@@ -8264,7 +8096,7 @@
     },
     "/api/teams/{team}/history": {
       "get": {
-        "description": "Decision: what this team played, series by series; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `how` says what the team did with `agent`, so the list holds exactly the maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` count what is listed. History, never a forecast.",
+        "description": "Decision: what this team played, series by series; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score, recorded veto and maps: result, rounds, who picked the map and the agents of both teams. `window` defaults to all games. `opponent`, `map` and `agent` (played by either team) keep only the maps that match; `how` says what the team did with `agent`, so the list holds exactly the maps a count beside that agent holds; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the maps of that row's `games` (up to 20 newest) and need `map`. `record` counts the listed maps the team won. History, never a forecast.",
         "operationId": "history",
         "parameters": [
           {
@@ -10032,7 +9864,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (count/total rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against those of the games the team did not play; `gun_buys` the rounds held in a half or full buy. Every `league_*` figure is the same count over the window's games (on the map) the team did not play (and `weapons[].league` per weapon). With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are small. `/sheet` and `/matchup` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `won_with`, `won_without` and `opening_duels` become theirs (their rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is their row alone (its `maps` is the maps they held the weapon on), and what is not counted per holder (`changes_hands`, `pickups`, `gun_buys` null; `by_buy`, `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (count/total rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against those of the games the team did not play. Every `league_*` figure is the same count over the window's games (on the map) the team did not play (and `weapons[].league` per weapon). With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are small. `/sheet` and `/matchup` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `won_with`, `won_without` and `opening_duels` become theirs (their rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is their row alone (its `maps` is the maps they held the weapon on), and what is not counted per holder (`changes_hands` null; `by_buy`, `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
         "operationId": "operator",
         "parameters": [
           {
@@ -10317,7 +10149,7 @@
     },
     "/api/teams/{team}/overview": {
       "get": {
-        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window; `sides` the round win rate per side and `economy` per buy (count/total rounds); `pistol` the pistol rounds, the round after a won pistol and the one after that.",
+        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null without a series), maps and rounds won per map, and rounds analysed: the sample behind every other answer in the window; `sides` the round win rate per side and `economy` per buy (count/total rounds); `pistol` the pistol rounds, the round after a won pistol and the one after that.",
         "operationId": "overview",
         "parameters": [
           {

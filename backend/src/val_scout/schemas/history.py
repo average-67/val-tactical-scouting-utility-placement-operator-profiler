@@ -169,10 +169,6 @@ class HistoryOut(Windowed):
         description="count = listed maps the team won; total = listed maps with a known winner. "
         "After `opponent`, `map`, `agent` and `how` it counts the maps they leave."
     )
-    series_record: Share = Field(
-        description="count = listed series the team won; total = listed series (those with a map "
-        "left) with a winner."
-    )
     matches: list[HistorySeries] = Field(
         description="Newest series first (ties by key); empty when the cuts leave none."
     )

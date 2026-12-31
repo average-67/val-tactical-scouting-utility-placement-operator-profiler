@@ -1,4 +1,4 @@
-from typing import Literal, Self
+from typing import Self
 
 from pydantic import Field, model_validator
 
@@ -15,9 +15,6 @@ class Frame(Out):
         description='The map image the cells are counted on: "val-catalog:<map uuid>".'
     )
     grid: int = Field(description="Cells per side of the image.")
-    origin: Literal["top-left"] = Field(
-        default="top-left", description="Row 0 is the top of the image, column 0 the left."
-    )
 
 
 class MapLayer(Out):
@@ -137,11 +134,6 @@ class HitCell(Out):
 class UtilityLayer(MapLayer, Windowed):
     """The team's utility casts on one map as cells; the casts per ability are in /spots."""
 
-    stacked_rounds: Share = Field(
-        default=Share(count=0, total=0),
-        description="Defense rounds with 3+ placeable casts anywhere on the map, of the team's "
-        "defense rounds on it: the tested call (`/accuracy` stacked_placeables).",
-    )
     by_time: list[TimeRow] = Field(
         default_factory=list,
         description="Per window of the round clock and kind, the rounds with a cast: a record.",

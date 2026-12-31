@@ -27,7 +27,6 @@ from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.schemas.window import Windowed
 from val_scout.services import cuts
-from val_scout.services import habits as habits_service
 from val_scout.services.answers import (
     FIGHTS,
     HABITS,
@@ -144,20 +143,14 @@ def router() -> APIRouter:
         responses=MAP_ERRORS,
     )
     def habits(f: MapFilters, data: Data, cut: HabitsCut) -> HabitsOut:
-        kept = cuts.habits(served(data, HABITS, f), cut)
-        if cut.side is not None:
-            return kept
-        spots = data.answers.find(SPOTS, f) if f.map else None
-        operator = data.answers.find(HOLDS[Weapon.operator], f)
-        top = habits_service.seen_most(kept, spots, operator)
-        return kept.model_copy(update={"seen_most": top})
+        return cuts.habits(served(data, HABITS, f), cut)
 
     @api.get(
         "/overview",
         summary="Show a team's record and map pool",
         description="Decision: how strong the team is and on which maps.\n\n"
-        "The series record (null without a series), maps and rounds won per map, and the maps and "
-        "rounds analysed: the sample behind every other answer in the window; `sides` the round "
+        "The series record (null without a series), maps and rounds won per map, and rounds "
+        "analysed: the sample behind every other answer in the window; `sides` the round "
         "win rate per side and `economy` per buy (count/total rounds); `pistol` the pistol rounds, "
         "the round after a won pistol and the one after that.",
         responses=ERRORS,
@@ -173,9 +166,7 @@ def router() -> APIRouter:
         "loadout). Per side and per buy (count/total rounds), per map, rounds won with and "
         "without it, "
         "the main holder, maps where it changed hands, and the first duels its holders take "
-        "against those of the games the team did not play; `gun_buys` the rounds held in a half "
-        "or full "
-        "buy. "
+        "against those of the games the team did not play. "
         "Every `league_*` figure is the same count over the window's games (on the map) the team "
         "did not play "
         "(and `weapons[].league` per weapon). With a map: all of it on that map alone. "
@@ -188,7 +179,7 @@ def router() -> APIRouter:
         "`won_without` and `opening_duels` become theirs (their rounds over the team's), "
         "`main_holder` is the player, `by_agent` or `by_player` is their row alone (its `maps` "
         "is the maps they held the weapon on), and what is not counted per "
-        "holder (`changes_hands`, `pickups`, `gun_buys` null; `by_buy`, `by_map`, `weapons` empty) "
+        "holder (`changes_hands` null; `by_buy`, `by_map`, `weapons` empty) "
         "is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 "
         "`invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or "
         "`by_player` answers 404 `no_games_in_window`.",

@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Evidence, Share
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import GameRef
 from val_scout.schemas.enums import BuyKind, Side
@@ -40,19 +40,11 @@ class Check(Out):
 
 
 class Wall(Out):
-    """A straight wall drawn from the spot along the mean aim: an estimate, not where it landed."""
+    """An estimated wall length along the mean aim."""
 
-    from_cell: int = Field(description="Cell of the spot, counted like `Spot.cell`.")
-    end_cell: int = Field(
-        description="Cell `length_m` along the mean aim from the spot, counted the same way."
-    )
     length_m: float = Field(
         description="The assumed length of the wall in metres: the 90th percentile of how far "
         "along the aim damaged victims stood."
-    )
-    evidence: Evidence = Field(
-        default=Evidence.estimated,
-        description="Always estimated: the data never shows where the wall landed.",
     )
 
 
@@ -62,10 +54,6 @@ class Aim(Out):
     toward: str | None = Field(
         description="Plain place name of the map 15 m along the mean aim, on the same rule as "
         "`Spot.callout`; null when the aim is mostly up or down or the map has no names."
-    )
-    to_cell: int | None = Field(
-        description="Cell of the place 15 m along the mean aim (the one `toward` names), counted "
-        "like `Spot.cell`; null when the aim is mostly up or down."
     )
     bearing: int | None = Field(
         default=None,
