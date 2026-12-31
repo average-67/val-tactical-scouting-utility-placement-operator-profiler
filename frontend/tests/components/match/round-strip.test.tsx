@@ -87,10 +87,12 @@ it('gives a turning round the chance of its winner', () => {
     round(3, { chance_before: 80 }),
   ])
   expect(
-    screen.getByRole('button', { name: /^Round 1.* Chance for C9 before it: 22%/ }),
+    screen.getByRole('button', { name: /^Round 1, Chance for C9 before it, 22%,/ }),
   ).toBeTruthy()
   expect(
-    screen.getByRole('button', { name: /^Round 2.* Chance for NRG before it: 22%/ }),
+    screen.getByRole('button', {
+      name: /^Round 2, Chance for C9 before it, 80%,.* Chance for NRG before it: 22%/,
+    }),
   ).toBeTruthy()
   expect(screen.getByText('Least expected wins')).toBeTruthy()
   expect(screen.getAllByRole('button', { name: /One of the least expected wins$/ })).toHaveLength(2)
@@ -123,8 +125,8 @@ it('says what both teams bought and shows more about the pressed round', () => {
     </RoundStrip>,
   )
   const [first] = screen.getAllByRole('button')
-  expect(first.getAttribute('aria-label')).toContain('C9: Full buy, 24,500 credits')
-  expect(first.getAttribute('aria-label')).not.toContain('NRG:')
+  expect(first.getAttribute('aria-label')).toContain('C9 bought: 24,500 credits, Full buy')
+  expect(first.getAttribute('aria-label')).not.toContain('NRG bought')
   expect(screen.queryByText('more about 1')).toBeNull()
   fireEvent.click(first)
   expect(screen.getByText('more about 1')).toBeTruthy()

@@ -1,3 +1,6 @@
+import { type TipData, tipText } from '@/lib/stats/tip'
+import { countTip } from '@/lib/stats/tip-cards'
+import { tipOn } from '@/lib/app/tips'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { TileTools } from '@/components/shared/bento'
@@ -18,9 +21,10 @@ export type HeroStat = {
   word?: string
   sample?: ReactNode
   league?: string
+  leagueCount?: string
   few?: boolean
   test?: ReactNode
-  tip?: string
+  tip?: TipData
 }
 
 const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
@@ -34,9 +38,13 @@ const countOf = (value: ReactNode, sample: ReactNode) =>
 
 const isBeside = (league?: ReactNode) => typeof league === 'string' && league.startsWith('league ')
 
-const statTip = ({ value, sample, tip }: HeroStat) => {
+type Counted = Pick<HeroStat, 'value' | 'sample' | 'tip' | 'leagueCount'> & { league?: ReactNode }
+
+const statTip = (title: string, { value, sample, tip, ...theirs }: Counted) => {
   const count = countOf(value, sample)
-  return count && !tip?.includes(count) ? [tip, count].filter(Boolean).join('\n') : tip
+  if (!count || (tip && tipText(tip).includes(count))) return tip
+  if (!tip) return typeof value === 'string' ? countTip(title, { value, count, ...theirs }) : count
+  return typeof tip === 'string' ? { title: tip, count } : { ...tip, count }
 }
 
 export type HeroProps = {
@@ -130,39 +138,42 @@ export const Hero = ({
         )}
         {stats.length > 0 && (
           <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-[auto_auto]">
-            {stats.map((s) => (
-              <div
-                key={s.label}
-                data-tip={statTip(s)}
-                tabIndex={statTip(s) ? 0 : undefined}
-                className="row-span-2 grid grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <dt className="text-label font-medium">{s.label}</dt>
-                <dd>
-                  <span className="flex flex-wrap items-baseline gap-x-1.5">
-                    <TileNumber few={s.few} test={s.test}>
-                      {s.value}
-                    </TileNumber>
-                    {s.word && <span className="xn">{s.word}</span>}
-                    {isBeside(s.league) && (
-                      <span className="text-label text-muted-foreground">
-                        {withLeague(s.league)}
+            {stats.map((s) => {
+              const about = statTip(s.label, s)
+              return (
+                <div
+                  key={s.label}
+                  {...tipOn(about)}
+                  tabIndex={about ? 0 : undefined}
+                  className="row-span-2 grid grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <dt className="text-label font-medium">{s.label}</dt>
+                  <dd>
+                    <span className="flex flex-wrap items-baseline gap-x-1.5">
+                      <TileNumber few={s.few} test={s.test}>
+                        {s.value}
+                      </TileNumber>
+                      {s.word && <span className="xn">{s.word}</span>}
+                      {isBeside(s.league) && (
+                        <span className="text-label text-muted-foreground">
+                          {withLeague(s.league)}
+                        </span>
+                      )}
+                    </span>
+                    {s.sample && (
+                      <span
+                        className={cn('xn block leading-4', countOf(s.value, s.sample) && 'count')}
+                      >
+                        {s.sample}
                       </span>
                     )}
-                  </span>
-                  {s.sample && (
-                    <span
-                      className={cn('xn block leading-4', countOf(s.value, s.sample) && 'count')}
-                    >
-                      {s.sample}
-                    </span>
-                  )}
-                  {s.league && !isBeside(s.league) && (
-                    <span className="xn block leading-4">{withLeague(s.league)}</span>
-                  )}
-                </dd>
-              </div>
-            ))}
+                    {s.league && !isBeside(s.league) && (
+                      <span className="xn block leading-4">{withLeague(s.league)}</span>
+                    )}
+                  </dd>
+                </div>
+              )
+            })}
           </dl>
         )}
         {actions.length > 0 && (
@@ -216,7 +227,7 @@ const TileNumber = ({ few, test, children }: TileNumberProps) => (
 type PictureTileProps = {
   name: string
   call: Omit<Call, 'id' | 'page' | 'league'> &
-    Partial<Pick<Call, 'page'>> & { league?: ReactNode; tip?: string; word?: string }
+    Partial<Pick<Call, 'page'>> & { league?: ReactNode; tip?: TipData; word?: string }
   on?: boolean
   children?: ReactNode
 }
@@ -224,10 +235,19 @@ type PictureTileProps = {
 const NUMBERS = 'flex w-fit max-w-[8rem] flex-wrap items-baseline gap-x-1.5 @xs:max-w-[12rem]'
 const COUNTED = 'relative rounded-xs focus-visible:outline-2 focus-visible:outline-ring'
 
+function tileTip(call: PictureTileProps['call'], count?: string) {
+  if (typeof call.tip === 'object') {
+    const counted = statTip(call.title, call)
+    return { counted, said: counted && tipText(counted) }
+  }
+  if (!count) return { counted: call.tip, said: call.tip }
+  return { counted: countTip(call.title, { ...call, count }), said: count }
+}
+
 export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
   const beside = isBeside(call.league)
   const count = countOf(call.value, call.sample)
-  const counted = count ?? call.tip
+  const { counted, said } = tileTip(call, count)
   const numbers = (
     <>
       <TileNumber few={call.few}>{call.value}</TileNumber>
@@ -235,7 +255,7 @@ export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
       {beside && (
         <span className="text-label text-muted-foreground">{withLeague(call.league)}</span>
       )}
-      {counted && <span className="sr-only">{counted}</span>}
+      {said && <span className="sr-only">{said}</span>}
     </>
   )
   return (
@@ -273,11 +293,11 @@ export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
             {!counted ? (
               <span className={NUMBERS}>{numbers}</span>
             ) : call.page ? (
-              <Link {...call.page} data-tip={counted} className={cn(NUMBERS, COUNTED)}>
+              <Link {...call.page} {...tipOn(counted)} className={cn(NUMBERS, COUNTED)}>
                 {numbers}
               </Link>
             ) : (
-              <span tabIndex={0} data-tip={counted} className={cn(NUMBERS, COUNTED)}>
+              <span tabIndex={0} {...tipOn(counted)} className={cn(NUMBERS, COUNTED)}>
                 {numbers}
               </span>
             )}

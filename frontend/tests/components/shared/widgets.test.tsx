@@ -28,7 +28,8 @@ it('writes a percentage for fewer than 8 cases, and keeps the count', () => {
   const tips = [...container.querySelectorAll<HTMLElement>('[data-tip]')].map((e) => e.dataset.tip)
   expect(container.textContent).toContain('50%')
   expect(container.textContent).toContain('1/2')
-  expect(tips.join()).toContain('50% (1/2 games), fewer than 8')
+  expect(tips.join()).toContain('50%, 1/2 games')
+  expect(tips.join()).toContain('Fewer than 8 games')
 })
 
 it('names the league on every row', () => {
@@ -67,7 +68,7 @@ describe('HeatCell', () => {
       <>
         <HeatCell share={many} depth={0.5} />
         <HeatCell share={few} depth={1} />
-        <HeatCell share={{ count: 0, total: 50 }} sm />
+        <HeatCell share={{ count: 0, total: 50 }} />
       </>,
     )
     const [tinted, plain, zero] = container.children
@@ -83,7 +84,7 @@ describe('GapChart', () => {
     label: key,
     gap,
     text: String(gap),
-    tip: `Step ${key}\n${gap}`,
+    tip: { title: `Step ${key}`, value: String(gap) },
     few: isFew,
   })
 
@@ -174,6 +175,6 @@ it('marks moments on a shared clock and skips unknown ones', () => {
       ]}
     />,
   )
-  expect(container.querySelectorAll('.size-mark.absolute')).toHaveLength(1)
+  expect(container.querySelectorAll('.size-3.absolute')).toHaveLength(1)
   expect(screen.getByText('5 min')).toBeTruthy()
 })

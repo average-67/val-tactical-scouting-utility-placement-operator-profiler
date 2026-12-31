@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { stillMotion } from '@/lib/app/motion'
 import { clock } from '@/lib/text/format'
+import { tipOn } from '@/lib/app/tips'
 import { cn } from '@/lib/utils'
 import { apart, at, type MapMark, placeAt, type Track } from './replay'
 
@@ -64,7 +65,7 @@ export function MapPlayer(props: MapPlayerProps) {
             .map((m) => (
               <span
                 key={m.key}
-                data-tip={m.name}
+                {...tipOn(m.name)}
                 className={cn(
                   'absolute grid size-4 -translate-1/2 place-items-center rounded-full bg-background/80 @md:size-5',
                   m.look,
@@ -82,7 +83,7 @@ export function MapPlayer(props: MapPlayerProps) {
               place && (
                 <span
                   key={track.key}
-                  data-tip={track.name}
+                  {...tipOn(track.name)}
                   className={cn(
                     'absolute grid size-6 -translate-1/2 place-items-center overflow-hidden rounded-full border-2 bg-background @md:size-8 [&_img]:scale-115',
                     track.look,

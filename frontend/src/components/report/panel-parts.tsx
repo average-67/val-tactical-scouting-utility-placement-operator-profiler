@@ -123,28 +123,33 @@ export function Palette({ sections, poolLabel, hasMaps, board, onAdd }: PaletteP
   )
 }
 
+const step = (title: string, keys: string, can: boolean) => ({
+  title: can ? title : `Nothing to ${title.toLowerCase()}`,
+  keys,
+})
+
 export function History({ known }: { known: string[] }) {
   const ed = useContext(EditorCtx)!
   return (
     <div className="ed-btns">
-      <Tip tip="Undo (Ctrl+Z)">
+      <Tip tip={step('Undo', 'Ctrl Z', ed.canUndo)}>
         <button
           type="button"
           className="ed-icon"
           aria-label="Undo"
-          disabled={!ed.canUndo}
-          onClick={ed.undo}
+          aria-disabled={!ed.canUndo}
+          onClick={ed.canUndo ? ed.undo : undefined}
         >
           <Undo2 className={ICON} aria-hidden />
         </button>
       </Tip>
-      <Tip tip="Redo (Ctrl+Shift+Z)">
+      <Tip tip={step('Redo', 'Ctrl Shift Z', ed.canRedo)}>
         <button
           type="button"
           className="ed-icon"
           aria-label="Redo"
-          disabled={!ed.canRedo}
-          onClick={ed.redo}
+          aria-disabled={!ed.canRedo}
+          onClick={ed.canRedo ? ed.redo : undefined}
         >
           <Redo2 className={ICON} aria-hidden />
         </button>

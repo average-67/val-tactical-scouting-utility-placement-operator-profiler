@@ -1,14 +1,17 @@
 import type { Buy, RoundBuys } from '@/api/generated'
 import { Gun } from '@/components/shared/icons'
 import { TeamName } from '@/components/shared/names'
+import type { TipRow } from '@/lib/stats/tip'
 import { BUY } from '@/lib/text/format'
 
 const credits = (value: number) => `${value.toLocaleString('en-US')} credits`
 
 const wordOf = ({ kind }: Buy) => (kind === 'pistol' ? 'Pistol round' : kind && BUY[kind])
 
-export const boughtText = (name: string, { kind, loadout, guns }: Buy) =>
-  loadout !== null && `${name}: ${wordOf({ kind, loadout, guns }) ?? 'Bought'}, ${credits(loadout)}`
+export const boughtRow = (name: string, buy: Buy): TipRow[] =>
+  buy.loadout === null
+    ? []
+    : [{ name: `${name} bought`, value: credits(buy.loadout), note: wordOf(buy) || undefined }]
 
 type BuysProps = { buys: RoundBuys; team: string; opponent: string }
 

@@ -11,21 +11,13 @@ import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { BUY, capitalise } from '@/lib/text/format'
 import { numberOf, shareText, solid } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 export const buyRows = (o: OperatorOut) =>
   (Object.keys(BUY) as BuyKind[]).flatMap((b) => {
     const share = o.by_buy[b]
     return share && b !== BuyKind.pistol ? [{ key: b, label: BUY[b], share }] : []
   })
-
-export const mapNumberRows = ({ by_map_number: n }: OperatorOut) =>
-  n
-    ? [
-        { key: 'early', label: 'Full buy, maps 1 and 2', share: n.early },
-        { key: 'late', label: 'Full buy, map 3+', share: n.late },
-      ]
-    : []
 
 export const handsChanged = (o: OperatorOut): ShareValue =>
   o.by_map.reduce(
@@ -41,7 +33,7 @@ export const stat = (
 ) => ({
   label,
   ...numberOf(share, unit),
-  tip: tip(label, gamesLine(share, unit), againstLine(share, league, 'the league', unit)),
+  tip: shareCard(label, share, { unit, league }),
 })
 
 type HolderCut = { agent?: string; player?: string }

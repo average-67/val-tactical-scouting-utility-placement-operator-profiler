@@ -1,11 +1,13 @@
+import { tipOn } from '@/lib/app/tips'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { LeagueLine } from '@/components/shared/bars'
+import { LeagueLine } from '@/components/shared/marks'
 import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion'
 import type { Go } from '@/lib/nav/go'
 import { withLeague } from '@/components/shared/league'
+import { countTip } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { GoSign } from './go'
 
@@ -22,6 +24,7 @@ export type Call = Picture & {
   value: string
   few?: boolean
   league?: string
+  leagueCount?: string
   versus?: Versus
   place?: number
   note?: ReactNode
@@ -33,6 +36,11 @@ const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
 
 const countOf = ({ value, sample }: Pick<Call, 'value' | 'sample'>) =>
   ONLY_COUNT.test(sample) || (value.endsWith('%') && /^\d/.test(sample)) ? sample : undefined
+
+function cardTip({ title, ...said }: Call) {
+  const count = countOf(said)
+  return count ? countTip(title, { ...said, count }) : undefined
+}
 
 export type CallGroup = { name: string; calls: Call[] }
 
@@ -152,7 +160,7 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
             <Link
               {...c.page}
               aria-label={c.title}
-              data-tip={countOf(c)}
+              {...tipOn(cardTip(c))}
               className="call-link absolute inset-0 z-1 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             />
             {c.ground}
@@ -219,7 +227,7 @@ const SwapButton = ({ label, onClick, children }: SwapButtonProps) => (
 type FilledBarProps = { width: number; line?: number }
 
 const FilledBar = ({ width, line }: FilledBarProps) => (
-  <span aria-hidden className="relative h-bar-sm rounded-full bg-foreground/15">
+  <span aria-hidden data-bar="" className="relative h-bar-sm rounded-full bg-foreground/15">
     <span
       className="absolute inset-y-0 left-0 rounded-full bg-bar"
       style={{ width: `${width}%` }}

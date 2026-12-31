@@ -6,9 +6,11 @@ import { usePageSearch, useRouteTeam } from './use-teams'
 
 export function useLineup(of?: string) {
   const here = useRouteTeam() ?? ''
+  const whose = of ?? here
   const { window = WindowKind.all } = usePageSearch()
   const links = useLinks(of)
-  const lineup = ok(usePlayers(of ?? here, { window }).data)?.players ?? []
+  const lineup =
+    ok(usePlayers(whose, { window }, { query: { enabled: !!whose } }).data)?.players ?? []
   return {
     lineup,
     player: (name: string, map?: string) =>

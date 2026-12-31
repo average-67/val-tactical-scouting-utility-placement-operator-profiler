@@ -1,11 +1,13 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import { clockScale } from '@/lib/stats/scale'
 import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
-import { Legend, type LegendItem, Mark } from './legend'
+import { Legend, Mark } from './legend'
 import { Row, Rows } from './row'
 
-type TimeDot = { key: string; seconds: number | null; tip?: string }
+export type TimeDot = { key: string; seconds: number | null; tip?: TipData }
 
 export type TimeRow = {
   key: string
@@ -16,17 +18,16 @@ export type TimeRow = {
   dots: TimeDot[]
   few?: boolean
   group?: string
-  tip: string
+  tip: TipData
   link?: Go
 }
 
 type TimeDotsProps = {
   rows: TimeRow[]
-  marks: (Pick<LegendItem, 'name' | 'look'> & { key: string })[]
+  marks: { key: string; name: ReactNode; look: string }[]
   format: (seconds: number) => string
   label: string
   few?: string
-  joined?: boolean
   titled?: boolean
 }
 
@@ -56,7 +57,7 @@ function Join({ dots, look, at, faded }: JoinProps) {
   )
 }
 
-export function TimeDots({ rows, marks, format, label, few, joined, titled }: TimeDotsProps) {
+export function TimeDots({ rows, marks, format, label, few, titled }: TimeDotsProps) {
   const times = rows.flatMap((r) => r.dots.flatMap((d) => d.seconds ?? []))
   const { from, to, ticks } = clockScale(times)
   const at = (seconds: number) => `${(100 * (seconds - from)) / (to - from)}%`
@@ -75,30 +76,21 @@ export function TimeDots({ rows, marks, format, label, few, joined, titled }: Ti
       tip={r.tip}
     >
       <span aria-hidden className="relative mx-3 block h-5">
-        {joined ? (
-          <>
-            <span className="absolute inset-x-0 top-1/2 h-px bg-border" />
-            <Join
-              dots={r.dots}
-              look={marks.find((m) => m.key !== 'league')?.look}
-              at={at}
-              faded={r.few}
-            />
-          </>
-        ) : (
-          ticks.map((t) => (
-            <span key={t} className="absolute -inset-y-1 w-px bg-border" style={{ left: at(t) }} />
-          ))
-        )}
+        <span className="absolute inset-x-0 top-1/2 h-px bg-border" />
+        <Join
+          dots={r.dots}
+          look={marks.find((m) => m.key !== 'league')?.look}
+          at={at}
+          faded={r.few}
+        />
         {r.dots.map(
           (d) =>
             d.seconds != null && (
               <span
                 key={d.key}
-                data-tip={d.tip}
+                {...tipOn(d.tip)}
                 className={cn(
-                  'absolute top-1/2 -translate-1/2 rounded-full',
-                  joined ? 'size-3' : 'size-mark',
+                  'absolute top-1/2 size-3 -translate-1/2 rounded-full',
                   lookOf(d.key),
                   r.few && d.key !== 'league' && 'opacity-few',
                 )}

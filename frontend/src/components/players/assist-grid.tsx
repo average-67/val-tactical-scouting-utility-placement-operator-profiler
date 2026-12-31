@@ -4,7 +4,7 @@ import { Block } from '@/components/shared/layout'
 import { NameTag } from '@/components/shared/pair-table'
 import { Table } from '@/components/ui/table'
 import { pct } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 type AssistGridProps = { players: Player[]; pairs: AssistPair[]; open?: string }
 
@@ -52,7 +52,10 @@ export function AssistGrid({ players, pairs, open }: AssistGridProps) {
                       <HeatCell
                         share={share}
                         depth={share && pct(share) / most}
-                        tip={share && tip(`${assister} helps ${killer}`, gamesLine(share, 'kills'))}
+                        tip={
+                          share &&
+                          shareCard(`${assister} helps ${killer}`, share, { unit: 'kills' })
+                        }
                       />
                     )}
                   </td>

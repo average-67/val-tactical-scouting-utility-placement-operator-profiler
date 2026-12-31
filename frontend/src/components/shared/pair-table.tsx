@@ -1,3 +1,5 @@
+import { tipOn } from '@/lib/app/tips'
+import { cellCard, type HalfTips } from '@/lib/stats/tip-cards'
 import { Table } from '@/components/ui/table'
 import { type ReactNode, useState } from 'react'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -19,7 +21,7 @@ type PairTableProps = {
   corner: [left: ReactNode, top: ReactNode]
   rows: PairPlayer[]
   cols: PairPlayer[]
-  pairOf: (row: string, col: string) => (Pair & { tip: string }) | undefined
+  pairOf: (row: string, col: string) => (Pair & { tips: HalfTips }) | undefined
   linkOf?: (player: string) => Go
 }
 
@@ -74,16 +76,17 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
             </th>
             {cols.map((c) => {
               const pair = pairOf(r.name, c.name)
+              const tips = beside ? undefined : pair?.tips
               return (
                 <td
                   key={c.name}
                   tabIndex={pair && 0}
-                  data-tip={beside ? undefined : pair?.tip}
+                  {...tipOn(tips && cellCard(tips))}
                   data-lit={(beside && (lit.row === r.name || lit.col === c.name)) || undefined}
-                  className="group/pair h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0"
+                  className="group/pair relative h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0"
                 >
                   {pair ? (
-                    <Counts {...pair} beside={beside} />
+                    <Counts {...pair} tips={tips} beside={beside} />
                   ) : (
                     r.name !== c.name && <span className="text-faint">—</span>
                   )}

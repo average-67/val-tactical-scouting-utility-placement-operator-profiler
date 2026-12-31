@@ -96,7 +96,9 @@ export function SectionFrame({ id, title, size, children }: FrameProps) {
             </button>
           </Tip>
         ) : (
-          <Tip tip="Back to the data: every item, order and text of this block">
+          <Tip
+            tip={{ title: 'Back to the data', foot: ['Every item, order and text of this block'] }}
+          >
             <button
               type="button"
               className="ed-icon"
@@ -107,7 +109,13 @@ export function SectionFrame({ id, title, size, children }: FrameProps) {
             </button>
           </Tip>
         )}
-        <Tip tip={own ? 'Delete this block' : 'Take off the sheet; it waits in the panel'}>
+        <Tip
+          tip={
+            own
+              ? 'Delete this block'
+              : { title: 'Take off the sheet', foot: ['It waits in the panel'] }
+          }
+        >
           <button
             type="button"
             className="ed-icon"

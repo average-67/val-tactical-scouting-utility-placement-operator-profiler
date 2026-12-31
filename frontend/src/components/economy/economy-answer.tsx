@@ -7,7 +7,7 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { splash } from '@/lib/game/head-art'
 import { live, numberOf, pct, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { sampleOf, shareCard } from '@/lib/stats/tip-cards'
 import { BUY, sideWord } from '@/lib/text/format'
 import { biggestGap, BUYS, BUY_GUN, BUY_LIMIT, BUY_VERB, moreThanLeague } from './economy-data'
 
@@ -34,11 +34,11 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
                 label: `On ${sideWord(gap.side)}`,
                 ...numberOf(gap.rounds, 'rounds'),
                 league: `league ${percentText(gap.league)}`,
-                tip: tip(
-                  `On ${sideWord(gap.side)}`,
-                  gamesLine(gap.rounds, 'rounds'),
-                  againstLine(gap.rounds, gap.league, undefined, 'rounds'),
-                ),
+                tip: shareCard(`On ${sideWord(gap.side)}`, gap.rounds, {
+                  unit: 'rounds',
+                  sub: `${BUY[gap.buy]} rounds`,
+                  league: gap.league,
+                }),
               },
             ]
           : []),
@@ -49,7 +49,7 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
     >
       {gap
         ? `They ${BUY_VERB[gap.buy]} ${moreThanLeague(gap) ? 'more' : 'less'} than the league on ${sideWord(gap.side)}.`
-        : 'Every buy is within 5 points of the league, or has too few rounds.'}
+        : 'Every buy is close to the league, or has too few rounds.'}
     </Hero>
   )
 }
@@ -74,8 +74,9 @@ const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistol
         value,
         word: 'bought',
         few,
-        sample: `${sample}${other ? `, else ${other}` : ''}`,
+        sample: [sample, other].filter(Boolean).join(', '),
         league: solid(league) ? `league ${percentOf(league)}%` : undefined,
+        leagueCount: sampleOf(league, 'rounds'),
         art: <GunArt gun={gun} />,
         test,
       }}
@@ -108,7 +109,9 @@ function afterPistols(h: HabitsOut, test: ReactNode) {
             gun={BUY_GUN[most.k]}
             share={most.share}
             league={h.bonus!.league_buys[most.k]}
-            other={next?.share.count ? BUY[next.k].toLowerCase() : undefined}
+            other={
+              next?.share.count ? `${BUY[next.k].toLowerCase()} in ${next.share.count}` : undefined
+            }
           />,
         ]
       : []),

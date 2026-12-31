@@ -17,8 +17,10 @@ import { useLinks } from '@/hooks/use-links'
 import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { isSmall, live, percentText } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
+import { isSmall, live, pct, shareText, xOfN } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
 const SIDES = [
@@ -74,7 +76,7 @@ const wonText = (s: SpikeSide) =>
   s.side === Side.attacker ? 'Won after planting' : 'Took the site back'
 
 const orbTip = (o: OrbSpot) =>
-  tip(`Ultimate orb, ${o.callout ?? 'on the map'}`, `Taken by them: ${gamesLine(o.taken, 'orbs')}`)
+  shareCard('Ultimate orb', o.taken, { sub: o.callout ?? 'On the map', unit: 'orbs' })
 
 function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   const [hover, setHover] = useState<string>()
@@ -95,7 +97,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
         marks={s.orbs.map((o) => (
           <span
             key={`${o.u}|${o.v}`}
-            data-tip={orbTip(o)}
+            {...tipOn(orbTip(o))}
             tabIndex={0}
             className="absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-(--kind-flash) bg-background/85 focus-visible:outline-2 focus-visible:outline-ring"
             style={at(o)}
@@ -116,7 +118,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
             side: s.side,
             share: x.planted,
             league: x.league,
-            what: `${wonText(s)}: ${gamesLine(x.won, 'rounds')}`,
+            what: `${wonText(s)}: ${shareText(x.won, 'rounds')}`,
           }))}
         />
         <BarList
@@ -169,11 +171,13 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
                 name: p.player,
                 icon: <AgentIcon name={capitalise(p.agent)} size={40} />,
                 share: { count: p.count, total: s.planted.count },
-                tip: shareTip(
-                  `${p.player} plants on ${capitalise(p.agent)}`,
+                tip: shareCard(
+                  p.player,
                   { count: p.count, total: s.planted.count },
-                  undefined,
-                  'plants',
+                  {
+                    unit: 'plants',
+                    sub: `Plants on ${capitalise(p.agent)}`,
+                  },
                 ),
                 link: player(p.player, map),
               }))}
@@ -185,23 +189,24 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   )
 }
 
-const siteLines = (s: SpikeSide) =>
-  bySite(s).map(
-    (x) =>
-      `${x.site}: ${gamesLine(x.planted, 'plants')}, ${wonText(s).toLowerCase()} ${percentText(x.won)}`,
-  )
-
-const bySite = (s: SpikeSide) => s.sites.toSorted((a, b) => a.site.localeCompare(b.site))
-
-function barsOf(s: SpikeSide, sites: string[]) {
+function barsOf({ sites: planted, planted: { total } }: SpikeSide, sites: string[]) {
   const bars = sites.flatMap((site) => {
-    const at = s.sites.find((x) => letter(x.site) === site)
-    if (!at) return site === THIRD_SITE ? [] : [{ value: 0, lost: 0 }]
-    const value = (100 * at.planted.count) / s.planted.total
-    const lost = at.won.total > 0 ? value * (1 - at.won.count / at.won.total) : 0
-    return [{ value, lost }]
+    const at = planted.find((x) => letter(x.site) === site)
+    if (!at && site === THIRD_SITE) return []
+    const share = { count: at?.planted.count ?? 0, total }
+    const lost = at?.won.total ? 1 - at.won.count / at.won.total : 0
+    const tip: TipCard = {
+      title: at?.site ?? `${site} Site`,
+      count: xOfN(share, 'rounds'),
+      rows: at && [shareRow('Won', at.won, { unit: 'plants' })],
+    }
+    return [{ value: pct(share), lost: pct(share) * lost, tip }]
   })
-  return { values: bars.map((b) => b.value), onTop: bars.map((b) => b.lost) }
+  return {
+    values: bars.map((b) => b.value),
+    onTop: bars.map((b) => b.lost),
+    barTips: bars.map((b) => b.tip),
+  }
 }
 
 type AllMapsProps = { maps: SpikeMap[]; side: Side }
@@ -226,14 +231,12 @@ function AllMaps({ maps, side }: AllMapsProps) {
         picture: <MapThumb map={map} />,
         name: mapTitle(map),
         note: <WonRate won={s.won} league={s.league_won} />,
-        tip: tip(
-          mapTitle(map),
-          `Planted: ${gamesLine(s.planted, 'rounds')}`,
-          againstLine(s.planted, s.league, undefined, 'rounds'),
-          ...siteLines(s),
-          `${wonText(s)}: ${gamesLine(s.won, 'rounds')}`,
-          againstLine(s.won, s.league_won, undefined, 'rounds'),
-        ),
+        tip: shareCard(mapTitle(map), s.planted, {
+          unit: 'rounds',
+          sub: 'Rounds with a plant',
+          league: s.league,
+        }),
+        noteTip: shareCard(wonText(s), s.won, { unit: 'rounds', league: s.league_won }),
       }))}
     />
   )

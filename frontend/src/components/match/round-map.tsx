@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useRound } from '@/hooks/use-one-game'
 import { abilityTitle } from '@/lib/map/layer'
 import { capitalise, clock, SIDE_LABEL } from '@/lib/text/format'
+import { tipOn } from '@/lib/app/tips'
 import { cn } from '@/lib/utils'
 import type { MatchPartProps } from './part'
 import { aliveAt, deathOf, eventsOf, type RoundEvent, sidesOf, SPIKE_WORD } from './round-facts'
@@ -33,7 +34,7 @@ function Ground({ one, t }: NowProps) {
         .map((c) => (
           <span
             key={`${c.name}${c.ability}${c.t}${c.u}${c.v}`}
-            data-tip={`${c.name}: ${abilityTitle(c.ability)}`}
+            {...tipOn(`${c.name}: ${abilityTitle(c.ability)}`)}
             className={cn(
               'absolute grid size-6 -translate-1/2 place-items-center rounded-sm border bg-background/80',
               EDGE[sides[c.who]],
@@ -45,7 +46,9 @@ function Ground({ one, t }: NowProps) {
         ))}
       {spike && (
         <span
-          data-tip={`${spike.name ?? 'Somebody'} ${SPIKE_WORD[spike.act]} the spike at ${clock(spike.t)}`}
+          {...tipOn(
+            `${spike.name ?? 'Somebody'} ${SPIKE_WORD[spike.act]} the spike at ${clock(spike.t)}`,
+          )}
           className={cn(
             'absolute grid size-7 -translate-1/2 place-items-center rounded-full bg-background/80',
             TEXT[sides[spike.who]],

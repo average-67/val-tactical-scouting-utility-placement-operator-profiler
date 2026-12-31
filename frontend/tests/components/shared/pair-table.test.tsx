@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { PairTable } from '@/components/shared/pair-table'
+import { pickTip } from '@/lib/app/tip-target'
+import type { HalfTips } from '@/lib/stats/tip-cards'
 
 vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
 
@@ -12,7 +14,7 @@ afterEach(() => {
 const pair = (left: number, right: number) => ({
   left: { count: left, total: left + right },
   right: { count: right, total: left + right },
-  tip: `${left} to ${right}`,
+  tips: [{ title: `${left} to ${right}` }, { title: `${right} to ${left}` }] as HalfTips,
 })
 const PAIRS: Record<string, ReturnType<typeof pair>> = {
   'Ace Xan': pair(20, 13),
@@ -42,6 +44,12 @@ it('shows both counts, and the rest in the tooltip where there is no room beside
   const cells = show(false)
   expect(cells.map((c) => c.textContent)).toEqual(['20×13', '1×2', '9×9', '—'])
   expect(cells.map((c) => c.dataset.tip)).toEqual(['20 to 13', '1 to 2', '9 to 9', undefined])
+})
+
+it('says at each count what this count is', () => {
+  show(false)
+  const [left, right] = ['20', '13'].map((count) => pickTip(screen.getByText(count))?.dataset.tip)
+  expect([left, right]).toEqual(['20 to 13', '13 to 20'])
 })
 
 it('fills the bigger count, lighter for a few cases, and neither in a tie', () => {

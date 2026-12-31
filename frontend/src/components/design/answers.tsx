@@ -1,9 +1,13 @@
 import { Bento, Tile } from '@/components/shared/bento'
-import { Hero, PictureTile } from '@/components/shared/hero'
+import { Hero, type HeroProps, PictureTile } from '@/components/shared/hero'
+import { HoldsUp } from '@/components/shared/holds-up'
 import { numberOf } from '@/lib/stats/shapes'
 import { HERO, MARKS, ROWS, UNIT } from './sample'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSample, useSampleState } from './spec'
+import { TEAMS } from './share-samples'
+
+type HeroAction = NonNullable<HeroProps['actions']>[number]
 
 export function Answers() {
   const of = useSample()
@@ -21,6 +25,11 @@ export function Answers() {
           note="The answer in one name"
           ground={HERO.ground}
           figure={HERO.figure}
+          test={<HoldsUp row={{ kind: 'win_estimate', result: 'holds_up' }} />}
+          actions={[
+            { label: 'The main way on', to: TEAMS as HeroAction['to'] },
+            { label: 'A second one', to: TEAMS as HeroAction['to'] },
+          ]}
           stats={[
             {
               label: 'Won',
@@ -32,6 +41,19 @@ export function Answers() {
           ]}
         >
           One sentence says what to do about it.
+        </Hero>
+      </Tile>
+      <Tile id="drawn" span={12}>
+        <Hero
+          mark={MARKS[1]}
+          title="A thing where no figure stands"
+          sub="Hero with art: the picture is drawn on the right."
+          name={HERO.name}
+          ground={HERO.ground}
+          art={HERO.art}
+          labels={['A label under the picture', 'And another']}
+        >
+          The same tile, for a thing or a piece of a map.
         </Hero>
       </Tile>
       {HERO.beside.map((b, i) => (

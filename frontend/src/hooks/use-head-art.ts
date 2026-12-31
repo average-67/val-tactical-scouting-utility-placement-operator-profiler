@@ -4,7 +4,7 @@ import { COLLAGE, picturesOf, still } from '@/lib/game/head-art'
 import { AGENTS, agentImage, MAPS } from '@/lib/game/val-assets'
 import { USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { pairCard, shareCard } from '@/lib/stats/tip-cards'
 import { agentKey, capitalise, mapTitle } from '@/lib/text/format'
 import { useHeadPick } from './use-head-pick'
 import { useScouting, useTab, useTeamList } from './use-teams'
@@ -12,6 +12,8 @@ import { useScouting, useTab, useTeamList } from './use-teams'
 type MapRow = OverviewOut['maps'][number]
 
 const SLICES = 7
+const WON = 'Maps won'
+const NONE = { count: 0, total: 0 }
 const PLAIN: HeadPicture = {
   id: 'plain',
   slices: COLLAGE.map((id) => ({ id, image: still(id) })),
@@ -36,13 +38,13 @@ export function useHeadArt(): HeadPicture | undefined {
   if ((byPlayer ? roster : overview).isPending || (rival && theirs.isPending)) return undefined
   const them = ok(theirs.data)
   const record = (m: MapRow) => {
-    if (!them) return tip(mapTitle(m.map), `Won: ${gamesLine(m.maps)}`)
-    const other = them.maps.find((x) => x.map === m.map)
-    return tip(
-      mapTitle(m.map),
-      `${name(slug)}: won ${gamesLine(m.maps)}`,
-      `${name(rival)}: ${other ? `won ${gamesLine(other.maps)}` : 'has not played it'}`,
-    )
+    if (!them) return shareCard(mapTitle(m.map), m.maps, { sub: WON })
+    const other = them.maps.find((x) => x.map === m.map)?.maps ?? NONE
+    const sides = [
+      { name: name(slug), share: m.maps },
+      { name: name(rival), share: other },
+    ]
+    return pairCard(mapTitle(m.map), sides, { sub: WON })
   }
 
   const slices: Slice[] = byPlayer
@@ -53,10 +55,9 @@ export function useHeadArt(): HeadPicture | undefined {
           {
             id: p.name,
             image: agentImage(top.agent),
-            tip: tip(
-              capitalise(top.agent),
-              top.won ? `${p.name}: won ${gamesLine(top.won)}` : p.name,
-            ),
+            tip: top.won
+              ? shareCard(capitalise(top.agent), top.won, { sub: `${p.name}, maps won` })
+              : { title: capitalise(top.agent), sub: p.name },
           },
         ]
       })

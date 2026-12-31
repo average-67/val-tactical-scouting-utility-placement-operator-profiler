@@ -1,7 +1,8 @@
 import { type ReactNode, useMemo } from 'react'
 import { placeAt } from '@/lib/game/callouts'
-import { percentText } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { countText, percentText } from '@/lib/stats/shapes'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { heatPlaces, type HeatSpot } from '@/lib/map/heat'
 import { HeatLayer } from './heat-layer'
@@ -23,6 +24,7 @@ type HeatMapProps = {
 
 export function HeatMap({ map, cells, unit, active, onHover, marks }: HeatMapProps) {
   const top = Math.max(1, ...cells.map((c) => c.count))
+  const total = cells.reduce((n, c) => n + c.count, 0)
   const counts = new Map(heatPlaces(map, cells, NAMED).map((p) => [p.name, percentText(p.share)]))
   const key = JSON.stringify(cells)
   const points = useMemo(
@@ -51,7 +53,12 @@ export function HeatMap({ map, cells, unit, active, onHover, marks }: HeatMapPro
                 return (
                   <rect
                     key={`${c.u}|${c.v}`}
-                    data-tip={tip(name, unitCount(c.count, unit))}
+                    {...tipOn<SVGRectElement>({
+                      title: name,
+                      sub: `${capitalise(unit)} in this spot`,
+                      value: countText(c.count),
+                      count: `of ${unitCount(total, unit)}`,
+                    })}
                     x={c.u * 100 - SIZE / 2}
                     y={c.v * 100 - SIZE / 2}
                     width={SIZE}

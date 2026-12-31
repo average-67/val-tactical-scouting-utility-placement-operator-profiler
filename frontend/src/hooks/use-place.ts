@@ -5,8 +5,4 @@ import { ok } from '@/lib/query/api'
 
 const usePlaces = () => ok(usePlayerPlaces(once).data)
 
-export function usePlace(handle?: string | null) {
-  const places = usePlaces()?.players
-  const region = handle ? places?.[handle.trim().toLowerCase()]?.region : undefined
-  return { country: playerCountry(places, handle), region: region ?? undefined }
-}
+export const useCountry = (handle?: string | null) => playerCountry(usePlaces()?.players, handle)

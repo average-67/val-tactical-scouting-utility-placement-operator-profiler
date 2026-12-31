@@ -21,7 +21,8 @@ vi.mock('@/api/generated', async (original) => ({
 
 it('opens Economy on the games its numbers were counted from', () => {
   const o = {
-    pistol: { pistol: share, conversion: share },
+    pistol: { pistol: share, conversion: share, bonus: share },
+    buy_style: [],
     economy: [{ buy: 'full', won: share }],
   } as unknown as OverviewOut
   render(<Rounds o={o} team="c9" window="2025" />)

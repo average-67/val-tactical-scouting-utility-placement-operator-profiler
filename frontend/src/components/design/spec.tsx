@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext } from 'react'
 import type { Share } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
+import { MARKS } from './sample'
 import type { GlyphName } from '@/lib/game/glyphs'
 
 export const STATES = [
@@ -30,33 +31,45 @@ export function useSample() {
 }
 
 type SpecProps = {
-  mark: GlyphName
+  mark?: GlyphName
   title: string
   part: string
   use: string
+  more?: string
   needs?: boolean
+  controls?: ReactNode
+  test?: ReactNode
+  few?: string
   children: ReactNode
 }
 
-export function Spec({ mark, title, part, use, needs, children }: SpecProps) {
+export function Spec({
+  mark = MARKS[0],
+  title,
+  part,
+  use,
+  more,
+  needs,
+  children,
+  ...card
+}: SpecProps) {
   const state = useContext(StateCtx)
   return (
-    <Block mark={mark} title={title}>
-      <div className="flex h-full flex-col gap-4">
-        <p className="text-label text-muted-foreground">
-          <code className="mr-2 rounded-xs bg-raised px-1.5 py-0.5 text-foreground">{part}</code>
-          {use}
-        </p>
-        <div className="grow">
-          {state === 'loading' ? (
-            <Skeleton aria-label="Loading" className="h-full min-h-32" />
-          ) : needs && state === 'none' ? (
-            <Note>Left out when there are no games.</Note>
-          ) : (
-            children
-          )}
-        </div>
-      </div>
+    <Block
+      mark={mark}
+      title={title}
+      lead={use}
+      sub={more}
+      aside={<code className="break-words whitespace-normal">{part}</code>}
+      {...card}
+    >
+      {state === 'loading' ? (
+        <Skeleton aria-label="Loading" className="h-full min-h-32" />
+      ) : needs && state === 'none' ? (
+        <Note>Left out when there are no games.</Note>
+      ) : (
+        children
+      )}
     </Block>
   )
 }

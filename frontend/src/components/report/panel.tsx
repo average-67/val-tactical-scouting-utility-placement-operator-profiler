@@ -117,7 +117,7 @@ type PanelProps = {
 export function Panel({ game, sections, poolLabel, hasMaps, board, onAdd }: PanelProps) {
   const ed = useContext(EditorCtx)!
   return (
-    <aside className="ed-panel no-print" aria-label="Report editor">
+    <aside className="ed-panel no-print" aria-label="Report editor" data-tip-theme="neutral">
       <History known={sections.map((s) => s.id)} />
       {!ed.saved && (
         <p className="ed-overflow" role="alert">

@@ -6,7 +6,6 @@ import { WindowKind } from '@/lib/nav/window'
 import type { MatchupOut } from '@/api/generated'
 import { useDetail, usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { NeedOpponent } from '@/components/teams/need-opponent'
-import { NotInData, useVersus } from '@/components/teams/team-picker'
 import { rememberMyTeam } from '@/lib/nav/carry'
 import { useOpponentMaps } from '@/hooks/page-scope'
 import { EmptyState } from '@/components/shared/section'
@@ -42,22 +41,17 @@ function Matchup() {
   const play = useVetoPlay(team, opponent, asked)
   const m = ok(q.data)
   const noMaps = isNoMaps(q.data)
-  const { missing, title } = useVersus()
+  const { name } = useTeamList()
   const navigate = useNavigate()
   return (
     <>
       <PageHead
-        title={title}
+        title={opponent ? `${name(team)} vs ${name(opponent)}` : undefined}
         sub="Both teams side by side: who is better at what, and which maps to expect."
         scope={scopeOf(q.data)}
         filters={opponent ? [] : undefined}
       />
-      {missing && (
-        <NotInData what="there is nothing to set side by side here. The match report still works without it." />
-      )}
-      {!opponent && !missing && ready && (
-        <NeedOpponent missing="If the opponent is not in the list, head to head has nothing to compare, but the match report still works." />
-      )}
+      {!opponent && ready && <NeedOpponent />}
       {opponent && noMaps && window && (
         <NoMaps
           team={team}
@@ -184,13 +178,7 @@ function Body({ m, play, team, opponent, window, asked }: BodyProps) {
         </Tile>
       )}
       <Tile id="meetings" span={12}>
-        <HistoryList
-          team={team}
-          opponent={opponent}
-          window={asked}
-          title="Past meetings"
-          filters={false}
-        />
+        <HistoryList team={team} opponent={opponent} window={asked} title="Past meetings" />
       </Tile>
     </Bento>
   )

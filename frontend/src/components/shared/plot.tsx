@@ -1,9 +1,12 @@
 import { type ReactNode } from 'react'
 import type { Go } from '@/lib/nav/go'
+import type { TipCard } from '@/lib/stats/tip'
+import { rowOf } from '@/lib/stats/tip-cards'
+import { tipOn } from '@/lib/app/tips'
 import { useArrival } from '@/hooks/use-arrival'
 import { cn } from '@/lib/utils'
 import { GoLink } from '@/components/shared/go'
-import { Legend, type LegendItem } from '@/components/shared/legend'
+import { Legend } from '@/components/shared/legend'
 
 type PlotItem = {
   key: string
@@ -11,17 +14,33 @@ type PlotItem = {
   picture?: ReactNode
   name: ReactNode
   note?: ReactNode
-  tip: string
+  tip: TipCard
+  barTips: TipCard[]
+  noteTip?: TipCard
   go?: Go
   onTop?: number[]
 }
+
+const allOf = (
+  { tip, barTips, noteTip }: Pick<PlotItem, 'tip' | 'barTips' | 'noteTip'>,
+  bars: PlotProps['bars'],
+): TipCard => ({
+  ...tip,
+  parts: [
+    ...barTips.flatMap((card, i) => [
+      { ...rowOf(card), look: bars[i]?.look },
+      ...(card.rows ?? []),
+    ]),
+    ...(noteTip ? [rowOf(noteTip)] : []),
+  ],
+})
 
 const breakable = (note: ReactNode) =>
   typeof note === 'string' ? note.replace('/', '/\u200b') : note
 
 type PlotProps = {
   label: string
-  bars: Pick<LegendItem, 'name' | 'look'>[]
+  bars: { name: ReactNode; look: string }[]
   items: PlotItem[]
   note?: ReactNode
   most?: number
@@ -54,10 +73,10 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
           rowsFor(items.length),
         )}
       >
-        {items.map(({ key, values, picture, name, note: from, tip, go, onTop }) => (
+        {items.map(({ key, values, picture, name, note: from, go, onTop, ...it }) => (
           <li
             key={key}
-            data-tip={tip}
+            {...tipOn(allOf(it, bars))}
             aria-current={key === chosen || undefined}
             tabIndex={go ? undefined : 0}
             className={cn(
@@ -66,9 +85,13 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
               go && 'row-live',
             )}
           >
-            <span className="flex h-full items-end gap-1 @md:gap-2.5">
+            <span className="flex h-full items-end">
               {values.map((value, bar) => (
-                <span key={bar} className="flex h-full flex-col items-center justify-end gap-1">
+                <span
+                  key={bar}
+                  {...tipOn(it.barTips[bar])}
+                  className="flex h-full flex-col items-center justify-end gap-1 px-0.5 @md:px-1.25"
+                >
                   <span className="text-caption text-muted-foreground tabular-nums">
                     {Math.round(value)}
                   </span>
@@ -103,7 +126,11 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
                   {name}
                 </GoLink>
               </span>
-              {from && <span className="xn">{breakable(from)}</span>}
+              {from && (
+                <span {...tipOn(it.noteTip)} className="xn">
+                  {breakable(from)}
+                </span>
+              )}
             </span>
           </li>
         ))}

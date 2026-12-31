@@ -1,5 +1,5 @@
-import type { BuyKind, BuyShare, BuyStyle, BuyVs } from '@/api/generated'
-import { pct, percentOf, solid } from '@/lib/stats/shapes'
+import type { BuyKind, BuyShare, BuyVs } from '@/api/generated'
+import { percentOf, solid } from '@/lib/stats/shapes'
 
 type Buy = Exclude<BuyKind, 'pistol'>
 
@@ -61,39 +61,3 @@ export const STYLE_ROWS = [
     fill: 'bg-(--kind-stall)',
   },
 ] as const
-
-const STYLE_GAP = 1
-
-type Gap = { buy: string; key: string; gap: number }
-export type Ends = { best?: Gap; worst?: Gap }
-
-function endsOf(found: Gap[]): Ends {
-  const gaps = found.toSorted((a, b) => b.gap - a.gap)
-  const [best, worst] = [gaps[0], gaps.at(-1)]
-  return {
-    best: best && best.gap >= STYLE_GAP ? best : undefined,
-    worst: worst && worst.gap <= -STYLE_GAP ? worst : undefined,
-  }
-}
-
-export const styleEnds = (style: BuyStyle[]) =>
-  endsOf(
-    style.flatMap((s) =>
-      STYLE_ROWS.flatMap(({ key }) => {
-        const [mine, league] = [s[key], s[`league_${key}` as const]]
-        if (!solid(mine) || !solid(league)) return []
-        return [{ buy: s.buy, key, gap: pct(mine) - pct(league) }]
-      }),
-    ),
-  )
-
-const END_WORDS = {
-  best: 'Their best against the league.',
-  worst: 'Their worst against the league.',
-} as const
-export type End = keyof typeof END_WORDS
-
-export function endAt(ends: Ends, buy: string, key: string) {
-  const at = (['best', 'worst'] as const).find((e) => ends[e]?.buy === buy && ends[e]?.key === key)
-  return { end: at, hint: at && END_WORDS[at] }
-}

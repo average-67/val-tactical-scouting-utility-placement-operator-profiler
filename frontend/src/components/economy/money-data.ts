@@ -1,6 +1,6 @@
 import type { Money, MoneyLeague } from '@/api/generated'
 import { countText, GREY_UNDER } from '@/lib/stats/shapes'
-import { fewNote, gapLine, tip } from '@/lib/stats/tip'
+import type { TipCard } from '@/lib/stats/tip'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { toHundred, unitCount } from '@/lib/text/units'
 
@@ -28,22 +28,35 @@ export function moneyCaption(money: Money, league: MoneyLeague, kind: MoneyKind)
   return rest == null ? team : `${team}, ${league.name ?? 'the league'} ${creditsText(rest)}`
 }
 
-export function roundTip(money: Money, league: MoneyLeague, kind: MoneyKind, round: number) {
-  const [mine, rest] = [money[kind].by_round[round], league[kind].by_round[round]]
-  const beside = league.name ?? 'the league'
-  const theirs = rest != null && `${capitalise(beside)}: ${creditsText(rest)}`
-  const title = `Round ${round + 1}`
-  if (mine == null)
-    return tip(title, 'Not played', theirs && `${theirs}, ${unitCount(league.maps)}`)
+export function roundTip(
+  money: Money,
+  league: MoneyLeague,
+  kind: MoneyKind,
+  round: number,
+): TipCard {
+  const mine = money[kind].by_round[round]
+  const rest = league[kind].by_round[round]
   const maps = money.maps_by_round[round]
-  return tip(
-    title,
-    `${kind === MoneyKind.gear ? 'Gear value' : 'Credits left'}: ${creditsText(mine)}`,
-    isThin(money, league, round)
-      ? theirs
-      : gapLine(toHundred(mine), rest == null ? rest : toHundred(rest), creditsText, beside),
-    `${unitCount(maps)}${fewNote(maps)}${rest == null ? '' : leagueMaps(league)}`,
-  )
+  const card = {
+    title: `Round ${round + 1}`,
+    sub: kind === MoneyKind.gear ? 'Gear value' : 'Credits left',
+    unit: 'maps',
+    league:
+      rest === null
+        ? undefined
+        : {
+            who: league.name ?? undefined,
+            value: creditsText(rest),
+            count: unitCount(league.maps),
+          },
+  }
+  if (mine === null) return { ...card, foot: ['Not played'] }
+  return {
+    ...card,
+    value: creditsText(mine),
+    count: unitCount(maps),
+    few: maps < GREY_UNDER,
+  }
 }
 
 export const halfOf = ({ side }: Money) => (side ? `their ${sideWord(side)} half` : 'a half')
@@ -58,13 +71,6 @@ export function moneyAnswer(money: Money, league: MoneyLeague, kind: MoneyKind, 
   const sub = `${unitCount(money.maps)}, ${countText(money.rounds)} rounds${leagueMaps(league)}`
   const gap = toHundred(mine.middle ?? 0) - toHundred(rest.middle ?? 0)
   const when = `In ${MIDDLE} of ${halfOf(money)}${map && ` on ${mapTitle(map)}`}`
-  if (!rest.clear || !gap) return { lead: `${when} there is no clear gap to ${beside}.`, sub }
-  const by = creditsText(Math.abs(gap))
-  return {
-    lead:
-      kind === MoneyKind.gear
-        ? `${when} their gear is worth ${by} credits ${gap < 0 ? 'less' : 'more'} than in ${beside}.`
-        : `${when} they have ${by} ${gap < 0 ? 'fewer' : 'more'} credits left than ${beside}.`,
-    sub,
-  }
+  const word = rest.clear && gap ? 'a clear' : 'no clear'
+  return { lead: `${when} there is ${word} gap to ${beside}.`, sub }
 }

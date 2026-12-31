@@ -4,9 +4,11 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
 import { MapArt } from '@/components/shared/map-image'
+import { Gun, GunArt } from '@/components/shared/icons'
 import { cn } from '@/lib/utils'
 
 export const UNIT = 'rounds'
+export const MONEY = 'credits'
 export const MARKS = ['crosshair', 'scope', 'spike', 'credits'] as const satisfies GlyphName[]
 
 export const picture = (name: string, size: number, className?: string): ReactNode => (
@@ -21,10 +23,27 @@ export const ROWS = [
   { name: 'Raze', own: [9, 48], other: [6, 51] },
 ] as const
 export const SIDES = ['Attack', 'Defence'] as const
+export const WHO = {
+  name: 'Jett',
+  role: 'Duelist',
+  rows: [
+    { name: 'Kills a map', value: '18.2' },
+    { name: 'Deaths a map', value: '13.1' },
+    { name: 'Assists a map', value: '4.0' },
+  ],
+  player: 'Kestrel',
+  gear: {
+    name: 'Operator',
+    counted: 'Share of their gun kills',
+    unit: 'kills',
+    picture: <Gun weapon="operator" width={64} />,
+  },
+}
 export const HERO = {
   name: 'Split',
   ground: splash('split'),
   figure: portrait('omen'),
+  art: <GunArt gun="operator" />,
   beside: ['haven', 'lotus'].map((map) => ({
     title: map === 'haven' ? 'Haven' : 'Lotus',
     art: <MapArt map={map} />,

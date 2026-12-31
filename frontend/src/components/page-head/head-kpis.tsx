@@ -1,7 +1,8 @@
 import type { Share } from '@/api/generated'
 import { ShareFigure } from '@/components/shared/stat'
 import { Skeleton } from '@/components/ui/skeleton'
-import { shareTip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 type HeadKpi = { label: string; share: Share; unit: string; league?: Share }
 
@@ -20,7 +21,7 @@ export function HeadKpis({ items = [], pending, stale, still }: HeadKpisProps) {
       {shown.map((k) => (
         <div
           key={k.label}
-          data-tip={shareTip(k.label, k.share, k.league, k.unit)}
+          {...tipOn(shareCard(k.label, k.share, { unit: k.unit, league: k.league }))}
           tabIndex={0}
           className="flex flex-col-reverse justify-end rounded-sm border-l border-border px-3 first:border-0 focus-visible:outline-2 focus-visible:outline-ring max-sm:flex-1 md:px-5"
         >

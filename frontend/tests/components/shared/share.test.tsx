@@ -16,6 +16,16 @@ describe('Share', () => {
     expect(el.parentElement!.className).toContain('text-muted-foreground')
     expect(el.textContent).toBe('43% (3/7 rounds)')
   })
+  it('names one case in the singular', () => {
+    const { container } = render(
+      <>
+        <Share share={{ count: 0, total: 1 }} unit="maps" percent />
+        <Share share={{ count: 1, total: 1 }} unit="rounds" />
+        <Share share={{ count: 2, total: 3 }} unit="" percent />
+      </>,
+    )
+    expect(container.textContent).toBe('0% (0/1 map)1/1 round67% (2/3)')
+  })
   it('says none for no sample', () => {
     render(<Share share={{ count: 0, total: 0 }} unit="rounds" />)
     expect(screen.getByText('none in this window')).toBeTruthy()

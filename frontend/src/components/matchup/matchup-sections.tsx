@@ -1,5 +1,6 @@
 import { VetoWho } from '@/api/generated'
 import { Select } from '@/components/filters/select'
+import { habitFill } from '@/components/habits/call-art'
 import { HabitMark } from '@/components/habits/habit-board'
 import { SideName } from '@/components/shared/icons'
 import { Block, Seg } from '@/components/shared/layout'
@@ -37,6 +38,7 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
             key: `${h.key}${h.side}`,
             label: habitName(h),
             icon: <HabitMark of={h.key} />,
+            fill: habitFill(h.key),
             unit: habitUnit(h.key),
             a: h.team,
             b: h.opponent,

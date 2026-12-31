@@ -79,10 +79,10 @@ it('sets both teams side by side, each per map and with its own maps', () => {
   expect(screen.getByRole('heading', { name: 'Who uses more utility?' })).toBeTruthy()
   expect(card('C9').getByText('Used per map').parentElement?.dataset.tip).toContain('10 maps')
   expect(card('C9').getByRole('link', { name: /Smokes/ }).dataset.tip).toBe(
-    'Smokes\nUsed per map: 60\n600 in 10 maps',
+    'Smokes\nUsed per map, by player\n60, 600 in 10 maps\nneT: 60',
   )
   expect(card('G2').getByRole('link', { name: /valyn/ }).dataset.tip).toBe(
-    'valyn\nUsed per map: 40, 20 maps\nSmokes: 40',
+    'valyn\nUsed per map\n20 maps\nSmokes: 40\nTotal: 40',
   )
 })
 

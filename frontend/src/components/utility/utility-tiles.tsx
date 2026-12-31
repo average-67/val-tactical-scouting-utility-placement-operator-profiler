@@ -5,20 +5,29 @@ import { PickTiles } from '@/components/shared/pick-tiles'
 import { usePick } from '@/hooks/use-pick'
 import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
-import { shareText } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { xOfN } from '@/lib/stats/shapes'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
 
 const about = (r: AbilityRow) =>
-  tip(
-    `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}`,
-    gamesLine(r.rounds, 'rounds'),
-    r.top_player && `Mostly ${r.top_player}`,
-    r.median_s !== null &&
-      `Usually at: ${Math.round(r.median_s)}\u00a0s\nCasts timed: ${shareText(r.timed, 'casts')}`,
-    r.buy_phase.total > 0 && `In the buy phase: ${gamesLine(r.buy_phase, 'casts')}`,
-  )
+  shareCard(`${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()}`, r.rounds, {
+    unit: 'rounds',
+    rows: [
+      ...(r.buy_phase.count > 0
+        ? [shareRow('Cast in buy phase', r.buy_phase, { unit: 'casts' })]
+        : []),
+      ...(r.median_s === null
+        ? []
+        : [
+            {
+              name: r.buy_phase.count > 0 ? 'The others, usually at' : 'Usually at',
+              value: `${Math.round(r.median_s)} s`,
+              note: xOfN(r.timed, 'casts'),
+            },
+          ]),
+    ],
+  })
 
 type AbilityPickerProps = { v: UtilityView; none?: boolean }
 

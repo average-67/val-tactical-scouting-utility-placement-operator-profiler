@@ -53,3 +53,8 @@ export const sumShares = (parts: Share[]): Share =>
     count: 0,
     total: 0,
   })
+
+export const leagueOf = (league?: Share | number | null) => {
+  if (typeof league === 'number') return league
+  return solid(league) ? pct(league) : undefined
+}

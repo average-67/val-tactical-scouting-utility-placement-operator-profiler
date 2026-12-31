@@ -1,6 +1,7 @@
+import type { TipData } from '@/lib/stats/tip'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { LeagueLine } from './bars'
+import { LeagueLine } from './marks'
 import type { Go } from '@/lib/nav/go'
 import { Against, Row, Rows } from './row'
 
@@ -14,7 +15,7 @@ export type GapItem = {
   text: string
   leagueText?: string
   games: string
-  tip: string
+  tip: TipData
   small?: boolean
   link?: Go
 }
@@ -36,7 +37,7 @@ export function gapWidths(
 type GapBarProps = { width: number; more: boolean; small?: boolean }
 
 export const GapBar = ({ width, more, small }: GapBarProps) => (
-  <span aria-hidden className="relative block h-bar rounded-full bg-track">
+  <span aria-hidden data-bar="" className="relative block h-bar rounded-full bg-track">
     <span
       className={cn(
         'bar-fill absolute inset-y-0 bg-bar',

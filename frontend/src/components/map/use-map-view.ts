@@ -1,5 +1,6 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { type Share, Side } from '@/api/generated'
+import type { TipChart, TipRow } from '@/lib/stats/tip'
 import { layOut } from './mark-logic'
 
 export const MapSide = { both: 'both', ...Side } as const
@@ -19,9 +20,9 @@ export type MapPoint = {
   tag?: string
   label: string
   rate?: Share
-  value?: ReactNode
   of?: number
-  tip?: ReactNode
+  rows?: TipRow[]
+  chart?: TipChart
   ring?: boolean
 }
 

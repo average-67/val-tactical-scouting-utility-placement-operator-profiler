@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HoldsUp } from '@/components/shared/holds-up'
+import { TipLayer } from '@/components/shared/tip-layer'
+import { WHY } from '@/lib/stats/accuracy-words'
 
 type LinkProps = { to: string; hash?: string; children: ReactNode }
 
@@ -22,14 +24,29 @@ const row = {
   result: 'holds_up' as const,
 }
 
-it('links the icon to its test and tells the word and the numbers on focus', async () => {
-  render(<HoldsUp row={row} />)
+it('links the icon to its test and tells the word and the numbers on focus', () => {
+  render(
+    <>
+      <TipLayer />
+      <HoldsUp row={row} />
+    </>,
+  )
   const link = screen.getByRole('link', { name: 'Tested' })
   expect(link.getAttribute('href')).toBe('/accuracy#comp')
-  fireEvent.focus(link)
-  const tip = await screen.findByRole('tooltip')
+  vi.spyOn(link, 'matches').mockImplementation((asked) => asked === ':focus-visible')
+  fireEvent.focusIn(link)
+  const tip = screen.getByRole('tooltip')
   expect(tip.textContent).toContain('Tested')
-  expect(tip.textContent).toContain('right in 68% (68/100 maps), a plain guess in 53%')
+  expect(tip.textContent).toContain('Right on later games')
+  expect(tip.textContent).toContain('Our call68%68/100 maps')
+  expect(tip.textContent).toContain('Plain guess53%')
+})
+
+it('keeps the words alone when there is no plain guess to draw beside ours', () => {
+  render(<HoldsUp row={{ ...row, guess: null }} />)
+  expect(screen.getByRole('link', { name: 'Tested' }).getAttribute('data-tip')).toBe(
+    `Tested\n${WHY.holds_up}`,
+  )
 })
 
 it('says history only, and too few games only when the row says so', () => {

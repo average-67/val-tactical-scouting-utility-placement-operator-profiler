@@ -4,13 +4,16 @@ import { type ComponentProps, useState } from 'react'
 import type { HistorySeries } from '@/api/generated'
 import { MatchRow } from '@/components/history/match-row'
 import { Block } from '@/components/shared/layout'
+import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
+import { tipOn } from '@/lib/app/tips'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { Go } from '@/lib/nav/go'
 import { percentText, xOfN } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import type { TipCard } from '@/lib/stats/tip'
+import { dateTip } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
 const SERIES = 5
@@ -36,7 +39,7 @@ export function LastMatches({
   lead = 'Each one opens the whole match.',
   news,
 }: LastMatchesProps) {
-  const { name } = useTeamList()
+  const { name, options } = useTeamList()
   const links = useLinks()
   const list = matches.map((s) => s.key).join()
   const [turned, setTurned] = useState({ list, from: 0 })
@@ -46,6 +49,18 @@ export function LastMatches({
   const pages = Math.ceil(matches.length / SERIES)
   const latest = matches.filter((s) => s.won !== null).slice(0, FORM)
   const won = { count: latest.filter((s) => s.won).length, total: latest.length }
+  const pastCard = (s: HistorySeries): TipCard => ({
+    title: name(s.opponent),
+    sub: dateTip(s.date),
+    picture: (
+      <TeamBadge
+        slug={s.opponent}
+        tag={options.find((o) => o.slug === s.opponent)?.tag ?? s.opponent.slice(0, 3)}
+        className="size-9"
+      />
+    ),
+    value: `${s.score.count}:${s.score.total - s.score.count}`,
+  })
   return (
     <Block mark={mark} title={title} lead={lead}>
       <p className="-mt-1 mb-2 flex items-center justify-between gap-2 text-label text-muted-foreground">
@@ -53,7 +68,7 @@ export function LastMatches({
           Won{' '}
           <b
             tabIndex={0}
-            data-tip={xOfN(won, 'series')}
+            {...tipOn(xOfN(won, 'series'))}
             className="rounded-xs font-label text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             {percentText(won)}
@@ -94,10 +109,7 @@ export function LastMatches({
               }
               on={open === s.key}
               aria-label={`${s.won ? 'Won' : 'Lost'} against ${name(s.opponent)}`}
-              data-tip={tip(
-                name(s.opponent),
-                `${s.won ? 'Won' : 'Lost'}: ${s.score.count}:${s.score.total - s.score.count}`,
-              )}
+              {...tipOn(pastCard(s))}
               className={cn(
                 'press lift grid h-7 w-full place-items-center pointer-coarse:h-11 rounded-sm font-label text-caption font-bold focus-visible:outline-2 focus-visible:outline-ring',
                 s.won ? 'bg-positive/15 text-positive' : 'bg-negative/15 text-negative',

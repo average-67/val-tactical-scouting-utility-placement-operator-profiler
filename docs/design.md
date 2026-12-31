@@ -1,16 +1,16 @@
 # Design system
 
-The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them, and under them every part the pages are built from, with real data.
+The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them, and under them every part the pages are built from, with sample numbers.
 
 Direction: calm and analytical, cool and neutral, retro through pixel ornaments (dithered bands, pixel art), never through fonts. Dark and light are one app: the same parts, sizes and accent. Dark is black, light is a soft grey; only the colours change.
 
 ## The kit
 
-`/design` is the one place to look before drawing anything (`routes/design.tsx`, `components/design/`): plots, tables, cards, controls and states, each with what it is for and what it needs. A switch on top shows every part full, with few games, with none, and loading.
+`/design` is the one place to look before drawing anything (`routes/design.tsx`, `components/design/`): answers, cards, plots, tables, the pictures of the game, controls, states and tooltips, each with what it is for and what it needs. A switch on top shows every part full, with few games, with none, and loading.
 
 - Pages use only these parts. `tests/design-kit.test.ts` fails when a page draws its own table or its own bar.
 - One bar for every share: `ShareBar`, from zero, the league as a line, faded under 8. `BarList`, `PairBars`, `PhotoTile`, `IconShares` and `Stat` are built on it.
-- A new part goes into the kit first, with its few-games and empty states.
+- A new part goes into the kit first, with its few-games and empty states. Each sample stands in one frame (`Spec` in `components/design/spec.tsx`): the question it answers, the name of the part and what it needs. `tests/design-kit.test.ts` fails when a page imports a shared part that `/design` does not show.
 
 ## Colour
 
@@ -53,7 +53,7 @@ Rules:
 
 ### Tones
 
-A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has one colour on every page. The tone colours the mark, a faint wash in the tile's corner (`--wash`), a mark that stands in for a picture (`MarkArt`) and the ground behind a figure. Bars, dashes, rings, cells and numbers keep the colours of the data: a tone never says good or bad, and it never replaces a word. A row of the habit board has one tone, for its icon (`HabitMark`) and its bar; early first kills are green, as pistol rounds have the same crosshair in orange. Every tone passes 4.5:1 on a tile in both themes.
+A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has one colour on every page. The tone colours the mark, a faint wash in the tile's corner (`--wash`), a mark that stands in for a picture (`MarkArt`) and the ground behind a figure. Bars, dashes, rings, cells and numbers keep the colours of the data: a tone never says good or bad, and it never replaces a word. A row of habits has one tone, for its icon (`HabitMark`) and its bar (`habitFill`), on Habits and on Head to head. Where another team stands beside it, the bar of that team is grey (`chart-5`). Early first kills are green, as pistol rounds have the same crosshair in orange. Every tone passes 4.5:1 on a tile in both themes.
 
 | Tone | Dark | Light | Marks |
 | -- | -- | -- | -- |
@@ -110,10 +110,11 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 
 ## Hover and chosen
 
-- Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the test tiles, the map and opponent pickers, nav items (the icon tile's border turns `brand`) and the team card (a `brand` ring) all follow it.
+- Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the test tiles, the map picker, nav items (the icon tile's border turns `brand`) and the two teams of the sidebar (a `brand` ring, the name in `accent-text`) all follow it.
+- A team on the team list and a row of Last matches answer alike: the name turns `accent-text`, the border `line-strong`, and the card rises 2 px.
 - Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
 - A tile one picks from (`.press`: guns, abilities, players) uses the same two states.
-- Every tile, link or not, answers the pointer at its edge: the border turns `line-strong` and a light in the colour of its mark follows the pointer and reaches the nearest edge on the screen (`lib/app/edge-light.ts`). Only a tile that opens a page also rises 2 px.
+- Every tile, link or not, answers the pointer at its edge, and so does a card of the team list: the border turns `line-strong` and a light in the colour of its mark follows the pointer and reaches the nearest edge on the screen (`lib/app/edge-light.ts`). Only a tile that opens a page also rises 2 px.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
 - Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`. Each has the card colour behind it: nothing sits straight on the page background except headings.
 - Every filter is the same button: its name, what is picked ("All" when nothing is), and a cross to take it out. A list of more than six choices has a search field; one choice closes the list. The order is the same on every page: games (season, event, patches, opponent), then the map and the side and then who (players, then agents under their role, with a whole role in one press). Clear all follows the last one, and the page's own buttons sit at the right end. On a phone one button opens them all in a sheet. A choice inside a block uses the same button (`Select`). An open switch (`Seg`) changes the view, never which games count.
@@ -131,9 +132,11 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 | A picture with no name beside it | a thin frame, 1 px away from it | `GoPicture` |
 | A card or a tile that opens a page | a chevron after its title | `GoLink whole` with `GoSign` |
 | A row, column or tile of a graph that opens a page | its name has the line, the whole row is the link | `link` on the item |
-| A button, a switch, a filter, a row or a tile one chooses from | a box: a border or a fill | `Button`, `Seg`, `.press` |
+| A button, a switch, a filter, a row or a tile one chooses from, a team on the team list too | a box: a border or a fill | `Button`, `Seg`, `.press`, `TeamList` |
+| A team in the sidebar, a click chooses another one | a cross at its right end: on hover, on focus, always on a touch screen | `SideTeam` |
 | A table row or a match that opens a page | a chevron at its right end | `MatchRow`, `GoSign` |
-| A word with a short note | a dotted line under it, or the small `i` | `Hint`, `Block` |
+| A word with a short note | no sign of its own yet | `Hint` |
+| A card with a note on how to read it | the note opens from the title | `Block` |
 
 - Whatever opens a page is a real link: the keyboard, the middle click and "open in new tab" work. The side menu and the top bar are a menu: icon and label are the sign there.
 - The same thing opens the same page everywhere: a map opens Maps, an agent or a player Players, a gun Weapons, an ability or a kind of utility Utility, a team its Start, a match the match page. The addresses come from `useLinks()` (`hooks/use-links.ts`), the names from `components/shared/names.tsx`.
@@ -166,10 +169,10 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Start opens on what to do about this opponent (`components/start/answer.tsx`): one sentence, three picture cards (the map to get ready, how their Operator waits, the spot to clear), then the way to the map plan, to Beat the forecast and to the team list. Your side is the opponent in the sidebar, else your team, else Cloud9. A card there is a call, never a fact that asks for nothing.
 - Start is a bento like the others (`components/dash/`): the answer on a wide tile, with the agent to look out for standing on it, beside the calls to expect, the last matches on the right, and one tile per question under them: how often they win by side and by buy, their rifle, the fights of an average map, the rounds on each map, the map veto, who opens the round. A tile has a title of a few words and a picture of the numbers: a ring, thin bars (`Plot`), tiles. The last ten series stand over the list as squares with W or L, each a way to its match.
 - Beat the forecast (`components/forecast/`) is a page with something to do. In a past series you name each map, then see your map, ours and theirs side by side; both sides get one name and know the maps already taken, so the score is fair. The agents of each map are called the same way, player by player. Below it you mark the minimap where you expect their utility on defence, then see their three most used spots. That part has no score for us: we would only be repeating the spots we show. It is practice for a coach: no points, streaks or sounds.
-- "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: agents and maps, on attack, on defence (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it; the gap and a line on the bar come with it when the sample is big enough. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade, like the map cards. In the light theme the side has its lighter colour (`chart-3`, `chart-4`).
+- "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: agents and maps, on attack, on defence (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it, and a line on the bar when the sample is big enough. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade, like the map cards. In the light theme the side has its lighter colour (`chart-3`, `chart-4`).
 - The tiles beside the answer on Start show a spot as a piece of the minimap round it (`MapCrop`), with the same marks, walls and areas as on the Utility page.
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
-- A past series is one row everywhere (`MatchRow`): five of them with arrows on Start (`LastMatches`), six with "Show all" on Head to head and under a chosen cast on Utility (`HistoryList`). Each opens the match page.
+- A past series is one row (`MatchRow`): five of them with arrows on Start (`LastMatches`), six with "Show all" under a chosen cast on Utility (`HistoryList`). On Head to head the same list shows a meeting of the two teams as a card (`MeetingCard`): the date, the score, a square for each map, and behind them the first map. Each opens the match page.
 - The match page (`components/match/`) is one page for one match, the same cards in the same order as in Lookout: the answer "How did it end?" with the best player of each team, beside it a tile for each map to choose; then the switch "Show". "What happened" has picks and bans, players (fights and the utility used most on the chosen map) and the timeline of its rounds; "What we called" has our list for each ban and pick before it happened. Nothing over a season stands there: a name leads to the page with more on it. A part that was never recorded says so.
 - The rounds of a map (`RoundStrip`) are two lanes, as on the game's own scoreboard, the scouted team on top: a round fills the lane of the team that won it, in the colour of the side it won on, and a glyph says how (skull, spike, scissors for a defuse, clock). A ring marks the least expected wins.
 - Utility used and left (`UsageBlock`) is one block on Head to head (both teams, on one scale), Utility and Players: a `Stack` of the kinds, the number of each kind per map in its colour, then one of the `Columns` for each of the five players with the most maps. The switch in the controls turns to what was left. A kind opens the Utility page on it, a player the Players page; on that page itself it goes up to the answer. Under 8 maps the bars are faded.
@@ -178,7 +181,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). On screen the count moves to the tooltip; the printed report keeps it. Under 8 cases the percent stays, faded, and nothing counted yet reads `0%`. "x of n" stays only in full sentences and places such as "rank 2 of 20".
 - No bare totals: a page says how often, or how many a map, never how many in the whole season.
 - A row that reacts to the pointer says more about its number or can be clicked; otherwise it does not react.
-- The sidebar holds one match card (the opponent row and the map row, each opens its chooser). Nav items are one line; only the current item gets its icon tile.
+- The sidebar holds two cards that look the same (`SideTeam`): the scouted team and the next opponent. Each opens the list of teams. Nav items are one line; only the current item gets its icon tile.
 
 ## Motion
 
@@ -209,11 +212,11 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 
 ## Clear at first look
 
-- Every card is a `Block` and reads in one order: a mark, the question, the controls, the picture. No explaining line stands under the title: it sits behind the title and its small `i`, first what to do or how to read it (`lead`), then the longer reading (`sub`).
-- Every number answers the pointer and the keyboard: `data-tip` (text from `lib/stats/tip.ts`) names it, says how many maps or rounds it counts and how far it is from the league. `TipLayer` draws the one bubble for all of them; no native `title`.
+- Every card is a `Block` and reads in one order: a mark, the question, the controls, the picture. No explaining line stands under the title: it sits behind the title, first what to do or how to read it (`lead`), then the longer reading (`sub`).
+- Every number answers the pointer and the keyboard: its tooltip says what the page beside it does not, most often how many maps or rounds it counts. Where nothing is left to say, nothing opens.
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
-- The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
+- The league is one thin line on the bar, and its percent stands right after the team's, behind the trophy. No second bar, ring or colour for it.
 - Money by round is a dumbbell plot of the gap (`GapChart`), because the amounts of all teams lie close together: the league is the line, and in each round the team's solid dot hangs below it or stands above it by the difference. The trail between them grows stronger towards the team. Every gap is written at its dot, on phones only the widest, and the amounts stand under the rounds. A round on fewer than 8 maps is faded and gets no number.
 - Two teams stand side by side on Head to head and in the match report only. Every other page, Maps too, is about the scouted team.
 - A headline names the team or the map it speaks about. "They" is the scouted team, never the opponent.
@@ -227,7 +230,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src
 
 ## Widgets and graphs
 
-One look per job, the same in both apps: the parts below are the same files in the two repos, and only the colours differ. A new card takes one of them. The page `/design` shows each with sample numbers. Their sizes come from `styles/widgets.css`.
+One look per job, the same in both apps: the parts below are the same files in the two repos, and only the colours differ. A new card takes one of them. The page `/design` shows each that this app draws, with sample numbers; those that only the sibling app draws are named in `components/design/game-lists.ts`. Their sizes come from `styles/widgets.css`.
 
 | Job | Part | Look |
 | -- | -- | -- |
@@ -236,22 +239,26 @@ One look per job, the same in both apps: the parts below are the same files in t
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
 | A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100%, the league as a 2 px line over it |
-| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right |
+| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right; a row with a colour of its own (`fill`) has it over `chart-5` |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
 | The one share a card is about | `Ring` | 44 ticks, the league as one longer tick |
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
 | A gap to the league that is not a share | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
-| A gap over steps in order | `GapChart` | a zero line with hollow dots for the league, solid dots for the team, a trail between them |
+| A gap over steps in order | `GapChart` | a zero line for the league, a solid dot for the team and a bar from the line to it; `plain` without a league, `dense` in a narrow place |
 | Up to four parts of the one whole a card is about | `SplitRing` | the ring with a colour for each part, and each part with its number and the league beside it |
-| Parts of a whole in a row, or more than four | `Stack` | a 28 px bar with the percent inside where it fits |
-| An amount per step | `Columns` | columns of 16 px at most, thin lines behind them |
-| Moments on a clock | `TimeDots` | one line per row, 10 px dots, hollow for the league |
-| Shares in a grid | `HeatCell` | how often in `chart-1`, better in `positive`, worse in `negative`, 40% of the colour at most |
-| One main number | `Stat` | the number and its sample, the label, the same 8 px bar, the gap in points |
-| Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent over the count |
-| Who has the most, in a table | `Dashes` | ten dashes under the number, always in `bar` |
-| A call that held up | `CallCards` | a picture, a title with a chevron, a number, a 4 px bar with the league and the gap |
+| Parts of a whole in a row, or more than four | `Stack` | a thin 8 px bar in parts, each number over its part |
+| An amount per step | `Columns` | columns of 16 px at most, thin lines behind them, a total and a face or a badge under them |
+| Moments on a clock | `TimeDots` | one line per row, 12 px dots, the league a grey dot, a thick line between the two |
+| Who wins against whom | `PairTable` | two numbers in a cell with a "×" between them, the higher one filled in the colour of its team; the row and the column light up |
+| Counts in a grid | `HeatCell` | a small count, one colour for each column, 40% of it at most |
+| One main number | `Stat` | a share, the league beside it, the label, the same 8 px bar |
+| Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent; its count is in the tooltip |
+| Who has the most, in a table | `Dashes` | ten dashes under the number, a colour for each column |
+| A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar with its line |
 | A past match | `MatchRow` | the badge, the other team, the date, the score in the colour of the result, a chevron |
+| A meeting of the two teams | `MeetingCard` | the date, the score in the colour of the result, a square for each map, a picture, a chevron |
+| Who used it, and with what | `CastIcon`, `GunFace` | the face of the agent, with the ability at its corner or the gun under it |
+| A task of a few steps, and its answer | `StepMarks`, `Outcome` | a mark for each step, then what was taken in large letters and what each side had said |
 | The names of the marks | `Legend`, on a map `HeatLegend` | always above the graph |
 | A long list | `useTop` | "Show all" with the number under it |
 
@@ -259,16 +266,32 @@ One look per job, the same in both apps: the parts below are the same files in t
 - One colour, one meaning: `chart-1` is the scouted team or the first of two parts, `chart-2` the other one, `chart-5` the rest. Won and better than the league are `positive`, lost and worse are `negative`; nothing else takes these two.
 - Few cases look the same everywhere: the mark at half strength, the percent in grey with its count in the tooltip, and a line in the legend that says so.
 - One number format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that is not zero but rounds to it.
-- A row or a tile with a tooltip opens it on hover, touch and keyboard focus.
-- A different size is an option of the part (`sm`, `stacked`), never a second look.
+- A different size is an option of the part (`dense`, `stacked`), never a second look.
 - A change to one of these files goes into both repos.
+
+## Tooltips
+
+- One layer (`TipLayer`) draws every tooltip. A page spreads `tipOn(tip)` on the element, or wraps one child in `Tip`; a percent written with `Share` opens its own sample. No `data-tip` by hand and no native `title`: `tests/design-kit.test.ts` fails on both. `Hint` is a note: it opens under the mouse, on focus and on a tap, and may hold a link. A tooltip never holds anything to click.
+- A **label** is one line, for icon buttons, short hints and a sample alone, "40/47 rounds". An **info** card is for something with an identity: its name, two to four values, and a picture only where none stands under the pointer. A **chart** card is for a number with a history or a breakdown: the value and one small chart.
+- One tooltip, one thing. It speaks for the thing under the pointer and not for its neighbours: each bar of a plot, each name and each percent has its own. A number beside an icon gets the word of the icon, "Maps". A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
+- A tooltip says what the place does not say. The layer leaves out what stands there: a bar, the percents of the team and the league, a sample, a total, the title of the widget, the line under the title. Where only the samples are left the tooltip is a label, "2/13 series, 🏆 151 series", and where nothing is left, nothing opens. A chart in a card is always a second picture.
+- The title says what is counted, in about six words. When the title is a name, the line under it says what the number counts. The head has the title on the left and the number on the right of one line; the samples share the line under it, the one of the team on the left and the one of the league, with its trophy, on the right. In a row the sample of the team stands behind both percents, "63% 🏆 70% 76/120 rounds", and a league without a number of the team beside it takes the place of that number. A sample that is the same in every row stands once, in the head.
+- Nothing in a tooltip is larger than its title, 14 px (`text-body`), and the rest is 13 px. The number stands out by its weight and by the grey beside it. `tests/design-kit.test.ts` fails on a larger class.
+- The league is the trophy with its percent right beside the number of the team, "85% 🏆 71%", as on the pages, never a row or a sentence of its own. Another side has its short name, "85% Role 71%". The two numbers say the gap: no "14 points more than the league", no "0:32 faster", no "pts". No brackets in a tooltip.
+- A row of a widget is one stop for the keyboard. Its card then holds the parts that a pointer reads one by one: `parts` on the card. A cell with two numbers, "3 × 5", works the same way: each half has its own tooltip, and `cellCard` puts both in the card of the cell. The left half of the cell belongs to the left number and the right half to the right one.
+- A card uses the colours of the thing pointed at.
+- The frame of the app (sidebar, header, filters, the report editor) has neutral tooltips: `data-tip-theme="neutral"` on its container.
+- It opens after 300 ms under the mouse, at once on keyboard focus, on a tap, and on links and buttons while a finger holds. From one mark of a graph to the next it does not open anew: the text changes and the card glides over in 400 ms, and with reduced motion it is simply there. It stands near the mouse, also on a wide row or a high column, and a card hangs over the mouse, so straight up leads onto it. For the keyboard it stands over the thing or under it, and beside it where a low window has no room for either; where it would still cover a large thing, it stands at the part that has the focus. A note stands beside its title, and over it in a window under 1024 px. The pointer may rest on it. Escape closes it, and so does pressing its button. A place pinned on a map closes on Escape too, unless an open dialog, a menu or a drag uses the key. A fact that stands only in a card needs a target one can focus.
+- One entrance of 150 ms, a chart draws itself in once, and nothing moves with reduced motion.
+- Every type is on `/design`.
 
 ## Phones
 
 - Write the phone layout first, then widen it with `sm:`, `md:` and `lg:`. Check at 320, 375, 768 and 1440 px.
 - The page never scrolls sideways. A wide table scrolls inside its own box or turns into cards.
 - Every table has one look, from `components/ui/table.tsx` and the `data-slot="table"` rules in `index.css`: a thin frame, a `raised` header, a line above each row, numbers in the middle, and a tinted first column that stays in place when the table scrolls.
-- A tap target is at least 44 px high for a finger (class `tap`, or `Button size="touch"`) and 24 px for a mouse. Marks on a map keep their own size. Anything shown on hover is also reachable by tap and by keyboard.
+- A tap target is at least 44 px high for a finger (class `tap`, or `Button size="touch"`) and 24 px for a mouse. Marks on a map keep their own size. Anything shown on hover is also reachable by tap and by keyboard. What has the focus never lies under the bar of filters that stays on top (`scroll-margin-top` beside `.pin` in `index.css`): the two numbers there leave room for that bar, and under 1024 px for the top bar over it.
+- What lies over what, by `z-index`: the bar of filters 30, the top bar of narrow windows 35, the page scrollbar and the snow 40, menus and tooltips 50.
 - Inputs use text of 16 px or more, so iOS does not zoom in.
 
 ## Speed

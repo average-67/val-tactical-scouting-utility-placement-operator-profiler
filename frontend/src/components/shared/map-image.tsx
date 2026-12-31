@@ -20,7 +20,7 @@ export function MapImage({
   className,
 }: MapImageProps) {
   return (
-    <Tip tip={mapTitle(map)}>
+    <Tip tip={{ title: mapTitle(map), quiet: true }}>
       <span
         className={cn('inline-block shrink-0 overflow-hidden rounded-sm bg-secondary', className)}
         style={{ width, height }}

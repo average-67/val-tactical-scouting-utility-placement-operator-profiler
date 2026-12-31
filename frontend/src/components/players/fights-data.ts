@@ -1,8 +1,19 @@
 import type { Fights, GunPick, MapFights, Player, Share } from '@/api/generated'
 import { Side } from '@/api/generated'
 import type { Pair } from '@/components/shared/pair-counts'
-import { countText, GREY_UNDER, percentOf, solid } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import {
+  countText,
+  GREY_UNDER,
+  isSmall,
+  percentOf,
+  percentText,
+  solid,
+  xOfN,
+} from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { pairCard, shareCard } from '@/lib/stats/tip-cards'
+import { SIDE_LABEL } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 export type Fought = Player & { fights: Fights }
 
@@ -15,15 +26,17 @@ export const kd = (f: Fights) => f.kills / Math.max(f.deaths, 1)
 export const kdText = (f: Fights) => kd(f).toFixed(2)
 export const perMap = (f: Pick<Fights, 'kills' | 'deaths' | 'assists'>, maps: number) =>
   [f.kills, f.deaths, f.assists].map((n) => (n / Math.max(maps, 1)).toFixed(1))
-export const totalsTip = ({ name, totals }: Player) =>
-  tip(
-    `${name}, every map`,
-    `Kills: ${countText(totals.kills)}`,
-    `Deaths: ${countText(totals.deaths)}`,
-    `Assists: ${countText(totals.assists)}`,
-    `Ultimate orbs: ${countText(totals.orbs)}`,
-    `Maps: ${countText(totals.maps)}`,
-  )
+export const totalsCard = ({ name, totals }: Player): TipCard => ({
+  title: name,
+  sub: 'Totals, every map',
+  count: unitCount(totals.maps, 'maps'),
+  rows: [
+    { name: 'Kills', value: countText(totals.kills) },
+    { name: 'Deaths', value: countText(totals.deaths) },
+    { name: 'Assists', value: countText(totals.assists) },
+    { name: 'Ultimate orbs', value: countText(totals.orbs) },
+  ],
+})
 export const perRound = (f: Fights) => Math.round(f.damage / Math.max(f.rounds, 1))
 
 const ofRounds = (s: Share) => `${countText(s.count)}/${countText(s.total)}`
@@ -137,6 +150,34 @@ export function styles(players: Fought[]): Map<string, Style[]> {
       why: `Alive at the end of ${ofRounds(anchor.p.fights.survived)} rounds, the most on the team`,
     })
   return out
+}
+
+const SIDE_LOOK: Record<Side, string> = {
+  [Side.attacker]: 'bg-side-1',
+  [Side.defender]: 'bg-side-2',
+}
+
+type SideCardOptions = { sub?: string; unit?: string; hint?: string }
+
+export function sideCard(
+  title: string,
+  pick: (f: Fights) => Share,
+  p: Pick<Fought, 'fights' | 'sides'>,
+  { sub, unit = 'rounds', hint }: SideCardOptions = {},
+): TipCard {
+  const share = pick(p.fights)
+  if (p.sides.length < 2) return shareCard(title, share, { sub, unit, hint })
+  const sides = p.sides.map(({ side, fights }) => ({
+    name: SIDE_LABEL[side],
+    share: pick(fights),
+    look: SIDE_LOOK[side],
+  }))
+  return {
+    ...pairCard(title, sides, { sub, unit, hint }),
+    value: percentText(share),
+    count: xOfN(share, unit),
+    few: isSmall(share),
+  }
 }
 
 export function mapRows(players: Fought[]): string[] {

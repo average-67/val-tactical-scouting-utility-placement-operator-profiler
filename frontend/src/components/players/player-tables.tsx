@@ -1,21 +1,26 @@
 import type { ComponentProps } from 'react'
 import { Shield, Sword } from 'lucide-react'
 import { type MapFights, Side, type SideFights } from '@/api/generated'
+import { AgentIcon } from '@/components/shared/agent-icon'
 import { Tip } from '@/components/shared/hint'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { Share } from '@/components/shared/share'
 import { useLinks } from '@/hooks/use-links'
 import { still } from '@/lib/game/head-art'
-import { countText } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
+import { countText, isSmall, xOfN } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { capitalise, mapTitle, SIDE_LABEL, sideWord } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { bestWorst, kdText, strongSide } from './fights-data'
 import type { Fought } from './fights-data'
 import { siteOf } from './site-badge'
 
 type PhotoTileProps = ComponentProps<typeof PhotoTile>
 
-const SideIcon = ({ side }: { side: Side }) =>
+type SideIconProps = { side: Side }
+
+export const SideIcon = ({ side }: SideIconProps) =>
   side === Side.attacker ? (
     <Sword aria-hidden className="size-4 shrink-0 text-side-1" />
   ) : (
@@ -24,12 +29,14 @@ const SideIcon = ({ side }: { side: Side }) =>
 
 const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
   <Tip
-    tip={tip(
-      `On ${sideWord(side)}`,
-      `Kills: ${countText(fights.kills)}`,
-      `Deaths: ${countText(fights.deaths)}`,
-      `Rounds: ${countText(fights.rounds)}`,
-    )}
+    tip={{
+      title: SIDE_LABEL[side],
+      count: unitCount(fights.rounds, 'rounds'),
+      rows: [
+        { name: 'Kills', value: countText(fights.kills) },
+        { name: 'Deaths', value: countText(fights.deaths) },
+      ],
+    }}
   >
     <span tabIndex={0} className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <SideIcon side={side} />
@@ -63,6 +70,22 @@ function Place({ map, ...tile }: PlaceProps) {
   )
 }
 
+const placeCard = (m: MapFights): TipCard => ({
+  title: mapTitle(m.map),
+  unit: 'maps',
+  count: xOfN(m.won, 'maps won'),
+  few: isSmall(m.won),
+  rows: m.agent
+    ? [
+        {
+          name: `Played ${capitalise(m.agent)}`,
+          icon: <AgentIcon name={m.agent} size={20} />,
+          value: `${m.agent_maps}/${unitCount(m.won.total, 'maps')}`,
+        },
+      ]
+    : [],
+})
+
 const mapPlace = (above: string, m: MapFights) => (
   <Place
     above={above}
@@ -73,7 +96,7 @@ const mapPlace = (above: string, m: MapFights) => (
         won <Share share={m.won} unit="maps" percent compact />
       </>
     }
-    tip={tip(mapTitle(m.map), `K/D: ${kdText(m.fights)}`, `Maps won: ${gamesLine(m.won, 'maps')}`)}
+    tip={placeCard(m)}
   />
 )
 
@@ -111,12 +134,12 @@ export function Places({ p, oneMap }: PlacesProps) {
       {lurks?.map && (
         <Place
           above="Plays alone"
-          tip={tip(
-            mapTitle(lurks.map),
-            `Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in${oneMap ? '' : ', on all maps'}`,
-            lurks.callout && `Most at: ${lurks.callout}`,
-            `Attack rounds: ${gamesLine(lurks.rounds, 'attack rounds')}`,
-          )}
+          tip={shareCard('Plays alone', lurks.rounds, {
+            unit: 'attack rounds',
+            sub: oneMap ? mapTitle(lurks.map) : 'All maps',
+            rows: lurks.callout ? [{ name: 'Most at', value: lurks.callout }] : [],
+            hint: 'Attack rounds they stood 30 m or more from the other attackers 20, 40 or 60 s in',
+          })}
           map={lurks.map}
           value={site ? `Site ${site}` : lurks.callout}
           sample={<Share share={lurks.rounds} unit="attack rounds" percent compact />}

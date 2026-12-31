@@ -10,11 +10,12 @@ import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share, ShareIcon } from '@/components/shared/share'
 import { Gun } from '@/components/shared/icons'
 import { Card } from '@/components/ui/card'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { portrait } from '@/lib/game/val-assets'
 import { isSmall } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
-import { perMap, totalsTip } from './fights-data'
+import { perMap, totalsCard } from './fights-data'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -68,7 +69,7 @@ function Pool({ p, chosen }: PoolProps) {
         <ShareIcon share={p.played} />
       </p>
       {p.totals.maps > 0 && (
-        <p className="relative mt-2 tabular-nums" data-tip={totalsTip(p)} tabIndex={0}>
+        <p className="relative mt-2 tabular-nums" {...tipOn(totalsCard(p))} tabIndex={0}>
           <span className="font-semibold">{perMap(p.totals, p.totals.maps).join(' / ')}</span>{' '}
           <span className="xn">K / D / A a map, {unitCount(p.totals.maps, 'maps')}</span>
         </p>
@@ -97,7 +98,7 @@ function Pool({ p, chosen }: PoolProps) {
             <li
               key={g.weapon}
               tabIndex={0}
-              data-tip={tip(capitalise(g.weapon), `Kills: ${gamesLine(g.share, 'kills')}`)}
+              {...tipOn(shareCard(capitalise(g.weapon), g.share, { sub: 'Kills', unit: 'kills' }))}
               className="grid justify-items-center gap-1"
             >
               <Gun weapon={g.weapon} width={64} />

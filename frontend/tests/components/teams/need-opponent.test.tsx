@@ -24,7 +24,6 @@ vi.mock('@/lib/app/kept', () => ({
   keptHere: (name: string) => (name === 'opponent list' ? state.cameBack : undefined),
 }))
 vi.mock('@/lib/nav/carry', () => ({
-  NOT_IN_DATA: 'none',
   rememberMyTeam: vi.fn(),
   useMyTeam: () => state.mine,
 }))

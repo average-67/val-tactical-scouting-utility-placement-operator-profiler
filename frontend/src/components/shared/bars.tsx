@@ -1,20 +1,17 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { isFaded, isSmall, live, pct } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import type { TipRow } from '@/lib/stats/tip'
+import { cardTitle, shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { tipOn } from '@/lib/app/tips'
 import { LeagueBeside } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
 import { HoldsUp, type TestedCall } from './holds-up'
 import { Legend } from './legend'
+import { LeagueLine } from './marks'
 import { Row, Rows } from './row'
 import { Share } from './share'
-
-type LeagueLineProps = { at: number; look?: string } & Omit<ComponentProps<'span'>, 'className'>
-
-export const LeagueLine = ({ at, look = 'bg-foreground', ...props }: LeagueLineProps) => (
-  <span {...props} className={cn('absolute -inset-y-1 w-line', look)} style={{ left: `${at}%` }} />
-)
 
 export type League = ShareValue | number | null
 
@@ -46,6 +43,7 @@ export function ShareBar({
   return (
     <span
       aria-hidden
+      data-bar=""
       className={cn('relative block rounded-full bg-track', sm ? 'h-bar-sm' : 'h-bar', className)}
     >
       {live(share) && (
@@ -99,6 +97,7 @@ export type BarItem = {
   name?: string
   hint?: string
   unit?: string
+  rows?: TipRow[]
   test?: { row?: TestedCall; unit?: string }
   note?: ReactNode
   more?: ReactNode
@@ -164,12 +163,13 @@ export function BarList({
                 </>
               )
             }
-            tip={tip(
-              it.name ?? (typeof it.label === 'string' ? it.label : it.key),
-              gamesLine(share, counted),
-              againstLine(share, it.ref, refName, counted),
-              it.hint,
-            )}
+            tip={shareCard(cardTitle(it.name, it.label, it.key), share, {
+              unit: counted,
+              league: it.ref,
+              against: refName,
+              rows: it.rows,
+              hint: it.hint,
+            })}
             stacked={stacked}
             on={hl === it.key}
             pressed={pinned === it.key}
@@ -197,15 +197,33 @@ type PairItem = {
   unit?: string
   note?: ReactNode
   more?: ReactNode
+  fill?: string
   link?: Go
 }
 
-type PairProps = { a: ShareValue; b: ShareValue; unit?: string }
+type PairNames = [string, string]
+type PairProps = {
+  a: ShareValue
+  b: ShareValue
+  unit?: string
+  names?: PairNames
+  fill?: string
+}
 
-const PairLines = ({ a, b }: PairProps) => (
-  <span className="grid gap-1">
-    <ShareBar share={a} fill="bg-chart-1" />
-    <ShareBar share={b} fill="bg-chart-2" />
+const fillsOf = (own?: string): [string, string] =>
+  own ? [own, 'bg-chart-5'] : ['bg-chart-1', 'bg-chart-2']
+
+const PairLines = ({ a, b, unit, names, fill }: PairProps) => (
+  <span className="-my-0.5 grid">
+    {[a, b].map((share, i) => (
+      <span
+        key={i}
+        {...tipOn(names && { ...shareCard(names[i]!, share, { unit }), value: undefined })}
+        className="py-0.5"
+      >
+        <ShareBar share={share} fill={fillsOf(fill)[i]} />
+      </span>
+    ))}
   </span>
 )
 
@@ -223,7 +241,7 @@ export const Pair = (props: PairProps) => (
 
 type PairBarsProps = {
   items: PairItem[]
-  names: [string, string]
+  names: PairNames
   unit?: string
   hl?: string
   chosen?: string
@@ -243,39 +261,43 @@ export function PairBars({
   label,
 }: PairBarsProps) {
   const few = items.some((it) => [it.a, it.b].some(isFaded))
+  const own = [...new Set(items.flatMap((it) => it.fill ?? []))]
+  const [first, second] = fillsOf(own[0])
   return (
     <div className="flex h-full flex-col [&>.fill]:grow [&>.fill>ul]:h-full [&>.fill>ul]:content-between">
       <Legend
         items={[
-          { name: names[0], look: 'bg-chart-1' },
-          { name: names[1], look: 'bg-chart-2' },
+          { name: names[0], look: own.length > 0 ? own : first },
+          { name: names[1], look: second },
         ]}
         few={few && unit}
       />
       <Rows label={label}>
-        {items.map((it) => (
-          <Row
-            key={it.key}
-            label={<span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>}
-            link={it.link}
-            icon={it.icon}
-            note={it.note}
-            more={it.more}
-            chosen={chosen === it.key}
-            value={<PairValues a={it.a} b={it.b} unit={unit} />}
-            tip={tip(
-              it.name ?? (typeof it.label === 'string' ? it.label : it.key),
-              `${names[0]}: ${gamesLine(it.a, it.unit ?? unit)}`,
-              `${names[1]}: ${gamesLine(it.b, it.unit ?? unit)}`,
-              it.hint,
-            )}
-            on={hl === undefined ? undefined : hl === it.key}
-            onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
-            onPick={onPick && (() => onPick(it.key))}
-          >
-            <PairLines a={it.a} b={it.b} />
-          </Row>
-        ))}
+        {items.map((it) => {
+          const pair = { a: it.a, b: it.b, unit: it.unit ?? unit }
+          return (
+            <Row
+              key={it.key}
+              label={<span className="-my-0.5 line-clamp-3 py-0.5">{it.label}</span>}
+              link={it.link}
+              icon={it.icon}
+              note={it.note}
+              more={it.more}
+              chosen={chosen === it.key}
+              value={<PairValues {...pair} />}
+              tip={{
+                title: cardTitle(it.name, it.label, it.key),
+                foot: it.hint ? [it.hint] : undefined,
+                parts: [it.a, it.b].map((share, i) => shareRow(names[i]!, share, pair)),
+              }}
+              on={hl === undefined ? undefined : hl === it.key}
+              onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
+              onPick={onPick && (() => onPick(it.key))}
+            >
+              <PairLines {...pair} names={names} fill={it.fill} />
+            </Row>
+          )
+        })}
       </Rows>
     </div>
   )

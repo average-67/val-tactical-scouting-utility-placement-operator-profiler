@@ -1,7 +1,9 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import type { Share } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
-import { fraction, percentText } from '@/lib/stats/shapes'
+import { percentText, xOfN } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { ShareBar } from './bars'
 import { GoLink, GoSign } from './go'
@@ -14,10 +16,11 @@ type PhotoTileProps = {
   name: string
   note?: ReactNode
   share?: Share
+  unit?: string
   bar?: boolean
   value?: ReactNode
   sample?: ReactNode
-  tip?: string
+  tip?: TipData
   go?: Go
   onPick?: () => void
   on?: boolean
@@ -31,9 +34,9 @@ const PHOTO =
 const SHADE = 'bg-linear-to-t from-black/90 via-black/65 via-[calc(100%-1.5rem)] to-transparent'
 
 export function PhotoTile(props: PhotoTileProps) {
-  const { art, plain, above, name, note, share, bar, tip, go, onPick, on, className } = props
+  const { art, plain, above, name, note, share, unit, bar, tip, go, onPick, on, className } = props
   const value = props.value ?? (share && percentText(share))
-  const counted = props.sample || !share ? undefined : fraction(share)
+  const counted = props.sample || !share ? undefined : xOfN(share, unit)
   const sample = props.sample ?? counted
   const look = cn(LOOK, plain ? 'bg-raised' : PHOTO)
   const inner = (
@@ -71,7 +74,7 @@ export function PhotoTile(props: PhotoTileProps) {
       <button
         type="button"
         aria-pressed={!!on}
-        data-tip={tip}
+        {...tipOn(tip)}
         onClick={onPick}
         className={cn(look, 'press lift', className)}
       >
@@ -80,7 +83,7 @@ export function PhotoTile(props: PhotoTileProps) {
     )
   return (
     <div
-      data-tip={tip}
+      {...tipOn(tip)}
       tabIndex={tip && !go ? 0 : undefined}
       aria-current={on || undefined}
       className={cn(

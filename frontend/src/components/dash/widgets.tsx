@@ -1,12 +1,13 @@
 import {
   type MapRecord,
+  type OperatorOut,
   type OverviewOut,
   type Share,
   useOperator,
   usePlayers,
   useVeto,
 } from '@/api/generated'
-import { detailMaps, fought, perMap } from '@/components/players/fights-data'
+import { detailMaps, type Fought, fought, perMap } from '@/components/players/fights-data'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { Block } from '@/components/shared/layout'
 import { GoLink } from '@/components/shared/go'
@@ -21,8 +22,9 @@ import { useLinks } from '@/hooks/use-links'
 import { mapImage, MapImageKind } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { live, rankOf } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { countText, live, rankOf } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { shareCard, shareRow, sumCard } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
@@ -36,10 +38,31 @@ type OverviewProps = {
 }
 const WHOLE = 'All maps, both sides'
 
+const nextCard = ({ conversion, bonus }: OverviewOut['pistol']) =>
+  shareCard('After a won pistol', conversion, {
+    unit: 'rounds',
+    rows: live(bonus)
+      ? [shareRow('Round 3, after winning 1 and 2', bonus, { unit: 'rounds' })]
+      : [],
+  })
+
+const operatorCard = (held: OperatorOut) =>
+  shareCard('Won with the Operator', held.won_with, {
+    unit: 'rounds',
+    league: held.league_won_with,
+    rows: [
+      shareRow('Without it', held.won_without, {
+        unit: 'rounds',
+        league: held.league_won_without,
+      }),
+    ],
+  })
+
 export function Rounds({ o, team, window, cut }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
   const links = useLinks()
   const economy = teamTarget(team, 'economy', { window })
+  const full = o.economy.find((e) => e.buy === 'full')?.won ?? NONE
   const tiles = [
     { mark: 'crosshair' as const, label: 'Pistol rounds won', share: o.pistol.pistol, go: economy },
     {
@@ -47,12 +70,17 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
       label: 'After a won pistol',
       share: o.pistol.conversion,
       go: economy,
+      tip: nextCard(o.pistol),
     },
     {
       mark: 'shield' as const,
       label: 'Full buys won',
-      share: o.economy.find((e) => e.buy === 'full')?.won ?? NONE,
+      share: full,
       go: economy,
+      tip: shareCard('Full buys won', full, {
+        unit: 'rounds',
+        league: o.buy_style.find((b) => b.buy === 'full')?.league_won,
+      }),
     },
     ...(held && live(held.won_with)
       ? [
@@ -62,6 +90,7 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
             share: held.won_with,
             league: held.league_won_with,
             go: links.gun('operator'),
+            tip: operatorCard(held),
           },
         ]
       : []),
@@ -106,6 +135,14 @@ export const FIGHTS = [
   { name: 'Assists', look: 'bg-(--kind-flash)' },
 ]
 
+const fightCard = (p: Fought): TipCard => ({
+  title: p.name,
+  rows: [
+    shareRow('KAST', p.fights.kast, { unit: 'rounds' }),
+    shareRow('Survived', p.fights.survived, { unit: 'rounds' }),
+  ],
+})
+
 export function Players(props: TeamProps) {
   const links = useLinks()
   const players = useFive(props)
@@ -128,11 +165,12 @@ export function Players(props: TeamProps) {
             key: p.name,
             values: each.map(Number),
             go: links.player(p.name),
-            tip: tip(
-              p.name,
-              ...FIGHTS.map(({ name }, i) => `${name}: ${each[i]}`),
-              `${unitCount(maps)} with round detail`,
-            ),
+            tip: fightCard(p),
+            barTips: FIGHTS.map(({ name }, i) => ({
+              title: `${name} a map`,
+              value: each[i],
+              count: unitCount(maps),
+            })),
             picture: agent && <AgentIcon name={agent} size={40} className="rounded-full" />,
             name: (
               <>
@@ -178,6 +216,13 @@ export function Openings(props: TeamProps) {
   )
 }
 
+const rifleCard = (rifles: { weapon: string; count: number }[], total: number) =>
+  sumCard(
+    'Rounds with a rifle',
+    rifles.map(({ weapon, count }) => ({ name: capitalise(weapon), value: countText(count) })),
+    { value: countText(total) },
+  )
+
 export function TopRifle({ team, window, map }: TeamProps) {
   const links = useLinks()
   const players = ok(usePlayers(team, { window, map }).data)?.players ?? []
@@ -188,7 +233,8 @@ export function TopRifle({ team, window, map }: TeamProps) {
     count: rifles.flat().reduce((n, g) => n + (g.weapon === weapon ? g.rounds.count : 0), 0),
   }))
   if (!total) return null
-  const [top, next] = all.toSorted((a, b) => b.count - a.count)
+  const ranked = all.toSorted((a, b) => b.count - a.count)
+  const [top, next] = ranked
   const share = { count: top.count, total }
   const gun = capitalise(top.weapon)
   return (
@@ -196,12 +242,7 @@ export function TopRifle({ team, window, map }: TeamProps) {
       <PhotoTile
         plain
         go={links.gun(top.weapon, map)}
-        tip={tip(
-          gun,
-          gamesLine(share, 'rounds'),
-          next &&
-            `${capitalise(next.weapon)}: ${gamesLine({ count: next.count, total }, 'rounds')}`,
-        )}
+        tip={rifleCard(ranked, total)}
         art={
           <GunArt
             gun={top.weapon}
@@ -211,6 +252,7 @@ export function TopRifle({ team, window, map }: TeamProps) {
         name={gun}
         note={next && `then ${capitalise(next.weapon)}`}
         share={share}
+        unit="rounds"
         bar
         className="min-h-48"
       />
@@ -229,11 +271,11 @@ export function Maps({ maps }: { maps: MapRecord[] }) {
           <li key={m.map}>
             <PhotoTile
               go={links.map(m.map)}
-              tip={tip(
-                mapTitle(m.map),
-                `Rounds won: ${gamesLine(m.rounds, 'rounds')}`,
-                `Maps won: ${gamesLine(m.maps, 'maps')}`,
-              )}
+              tip={shareCard(mapTitle(m.map), m.rounds, {
+                unit: 'rounds',
+                sub: 'Rounds won',
+                rows: [shareRow('Maps won', m.maps, { unit: 'maps' })],
+              })}
               art={
                 <img
                   src={mapImage(m.map, MapImageKind.list)}
@@ -243,6 +285,7 @@ export function Maps({ maps }: { maps: MapRecord[] }) {
               }
               name={mapTitle(m.map)}
               share={m.rounds}
+              unit="rounds"
               bar
               className="min-h-30"
             />

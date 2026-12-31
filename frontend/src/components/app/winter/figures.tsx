@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type Hat, OTHER } from '@/lib/app/hats'
 import { anyOf, type Move, SMALL, TRICKS } from '@/lib/app/moves'
 import { addTarget, toss } from '@/lib/app/snow-bits'
+import { tipOn } from '@/lib/app/tips'
 import { addLedge } from '@/lib/app/snow-land'
 import { thing, type Use } from '@/lib/app/things'
 import {
@@ -63,7 +64,7 @@ function Figure({ children, live, tip, onHit, onEnter, jump, bits, lively }: Fig
       type="button"
       aria-hidden
       tabIndex={-1}
-      data-tip={tip}
+      {...tipOn(tip)}
       onClick={live ? hit : undefined}
       onPointerEnter={live ? onEnter : undefined}
       className={cn('group relative block', live ? 'pointer-events-auto' : 'pointer-events-none')}

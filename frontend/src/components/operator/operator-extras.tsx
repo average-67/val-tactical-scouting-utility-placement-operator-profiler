@@ -7,7 +7,7 @@ import { WonRate } from '@/components/shared/won-rate'
 import { Block } from '@/components/shared/layout'
 import { useLineup } from '@/hooks/use-lineup'
 import { shareText } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
 import { TIER_LABEL, TIER_WEAPON } from './operator-data'
 
@@ -19,7 +19,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
       mark="credits"
       title="What do they buy?"
       lead="Rounds where at least one player had a gun of this class after the buy."
-      sub="The green percent: how many of those rounds they won, both sides together. Point at a class for the counts."
+      sub="The green percent: how many of those rounds they won, both sides together. Point at a bar for its rounds."
     >
       <Plot
         label="Guns they buy, by class"
@@ -45,14 +45,16 @@ function tierItem(t: TierHold) {
   return {
     key: t.tier,
     values: sides.map((s) => s.count),
-    tip: tip(
-      name,
-      `${SIDE_LABEL.attacker}: ${gamesLine(t.by_side.attacker, 'rounds')}`,
-      `${SIDE_LABEL.defender}: ${gamesLine(t.by_side.defender, 'rounds')}`,
-      `Both sides: ${gamesLine(t.held, 'rounds')}`,
-      againstLine(t.held, t.league_held, undefined, 'rounds'),
-      `Won: ${gamesLine(t.won, 'rounds')}`,
-    ),
+    tip: shareCard(name, t.held, {
+      unit: 'rounds',
+      sub: 'Rounds with one',
+      league: t.league_held,
+    }),
+    barTips: [
+      shareCard(SIDE_LABEL.attacker, t.by_side.attacker, { unit: 'rounds' }),
+      shareCard(SIDE_LABEL.defender, t.by_side.defender, { unit: 'rounds' }),
+    ],
+    noteTip: shareCard('Rounds won', t.won, { unit: 'rounds' }),
     picture: (
       <span className="grid h-7 place-items-center">
         <Gun weapon={TIER_WEAPON[t.tier]} name={name} width={64} />
@@ -80,10 +82,14 @@ export function LastHoldersBlock({ o, gun, map }: LastHoldersProps) {
           <li key={h.agent}>
             <PhotoTile
               go={h.player ? player(h.player, map) : undefined}
-              tip={tip(
+              tip={shareCard(
                 `${h.player ?? 'No handle'} had it last on ${capitalise(h.agent)}`,
-                `Held it on ${capitalise(h.agent)}: ${gamesLine(h.maps, 'maps')}`,
-                h.last_map_holder && `Also on their latest map with the ${gun}`,
+                h.maps,
+                {
+                  unit: 'maps',
+                  sub: `Maps ${capitalise(h.agent)} held it`,
+                  hint: h.last_map_holder ? `Also on their latest map with the ${gun}` : undefined,
+                },
               )}
               art={<AgentArt name={h.agent} />}
               above={`${capitalise(h.agent)}${h.last_map_holder ? ', latest' : ''}`}

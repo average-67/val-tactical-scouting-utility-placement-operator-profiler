@@ -1,5 +1,5 @@
 import { Side } from '@/api/generated'
-import type { OperatorOut } from '@/api/generated'
+import type { OperatorOut, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Hero } from '@/components/shared/hero'
 import { Block } from '@/components/shared/layout'
@@ -16,11 +16,11 @@ import { usePick } from '@/hooks/use-pick'
 import { splash } from '@/lib/game/head-art'
 import { AGENTS, portrait } from '@/lib/game/val-assets'
 import { sumShares } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { gunLine } from './fights-data'
 import { ALL, layeredGun, type PickedGun } from './use-gun-map'
-import { buyRows, handsChanged, holderLine, mapNumberRows, stat } from './operator-data'
+import { buyRows, handsChanged, holderLine, stat } from './operator-data'
 import { GunArt } from '@/components/shared/icons'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -176,6 +176,9 @@ function HeldWeaponHero({
 
 const TOP_AGENTS = 5
 
+const wonRow = (h: { won_with: ShareValue }) =>
+  shareRow('Won with it', h.won_with, { unit: 'rounds' })
+
 type HolderBlockProps = { o: OperatorOut; gun: string; map?: string }
 
 export function HolderBlock({ o, gun, map }: HolderBlockProps) {
@@ -199,10 +202,15 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
               <li key={a.agent}>
                 <PhotoTile
                   go={links.agent(a.agent, map)}
-                  tip={tip(capitalise(a.agent), gamesLine(a.held, 'rounds'))}
+                  tip={shareCard(capitalise(a.agent), a.held, {
+                    unit: 'rounds',
+                    sub: 'Rounds held',
+                    rows: [wonRow(a)],
+                  })}
                   art={<AgentArt name={a.agent} />}
                   name={capitalise(a.agent)}
                   share={a.held}
+                  unit="rounds"
                   bar
                   on={a.agent === pick}
                   className="min-h-44"
@@ -220,7 +228,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
             share: r.held,
             won: r.won_with,
             link: player(r.player, map),
-            hint: `Won with it: ${gamesLine(r.won_with, 'rounds')}\nFirst duels won: ${gamesLine(r.opening_duels, 'duels')}`,
+            rows: [wonRow(r)],
           }))}
         />
         {passed.total > 0 && (
@@ -260,7 +268,7 @@ export function HoldTimes({ o, gun, side }: HoldTimesProps) {
             />
           ))}
         </div>
-        <BarList refName="none" items={[...buyRows(o), ...mapNumberRows(o)]} />
+        <BarList refName="none" items={buyRows(o)} />
       </div>
     </Block>
   )

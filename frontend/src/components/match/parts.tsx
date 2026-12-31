@@ -8,7 +8,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { useTheirMatch } from '@/hooks/use-their-match'
 import { splash } from '@/lib/game/head-art'
 import { live, numberOf, sumShares } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { pairCard } from '@/lib/stats/tip-cards'
 import { mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import type { GameLook, MatchGame, MatchPartProps, MatchParts } from './part'
@@ -88,9 +88,16 @@ export function useGameLook({ s, game, team }: GameLookProps): GameLook {
             {
               label: 'First kills',
               ...numberOf(opened, 'rounds'),
-              tip: tip(
-                `First kills on ${mapTitle(game.map)}`,
-                `${name(team)} got the first kill of the round: ${gamesLine(opened, 'rounds')}`,
+              tip: pairCard(
+                'First kills of a round',
+                [
+                  { name: name(team), share: opened },
+                  {
+                    name: name(s.opponent),
+                    share: { count: opened.total - opened.count, total: opened.total },
+                  },
+                ],
+                { unit: 'rounds', sub: `On ${mapTitle(game.map)}` },
               ),
             },
           ]

@@ -1,3 +1,4 @@
+import { tipOn } from '@/lib/app/tips'
 import {
   closestCenter,
   type CollisionDetection,
@@ -186,7 +187,7 @@ export function TileTools({ title }: { title: string }) {
       <button
         type="button"
         aria-label={`${tools.wide ? 'Smaller' : 'Whole row'}: ${title}`}
-        data-tip={tools.wide ? 'Smaller' : 'Whole row'}
+        {...tipOn(tools.wide ? 'Smaller' : 'Whole row')}
         onClick={tools.onTurn}
         className={cn(TOOL, 'max-md:hidden')}
       >
@@ -196,7 +197,7 @@ export function TileTools({ title }: { title: string }) {
         type="button"
         {...tools.grip}
         aria-label={`Move: ${title}`}
-        data-tip="Drag to move"
+        {...tipOn('Drag to move')}
         className={cn(TOOL, 'cursor-grab touch-none active:cursor-grabbing')}
       >
         <GripVertical aria-hidden className="size-4" />

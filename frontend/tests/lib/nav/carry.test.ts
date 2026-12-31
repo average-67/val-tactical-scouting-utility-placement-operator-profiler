@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
+import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 
 const mine = () => renderHook(() => useMyTeam())
 const remember = (slug: string) => act(() => rememberMyTeam(slug))
@@ -19,7 +19,7 @@ describe('the remembered team', () => {
     expect(result.current).toBe('')
   })
 
-  it('keeps "not in the data" when storage is blocked', () => {
+  it('keeps the team when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked')
     })
@@ -30,8 +30,8 @@ describe('the remembered team', () => {
       throw new Error('blocked')
     })
     const { result } = mine()
-    remember(NOT_IN_DATA)
-    expect(result.current).toBe(NOT_IN_DATA)
+    remember('sentinels')
+    expect(result.current).toBe('sentinels')
     remember('')
     expect(result.current).toBe('')
   })

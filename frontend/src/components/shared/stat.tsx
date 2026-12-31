@@ -1,11 +1,21 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { APP } from '@/lib/game/app'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE, type Tone } from '@/lib/game/tones'
-import { fraction, isSmall, live, NONE, percentText, wholePercent } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { leagueOf, withLeague } from '@/components/shared/league'
+import {
+  fraction,
+  isSmall,
+  leagueOf,
+  live,
+  NONE,
+  percentText,
+  wholePercent,
+} from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { type League, ShareBar } from './bars'
 import { Glyph } from './glyph'
@@ -68,9 +78,7 @@ export const TONE_FILL: Record<Tone, string> = {
 type StatProps = {
   mark?: GlyphName
   label: ReactNode
-  share?: ShareValue
-  value?: ReactNode
-  sample?: ReactNode
+  share: ShareValue
   league?: League
   name?: string
   unit?: string
@@ -78,7 +86,7 @@ type StatProps = {
   hint?: string
   note?: ReactNode
   art?: ReactNode
-  tip?: string
+  tip?: TipData
   fill?: string
 }
 
@@ -86,8 +94,6 @@ export function Stat({
   mark,
   label,
   share,
-  value,
-  sample,
   league,
   name = 'league',
   unit = APP.unit,
@@ -99,20 +105,17 @@ export function Stat({
   fill = mark && TONE_FILL[TONE[mark]],
 }: StatProps) {
   const other = leagueOf(league)
-  const counted = share && live(share)
-  const about =
-    text ??
-    (share && tip(title, gamesLine(share, unit), againstLine(share, league, name, unit), hint))
+  const counted = live(share)
+  const about = text ?? shareCard(title, share, { unit, league, against: name, hint })
   return (
     <div
       data-tone={mark && TONE[mark]}
-      data-tip={about}
-      tabIndex={about ? 0 : undefined}
+      {...tipOn(about)}
+      tabIndex={0}
       className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <dt className="row-start-2 mt-1.5 text-label text-muted-foreground">{label}</dt>
       <dd className="row-start-1 flex items-start justify-between gap-2">
-        {!share && <Figure value={value} sample={sample} />}
         {counted && (
           <ShareFigure
             share={share}
@@ -125,14 +128,12 @@ export function Stat({
             }
           />
         )}
-        {share && !counted && <span className="text-label text-faint">{NONE}</span>}
+        {!counted && <span className="text-label text-faint">{NONE}</span>}
         {art}
       </dd>
-      {share && (
-        <dd className="row-start-3 mt-3 self-end">
-          <ShareBar share={share} league={other} fill={fill} />
-        </dd>
-      )}
+      <dd className="row-start-3 mt-3 self-end">
+        <ShareBar share={share} league={other} fill={fill} />
+      </dd>
       {note && <dd className="row-start-4 mt-2 text-label text-muted-foreground">{note}</dd>}
     </div>
   )

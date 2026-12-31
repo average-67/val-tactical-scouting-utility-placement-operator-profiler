@@ -1,6 +1,8 @@
+import type { TipCard } from '@/lib/stats/tip'
+
 export type Picture = { image: string; size?: string; at?: string }
 
-export type Slice = Picture & { id: string; tip?: string }
+export type Slice = Picture & { id: string; tip?: TipCard }
 
 export type HeadPicture = {
   id: string

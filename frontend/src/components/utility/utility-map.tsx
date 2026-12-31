@@ -111,7 +111,7 @@ export function UtilityMapBlock(props: Props) {
       <Block
         mark="smoke"
         title={`Where does their utility go on ${mapTitle(map)}?`}
-        sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate (the first wall on its line). Smokes placed on the tactical map have no drawing: their landing is not recorded."
+        sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate: the first wall on its line. Smokes placed on the tactical map have no drawing: their landing is not recorded."
         lead="Choose what to show and an ability."
         controls={
           !missing && (

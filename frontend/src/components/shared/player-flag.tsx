@@ -1,6 +1,6 @@
 import { Tip } from '@/components/shared/hint'
 import { countryName, flagOf } from '@/lib/game/flags'
-import { usePlace } from '@/hooks/use-place'
+import { useCountry } from '@/hooks/use-place'
 
 type PlayerFlagProps = {
   handle?: string | null
@@ -8,17 +8,9 @@ type PlayerFlagProps = {
 }
 
 export function PlayerFlag({ handle, className = '' }: PlayerFlagProps) {
-  const { country: code, region } = usePlace(handle)
+  const code = useCountry(handle)
   return code ? (
-    <Flag
-      src={flagOf(code)}
-      name={
-        region && region !== countryName(code)
-          ? `${countryName(code)}, ${region}`
-          : countryName(code)
-      }
-      className={`mr-1.5 ${className}`}
-    />
+    <Flag src={flagOf(code)} name={countryName(code)} className={`mr-1.5 ${className}`} />
   ) : null
 }
 
@@ -30,7 +22,7 @@ type FlagProps = {
 
 export function Flag({ src, name = '', className = '' }: FlagProps) {
   return (
-    <Tip tip={name}>
+    <Tip tip={name ? { title: name, quiet: true } : undefined}>
       <img
         src={src}
         alt={name}
