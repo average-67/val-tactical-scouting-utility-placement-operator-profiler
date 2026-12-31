@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { LEVEL, useBackgroundEffects } from '@/lib/app/theme'
 import { stillMotion } from '@/lib/app/motion/motion'
-import { inView } from '@/lib/app/winter/snow-land'
 import { sky, snowOn, type Weather } from '@/lib/app/winter/snowfall'
 import { cn } from '@/lib/utils'
 
@@ -28,8 +27,6 @@ export function Snow({ boxed = false }: SnowProps) {
       return {
         t,
         dt,
-        left,
-        top,
         pace: useBackgroundEffects.getState().snowLevel / LEVEL.normal,
         hand: t - hand.at < REST ? { ...hand, x: hand.x - left, y: hand.y - top } : undefined,
       }
@@ -37,7 +34,7 @@ export function Snow({ boxed = false }: SnowProps) {
     const paint = () => {
       ctx.clearRect(0, 0, cv.width, cv.height)
       for (const f of above.flakes) {
-        ctx.globalAlpha = f.a * Math.max(0, f.life)
+        ctx.globalAlpha = f.a
         ctx.fillRect(f.x, f.y, f.size, f.size)
       }
     }
@@ -45,7 +42,7 @@ export function Snow({ boxed = false }: SnowProps) {
       frame = requestAnimationFrame(tick)
       if (document.hidden || t - last < 1000 / FPS - 2) return
       const dt = Math.min((t - last) / 1000, 0.1)
-      if (!stillMotion()) snowOn(above, inView(boxed, innerHeight), weather(t, dt))
+      if (!stillMotion()) snowOn(above, weather(t, dt))
       last = t
       paint()
     }

@@ -1,5 +1,5 @@
 import { usePlayers } from '@/api/generated'
-import { ABILITIES, AGENTS, hasWeaponImage, MAPS } from '@/lib/game/val-assets'
+import { AGENTS, MAPS } from '@/lib/game/val-assets'
 import { ok } from '@/lib/query/api'
 import { agentKey, splitCsv } from '@/lib/text/format'
 import { useMatchPage } from './use-match-page'
@@ -15,14 +15,10 @@ export function useHeadPick() {
   )
   const own = ok(roster.data)?.players.find((p) => p.name === player)?.agents[0]?.agent
   const agent = agentKey(splitCsv(search.agent)[0] ?? own ?? '')
-  const [ability] = splitCsv(search.ability)
-  const { weapon } = search
   const { game } = useMatchPage()
   const map = useTab() === 'match' ? game?.map : search.map
   return {
     map: map && MAPS.has(map) ? map : undefined,
     agent: AGENTS.has(agent) ? agent : undefined,
-    ability: ability && ABILITIES.has(ability) ? ability : undefined,
-    weapon: weapon && hasWeaponImage(weapon) ? weapon : undefined,
   }
 }
