@@ -21,6 +21,9 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useEffect,
+  useRef,
+  useState,
 } from 'react'
 import { flushSync } from 'react-dom'
 import { inOrder, moveTile, resetTiles, turnTile, useBento } from '@/lib/app/bento'
@@ -60,7 +63,63 @@ type Tools = {
   onTurn: () => void
 }
 const TileCtx = createContext<Tools | undefined>(undefined)
-const PageCtx = createContext<{ page: string; lone?: string }>({ page: '' })
+type PageOf = { page: string; lone?: string; wider?: Map<string, number> }
+const PageCtx = createContext<PageOf>({ page: '' })
+
+const ROW = 12
+
+export function widerTiles(
+  tiles: Pick<TileProps, 'id' | 'span' | 'tall'>[],
+  turned: string[] = [],
+) {
+  const wider = new Map<string, number>()
+  let used = 0
+  let last: { id: string; span: number } | undefined
+  let tall = 0
+  for (const t of tiles) {
+    const span = spanNow(t.span, turned.includes(t.id))
+    if (tall > 0) {
+      tall -= t.tall ? 2 * span : span
+      continue
+    }
+    if (last && used > 0 && used + span > ROW) {
+      if (!turned.includes(last.id)) wider.set(last.id, last.span + ROW - used)
+      used = 0
+    }
+    if (t.tall && span < ROW) {
+      tall = 2 * (ROW - used - span)
+      used = 0
+      last = undefined
+      continue
+    }
+    used = (used + span) % ROW
+    last = { id: t.id, span }
+  }
+  if (last && used > 0 && !turned.includes(last.id)) wider.set(last.id, last.span + ROW - used)
+  return wider
+}
+
+const isEmpty = (el: Element) => [...el.children].every((c) => c.matches('[data-snow]'))
+
+function useEmptyTiles(tiles: string) {
+  const grid = useRef<HTMLDivElement>(null)
+  const [empty, setEmpty] = useState('')
+  useEffect(() => {
+    const all = [...grid.current!.querySelectorAll<HTMLElement>(':scope > [data-tile]')]
+    const look = () =>
+      setEmpty(
+        all
+          .filter(isEmpty)
+          .map((el) => el.dataset.tile)
+          .join(),
+      )
+    const watch = new MutationObserver(look)
+    for (const el of all) watch.observe(el, { childList: true })
+    look()
+    return () => watch.disconnect()
+  }, [tiles])
+  return { grid, empty: empty.split(',') }
+}
 
 export function loneTile(tiles: Pick<TileProps, 'id' | 'span' | 'narrow'>[], turned?: string[]) {
   const halves = tiles.flatMap(({ id, span, narrow }) =>
@@ -105,19 +164,20 @@ export function Bento({ page, className, children }: BentoProps) {
   )
   const ids = tiles.map((t) => t.props.id)
   const order = inOrder(ids, layout)
-  const lone = loneTile(
-    order.map((id) => tiles[ids.indexOf(id)]!.props),
-    layout?.turned,
-  )
+  const { grid, empty } = useEmptyTiles(order.join())
+  const shown = order.filter((id) => !empty.includes(id)).map((id) => tiles[ids.indexOf(id)]!.props)
+  const lone = loneTile(shown, layout?.turned)
+  const wider = widerTiles(shown, layout?.turned)
   const drop = ({ active, over: at }: DragEndEvent) => {
     if (at && at.id !== active.id)
       glide(() => moveTile(page, ids, String(active.id), String(at.id)))
   }
   return (
-    <PageCtx.Provider value={{ page, lone }}>
+    <PageCtx.Provider value={{ page, lone, wider }}>
       <DndContext sensors={sensors} collisionDetection={over} onDragEnd={drop}>
         <SortableContext items={order} strategy={nothing}>
           <div
+            ref={grid}
             className={cn(
               'bento mt-(--g) grid grid-flow-dense grid-cols-[minmax(0,1fr)] gap-(--g) md:grid-cols-2 xl:grid-cols-12',
               className,
@@ -139,7 +199,7 @@ export function Bento({ page, className, children }: BentoProps) {
 }
 
 export function Tile({ id, span, tall, narrow, children }: TileProps) {
-  const { page, lone } = useContext(PageCtx)
+  const { page, lone, wider } = useContext(PageCtx)
   const turned = useBento((s) => s.pages[page]?.turned?.includes(id))
   const s = useSortable({ id })
   const now = spanNow(span, turned)
@@ -161,12 +221,14 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
         style={
           {
             '--tile': `tile-${id}`,
+            '--span': wider?.get(id),
             translate: lifted ? `${s.transform!.x}px ${s.transform!.y}px` : undefined,
           } as CSSProperties
         }
         className={cn(
           '@container relative min-w-0 empty:hidden has-[>[data-snow]:only-child]:hidden *:h-full',
           SPAN[now],
+          wider?.has(id) && 'xl:col-span-(--span)',
           tall && 'xl:row-span-2',
           tall && narrow === 'row' && 'xl:min-h-[27.5rem]',
           (narrow || lone === id) && NARROW[narrow ?? 'row'],

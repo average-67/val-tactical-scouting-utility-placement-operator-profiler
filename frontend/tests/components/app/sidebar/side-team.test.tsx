@@ -12,11 +12,11 @@ afterEach(cleanup)
 it.each([
   [false, 1],
   [true, 0],
-])('no team yet %s: %i cross that says a click changes the team', (empty, crosses) => {
+])('no team yet %s: %i mark that says a click changes the team', (empty, marks) => {
   const { container } = render(
     <SideTeam go={{ to: '/teams' }} label="Change team" art={null} name="C9" empty={empty} rail>
       45 maps
     </SideTeam>,
   )
-  expect(container.querySelectorAll('.lucide-x')).toHaveLength(crosses)
+  expect(container.querySelectorAll('.lucide-chevrons-up-down')).toHaveLength(marks)
 })

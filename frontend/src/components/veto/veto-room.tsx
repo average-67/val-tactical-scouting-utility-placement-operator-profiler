@@ -72,7 +72,7 @@ function MapRow({ map, taken, now, place, by, habits, onTake }: RowProps) {
         }
         onClick={taken ? undefined : onTake}
         className={cn(
-          'group relative h-14 overflow-hidden rounded-md text-left @max-md:order-first @max-md:col-span-2',
+          'group relative h-[clamp(2.5rem,calc((100dvh-33rem)/7),3.5rem)] overflow-hidden rounded-md text-left @max-md:order-first @max-md:col-span-2',
           'focus-visible:outline-2 focus-visible:outline-ring',
           place === 1 && 'ring-2 ring-brand',
           taken && !ban && 'ring-1 ring-line-strong',

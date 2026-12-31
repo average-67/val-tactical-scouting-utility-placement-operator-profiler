@@ -47,7 +47,7 @@ export type CallGroup = { name: string; calls: Call[] }
 
 export const pictured = (
   src: string,
-  place = 'inset-0 size-full object-cover object-[50%_25%]',
+  place = 'turn inset-0 size-full object-cover object-[50%_25%] [--by:0deg]',
   glow = 'scale-200 saturate-150',
 ): Picture => ({
   ground: (

@@ -87,7 +87,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
     ),
   )
   return (
-    <div className="mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="mt-4 map-pair">
       <HeatMap
         map={map}
         cells={cells}

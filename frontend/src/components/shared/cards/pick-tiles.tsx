@@ -48,7 +48,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
         wide && 'fill auto-rows-fr',
         strip && 'max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2',
         tight
-          ? 'grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(10.75rem,1fr))]'
+          ? 'grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'
           : wide
             ? 'grid-cols-1'
             : beside
@@ -87,9 +87,22 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
               >
                 {t.image}
               </span>
-              {t.mark && <span className="absolute top-2 right-2">{t.mark}</span>}
+              {t.mark && (
+                <span
+                  className={cn(
+                    'absolute',
+                    tight ? 'top-1 left-1 drop-shadow-[0_0_3px_#000]' : 'top-2 right-2',
+                  )}
+                >
+                  {t.mark}
+                </span>
+              )}
               <span className="min-w-0">
-                <span className="block leading-5 font-medium break-words">{t.name}</span>
+                <span
+                  className={cn('block leading-5 font-medium break-words', tight && 'text-label')}
+                >
+                  {t.name}
+                </span>
                 {(t.note || t.share) && (
                   <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-caption whitespace-nowrap text-muted-foreground">
                     {t.share ? (

@@ -8,7 +8,7 @@ import {
   Side,
 } from '@/api/generated'
 import { type Picture, pictured } from '@/components/shared/cards/call-cards'
-import { Glyph, MarkArt } from '@/components/shared/pictures/glyph'
+import { Glyph, MarkArt, PIXEL_ART } from '@/components/shared/pictures/glyph'
 import { GunArt } from '@/components/shared/pictures/icons'
 import { TONE_FILL } from '@/components/shared/cards/stat'
 import type { GlyphName } from '@/lib/game/glyphs'
@@ -103,7 +103,7 @@ export const habitArt = ({ key, side }: Habit) =>
         side,
         <Glyph
           name={markOf(key)}
-          className="absolute inset-0 m-auto size-36 text-white/85 drop-shadow-[6px_6px_0_rgb(0_0_0/0.35)]"
+          className={cn(PIXEL_ART, 'absolute inset-0 m-auto size-36 text-white/85')}
         />,
       )
 
