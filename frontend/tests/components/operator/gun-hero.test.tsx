@@ -55,10 +55,10 @@ it('says how much the team has a gun, in the buy they have it most', () => {
   render(<GunHero team="c9" gun="vandal" />)
   expect(read()).toContain('Team gun')
   expect(read()).toContain('It is their number 2 gun in full buys.')
-  expect(read()).toMatch(/Held in full buys30%30\/100 rounds/)
+  expect(read()).toMatch(/Held in full buys30%30\/100 player rounds/)
   cleanup()
   render(<GunHero team="c9" gun="stinger" />)
-  expect(read()).toMatch(/main gun in force buys.*50%20\/40 rounds/)
+  expect(read()).toMatch(/main gun in force buys.*50%20\/40 player rounds/)
 })
 
 it('counts the one player of the filter, and says when nobody had the gun', () => {

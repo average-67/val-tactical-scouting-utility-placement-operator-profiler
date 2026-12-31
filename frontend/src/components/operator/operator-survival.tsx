@@ -28,7 +28,7 @@ export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
       mark="scope"
       title="Operator survival"
       lead="More of the ring: they survive more of the rounds they hold it."
-      sub="Rounds they were not killed in, out of the rounds they held the Operator at the end of the buy phase. The long tick is all other players."
+      sub="Rounds they were not killed in, out of the rounds they held the Operator at the end of the buy phase. The long tick is the league."
     >
       <div className="fill flex flex-col gap-4">
         <div className="flex grow flex-wrap items-center justify-around gap-4">
