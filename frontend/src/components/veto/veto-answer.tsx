@@ -6,7 +6,7 @@ import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { ok } from '@/lib/query/api'
-import { live, numberOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, live, numberOf, percentText, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import { top } from './veto-top'
 
@@ -15,6 +15,14 @@ const recordOn = (o: OverviewOut | undefined, map: string) =>
 
 const stat = (label: string, share?: Share | null, unit = 'maps'): HeroStat[] =>
   live(share) ? [{ label, ...numberOf(share, unit) }] : []
+
+const noPattern = (read: number) =>
+  read < GREY_UNDER
+    ? {
+        name: 'Too few series',
+        why: read ? `Only ${read} series so far.` : 'No series to read yet.',
+      }
+    : { name: 'No pattern yet', why: 'No first ban or pick repeated in two series or more.' }
 
 type HabitProps = { team: string; window?: string; veto: VetoOut }
 
@@ -57,13 +65,14 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
       : []),
   ]
   const main = pick ?? ban
+  const none = noPattern(Math.max(0, ...veto.maps.map((m) => m.bans.total)))
   return [
     <Hero
       key="answer"
       mark="pin"
       title={pick ? 'Top pick' : 'Top first ban'}
       sub="Out of the series where the map was in the veto."
-      name={main ? <MapName map={main.map} /> : 'No pattern yet'}
+      name={main ? <MapName map={main.map} /> : none.name}
       ground={main && splash(main.map)}
       stats={
         main && [
@@ -79,7 +88,7 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
     >
       {main
         ? `The map ${name(team)} ${pick ? 'picks' : 'bans'} most.${pick && ban ? ` ${mapTitle(ban.map)} is what they take away.` : ''}`
-        : 'No first ban or pick repeated in two series or more.'}
+        : none.why}
     </Hero>,
     ...side.map((s) => (
       <PictureTile
