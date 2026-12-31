@@ -150,6 +150,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 
 - One format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that rounds to zero but is not. On screen the count may move to the tooltip; the printed report keeps it.
 - Few cases, under 8, look the same everywhere: the mark at half strength, the percent in grey, no verdict.
+- A list to choose from leaves out what was seen in under 3% of the games. Where many are left out, one line under it counts them, and the tooltip names them. A zero in a fixed list, such as the maps or the kinds of buy, stays: it says something.
 - The league is one thin line on the bar, and its percent stands right after the team's, behind a trophy.
 - A row says what its number counts: "First kill in 12 of 20 rounds", not "They play slow".
 

@@ -3,6 +3,7 @@ import {
   fraction,
   GREY_UNDER,
   isFaded,
+  isRare,
   isSmall,
   numberOf,
   pct,
@@ -28,6 +29,12 @@ it('never rounds something that happened down to zero', () => {
   expect(percentText(s(2, 486))).toBe('<1%')
   expect(percentText(s(0, 486))).toBe('0%')
   expect(percentText(s(0, 0))).toBe('0%')
+})
+
+it('calls a share rare by the percent the page prints', () => {
+  expect(isRare(s(2, 100))).toBe(true)
+  expect(isRare(s(3, 100))).toBe(false)
+  expect(isRare(s(1, 14))).toBe(false)
 })
 
 it('flags a small sample', () => {

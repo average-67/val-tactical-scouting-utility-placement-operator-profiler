@@ -8,6 +8,7 @@ import { Block } from '@/components/shared/layout/block'
 import { fewKey } from '@/components/shared/charts/legend'
 import { PickTiles } from '@/components/shared/cards/pick-tiles'
 import { MIN_HELD } from '@/lib/game/weapons/weapons'
+import { isRare } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { ok } from '@/lib/query/api'
 import { capitalise, mapTitle } from '@/lib/text/format'
@@ -141,7 +142,9 @@ function GunDetail({ g, map, side, mapped }: GunDetailProps) {
 }
 
 export function GunPickBlock({ g }: { g: PickedGun }) {
-  const held = (g.o?.weapons ?? []).filter((w) => w.held.count >= MIN_HELD || w.weapon === g.gun)
+  const held = (g.o?.weapons ?? []).filter(
+    (w) => (w.held.count >= MIN_HELD && !isRare(w.held)) || w.weapon === g.gun,
+  )
   return (
     <Block
       mark="crosshair"
