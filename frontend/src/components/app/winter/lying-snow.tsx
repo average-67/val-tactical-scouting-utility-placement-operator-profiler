@@ -1,39 +1,47 @@
 import { useWinter } from '@/hooks/screen/use-winter'
-import { lyingSnow } from '@/lib/app/winter/lying-snow'
-import { FINE } from '@/lib/app/winter/winter-art'
 import { cn } from '@/lib/utils'
-import { SnowBed } from './snow-bed'
-import { Sprite } from './sprite'
+import { Pile } from './pile'
 
-const PILES = {
-  big: lyingSnow(92, 1),
-  middle: lyingSnow(58, 5),
-  small: lyingSnow(34, 9),
+const DRIFTS = {
+  big: {
+    shape: { peak: 12, reach: 42, deep: 5, seed: 1 },
+    rows: 14,
+    edge: 8,
+    look: '-top-6 w-1/2 max-w-[450px]',
+  },
+  middle: {
+    shape: { peak: 14, reach: 26, deep: 4, seed: 4 },
+    rows: 11,
+    edge: 6,
+    look: '-top-[18px] w-1/2 max-w-[300px]',
+  },
+  small: {
+    shape: { peak: 9, reach: 22, deep: 3.4, seed: 2 },
+    rows: 9,
+    edge: 4,
+    look: '-top-3 w-2/3 max-w-[220px]',
+  },
 }
 
-type LyingSnowProps = { size: keyof typeof PILES; corner: 'left' | 'right' }
+type LyingSnowProps = {
+  place: string
+  size: keyof typeof DRIFTS
+  corner: 'left' | 'right'
+  boxed?: boolean
+}
 
-export function LyingSnow({ size, corner }: LyingSnowProps) {
+export function LyingSnow({ place, size, corner, boxed }: LyingSnowProps) {
   const { on, live } = useWinter()
   if (!on) return null
+  const { look, ...drift } = DRIFTS[size]
   return (
-    <span
-      aria-hidden
-      data-snow
-      className={cn(
-        'pointer-events-none absolute -top-3 z-1 h-auto! max-w-[70%] overflow-hidden print:hidden',
-        size === 'small' && 'max-sm:hidden',
-        corner === 'left' ? 'left-1.5' : 'right-1.5 -scale-x-100',
-      )}
-    >
-      <SnowBed
-        live={live}
-        width={PILES[size][0].length * FINE}
-        height={PILES[size].length * FINE}
-        className="pointer-events-none! block max-w-none *:pointer-events-auto"
-      >
-        <Sprite rows={PILES[size]} />
-      </SnowBed>
-    </span>
+    <Pile
+      {...drift}
+      place={place}
+      corner={corner}
+      live={live}
+      boxed={boxed}
+      className={cn('absolute z-1 print:hidden', look, corner === 'left' ? 'left-0' : 'right-0')}
+    />
   )
 }

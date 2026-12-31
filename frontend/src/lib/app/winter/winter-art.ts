@@ -1,4 +1,5 @@
 export const FINE = 3
+export const CELL = 3
 
 export type Fills = Record<string, string>
 type Part = { ink: string; d: string }
@@ -7,7 +8,6 @@ export const SNOW: Fills = {
   c: 'var(--snow-cap)',
   w: 'var(--snow-body)',
   s: 'var(--snow-shade)',
-  p: 'var(--snow-dots)',
   k: 'var(--snow-ink)',
   n: 'var(--snow-coat)',
   o: 'var(--snow-beak)',
@@ -111,6 +111,8 @@ export const PINE = [
   '.....ttt.....',
   '.....ttt.....',
 ]
+
+export const bare = (rows: string[]) => rows.map((r) => r.replace(/w/g, 'g').replace(/s/g, 'd'))
 
 export function parts(rows: readonly string[]): Part[] {
   const found = new Map<string, string>()

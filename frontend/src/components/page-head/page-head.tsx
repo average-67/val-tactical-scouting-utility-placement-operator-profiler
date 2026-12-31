@@ -108,8 +108,8 @@ export function PageHead({
             )}
           </div>
         </Card>
-        <LyingSnow size="big" corner="left" />
-        <LyingSnow size="small" corner="right" />
+        <LyingSnow place="head-left" size="big" corner="left" />
+        <LyingSnow place="head-right" size="big" corner="right" />
       </div>
       {filters && <PageFilters keys={filters} map={map} scope={scope} actions={children} />}
       {children && !filters && (

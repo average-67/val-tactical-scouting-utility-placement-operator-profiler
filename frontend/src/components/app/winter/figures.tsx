@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { anyOf, type Move, SMALL, TRICKS } from '@/lib/app/winter/moves'
 import {
+  bare,
   CHICK,
   FINE,
   HANDS_UP,
@@ -13,6 +14,7 @@ import {
   STAR,
 } from '@/lib/app/winter/winter-art'
 import { addTarget, toss } from '@/lib/app/winter/snow-bits'
+import { addLedge } from '@/lib/app/winter/snow-land'
 import { useNotice } from '@/hooks/screen/use-notice'
 import { cn } from '@/lib/utils'
 import { type Bulb, Lights } from './lights'
@@ -27,9 +29,10 @@ type FigureProps = {
   trick?: Move
   lively?: boolean
   onTouch?: () => void
+  onEnter?: () => void
 }
 
-function Figure({ children, live, trick, lively, onTouch }: FigureProps) {
+function Figure({ children, live, trick, lively, onTouch, onEnter }: FigureProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const play = ({ frames, ms }: Move) =>
     ref.current?.animate?.(frames, { duration: ms, easing: 'ease-in-out' })
@@ -37,8 +40,8 @@ function Figure({ children, live, trick, lively, onTouch }: FigureProps) {
   const hit = () => {
     const at = box()
     if (at) toss(at.left + at.width / 2, at.top + at.height / 3, 8)
-    if (onTouch) onTouch()
-    else play(trick ?? anyOf(TRICKS))
+    if (trick || !onTouch) play(trick ?? anyOf(TRICKS))
+    onTouch?.()
   }
   useEffect(() => (live ? addTarget({ box, hit }) : undefined))
   const clicks = useNotice((s) => s.clicks)
@@ -56,6 +59,7 @@ function Figure({ children, live, trick, lively, onTouch }: FigureProps) {
       aria-hidden
       tabIndex={-1}
       onClick={live ? hit : undefined}
+      onPointerEnter={live ? onEnter : undefined}
       className={cn('relative block', live ? 'pointer-events-auto' : 'pointer-events-none')}
     >
       {children}
@@ -69,6 +73,8 @@ const SWAY: Move = {
     transform: `translateX(${x}px)`,
   })),
 }
+
+const STANDS = 'motion-safe:transition-[translate] motion-safe:duration-500'
 
 type LiveProps = { live: boolean; className?: string }
 
@@ -92,7 +98,7 @@ function useLook(live: boolean) {
 export function Snowman({ live, className }: LiveProps) {
   const { box, look } = useLook(live)
   return (
-    <div ref={box} className={className}>
+    <div ref={box} data-stands className={cn(STANDS, className)}>
       <Figure lively live={live}>
         <Sprite rows={snowman(look)} className="edged" />
       </Figure>
@@ -103,7 +109,7 @@ export function Snowman({ live, className }: LiveProps) {
 export function Chick({ live, className }: LiveProps) {
   const { box, look } = useLook(live)
   return (
-    <div ref={box} className={className}>
+    <div ref={box} data-stands className={cn(STANDS, className)}>
       <Figure lively live={live}>
         <Sprite
           rows={CHICK}
@@ -154,10 +160,12 @@ export function Slider({ live, className }: LiveProps) {
   return (
     <div
       ref={box}
+      data-stands
+      data-walks={lying || undefined}
       className={cn(
         className,
-        'motion-safe:transition-transform motion-safe:duration-[2400ms] motion-safe:ease-out',
-        back && 'translate-x-[14vw]',
+        'motion-safe:transition-[left] motion-safe:duration-[2400ms] motion-safe:ease-out',
+        back ? 'left-[calc(40%+14vw)]' : 'left-[40%]',
       )}
     >
       <Figure live={live} onTouch={slide}>
@@ -185,7 +193,7 @@ export function Builder({ live, className }: LiveProps) {
   const bodyRows = MAN.length - HEAD_ROWS
   const held = PENGUIN.length - bodyRows
   return (
-    <div ref={box} className={className}>
+    <div ref={box} data-stands className={cn(STANDS, className)}>
       <Figure live={live} onTouch={() => setBuilt((b) => !b)}>
         <span className="flex items-end" style={{ gap: APART - MAN[0].length * FINE }}>
           <Sprite rows={built ? PENGUIN : HANDS_UP} className="edged -scale-x-100" />
@@ -220,18 +228,42 @@ const BULBS: Bulb[] = [
   [11, 12],
 ]
 
+const FLAKE = 2
+
 export function Pine({ live, className }: LiveProps) {
+  const [white, setWhite] = useState(PINE.length)
+  const el = useRef<HTMLDivElement>(null)
+  const full = white >= PINE.length
+  useEffect(() => {
+    if (full || !live) return
+    const box = () => el.current?.getBoundingClientRect()
+    return addLedge({
+      boxed: false,
+      box,
+      depth: () => white * FINE,
+      land: () => setWhite((w) => w + FLAKE),
+      missing: () => (PINE.length - white) * 3,
+      gap: () => (0.3 + Math.random() * 0.4) * (box()?.width ?? 0),
+    })
+  }, [full, live, white])
+  const shake = () => setWhite(0)
+  const enter = () => {
+    const at = el.current?.getBoundingClientRect()
+    if (!full || !at) return
+    toss(at.left + at.width / 2, at.top + at.height / 2, 9)
+    shake()
+  }
   return (
-    <div className={className}>
-      <Figure live={live} trick={SWAY}>
-        <Sprite className="edged" rows={PINE} />
+    <div ref={el} data-stands className={cn(STANDS, className)}>
+      <Figure live={live} trick={SWAY} onTouch={shake} onEnter={enter}>
+        <Sprite
+          className="edged"
+          rows={full ? PINE : [...PINE.slice(0, white), ...bare(PINE.slice(white))]}
+        />
         <Lights bulbs={BULBS} size={[PINE[0].length, PINE.length]} live={live} />
         <span
           className="absolute"
-          style={{
-            left: ((PINE[0].length - STAR[0].length) / 2) * FINE,
-            top: -3 * FINE,
-          }}
+          style={{ left: ((PINE[0].length - STAR[0].length) / 2) * FINE, top: -3 * FINE }}
         >
           <Sprite rows={STAR} />
         </span>
