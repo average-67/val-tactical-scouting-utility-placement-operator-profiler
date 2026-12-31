@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createEngine } from '@/components/app/backdrop/engine'
+import { contour } from '@/components/app/backdrop/scenes/contour'
+import { numbers } from '@/components/app/backdrop/scenes/numbers'
 
 const scene = () => ({ layout: vi.fn(), frame: vi.fn(), dispose: vi.fn() })
 
@@ -114,4 +116,17 @@ it('stops asking for frames while the tab is hidden and resumes when it shows', 
   hide(false)
   expect(queue.size).toBe(1)
   engine.destroy()
+})
+
+it.each([contour, numbers])('%o rolls its scene again only when the width changes', (make) => {
+  const s = make()
+  const at = (width: number, height: number) =>
+    ({ width, height, dpr: 1, colours: { ink: [0, 0, 0], brand: [0, 0, 0] } }) as never
+  s.layout(at(390, 700))
+  const random = vi.spyOn(Math, 'random')
+  s.layout(at(390, 780))
+  expect(random).not.toHaveBeenCalled()
+  s.layout(at(780, 390))
+  expect(random).toHaveBeenCalled()
+  random.mockRestore()
 })

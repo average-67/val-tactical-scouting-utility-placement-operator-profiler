@@ -37,6 +37,9 @@ function paint(ctx: CanvasRenderingContext2D, s: Surface, boost: number, d: Dots
   )
 }
 
+const shadeSize = (dot: number, height: number) =>
+  Math.round(dot * (1 - (height - Math.floor(height)) / SHADE.reach))
+
 export function pixels(c: SceneContext, s: Surface, boost: number) {
   const { w, h, field, heat } = s.grid
   const { glyphs, dpr } = s
@@ -63,8 +66,7 @@ export function pixels(c: SceneContext, s: Surface, boost: number) {
         continue
       }
       if (Math.max(heat[i], heat[i + 1], heat[i + w], heat[i + w + 1]) <= 0) {
-        const rise = (tl - Math.floor(tl)) / SHADE.reach
-        const size = glyphs ? 0 : Math.round(dot * (1 - rise))
+        const size = glyphs ? 0 : shadeSize(dot, tl)
         if (size > 0) shade.push(X + ((dot - size) >> 1), Y + ((dot - size) >> 1), size)
         continue
       }

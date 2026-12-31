@@ -154,9 +154,11 @@ export function Slider({ live, className }: LiveProps) {
     const up = setTimeout(() => setLying(false), SLIDE)
     return () => clearTimeout(up)
   }, [lying])
-  useEffect(() => {
-    if (seen) slide()
-  }, [seen])
+  const [greeted, setGreeted] = useState(false)
+  if (seen && !greeted) {
+    setGreeted(true)
+    slide()
+  }
   return (
     <div
       ref={box}

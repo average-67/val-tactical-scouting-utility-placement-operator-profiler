@@ -18,5 +18,5 @@ it.each([
       45 maps
     </SideTeam>,
   )
-  expect(container.querySelectorAll('.lucide-chevrons-up-down')).toHaveLength(marks)
+  expect(container.querySelectorAll('.lucide-x')).toHaveLength(marks)
 })

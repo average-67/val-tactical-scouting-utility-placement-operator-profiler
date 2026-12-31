@@ -1,5 +1,5 @@
 import { useIsFetching } from '@tanstack/react-query'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { claimIntro } from '@/lib/app/kept/intro-seen'
 import { ScopeMark } from '@/components/app/sidebar/scope-mark'
 
@@ -35,9 +35,9 @@ function field(W: number, H: number, img: HTMLImageElement): Px[] {
   return out
 }
 
-type IntroProps = { name: string; onDone?: () => void }
+type IntroProps = { name: string }
 
-export function Intro({ name, onDone }: IntroProps) {
+export function Intro({ name }: IntroProps) {
   const [phase, setPhase] = useState<'in' | 'out' | 'done'>(play ? 'in' : 'done')
   const [minDone, setMinDone] = useState(false)
   const fetching = useIsFetching()
@@ -57,14 +57,7 @@ export function Intro({ name, onDone }: IntroProps) {
     }
   }, [phase])
 
-  useEffect(() => {
-    if (phase === 'in' && minDone && fetching === 0) setPhase('out')
-  }, [phase, minDone, fetching])
-
-  const finish = useEffectEvent(() => onDone?.())
-  useEffect(() => {
-    if (phase === 'done') finish()
-  }, [phase])
+  if (phase === 'in' && minDone && fetching === 0) setPhase('out')
 
   useEffect(() => {
     if (phase !== 'out') return

@@ -43,7 +43,7 @@ export function Snow({ boxed = false }: SnowProps) {
     }
     const tick = (t: number) => {
       frame = requestAnimationFrame(tick)
-      if (document.hidden || t - last < 1000 / FPS - 2) return
+      if (!cv.width || document.hidden || t - last < 1000 / FPS - 2) return
       const dt = Math.min((t - last) / 1000, 0.1)
       if (!stillMotion()) snowOn(above, inView(boxed, innerHeight), weather(t, dt))
       last = t
@@ -56,7 +56,8 @@ export function Snow({ boxed = false }: SnowProps) {
     const layout = () => {
       cv.width = boxed ? cv.clientWidth : innerWidth
       cv.height = boxed ? cv.clientHeight : innerHeight
-      above = sky(cv.width, cv.height, boxed ? 13000 : 22000)
+      if (above.width === cv.width) above.height = cv.height
+      else above = sky(cv.width, cv.height, boxed ? 13000 : 22000)
       recolour()
     }
     const start = () => {

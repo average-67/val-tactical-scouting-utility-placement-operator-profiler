@@ -171,9 +171,11 @@ export function ScopeMark({
     const px = cv.width / N
     const t0 = performance.now()
     let frame = 0
+    let drawn = 0
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw)
-      if (cv.checkVisibility?.() === false) return
+      if (now - drawn < 33 || cv.checkVisibility?.() === false) return
+      drawn = now
       const beam = (((now - t0) % TURN) / TURN) * Math.PI * 2
       ctx.clearRect(0, 0, cv.width, cv.height)
       ctx.fillStyle = getComputedStyle(cv).getPropertyValue(m.accent)

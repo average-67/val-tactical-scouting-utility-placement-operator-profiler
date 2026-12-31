@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { tipOn } from '@/lib/app/tips/tips'
 import { useHeadArt } from '@/hooks/data/use-head-art'
 import { type HeadPicture, loaded } from '@/lib/app/head-picture'
@@ -70,13 +70,16 @@ export function HeadArt() {
   })
   const nextKey = useRef(1)
   const shown = layers.at(-1)?.art.id
+  const latest = useEffectEvent(() => art)
   useEffect(() => {
-    if (!art) return
-    lastArt = art
-    if (art.id === shown) return
+    const next = latest()
+    if (!next) return
+    lastArt = next
+    if (next.id === shown) return
     let live = true
-    void loaded(art).then(() => {
-      if (live) setLayers((all) => [...all, { key: nextKey.current++, art, fresh: true }].slice(-2))
+    void loaded(next).then(() => {
+      if (!live) return
+      setLayers((all) => [...all, { key: nextKey.current++, art: next, fresh: true }].slice(-2))
     })
     return () => {
       live = false

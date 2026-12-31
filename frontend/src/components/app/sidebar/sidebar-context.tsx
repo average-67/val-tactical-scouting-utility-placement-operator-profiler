@@ -14,6 +14,19 @@ import { SidebarGroup } from '@/components/ui/sidebar'
 import { SideTeam } from './side-team'
 import { unitCount } from '@/lib/text/units'
 
+type OpponentLineProps = { flag?: string; met: number; known: boolean; allGames: boolean }
+
+function OpponentLine({ flag, met, known, allGames }: OpponentLineProps) {
+  return (
+    <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+      {flag && <Flag src={flag} />}
+      <span className="truncate">
+        {met ? `${unitCount(met)} met` : known && (allGames ? 'Not met yet' : 'No maps met')}
+      </span>
+    </span>
+  )
+}
+
 type ContextProps = { team: string; rail?: boolean }
 
 export function SidebarContext({ team, rail = false }: ContextProps) {
@@ -55,14 +68,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
         rail={rail}
       >
         {opp ? (
-          <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-            {place?.flag && <Flag src={place.flag} />}
-            <span className="truncate">
-              {met
-                ? `${unitCount(met)} met`
-                : f && (window === ALL_GAMES ? 'Not met yet' : 'No maps met')}
-            </span>
-          </span>
+          <OpponentLine flag={place?.flag} met={met} known={!!f} allGames={window === ALL_GAMES} />
         ) : (
           <span
             className={cn(

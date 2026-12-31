@@ -146,13 +146,19 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
             icon={Waves}
             label="Waves"
             on={waves && !still}
-            onToggle={() => (still ? setAccess({ still: false }) : setEffects({ waves: !waves }))}
+            onToggle={() => {
+              if (still) setAccess({ still: false })
+              setEffects({ waves: still || !waves })
+            }}
           />
           <Switch
             icon={Snowflake}
             label="Snow"
             on={snow && !still}
-            onToggle={() => (still ? setAccess({ still: false }) : setEffects({ snow: !snow }))}
+            onToggle={() => {
+              if (still) setAccess({ still: false })
+              setEffects({ snow: still || !snow })
+            }}
           />
           {!still && (waves || snow) && (
             <div className="grid gap-1 px-1 text-label text-muted-foreground">
