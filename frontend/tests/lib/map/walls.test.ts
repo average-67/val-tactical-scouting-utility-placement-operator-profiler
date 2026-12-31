@@ -17,13 +17,15 @@ const floor = floorOf(
 )
 
 it('stops at a wall line, at the edge of the map and at the reach of the gun', () => {
-  expect(sightLength(floor, 0.2, 0.2, 0, 1)).toBeCloseTo(0.4, 1)
-  expect(sightLength(floor, 0.2, 0.8, 0, 1)).toBeCloseTo(0.7, 1)
-  expect(sightLength(floor, 0.2, 0.8, 0, 0.15)).toBe(0.15)
+  expect(sightLength(floor, { u: 0.2, v: 0.2 }, 0, 1)).toBeCloseTo(0.4, 1)
+  expect(sightLength(floor, { u: 0.2, v: 0.8 }, 0, 1)).toBeCloseTo(0.7, 1)
+  expect(sightLength(floor, { u: 0.2, v: 0.8 }, 0, 0.15)).toBe(0.15)
 })
 
 it('stands where the line of fire is open when the middle of the cell is not', () => {
-  const at = standPoint(floor, { u: 0.4, v: 0.48 }, 0.1, 0, 0.4)
+  const at = standPoint(floor, { u: 0.4, v: 0.48 }, { size: 0.1, deg: 0, reach: 0.4 })
   expect(at.v).toBeGreaterThanOrEqual(0.5)
-  expect(standPoint(floor, { u: 0.4, v: 0.8 }, 0.1, 0, 0.4).v).toBeCloseTo(0.8)
+  expect(standPoint(floor, { u: 0.4, v: 0.8 }, { size: 0.1, deg: 0, reach: 0.4 }).v).toBeCloseTo(
+    0.8,
+  )
 })

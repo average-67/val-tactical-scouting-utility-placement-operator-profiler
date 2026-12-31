@@ -34,6 +34,19 @@ const markProps = (pressed?: boolean) =>
     ? ({ role: 'img', tabIndex: 0 } as const)
     : ({ type: 'button', 'aria-pressed': pressed } as const)
 
+type MarkPictureProps = { point: MapPoint; size: number; width: number }
+
+function MarkPicture({ point: p, size, width }: MarkPictureProps) {
+  const gun = p.weapon && hasWeaponImage(p.weapon) ? p.weapon : undefined
+  if (p.agent && p.ability) return <CastIcon agent={p.agent} ability={p.ability} size={size - 6} />
+  if (p.agent && gun) return <GunFace agent={p.agent} weapon={gun} size={size - 6} />
+  if (p.ability)
+    return <AbilityIcon ability={p.ability} size={size - 10} className="!bg-primary-foreground" />
+  if (p.agent) return <AgentIcon name={p.agent} size={size - 6} />
+  if (gun) return <WeaponImage weapon={gun} width={width - 8} className="bg-primary-foreground" />
+  return null
+}
+
 export function MapView({
   map,
   points,
@@ -76,7 +89,6 @@ export function MapView({
         <MapNames map={map} counts={counts} taken={view.taken} width={view.width || undefined} />
         {ordered.map((p, index) => {
           const on = hovered === p.id || selected === p.id || isLit(p, lit)
-          const gun = p.weapon && hasWeaponImage(p.weapon) ? p.weapon : undefined
           const { w, h } = markBox(p, view.top)
           const grow = on ? 4 : 0
           const d = h + grow
@@ -116,17 +128,7 @@ export function MapView({
                 background: p.colour ?? (p.side ? sideColour(p.side) : 'var(--primary)'),
               }}
             >
-              {p.agent && p.ability ? (
-                <CastIcon agent={p.agent} ability={p.ability} size={d - 6} />
-              ) : p.agent && gun ? (
-                <GunFace agent={p.agent} weapon={gun} size={d - 6} />
-              ) : p.ability ? (
-                <AbilityIcon ability={p.ability} size={d - 10} className="!bg-primary-foreground" />
-              ) : p.agent ? (
-                <AgentIcon name={p.agent} size={d - 6} />
-              ) : gun ? (
-                <WeaponImage weapon={gun} width={w + grow - 8} className="bg-primary-foreground" />
-              ) : null}
+              <MarkPicture point={p} size={d} width={w + grow} />
               {p.tag && (on || (names.has(p.id) && !hovered)) && (
                 <span
                   aria-hidden

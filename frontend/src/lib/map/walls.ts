@@ -32,7 +32,9 @@ const isOpen = (f: Floor, u: number, v: number) => {
   return x >= 0 && y >= 0 && x < f.size && y < f.size && f.open[y * f.size + x] === 1
 }
 
-export function sightLength(f: Floor, u: number, v: number, deg: number, max: number) {
+type Spot = { u: number; v: number }
+
+export function sightLength(f: Floor, { u, v }: Spot, deg: number, max: number) {
   const a = (deg * Math.PI) / 180
   const [dx, dy, step] = [Math.cos(a), Math.sin(a), 1 / f.size]
   let r = 0
@@ -42,18 +44,14 @@ export function sightLength(f: Floor, u: number, v: number, deg: number, max: nu
 
 const TRIES = 9
 
-export function standPoint(
-  f: Floor,
-  at: { u: number; v: number },
-  cell: number,
-  deg: number,
-  reach: number,
-) {
-  let best = { ...at, seen: sightLength(f, at.u, at.v, deg, reach), off: 0 }
+type Stand = { size: number; deg: number; reach: number }
+
+export function standPoint(f: Floor, at: Spot, { size, deg, reach }: Stand) {
+  let best = { ...at, seen: sightLength(f, at, deg, reach), off: 0 }
   for (let i = 0; i < TRIES * TRIES; i++) {
     const [dx, dy] = [(i % TRIES) / (TRIES - 1) - 0.5, Math.floor(i / TRIES) / (TRIES - 1) - 0.5]
-    const [u, v, off] = [at.u + dx * cell, at.v + dy * cell, Math.hypot(dx, dy)]
-    const seen = sightLength(f, u, v, deg, reach)
+    const [u, v, off] = [at.u + dx * size, at.v + dy * size, Math.hypot(dx, dy)]
+    const seen = sightLength(f, { u, v }, deg, reach)
     if (seen > best.seen + 0.01 || (seen > best.seen - 0.001 && off < best.off))
       best = { u, v, seen, off }
   }

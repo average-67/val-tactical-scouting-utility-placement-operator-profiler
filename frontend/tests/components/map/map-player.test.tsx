@@ -50,16 +50,16 @@ const events = [
   },
 ]
 
-const player = () =>
+const player = (length = 120, list = events) =>
   render(
     <MapPlayer
       label="The map"
       floor={null}
       speed={30}
       step={5}
-      length={120}
+      length={length}
       tracks={[{ key: 'a', name: 'Ann', picture: null, look: '', ink: '', steps, out: [] }]}
-      events={events}
+      events={list}
       layers={[{ key: 'kills', label: 'Kills', icon: null }]}
       rows={['Ours', 'Theirs']}
       teams={() => [side, side]}
@@ -93,4 +93,20 @@ it('jumps to just before an event, and a hidden layer leaves the rail', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Kills' }))
   expect(screen.queryByRole('button', { name: '1:30: Ann killed Bob' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Next event' }).hasAttribute('disabled')).toBe(true)
+})
+
+it('steps through events closer than a second of play, at 4x', () => {
+  vi.useFakeTimers()
+  player(
+    400,
+    [200, 210].map((t) => ({ ...events[0]!, key: `k${t}`, t, layer: 'spikes' })),
+  )
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+  press('4x')
+  press('Next event')
+  expect(shown()).toBe('The map at 2:50')
+  press('Next event')
+  expect(shown()).toBe('The map at 3:00')
+  press('Previous event')
+  expect(shown()).toBe('The map at 2:50')
 })

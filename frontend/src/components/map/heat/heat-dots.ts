@@ -2,7 +2,7 @@ const PITCH = 4
 const SOFT = 0.55
 const LEAST = 0.12
 
-export type Field = { value: (u: number, v: number) => number; colours: Uint8ClampedArray }
+type Field = { value: (u: number, v: number) => number; colours: Uint8ClampedArray }
 
 export function heatDots(canvas: HTMLCanvasElement, { value, colours }: Field, detail = 1) {
   const box = canvas.parentElement!

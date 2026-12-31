@@ -76,8 +76,8 @@ export function MapPlayer(props: MapPlayerProps) {
   }, [over, go, setResume])
   const shown = (layer: string) => !off.includes(layer)
   const events = props.events.filter((e) => shown(e.layer))
-  const before = previousEvent(events, t, rate)
-  const after = nextEvent(events, t, rate)
+  const before = previousEvent(events, t, speed, playing ? rate : 0)
+  const after = nextEvent(events, t, speed)
   const press = () => {
     if (t >= length) setT(0)
     setPlaying(!playing)

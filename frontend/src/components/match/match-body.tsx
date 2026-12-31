@@ -88,7 +88,11 @@ export function MatchBody() {
                   aside={ofGame && tileOf(game).name}
                 >
                   {id === 'timeline' && !game.detail && (
-                    <NoReplay to={newest ? links.match(newest.key) : undefined} />
+                    <NoReplay
+                      to={
+                        newest && links.match(newest.key, newest.games.find((g) => g.detail)?.map)
+                      }
+                    />
                   )}
                   <div id={id === 'timeline' ? 'replay' : undefined} className="scroll-mt-48">
                     <Body s={s} game={game} team={team} />

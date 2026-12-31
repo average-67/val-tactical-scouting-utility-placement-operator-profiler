@@ -6,8 +6,12 @@ import type { HistorySeries } from '@/api/generated'
 type LinkProps = { to: string; search?: object; children?: ReactNode }
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, search, activeOptions: _, ...rest }: LinkProps & { activeOptions?: object }) => (
-    <a href={`${to}?${new URLSearchParams(Object.entries(search ?? {}))}`} {...rest} />
+  Link: ({ to, search, ...rest }: LinkProps) => (
+    <a
+      href={`${to}?${new URLSearchParams(Object.entries(search ?? {}))}`}
+      {...rest}
+      {...{ activeOptions: undefined }}
+    />
   ),
 }))
 vi.mock('@/hooks/data/use-teams', () => ({
@@ -56,4 +60,10 @@ it('is one button where it picks the match on this page', () => {
   expect(screen.queryByRole('link')).toBeNull()
   fireEvent.click(screen.getByRole('button', { pressed: true }))
   expect(onPick).toHaveBeenCalledOnce()
+})
+
+it('gives the news of the date to the keyboard on the row link', () => {
+  render(<MatchRow s={series('nrg')} go={GO} news="Roster change" />)
+  const row = screen.getByRole('link', { name: 'NRG, lost 1:2, 2 Jan 2025, Roster change, Cup' })
+  expect(row.closest<HTMLElement>('[data-tip]')?.dataset.tip).toBe('Roster change')
 })
