@@ -61,7 +61,7 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
     <Hero
       key="answer"
       mark="pin"
-      title={pick ? 'Which map do they pick?' : 'Which map do they ban first?'}
+      title={pick ? 'Top pick' : 'Top first ban'}
       sub="Out of the series where the map was in the veto."
       name={main ? <MapName map={main.map} /> : 'No pattern yet'}
       ground={main && splash(main.map)}

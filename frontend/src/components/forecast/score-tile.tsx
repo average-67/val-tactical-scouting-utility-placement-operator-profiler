@@ -27,7 +27,7 @@ export function ScoreTile({ team, mark, anyOrder }: ScoreTileProps) {
   return (
     <Block
       mark={mark}
-      title={`You against ${APP.name}`}
+      title={`You vs ${APP.name}`}
       lead="One name each for every step."
       sub={`Our name comes from earlier series only. ${anyOrder} The score grows from series to series until you close the page.`}
     >
