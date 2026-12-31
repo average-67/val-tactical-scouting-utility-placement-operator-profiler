@@ -31,10 +31,10 @@ def test_a_five_counts_whoever_plays_which_agent() -> None:
     assert found[NEXT_AGENT_TEST][102][:2] == [3, 5]
 
 
-def test_only_maps_after_the_rule_was_chosen_are_counted() -> None:
+def test_maps_of_every_season_are_counted() -> None:
     old = trials([lineup(1, 1, FIVE, 2025), lineup(1, 2, FIVE, 2025)], HANDLES)
     assert len(old) == 1
-    assert all(n.hit is None for n in notes(old))
+    assert {n.key: n.hit.total for n in notes(old) if n.hit} == {"next_agent": 5, "next_five": 1}
     assert {n.key: n.hit.total for n in notes(FOUND) if n.hit} == {"next_agent": 15, "next_five": 3}
 
 

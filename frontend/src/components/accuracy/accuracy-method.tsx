@@ -1,7 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { Check, X } from 'lucide-react'
 import { GAMES } from '@/components/accuracy/accuracy-copy'
-import { type CallRow, callsOf, tabOfKind, TABS, tally } from '@/components/accuracy/accuracy-data'
+import {
+  type CallRow,
+  callsOf,
+  tabOfKind,
+  TABS,
+  tally,
+  usedAs,
+} from '@/components/accuracy/accuracy-data'
 import { Block } from '@/components/shared/layout/block'
 import { cn } from '@/lib/utils'
 
@@ -106,16 +113,17 @@ export function GamesTested() {
 
 export function Scoreboard({ rows }: { rows: CallRow[] }) {
   const { good, total } = tally(rows)
+  const asHistory = usedAs(rows, 'history').length
   return (
     <Block
       mark="shield"
       title={`${good}/${total} calls did better than a guess`}
       lead="One square is one call. Filled: it beat a guess. Empty: History only."
-      sub="Filled calls carry the Tested mark in the app. The others are shown just as what happened."
+      sub={`Filled calls carry the Tested mark in the app. ${asHistory} history items were tested and do not tell the next game.`}
     >
       <ul className="grid gap-x-8 gap-y-3 xl:grid-cols-2">
         {TABS.map((t) => {
-          const calls = callsOf(rows.filter((r) => tabOfKind(r.kind) === t.key))
+          const calls = callsOf(usedAs(rows, 'call').filter((r) => tabOfKind(r.kind) === t.key))
           if (calls.length === 0) return null
           const mine = tally(calls)
           return (

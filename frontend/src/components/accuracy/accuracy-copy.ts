@@ -1,4 +1,4 @@
-import { type AccuracyKind, HabitKey, type HistoryKind } from '@/api/generated'
+import { type AccuracyKind, HabitKey } from '@/api/generated'
 import { LABEL } from '@/lib/stats/habits'
 
 export type Test = {
@@ -6,49 +6,45 @@ export type Test = {
   right: string
   on?: string
   guess?: string
-  family?: 'habit' | 'operator'
 }
 
 export const GAMES = [
   {
     title: 'Plain counts',
     size: 'About 7,900 maps',
-    text: 'Checked on every map the app shows: agents, agent comps, first bans at an event, and bans on a best or most played map.',
+    text: 'Checked on every map the app shows: agents, agent comps, map vetoes and bans, pistol rounds, map records and who holds the Operator.',
   },
   {
     title: 'Everything else',
     size: 'About 2,000 maps',
-    text: 'Checked on the hackathon maps only: VCT Americas, Masters and Game Changers. These checks need round by round data, or a rule that learned from those maps.',
+    text: 'Checked on the hackathon maps only: VCT Americas, Masters and Game Changers. These need round by round data, which only they have, or a rule that learned from those maps.',
   },
 ]
 
 const ALL_TEAMS = 'what all teams do'
 
-export const FAMILIES: Record<NonNullable<Test['family']>, Test> = {
-  habit: {
-    name: 'Team habits',
-    right: 'Held when a team above or below the league in earlier maps stayed so in later ones.',
-    guess: ALL_TEAMS,
-  },
-  operator: {
-    name: 'How a team uses the Operator',
-    right: 'Held when what a team did more than others came back on later maps.',
-    guess: ALL_TEAMS,
-  },
-}
-
-const operator = (name: string): Test => ({ ...FAMILIES.operator, name, family: 'operator' })
+const overTime = (name: string, what: string): Test => ({
+  name,
+  right: `Right when a team above or below all teams ${what} was so again in its next series.`,
+  guess: ALL_TEAMS,
+})
+const combo = (name: string): Test => ({
+  ...overTime(name, 'in how often it does this'),
+  on: 'rounds',
+  guess: 'what all teams do on the same maps and sides',
+})
 
 const TESTS: Record<AccuracyKind, Test> = {
   veto_first_ban: {
     name: 'First ban of the veto',
-    right: 'Right when they banned the first map we named.',
+    right:
+      'Right when they banned the first map we named: the one they ban first most often lately.',
     on: 'first bans',
     guess: 'the map all teams banned first most often in the last ten series',
   },
   veto_pick: {
     name: 'Map pick',
-    right: 'Right when they picked the first map we named.',
+    right: 'Right when they picked the first map we named: the one they picked most often lately.',
     on: 'picks',
     guess: 'the map all teams picked most often in the last ten series',
   },
@@ -109,17 +105,19 @@ const TESTS: Record<AccuracyKind, Test> = {
     name: 'Who wins the map',
     right: 'Right when the team we gave the better chance won.',
     on: 'maps',
-    guess: 'the team that has won more of its maps wins again',
+    guess: 'the team that has won more of its maps wins',
   },
   win_estimate_under_ready: {
     name: 'Who wins the map, for a team with few maps',
     right: 'The same call while a team has under 10 earlier maps.',
     on: 'maps',
-    guess: 'the team that has won more of its maps wins again',
+    guess: 'the team that has won more of its maps wins',
   },
   round_chance: {
     name: 'Chance to win the round',
-    right: 'A percent, not a yes or no.',
+    right: 'Right when the side of 50% we gave it came true.',
+    on: 'rounds',
+    guess: 'the side that wins more rounds',
   },
   review_lines: {
     name: 'Utility spots on the match report',
@@ -136,16 +134,6 @@ const TESTS: Record<AccuracyKind, Test> = {
     name: 'Light buy after a lost pistol, last three series',
     right: 'Held when the last three series told more than the whole record.',
     guess: "the team's whole record",
-  },
-  habit_pace_attacker_across_events: {
-    name: 'How fast they attack, event to event',
-    right: 'Held when a fast or slow team stayed so at its next event.',
-    guess: ALL_TEAMS,
-  },
-  overview_economy_across_events: {
-    name: 'Rounds won by buy, event to event',
-    right: 'Held when a team good or bad on a buy stayed so at its next event.',
-    guess: ALL_TEAMS,
   },
   spots_own: {
     name: 'Utility spots a team repeats',
@@ -176,18 +164,6 @@ const TESTS: Record<AccuracyKind, Test> = {
     right: 'Held when they came back more than spots seen in one series only.',
     guess: 'spots seen in one series only',
   },
-  spots_own_across_events: {
-    name: 'Utility spots, event to event',
-    right: 'Held when spots from earlier events came back at the newest one.',
-    on: 'spots',
-    guess: 'how often other teams use the same spots',
-  },
-  spots_standard_across_events: {
-    name: 'Common utility spots, event to event',
-    right: 'Held when spots most teams use came back at the newest event.',
-    on: 'spots',
-    guess: 'how often other teams use the same spots',
-  },
   aim_direction: {
     name: 'Which way a player throws',
     right: 'Right when a throw from the same place went the same way.',
@@ -198,33 +174,13 @@ const TESTS: Record<AccuracyKind, Test> = {
     name: 'Where their utility hits',
     right: 'Right when it hit in one of their three usual places.',
     on: 'rounds',
-    guess: 'the three places all teams hit most',
+    guess: 'the three places all other teams hit most',
   },
-  stacked_placeables: {
-    name: 'Three or more traps on one site',
-    right: 'Held when teams that stack traps kept doing so on later maps.',
-    guess: ALL_TEAMS,
-  },
-  smoke_by_window: {
-    name: 'How early the first smoke goes out',
-    right: 'Held when early or late teams stayed so on later maps.',
-    guess: ALL_TEAMS,
-  },
-  wall_flash_combo: {
-    name: 'A flash with a wall',
-    right: 'Held when teams that pair them kept doing so on later maps.',
-    guess: ALL_TEAMS,
-  },
-  flash_combos: {
-    name: 'A flash with a wall or a smoke',
-    right: 'Held when teams that pair them kept doing so on later maps.',
-    guess: ALL_TEAMS,
-  },
-  flash_chain: {
-    name: 'Two flashes in a row',
-    right: 'Held when teams that do it kept doing so on later maps.',
-    guess: ALL_TEAMS,
-  },
+  stacked_placeables: combo('Three or more traps in one area'),
+  smoke_by_window: combo('How early the first smoke goes out'),
+  wall_flash_combo: combo('A flash with a wall'),
+  flash_combos: combo('A flash with a wall or a smoke'),
+  flash_chain: combo('Two flashes in a row'),
   operator_hold: {
     name: 'A team that often has an Operator',
     right: 'Right in each later round where it had one on that side.',
@@ -235,7 +191,7 @@ const TESTS: Record<AccuracyKind, Test> = {
     name: 'The agent with the Operator',
     right: 'Right in each later Operator round where the usual agent had it.',
     on: 'Operator rounds',
-    guess: 'how often that agent has it for all teams',
+    guess: "that agent's part of all teams' rates for the agents the team picked",
   },
   operator_holder_at_agent_select: {
     name: 'Who has the Operator, once agents are picked',
@@ -244,16 +200,16 @@ const TESTS: Record<AccuracyKind, Test> = {
     guess: 'the player who had it most before',
   },
   operator_holder_agent: {
-    name: 'Who has the Operator, by agent alone',
-    right: 'Right when the player on the usual Operator agent had it most.',
+    name: 'Who has the Operator, before agents are picked',
+    right: 'Right when the player we named had it most.',
     on: 'maps',
-    guess: 'the player who had it most before',
+    guess: 'the player who had it most on this map before',
   },
   outlaw_holder_agent: {
-    name: 'Who has the Outlaw, by agent alone',
-    right: 'Right when the player on the usual Outlaw agent had it most.',
+    name: 'Who has the Outlaw, before agents are picked',
+    right: 'Right when the player we named had it most.',
     on: 'maps',
-    guess: 'the player who had it most before',
+    guess: 'the player with the biggest share of it lately',
   },
   operator_setup_cell: {
     name: 'Where the Operator stands on defence',
@@ -266,33 +222,113 @@ const TESTS: Record<AccuracyKind, Test> = {
     right: 'Held when teams far forward or far back stayed so at the next event.',
     guess: ALL_TEAMS,
   },
-  operator_hold_by_buy: operator('How often, by buy'),
-  operator_possession_shift: operator('Changing hands'),
+  operator_hold_by_buy: {
+    name: 'How often a team holds an Operator, by buy',
+    right:
+      'Held when the rate of the team told more about its next series than the rate of all teams.',
+    on: 'rounds',
+    guess: 'what all teams do on that buy',
+  },
+  operator_possession_shift: {
+    name: 'Maps where the Operator changes hands',
+    right:
+      'Held when the rate of the team told more about its next maps than the rate of all teams.',
+    on: 'maps',
+    guess: 'what all teams do',
+  },
   operator_kill_angle: {
     name: 'Operator kill angles',
     right: 'Right when a kill came from the usual angle.',
     on: 'kills',
     guess: 'the angle all teams kill from most',
   },
+  spots_seen: {
+    name: 'Utility spots a team has shown',
+    right: 'Right when a spot they had used came back in a later event.',
+    on: 'spots',
+    guess: 'how often other teams used those spots before',
+  },
+  overview_record: {
+    name: 'Record on a map',
+    right: 'Right when the team with the better record on the map won it.',
+    on: 'maps',
+    guess: 'the team with the better record over all maps wins',
+  },
+  overview_duels: {
+    name: 'First duels with a flash',
+    right: 'Right when a first duel with a teammate’s flash was won.',
+    on: 'first duels',
+    guess: 'first duels without a flash',
+  },
+  overview_economy: {
+    name: 'Rounds won by buy',
+    right:
+      'Right when a team won a buy more often than all teams, or less, and did so again in its next series.',
+    on: 'rounds',
+    guess: 'what all teams do on that buy',
+  },
+  maps_utility: {
+    name: 'Where they throw utility from',
+    right: 'Right when a later round cast it from the area they throw it from most.',
+    on: 'rounds',
+    guess: "other teams' most used area",
+  },
+  match_history: {
+    name: 'Match history',
+    right: "Our rounds won on each map against GRID's own map score.",
+    on: 'team maps',
+  },
+  replay: {
+    name: 'Veto replay',
+    right: 'The maps in each recorded veto against the maps the series played.',
+    on: 'series',
+  },
+  operator_hold_by_map: {
+    name: 'How often a team holds an Operator, by map and side',
+    right: 'Right in a later round when a team above or below all teams there was so again.',
+    on: 'rounds',
+    guess: 'what all teams do there',
+  },
+  operator_win: {
+    name: 'Rounds won with an Operator',
+    right: 'Right when a team above or below all teams was so again in its next series.',
+    on: 'rounds',
+    guess: 'what all teams do',
+  },
+  operator_opening_duel: {
+    name: 'First duels of the Operator holder',
+    right: 'Right when a team above or below all teams was so again in its next series.',
+    on: 'duels',
+    guess: 'what all teams do',
+  },
+  operator_late_buys: {
+    name: 'More Operators late in a series',
+    right: "Held when full buys held one more often from a series' third map on.",
+    on: 'rounds',
+    guess: "the series' first two maps",
+  },
 }
 
 const SIDE = { attacker: ', attack', defender: ', defence' }
 
+const HABIT_UNITS: Partial<Record<HabitKey, string>> = {
+  comp: 'maps',
+  trade: 'deaths',
+  utility_5: 'casts',
+}
+
 export function testOf(kind: string): Test {
   const [, habit, side] = kind.split('.')
   if (!habit) return TESTS[kind as AccuracyKind]
-  const name = LABEL[habit as HabitKey] + (SIDE[side as keyof typeof SIDE] ?? '')
-  return { ...FAMILIES.habit, name, family: 'habit' }
-}
-
-export const HISTORY: Record<HistoryKind, string> = {
-  overview_record: 'Record, maps and sides',
-  overview_economy: 'Rounds by buy',
-  match_history: 'Match history',
-  replay: 'Veto replay',
-  maps_utility: 'Utility on the map',
-  players_agents: 'Agents by player',
-  operator_counts: 'Operator counts',
-  spots_seen: 'Spots seen',
-  overview_duels: 'First kills with and without a flash',
+  const key = habit as HabitKey
+  return {
+    name: LABEL[key] + (SIDE[side as keyof typeof SIDE] ?? ''),
+    right:
+      key === HabitKey.comp
+        ? TESTS.comp.right
+        : 'Right in a later series when a team above or below all teams was so again.',
+    on: HABIT_UNITS[key] ?? 'rounds',
+    guess:
+      key === HabitKey.comp ? TESTS.comp.guess : 'what all teams do on the same maps and sides',
+  }
 }

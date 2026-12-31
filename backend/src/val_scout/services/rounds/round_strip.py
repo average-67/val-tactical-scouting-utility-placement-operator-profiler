@@ -59,26 +59,40 @@ def _units(store: Store, g: Game) -> Iterator[Unit]:
             won, lost = won + r.won, lost + (not r.won)
 
 
+class Called(NamedTuple):
+    series: int
+    key: Key
+    won: bool
+    p: float
+    side: float
+
+
 @kept
-def chances(store: Store) -> dict[Key, float]:
-    days: dict[str, list[Unit]] = defaultdict(list)
-    for played in series_games(store).values():
+def called(store: Store) -> list[Called]:
+    days: dict[str, list[tuple[int, Unit]]] = defaultdict(list)
+    for series, played in series_games(store).items():
         for g in played:
-            days[played[0].day] += _units(store, g)
+            days[played[0].day] += ((series, u) for u in _units(store, g))
     league: dict[tuple[str, ...], Tally] = defaultdict(lambda: [0, 0])
     sides: dict[str, Tally] = defaultdict(lambda: [0, 0])
-    out: dict[Key, float] = {}
+    out: list[Called] = []
     for _, units in sorted(days.items()):
-        for u in units:
+        for series, u in units:
             (cell_won, cell_n), (side_won, side_n) = league[u.cell], sides[u.side]
             if cell_n >= ROUND_CELL_MIN and side_n >= ROUND_SIDE_MIN:
                 prior = ROUND_SHRINK * side_won / side_n
-                out[u.key] = (cell_won + prior) / (cell_n + ROUND_SHRINK)
-        for u in units:
+                p = (cell_won + prior) / (cell_n + ROUND_SHRINK)
+                out.append(Called(series, u.key, u.won, p, side_won / side_n))
+        for _, u in units:
             for tally in (league[u.cell], sides[u.side]):
                 tally[0] += u.won
                 tally[1] += 1
     return out
+
+
+@kept
+def chances(store: Store) -> dict[Key, float]:
+    return {c.key: c.p for c in called(store)}
 
 
 def _percent(p: float | None) -> float | None:

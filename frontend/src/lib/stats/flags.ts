@@ -28,7 +28,7 @@ export function flagText(f: Flag): string {
       return `They ban ${mapTitle(subject)} first`
     case AccuracyKind.protect_best_win_rate:
     case AccuracyKind.protect_most_played:
-      return `Opponents ban ${mapTitle(subject)} first`
+      return `Opponents ban ${mapTitle(subject)} first more than usual`
     default:
       return subject
   }

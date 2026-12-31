@@ -1,4 +1,5 @@
 from collections import defaultdict
+from operator import attrgetter
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.evaluate.base.bootstrap import brier, resampled, skill
@@ -37,7 +38,7 @@ def holdout(rows: Iterable[Row], prior: int, least: int) -> RepeatNote:
     units: set[str] = set()
     games: set[int] = set()
     hit = [0, 0]
-    for earlier, event in by_event(played):
+    for earlier, event in by_event(played, attrgetter("series")):
         for r in earlier:
             for total, key in ((league, r.cell), (mine, r.unit)):
                 total[key][0] += r.x

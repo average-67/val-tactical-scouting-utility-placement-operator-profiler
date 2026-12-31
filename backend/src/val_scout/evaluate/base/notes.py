@@ -40,5 +40,10 @@ def feature_note(note: RepeatNote, key: str, label: str) -> FeatureNote:
     return FeatureNote(**note.model_dump(), key=key, label=label, evidence=Evidence.untested)
 
 
+def judged(note: FeatureNote) -> FeatureNote:
+    evidence = Evidence.untested if note.value is None else evidence_of(note.low)
+    return note.model_copy(update={"evidence": evidence})
+
+
 def habit_note(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=evidence_of(note.low), **note.model_dump())

@@ -3,34 +3,32 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING, Any
 
-from val_scout.core.rules import (
-    SPOT_PLACEABLE_TEST,
-    SPOT_PLAYER_TEST,
-    SPOTS_OWN_ACROSS_TEST,
-    SPOTS_STANDARD_ACROSS_TEST,
-)
+from val_scout.core.rules import SPOT_PLACEABLE_TEST, SPOT_PLAYER_TEST
 from val_scout.dao.reads.games import map_names
 from val_scout.dao.store import Store, connect
 from val_scout.evaluate.base.bootstrap import share_gain
 from val_scout.evaluate.base.family import settle
 from val_scout.evaluate.base.notes import feature_note, team_note
+from val_scout.evaluate.forecast.map_record import MapRecord
+from val_scout.evaluate.forecast.round_chance import RoundChance
 from val_scout.evaluate.forecast.win_chance import WinChance
 from val_scout.evaluate.habits import leftovers
-from val_scout.evaluate.habits.across_events import AcrossEvents
+from val_scout.evaluate.habits.economy import Economy
+from val_scout.evaluate.habits.first_duels import FirstDuels
 from val_scout.evaluate.habits.flags import Flags
-from val_scout.evaluate.habits.halves import Games
 from val_scout.evaluate.habits.leftovers import Leftovers
-from val_scout.evaluate.habits.repeats import Comps, Repeats
 from val_scout.evaluate.habits.review import Review
+from val_scout.evaluate.habits.team_habits import Comps, Pistol, TeamHabits
 from val_scout.evaluate.habits.utility_habits import UtilityHabits
+from val_scout.evaluate.habits.utility_places import UtilityPlaces
 from val_scout.evaluate.players.aim import Aim
 from val_scout.evaluate.players.angles import Angles
-from val_scout.evaluate.players.hits import Hits
 from val_scout.evaluate.players.next_agents import NextAgents
 from val_scout.evaluate.players.operator_curve import OperatorCurve
 from val_scout.evaluate.players.operator_use import OperatorUse
 from val_scout.evaluate.players.player_holdout import AgentPool
 from val_scout.evaluate.players.traits import Traits
+from val_scout.evaluate.records.against_totals import MatchHistory, Replay
 from val_scout.evaluate.spots import players as spots_player
 from val_scout.evaluate.spots import teams as spots_team
 from val_scout.evaluate.veto.first_ban import FirstBan
@@ -53,13 +51,19 @@ STUDIES: dict[str, Study[Any]] = {
         Review(),
         Aim(),
         Angles(),
-        Hits(),
         NextAgents(),
         Traits(),
         Flags(),
-        AcrossEvents(),
+        Economy(),
+        UtilityPlaces(),
+        FirstDuels(),
+        RoundChance(),
+        MapRecord(),
+        MatchHistory(),
+        Replay(),
         Leftovers(),
-        Repeats(),
+        TeamHabits(),
+        Pistol(),
         Comps(),
         OperatorCurve(),
         OperatorUse(),
@@ -67,7 +71,7 @@ STUDIES: dict[str, Study[Any]] = {
         AgentPool(),
         FirstBan(),
         Vetoes(),
-        Games(),
+        spots_team.Games(),
     )
 }
 ON_MAPS: dict[str, MapStudy[Any]] = {
@@ -104,19 +108,13 @@ def _collected(found: dict[Task, Any]) -> Evaluation:
     games = done["games"]
 
     def gained(counts: spots_team.Counts) -> RepeatNote:
-        return team_note(HabitTest.share_gain, share_gain(counts), games)
+        rounded = {team: [round(v) for v in row] for team, row in counts.items()}
+        return team_note(HabitTest.share_gain, share_gain(rounded).without_p(), games)
 
-    def plain(counts: spots_team.Counts) -> RepeatNote:
-        return team_note(HabitTest.share_gain, share_gain(counts).without_p(), games)
-
-    own, standard = spots_team.total(x.halves for x in on_maps["spots_team"])
-    own_across, standard_across = spots_team.total(x.newest_event for x in on_maps["spots_team"])
-    others = done["leftovers"] | {
-        SPOTS_OWN_ACROSS_TEST: gained(own_across),
-        SPOTS_STANDARD_ACROSS_TEST: gained(standard_across),
-    }
+    spots = spots_team.total(on_maps["spots_team"])
     win_note, under_note, win_bands = done["win_chance"]
     vetoed, replay = done["vetoes"]
+    round_note, round_bands = done["round_chance"]
     players = spots_player.notes(on_maps["spots_player"])
     features: list[FeatureNote] = [
         win_note,
@@ -125,25 +123,37 @@ def _collected(found: dict[Task, Any]) -> Evaluation:
         *done["review"],
         *done["aim"],
         *done["angles"],
-        *done["hits"],
+        *done["utility_places"],
         *done["next_agents"].notes,
         *done["traits"],
         *done["flags"],
-        *done["across_events"],
+        done["economy"],
+        done["first_duels"],
+        round_note,
+        done["map_record"],
+        done["match_history"],
+        done["replay"],
         *done["operator_use"],
         *done["utility_habits"],
-        *settle([feature_note(others[key], key, label) for key, label in leftovers.LABELS.items()]),
+        *settle(
+            [
+                feature_note(done["leftovers"][key], key, label)
+                for key, label in leftovers.LABELS.items()
+            ]
+        ),
     ]
     return Evaluation(
         features=features,
         win_bands=win_bands,
-        habit_notes=[*done["habits"], done["comps"]],
+        habit_notes=[*done["habits"], done["pistol"], done["comps"]],
         operator_curve=done["operator_curve"],
         agent_pool=done["agent_pool"],
         spots_player=players[SPOT_PLAYER_TEST],
         spots_player_placeable=players[SPOT_PLACEABLE_TEST],
-        spots_own=plain(own),
-        spots_standard=plain(standard),
+        round_bands=round_bands,
+        spots_own=gained(spots["own"]),
+        spots_seen=gained(spots["seen"]),
+        spots_standard=gained(spots["standard"]),
         first_ban=done["first_ban"],
         veto_holdout=vetoed,
         replay=replay,

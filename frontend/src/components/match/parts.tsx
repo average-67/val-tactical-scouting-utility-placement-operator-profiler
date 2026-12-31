@@ -127,8 +127,8 @@ export const PARTS: MatchParts = {
   timeline: {
     span: 12,
     mark: 'clock',
-    lead: 'One column for each round. Press a round, then press a mark on the time bar or a player.',
-    sub: 'A place every 4 seconds, on a coarse grid. A picture stands where an ability was used from; a shape shows its reach along the look, dashed where the landing place is a guess. It stays 6 seconds: the data has no end of an ability. The chances are a record, not a forecast.',
+    lead: 'One column for each round: who won it and what each team bought. Press a round to play it back.',
+    sub: 'Places every 4 seconds, on a coarse grid. A picture shows where an ability was used from, for 6 seconds; a dashed shape is a guess of where it landed. The Accuracy page shows how often the chances came true.',
     ofGame: true,
     Body: Timeline,
   },

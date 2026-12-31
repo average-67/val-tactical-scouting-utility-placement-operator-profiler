@@ -69,7 +69,7 @@ def test_the_round_after_a_pistol_depends_on_its_result(data: Store, ours: Habit
     assert ours.bonus.won == share(2, 2)
     theirs = habits.build(data, Slice("b", "all"))
     assert _habit(theirs, HabitKey.light_buy).rate == share(2, 2)
-    assert _habit(theirs, HabitKey.light_buy).league is None
+    assert _habit(theirs, HabitKey.light_buy).league == share(2, 2)
 
 
 def test_the_attack_line_counts_the_whole_side(ours: HabitsOut) -> None:

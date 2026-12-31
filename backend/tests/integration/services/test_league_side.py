@@ -66,7 +66,7 @@ def test_the_figures_of_the_league_leave_the_teams_games_out(data: Store) -> Non
         for h in habits.build(data, s).habits
         if h.key == HabitKey.pace and h.side == Playing.attacker
     )
-    assert (pace.rate, pace.league) == (Share(count=1, total=1), Share(count=3, total=3))
+    assert (pace.rate, pace.league) == (Share(count=1, total=1), Share(count=1, total=1))
     held = holds.build(data, s)
     assert held is not None
     assert held.league_hold.attacker == Share(count=3, total=3 * 12 + 3 * 7)

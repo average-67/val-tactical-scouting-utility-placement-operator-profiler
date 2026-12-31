@@ -7,7 +7,7 @@ from val_scout.evaluate.players.operator_use import Stand, setup_cells
 
 def _stand(number: int, event: str, team: str, cell: int) -> Stand:
     at = datetime(2026, 1, number, tzinfo=UTC)
-    return Stand(number, number, event, at, team, "lotus", Counter({cell: 9, 99: 1}))
+    return Stand(number, ord(event), event, at, team, "lotus", Counter({cell: 9, 99: 1}))
 
 
 def test_the_usual_cell_of_the_team_is_scored_against_the_one_of_all_teams() -> None:

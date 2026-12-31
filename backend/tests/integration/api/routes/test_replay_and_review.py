@@ -7,6 +7,7 @@ from support.world import evaluation_of, three_team_league
 from val_scout.core.numbers.evidence import Evidence
 from val_scout.schemas.checks.evaluation import ReplayRecord
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
+from val_scout.services.live import dataset
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -73,7 +74,30 @@ def test_accuracy_and_flags_read_the_saved_evaluation(client: TestClient) -> Non
     }
 
 
-def test_without_an_evaluation_there_is_no_accuracy(save: Save) -> None:
+def test_without_an_evaluation_the_accuracy_is_empty(save: Save) -> None:
     client = client_of(save(three_team_league()))
-    assert client.get("/api/accuracy").status_code == 404
+    assert client.get("/api/accuracy").json() == {"rows": [], "habits": [], "agents_by_last": []}
     assert client.get(f"{T}/flags").json()["flags"] == []
+
+
+@pytest.mark.parametrize("tests", [{"protect_best_win_rate": Evidence.history}, {}])
+def test_a_call_that_did_not_hold_or_was_not_tested_does_not_stop_the_api(
+    save: Save, tests: dict[str, Evidence]
+) -> None:
+    world = three_team_league()
+    world.evaluation = evaluation_of(**tests)
+    client = client_of(save(world))
+    rows = {r["kind"]: r for r in client.get("/api/accuracy").json()["rows"]}
+    assert not rows.get("protect_best_win_rate", {}).get("better")
+    assert client.get(f"{T}/flags").json()["flags"] == []
+
+
+def test_an_evaluation_from_other_code_leaves_the_accuracy_empty(
+    save: Save, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unreadable(_: object) -> None:
+        raise ValueError
+
+    monkeypatch.setattr(dataset, "read_evaluation", unreadable)
+    client = client_of(save(three_team_league()))
+    assert client.get("/api/accuracy").json()["rows"] == []

@@ -419,6 +419,7 @@ def evaluation_of(**tests: Evidence) -> Evaluation:
         features=[FeatureNote(**note, key=k, label=k, evidence=e) for k, e in tests.items()],
         habit_notes=[],
         spots_own=UNTESTED,
+        spots_seen=UNTESTED,
         spots_standard=UNTESTED,
         spots_player=UNTESTED,
         spots_player_placeable=UNTESTED,

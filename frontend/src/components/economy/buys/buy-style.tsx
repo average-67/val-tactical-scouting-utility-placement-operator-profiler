@@ -49,7 +49,7 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
       title="Stats by buy"
       sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s. The test icon is for rounds won only."
       lead="The white line is the league."
-      test={<HoldsUp row={row('overview_economy_across_events')} unit="rounds" />}
+      test={<HoldsUp row={row('overview_economy')} unit="rounds" />}
     >
       <div className="grid gap-3 @lg:grid-cols-3">
         {BUYS.map((b) => {

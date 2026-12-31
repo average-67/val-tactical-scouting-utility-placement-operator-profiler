@@ -10,7 +10,6 @@ from val_scout.core.fights.aim import (
     AIM_CASTS,
     AIM_CELL,
     AIM_CLASSES,
-    AIM_EVENT_CASTS,
     AIM_LEAGUE_CASTS,
     AIM_LEAGUE_TEAMS,
     AIM_SERIES,
@@ -21,7 +20,7 @@ from val_scout.core.fights.aim import (
 )
 from val_scout.core.map.minimaps import place
 from val_scout.dao.reads.events import casts
-from val_scout.dao.reads.games import event_starts, games
+from val_scout.dao.reads.games import games
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -35,9 +34,7 @@ type Cell = tuple[str, str, int, int]
 
 
 class Cast(NamedTuple):
-    at: datetime
     played: datetime
-    event: str
     series: int
     view: Vec
 
@@ -65,31 +62,32 @@ def _views(store: Store, g: Game, team: str) -> Iterator[tuple[int, str, int, in
 
 
 def trials(store: Store) -> Iterator[Trial]:
-    begins = event_starts(store)
+    starts: dict[int, datetime] = {}
     spots: dict[Spot, list[Cast]] = defaultdict(list)
     cells: dict[Cell, list[LeagueCast]] = defaultdict(list)
     for g in games(store):
+        starts.setdefault(g.series, g.started_at)
         for team in g.teams:
             for player, ability, x, y, view in _views(store, g, team):
-                thrown = Cast(begins[g.event_key], g.started_at, g.event_key, g.series, view)
-                spots[team, player, ability, g.map, x, y].append(thrown)
+                spots[team, player, ability, g.map, x, y].append(Cast(g.started_at, g.series, view))
                 cells[ability, g.map, x, y].append(LeagueCast(g.started_at, team, view))
     for (team, _, ability, name, x, y), found in spots.items():
         yield from _spot_trials(
-            team, sorted(found, key=attrgetter("at", "event")), cells[ability, name, x, y]
+            team,
+            sorted(found, key=lambda c: (starts[c.series], c.series)),
+            cells[ability, name, x, y],
+            starts,
         )
 
 
-def _spot_trials(team: str, found: list[Cast], league: list[LeagueCast]) -> Iterator[Trial]:
-    for _, thrown in groupby(found, key=attrgetter("event")):
-        event = list(thrown)
-        start = event[0].at
-        before = [
-            c for c in found if c.at <= start and c.event != event[0].event and c.played < start
-        ]
-        if len(before) < AIM_CASTS or len(event) < AIM_EVENT_CASTS:
-            continue
-        if len({c.series for c in before}) < AIM_SERIES:
+def _spot_trials(
+    team: str, found: list[Cast], league: list[LeagueCast], starts: dict[int, datetime]
+) -> Iterator[Trial]:
+    for series, thrown in groupby(found, key=attrgetter("series")):
+        later = list(thrown)
+        start = starts[series]
+        before = [c for c in found if c.played < start]
+        if len(before) < AIM_CASTS or len({c.series for c in before}) < AIM_SERIES:
             continue
         tight, along = direction(c.view for c in before)
         if along is None or tight < AIM_TIGHT:
@@ -101,7 +99,7 @@ def _spot_trials(team: str, found: list[Cast], league: list[LeagueCast]) -> Iter
             continue
         yield Trial(
             team,
-            aimed((c.view for c in event), along),
-            len(event),
+            aimed((c.view for c in later), along),
+            len(later),
             aimed(others, along) / len(others),
         )

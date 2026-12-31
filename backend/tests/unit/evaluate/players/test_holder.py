@@ -9,9 +9,9 @@ def _at(day: int) -> datetime:
 
 
 def _game(number: int, event: str, day: int, team: str, holds: dict[str, int]) -> Game:
-    players = {i: (f"agent_{p}", h) for i, (p, h) in enumerate(holds.items())}
+    players = {i: (f"agent_{p}", 20, h) for i, (p, h) in enumerate(holds.items())}
     agents = {f"agent_{p}": (20, h) for p, h in holds.items()}
-    return Game(number, number, event, _at(day), team, agents, players)
+    return Game(number, ord(event), event, _at(day), team, "bind", agents, players)
 
 
 def test_the_player_whose_agent_the_league_holds_it_on_is_named() -> None:
@@ -53,12 +53,13 @@ def test_at_agent_select_the_five_of_the_map_are_known() -> None:
     league = [_game(100 + i, "a", 5 + i, f"u{i}", {"x": 15, "z": 0}) for i in range(3)]
     swapped = Game(
         200,
-        200,
+        ord("b"),
         "b",
         _at(30),
         "t",
+        "bind",
         {"agent_x": (20, 15), "agent_y": (20, 0)},
-        {0: ("agent_y", 0), 1: ("agent_x", 15)},
+        {0: ("agent_y", 20, 0), 1: ("agent_x", 20, 15)},
     )
     games = [*older, *league, swapped]
     known, last = holdout(games, at_select=True), holdout(games)

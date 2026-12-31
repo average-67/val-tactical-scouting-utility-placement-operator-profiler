@@ -136,16 +136,33 @@ export const Side = {
   defender: 'defender',
 } as const;
 
+export type AccuracyUse = typeof AccuracyUse[keyof typeof AccuracyUse];
+
+
+export const AccuracyUse = {
+  call: 'call',
+  history: 'history',
+  check: 'check',
+} as const;
+
 /**
  * Whether a team's earlier habit of one kind came back in its later games.
  */
 export interface AccuracyHabit {
+  /** The same rounds, from what all teams on those maps and sides do. */
+  guess: Share | null;
   /** The habit, as in /habits. */
   habit: HabitKey;
+  /** count = rounds that went the way the team was called (above or below all teams); total = the rounds (comp: maps; trade: deaths; utility_5: casts). */
+  ours: Share | null;
   /** As in `rows`. */
   result: AccuracyResult;
   /** The side the test ran on; null when sides were pooled. */
   side: Side | null;
+  /** As in `rows`. */
+  strong_teams: boolean;
+  /** As in `rows`. */
+  use: AccuracyUse;
 }
 
 export type AccuracyKind = typeof AccuracyKind[keyof typeof AccuracyKind];
@@ -162,8 +179,6 @@ export const AccuracyKind = {
   spots_player: 'spots_player',
   spots_player_placeable: 'spots_player_placeable',
   spots_concentration: 'spots_concentration',
-  spots_own_across_events: 'spots_own_across_events',
-  spots_standard_across_events: 'spots_standard_across_events',
   counter_still_holds: 'counter_still_holds',
   aim_direction: 'aim_direction',
   operator_kill_angle: 'operator_kill_angle',
@@ -184,8 +199,7 @@ export const AccuracyKind = {
   win_estimate: 'win_estimate',
   win_estimate_under_ready: 'win_estimate_under_ready',
   habit_light_buy_recent: 'habit_light_buy_recent',
-  habit_pace_attacker_across_events: 'habit_pace_attacker_across_events',
-  overview_economy_across_events: 'overview_economy_across_events',
+  overview_economy: 'overview_economy',
   operator_holder_at_agent_select: 'operator_holder_at_agent_select',
   operator_hold_by_buy: 'operator_hold_by_buy',
   operator_setup_cell: 'operator_setup_cell',
@@ -195,6 +209,16 @@ export const AccuracyKind = {
   wall_flash_combo: 'wall_flash_combo',
   flash_combos: 'flash_combos',
   flash_chain: 'flash_chain',
+  spots_seen: 'spots_seen',
+  overview_record: 'overview_record',
+  overview_duels: 'overview_duels',
+  maps_utility: 'maps_utility',
+  match_history: 'match_history',
+  replay: 'replay',
+  operator_hold_by_map: 'operator_hold_by_map',
+  operator_win: 'operator_win',
+  operator_opening_duel: 'operator_opening_duel',
+  operator_late_buys: 'operator_late_buys',
 } as const;
 
 /**
@@ -211,21 +235,6 @@ export interface AgentsByLast {
   won: boolean;
 }
 
-export type HistoryKind = typeof HistoryKind[keyof typeof HistoryKind];
-
-
-export const HistoryKind = {
-  overview_record: 'overview_record',
-  overview_economy: 'overview_economy',
-  match_history: 'match_history',
-  replay: 'replay',
-  maps_utility: 'maps_utility',
-  players_agents: 'players_agents',
-  operator_counts: 'operator_counts',
-  spots_seen: 'spots_seen',
-  overview_duels: 'overview_duels',
-} as const;
-
 export type SampleUnit = typeof SampleUnit[keyof typeof SampleUnit];
 
 
@@ -237,38 +246,42 @@ export const SampleUnit = {
 } as const;
 
 /**
- * How often one call the app makes came true on games its rule never saw.
+ * How often one thing the app shows came true on games its rule never saw.
  */
 export interface AccuracyRow {
-  /** True when the held-out test passed (`result` holds_up): ours beat the guess. */
+  /** True for a call whose test passed (`result` holds_up): ours beat the guess. Always false for history and check rows. */
   better: boolean;
-  /** The same tries answered by a plain guess (the league's favourites, a coin, the team's last games): equal total to `ours`; null when `ours` is null. */
+  /** The same question answered by a plain guess (the league's favourites, what all teams do, the team's last games). Its total can differ from `ours` when the two arms are different games; null for a check and when `ours` is null. */
   guess: Share | null;
+  /** Veto rows only: the same for the three maps all teams named most. */
+  guess_in_three?: Share | null;
   /** Veto rows only: count = steps where one of the three maps named was played; `ours` counts the first name alone. total = the same steps. */
   in_three?: Share | null;
   /** The call. A flag with the same `kind` in /api/teams/{team}/flags is this call. */
   kind: AccuracyKind;
-  /** count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count). */
+  /** count = times it came true; total = times it was tried. For `use` check: count = records equal to GRID's own totals, total = records compared. null when no count was made (too_few_games, or a test that is not a hit count). */
   ours: Share | null;
-  /** holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
+  /** holds_up: the call is a flag; record_only: tested, does not tell the next game; too_few_games: too few games to test. */
   result: AccuracyResult;
   /** How many the test scored when `ours` carries no count, in `sample_unit`; null when `ours` has the count or the sample was not recorded. */
   sample: number | null;
   /** What `sample` counts: games (maps), else teams, else the held-out series; null with it. */
   sample_unit: SampleUnit | null;
+  /** True when the call beats what all teams do, but not what a call from the team's share of rounds won does: mostly because strong teams do it. */
+  strong_teams: boolean;
+  /** call: the app says it about the next game; history: the app shows it only as what happened, and the test says it does not tell the next game; check: a record compared with GRID's own totals. */
+  use: AccuracyUse;
 }
 
 /**
- * How each call did on games its rule never saw, and what it shows only as a record.
+ * How each call did on games its rule never saw, and what it shows only as history.
  */
 export interface AccuracyOut {
   /** The agents of `next_agent` on the same later maps, every player counted, new ones too, split by the team's last time on the map. */
   agents_by_last?: AgentsByLast[];
   /** One per habit and tested side. */
   habits: AccuracyHabit[];
-  /** Served numbers shown as a record, never as a forecast, with no test. */
-  history_only: HistoryKind[];
-  /** One per served call, fixed order: the tests `val-scout evaluate` runs, then the chance to win a round. */
+  /** One per tested item, fixed order: the calls, then the history items and the record checks. */
   rows: AccuracyRow[];
 }
 
@@ -1039,7 +1052,7 @@ export interface Habit {
   comp: string[] | null;
   /** The habit; pace and trade come once per side. What each counts: /api/accuracy `habits` says whether it came back in later games. The Operator rounds are on /operator. */
   key: HabitKey;
-  /** The same count over the window's games on the map the team did not play; null for light_buy, a record with no league figure. */
+  /** What all other teams did on the same maps and sides in the window. With a map chosen: their count over its total. Without one: each map's league rate weighted by the team's rounds there, so total = the team's rounds. comp: the maps of the most played five over all their maps. */
   league: Share | null;
   /** The team's count: rounds, or maps for comp. */
   rate: Share;
@@ -1246,7 +1259,7 @@ export const RoundWinner = {
  * One round of a map: who won it and the live chance the league's rounds gave the team.
  */
 export interface HistoryRound {
-  /** The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over every team's earlier days, its own too. Null when they had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only. */
+  /** The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over every team's earlier days, its own too. Null when they had too few earlier rounds like it or a buy is unknown. How often the side of 50% it gave came true: `round_chance` in /accuracy. */
   chance_before: number | null;
   /** How it was won: the other team eliminated, the spike exploded (spike) or defused, or the time ran out; null when the data has none. */
   ended: RoundEnd | null;
@@ -2782,7 +2795,7 @@ export interface VetoStep {
   map: string;
   /** What that team did with `map` before, not the chance of the step: count = series of the window with that first ban or pick (decider: the series it was left over, counted for the one team with the most), 0 when it never did; total = that team's vetoed series. Null: no recorded veto in the window. */
   rate?: Share | null;
-  /** Up to three maps for the step, most likely first, from both teams' earlier series and maps. The test of the first name and of all three is in /api/accuracy. */
+  /** Up to three maps for the step, most likely first. A ban or pick: the map the team banned first or picked most often, the newest series counting most. The decider: the maps both teams played most. The test of the first name and of all three is in /api/accuracy. */
   shown: string[];
   /** Place in the order, from 1. */
   step: number;
@@ -3039,9 +3052,9 @@ export const getAccuracyUrl = () => {
 }
 
 /**
- * Decision: how far to trust each call, and which numbers are only a record.
+ * Decision: how far to trust each call, and what is only history.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `habits` give the result per habit and side. `history_only` lists the served numbers that are a record and never a forecast. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export const accuracy = async ( options?: RequestInit): Promise<accuracyResponse> => {
@@ -3096,9 +3109,9 @@ export type AccuracyQueryError = ErrorOut
 
 
 /**
- * Decision: how far to trust each call, and which numbers are only a record.
+ * Decision: how far to trust each call, and what is only history.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `habits` give the result per habit and side. `history_only` lists the served numbers that are a record and never a forecast. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3112,9 +3125,9 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: how far to trust each call, and which numbers are only a record.
+ * Decision: how far to trust each call, and what is only history.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `habits` give the result per habit and side. `history_only` lists the served numbers that are a record and never a forecast. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3128,9 +3141,9 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: how far to trust each call, and which numbers are only a record.
+ * Decision: how far to trust each call, and what is only history.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `habits` give the result per habit and side. `history_only` lists the served numbers that are a record and never a forecast. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3138,9 +3151,9 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: how far to trust each call, and which numbers are only a record.
+ * Decision: how far to trust each call, and what is only history.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `habits` give the result per habit and side. `history_only` lists the served numbers that are a record and never a forecast. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -7458,7 +7471,7 @@ export const getVetoPlanUrl = (team: string,
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export const vetoPlan = async (team: string,
@@ -7518,7 +7531,7 @@ export type VetoPlanQueryError = ErrorOut
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -7535,7 +7548,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -7552,7 +7565,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -7563,7 +7576,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. The names come from all earlier series of both teams, recent ones first: the maps they ban, pick and play and the rounds they win there. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
