@@ -8,8 +8,10 @@ import { TeamName } from '@/components/shared/names'
 import { TeamShares } from '@/components/teams/team-shares'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
+import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { splash } from '@/lib/game/head-art'
+import { teamTarget, vetoTarget } from '@/lib/nav/nav'
+import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { GREY_UNDER, live, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
@@ -36,6 +38,7 @@ type WinChanceProps = {
 /** Who wins more of its maps, with the leading player of each team. */
 export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
   const { name } = useTeamList()
+  const search = usePageSearch()
   const { pending, row } = useAccuracyRows()
   const ready = w.kind === AccuracyKind.win_estimate
   const records = [team, opponent].flatMap((slug) => {
@@ -52,6 +55,7 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
       mark="crosshair"
       title="Map win rate"
       lead="Over all games, whatever the filter says."
+      aside={window && window !== WindowKind.all ? 'All games' : undefined}
       name={!ready ? 'Too few maps' : close ? 'Even' : <TeamName slug={a > b ? team : opponent} />}
       ground={map && splash(map)}
       {...facing(
@@ -66,6 +70,10 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
         label: `${name(slug)} won`,
         ...numberOf(r, 'maps'),
       }))}
+      actions={[
+        { label: 'Plan the maps', to: vetoTarget(team, search) },
+        { label: 'Match report', to: teamTarget(team, 'report', { vs: opponent, window }) },
+      ]}
     >
       <span className="block max-w-[17rem]">
         {!ready

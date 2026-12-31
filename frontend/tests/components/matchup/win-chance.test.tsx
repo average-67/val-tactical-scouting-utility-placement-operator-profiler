@@ -1,13 +1,23 @@
 import { render } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import { AccuracyKind } from '@/api/generated'
 import { WinChance } from '@/components/matchup/win-chance'
+import { WindowKind } from '@/lib/nav/window'
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, search }: { children?: ReactNode; search?: object }) => (
+    <a data-search={JSON.stringify(search)}>{children}</a>
+  ),
+}))
 vi.mock('@/api/generated', async (real) => ({
   ...(await real<object>()),
   usePlayers: () => ({}),
 }))
-vi.mock('@/hooks/use-teams', () => ({ useTeamList: () => ({ name: (s: string) => s }) }))
+vi.mock('@/hooks/use-teams', () => ({
+  useTeamList: () => ({ name: (s: string) => s }),
+  usePageSearch: () => ({ vs: 'b', gone: 'bind' }),
+}))
 vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ pending: true }) }))
 vi.mock('@/components/shared/names', () => ({ TeamName: ({ slug }: { slug: string }) => slug }))
 
@@ -35,4 +45,18 @@ it('calls a gap under 15 points about the same', () => {
     ).container.textContent
   expect(text(54)).toContain('Both win about as many of their maps.')
   expect(text(55)).toContain('a wins more of its maps.')
+})
+
+it('says it keeps to all games only while a window is chosen', () => {
+  const w = { chance: 50, kind: AccuracyKind.win_estimate, records: {} }
+  const text = (window?: string) =>
+    render(<WinChance w={w} team="a" opponent="b" window={window} />).container.textContent
+  expect(text('2026')).toContain('All games')
+  expect(text(WindowKind.all)).not.toContain('All games')
+})
+
+it('keeps the veto steps in the address on the way to the veto', () => {
+  const w = { chance: 50, kind: AccuracyKind.win_estimate, records: {} }
+  const view = render(<WinChance w={w} team="a" opponent="b" />)
+  expect(view.getByText('Plan the maps').closest('a')!.dataset.search).toContain('bind')
 })
