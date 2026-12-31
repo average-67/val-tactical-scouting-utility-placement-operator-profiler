@@ -18,6 +18,7 @@ import { TeamName } from '@/components/shared/layout/names'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { AbilityIcon, Gun } from '@/components/shared/pictures/icons'
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFloor } from '@/hooks/data/use-floor'
@@ -179,10 +180,10 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
     return {
       key: `${who}${p.name}`,
       name: p.name,
-      picture: (
-        <Face look={cn(EDGE[side], 'size-10!')}>
-          {p.agent && <AgentIcon name={p.agent} size={40} />}
-        </Face>
+      picture: p.agent ? (
+        <AgentIcon name={p.agent} player={p.name} size={40} />
+      ) : (
+        <PlayerFlag handle={p.name} />
       ),
       score: `${p.kills + now.kills}/${p.deaths + now.deaths}/${p.assists + now.assists}`,
       dead: died !== undefined && died <= t,
@@ -230,6 +231,7 @@ type RoundMapProps = MatchPartProps & {
 export function RoundMap({ s, game, team, number, onNext }: RoundMapProps) {
   const { pending, res, one } = useRound(team, s.key, game.game_number, number)
   const { options } = useTeamList()
+  useRound(team, s.key, game.game_number, number + 1, !!onNext)
   if (pending) return <Skeleton role="status" aria-label="Loading" className="late-in h-120" />
   if (!one) return <FailedNote res={res} />
   if (one.paths.length === 0) return <Note>No replay for this round.</Note>
