@@ -1,15 +1,25 @@
-import { Skull, X } from 'lucide-react'
+import { Skull } from 'lucide-react'
+import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
 import { at, type Place } from './replay'
 
 type Spot = Pick<Place, 'u' | 'v'>
 
-export type KillMark = Place & { victim: string; origin: Spot | null; look: string }
+export type KillMark = Place & {
+  victim: string
+  origin: Spot | null
+  look: string
+  name: string
+}
 
-type KillMarksProps = { kills: KillMark[]; t: number; flash: number }
+type KillMarksProps = { kills: KillMark[]; t: number; flash: number; hide?: number }
 
-export function KillMarks({ kills, t, flash }: KillMarksProps) {
-  const past = kills.filter((k) => k.t <= t)
+const FAINT = 0.3
+const AGED = 0.8
+
+export function KillMarks({ kills, t, flash, hide = Infinity }: KillMarksProps) {
+  const shown = kills.filter((k) => k.t <= t && t - k.t <= hide)
+  const fade = (age: number) => (hide === Infinity ? 0 : (age - flash) / hide)
   return (
     <>
       <svg
@@ -17,7 +27,7 @@ export function KillMarks({ kills, t, flash }: KillMarksProps) {
         preserveAspectRatio="none"
         className="pointer-events-none absolute inset-0 size-full"
       >
-        {past.map(
+        {shown.map(
           (k) =>
             k.origin &&
             t - k.t < flash && (
@@ -35,20 +45,24 @@ export function KillMarks({ kills, t, flash }: KillMarksProps) {
             ),
         )}
       </svg>
-      {past.map((k) => (
-        <span
-          key={`${k.t}${k.victim}`}
-          aria-hidden
-          className={cn('absolute -translate-1/2', k.look)}
-          style={at(k)}
-        >
-          {t - k.t < flash ? (
-            <X strokeWidth={4} className="size-5 motion-safe:animate-pulse" />
-          ) : (
-            <Skull className="size-4 opacity-45" />
-          )}
-        </span>
-      ))}
+      {shown.map((k) => {
+        const fresh = t - k.t < flash
+        return (
+          <span
+            key={`${k.t}${k.victim}`}
+            aria-hidden
+            {...tipOn(k.name)}
+            className={cn(
+              'absolute grid -translate-1/2 place-items-center rounded-full',
+              fresh && 'z-10 bg-background/85 p-0.5 motion-safe:animate-pulse',
+              k.look,
+            )}
+            style={{ ...at(k), opacity: fresh ? 1 : Math.max(FAINT, AGED - fade(t - k.t)) }}
+          >
+            <Skull strokeWidth={2.5} className={fresh ? 'size-6' : 'size-4'} />
+          </span>
+        )
+      })}
     </>
   )
 }

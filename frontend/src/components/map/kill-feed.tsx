@@ -25,11 +25,11 @@ type KillLineProps = {
 
 export const KillLine = ({ killer, assists, by, victim }: KillLineProps) => (
   <>
-    <span className="flex min-w-0 flex-1 items-center justify-end gap-1">
+    <span className="flex min-w-0 flex-1 items-center justify-end gap-1 overflow-hidden">
       {assists && <span className="flex gap-0.5 *:size-4!">{assists}</span>}
       {killer}
     </span>
-    <span className="grid w-12 shrink-0 place-items-center">{by}</span>
+    <span className="grid w-10 shrink-0 place-items-center">{by}</span>
     <span className="flex flex-1 opacity-60 grayscale">{victim}</span>
   </>
 )
@@ -50,7 +50,7 @@ export function KillFeed({ events, t, onPick }: FeedProps) {
             aria-label={`${clock(e.t)}: ${e.name}`}
             {...tipOn(e.name)}
             onClick={() => onPick(e)}
-            className="flex h-10 w-full press items-center gap-2 rounded-md bg-raised px-2 focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex h-10 w-full press items-center gap-1 rounded-md bg-raised px-2 focus-visible:outline-2 focus-visible:outline-ring"
           >
             <span className="w-10 shrink-0 text-left text-label text-muted-foreground tabular-nums">
               {clock(e.t)}

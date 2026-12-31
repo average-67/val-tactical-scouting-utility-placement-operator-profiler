@@ -27,7 +27,7 @@ import { useTeamList } from '@/hooks/data/use-teams'
 import { abilityTitle } from '@/lib/map/layer'
 import { castReach } from '@/lib/map/reach'
 import { tipOn } from '@/lib/app/tips/tips'
-import { capitalise, SIDE_LABEL } from '@/lib/text/format'
+import { capitalise, clock, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import type { MatchPartProps } from './part'
 import { deathOf, killText, playerAt, sidesOf, spikeText } from './round-facts'
@@ -44,6 +44,8 @@ const LAYERS: ReplayLayer[] = [
 ]
 
 const rowOf = (who: StepWho) => (who === StepWho.team ? 0 : 1)
+
+const otherOf = (who: StepWho) => (who === StepWho.team ? StepWho.opponent : StepWho.team)
 
 const spikeMark = (act: string) => (act === 'planted' ? 'spike' : 'scissors')
 
@@ -89,7 +91,11 @@ function Ground({ one, t, on }: NowProps) {
       )}
       {on('kills') && (
         <KillMarks
-          kills={one.kills.map((k) => ({ ...k, look: TEXT[sides[k.who]] }))}
+          kills={one.kills.map((k) => ({
+            ...k,
+            look: TEXT[sides[otherOf(k.who)]],
+            name: `${clock(k.t)}: ${killText(k)}`,
+          }))}
           t={t}
           flash={FLASH}
         />
@@ -119,7 +125,7 @@ function eventsOf(one: OneRoundOut, team: string, tag: Tag): ReplayEvent[] {
     return agent && <AgentIcon key={name} name={agent} size={size} />
   }
   const kills = one.kills.map((k, i): ReplayEvent => {
-    const other = k.who === StepWho.team ? StepWho.opponent : StepWho.team
+    const other = otherOf(k.who)
     const by = k.weapon ? (
       <Gun weapon={k.weapon} width={48} />
     ) : k.ability ? (

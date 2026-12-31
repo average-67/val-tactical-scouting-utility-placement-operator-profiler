@@ -14,7 +14,7 @@ type ReplayStore = {
 export const useReplayStore = create<ReplayStore>((set) => ({
   speed: '1',
   resume: false,
-  off: ['paths'],
+  off: ['paths', 'all-kills'],
   setSpeed: (speed) => set({ speed }),
   setResume: (resume) => set({ resume }),
   toggle: (layer) =>

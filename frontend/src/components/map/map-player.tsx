@@ -42,6 +42,7 @@ type MapPlayerProps = {
   teams: (t: number) => readonly [TeamSide, TeamSide]
   ground?: (t: number, on: (layer: string) => boolean) => ReactNode
   next?: { label: string; go: () => void }
+  legend?: (on: (layer: string) => boolean) => ReactNode
 }
 
 export function MapPlayer(props: MapPlayerProps) {
@@ -94,8 +95,8 @@ export function MapPlayer(props: MapPlayerProps) {
   const trails = tracks.filter((track) => track.key === follow || shown(PATHS))
   const [ours, theirs] = props.teams(t)
   return (
-    <div className="grid items-start gap-4 @2xl:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)_minmax(0,1fr)]">
-      <div className="mx-auto grid w-full max-w-[34rem] min-w-0 gap-3 @2xl:col-span-2 @5xl:col-span-1 @5xl:col-start-2 @5xl:row-start-1">
+    <div className="grid items-start gap-4 [--map:min(40rem,max(20rem,100dvh_-_17rem))] @2xl:grid-cols-2 @min-[60rem]:grid-cols-[minmax(0,1fr)_minmax(0,var(--map))_minmax(0,1fr)] @min-[60rem]:grid-rows-[auto_1fr]">
+      <div className="mx-auto grid w-full max-w-(--map) min-w-0 gap-3 @2xl:col-span-2 @min-[60rem]:col-span-1 @min-[60rem]:col-start-2 @min-[60rem]:row-span-2 @min-[60rem]:row-start-1">
         <div
           role="img"
           aria-label={`${label} at ${clock(t)}`}
@@ -168,12 +169,15 @@ export function MapPlayer(props: MapPlayerProps) {
           onPick={pick}
         />
         <Layers layers={layers} off={off} onToggle={toggle} />
+        {props.legend?.(shown)}
+      </div>
+      <div className="min-w-0 @2xl:col-span-2 @min-[60rem]:col-span-1 @min-[60rem]:col-start-1 @min-[60rem]:row-start-2">
         <KillFeed events={events} t={t} onPick={pick} />
       </div>
-      <div className="min-w-0 @5xl:col-start-1 @5xl:row-start-1">
+      <div className="min-w-0 @min-[60rem]:max-h-[calc(100dvh_-_8rem)] @min-[60rem]:overflow-y-auto @min-[60rem]:col-start-1 @min-[60rem]:row-start-1">
         <TeamColumn side={ours} follow={follow} onFollow={followed} />
       </div>
-      <div className="min-w-0 @5xl:col-start-3 @5xl:row-start-1">
+      <div className="min-w-0 @min-[60rem]:max-h-[calc(100dvh_-_8rem)] @min-[60rem]:overflow-y-auto @min-[60rem]:col-start-3 @min-[60rem]:row-start-1">
         <TeamColumn side={theirs} follow={follow} onFollow={followed} />
       </div>
     </div>

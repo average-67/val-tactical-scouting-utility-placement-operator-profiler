@@ -144,7 +144,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Under the head every page is a grid of twelve columns (`Bento`, `Tile`): two tiles a row below 1280 px, one on a phone. A coach can drag a tile to another place or give it the whole row, and the page remembers it.
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the legend, the picture. How to read it is a note behind the title.
 - One fact has one home. Two blocks that count the same thing become one.
-- The replay (`components/map/map-player.tsx`) is the same in both apps: the map between one column per team, a time bar with a row of marks per team, and a kill feed in pictures. What is not in the data, such as how long a ward or an ability lasted, is a plain picture for a fixed time.
+- The replay (`components/map/map-player.tsx`) is the same in both apps: the map between one column per team, a time bar with a row of marks per team, and a kill feed in pictures. What is not in the data, such as how long a ward or an ability lasted, is a plain picture for a fixed time. A kill is a skull in the colour of the side that died, fading with age. In League a broken building stays as a ruin and a taken crab or pit shows who took it.
 - A headline names the team it speaks about. "They" is the scouted team, never the opponent.
 - No bare totals: a page says how often, or how many a map, never how many in a whole season.
 - The pages with something to do (the map veto and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
