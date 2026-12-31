@@ -11,7 +11,7 @@ from grid_loader.read.sources import open_access
 from grid_loader.rows.identity import split_academies
 from grid_loader.rows.numbers import HACKATHON_MATCH
 from grid_loader.rows.update import Before, Found
-from grid_loader.settings import OPPONENTS_SINCE
+from grid_loader.settings import OPPONENTS_SINCE, OUR_TEAMS_SINCE
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -36,10 +36,15 @@ def read(db: Connection, client: Client, now: datetime) -> tuple[Found, Before]:
     near = ours | known.met_teams(db)
     never = frozenset(known.numbers(db).by_kind[HACKATHON_MATCH])
     night = _Night(client, now, ours, never, known.fields(db))
-    night.list_since(near, Since("updatedAt", last - LATE))
+    said = []
+    if known.has_open_access(db):
+        night.list_since(near, Since("updatedAt", last - LATE))
+    else:
+        said.append(f"the first time from GRID: every match since {OUR_TEAMS_SINCE.year}")
+        night.list_since(ours, Since("startTimeScheduled", OUR_TEAMS_SINCE))
+        night.list_since(near, Since("startTimeScheduled", OPPONENTS_SINCE))
     night.list_again(known.grid_ids(db, "match", WAITING, now, now - ASK_AGAIN))
     night.download()
-    said = []
     if strangers := night.met_teams() - near:
         said.append(f"{len(strangers)} teams met for the first time")
         night.list_since(strangers, Since("startTimeScheduled", OPPONENTS_SINCE))

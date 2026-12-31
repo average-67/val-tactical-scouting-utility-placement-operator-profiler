@@ -27,7 +27,7 @@ export function SpotDetail({ s, ability, map }: SpotDetailProps) {
       lead="When they cast it: longer bar, more of the rounds with that buy."
       sub="Rounds of each buy type with a cast at this spot, of the team's rounds of that type."
     >
-      <div className="grid gap-4 text-sm">
+      <div className="grid gap-4 text-body">
         <div>
           Rounds with this cast: <Share share={s.rounds} unit="rounds" percent />. Maps:{' '}
           <Share share={s.maps} unit="maps" percent />

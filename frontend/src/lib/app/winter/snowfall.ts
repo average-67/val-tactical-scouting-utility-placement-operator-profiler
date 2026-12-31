@@ -14,7 +14,7 @@ type Flake = {
   life: number
   extra: boolean
 }
-export type Sky = {
+type Sky = {
   width: number
   height: number
   usual: number

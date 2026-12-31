@@ -257,6 +257,7 @@ export function HoldTimes({ o, gun, side }: HoldTimesProps) {
         <div className="grid h-auto! grow grid-cols-2 content-stretch! place-items-center gap-4">
           {[Side.attacker, Side.defender].map((s) => (
             <Ring
+              big
               key={s}
               label={SIDE_LABEL[s]}
               share={o.hold[s]}

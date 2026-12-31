@@ -23,8 +23,8 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and att
 | `border` | `#2e333b` | `#bfc5cc` | 1 px lines |
 | `line-strong` | `#3a3f48` | `#a3abb5` | hovered or strong lines |
 | `foreground` | `#eef0f3` | `#11161c` | text |
-| `muted-foreground` | `#a3aab4` | `#363f4a` | secondary text |
-| `faint` | `#808894` | `#4c5662` | labels, hints |
+| `muted-foreground` | `#b4bac2` | `#363f4a` | secondary text |
+| `faint` | `#868e99` | `#4c5662` | labels, hints |
 | `brand` | `#ff5a66` | `#a82636` | accent, selected |
 | `accent-text` | `#ff5a66` | `#871a28` | text in the accent colour |
 | `side-1` | `#ff5a66` | `#a82636` | attack |
@@ -32,7 +32,7 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and att
 | `chart-1` | `#ff5a66` | `#a82636` | first series |
 | `chart-2` | `#7fc8d6` | `#186573` | second series |
 | `chart-3` | `#c7303f` | `#cf5a67` | third series |
-| `chart-5` | `#808894` | `#4c5662` | the rest, the dots of the league |
+| `chart-5` | `#868e99` | `#4c5662` | the rest, the dots of the league |
 | `positive` | `#5bd68a` | `#17583a` | win |
 | `negative` | `#f59896` | `#8f2819` | loss |
 | `track` | `#262a31` | `#c4cad1` | the empty part of a bar |
@@ -68,6 +68,7 @@ Two fonts: JetBrains Mono for headings, labels and numbers, Inter for sentences.
 
 | Token | Size | Use |
 | -- | -- | -- |
+| `text-mark` | 12 px | a name or number on a map, the league beside a number |
 | `text-caption`, `text-label` | 13 px | labels, the `x/n` sample size |
 | `text-body` | 14 px | sentences |
 | `text-section` | 16 px | titles of tiles inside a card |
@@ -132,19 +133,20 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - No mark covers another: the strongest keeps its exact place, each next one takes the nearest free place. Sizes differ only a little, so the numbers are in the tooltip and in the list beside the map.
 - What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, dashed is an estimate.
 - The list beside a map (`PlaceList`) has the same rows in the same order; point at one to find the other.
+- Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
 - A heatmap is a soft field in `heat-1` to `heat-4` with fine dots over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
 
 ## Pages
 
-- Every page opens the same way: the page head with its title, the filters, then the answer on a wide tile (`Hero`): one name, one plain sentence, up to three numbers with their counts. Two small tiles stand beside it, then the details, which do not repeat it.
+- Every page opens the same way: the page head, equally high everywhere, with its title, the filters, then the answer on a wide tile (`Hero`): one name, one plain sentence, up to three numbers with their counts. Two small tiles stand beside it, then the details, which do not repeat it.
 - Under the head every page is a grid of twelve columns (`Bento`, `Tile`): two tiles a row below 1280 px, one on a phone. A coach can drag a tile to another place or give it the whole row, and the page remembers it.
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the legend, the picture. How to read it is a note behind the title.
 - One fact has one home. Two blocks that count the same thing become one.
 - A headline names the team it speaks about. "They" is the scouted team, never the opponent.
 - No bare totals: a page says how often, or how many a map, never how many in a whole season.
 - The pages with something to do (the map veto and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
-- The printed report has a dark and a light paper, and one page fits one A4 page.
+- The report is built from the same cards and tiles as the pages. Its sheet follows the theme of the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
 
 ## Numbers
 
@@ -210,6 +212,7 @@ One colour, one meaning: `chart-1` is the scouted team or the first of two parts
 - Movement uses `transform` and `opacity` only. Nothing loops, apart from the background, the sign and the `CallCards` on Start.
 - Under `prefers-reduced-motion: reduce` everything is still.
 - The background waves, and the snow from December to February, are decoration. They are slow, cover no text and take no focus, and each has a switch in the sidebar.
+- Winter is falling squares that land and pile up on some cards (`LyingSnow`), and one scene on the edge of the footer: a tree, two snowmen and three penguins in natural colours, with scarves in the accent (the `--snow` tokens). The mouse brushes the snow away, column by column, and whoever stands there sinks with it; a press takes a snowball that can be thrown at the figures. New flakes fill what is missing (`Pile`, `snow-land.ts`). When the scene comes into view, one penguin slides on its belly and another puts the head on a snowman, once. A click plays it again.
 
 ## Sign
 

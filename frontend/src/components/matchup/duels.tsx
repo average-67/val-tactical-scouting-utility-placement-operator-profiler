@@ -2,7 +2,6 @@ import { useHistory } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
 import { Block, Note } from '@/components/shared/layout/block'
-import { Legend } from '@/components/shared/charts/legend'
 import { type PairPlayer, PairTable } from '@/components/shared/charts/pair-table'
 import { TeamPicture } from '@/components/teams/team-picture'
 import { useLineup } from '@/hooks/data/use-lineup'
@@ -89,7 +88,6 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
         />
       }
     >
-      <Legend items={[]} few={mode === DuelMode.damage ? 'damage' : 'kills'} />
       <PairTable
         caption={`${KIND[mode]} between the players of ${name(team)} and ${name(opponent)}`}
         corner={[badge(team), badge(opponent)]}

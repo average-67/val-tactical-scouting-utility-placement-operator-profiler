@@ -61,7 +61,7 @@ function FooterLinkItem({ label, to, href, mark }: FooterLink) {
       className={mark ? `${LINK} flex items-start gap-2` : LINK}
     >
       {mark && (
-        <ScopeMark letter={APP.sibling.letter} size={28} live="hover" className="text-foreground" />
+        <ScopeMark letter={APP.sibling.letter} size={32} live="hover" className="text-foreground" />
       )}
       {label}
     </a>

@@ -12,7 +12,7 @@ type MapNameProps = { map: string; go: Go }
 
 const MapName = ({ map, go }: MapNameProps) => (
   <span className="flex min-w-0 items-center gap-2">
-    <MapImage map={map} width={44} height={22} />
+    <MapImage map={map} width={48} height={24} />
     <GoLink go={go}>{mapTitle(map)}</GoLink>
   </span>
 )

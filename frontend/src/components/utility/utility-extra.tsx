@@ -97,7 +97,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
                     {kindAbility(rows, r.kind) && (
                       <AbilityIcon
                         ability={kindAbility(rows, r.kind)!}
-                        size={22}
+                        size={24}
                         className="bg-(--kind)"
                       />
                     )}

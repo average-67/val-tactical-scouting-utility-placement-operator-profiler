@@ -22,7 +22,7 @@ type PickTilesProps = {
   value?: string
   onPick: (key: string) => void
   onHover?: (key?: string) => void
-  beside?: boolean | 'tight'
+  beside?: boolean | 'tight' | 'wide'
 }
 
 const STRIP_OVER = 8
@@ -38,20 +38,24 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
   }, [value])
   const strip = tiles.length > STRIP_OVER
   const tight = beside === 'tight'
+  const wide = beside === 'wide'
   return (
     <ul
       ref={row}
       aria-label={label}
       className={cn(
         'grid gap-2',
+        wide && 'fill auto-rows-fr',
         strip && 'max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2',
         tight
           ? 'grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(10.75rem,1fr))]'
-          : beside
-            ? 'grid-cols-[repeat(auto-fit,minmax(10.25rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]'
-            : tiles.length < 5
-              ? 'grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]'
-              : 'grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))]',
+          : wide
+            ? 'grid-cols-1'
+            : beside
+              ? 'grid-cols-[repeat(auto-fit,minmax(10.25rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]'
+              : tiles.length < 5
+                ? 'grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]'
+                : 'grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))]',
         !beside && tiles.length > 3 && '@max-xs:grid-cols-2',
       )}
     >
@@ -78,7 +82,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
               <span
                 className={cn(
                   'pointer-events-none flex shrink-0 items-center',
-                  tight ? 'max-sm:*:size-14!' : beside ? 'max-sm:*:size-10!' : 'h-9',
+                  tight ? 'max-sm:*:size-14!' : beside ? !wide && 'max-sm:*:size-10!' : 'h-9',
                 )}
               >
                 {t.image}

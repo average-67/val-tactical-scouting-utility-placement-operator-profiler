@@ -84,7 +84,7 @@ export function Paper({ meta, credit, app, line, children }: PaperProps) {
       <style>{pageBoxes(meta, line ? `${credit} ${line}.` : credit, app)}</style>
       {sign && (
         <div className="rp-sign">
-          <ScopeMark size={28} />
+          <ScopeMark size={32} />
           <strong>{app}</strong>
           <span>Match report, {meta.date}</span>
         </div>

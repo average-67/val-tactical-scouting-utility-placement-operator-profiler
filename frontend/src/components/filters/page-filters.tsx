@@ -115,7 +115,7 @@ const mapField = (c: Ctx, maps: FiltersOut['maps'] = [], shown = c.search.map): 
       value: m.value,
       label: mapTitle(m.value),
       note: unitCount(m.games),
-      icon: <MapImage map={m.value} width={44} height={20} />,
+      icon: <MapImage map={m.value} width={48} height={24} />,
     })),
   onChange: (v) => c.set({ map: v.at(-1) }),
 })
@@ -167,7 +167,7 @@ const valueChoices = (
     icon:
       kind === 'agent' ? (
         <span aria-hidden className="inline-flex">
-          <AgentIcon name={x.value} size={18} />
+          <AgentIcon name={x.value} size={20} />
         </span>
       ) : undefined,
   }))

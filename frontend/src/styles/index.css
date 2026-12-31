@@ -99,22 +99,20 @@
 }
 
 :root, .stage {
-  --snow: var(--ink-12);
-  --snow-cap: #fbfaff;
-  --snow-shade: #b9bfec;
-  --snow-ink: #2a1f5c;
-  --snow-iris: #5a49b8;
-  --snow-shine: #6fe3ff;
-  --snow-blush: #ff9cc0;
-  --snow-nose: #ff8a3c;
-  --snow-twig: #8a5f6e;
-  --snow-wire: #2b5560;
-  --snow-pine: #1fa08c;
-  --snow-pine-dark: #1c6a83;
-  --snow-navy: #2f3580;
-  --snow-navy-light: #6672d8;
-  --snow-down: #c3c6ea;
-  --real-edge: #7d78c8;
+  --snow: var(--ink-9);
+  --snow-cap: #f5f8fc;
+  --snow-body: #eaf0f7;
+  --snow-shade: #a9bbd0;
+  --snow-line: rgb(5 7 10 / 0.45);
+  --snow-ink: #151c28;
+  --snow-coat: #3b4d6b;
+  --snow-chick: #8193ab;
+  --snow-beak: #ff9b3d;
+  --snow-twig: #96694a;
+  --snow-star: #ffd24a;
+  --snow-pine: #2f9e6b;
+  --snow-pine-dark: #1f7350;
+  --real-edge: #05070a;
 
   --badge-1: #e0558f;
   --badge-2: #14a585;
@@ -188,11 +186,11 @@
   --ink-6: #2e333b;
   --ink-7: #3a3f48;
   --ink-8: #50565f;
-  --ink-9: #808894;
-  --ink-10: #808894;
-  --ink-11: #a3aab4;
+  --ink-9: #868e99;
+  --ink-10: #868e99;
+  --ink-11: #b4bac2;
   --ink-12: #eef0f3;
-  --stripe: #101012;
+  --stripe: #16161a;
   --hard: #000000;
   --primary: #ff5a66;
   --primary-foreground: #000000;
@@ -240,8 +238,15 @@ html[data-game="val"][data-theme="light"] {
   --hard: #a3abb5;
   --rim: rgb(255 255 255 / 0.7);
   --bevel: rgb(18 23 29 / 0.08);
-  --snow: #ffffff;
-  --real-edge: #2a1f5c;
+  --snow: var(--ink-7);
+  --snow-cap: #ffffff;
+  --snow-body: #ffffff;
+  --snow-shade: #b3c2d4;
+  --snow-line: #9fb0c4;
+  --snow-coat: #2c3a52;
+  --snow-pine: #2b8f61;
+  --snow-pine-dark: #1b6446;
+  --real-edge: #46556a;
   --primary: #a82636;
   --primary-foreground: #ffffff;
   --accent-text: #871a28;
@@ -305,6 +310,7 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
   @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
+  :is(a, button, summary, [tabindex='0']):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   [data-slot='table'] :is(th, td) { padding: 0.5rem 0.75rem; }
   [data-slot='table'] thead { background: var(--raised); }
   [data-slot='table'] thead :is(th, td) { padding-block: 0.875rem; font-weight: 600; }

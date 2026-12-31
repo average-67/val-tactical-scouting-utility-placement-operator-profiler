@@ -40,7 +40,7 @@ export function ScoreTile({ team, mark, anyOrder }: ScoreTileProps) {
           <div key={who}>
             <p className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">{who}</span>
-              <span className="font-label text-2xl leading-7 font-bold tabular-nums">
+              <span className="font-label text-kpi font-bold tabular-nums">
                 {share.total ? `${share.count}/${share.total}` : '—'}
               </span>
             </p>

@@ -7,9 +7,9 @@ import { MapTip } from './map-tip'
 import type { MapPoint } from './use-map-view'
 
 function pictureOf({ agent, ability }: MapPoint) {
-  if (agent && ability) return <CastIcon agent={agent} ability={ability} size={36} />
-  if (agent) return <AgentIcon name={agent} size={36} />
-  return ability ? <AbilityIcon ability={ability} size={28} /> : undefined
+  if (agent && ability) return <CastIcon agent={agent} ability={ability} size={40} />
+  if (agent) return <AgentIcon name={agent} size={40} />
+  return ability ? <AbilityIcon ability={ability} size={32} /> : undefined
 }
 
 function headline({ rate, rows, chart, weight, of }: MapPoint, unit: string) {

@@ -19,7 +19,7 @@ import {
 import { CELL } from '@/lib/app/winter/winter-art'
 import { cn } from '@/lib/utils'
 
-const FIRST = { drift: 0.85, ground: 0.3 }
+const FIRST = { drift: 0.4, ground: 0.2 }
 const SOFT = 4
 const SLIDE = 5
 const BAND = 7
@@ -75,12 +75,13 @@ function draw(
 }
 
 function stand(canvas: HTMLCanvasElement, pile: Column[]) {
-  const box = canvas.parentElement
-  for (const el of box?.parentElement?.querySelectorAll<HTMLElement>('[data-stands]') ?? []) {
-    const from = el.offsetLeft - box!.offsetLeft
+  const box = canvas.parentElement!
+  for (const el of box.parentElement?.querySelectorAll<HTMLElement>('[data-stands]') ?? []) {
+    const { left: at, width } = el.getBoundingClientRect()
+    const from = at - box.getBoundingClientRect().left
     const feet = pile.slice(
-      Math.max(0, Math.round((from + el.offsetWidth / 4) / CELL)),
-      Math.max(0, Math.round((from + (3 * el.offsetWidth) / 4) / CELL)),
+      Math.max(0, Math.round((from + width / 4) / CELL)),
+      Math.max(0, Math.round((from + (3 * width) / 4) / CELL)),
     )
     if (!feet.length) continue
     const high = Math.min(...feet.map((c) => (left(c) > 0 ? reach(c, left(c)).over + 1 : 0)))
@@ -149,11 +150,23 @@ export function Pile({
       paint()
       stand(cv, made)
     }
+    const scene = cv.parentElement?.parentElement
+    let walk = 0
+    const follow = () => {
+      stand(cv, pile.current)
+      walk = scene?.querySelector('[data-walks]') ? requestAnimationFrame(follow) : 0
+    }
+    const start = () => {
+      if (!walk) follow()
+    }
+    scene?.addEventListener('transitionrun', start)
     const size = new ResizeObserver(layout)
     size.observe(cv)
     layout()
     return () => {
       size.disconnect()
+      scene?.removeEventListener('transitionrun', start)
+      cancelAnimationFrame(walk)
       cancelAnimationFrame(frame)
       release()
     }
@@ -210,6 +223,7 @@ export function Pile({
   return (
     <div
       aria-hidden
+      data-snow
       className={cn('pointer-events-none', className)}
       style={{ height: rows * CELL }}
     >

@@ -7,6 +7,7 @@ import { ClearAll } from '@/components/filters/filter-panel-parts'
 import { Select } from '@/components/filters/select'
 import { Block, Note } from '@/components/shared/layout/block'
 import { useTop } from '@/components/shared/layout/use-top'
+import { WindowKind } from '@/lib/nav/window'
 import { useLinks } from '@/hooks/address/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
@@ -36,6 +37,16 @@ type HistoryListProps = {
   map?: string
   games?: GameRef[]
   record?: boolean
+}
+
+type EmptyLine = { filtered: boolean; team: string; opponent?: string; ever: boolean }
+
+const emptyLine = ({ filtered, team, opponent, ever }: EmptyLine) => {
+  if (filtered) return 'No series match this filter in this window.'
+  if (!opponent) return 'No series in this window.'
+  return ever
+    ? `${team} and ${opponent} have not met.`
+    : `No series against ${opponent} in this window.`
 }
 
 const cutOf = ({ matchVs, matchMap, matchAgent }: Cut, options?: HistoryOptions): Cut => {
@@ -117,11 +128,12 @@ export function HistoryList({
       {!h && !err && !q.isPending && <FailedNote res={q.data} />}
       {h && matches.length === 0 && (
         <Note>
-          {cuts || map
-            ? 'No series match this filter in this window.'
-            : opponent
-              ? `${name(team)} and ${name(opponent)} have not met in this window.`
-              : 'No series in this window.'}
+          {emptyLine({
+            filtered: cuts || !!map,
+            team: name(team),
+            opponent: opponent && name(opponent),
+            ever: !window || window === WindowKind.all,
+          })}
         </Note>
       )}
       <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">

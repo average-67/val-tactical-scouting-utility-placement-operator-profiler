@@ -13,7 +13,7 @@ import {
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
 import { type Test, testOf } from '@/components/accuracy/accuracy-copy'
-import { countText, isFaded } from '@/lib/stats/shapes'
+import { countText } from '@/lib/stats/shapes'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
@@ -89,16 +89,14 @@ type TabGroupProps = {
 }
 
 function Calls({ rows }: { rows: CallRow[] }) {
-  const pairs = rows.flatMap((r) => (r.ours && r.guess ? [r.ours, r.guess] : []))
   return (
     <>
-      {pairs.length > 0 && (
+      {rows.some((r) => r.ours && r.guess) && (
         <Legend
           items={[
             { name: 'We', look: 'bg-chart-1' },
             { name: 'Guess', look: 'bg-chart-2' },
           ]}
-          few={pairs.some(isFaded) && 'cases'}
         />
       )}
       <ul className="divide-y divide-border">

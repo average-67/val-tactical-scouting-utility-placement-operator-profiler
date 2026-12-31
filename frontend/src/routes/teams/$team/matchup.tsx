@@ -47,7 +47,7 @@ function Matchup() {
     <>
       <PageHead
         title={opponent ? `${name(team)} vs ${name(opponent)}` : undefined}
-        sub="Both teams side by side: who is better at what, and which maps to expect."
+        sub="Who is better at what, and which maps to expect."
         scope={scopeOf(q.data)}
         filters={opponent ? [] : undefined}
       />

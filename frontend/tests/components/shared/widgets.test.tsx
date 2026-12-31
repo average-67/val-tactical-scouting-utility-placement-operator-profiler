@@ -39,13 +39,11 @@ it('names the league on every row', () => {
   expect(screen.getAllByText('league')).toHaveLength(2)
 })
 
-it('explains faded bars only when there are some', () => {
-  const names: [string, string] = ['With', 'Without']
-  render(<PairBars names={names} items={[{ key: 'a', label: 'A', a: many, b: league }]} />)
-  expect(screen.queryByText(/Faded/)).toBeNull()
-  cleanup()
-  render(<PairBars names={names} items={[{ key: 'a', label: 'A', a: many, b: few }]} />)
-  expect(screen.getByText('Faded: fewer than 8 rounds')).toBeTruthy()
+it('fades only the bar of few cases', () => {
+  const { container } = render(
+    <PairBars names={['With', 'Without']} items={[{ key: 'a', label: 'A', a: many, b: few }]} />,
+  )
+  expect(container.querySelectorAll('.opacity-few')).toHaveLength(1)
 })
 
 describe('Stat', () => {
@@ -126,11 +124,10 @@ it('draws no part for a count of zero', () => {
   expect(container.querySelectorAll('[data-tip]')).toHaveLength(1)
 })
 
-it('keeps the rows of a clock without a single moment, and names only faded dots', () => {
+it('keeps the rows of a clock without a single moment, and draws only known dots', () => {
   const firsts = (seconds: number | null) => (
     <TimeDots
       label="Firsts"
-      few="games"
       format={String}
       marks={[{ key: 'team', name: 'Team', look: 'bg-bar' }]}
       rows={[
@@ -145,11 +142,11 @@ it('keeps the rows of a clock without a single moment, and names only faded dots
       ]}
     />
   )
-  const { rerender } = render(firsts(null))
+  const { container, rerender } = render(firsts(null))
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
-  expect(screen.queryByText(/^Faded/)).toBeNull()
+  expect(container.querySelectorAll('.size-3.absolute')).toHaveLength(0)
   rerender(firsts(300))
-  expect(screen.getByText('Faded: fewer than 8 games')).toBeTruthy()
+  expect(container.querySelectorAll('.size-3.absolute')).toHaveLength(1)
 })
 
 it('marks moments on a shared clock and skips unknown ones', () => {

@@ -16,9 +16,9 @@ import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
 import { type MeterRow, metersOf, setupKey } from '@/lib/report/sheet-rows'
-import { isFaded, live } from '@/lib/stats/shapes'
+import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
-import { Tile, Tiles } from './sheet-tiles'
+import { Rate, Tile, Tiles } from './sheet-tiles'
 import { EditorCtx } from '@/components/report/editor/dnd'
 import { DragChip, Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/kept'
 import { MapArt } from './sheet-model'
@@ -39,7 +39,7 @@ function ScreenPicture({ go, label, children }: ScreenPictureProps) {
 export function VetoSection({ maps }: VetoSectionProps) {
   const links = useLinks()
   return (
-    <div className="rp-block rp-many">
+    <div className="rp-block">
       <SheetTitle text="Map bans" />
       <Tiles>
         {maps
@@ -100,7 +100,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
             <li key={a}>
               <DragChip name={capitalise(a)}>
                 <ScreenPicture go={links.agent(a, m.map)} label={capitalise(a)}>
-                  <AgentIcon name={capitalise(a)} size={30} />
+                  <AgentIcon name={capitalise(a)} size={32} />
                 </ScreenPicture>
               </DragChip>
             </li>
@@ -161,7 +161,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
           </TileList>
         </ul>
       </div>
-      <ul className="rp-meters">
+      <ul className="rp-grid">
         <TileList>
           {metersOf(m).map((x) => (
             <Meter
@@ -184,15 +184,9 @@ type MeterProps = MeterRow & { go?: Go }
 
 function Meter({ k, label, share, go }: MeterProps) {
   return (
-    <KeptTile k={k} label={label} rate={share} className="rp-meter">
-      <Ed k={`label:${k}`} text={label} go={go} className="rp-lab" />
-      <span className="rp-bar" aria-hidden>
-        <i
-          className={isFaded(share) ? 'opacity-few' : undefined}
-          style={{ width: `${(100 * share.count) / share.total}%` }}
-        />
-      </span>
-      <Share share={share} unit="rounds" compact percent />
+    <KeptTile k={k} label={label} rate={share} className="rp-tile">
+      <Ed k={`label:${k}`} text={label} go={go} className="rp-note" />
+      <Rate share={share} unit="rounds" />
     </KeptTile>
   )
 }

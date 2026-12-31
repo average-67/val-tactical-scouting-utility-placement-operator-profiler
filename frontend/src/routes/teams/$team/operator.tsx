@@ -60,7 +60,7 @@ function Operator() {
   return (
     <>
       <PageHead
-        sub="Choose a gun to see who holds it, where they aim and where it kills."
+        sub="Choose a gun: who holds it, where they aim, where it kills."
         map={map}
         scope={scopeOf(q.data)}
         detail

@@ -34,10 +34,10 @@ import { LateFooter } from '@/components/app/footer/late-footer'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { SideTeam } from '@/components/app/sidebar/side-team'
 import { SidebarContext } from '@/components/app/sidebar/sidebar-context'
-import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
-import { APP } from '@/lib/game/app'
+import { SidebarSky } from './winter/scenes'
 import { useCarryOpponent } from '@/hooks/address/use-carry-opponent'
 import { useDetail, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
+import { APP } from '@/lib/game/app'
 
 function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined
@@ -51,7 +51,7 @@ function Brand() {
   )
   const mark = (
     <>
-      <ScopeMark size={36} live />
+      <ScopeMark size={40} live />
       <span className="rail-fade whitespace-nowrap">{APP.name}</span>
     </>
   )
@@ -76,7 +76,6 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
   const place = current && teamPlace(current)
   return (
     <SidebarGroup className="relative">
-      <CardWinter rail={rail} />
       <SideTeam
         go={chooseTarget(page)}
         label="Change team, scouting"
@@ -160,7 +159,7 @@ function NavItem({ to, label, icon: Icon, brief, team, vs }: NavItemProps) {
 
 const missing = (to: string, vs?: string) => {
   const tab = tabOf(to)
-  return tab && USES[tab].vs === 'needs' && !vs ? 'choose one' : undefined
+  return tab && USES[tab]?.vs === 'needs' && !vs ? 'choose one' : undefined
 }
 
 function GroupLabel({ children, note }: { children: string; note?: string }) {
@@ -282,8 +281,7 @@ export function AppShell() {
           {team && <TeamCard team={team} rail={rail} />}
           {team && <SidebarContext team={team} rail={rail} />}
           <NavLinks rail={rail} />
-          <SidebarWinter rail={rail} />
-          <SidebarFooter>
+          <SidebarFooter className="mt-auto">
             <DisplayMenu rail={rail} />
           </SidebarFooter>
         </Sidebar>

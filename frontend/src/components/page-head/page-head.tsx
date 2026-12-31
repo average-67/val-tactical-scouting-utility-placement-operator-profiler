@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
 import { GoLink } from '@/components/shared/layout/go'
 import { Card } from '@/components/ui/card'
-import { HeadWinter } from '@/components/app/winter/scenes'
+import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
   scope?: Scope
@@ -62,7 +62,7 @@ export function PageHead({
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) ${start ? 'py-(--g) lg:min-h-[188px]' : 'py-5'}`}
+          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) py-5 lg:min-h-34`}
         >
           <HeadArt />
           <div
@@ -95,20 +95,21 @@ export function PageHead({
                 <Heading key={heading} text={heading} />
               </h1>
               {sub && (
-                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
+                <p className="head-sub mt-2.5 text-foreground/90">
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     {sub}
+                    {detail && <ScopeLines window={scope?.window ?? window} map={map} />}
                   </span>
                 </p>
               )}
-              {detail && <ScopeLines window={scope?.window ?? window} map={map} />}
             </div>
             {slug && !scrim && start && (
               <TeamKpis team={slug} window={scope?.window ?? window} map={map} still={sameTeam} />
             )}
           </div>
         </Card>
-        <HeadWinter />
+        <LyingSnow place="head-left" size="big" corner="left" />
+        <LyingSnow place="head-right" size="big" corner="right" />
       </div>
       {filters && <PageFilters keys={filters} map={map} scope={scope} actions={children} />}
       {children && !filters && (

@@ -108,7 +108,7 @@ function Marks({ lit, setLit }: Lit) {
             name: p.name,
             share: p.share,
             side: Side.defender,
-            icon: <CastIcon {...CASTS[i]!} size={28} />,
+            icon: <CastIcon {...CASTS[i]!} size={32} />,
             league: { count: 90 - i * 20, total: 420 },
             ...(p.share.total > 0 && { player: WHO.player, what: 'usually at 12 s' }),
           }))}
@@ -317,7 +317,7 @@ const Pictures = () => (
           <li key={r.name} className="flex items-center gap-3">
             {picture(r.name, 44)}
             <span className="w-16">{r.name}</span>
-            <RoleIcon agent={r.name.toLowerCase()} size={22} />
+            <RoleIcon agent={r.name.toLowerCase()} size={24} />
           </li>
         ))}
       </ul>
@@ -328,8 +328,8 @@ const Pictures = () => (
           ))}
         </span>
         <span className="flex items-center gap-6">
-          <Gun weapon="operator" width={120} />
-          <Gun weapon="vandal" width={90} />
+          <Gun weapon="operator" width={96} />
+          <Gun weapon="vandal" width={96} />
         </span>
         <span className="flex gap-6">
           <span className="flex items-center gap-2">

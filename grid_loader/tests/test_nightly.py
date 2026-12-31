@@ -9,6 +9,7 @@ from fake_grid import FakeGrid
 from grid_loader import update
 from grid_loader.database.known import EmptyDatabaseError
 from grid_loader.grid.client import GridError
+from grid_loader.settings import Folders
 from world import BLUE, GREEN, RED, TODAY, World, content, last_log, one
 
 if TYPE_CHECKING:
@@ -67,6 +68,23 @@ def test_a_night_gives_the_same_tables_as_a_full_load(
     world.listed_at = TOMORROW
     assert world.load().written == 0
     assert content(db) == by_night
+
+
+def test_with_only_a_key_the_first_night_brings_what_the_folder_has(
+    tmp_path: Path, url: str, db: psycopg.Connection
+) -> None:
+    world = World(tmp_path, url)
+    update.load(url, Folders(world.folders().hackathon, None))
+    grid = FakeGrid(matches=[*world.hackathon, *world.open_access])
+    assert update.load_new(url, grid, TODAY).added == len(world.open_access)
+    assert "first time" in last_log(db)[1]
+    assert "h1" not in grid.downloaded
+    by_key = content(db)
+    assert world.load().written == 0
+    assert content(db) == by_key
+    grid.downloaded.clear()
+    update.load_new(url, grid, TODAY + timedelta(hours=1))
+    assert "o1" not in grid.downloaded
 
 
 def test_a_match_that_waited_gets_its_result_and_keeps_its_number(

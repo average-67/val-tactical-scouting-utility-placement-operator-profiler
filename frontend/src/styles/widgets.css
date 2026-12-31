@@ -6,8 +6,8 @@
   --spacing-cell: 44px;
   --spacing-cell-sm: 28px;
   --spacing-plot: 208px;
-  --text-mark: 12px;
-  --text-mark--line-height: 16px;
+  --text-mark: calc(12px * var(--fs, 1));
+  --text-mark--line-height: calc(16px * var(--fs, 1));
   --opacity-few: 0.5;
 }
 
@@ -34,11 +34,8 @@
     rotate: calc(var(--turn, 0deg) + var(--by, 9deg));
     scale: 1.06;
   }
-  [data-few] > .fill:only-child {
+  [data-body] > .fill:only-child {
     height: 100%;
-  }
-  [data-few]:has(.opacity-few):not(:has(.few-said)) > .fill:only-child {
-    height: auto;
   }
   .fill:only-child > ul:has(> :nth-child(4)) {
     height: 100%;
@@ -141,15 +138,6 @@
 [data-held] :is(.bg-card.rounded-lg, .reveal, h2, h3) {
   translate: none !important;
   transition-property: opacity !important;
-}
-
-[data-few]:has(.opacity-few):not(:has(.few-said))::before {
-  content: attr(data-few);
-  display: block;
-  margin-bottom: 0.75rem;
-  color: var(--muted-foreground);
-  font-size: var(--text-label);
-  line-height: var(--text-label--line-height);
 }
 
 @media (hover: hover) and (pointer: fine) {

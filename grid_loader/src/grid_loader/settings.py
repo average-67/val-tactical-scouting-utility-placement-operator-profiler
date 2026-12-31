@@ -6,6 +6,7 @@ from typing import Self
 
 DATA = Path(__file__).parent / "data"
 TITLE = "val"
+OUR_TEAMS_SINCE = datetime(2022, 1, 1, tzinfo=UTC)
 OPPONENTS_SINCE = datetime(2025, 1, 1, tzinfo=UTC)
 
 

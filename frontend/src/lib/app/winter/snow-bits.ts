@@ -1,4 +1,11 @@
-type Bit = { x: number; y: number; vx: number; vy: number; size: number; life: number }
+type Bit = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  size: number
+  life: number
+}
 type Ball = { x: number; y: number; vx: number; vy: number }
 type Target = { box: () => DOMRect | undefined; hit: () => void }
 

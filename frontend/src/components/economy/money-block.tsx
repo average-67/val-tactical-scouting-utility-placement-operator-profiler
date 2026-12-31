@@ -96,7 +96,6 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
           beside={league.name ?? undefined}
           least={LEAST_GAP}
           caption={<span className="xn">{moneyCaption(money, league, kind)}</span>}
-          few="maps"
           axis={
             <>
               Round of {halfOf(money)}

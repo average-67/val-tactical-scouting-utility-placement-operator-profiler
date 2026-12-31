@@ -209,7 +209,7 @@ function GunRow({ g, p, map }: GunProps) {
         className="flex min-h-16 items-center gap-3 rounded-md bg-foreground/4 px-3 py-2 hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring @sm:gap-4"
       >
         <span className="flex w-16 shrink-0 justify-center @sm:w-28 [&>*]:max-w-full">
-          <Gun weapon={g.weapon} width={104} />
+          <Gun weapon={g.weapon} width={96} />
         </span>
         <span className="flex min-w-0 grow flex-wrap items-baseline justify-between gap-x-4 tabular-nums">
           <span className="font-semibold">{capitalise(g.weapon)}</span>

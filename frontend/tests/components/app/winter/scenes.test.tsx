@@ -1,0 +1,68 @@
+import { cleanup, fireEvent, render } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { FooterWinter } from '@/components/app/winter/scenes'
+import { useAccess, useBackgroundEffects } from '@/lib/app/theme'
+import { loose, onWake } from '@/lib/app/winter/snow-bits'
+
+const show = (day: string, reduced = false) => {
+  vi.setSystemTime(new Date(day))
+  vi.stubGlobal('matchMedia', () => ({
+    matches: reduced,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  return render(<FooterWinter />).container
+}
+const shown = (day: string) => show(day).querySelector('[data-winter]') !== null
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  for (const name of ['ResizeObserver', 'IntersectionObserver'])
+    vi.stubGlobal(
+      name,
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+})
+
+afterEach(() => {
+  cleanup()
+  onWake(() => {})()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  useBackgroundEffects.setState({ snow: true })
+  useAccess.setState({ still: false })
+})
+
+it('is there from December to February only', () => {
+  expect(shown('2026-12-01T12:00')).toBe(true)
+  expect(shown('2027-02-28T12:00')).toBe(true)
+  expect(shown('2027-03-01T12:00')).toBe(false)
+  expect(shown('2026-11-30T12:00')).toBe(false)
+})
+
+it('goes away with the Snow switch and with motion off', () => {
+  useBackgroundEffects.setState({ snow: false })
+  expect(shown('2026-12-25T12:00')).toBe(false)
+  useBackgroundEffects.setState({ snow: true })
+  useAccess.setState({ still: true })
+  expect(shown('2026-12-25T12:00')).toBe(false)
+})
+
+it('a click on a figure shakes snow loose, but not under reduced motion', () => {
+  fireEvent.click(show('2026-12-25T12:00', true).querySelector('button')!)
+  expect(loose.bits).toHaveLength(0)
+  fireEvent.click(show('2026-12-25T12:00').querySelector('button')!)
+  expect(loose.bits.length).toBeGreaterThan(0)
+})
+
+it('stays out of the way of the keyboard and of screen readers', () => {
+  const buttons = show('2026-12-25T12:00').querySelectorAll('button')
+  expect(buttons.length).toBeGreaterThan(3)
+  for (const b of buttons) {
+    expect(b.tabIndex).toBe(-1)
+    expect(b.getAttribute('aria-hidden')).toBe('true')
+  }
+})

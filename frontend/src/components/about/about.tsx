@@ -130,7 +130,7 @@ export function AboutTeam() {
         ))}
       </div>
       <Card className="mt-(--g) flex flex-wrap items-center gap-4 p-(--g)">
-        <ScopeMark letter={APP.sibling.letter} size={56} live="hover" />
+        <ScopeMark letter={APP.sibling.letter} size={64} live="hover" />
         <div className="min-w-48 flex-1">
           <h3 className="text-section font-semibold">Also by us: {APP.sibling.name}</h3>
           <p className="mt-1 max-w-[68ch] text-muted-foreground">{APP.sibling.about}</p>

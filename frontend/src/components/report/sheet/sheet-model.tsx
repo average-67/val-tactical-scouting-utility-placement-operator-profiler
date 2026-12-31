@@ -48,7 +48,7 @@ export function tendencyItems(
   if (top)
     items.push({
       art: <MapArt map={top.map} agent={top.agent} />,
-      icon: <AbilityIcon ability={top.ability} size={28} />,
+      icon: <AbilityIcon ability={top.ability} size={32} />,
       label: `${capitalise(top.agent)}, before 20 s`,
       name: abilityTitle(top.ability),
       sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`,
@@ -83,7 +83,7 @@ export function tendencyItems(
     const ours = hit.clear_with[0]
     items.push({
       art: <MapArt map={hit.map} />,
-      icon: <AbilityIcon ability={ours.ability} size={28} />,
+      icon: <AbilityIcon ability={ours.ability} size={32} />,
       label: `${us} can reach`,
       name: abilityTitle(ours.ability),
       sub: `Their ${abilityTitle(hit.ability).toLowerCase()}, ${mapTitle(hit.map)}`,
@@ -120,7 +120,7 @@ export const sheetBoard = (maps: SheetMap[], links: Links): BoardDef => ({
   ],
   entity: [...AGENTS].map((a) => ({
     name: capitalise(a),
-    icon: <AgentIcon name={a} size={44} />,
+    icon: <AgentIcon name={a} size={48} />,
     go: links.agent(a),
   })),
   map: [...MAPS].map((m) => ({

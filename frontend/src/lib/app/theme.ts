@@ -79,7 +79,7 @@ new MutationObserver(() => useTheme.setState({ theme: current() })).observe(root
 })
 
 export type TextSize = 'normal' | 'large' | 'larger'
-export type Access = {
+type Access = {
   still: boolean
   size: TextSize
   contrast: boolean

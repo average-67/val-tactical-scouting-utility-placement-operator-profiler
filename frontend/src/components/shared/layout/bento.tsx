@@ -27,6 +27,8 @@ import { inOrder, moveTile, resetTiles, turnTile, useBento } from '@/lib/app/ben
 import { stillMotion } from '@/lib/app/motion/motion'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { LyingSnow } from '@/components/app/winter/lying-snow'
+import { driftOf } from '@/lib/app/winter/lying-snow'
 
 const SPAN = {
   3: 'xl:col-span-3',
@@ -142,6 +144,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
   const s = useSortable({ id })
   const now = spanNow(span, turned)
   const lifted = s.transform && s.isDragging
+  const drift = driftOf(id)
   return (
     <TileCtx.Provider
       value={{
@@ -162,7 +165,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
           } as CSSProperties
         }
         className={cn(
-          '@container relative min-w-0 empty:hidden *:h-full',
+          '@container relative min-w-0 empty:hidden has-[>[data-snow]:only-child]:hidden *:h-full',
           SPAN[now],
           tall && 'xl:row-span-2',
           tall && narrow === 'row' && 'xl:min-h-[27.5rem]',
@@ -170,6 +173,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
         )}
       >
         {children}
+        {drift && <LyingSnow place={`${page}:${id}`} {...drift} />}
       </div>
     </TileCtx.Provider>
   )

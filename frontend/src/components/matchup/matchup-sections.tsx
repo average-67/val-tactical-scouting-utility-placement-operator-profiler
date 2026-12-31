@@ -72,7 +72,7 @@ export function MapsFavourBlock({ pairs, series, them, us }: MapsFavourProps) {
           items={rows.map(({ map, t, o }) => ({
             key: map,
             label: mapTitle(map),
-            icon: <MapImage map={map} width={44} height={20} />,
+            icon: <MapImage map={map} width={48} height={24} />,
             note: noteOn(map),
             link: links.map(map),
             a: t.rounds,

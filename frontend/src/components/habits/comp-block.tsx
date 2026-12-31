@@ -31,7 +31,7 @@ export function CompBlock({ agents, rate, map }: CompBlockProps) {
                 <AgentIcon name={a} size={64} />
               </GoPicture>
               <span className="flex items-center gap-1 text-label text-muted-foreground">
-                <RoleIcon agent={a} size={14} />
+                <RoleIcon agent={a} size={16} />
                 {capitalise(a)}
               </span>
             </li>

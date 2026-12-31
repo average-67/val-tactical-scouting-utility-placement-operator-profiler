@@ -86,15 +86,6 @@ it('sets both teams side by side, each per map and with its own maps', () => {
   )
 })
 
-it('says why a bar is faded, and only then', () => {
-  render(<UsageBlock team="c9" />)
-  expect(screen.queryByText(/^Faded/)).toBeNull()
-  cleanup()
-  page.answers.c9 = answer('neT', 7, 60)
-  render(<UsageBlock team="c9" />)
-  expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
-})
-
 it('switches to what was left and keeps that in the address', () => {
   render(<UsageBlock team="c9" />)
   fireEvent.click(screen.getByRole('button', { name: 'Unused' }))

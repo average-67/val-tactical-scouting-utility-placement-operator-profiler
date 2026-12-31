@@ -1,4 +1,4 @@
-export const MIN_THUMB = 32
+const MIN_THUMB = 32
 
 export function pageThumb(scrollTop: number, scrollHeight: number, viewHeight: number) {
   const room = scrollHeight - viewHeight

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 export function WonRate({ won, league }: { won: Share; league?: Share | null }) {
   if (!live(won)) return null
   return (
-    <span className="text-[length:calc(11px*var(--fs,1))] whitespace-nowrap tabular-nums">
+    <span className="text-mark whitespace-nowrap tabular-nums">
       <span className="sr-only">won </span>
       <span className={cn('font-label text-caption font-bold', !isSmall(won) && 'text-positive')}>
         {percentText(won)}

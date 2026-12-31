@@ -1,6 +1,6 @@
 import type { TipData } from '@/lib/stats/tip'
 import { tipOn } from '@/lib/app/tips/tips'
-import { type CSSProperties, type ReactNode, useId } from 'react'
+import { Children, type CSSProperties, type ReactNode, useId } from 'react'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import type { Go } from '@/lib/nav/go'
 import { withLeague } from '@/components/shared/pictures/league'
@@ -17,14 +17,27 @@ type RowsProps = {
   children: ReactNode
   label?: string
   labelWidth?: string
+  whole?: boolean
 }
 
-export const Rows = ({ children, label, labelWidth }: RowsProps) => (
+const FROM = 4
+const HALVES =
+  '@5xl:grid-flow-col @5xl:grid-cols-2 @5xl:grid-rows-[repeat(var(--rows),auto)] @5xl:gap-x-12'
+
+export const Rows = ({ children, label, labelWidth, whole }: RowsProps) => (
   <div className="@container fill -mx-1.5 min-w-0">
     <ul
       aria-label={label}
-      className="grid gap-1 has-[>li>button]:gap-2"
-      style={labelWidth ? ({ '--label': labelWidth } as CSSProperties) : undefined}
+      className={cn(
+        'grid gap-1 has-[>li>button]:gap-2',
+        !whole && Children.count(children) >= FROM && HALVES,
+      )}
+      style={
+        {
+          '--label': labelWidth,
+          '--rows': Math.ceil(Children.count(children) / 2),
+        } as CSSProperties
+      }
     >
       {children}
     </ul>
@@ -46,12 +59,7 @@ export const Against = ({ text, league, sample, few, big }: AgainstProps) => (
     </span>
     {league && (
       <span
-        className={cn(
-          'xn ml-1',
-          big
-            ? 'text-[length:calc(12px*var(--fs,1))] [&_svg]:size-3'
-            : 'text-[length:calc(11px*var(--fs,1))] [&_svg]:size-2.75',
-        )}
+        className={cn('xn ml-1', big ? 'text-mark [&_svg]:size-3' : 'text-mark [&_svg]:size-2.75')}
       >
         {' '}
         {withLeague(`league ${league}`)}

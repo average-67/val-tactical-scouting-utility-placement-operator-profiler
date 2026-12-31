@@ -18,6 +18,7 @@ import { GoLink } from '@/components/shared/layout/go'
 import { Tip } from '@/components/shared/tips/hint'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { SHEET_MARKS } from '@/lib/game/glyphs'
+import type { Tone } from '@/lib/game/tones'
 import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 import { EditorCtx, ListCtx, SectionCtx, type Api, type Kind, type Spot } from './dnd'
@@ -111,11 +112,12 @@ type KeptTileProps = {
   drag?: { name: string; kind?: Kind }
   rate?: Share
   unit?: string
+  tone?: Tone
   className?: string
   children: ReactNode
 }
 
-export function KeptTile({ k, label, drag, rate, unit, className, children }: KeptTileProps) {
+export function KeptTile({ k, label, drag, rate, unit, tone, className, children }: KeptTileProps) {
   const { editing, off } = useKept()
   const ed = useContext(EditorCtx)
   const list = useContext(ListCtx)
@@ -137,10 +139,16 @@ export function KeptTile({ k, label, drag, rate, unit, className, children }: Ke
   })
   const isOff = off(k)
   if (isOff && !editing) return null
-  if (!editing) return <li className={className}>{children}</li>
+  if (!editing)
+    return (
+      <li data-tone={tone} className={className}>
+        {children}
+      </li>
+    )
   return (
     <li
       ref={s.setNodeRef}
+      data-tone={tone}
       style={{ transform: Css.Translate.toString(s.transform), transition: s.transition }}
       className={cn(
         className,

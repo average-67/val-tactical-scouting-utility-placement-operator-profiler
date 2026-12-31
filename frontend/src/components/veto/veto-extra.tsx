@@ -64,7 +64,7 @@ export function NotesHeldBlock({ maps }: NotesHeldProps) {
         items={tried.map((m) => ({
           key: m.map,
           label: mapTitle(m.map),
-          icon: <MapImage map={m.map} width={44} height={22} />,
+          icon: <MapImage map={m.map} width={48} height={24} />,
           share: m.lines_held,
           link: links.map(m.map),
         }))}

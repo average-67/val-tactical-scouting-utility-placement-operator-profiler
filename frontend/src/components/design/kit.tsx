@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { Calls } from '@/hooks/data/use-calls'
-import { Garland } from '@/components/app/winter/lights'
-import { Gifts, Penguin, Pine, Snowman } from '@/components/app/winter/figures'
+import { WinterScene } from '@/components/app/winter/scenes'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
@@ -275,19 +274,8 @@ export function Marks() {
           use="December to February. Touch one of them."
         >
           {on ? (
-            <div className="relative h-36 overflow-hidden rounded-md bg-background">
-              <Garland live={live} className="absolute inset-x-1 top-1" />
-              <Pine live={live} className="absolute bottom-1 left-[6%]" />
-              <Gifts live={live} className="absolute bottom-1 left-[22%]" />
-              <Penguin live={live} className="absolute bottom-1 left-[36%]" />
-              <Penguin as="santa" live={live} className="absolute bottom-1 left-[52%]" />
-              <Penguin as="cool" live={live} className="absolute bottom-1 left-[68%]" />
-              <Snowman live={live} className="absolute right-[5%] bottom-1" />
-              <span
-                aria-hidden
-                className="absolute inset-x-0 bottom-0 h-1"
-                style={{ background: 'var(--snow)' }}
-              />
+            <div className="relative h-24 overflow-hidden rounded-md bg-background">
+              <WinterScene place="design" live={live} />
             </div>
           ) : (
             <Note>It comes back in December.</Note>

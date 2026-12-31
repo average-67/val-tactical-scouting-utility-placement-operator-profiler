@@ -54,15 +54,28 @@ type RingProps = {
   go?: Go
   onPick?: () => void
   on?: boolean
+  big?: boolean
 }
 
-export function Ring({ share, label, unit, league, look = 'fill-bar', go, onPick, on }: RingProps) {
+export function Ring({
+  share,
+  label,
+  unit,
+  league,
+  look = 'fill-bar',
+  go,
+  onPick,
+  on,
+  big,
+}: RingProps) {
   const lit = Math.round((TICKS * pct(share)) / 100)
   const other = solid(league) ? league : undefined
   const at = other && Math.round((TICKS * pct(other)) / 100) % TICKS
   const about = shareCard(label, share, { unit, league: other })
-  const box =
-    'relative grid aspect-square w-full max-w-36 place-items-center focus-visible:outline-2 focus-visible:outline-ring'
+  const box = cn(
+    'relative grid aspect-square w-full place-items-center focus-visible:outline-2 focus-visible:outline-ring',
+    big ? 'max-w-52' : 'max-w-36',
+  )
   const inner = (
     <>
       <Ticks

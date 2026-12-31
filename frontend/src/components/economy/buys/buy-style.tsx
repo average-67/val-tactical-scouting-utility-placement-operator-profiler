@@ -2,11 +2,10 @@ import type { BuyStyle } from '@/api/generated'
 import { BarList } from '@/components/shared/charts/bars'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { Block, Note } from '@/components/shared/layout/block'
-import { Legend } from '@/components/shared/charts/legend'
 import { LeagueBeside } from '@/components/shared/pictures/league'
 import { Share } from '@/components/shared/charts/share'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
-import { isFaded, solid } from '@/lib/stats/shapes'
+import { solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BuyCard } from './buy-card'
 import { BUY_GUN, BUY_LIMIT, BUYS, STYLE_ROWS } from '@/components/economy/economy-data'
@@ -44,7 +43,6 @@ function Tile({ s }: TileProps) {
 export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
   const { row } = useAccuracyRows()
   if (style.length === 0) return null
-  const few = style.some((s) => STYLE_ROWS.some((r) => isFaded(s[r.key])))
   return (
     <Block
       mark="credits"
@@ -53,7 +51,6 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
       lead="The white line is the league."
       test={<HoldsUp row={row('overview_economy')} unit="rounds" />}
     >
-      {few && <Legend items={[]} few="rounds" />}
       <div className="grid gap-3 @lg:grid-cols-3">
         {BUYS.map((b) => {
           const s = style.find((x) => x.buy === b)

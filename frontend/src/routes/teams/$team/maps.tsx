@@ -29,7 +29,7 @@ function Maps() {
   return (
     <>
       <PageHead
-        sub="Which maps they ban and pick, and what they choose when one is gone."
+        sub="What they ban and pick, and what they choose instead."
         scope={scopeOf(veto.data)}
         filters={[]}
       />
