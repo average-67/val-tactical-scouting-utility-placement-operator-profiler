@@ -48,9 +48,10 @@ type UsageBlockProps = {
   opponent?: string
   window?: string
   map?: string
+  aside?: string
 }
 
-export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
+export function UsageBlock({ team, opponent, window, map, aside }: UsageBlockProps) {
   const [use, setUse] = useChoice('use', USES)
   const mine = usePlayers(team, { window, map })
   const theirs = usePlayers(opponent ?? team, { window, map })
@@ -74,6 +75,7 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
       title={`${TITLE[use]}${map ? ` on ${mapTitle(map)}` : ''}`}
       lead="Average per map, whole team, both sides, every agent and opponent. Press a kind or a player to open their page."
       sub="Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the current five."
+      aside={aside}
       controls={<Seg label="Show" value={use} options={USES} onChange={setUse} />}
     >
       <div

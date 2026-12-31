@@ -62,7 +62,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
     ? 'No rounds to show here.'
     : gun && first.weapon !== gun && `${capitalise(gun)}: none in this window.`
   const word = buy === BuyKind.pistol ? 'Held' : 'Kills'
-  const unit = player && word === 'Kills' ? 'kills' : 'rounds'
+  const unit = !player ? 'player rounds' : word === 'Kills' ? 'kills' : 'rounds'
   return (
     <Block
       mark="crosshair"

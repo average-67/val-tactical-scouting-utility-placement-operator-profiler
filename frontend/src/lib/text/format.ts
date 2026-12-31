@@ -1,4 +1,4 @@
-import { Side, Stance } from '@/api/generated'
+import { Side } from '@/api/generated'
 export const mapTitle = (map: string) => map[0].toUpperCase() + map.slice(1)
 
 export const splitCsv = (s?: string) => (s ? s.split(',') : [])
@@ -17,12 +17,6 @@ export const SIDE_CHOICES = Object.values(Side).map((value) => ({
   value,
   label: SIDE_LABEL[value],
 }))
-
-export const STANCE_LABEL: Record<Stance, string> = {
-  [Stance.forward]: 'forward',
-  [Stance.held_back]: 'held back',
-  [Stance.none]: 'no position',
-}
 
 export const BUY: Record<string, string> = {
   pistol: 'Pistol rounds',

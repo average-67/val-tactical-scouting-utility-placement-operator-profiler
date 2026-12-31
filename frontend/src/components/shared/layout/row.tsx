@@ -174,7 +174,7 @@ export function Row({
   return (
     <li
       aria-current={chosen || undefined}
-      {...tipOn(onPick ? undefined : tip, at)}
+      {...tipOn(tip, at)}
       tabIndex={tip && !onPick && !link ? 0 : undefined}
       onMouseEnter={enter}
       onMouseLeave={leave}
@@ -193,13 +193,12 @@ export function Row({
         <button
           type="button"
           aria-labelledby={id}
-          {...tipOn(tip)}
           aria-pressed={pressed}
           onClick={onPick}
           onFocus={enter}
           onBlur={leave}
           className={cn(
-            'absolute inset-0 z-1 rounded-md focus-visible:outline-2 focus-visible:outline-ring',
+            'row-pick absolute inset-0 z-1 rounded-md focus-visible:outline-2 focus-visible:outline-ring',
             pressed && 'inset-ring-1 inset-ring-brand',
           )}
         />

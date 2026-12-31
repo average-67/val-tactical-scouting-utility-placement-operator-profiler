@@ -68,6 +68,15 @@ export const pickSpots = (
     .sort((a, b) => spotShare(b) - spotShare(a) || b.rounds.count - a.rounds.count)
     .slice(0, limit)
 
+export const cutWords = (...words: (string | false | undefined)[]) =>
+  capitalise(words.filter(Boolean).join(', ')) || undefined
+
+export const mapAside = (side: string | undefined, picked: boolean, show: Show) => {
+  const all = picked && show !== Show.spots
+  const tiles = [side, picked && !all && 'whole team'].filter(Boolean).join(', ')
+  return [tiles && `Tiles: ${tiles}`, all && 'Whole team'].filter(Boolean).join('. ') || undefined
+}
+
 const stackId = (s: StackedRow) => `${s.side}|${s.area}|${s.kind}`
 
 export const pickStacks = (rows: StackedRow[], side: MapSide, allowed: Set<string>) =>
@@ -98,10 +107,11 @@ type Props = {
   band: TimeBand
   onBand: (b: TimeBand) => void
   missing?: boolean
+  aside?: string
 }
 
 export function UtilityMapBlock(props: Props) {
-  const { v, map, show, onShow, band, onBand, missing } = props
+  const { v, map, show, onShow, band, onBand, missing, aside } = props
   const top = useAbilities(v)
   return (
     <div data-attn="utility-map" className="min-w-0">
@@ -110,6 +120,7 @@ export function UtilityMapBlock(props: Props) {
         title={`Utility on ${mapTitle(map)}`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate: the first wall on its line. Smokes placed on the tactical map have no drawing: their landing is not recorded."
         lead={READ[show]}
+        aside={aside}
         controls={
           <>
             {!missing && <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />}

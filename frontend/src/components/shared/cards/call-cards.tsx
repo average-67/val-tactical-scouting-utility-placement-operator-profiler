@@ -27,7 +27,6 @@ export type Call = Picture & {
   league?: string
   leagueCount?: string
   versus?: Versus
-  place?: number
   note?: ReactNode
   sample: string
   test?: ReactNode
@@ -225,24 +224,20 @@ const SwapButton = ({ label, onClick, children }: SwapButtonProps) => (
   </Button>
 )
 
-type FilledBarProps = { width: number; line?: number }
-
-const FilledBar = ({ width, line }: FilledBarProps) => (
-  <span aria-hidden data-bar="" className="relative h-bar-sm rounded-full bg-foreground/15">
-    <span
-      className="absolute inset-y-0 left-0 rounded-full bg-bar"
-      style={{ width: `${width}%` }}
-    />
-    {line !== undefined && <LeagueLine at={line} />}
-  </span>
-)
-
 function VersusBar({ own, league, percent }: Versus) {
   const full = percent ? 100 : Math.max(own, league) * 1.25
-  return <FilledBar width={(100 * own) / full} line={(100 * league) / full} />
+  return (
+    <span aria-hidden data-bar="" className="relative h-bar-sm rounded-full bg-foreground/15">
+      <span
+        className="absolute inset-y-0 left-0 rounded-full bg-bar"
+        style={{ width: `${(100 * own) / full}%` }}
+      />
+      <LeagueLine at={(100 * league) / full} />
+    </span>
+  )
 }
 
-const CallText = ({ title, mark, value, league, versus, place, note, sample, test }: Call) => (
+const CallText = ({ title, mark, value, league, versus, note, sample, test }: Call) => (
   <div className="relative @container flex flex-col bg-card">
     <div className="flex flex-1 flex-col px-4 py-2.5 text-caption">
       <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 @3xs:grid-cols-[1fr_auto] @3xs:gap-x-3">
@@ -262,8 +257,6 @@ const CallText = ({ title, mark, value, league, versus, place, note, sample, tes
       <div className="mt-auto grid pt-1">
         {versus ? (
           <VersusBar {...versus} />
-        ) : place !== undefined ? (
-          <FilledBar width={place} />
         ) : (
           <span aria-hidden className="h-bar-sm border-t border-foreground/20" />
         )}

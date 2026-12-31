@@ -11,6 +11,12 @@ afterEach(cleanup)
 
 const picked = (el: Element) => pickTip(el)?.dataset.tip ?? pickTip(el)?.dataset.count
 
+const pointed = (cover: Element, ...under: Element[]) => {
+  document.elementsFromPoint = () => [cover, ...under]
+  const point = { target: cover, clientX: 0, clientY: 0 } as unknown as PointerEvent
+  return picked(underPointer(point) as Element)
+}
+
 it('gives a count and the league trophy way to a row that already says them', () => {
   render(
     <>
@@ -175,14 +181,44 @@ it('gives the pointer the part it is on, through a link over the row, and the ke
   )
   const bar = screen.getByText('40')
   const link = screen.getByRole('link')
-  document.elementsFromPoint = () => [link, bar, bar.parentElement!]
-  const point = { target: link, clientX: 0, clientY: 0 } as unknown as PointerEvent
-  expect(picked(underPointer(point) as Element)).toBe('Attack\n85%, 40/47 rounds')
+  expect(pointed(link, bar, bar.parentElement!)).toBe('Attack\n85%, 40/47 rounds')
   expect(picked(link)).toBe('Rifle\n51/60 rounds')
   expect(tipAt(pickTip(link)!)).toBe('51/60 rounds')
   expect(tipAt(pickTip(link)!, true)).toMatchObject({
     rows: [{ name: 'Attack', value: '85%', note: '40/47 rounds' }],
   })
+})
+
+it('opens the tip of a link over a card when nothing under the pointer has one', () => {
+  render(
+    <section>
+      <a
+        href="#a"
+        className="call-link"
+        {...tipOn<HTMLAnchorElement>({ title: 'Jett', count: '63/102 rounds' })}
+      >
+        Jett
+      </a>
+      <p>62%</p>
+      <img alt="Haven" {...tipOn<HTMLImageElement>({ title: 'Haven' })} />
+    </section>,
+  )
+  const link = screen.getByRole('link')
+  expect(pointed(link, screen.getByText('62%'))).toBe('Jett\n63/102 rounds')
+  expect(pointed(link, screen.getByAltText('Haven'))).toBe('Haven')
+})
+
+it('answers for the part under the button of a row to press, else for the row', () => {
+  const flag = (
+    <img alt="Cambodia" {...tipOn<HTMLImageElement>({ title: 'Cambodia', quiet: true })} />
+  )
+  const items = [{ key: 'a', label: 'A Garden', share, note: flag }]
+  render(<BarList items={items} onPick={() => {}} />)
+  const button = screen.getByRole('button')
+  const row = 'A Garden\n85%, 40/47 rounds'
+  expect(pointed(button, screen.getByAltText('Cambodia'))).toBe('Cambodia')
+  expect(pointed(button, screen.getByText('85%'))).toBe(row)
+  expect(picked(button)).toBe(row)
 })
 
 it('leaves only the samples when both percents and the bar stand at the place', () => {

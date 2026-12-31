@@ -65,7 +65,11 @@ function Operator() {
         map={map}
         scope={scopeOf(q.data)}
         detail
-        filters={boardGun ? ['map', 'onePlayer'] : ['map', 'against', ...playerFilter, 'side']}
+        filters={
+          boardGun
+            ? ['map', 'onePlayer']
+            : ['map', 'against', ...playerFilter, ...(map ? (['side'] as const) : [])]
+        }
       />
       {notHeld ? (
         <NotHeld player={who} agent={role} gun={gun} />
@@ -78,7 +82,7 @@ function Operator() {
           why={`Under ${FEW} for ${name(team)}${map ? ` on ${mapTitle(map)}` : ''} with these filters, so there is nothing to draw.`}
         />
       )}
-      {(o || (map && !q.isPending)) && (
+      {!notHeld && (o || (map && !q.isPending)) && (
         <Bento page="weapons">
           {(o || g.fights) && !missing && (
             <Tile id="answer" span={o ? (map ? 6 : 8) : 12} tall narrow="row">
@@ -137,7 +141,7 @@ function Operator() {
           )}
           {o && known && (
             <Tile id="times" span={6}>
-              <HoldTimes o={o} gun={gun} side={side} />
+              <HoldTimes o={o} gun={gun} side={side} pickable={!!map} />
             </Tile>
           )}
           {o && !boardGun && !map && (

@@ -4,7 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Gun } from '@/components/shared/pictures/icons'
 import { Select } from '@/components/filters/select'
-import { Block } from '@/components/shared/layout/block'
+import { Block, SubHead } from '@/components/shared/layout/block'
 import { PickTiles } from '@/components/shared/cards/pick-tiles'
 import { MIN_HELD } from '@/lib/game/weapons/weapons'
 import { isRare } from '@/lib/stats/shapes'
@@ -65,6 +65,7 @@ export function GunMapBlock(props: GunMapProps) {
         )
       }
     >
+      {fights && <SubHead>Share of their gun kills</SubHead>}
       <PickTiles
         label="Guns"
         value={g.missing ? undefined : gun}
@@ -90,7 +91,6 @@ export function GunMapBlock(props: GunMapProps) {
                   { count: k.kills, total },
                   {
                     unit: 'kills',
-                    sub: 'Share of their gun kills',
                     rows: k.by ? [busiestRow(k.by)] : [],
                   },
                 ),

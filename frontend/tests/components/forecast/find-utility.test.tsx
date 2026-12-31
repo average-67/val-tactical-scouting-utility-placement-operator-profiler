@@ -38,11 +38,14 @@ vi.mock('@/lib/forecast/hunts', () => ({
   ],
 }))
 
-it('links the ability only after the call', () => {
+it('links the ability and marks the verdict only after the call', () => {
   render(<FindUtility found={{ spots: [], grid: 10 } as never} map="haven" team="A" />)
   expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.getByText('Call 1/1')).toBeTruthy()
+  expect(screen.queryByLabelText('wrong')).toBeNull()
   fireEvent.keyDown(screen.getByRole('button', { name: /Mark a place/ }), { key: 'ArrowRight' })
   fireEvent.click(screen.getByRole('button', { name: 'Look here' }))
+  expect(screen.getByLabelText('wrong')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'trapwire' }).getAttribute('href')).toBe(
     '/utility/haven/trapwire',
   )

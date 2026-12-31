@@ -21,7 +21,7 @@ export const Route = createFileRoute('/teams/$team/')({
 })
 
 function Start() {
-  const { team, window, side } = useStart()
+  const { team, window } = useStart()
   const { map } = Route.useSearch()
   const ovq = useOverview(team, { window })
   const hq = useHistory(team, { window })
@@ -39,7 +39,7 @@ function Start() {
         title={`Scouting ${teams.name(team)}`}
         scope={scopeOf(ovq.data)}
       />
-      <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} />
+      <PageFilters keys={['map']} scope={scopeOf(ovq.data)} />
       {ovq.data && !o ? (
         <Status pending={false} res={ovq.data} />
       ) : (
@@ -49,7 +49,7 @@ function Start() {
             {topTiles({ team, window, waits, matches })}
             {o && (
               <Tile id="rounds" span={6}>
-                <Rounds o={o} team={team} window={window} cut={!!(map || side)} />
+                <Rounds o={o} team={team} window={window} cut={!!map} />
               </Tile>
             )}
             {detail && (
@@ -59,7 +59,7 @@ function Start() {
             )}
             {detail && (
               <Tile id="differ" span={12}>
-                <FlagsBlock team={team} window={window} bothSides={!!side} />
+                <FlagsBlock team={team} window={window} cut={!!map} />
               </Tile>
             )}
             {detail && (

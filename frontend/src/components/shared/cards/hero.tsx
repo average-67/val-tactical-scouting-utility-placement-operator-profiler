@@ -55,6 +55,7 @@ export type HeroProps = {
   name: ReactNode
   note?: ReactNode
   test?: ReactNode
+  aside?: ReactNode
   ground?: string
   figure?: string
   art?: ReactNode
@@ -72,6 +73,7 @@ export const Hero = ({
   name,
   note,
   test,
+  aside,
   ground,
   figure,
   art,
@@ -85,6 +87,9 @@ export const Hero = ({
     title={title}
     lead={lead}
     sub={sub}
+    aside={
+      aside && <span className="sm:rounded-sm sm:bg-background/80 sm:px-2 sm:py-0.5">{aside}</span>
+    }
     className="turns relative isolate overflow-x-clip not-print:[content-visibility:visible]"
     art={
       <>

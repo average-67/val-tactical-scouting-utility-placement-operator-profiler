@@ -34,12 +34,13 @@ vi.mock('@/api/generated', async (original) => ({
   usePlayerPlaces: () => ({ data: undefined }),
 }))
 
+const o = {
+  pistol: { pistol: share, conversion: share, bonus: share },
+  buy_style: [{ buy: 'full', league_won: { count: 560, total: 1000 } }],
+  economy: [{ buy: 'full', won: share }],
+} as unknown as OverviewOut
+
 it('opens Economy on the games its numbers were counted from', () => {
-  const o = {
-    pistol: { pistol: share, conversion: share, bonus: share },
-    buy_style: [],
-    economy: [{ buy: 'full', won: share }],
-  } as unknown as OverviewOut
   render(<Rounds o={o} team="c9" window="2025" />)
   const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
   expect(links).toEqual(Array(3).fill('/teams/$team/economy {"window":"2025"}'))
@@ -49,4 +50,10 @@ it('shows the fights of a player without round detail, over every map', () => {
   render(<Players team="c9" window="all" />)
   expect(screen.getByText('Jackk')).toBeTruthy()
   expect(screen.getByText('12')).toBeTruthy()
+})
+
+it('prints the league beside the full buys', () => {
+  render(<Rounds o={o} team="c9" window="2025" />)
+  const tile = screen.getByText('Full buys won').closest('dt')?.parentElement
+  expect(tile?.textContent).toContain('56%')
 })

@@ -197,6 +197,8 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-31 | bury7 | WebStorm (MCP, driven by Claude Code) | Check 14 files of the pages and browser tests after they moved into groups, and load the shared run configurations | Every import was found and every configuration listed. Two notes: a deprecated name, and a link target that is in another file | Kept as is | `railway` |
 | 2026-12-31 | bury7 | DataGrip (MCP, driven by Claude Code) | Connect to the local database and count its matches | 3,322 matches in `vantage-db`, over the shared read-only connection | Kept | `railway` |
 | 2026-12-31 | bury7 | Qodana (community Python linter) | Bring the check back after the Qodana Cloud trial ended, and clear what it had missed since | 64 findings: hidden outer names, names set inside a condition, extra parentheses, a missing `super().__init__()`. No bug among them; Claude Code fixed them. Switched off: the protected member check, because it flags the public `_replace` and `_fields` of named tuples and ruff checks the same | 0 findings, without a token; every number of the evaluation stayed the same | `qodana.yaml`, `code_quality.yml` |
+| 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the new widget names | Three findings: two titles that did not fit when no spot or only an agent is chosen, and an old title in a Junie command. Wrote no files | Fixed the two titles; the command is an old task and stays | `feat/widget-names` |
+| 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the fixes of the style review | No findings. Wrote no files | Nothing to change | `fix/heavy-style-findings` |
 
 ## Air review findings and their fixes
 

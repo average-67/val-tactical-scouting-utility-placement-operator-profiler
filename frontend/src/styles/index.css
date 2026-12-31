@@ -301,6 +301,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 @media (max-width: 639px) { .pin::before { inset-inline: -16px; } }
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+@media (max-width: 639px) { .pin:has(#report-extra-actions) { position: relative; top: auto; } .pin:has(#report-extra-actions)::before { content: none; } }
 @media print { .pin { position: static; } }
 main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
 @media (max-width: 1023px) { main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 145px; } }
@@ -416,9 +417,9 @@ main :is(p, li) a:is(:not([class]), [class='active']) { color: var(--accent-text
   text-shadow: 3px 3px 0 var(--hard);
 }
 
-html[data-game="val"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
-@media (prefers-contrast: more) { html[data-game="val"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
-html[data-game="val"][data-palette="safe"] { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
+html[data-game="val"][data-contrast="more"], html[data-contrast="more"] .stage { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
+@media (prefers-contrast: more) { html[data-game="val"], html .stage { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
+html[data-game="val"][data-palette="safe"], html[data-palette="safe"] .stage { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
 html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
 
 .nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }

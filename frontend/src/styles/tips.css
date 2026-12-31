@@ -16,7 +16,7 @@
 }
 
 @media (pointer: coarse) {
-  :is(a, button)[data-tip] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  :is(a, button)[data-tip], .row-pick { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

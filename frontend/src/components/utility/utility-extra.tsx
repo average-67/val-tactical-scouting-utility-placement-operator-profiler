@@ -19,7 +19,7 @@ import { tipOn } from '@/lib/app/tips/tips'
 import { kindLabel } from '@/hooks/data/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
 
-type LayerProps = { layer: UtilityLayer; rows: AbilityRow[]; map?: string }
+type LayerProps = { layer: UtilityLayer; rows: AbilityRow[]; map?: string; aside?: string }
 
 const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
   flash_wall: { text: 'Flash and wall', test: 'wall_flash_combo' },
@@ -54,7 +54,7 @@ function timeRows(times: Cast[]) {
     ])
 }
 
-export function TimeBlock({ layer, rows, map }: LayerProps) {
+export function TimeBlock({ layer, rows, map, aside }: LayerProps) {
   const links = useLinks()
   const { row: acc } = useAccuracyRows()
   const { by_time: times = [], smoke_by: smokes = [] } = layer
@@ -71,6 +71,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
       title="Utility timing"
       sub="Seconds after the buy phase. Each number: rounds with a cast of the kind at that time. Point at it to see out of how many rounds."
       lead="Stronger colour: they cast it at that time in more rounds."
+      aside={aside}
     >
       {times.length === 0 ? (
         <Note>No cast by time for this filter.</Note>
@@ -185,7 +186,7 @@ function ComboCard({ c, rows, map }: ComboCardProps) {
   )
 }
 
-export function CombosBlock({ layer, rows, map }: LayerProps) {
+export function CombosBlock({ layer, rows, map, aside }: LayerProps) {
   const combos = distinctCombos(layer.combos ?? []).sort((a, b) => b.rounds.count - a.rounds.count)
   return (
     <Block
@@ -194,6 +195,7 @@ export function CombosBlock({ layer, rows, map }: LayerProps) {
       lead="Longer bar: they do it in more rounds."
       sub="Rounds with the pair of casts, out of their rounds with any utility cast."
       few="rounds"
+      aside={aside}
     >
       {combos.length === 0 ? (
         <Note>No combo for this filter.</Note>

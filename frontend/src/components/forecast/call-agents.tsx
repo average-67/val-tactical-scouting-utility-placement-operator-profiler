@@ -70,7 +70,7 @@ const AgentGrid = ({ agents, gone, chosen, onPick }: AgentGridProps) => (
           aria-label={capitalise(agent)}
           aria-pressed={chosen === agent}
           onClick={() => onPick(agent)}
-          className="press grid w-full justify-items-center gap-1 rounded-lg p-1.5 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-30 disabled:grayscale aria-pressed:bg-accent-tint aria-pressed:ring-2 aria-pressed:ring-brand"
+          className="press grid w-full justify-items-center gap-1 rounded-lg p-1.5 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-30 disabled:grayscale aria-pressed:bg-accent-tint"
         >
           <AgentIcon name={agent} size={48} className="rounded-md" />
           <span className="text-caption">{capitalise(agent)}</span>
@@ -167,7 +167,7 @@ export function CallAgents({ replay, series, matches, team, vs }: CallAgentsProp
     <div className="flex h-full flex-col gap-4">
       <StepMarks calls={calls} />
       {turn ? (
-        <div className="relative isolate flex min-h-116 grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 @3xl:p-6">
+        <div className="stage relative isolate flex min-h-116 grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 @3xl:p-6">
           <img
             key={turn.map.map}
             src={splash(turn.map.map)}

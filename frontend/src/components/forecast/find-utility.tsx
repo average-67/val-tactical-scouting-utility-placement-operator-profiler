@@ -13,6 +13,8 @@ import { hunts, type Mark, spotNear, WITHIN_M } from '@/lib/forecast/hunts'
 import { placeAt } from '@/lib/game/callouts'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { capitalise, mapTitle, tellApart } from '@/lib/text/format'
+import { StepMarks } from './call-bar'
+import { Mark as Tick } from './outcome'
 
 const STEP = 0.05
 const ARROWS: Record<string, [number, number]> = {
@@ -63,6 +65,12 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
   )
 }
 
+const stepsOf = (right: boolean[], of: number, open: boolean) => ({
+  no: open ? right.length + 1 : right.length,
+  of,
+  calls: Array.from({ length: of }, (_, i) => (i < right.length ? { you: right[i] } : undefined)),
+})
+
 type FindUtilityProps = { found: SpotsOut; map: string; team: string }
 
 export function FindUtility({ found, map, team }: FindUtilityProps) {
@@ -83,7 +91,8 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
       </GoLink>
     </>
   )
-  const hits = marks.filter((m, i) => spotNear(m, all[i].spots, found)).length
+  const right = marks.map((m, i) => !!spotNear(m, all[i].spots, found))
+  const hits = right.filter(Boolean).length
   const said = open ? mark : marks.at(-1)
   const near = !open && said && spotNear(said, hunt.spots, found)
   const over = marks.length === all.length
@@ -96,94 +105,96 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
   const idOf = (cell: number, i: number) => `${hunt.id} ${cell} ${i}`
   const names = tellApart(hunt.spots.map((s) => s.callout ?? 'Open ground'))
   return (
-    <div className="map-pair">
-      <MapView
-        map={map}
-        unit="rounds"
-        quiet
-        hover={hover}
-        onHover={setHover}
-        points={
-          open
-            ? []
-            : hunt.spots.map((s, i) => ({
-                id: idOf(s.cell, i),
-                ...cellToUv(s.cell, found.grid),
-                weight: s.rounds.count,
-                side: s.side,
-                agent: capitalise(s.agent),
-                ability: s.ability,
-                label: `${abilityTitle(s.ability)}${s.callout ? ` at ${names[i]}` : ''}`,
-                rate: s.rounds,
-              }))
-        }
-        layer={
-          <MarkLayer map={map} mark={said} onMark={open ? setMark : undefined} onDone={call} />
-        }
-      />
-      <div className="grid gap-4 self-center">
-        <div className="flex items-center gap-3">
-          <CastIcon agent={capitalise(hunt.agent)} ability={hunt.ability} size={48} />
-          <div>
-            <h3 aria-live="polite" className="text-kpi font-bold">
-              {hunt.trap ? `Where does ${team} set ` : `From where does ${team} use `}
-              {named}?
-            </h3>
-            <p className="text-label text-muted-foreground">
-              On defence. {open ? marks.length + 1 : marks.length}/{all.length}
-            </p>
+    <div className="grid gap-4">
+      <StepMarks calls={stepsOf(right, all.length, open)} />
+      <div className="map-pair">
+        <MapView
+          map={map}
+          unit="rounds"
+          quiet
+          hover={hover}
+          onHover={setHover}
+          points={
+            open
+              ? []
+              : hunt.spots.map((s, i) => ({
+                  id: idOf(s.cell, i),
+                  ...cellToUv(s.cell, found.grid),
+                  weight: s.rounds.count,
+                  side: s.side,
+                  agent: capitalise(s.agent),
+                  ability: s.ability,
+                  label: `${abilityTitle(s.ability)}${s.callout ? ` at ${names[i]}` : ''}`,
+                  rate: s.rounds,
+                }))
+          }
+          layer={
+            <MarkLayer map={map} mark={said} onMark={open ? setMark : undefined} onDone={call} />
+          }
+        />
+        <div className="grid gap-4 self-center">
+          <div className="flex items-center gap-3">
+            <CastIcon agent={capitalise(hunt.agent)} ability={hunt.ability} size={48} />
+            <div>
+              <h3 aria-live="polite" className="text-kpi font-bold">
+                {hunt.trap ? `Where does ${team} set ` : `From where does ${team} use `}
+                {named}?
+              </h3>
+              <p className="text-label text-muted-foreground">On defence.</p>
+            </div>
           </div>
-        </div>
-        <p role="status" className="text-section font-semibold">
-          {open
-            ? said
-              ? `Your mark: ${placeAt(map, said.u, said.v)}`
-              : 'Press the map where you expect it.'
-            : near
-              ? `Found it, at ${near.callout ? names[hunt.spots.indexOf(near)] : 'their spot'}.`
-              : `Not there. They like ${hunt.spots[0].callout ?? 'another spot'} most.`}
-        </p>
-        {!open && (
-          <PlaceList
-            unit="rounds"
-            active={hover}
-            onHover={setHover}
-            rows={hunt.spots.map((s, i) => ({
-              id: idOf(s.cell, i),
-              name: names[i],
-              side: s.side,
-              share: s.rounds,
-              league: s.league,
-            }))}
-          />
-        )}
-        <div className="flex flex-wrap items-center gap-4">
-          {open ? (
-            <Button size="touch" disabled={!mark} onClick={call}>
-              Look here
-            </Button>
-          ) : over ? (
-            <Button
-              size="touch"
-              variant="outline"
-              onClick={() => {
-                setMarks([])
-                setOpen(true)
-              }}
-            >
-              Look again
-            </Button>
-          ) : (
-            <Button autoFocus size="touch" onClick={() => setOpen(true)}>
-              Next one
-            </Button>
+          <p role="status" className="flex items-center gap-2 text-section font-semibold">
+            {!open && <Tick right={!!near} />}
+            {open
+              ? said
+                ? `Your mark: ${placeAt(map, said.u, said.v)}`
+                : 'Press the map where you expect it.'
+              : near
+                ? `Found it, at ${near.callout ? names[hunt.spots.indexOf(near)] : 'their spot'}.`
+                : `Not there. They like ${hunt.spots[0].callout ?? 'another spot'} most.`}
+          </p>
+          {!open && (
+            <PlaceList
+              unit="rounds"
+              active={hover}
+              onHover={setHover}
+              rows={hunt.spots.map((s, i) => ({
+                id: idOf(s.cell, i),
+                name: names[i],
+                side: s.side,
+                share: s.rounds,
+                league: s.league,
+              }))}
+            />
           )}
-          {marks.length > 0 && (
-            <span className="flex items-center gap-2 text-muted-foreground">
-              You found {hits}/{marks.length}, within {WITHIN_M} m
-              <HoldsUp row={row(AccuracyKind.spots_own)} />
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-4">
+            {open ? (
+              <Button size="touch" disabled={!mark} onClick={call}>
+                Look here
+              </Button>
+            ) : over ? (
+              <Button
+                size="touch"
+                variant="outline"
+                onClick={() => {
+                  setMarks([])
+                  setOpen(true)
+                }}
+              >
+                Look again
+              </Button>
+            ) : (
+              <Button autoFocus size="touch" onClick={() => setOpen(true)}>
+                Next one
+              </Button>
+            )}
+            {marks.length > 0 && (
+              <span className="flex items-center gap-2 text-muted-foreground">
+                You found {hits}/{marks.length}, within {WITHIN_M} m
+                <HoldsUp row={row(AccuracyKind.spots_own)} />
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>

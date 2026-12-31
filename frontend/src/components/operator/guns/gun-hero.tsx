@@ -19,8 +19,8 @@ function teamUse(rows: GunWin[], gun: string) {
     most && {
       line: `It is their ${placeWord(most.at)} gun in ${most.when}.`,
       stats: [
-        stat(`Held in ${most.when}`, most.held, 'rounds', most.league_held),
-        stat('Won with it', most.won, 'rounds', most.league_won),
+        stat(`Held in ${most.when}`, most.held, 'player rounds', most.league_held),
+        stat('Won with it', most.won, 'player rounds', most.league_won),
       ],
     }
   )
