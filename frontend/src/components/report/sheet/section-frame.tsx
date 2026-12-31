@@ -12,6 +12,8 @@ import {
 import { Tip } from '@/components/shared/tips/hint'
 import { copyOwnBlock, removeOwnBlock, resetSection, toggleHidden } from '@/lib/report/draft-ops'
 import { clampSize, COLS } from '@/lib/report/report-store'
+import { SHEET_MARKS } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
 import { EditorCtx, OrderCtx, type Spot } from '@/components/report/editor/dnd'
 
@@ -31,11 +33,13 @@ export function SectionFrame({ id, title, size, children }: FrameProps) {
     data: { type: 'section', id, label: title } satisfies Spot,
     disabled: !editing,
   })
+  const mark = SHEET_MARKS[id]
+  const tone = mark && TONE[mark]
   const width = live ?? size
   const style = { '--w': width } as CSSProperties
   if (!editing)
     return (
-      <div className="ed-sec" style={style}>
+      <div data-tone={tone} className="ed-sec" style={style}>
         {children}
       </div>
     )
@@ -63,6 +67,7 @@ export function SectionFrame({ id, title, size, children }: FrameProps) {
         el.current = n
         s.setNodeRef(n)
       }}
+      data-tone={tone}
       style={style}
       className={cn(
         'ed-sec ed-on',

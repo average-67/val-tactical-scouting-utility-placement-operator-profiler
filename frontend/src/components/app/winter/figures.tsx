@@ -12,6 +12,7 @@ import {
   snowman,
   STAR,
 } from '@/lib/app/winter/winter-art'
+import { addTarget, toss } from '@/lib/app/winter/snow-bits'
 import { useNotice } from '@/hooks/screen/use-notice'
 import { cn } from '@/lib/utils'
 import { type Bulb, Lights } from './lights'
@@ -32,6 +33,14 @@ function Figure({ children, live, trick, lively, onTouch }: FigureProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const play = ({ frames, ms }: Move) =>
     ref.current?.animate?.(frames, { duration: ms, easing: 'ease-in-out' })
+  const box = () => ref.current?.getBoundingClientRect()
+  const hit = () => {
+    const at = box()
+    if (at) toss(at.left + at.width / 2, at.top + at.height / 3, 8)
+    if (onTouch) onTouch()
+    else play(trick ?? anyOf(TRICKS))
+  }
+  useEffect(() => (live ? addTarget({ box, hit }) : undefined))
   const clicks = useNotice((s) => s.clicks)
   const seen = useRef(clicks)
   useEffect(() => {
@@ -46,7 +55,7 @@ function Figure({ children, live, trick, lively, onTouch }: FigureProps) {
       type="button"
       aria-hidden
       tabIndex={-1}
-      onClick={live ? (onTouch ?? (() => play(trick ?? anyOf(TRICKS)))) : undefined}
+      onClick={live ? hit : undefined}
       className={cn('relative block', live ? 'pointer-events-auto' : 'pointer-events-none')}
     >
       {children}
@@ -56,7 +65,9 @@ function Figure({ children, live, trick, lively, onTouch }: FigureProps) {
 
 const SWAY: Move = {
   ms: 900,
-  frames: [0, -2, 2, -1, 1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+  frames: [0, -2, 2, -1, 1, 0].map((x) => ({
+    transform: `translateX(${x}px)`,
+  })),
 }
 
 type LiveProps = { live: boolean; className?: string }
@@ -94,7 +105,11 @@ export function Chick({ live, className }: LiveProps) {
   return (
     <div ref={box} className={className}>
       <Figure lively live={live}>
-        <Sprite rows={CHICK} className={cn('edged', look === 'right' && '-scale-x-100')} />
+        <Sprite
+          rows={CHICK}
+          fills={{ n: 'var(--snow-chick)' }}
+          className={cn('edged', look === 'right' && '-scale-x-100')}
+        />
       </Figure>
     </div>
   )
@@ -178,7 +193,9 @@ export function Builder({ live, className }: LiveProps) {
             <Sprite rows={MAN.slice(HEAD_ROWS)} className="edged" />
             <span
               className="absolute bottom-full left-0 motion-safe:transition-transform motion-safe:duration-700"
-              style={{ transform: built ? 'none' : `translate(${-APART}px, ${-held * FINE}px)` }}
+              style={{
+                transform: built ? 'none' : `translate(${-APART}px, ${-held * FINE}px)`,
+              }}
             >
               <Sprite rows={MAN.slice(0, HEAD_ROWS)} className="edged" />
             </span>
@@ -211,7 +228,10 @@ export function Pine({ live, className }: LiveProps) {
         <Lights bulbs={BULBS} size={[PINE[0].length, PINE.length]} live={live} />
         <span
           className="absolute"
-          style={{ left: ((PINE[0].length - STAR[0].length) / 2) * FINE, top: -3 * FINE }}
+          style={{
+            left: ((PINE[0].length - STAR[0].length) / 2) * FINE,
+            top: -3 * FINE,
+          }}
         >
           <Sprite rows={STAR} />
         </span>

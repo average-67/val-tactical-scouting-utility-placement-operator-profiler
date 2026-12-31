@@ -7,18 +7,23 @@ export const SNOW: Fills = {
   c: 'var(--snow-cap)',
   w: 'var(--snow-body)',
   s: 'var(--snow-shade)',
+  p: 'var(--snow-dots)',
   k: 'var(--snow-ink)',
+  n: 'var(--snow-coat)',
+  o: 'var(--snow-beak)',
+  t: 'var(--snow-twig)',
+  y: 'var(--snow-star)',
   g: 'var(--snow-pine)',
-  d: 'color-mix(in oklab, var(--snow-pine) 70%, var(--snow-ink))',
+  d: 'var(--snow-pine-dark)',
   a: 'var(--brand)',
 }
 
 export type Look = 'left' | 'ahead' | 'right'
 
 const FACE: Record<Look, string[]> = {
-  left: ['.wkkwwkkwwww.', '.wkkwwkkwwws.', '.wwwwaawwwws.', '.wwwwwwwwwss.'],
-  ahead: ['.wwwkkwwkkww.', '.wwwkkwwkkws.', '.wwwwwaawwws.', '.wwwwwwwwwss.'],
-  right: ['.wwwwwkkwwkk.', '.wwwwwkkwwkk.', '.wwwwwwwaaws.', '.wwwwwwwwwss.'],
+  left: ['.wkkwwkkwwww.', '.wkkwwkkwwws.', '.wwwwoowwwws.', '.wwwwwwwwwss.'],
+  ahead: ['.wwwkkwwkkww.', '.wwwkkwwkkws.', '.wwwwwoowwws.', '.wwwwwwwwwss.'],
+  right: ['.wwwwwkkwwkk.', '.wwwwwkkwwkk.', '.wwwwwwwoows.', '.wwwwwwwwwss.'],
 }
 
 export const snowman = (look: Look) => [
@@ -28,8 +33,8 @@ export const snowman = (look: Look) => [
   '.wwwwwwwwwww.',
   ...FACE[look],
   '..aaaaaaaaa..',
-  'g.wwwwwwaas.g',
-  '.gwwwkwwwaag.',
+  't.wwwwwwaas.t',
+  '.twwwkwwwaat.',
   '.wwwwwwwwaas.',
   '.wwwwkwwwwss.',
   '.wwwwwwwwwss.',
@@ -37,57 +42,57 @@ export const snowman = (look: Look) => [
 ]
 
 export const PENGUIN = [
-  '....ggggg....',
-  '...sggggggg..',
-  '..sggggggggg.',
-  '..gwwwgwwwg..',
-  '..gwkwwwkwg..',
-  '..gwkwawkwg..',
-  '..gwwwawwwg..',
+  '....nnnnn....',
+  '...snnnnnnn..',
+  '..snnnnnnnnn.',
+  '..nwwwnwwwn..',
+  '..nwkwwwkwn..',
+  '..nwkwowkwn..',
+  '..nwwwowwwn..',
   '..aaaaaaaaa..',
-  '.sgwwwwwaaggg',
-  'sgwwwwwwwwggg',
-  'g.wwwwwwwws.g',
-  '..gwwwwwwsg..',
-  '..ggwwwwsgg..',
-  '...aaa.aaa...',
+  '.snwwwwwaannn',
+  'snwwwwwwwwnnn',
+  'n.wwwwwwwws.n',
+  '..nwwwwwwsn..',
+  '..nnwwwwsnn..',
+  '...ooo.ooo...',
 ]
 
 export const HANDS_UP = [
-  'g...ggggg...g',
-  'gg.sgggggg.gg',
-  '.gsggggggggg.',
+  'n...nnnnn...n',
+  'nn.snnnnnn.nn',
+  '.nsnnnnnnnnn.',
   ...PENGUIN.slice(3, 8),
-  '..gwwwwwaag..',
-  '..gwwwwwwwg..',
-  '..gwwwwwwsg..',
+  '..nwwwwwaan..',
+  '..nwwwwwwwn..',
+  '..nwwwwwwsn..',
   ...PENGUIN.slice(11),
 ]
 
 export const CHICK = [
-  '..sgggg..',
-  '.sgggggg.',
-  '.gwwgwwg.',
-  '.gkwawkg.',
-  '.gwwwwwg.',
-  'sgaaaaagg',
-  '.gwwwwwg.',
-  '..aa.aa..',
+  '..snnnn..',
+  '.snnnnnn.',
+  '.nwwnwwn.',
+  '.nkwowkn.',
+  '.nwwwwwn.',
+  'snaaaaann',
+  '.nwwwwwn.',
+  '..oo.oo..',
 ]
 
 export const SLIDING = [
-  '............gggg..',
-  '...........gggggg.',
-  '....gggggggggwkgg.',
-  'a.gggssssgggaawwaa',
-  'aagggggggggwaawww.',
-  '..ggwwwwwwwwaawg..',
+  '............nnnn..',
+  '...........nnnnnn.',
+  '....nnnnnnnnnwknn.',
+  'o.nnnssssnnnaawwoo',
+  'oonnnnnnnnnwaawww.',
+  '..nnwwwwwwwwaawn..',
   '....wwwwwwwwwa....',
 ]
 
 export const HEAD_ROWS = 8
 
-export const STAR = ['..a..', 'aawaa', '.aaa.', '.a.a.']
+export const STAR = ['..y..', 'yywyy', '.yyy.', '.y.y.']
 
 export const PINE = [
   '......w......',
@@ -103,8 +108,8 @@ export const PINE = [
   '..wwgggdddd..',
   '.wggggggdddd.',
   'wwggggggddddd',
-  '.....ddd.....',
-  '.....ddd.....',
+  '.....ttt.....',
+  '.....ttt.....',
 ]
 
 export function parts(rows: readonly string[]): Part[] {

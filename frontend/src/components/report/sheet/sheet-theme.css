@@ -1,25 +1,27 @@
 .paper { --negative: #a8301f; }
 [data-game="lol"] [data-sheet="dark"] .paper {
   --background: #0b0b0d; --card: #151518; --popover: #151518; --foreground: #eef0f3; --card-foreground: #eef0f3;
-  --muted-foreground: #a3aab4; --faint: #8b93a0; --border: #2e333b; --line-strong: #3a3f48; --track: #262a31;
+  --muted-foreground: #a3aab4; --faint: #8b93a0; --border: #2a2a30; --line-strong: #3a3f48; --track: #262a31;
   --secondary: #262a31; --raised: #151518; --accent: #262a31; --accent-tint: rgb(11 224 207 / .12); --input: #50565f;
   --ink-3: #151518; --ink-6: #2e333b; --ink-10: #808894;
   --primary: #0be0cf; --primary-foreground: #05080c; --brand: #0be0cf; --brand-2: #eef0f3;
   --chart-1: #0be0cf; --chart-2: #dfc590; --chart-3: #5b6a80; --side-1: #6aa8ff; --side-2: #ff8a78;
+  --tone-gold: #f0c95c; --tone-orange: #ff9f4d; --tone-pink: #ff7ab8; --tone-violet: #b195ff; --tone-blue: #74aaff; --tone-cyan: #4fd8e8; --tone-green: #62db90;
   --negative: #f59896; color-scheme: dark;
 }
 [data-game="val"] [data-sheet="dark"] .paper {
   --background: #0b0b0d; --card: #151518; --popover: #151518; --foreground: #eef0f3; --card-foreground: #eef0f3;
-  --muted-foreground: #a3aab4; --faint: #8b93a0; --border: #2e333b; --line-strong: #3a3f48; --track: #262a31;
+  --muted-foreground: #a3aab4; --faint: #8b93a0; --border: #2a2a30; --line-strong: #3a3f48; --track: #262a31;
   --secondary: #262a31; --raised: #151518; --accent: #262a31; --accent-tint: rgb(255 90 102 / .12); --input: #50565f;
   --ink-3: #151518; --ink-6: #2e333b; --ink-10: #808894;
   --primary: #ff5a66; --primary-foreground: #000; --brand: #ff5a66; --brand-2: #eef0f3;
   --chart-1: #ff5a66; --chart-2: #7fc8d6; --chart-3: #c7303f; --side-1: #ff5a66; --side-2: #7fc8d6;
+  --tone-gold: #f0c95c; --tone-orange: #ff9f4d; --tone-pink: #ff7ab8; --tone-violet: #b195ff; --tone-blue: #74aaff; --tone-cyan: #4fd8e8; --tone-green: #62db90;
   --negative: #f59896; color-scheme: dark;
 }
 html[data-palette="safe"] [data-sheet="dark"] .paper { --chart-1: #ff9e3d; --chart-2: #5aa9ff; --primary: #5aa9ff; --bar: #5aa9ff; }
 [data-game="lol"][data-palette="safe"] [data-sheet="dark"] .paper { --side-1: #5aa9ff; --side-2: #ff9e3d; }
 [data-game="val"][data-palette="safe"] [data-sheet="dark"] .paper { --side-1: #ff9e3d; --side-2: #5aa9ff; }
-[data-sheet="dark"] .rp-opmark img { filter: none; }
 
 [data-game] [data-sheet][data-accent] .paper { --brand: var(--pick); --primary: var(--pick); --primary-foreground: var(--on-pick); --bar: var(--pick); --chart-1: var(--pick); }
+[data-game] [data-sheet][data-accent] .paper, [data-game] [data-sheet][data-accent] .paper [data-tone] { --tone: var(--pick); }

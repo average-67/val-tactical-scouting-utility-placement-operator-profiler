@@ -3,7 +3,7 @@ import { FINE } from '@/lib/app/winter/winter-art'
 
 export type Bulb = readonly [x: number, y: number]
 
-const COLOURS = ['var(--brand)', 'var(--snow-body)']
+const COLOURS = ['#ff5a5a', '#ffd24a', '#5fc8ff', '#ff8fd0']
 const STRINGS = 3
 const PATTERNS = ['twinkle', 'chase', 'steady']
 

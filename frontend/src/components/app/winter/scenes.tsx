@@ -4,26 +4,27 @@ import { snowGround } from '@/lib/app/winter/lying-snow'
 import { FINE } from '@/lib/app/winter/winter-art'
 import { Builder, Chick, Pine, Slider, Snowman } from './figures'
 import { Snow } from './snow'
+import { SnowBed } from './snow-bed'
 import { Sprite } from './sprite'
 
 const GROUND = snowGround(240, 10)
 
-function Ground() {
+function Ground({ live }: { live: boolean }) {
   const id = useId()
   const [wide, high] = [GROUND[0].length * FINE, GROUND.length * FINE]
   return (
-    <svg aria-hidden className="absolute inset-x-0 bottom-0 w-full" height={high}>
+    <SnowBed live={live} width="100%" height={high} className="absolute inset-x-0 bottom-0">
       <pattern id={id} width={wide} height={high} patternUnits="userSpaceOnUse">
         <Sprite rows={GROUND} />
       </pattern>
       <rect width="100%" height="100%" fill={`url(#${id})`} />
-    </svg>
+    </SnowBed>
   )
 }
 
 export const WinterScene = ({ live }: { live: boolean }) => (
   <div className="@container relative h-full">
-    <Ground />
+    <Ground live={live} />
     <Pine live={live} className="absolute bottom-2 left-[5%]" />
     <Snowman live={live} className="absolute bottom-2 left-[calc(5%+58px)]" />
     <Slider live={live} className="absolute bottom-2 left-[40%]" />

@@ -1,4 +1,6 @@
 import { readStored, writeStored } from '@/lib/app/kept/storage'
+import { useSyncExternalStore } from 'react'
+import { useTheme } from '@/lib/app/theme'
 import { create } from 'zustand'
 
 const KEY = 'report-sheet-theme'
@@ -19,22 +21,49 @@ type Accent = (typeof ACCENTS)[number]
 const ACCENT_KEY = 'report-sheet-accent'
 const stored = readStored(ACCENT_KEY)
 
+const picked = readStored(KEY)
+
 type SheetLook = {
-  theme: SheetTheme
+  picked?: SheetTheme
   accent: Accent
   set: (t: SheetTheme) => void
   setAccent: (a: Accent) => void
 }
 
 export const useSheetTheme = create<SheetLook>((set) => ({
-  theme: readStored(KEY) === JSON.stringify(SheetTheme.dark) ? SheetTheme.dark : SheetTheme.light,
+  picked: Object.values(SheetTheme).find((t) => JSON.stringify(t) === picked),
   accent: ACCENTS.find((a) => JSON.stringify(a.id) === stored) ?? ACCENTS[0],
-  set: (theme) => {
-    writeStored(KEY, JSON.stringify(theme))
-    set({ theme })
+  set: (picked) => {
+    writeStored(KEY, JSON.stringify(picked))
+    set({ picked })
   },
   setAccent: (accent) => {
     writeStored(ACCENT_KEY, JSON.stringify(accent.id))
     set({ accent })
   },
 }))
+
+let printing = false
+const onPrint = (changed: () => void) => {
+  const stop = new AbortController()
+  for (const [event, now] of [
+    ['beforeprint', true],
+    ['afterprint', false],
+  ] as const)
+    addEventListener(
+      event,
+      () => {
+        printing = now
+        changed()
+      },
+      stop,
+    )
+  return () => stop.abort()
+}
+
+export function usePaper(): SheetTheme {
+  const picked = useSheetTheme((s) => s.picked)
+  const app = useTheme((s) => s.theme)
+  const onPaper = useSyncExternalStore(onPrint, () => printing)
+  return picked ?? (onPaper ? SheetTheme.light : app)
+}
