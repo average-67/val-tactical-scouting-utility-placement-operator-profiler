@@ -1,6 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { Check, Minus } from 'lucide-react'
-import { Pair } from '@/components/shared/charts/bars'
+import { CallBars } from '@/components/accuracy/call-bars'
 import { Block } from '@/components/shared/layout/block'
 import { Legend } from '@/components/shared/charts/legend'
 import { Share } from '@/components/shared/charts/share'
@@ -28,13 +28,12 @@ const Mark = ({ good }: { good: boolean }) =>
 
 function tested(r: CallRow, t: Test) {
   const size = r.ours?.total ?? r.sample ?? 0
-  return [
-    size > 0 && `Tested on ${countText(size)} ${unitOf(r, t.on)}.`,
-    t.guess && `Plain guess: ${t.guess}.`,
-  ]
+  return [size > 0 && `${countText(size)} ${unitOf(r, t.on)}.`, t.guess && `Guess: ${t.guess}.`]
     .filter(Boolean)
     .join(' ')
 }
+
+const inShort = (verdict: string) => verdict.replace(' than a guess', '')
 
 const useAsked = () => useLocation({ select: (at) => at.hash })
 
@@ -47,38 +46,29 @@ function Call({ r }: { r: CallRow }) {
       id={r.kind}
       aria-current={chosen || undefined}
       className={cn(
-        'grid scroll-mt-20 lg:scroll-mt-6 gap-x-8 gap-y-2 py-4 lg:grid-cols-2',
-        chosen ? 'chosen -mx-3 rounded-md px-3' : 'first:pt-0 last:pb-0',
+        'grid scroll-mt-20 content-start gap-2 border-t border-border py-4 lg:scroll-mt-6',
+        chosen && 'chosen rounded-md px-3',
       )}
     >
-      <div>
+      <div className="flex items-baseline justify-between gap-4">
         <h3 className="text-section font-semibold">{test.name}</h3>
-        <p>{test.right}</p>
-        <p className="mt-1 text-label text-muted-foreground">{tested(r, test)}</p>
-        {r.strong_teams && (
-          <p className="mt-1 text-label text-muted-foreground">
-            Mostly because strong teams do it.
-          </p>
-        )}
-      </div>
-      <div className="grid content-start gap-2">
-        <p className="flex items-center gap-1.5 font-medium">
+        <p className="flex shrink-0 items-center gap-1.5 font-medium">
           <Mark good={v.good} />
-          {v.text}
+          {inShort(v.text)}
         </p>
-        {r.ours && r.guess && (
-          <div className="text-label">
-            <span className="sr-only">We, then the plain guess:</span>
-            <Pair a={r.ours} b={r.guess} unit={unitOf(r, test.on)} />
-          </div>
-        )}
-        {r.in_three && r.guess_in_three && (
-          <p className="text-label">
-            One of our three names was right in <Share share={r.in_three} unit="" percent compact />
-            , one of the guess’s three in <Share share={r.guess_in_three} unit="" percent compact />
-          </p>
-        )}
       </div>
+      <p>{test.right}</p>
+      {r.ours && r.guess && <CallBars ours={r.ours} guess={r.guess} unit={unitOf(r, test.on)} />}
+      {r.in_three && r.guess_in_three && (
+        <p className="text-label">
+          One of our three names was right in <Share share={r.in_three} unit="" percent compact />,
+          one of the guess’s three in <Share share={r.guess_in_three} unit="" percent compact />
+        </p>
+      )}
+      <p className="text-label text-muted-foreground">{tested(r, test)}</p>
+      {r.strong_teams && (
+        <p className="text-label text-muted-foreground">Mostly because strong teams do it.</p>
+      )}
     </li>
   )
 }
@@ -99,7 +89,7 @@ function Calls({ rows }: { rows: CallRow[] }) {
           ]}
         />
       )}
-      <ul className="divide-y divide-border">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-(--g) lg:grid-cols-2">
         {callsOf(rows).map((r) => (
           <Call key={r.kind} r={r} />
         ))}
