@@ -178,13 +178,7 @@ function Body({ m, play, team, opponent, window, asked }: BodyProps) {
         </Tile>
       )}
       <Tile id="meetings" span={12}>
-        <HistoryList
-          team={team}
-          opponent={opponent}
-          window={asked}
-          title="Past meetings"
-          filters={false}
-        />
+        <HistoryList team={team} opponent={opponent} window={asked} title="Past meetings" />
       </Tile>
     </Bento>
   )

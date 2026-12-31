@@ -20,7 +20,7 @@ import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { gunLine } from './fights-data'
 import { ALL, layeredGun, type PickedGun } from './use-gun-map'
-import { buyRows, handsChanged, holderLine, mapNumberRows, stat } from './operator-data'
+import { buyRows, handsChanged, holderLine, stat } from './operator-data'
 import { GunArt } from '@/components/shared/icons'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
@@ -224,7 +224,7 @@ export function HoldTimes({ o, gun, side }: HoldTimesProps) {
             />
           ))}
         </div>
-        <BarList refName="none" items={[...buyRows(o), ...mapNumberRows(o)]} />
+        <BarList refName="none" items={buyRows(o)} />
       </div>
     </Block>
   )

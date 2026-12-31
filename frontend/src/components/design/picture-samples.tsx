@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Shield } from 'lucide-react'
 import type { HistorySeries } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
+import { MeetingCard } from '@/components/history/meeting-card'
 import { BarList } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
 import { type Call, CallCards, pictured } from '@/components/shared/call-cards'
@@ -13,10 +14,11 @@ import { Flag } from '@/components/shared/player-flag'
 import { Mirror, Plot } from '@/components/shared/plots'
 import { WonRate } from '@/components/shared/won-rate'
 import { Button } from '@/components/ui/button'
-import { pct, percentText, xOfN } from '@/lib/stats/shapes'
+import { APP } from '@/lib/game/app'
+import { pct, percentText, unitOf, xOfN } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { HERO, MARKS, photo, picture, ROWS, UNIT } from './sample'
-import { NOT_DRAWN } from './game-lists'
+import { MET, NOT_DRAWN } from './game-lists'
 import { LEAGUE, TEAMS, useShare } from './share-samples'
 import { Spec, useSampleState } from './spec'
 
@@ -224,6 +226,36 @@ function Past() {
   )
 }
 
+const MEETINGS = MET.map((games, i) => {
+  const count = games.filter((g) => g.won).length
+  return {
+    key: `sample-meeting-${i}`,
+    opponent: 'Atlas',
+    games,
+    score: { count, total: games.length },
+    won: 2 * count > games.length,
+    date: `2026-08-${17 - 9 * i}`,
+    event: 'Example event',
+  }
+}) as unknown as HistorySeries[]
+
+const Meetings = () => (
+  <Spec
+    title="How did they meet before?"
+    part="MeetingCard"
+    use={`A match of the two teams on the picture of its first ${unitOf(1, APP.unit)}, a square for each one.`}
+    needs
+  >
+    <ul className="grid gap-1.5 @lg:grid-cols-2">
+      {MEETINGS.map((s) => (
+        <li key={s.key}>
+          <MeetingCard s={s} team="cloud9" />
+        </li>
+      ))}
+    </ul>
+  </Spec>
+)
+
 type ClicksProps = { plain?: boolean }
 
 function Clicks({ plain }: ClicksProps) {
@@ -300,6 +332,9 @@ export const PictureSamples = () => (
     </Tile>
     <Tile id="icons" span={8}>
       <Icons />
+    </Tile>
+    <Tile id="meetings" span={12}>
+      <Meetings />
     </Tile>
   </Bento>
 )
