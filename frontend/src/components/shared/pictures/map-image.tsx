@@ -34,7 +34,11 @@ export function MapImage({
 }
 
 export const MapArt = ({ map }: { map: string }) => (
-  <img src={still(map)} alt="" className="absolute inset-0 size-full object-cover" />
+  <img
+    src={still(map)}
+    alt=""
+    className="turn absolute inset-0 size-full object-cover [--by:0deg]"
+  />
 )
 
 export const MapThumb = ({ map }: { map: string }) => (

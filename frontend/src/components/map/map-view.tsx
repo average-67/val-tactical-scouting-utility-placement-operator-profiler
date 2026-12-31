@@ -60,7 +60,7 @@ export function MapView({
     onSelect?.(undefined)
   }
   return (
-    <div className={cn('w-full max-w-[640px]', className)}>
+    <div className={cn('w-full max-w-(--map)', className)}>
       <div
         ref={view.box}
         role="group"

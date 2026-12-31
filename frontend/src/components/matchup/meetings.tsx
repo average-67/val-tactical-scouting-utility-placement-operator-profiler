@@ -18,7 +18,7 @@ export function Meetings({ team, opponent, map, hits }: MeetingsProps) {
   const theirs = useLinks(team)
   const ours = useLinks(opponent)
   return (
-    <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="map-pair">
       <MapView
         map={map}
         points={counterPoints(hits)}
