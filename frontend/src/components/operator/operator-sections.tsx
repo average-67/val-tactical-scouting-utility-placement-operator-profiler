@@ -5,11 +5,11 @@ import { Hero } from '@/components/shared/cards/hero'
 import { Block } from '@/components/shared/layout/block'
 import type { Line } from '@/components/shared/layout/block'
 import { Share, withCounts } from '@/components/shared/charts/share'
-import { AgentArt } from '@/components/shared/pictures/agent-icon'
+import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { AgentName, PlayerName } from '@/components/shared/layout/names'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
 import { Ring } from '@/components/shared/charts/ring'
-import { PlayerFlag } from '@/components/shared/pictures/player-flag'
+import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/address/use-pick'
@@ -136,7 +136,12 @@ function HeldWeaponHero({
       sub="Rounds held at the end of the buy phase."
       name={
         who ? (
-          <PlayerName name={who} map={map} />
+          <span className="flex items-center gap-x-3">
+            <PlayerFlag handle={who} className={HEAD_FLAG} />
+            <span className="min-w-0">
+              <PlayerName name={who} map={map} />
+            </span>
+          </span>
         ) : agent ? (
           <AgentName name={agent} map={map} />
         ) : (
@@ -183,7 +188,8 @@ type HolderBlockProps = { o: OperatorOut; gun: string; map?: string }
 
 export function HolderBlock({ o, gun, map }: HolderBlockProps) {
   const links = useLinks()
-  const { player } = useLineup()
+  const { player, lineup } = useLineup()
+  const mainOf = (name: string) => lineup.find((p) => p.name === name)?.agents[0]?.agent
   const { pick } = usePick('agent')
   const players = o.by_player ?? []
   const agents = (o.by_agent ?? []).slice(0, TOP_AGENTS)
@@ -224,7 +230,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
           items={players.map((r) => ({
             key: r.player,
             label: r.player,
-            icon: <PlayerFlag handle={r.player} className="mr-0" />,
+            icon: <AgentIcon name={mainOf(r.player) ?? r.player} player={r.player} size={32} />,
             share: r.held,
             won: r.won_with,
             link: player(r.player, map),

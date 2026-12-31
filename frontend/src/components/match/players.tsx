@@ -42,7 +42,7 @@ function Fights({ players, team, map, most }: FightsProps) {
         go: player(p.name),
         tip: playerCard(p),
         barTips: FIGHTS.map((f, i) => ({ title: f.name, value: String(fightsOf(p)[i]) })),
-        picture: p.agent && <AgentIcon name={p.agent} size={40} className="rounded-full" />,
+        picture: p.agent && <AgentIcon name={p.agent} player={p.name} size={40} />,
         name: p.name,
         note: p.agent && (
           <GoLink go={links.agent(p.agent, map)} className="z-2">

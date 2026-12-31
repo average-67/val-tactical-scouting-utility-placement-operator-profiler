@@ -16,7 +16,7 @@ export function GunCard({ gun, by, map }: GunCardProps) {
       <Gun weapon={gun} width={160} />
       {by && (
         <span className="flex items-center gap-2.5 text-label sm:order-last sm:ml-auto">
-          <AgentIcon name={capitalise(by.agent)} size={40} />
+          <AgentIcon name={capitalise(by.agent)} player={by.player} size={40} />
           <span className="grid">
             <PlayerName name={by.player} map={map} />
             <span className="text-caption text-muted-foreground">most kills</span>

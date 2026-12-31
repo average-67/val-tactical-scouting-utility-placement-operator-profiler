@@ -13,6 +13,7 @@ import { teamTarget } from '@/lib/nav/nav'
 import { agentKey, capitalise, mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { CallBar, StepMarks } from './call-bar'
+import { Flagged } from '@/components/shared/pictures/player-flag'
 import { Mark, Outcome } from './outcome'
 import { SeriesEnd } from './series-end'
 
@@ -34,11 +35,13 @@ const Slots = ({ turn, shown }: SlotsProps) => (
           className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 rounded-lg border border-border bg-card/85 px-1 py-2 text-center aria-current:border-brand aria-current:ring-2 aria-current:ring-brand"
         >
           {agent ? (
-            <AgentIcon name={agent} size={40} className="rounded-md" />
+            <AgentIcon name={agent} player={player} size={40} />
           ) : (
-            <span className="grid size-10 place-items-center rounded-md bg-secondary text-section font-bold text-muted-foreground">
-              {now ? '?' : ''}
-            </span>
+            <Flagged player={player} size={40}>
+              <span className="grid size-10 place-items-center rounded-full bg-secondary text-section font-bold text-muted-foreground">
+                {now ? '?' : ''}
+              </span>
+            </Flagged>
           )}
           <span className={cn('w-full truncate text-label', now && 'font-semibold')}>{player}</span>
         </li>
@@ -107,7 +110,7 @@ export const AgentCalls = ({ maps, calls = {} }: AgentCallsProps) => (
             const you = calls[`${i} ${a.player}`]
             return (
               <li key={a.player} className="flex min-w-0 items-start gap-2">
-                <AgentIcon name={a.played} size={40} className="rounded-md" />
+                <AgentIcon name={a.played} player={a.player} size={40} />
                 <span className="min-w-0 text-caption">
                   <span className="block truncate text-label font-semibold">
                     <PlayerName name={a.player} map={m.map} />

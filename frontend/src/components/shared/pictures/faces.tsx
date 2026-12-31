@@ -1,6 +1,7 @@
 import { portrait } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
 import type { HeroProps } from '@/components/shared/cards/hero'
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { PlayerName } from '@/components/shared/layout/names'
 
 export type Face = { player: string; of: string; agent: string; number: string }
@@ -22,6 +23,7 @@ export const facing = (faces: Face[]): Pick<HeroProps, 'art' | 'figure' | 'label
     )),
   labels: faces.map(({ player, of, number }) => (
     <>
+      <PlayerFlag handle={player} />
       <PlayerName name={player} of={of} /> <span className="text-muted-foreground">{number}</span>
     </>
   )),

@@ -19,7 +19,7 @@ vi.mock('@/hooks/address/use-links', () => ({
       },
     ),
 }))
-vi.mock('@/components/shared/pictures/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 
 const player = (name: string, agents: [string, number][]): Player => ({
   name,

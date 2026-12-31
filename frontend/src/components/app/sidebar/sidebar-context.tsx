@@ -1,13 +1,11 @@
 import { useLocation } from '@tanstack/react-router'
 import { Swords } from 'lucide-react'
 import { useFilterValues } from '@/api/generated'
-import { Flag } from '@/components/shared/pictures/player-flag'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
 import { pageOf, tabOf, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { teamPlace } from '@/lib/teams/team-info'
 import { WindowKind } from '@/lib/nav/window'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
@@ -29,7 +27,6 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const back = { ...search, vs: next, ...(page ? { from: `/${page}` } : {}) }
   const opp = options.find((t) => t.slug === vs)
   const met = f?.opponents.find((o) => o.value === vs)?.games ?? 0
-  const place = opp && teamPlace(opp)
   const need = use?.vs === 'needs' && !opp
   return (
     <SidebarGroup>
@@ -56,7 +53,6 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
       >
         {opp ? (
           <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-            {place?.flag && <Flag src={place.flag} />}
             <span className="truncate">
               {met
                 ? `${unitCount(met)} met`

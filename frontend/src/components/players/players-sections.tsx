@@ -17,7 +17,7 @@ export const FaceRow = ({ players, open, onOpen }: FaceRowProps) => (
     tiles={players.map((p) => ({
       key: p.name,
       name: p.name,
-      image: p.agents[0] && <AgentIcon name={p.agents[0].agent} size={72} />,
+      image: p.agents[0] && <AgentIcon name={p.agents[0].agent} player={p.name} size={72} />,
       note: `K/D ${kdText(p.totals)}`,
     }))}
   />

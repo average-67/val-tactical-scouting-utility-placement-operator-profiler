@@ -1,3 +1,4 @@
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import type { OperatorOut, TierHold } from '@/api/generated'
 import { AgentArt } from '@/components/shared/pictures/agent-icon'
 import { Gun } from '@/components/shared/pictures/icons'
@@ -93,7 +94,7 @@ export function LastHoldersBlock({ o, gun, map }: LastHoldersProps) {
               )}
               art={<AgentArt name={h.agent} />}
               above={`${capitalise(h.agent)}${h.last_map_holder ? ', latest' : ''}`}
-              name={h.player ?? 'No handle'}
+              name={h.player ? <PlayerLabel name={h.player} /> : 'No handle'}
               note={shareText(h.maps, 'maps')}
               className="min-h-36"
             />

@@ -1,4 +1,5 @@
 import { type LastTime, type NextAgent, useAccuracy } from '@/api/generated'
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { ShareBar } from '@/components/shared/charts/bars'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
@@ -67,7 +68,7 @@ export function NextFive({ five, map, last }: NextFiveProps) {
           <li key={player} className="h-52">
             <PhotoTile
               art={<AgentArt name={agent} />}
-              above={player}
+              above={<PlayerLabel name={player} />}
               name={capitalise(agent)}
               note={
                 <>

@@ -1,5 +1,7 @@
-import { useTeams } from '@/api/generated'
+import { type TeamEntry, useTeams } from '@/api/generated'
+import { CORNER_FLAG, Flag, FLAGGED } from '@/components/shared/pictures/player-flag'
 import { ok } from '@/lib/query/api'
+import { teamPlace } from '@/lib/teams/team-info'
 import { cn } from '@/lib/utils'
 
 const SHAPES = {
@@ -21,10 +23,22 @@ type TeamBadgeProps = {
 }
 
 export function TeamBadge({ slug, tag, className }: TeamBadgeProps) {
-  const h = hash(slug)
   const own = ok(useTeams().data)?.find((t) => t.slug === slug)
+  const flag = own && teamPlace(own)?.flag
+  return (
+    <span className={cn(FLAGGED, 'size-16', className)}>
+      <Mark slug={slug} tag={tag} own={own} />
+      {flag && <Flag src={flag} className={CORNER_FLAG} />}
+    </span>
+  )
+}
+
+type MarkProps = { slug: string; tag: string; own?: TeamEntry }
+
+function Mark({ slug, tag, own }: MarkProps) {
+  const h = hash(slug)
   if (own?.logo) {
-    const box = cn('size-16 shrink-0 object-contain', className)
+    const box = 'size-full object-contain'
     return own.logo_dark ? (
       <>
         <img src={own.logo_dark} alt="" className={cn('logo-dark', box)} />
@@ -37,7 +51,7 @@ export function TeamBadge({ slug, tag, className }: TeamBadgeProps) {
   const colour = own?.colour ?? `var(--badge-${(h % COLOURS) + 1})`
   const ink = own?.ink ?? 'var(--badge-ink)'
   return (
-    <svg aria-hidden viewBox="0 0 48 48" className={cn('size-16 shrink-0', className)}>
+    <svg aria-hidden viewBox="0 0 48 48" className="size-full">
       <g fill={colour} stroke={ink} strokeOpacity={0.25} strokeWidth={2.5}>
         {SHAPES[KINDS[Math.floor(h / COLOURS) % KINDS.length]]}
       </g>

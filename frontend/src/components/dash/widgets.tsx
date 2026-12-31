@@ -14,7 +14,6 @@ import { Block } from '@/components/shared/layout/block'
 import { GoLink } from '@/components/shared/layout/go'
 import { GunArt } from '@/components/shared/pictures/icons'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
-import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { Mirror } from '@/components/shared/charts/mirror'
 import { Plot } from '@/components/shared/charts/plot'
 import { Stat, Stats } from '@/components/shared/cards/stat'
@@ -180,13 +179,8 @@ export function Players({ team, window, map }: TeamProps) {
               value: each[i],
               count: unitCount(maps),
             })),
-            picture: agent && <AgentIcon name={agent} size={40} className="rounded-full" />,
-            name: (
-              <>
-                <PlayerFlag handle={p.name} />
-                {p.name}
-              </>
-            ),
+            picture: agent && <AgentIcon name={agent} player={p.name} size={40} />,
+            name: p.name,
           }
         })}
       />
@@ -213,9 +207,7 @@ export function Openings(props: TeamProps) {
         rows={players.map((p) => ({
           key: p.name,
           label: p.name,
-          icon: p.agents[0] && (
-            <AgentIcon name={p.agents[0].agent} size={32} className="rounded-full" />
-          ),
+          icon: p.agents[0] && <AgentIcon name={p.agents[0].agent} player={p.name} size={32} />,
           left: p.fights.first_deaths,
           right: p.fights.first_kills,
           go: links.player(p.name),
