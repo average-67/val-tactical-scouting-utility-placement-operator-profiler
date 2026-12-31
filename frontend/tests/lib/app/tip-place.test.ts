@@ -71,3 +71,11 @@ it('stands beside what the keyboard is on where a high card would cover it', () 
     placeTip({ target: at(x, 300, width), bubble: tall, view }).left
   expect([left(100), left(700), left(20, 760)]).toEqual([148, 492, 300])
 })
+
+it('goes to the name the keyboard is on where it has no room at the whole column', () => {
+  const column = at(300, 50, 120, 500)
+  const focus = at(340, 300)
+  expect(placeTip({ target: column, focus, bubble, view })).toMatchObject({ top: 192, left: 260 })
+  const row = at(300, 300)
+  expect(placeTip({ target: row, focus: at(310, 305), bubble, view }).top).toBe(192)
+})

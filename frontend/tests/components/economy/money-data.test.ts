@@ -31,33 +31,24 @@ const league = (over: Partial<MoneyLeague> = {}) =>
   }) as MoneyLeague
 
 describe('moneyAnswer', () => {
-  it('says how far their gear is from the league, with the sample', () => {
+  it('says that the gap to the league is clear, with the sample', () => {
     expect(moneyAnswer(team(), league(), MoneyKind.gear)).toEqual({
-      lead: 'In rounds 4 to 11 of a half their gear is worth 2,200 credits less than in the league.',
+      lead: 'In rounds 4 to 11 of a half there is a clear gap to the league.',
       sub: '45 maps, 623 rounds, the league 1,938 maps',
     })
     const own = league({ name: 'VCT Americas', gear: { ...credits(20_000), clear: true } })
     expect(moneyAnswer(team(), own, MoneyKind.gear).lead).toBe(
-      'In rounds 4 to 11 of a half their gear is worth 1,500 credits more than in VCT Americas.',
+      'In rounds 4 to 11 of a half there is a clear gap to VCT Americas.',
     )
   })
   it('names the side and the map it speaks about', () => {
     const lead = (side: Money['side'], map?: string) =>
       moneyAnswer(team({ side }), league(), MoneyKind.gear, map).lead
     expect(lead('defender', 'lotus')).toBe(
-      'In rounds 4 to 11 of their defence half on Lotus their gear is worth 2,200 credits less than in the league.',
+      'In rounds 4 to 11 of their defence half on Lotus there is a clear gap to the league.',
     )
-    expect(lead('attacker')).toMatch(/^In rounds 4 to 11 of their attack half their gear /)
-    expect(lead(null, 'lotus')).toMatch(/^In rounds 4 to 11 of a half on Lotus their gear /)
-  })
-  it('counts the credits left in its own words', () => {
-    expect(moneyAnswer(team(), league(), MoneyKind.left).lead).toBe(
-      'In rounds 4 to 11 of a half they have 1,200 fewer credits left than the league.',
-    )
-    const rich = team({ left: credits(12_000) })
-    expect(moneyAnswer(rich, league(), MoneyKind.left).lead).toBe(
-      'In rounds 4 to 11 of a half they have 1,900 more credits left than the league.',
-    )
+    expect(lead('attacker')).toMatch(/^In rounds 4 to 11 of their attack half there is /)
+    expect(lead(null, 'lotus')).toMatch(/^In rounds 4 to 11 of a half on Lotus there is /)
   })
   it('claims no gap that can be chance or that rounds to nothing', () => {
     const chance = league({ gear: { ...credits(23_660), clear: false } })

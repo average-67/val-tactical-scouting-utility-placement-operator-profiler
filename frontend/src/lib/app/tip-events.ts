@@ -18,7 +18,14 @@ export const WORDS_ID = 'tip-words'
 export const TipBy = { mouse: 'mouse', keyboard: 'keyboard', touch: 'touch' } as const
 export type TipBy = (typeof TipBy)[keyof typeof TipBy]
 
-export type OpenTip = { at: Tipped; tip: TipData; by: TipBy; warm: boolean; point?: Point }
+export type OpenTip = {
+  at: Tipped
+  tip: TipData
+  by: TipBy
+  warm: boolean
+  point?: Point
+  focus?: Element
+}
 
 type Listener = [EventTarget, string, (e: never) => void]
 
@@ -59,7 +66,6 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
   let open: OpenTip | undefined
   let text: string | undefined
   let pending: Tipped | undefined
-  let focused: Element | undefined
   let opening = 0
   let closing = 0
   let closedAt = -WARM_FOR_MS
@@ -82,7 +88,7 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
     const tip = open.at.isConnected ? tipAt(open.at, open.by === TipBy.keyboard) : undefined
     if (!tip) return close()
     set({ ...open, tip, warm: true })
-    if (open.by === TipBy.keyboard) described.add(focused!, tip)
+    if (open.focus) described.add(open.focus, tip)
   })
   function close() {
     hold()
@@ -93,7 +99,7 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
     open = undefined
     onChange(undefined)
   }
-  function show(at: Tipped, by: TipBy) {
+  function show(at: Tipped, by: TipBy, focus?: Element) {
     const tip = tipAt(at, by === TipBy.keyboard)
     const soon = warm()
     hold()
@@ -105,7 +111,8 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
       attributeFilter: ['data-tip', 'data-count'],
     })
     const point = by === TipBy.mouse ? { ...state.point } : undefined
-    set({ at, tip, by, warm: soon, point })
+    set({ at, tip, by, warm: soon, point, focus })
+    if (focus) described.add(focus, tip)
   }
   const leave = (to?: EventTarget | null) => {
     window.clearTimeout(opening)
@@ -127,10 +134,6 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
     hold,
     leave,
     plan,
-    describe: (el: Element) => {
-      focused = el
-      if (open) described.add(el, open.tip)
-    },
     open: () => open,
     pending: () => pending,
     shut: (at: Element | null) => {
@@ -245,8 +248,7 @@ function page(tips: Control): Listener[] {
     if (inBubble(focused)) return
     const at = focused.matches(':focus-visible') ? pickTip(focused) : null
     if (!at || at === state.muted) return leave()
-    tips.show(at, TipBy.keyboard)
-    tips.describe(focused)
+    tips.show(at, TipBy.keyboard, focused)
   }
   const blur = (e: FocusEvent) => {
     const left = e.target as Element

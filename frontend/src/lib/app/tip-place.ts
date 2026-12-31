@@ -13,6 +13,7 @@ type Size = { width: number; height: number }
 
 type Placing = {
   target: Box
+  focus?: Box
   bubble: Size
   view: Size
   point?: Point
@@ -38,24 +39,28 @@ function topOf({ target, bubble, view, point }: Placing) {
   }
 }
 
+const hides = (target: Box, bubble: Size, top: number) =>
+  top < target.bottom && target.top < top + bubble.height
+
 function leftOf({ target, bubble, view, point, beside }: Placing, top: number) {
   const most = view.width - EDGE - bubble.width
-  const next = target.right + GAP
-  const before = target.left - GAP - bubble.width
-  const hides = top < target.bottom && target.top < top + bubble.height
-  if (!point && hides && (next <= most || before >= EDGE)) return next <= most ? next : before
-  if (!point || !beside) {
-    const [from, to] = near(target.left, target.right, point?.x)
-    return clamp((from + to - bubble.width) / 2, EDGE, most)
+  if (point && beside) {
+    const covers = top < point.y && point.y < top + bubble.height
+    const aside = covers ? ASIDE : -ASIDE
+    const right = point.x + aside
+    return clamp(right <= most ? right : point.x - aside - bubble.width, EDGE, most)
   }
-  const covers = top < point.y && point.y < top + bubble.height
-  const aside = covers ? ASIDE : -ASIDE
-  const right = point.x + aside
-  return clamp(right <= most ? right : point.x - aside - bubble.width, EDGE, most)
+  const after = target.right + GAP
+  const free = after <= most ? after : target.left - GAP - bubble.width
+  if (!point && free >= EDGE && hides(target, bubble, top)) return free
+  const [from, to] = near(target.left, target.right, point?.x)
+  return clamp((from + to - bubble.width) / 2, EDGE, most)
 }
 
-export function placeTip(placing: Placing) {
+export function placeTip({ focus, ...placing }: Placing) {
   const { top, side } = topOf(placing)
+  if (focus && hides(placing.target, placing.bubble, top))
+    return placeTip({ ...placing, target: focus })
   return { left: leftOf(placing, top), top, side }
 }
 

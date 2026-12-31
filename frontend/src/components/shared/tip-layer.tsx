@@ -6,11 +6,18 @@ import { inOneTile } from '@/lib/app/tip-target'
 import { isLabel } from '@/lib/stats/tip'
 import { TipBody } from './tip-body'
 
-function settle(node: HTMLElement, { at, tip, point }: OpenTip) {
+function settle(node: HTMLElement, { at, tip, point, focus }: OpenTip) {
   const target = at.getBoundingClientRect()
   const view = { width: document.documentElement.clientWidth, height: window.innerHeight }
   const bubble = { width: node.offsetWidth, height: node.offsetHeight }
-  const spot = placeTip({ target, bubble, view, point, beside: !isLabel(tip) })
+  const spot = placeTip({
+    target,
+    focus: focus?.getBoundingClientRect(),
+    bubble,
+    view,
+    point,
+    beside: !isLabel(tip),
+  })
   if (node.dataset.side !== spot.side) node.removeAttribute('data-glide')
   node.dataset.side = spot.side
   const now = node.getBoundingClientRect()

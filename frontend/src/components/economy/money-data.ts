@@ -71,13 +71,6 @@ export function moneyAnswer(money: Money, league: MoneyLeague, kind: MoneyKind, 
   const sub = `${unitCount(money.maps)}, ${countText(money.rounds)} rounds${leagueMaps(league)}`
   const gap = toHundred(mine.middle ?? 0) - toHundred(rest.middle ?? 0)
   const when = `In ${MIDDLE} of ${halfOf(money)}${map && ` on ${mapTitle(map)}`}`
-  if (!rest.clear || !gap) return { lead: `${when} there is no clear gap to ${beside}.`, sub }
-  const by = creditsText(Math.abs(gap))
-  return {
-    lead:
-      kind === MoneyKind.gear
-        ? `${when} their gear is worth ${by} credits ${gap < 0 ? 'less' : 'more'} than in ${beside}.`
-        : `${when} they have ${by} ${gap < 0 ? 'fewer' : 'more'} credits left than ${beside}.`,
-    sub,
-  }
+  const word = rest.clear && gap ? 'a clear' : 'no clear'
+  return { lead: `${when} there is ${word} gap to ${beside}.`, sub }
 }

@@ -18,6 +18,7 @@ const CLOSE_DELAY_MS = 150
 const bubbleClass = cn(
   TIP_SURFACE,
   'z-50 rounded-md p-3 whitespace-pre-line motion-safe:animate-in motion-safe:fade-in-0',
+  'max-h-(--radix-popover-content-available-height) max-w-[min(calc(20rem*var(--fs,1)),var(--radix-popover-content-available-width))] overflow-y-auto',
   'data-[side=top]:slide-in-from-bottom-1 data-[side=bottom]:slide-in-from-top-1 data-[side=right]:slide-in-from-left-1',
 )
 
