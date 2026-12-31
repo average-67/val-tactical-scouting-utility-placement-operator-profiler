@@ -48,12 +48,16 @@ You need Docker with Compose, [uv](https://docs.astral.sh/uv/), and a copy of th
 
 ```sh
 docker compose up          # the database, the API and the pages
-scripts/load-data.sh       # in a second terminal: fills the empty database, once, in about 14 minutes
+scripts/load-data.sh       # in a second terminal: fills the database, once, in about 14 minutes
 ```
 
 Then open http://localhost:8200. The data shows within five minutes after the load. The API describes itself at http://localhost:8200/api/docs.
 
-A folder `../grid-open-access` with saved [GRID Open Access](docs/data-pipeline.md#grid-open-access) answers is loaded too, if you have one. A change in `backend/src` or `frontend/src` shows at once. Settings, other ways to fill the database and the cloud are in [docs/infrastructure.md](docs/infrastructure.md).
+- **More maps, with your own GRID key.** `export VAL_SCOUT_KEY=…` before the script, and it also brings every match of these teams from [GRID Open Access](docs/data-pipeline.md#grid-open-access). The first time takes about half an hour, because GRID limits how fast one key may ask.
+- **Loaded once.** The database keeps the data between starts. The script also writes `vantage-db.dump` into this folder, which git ignores. If the database is ever empty again, the script fills it from that file in a minute.
+- **Pictures need no download.** They come from the internet while you look at a page.
+
+A change in `backend/src` or `frontend/src` shows at once. Settings, other ways to fill the database and the cloud are in [docs/infrastructure.md](docs/infrastructure.md).
 
 ## Check it
 

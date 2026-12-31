@@ -33,7 +33,7 @@ flowchart LR
 | `../stl-hackathon-2026-grid-starter` | the hackathon's files, with everything that happened inside a game | yes | `STL_DATA_DIR` or `--hackathon` |
 | `../grid-open-access` | saved answers of GRID Open Access: many more games, final numbers only | no | `GRID_OA_DIR` or `--open-access` |
 
-Without the second folder, only the hackathon's matches are loaded. A nightly run then adds what GRID changed after the newest of them; older matches of GRID Open Access come only with the folder. `nightly` needs a database that `load` has filled once, because it asks for the teams it finds there.
+Without the second folder, `load` brings only the hackathon's matches. The first `nightly` after it, with a key, asks GRID for every other match of these teams and gives the same tables as the folder. After that, do not run `load` without the folder again: it would see the matches from GRID as removed, and refuse. `nightly` needs a database that `load` has filled once, because it asks for the teams it finds there.
 
 ## How the difference is found
 

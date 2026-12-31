@@ -51,6 +51,10 @@ def grid_ids(
     return frozenset(column(db, f"{query}{where})", kind, *parameters))
 
 
+def has_open_access(db: Connection) -> bool:
+    return value(db, "select exists (select from games where source = 'open access')")
+
+
 def our_teams(db: Connection) -> frozenset[str]:
     return grid_ids(db, "team", "select id from teams where is_tracked")
 
