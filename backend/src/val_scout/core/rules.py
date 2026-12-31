@@ -62,6 +62,7 @@ ANGLE_WEAPON = Weapon.operator
 
 WIN_CHANCE_TEST = "win_estimate"
 WIN_UNDER_READY_TEST = "win_estimate_under_ready"
+NOT_PROVEN = frozenset({WIN_UNDER_READY_TEST})
 ROUND_CELL_MIN = 30
 ROUND_SIDE_MIN = 100
 ROUND_SHRINK = 10

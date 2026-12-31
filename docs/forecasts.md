@@ -33,7 +33,7 @@ flowchart LR
 - **Settings** were chosen on the hackathon's files. [evaluation.md](evaluation.md) says for each test which maps made the call and which scored it.
 - **Which maps.** A test reads every match in the database, because the pages count them all too. A test is only smaller for one of two reasons, and its study says so with `hackathon_only = True`: it needs round by round data, which only the hackathon's files have, or the call has learned weights or tuned settings, which the [terms](data-pipeline.md#grid-open-access) of GRID Open Access do not let us fit or test on its maps without GRID's written approval.
 
-`uv run val-scout evaluate` runs every test, writes [evaluation.md](evaluation.md) and saves the result in the database, where the Accuracy page reads it.
+`uv run val-scout evaluate` runs every test, writes [evaluation.md](evaluation.md) and saves the result in the database, where the Accuracy page reads it. The page shows what the tests gave on that database; a call that did not hold, or a missing test, never stops the app. Before a release we run it with `--strict` on the full database: it prints every call that did not hold and ends with exit code 1.
 
 ## Call, history or check
 

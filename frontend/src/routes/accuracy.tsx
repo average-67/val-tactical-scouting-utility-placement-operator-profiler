@@ -30,6 +30,13 @@ function Body({ r }: { r: AccuracyOut }) {
   useEffect(() => {
     document.getElementById(location.hash.slice(1))?.scrollIntoView()
   }, [])
+  if (rows.length === 0) {
+    return (
+      <p className="mt-(--g) text-muted-foreground">
+        No test has a result for this database yet. Run val-scout evaluate to fill this page.
+      </p>
+    )
+  }
   return (
     <div className="mt-(--g) grid gap-(--g) [&_section]:[content-visibility:visible]">
       <HowWeCheck />

@@ -2,12 +2,9 @@ from fastapi import APIRouter
 
 from val_scout.api.deps import Applicable, Data, MapFilters
 from val_scout.api.responses import problem
-from val_scout.core.errors import NotFound
 from val_scout.schemas.catalog import FiltersOut, HealthOut, PlayerPlacesOut, TeamEntry
 from val_scout.schemas.checks.accuracy import AccuracyOut
 from val_scout.schemas.enums import ErrorCode
-
-NO_DATA = problem(404, "no evaluation was saved yet", ErrorCode.not_found)
 
 
 def router() -> APIRouter:
@@ -62,12 +59,10 @@ def router() -> APIRouter:
         "and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next "
         "game, `too_few_games`), and `use` (call, history, or check: our record against GRID's "
         "own totals). `habits` give the same per habit and side. A flag has the `kind` of its "
-        "row. The method is in docs/evaluation.md.",
-        responses=NO_DATA,
+        "row. Empty lists until `val-scout evaluate` has run on this database. The method is in "
+        "docs/evaluation.md.",
     )
     def accuracy(data: Data) -> AccuracyOut:
-        if data.accuracy is None:
-            raise NotFound(ErrorCode.not_found, path="/api/accuracy")
         return data.accuracy
 
     return api

@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from val_scout.core.numbers.evidence import Evidence, Share
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
+    NOT_PROVEN,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
 )
@@ -157,6 +158,26 @@ def _habit_rows(evaluation: Evaluation) -> list[AccuracyHabit]:
             )
         )
     return out
+
+
+def differences(found: AccuracyOut) -> list[str]:
+    rows = {r.kind: r for r in found.rows}
+    out = [f"{kind} has no row" for kind in AccuracyKind if kind not in rows]
+    moved = HISTORY_KINDS | {AccuracyKind.veto_decider}
+    out += [
+        f"{r.kind} is history, the app calls it"
+        for r in rows.values()
+        if r.use == AccuracyUse.history and r.kind not in moved
+    ]
+    calls: list[tuple[str, AccuracyRow | AccuracyHabit]] = [(r.kind.value, r) for r in found.rows]
+    calls += [(f"habit {h.habit} {h.side or ''}".rstrip(), h) for h in found.habits]
+    return out + [
+        f"{name} is {r.result}, the app calls it"
+        for name, r in calls
+        if r.use == AccuracyUse.call
+        and r.result != AccuracyResult.holds_up
+        and name not in NOT_PROVEN
+    ]
 
 
 def build(evaluation: Evaluation) -> AccuracyOut:

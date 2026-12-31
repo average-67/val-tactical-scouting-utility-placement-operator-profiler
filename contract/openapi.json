@@ -6954,7 +6954,7 @@
   "paths": {
     "/api/accuracy": {
       "get": {
-        "description": "Decision: how far to trust each call, and what is only history.\n\nOne row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. The method is in docs/evaluation.md.",
+        "description": "Decision: how far to trust each call, and what is only history.\n\nOne row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.",
         "operationId": "accuracy",
         "responses": {
           "200": {
@@ -6988,20 +6988,12 @@
           "404": {
             "content": {
               "application/json": {
-                "examples": {
-                  "not_found": {
-                    "value": {
-                      "code": "not_found",
-                      "params": {}
-                    }
-                  }
-                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             },
-            "description": "no evaluation was saved yet"
+            "description": "Not Found"
           },
           "422": {
             "content": {

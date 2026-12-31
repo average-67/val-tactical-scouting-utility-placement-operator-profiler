@@ -3010,7 +3010,7 @@ export const getAccuracyUrl = () => {
 /**
  * Decision: how far to trust each call, and what is only history.
  *
- * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export const accuracy = async ( options?: RequestInit): Promise<accuracyResponse> => {
@@ -3067,7 +3067,7 @@ export type AccuracyQueryError = ErrorOut
 /**
  * Decision: how far to trust each call, and what is only history.
  *
- * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3083,7 +3083,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and what is only history.
  *
- * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3099,7 +3099,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and what is only history.
  *
- * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3109,7 +3109,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and what is only history.
  *
- * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per thing the app shows (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next game, `too_few_games`), and `use` (call, history, or check: our record against GRID's own totals). `habits` give the same per habit and side. A flag has the `kind` of its row. Empty lists until `val-scout evaluate` has run on this database. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(

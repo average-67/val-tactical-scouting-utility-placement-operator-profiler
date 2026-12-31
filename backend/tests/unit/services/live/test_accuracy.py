@@ -161,3 +161,12 @@ def test_every_kind_has_one_row_at_most() -> None:
 def test_every_test_key_the_rules_name_is_an_accuracy_kind_or_a_habit_test() -> None:
     named = {v for n, v in vars(rules).items() if n.endswith("_TEST") and isinstance(v, str)}
     assert {k for k in named if not k.startswith("habit.")} <= {k.value for k in AccuracyKind}
+
+
+def test_the_strict_run_names_calls_that_did_not_hold_and_missing_tests() -> None:
+    found = accuracy.differences(accuracy.build(evaluation()))
+    assert f"{AccuracyKind.replay} has no row" in found
+    assert not any(line.startswith(f"{rules.NOT_PROVEN} ") for line in found)
+    weak = evaluation().model_copy(update={"first_ban": note(1, 10, 5, -0.1)})
+    lines = accuracy.differences(accuracy.build(weak))
+    assert "first_ban_in_event is record_only, the app calls it" in lines
