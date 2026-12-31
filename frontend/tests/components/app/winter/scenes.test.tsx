@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Pile } from '@/components/app/winter/pile'
 import { FooterWinter } from '@/components/app/winter/scenes'
 import { useAccess, useBackgroundEffects } from '@/lib/app/theme'
 import { loose, onWake } from '@/lib/app/winter/snow-bits'
@@ -65,4 +66,23 @@ it('stays out of the way of the keyboard and of screen readers', () => {
     expect(b.tabIndex).toBe(-1)
     expect(b.getAttribute('aria-hidden')).toBe('true')
   }
+})
+
+it('only the ground carries the figures, a drift on a widget leaves them alone', () => {
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+  canvas.mockImplementation(function (this: HTMLCanvasElement) {
+    return new Proxy({}, { get: (_, key) => (key === 'canvas' ? this : vi.fn()) }) as never
+  })
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 60, 9))
+  const lifted = (shape: 'ground' | { peak: number; reach: number; deep: number; seed: number }) =>
+    render(
+      <div>
+        <i data-stands />
+        <Pile place={JSON.stringify(shape)} shape={shape} rows={8} edge={7} live />
+      </div>,
+    ).container.querySelector('i')!.style.translate
+  expect(lifted('ground')).toMatch(/^0px -\d+px$/)
+  expect(lifted({ peak: 9, reach: 22, deep: 3, seed: 2 })).toBe('')
+  vi.restoreAllMocks()
 })
