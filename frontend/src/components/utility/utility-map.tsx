@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { type ComponentProps, Fragment, useState } from 'react'
 import type { AbilityRow, Spot, StackedRow, UtilityLayer } from '@/api/generated'
 import { IDLE } from '@/components/filters/filter-panel'
 import { Block, Note, Seg } from '@/components/shared/layout/block'
@@ -149,6 +149,10 @@ function Shown(props: Props) {
 
 const PAIR = 'mt-4 map-pair'
 
+const RoundsMap = (props: Omit<ComponentProps<typeof MapView>, 'unit' | 'limit' | 'quiet'>) => (
+  <MapView unit="rounds" limit={LIST_LENGTH} quiet {...props} />
+)
+
 function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }: Props) {
   const links = useLinks()
   const active = list.find((s) => spotId(s) === (hover ?? pin))
@@ -170,12 +174,9 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
   }))
   return (
     <div className={PAIR}>
-      <MapView
+      <RoundsMap
         map={map}
         points={points}
-        unit="rounds"
-        limit={LIST_LENGTH}
-        quiet
         hover={hover}
         onHover={onHover}
         lit={v.on}
@@ -280,15 +281,7 @@ function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
   })
   return (
     <div className={PAIR}>
-      <MapView
-        map={map}
-        points={points}
-        unit="rounds"
-        limit={LIST_LENGTH}
-        quiet
-        hover={hover}
-        onHover={onHover}
-      />
+      <RoundsMap map={map} points={points} hover={hover} onHover={onHover} />
       <PlaceList
         unit="rounds"
         active={hover}

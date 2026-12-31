@@ -6,15 +6,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ok } from '@/lib/query/api'
 import { capitalise } from '@/lib/text/format'
 import { placeWord } from '@/components/operator/fights-data'
-import { gunsOfBuy, KINDS, playerGuns } from './guns-data'
+import { buysWith, playerGuns } from './guns-data'
 import { stat } from '@/components/operator/operator-data'
 
 function teamUse(rows: GunWin[], gun: string) {
-  const [most] = KINDS.flatMap(([buy, label]) => {
-    const guns = gunsOfBuy(rows, buy)
-    const at = guns.findIndex((g) => g.weapon === gun)
-    return at < 0 ? [] : [{ ...guns[at], at, when: label.toLowerCase() }]
-  }).toSorted((a, b) => b.held.count - a.held.count)
+  const [most] = buysWith(rows, gun)
   return (
     most && {
       line: `It is their ${placeWord(most.at)} gun in ${most.when}.`,

@@ -34,12 +34,17 @@ export const Route = createFileRoute('/teams/$team/operator')({
   component: Operator,
 })
 
-function Operator() {
+function pageFilters(boardGun?: string, map?: string, layered?: string, who?: string): FilterKey[] {
+  if (boardGun) return ['map', 'onePlayer']
+  const player: FilterKey[] = layered ? ['holder'] : who ? ['onePlayer'] : []
+  return ['map', 'against', ...player, ...(map ? (['side'] as const) : [])]
+}
+
+function useOperatorPage() {
   const { team } = Route.useParams()
   const { window, map, side, against, agent, player, weapon } = Route.useSearch()
-  const { name } = useTeamList()
   const g = useGun(team)
-  const { q, held, thin, missing, o } = g
+  const { q, held, thin, missing } = g
   const at = useArrival<HTMLDivElement>(missing ? undefined : weapon, 'start')
   const [who] = splitCsv(player)
   const [role] = splitCsv(agent)
@@ -49,7 +54,7 @@ function Operator() {
   const lives = known && held === 'operator'
   const layered = layeredGun(g.gun)
   const boardGun = held || map ? undefined : g.gun
-  const playerFilter: FilterKey[] = layered ? ['holder'] : who ? ['onePlayer'] : []
+  const filters = pageFilters(boardGun, map, layered, who)
   const spec = ok(
     useMapsOperator(
       team,
@@ -57,17 +62,117 @@ function Operator() {
       { query: { enabled: !!team && !!map && !!layered } },
     ).data,
   )
+  const line = map && spec && !agent && !player ? timingLine(spec, undefined, gun) : undefined
+  const every = against ? 'Every opponent' : undefined
+  return {
+    team,
+    window,
+    map,
+    side,
+    against,
+    agent,
+    who,
+    role,
+    g,
+    at,
+    notHeld,
+    gun,
+    known,
+    lives,
+    boardGun,
+    filters,
+    line,
+    every,
+  }
+}
+
+type OperatorPage = ReturnType<typeof useOperatorPage>
+
+function answerTiles(p: OperatorPage) {
+  const { team, window, map, against, side, agent, who, g, at, boardGun, line } = p
+  const { o, missing } = g
+  return [
+    (o || g.fights) && !missing && (
+      <Tile key="answer" id="answer" span={o ? (map ? 6 : 8) : 12} tall narrow="row">
+        {boardGun ? (
+          <GunHero team={team} gun={boardGun} window={window} player={who} />
+        ) : (
+          <WeaponHero g={g} map={map} agent={agent} player={who} line={line} />
+        )}
+      </Tile>
+    ),
+    o && !map && (
+      <Tile key="guns" id="guns" span={4} tall narrow="row">
+        <div ref={at} className="scroll-mt-36 *:h-full">
+          <GunPickBlock g={g} />
+        </div>
+      </Tile>
+    ),
+    o && map && (
+      <Tile key="classes" id="classes" span={6} tall>
+        <TiersBlock o={o} />
+      </Tile>
+    ),
+    o && !map && (
+      <Tile key="map" id="map" span={12}>
+        <MapChoice team={team} window={window} against={against} title="Fights by map" />
+      </Tile>
+    ),
+    map && o && (
+      <Tile key="map" id="map" span={12}>
+        <div ref={at} className="scroll-mt-36">
+          <GunMapBlock g={g} team={team} map={map} window={window} against={against} side={side} />
+        </div>
+      </Tile>
+    ),
+  ]
+}
+
+function holderTiles(p: OperatorPage) {
+  const { team, window, map, side, gun, known, lives, boardGun, every } = p
+  const { o } = p.g
+  if (!o) return null
+  return [
+    known && (
+      <Tile key="holder" id="holder" span={6}>
+        <HolderBlock o={o} gun={gun} map={map} />
+      </Tile>
+    ),
+    known && (
+      <Tile key="times" id="times" span={6}>
+        <HoldTimes o={o} gun={gun} side={side} pickable={!!map} />
+      </Tile>
+    ),
+    !boardGun && !map && (
+      <Tile key="classes" id="classes" span={lives ? 8 : 12}>
+        <TiersBlock o={o} />
+      </Tile>
+    ),
+    lives && (
+      <Tile key="survival" id="survival" span={map ? 12 : 4}>
+        <OperatorSurvival team={team} window={window} map={map} aside={every} />
+      </Tile>
+    ),
+    !boardGun && known && (
+      <Tile key="agents" id="agents" span={12}>
+        <LastHoldersBlock o={o} gun={gun} map={map} />
+      </Tile>
+    ),
+  ]
+}
+
+function Operator() {
+  const page = useOperatorPage()
+  const { team, window, map, who, role, g, notHeld, gun, boardGun } = page
+  const { q, o, missing } = g
+  const { name } = useTeamList()
   return (
     <>
       <PageHead
         sub="Choose a gun: who holds it, where they aim, where it kills."
         map={map}
         detail
-        filters={
-          boardGun
-            ? ['map', 'onePlayer']
-            : ['map', 'against', ...playerFilter, ...(map ? (['side'] as const) : [])]
-        }
+        filters={page.filters}
       />
       {notHeld ? (
         <NotHeld player={who} agent={role} gun={gun} />
@@ -82,84 +187,18 @@ function Operator() {
       )}
       {!notHeld && (o || (map && !q.isPending)) && (
         <Bento page="weapons">
-          {(o || g.fights) && !missing && (
-            <Tile id="answer" span={o ? (map ? 6 : 8) : 12} tall narrow="row">
-              {boardGun ? (
-                <GunHero team={team} gun={boardGun} window={window} player={who} />
-              ) : (
-                <WeaponHero
-                  g={g}
-                  map={map}
-                  agent={agent}
-                  player={who}
-                  line={
-                    map && spec && !agent && !player
-                      ? timingLine(spec, undefined, capitalise(g.gun))
-                      : undefined
-                  }
-                />
-              )}
-            </Tile>
-          )}
-          {o && !map && (
-            <Tile id="guns" span={4} tall narrow="row">
-              <div ref={at} className="scroll-mt-36 *:h-full">
-                <GunPickBlock g={g} />
-              </div>
-            </Tile>
-          )}
-          {o && map && (
-            <Tile id="classes" span={6} tall>
-              <TiersBlock o={o} />
-            </Tile>
-          )}
-          {o && !map && (
-            <Tile id="map" span={12}>
-              <MapChoice team={team} window={window} against={against} title="Fights by map" />
-            </Tile>
-          )}
-          {map && o && (
-            <Tile id="map" span={12}>
-              <div ref={at} className="scroll-mt-36">
-                <GunMapBlock
-                  g={g}
-                  team={team}
-                  map={map}
-                  window={window}
-                  against={against}
-                  side={side}
-                />
-              </div>
-            </Tile>
-          )}
-          {o && known && (
-            <Tile id="holder" span={6}>
-              <HolderBlock o={o} gun={gun} map={map} />
-            </Tile>
-          )}
-          {o && known && (
-            <Tile id="times" span={6}>
-              <HoldTimes o={o} gun={gun} side={side} pickable={!!map} />
-            </Tile>
-          )}
-          {o && !boardGun && !map && (
-            <Tile id="classes" span={lives ? 8 : 12}>
-              <TiersBlock o={o} />
-            </Tile>
-          )}
-          {o && lives && (
-            <Tile id="survival" span={map ? 12 : 4}>
-              <OperatorSurvival team={team} window={window} map={map} />
-            </Tile>
-          )}
-          {o && !boardGun && known && (
-            <Tile id="agents" span={12}>
-              <LastHoldersBlock o={o} gun={gun} map={map} />
-            </Tile>
-          )}
+          {answerTiles(page)}
+          {holderTiles(page)}
           {o && (
             <Tile id="board" span={12}>
-              <GunBoard team={team} window={window} map={map} player={who} gun={boardGun} />
+              <GunBoard
+                team={team}
+                window={window}
+                map={map}
+                player={who}
+                gun={boardGun}
+                aside={page.every}
+              />
             </Tile>
           )}
         </Bento>
