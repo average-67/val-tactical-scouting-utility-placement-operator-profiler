@@ -8,6 +8,7 @@ import {
   moneyCaption,
   roundTip,
 } from '@/components/economy/money-data'
+import { tipText } from '@/lib/stats/tip'
 
 const credits = (middle: number | null, ...by_round: (number | null)[]) => ({ by_round, middle })
 const team = (over: Partial<Money> = {}) =>
@@ -30,33 +31,24 @@ const league = (over: Partial<MoneyLeague> = {}) =>
   }) as MoneyLeague
 
 describe('moneyAnswer', () => {
-  it('says how far their gear is from the league, with the sample', () => {
+  it('says that the gap to the league is clear, with the sample', () => {
     expect(moneyAnswer(team(), league(), MoneyKind.gear)).toEqual({
-      lead: 'In rounds 4 to 11 of a half their gear is worth 2,200 credits less than in the league.',
+      lead: 'In rounds 4 to 11 of a half there is a clear gap to the league.',
       sub: '45 maps, 623 rounds, the league 1,938 maps',
     })
     const own = league({ name: 'VCT Americas', gear: { ...credits(20_000), clear: true } })
     expect(moneyAnswer(team(), own, MoneyKind.gear).lead).toBe(
-      'In rounds 4 to 11 of a half their gear is worth 1,500 credits more than in VCT Americas.',
+      'In rounds 4 to 11 of a half there is a clear gap to VCT Americas.',
     )
   })
   it('names the side and the map it speaks about', () => {
     const lead = (side: Money['side'], map?: string) =>
       moneyAnswer(team({ side }), league(), MoneyKind.gear, map).lead
     expect(lead('defender', 'lotus')).toBe(
-      'In rounds 4 to 11 of their defence half on Lotus their gear is worth 2,200 credits less than in the league.',
+      'In rounds 4 to 11 of their defence half on Lotus there is a clear gap to the league.',
     )
-    expect(lead('attacker')).toMatch(/^In rounds 4 to 11 of their attack half their gear /)
-    expect(lead(null, 'lotus')).toMatch(/^In rounds 4 to 11 of a half on Lotus their gear /)
-  })
-  it('counts the credits left in its own words', () => {
-    expect(moneyAnswer(team(), league(), MoneyKind.left).lead).toBe(
-      'In rounds 4 to 11 of a half they have 1,200 fewer credits left than the league.',
-    )
-    const rich = team({ left: credits(12_000) })
-    expect(moneyAnswer(rich, league(), MoneyKind.left).lead).toBe(
-      'In rounds 4 to 11 of a half they have 1,900 more credits left than the league.',
-    )
+    expect(lead('attacker')).toMatch(/^In rounds 4 to 11 of their attack half there is /)
+    expect(lead(null, 'lotus')).toMatch(/^In rounds 4 to 11 of a half on Lotus there is /)
   })
   it('claims no gap that can be chance or that rounds to nothing', () => {
     const chance = league({ gear: { ...credits(23_660), clear: false } })
@@ -95,6 +87,7 @@ describe('moneyCaption', () => {
 })
 
 describe('roundTip', () => {
+  const said = (...args: Parameters<typeof roundTip>) => tipText(roundTip(...args))
   const by = (mine: number | null, rest: number | null, maps = 45, theirs = 1938) =>
     [
       team({
@@ -110,30 +103,28 @@ describe('roundTip', () => {
     ] as const
 
   it('says the number of a round, its gap as printed, and its maps', () => {
-    expect(roundTip(...by(21_549, 23_651), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\n2,200 less than the league (23,700)\n45 maps, the league 1,938 maps',
+    expect(said(...by(21_549, 23_651), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\n21,500, 45 maps\nLeague: 23,700, 1,938 maps',
     )
-    expect(roundTip(...by(12_249, 10_151), MoneyKind.left, 0)).toBe(
-      'Round 1\nCredits left: 12,200\n2,000 more than the league (10,200)\n45 maps, the league 1,938 maps',
+    expect(said(...by(12_249, 10_151), MoneyKind.left, 0)).toBe(
+      'Round 1\nCredits left\n12,200, 45 maps\nLeague: 10,200, 1,938 maps',
     )
-    expect(roundTip(...by(20_049, 19_951), MoneyKind.gear, 0)).toContain(
-      '\nSame as the league (20,000)\n',
-    )
+    expect(said(...by(20_049, 19_951), MoneyKind.gear, 0)).toContain('\nLeague: 20,000, ')
   })
   it('compares nothing on fewer than 8 maps of either side', () => {
-    expect(roundTip(...by(21_500, 23_700, 1), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\nThe league: 23,700\n1 map, fewer than 8, the league 1,938 maps',
+    expect(said(...by(21_500, 23_700, 1), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\n21,500, 1 map\nLeague: 23,700, 1,938 maps\nFewer than 8 maps',
     )
-    expect(roundTip(...by(21_500, 23_700, 45, 7), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\nThe league: 23,700\n45 maps, the league 7 maps',
+    expect(said(...by(21_500, 23_700, 45, 7), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\n21,500, 45 maps\nLeague: 23,700, 7 maps',
     )
   })
   it('says when one of them has no such round', () => {
-    expect(roundTip(...by(null, 23_700, 0), MoneyKind.gear, 0)).toBe(
-      'Round 1\nNot played\nThe league: 23,700, 1,938 maps',
+    expect(said(...by(null, 23_700, 0), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\nLeague: 23,700, 1,938 maps\nNot played',
     )
-    expect(roundTip(...by(21_500, null), MoneyKind.gear, 0)).toBe(
-      'Round 1\nGear value: 21,500\n45 maps',
+    expect(said(...by(21_500, null), MoneyKind.gear, 0)).toBe(
+      'Round 1\nGear value\n21,500, 45 maps',
     )
   })
 })

@@ -5,6 +5,7 @@ import { Select } from '@/components/filters/select'
 import { GapChart } from '@/components/shared/gap-chart'
 import { SideName } from '@/components/shared/icons'
 import { Block, Note, Seg } from '@/components/shared/layout'
+import { withLeague } from '@/components/shared/league'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useChoice, usePick } from '@/hooks/use-pick'
 import { errorOf, ok } from '@/lib/query/api'
@@ -52,7 +53,7 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
       busy={q.isPlaceholderData}
       title="Money by round"
       lead={answer?.lead}
-      sub={answer?.sub}
+      sub={withLeague(answer?.sub)}
       controls={
         <>
           <Select

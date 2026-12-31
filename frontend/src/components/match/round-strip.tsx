@@ -9,8 +9,10 @@ import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { wholePercent } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
-import { SIDE_LABEL, sideWord } from '@/lib/text/format'
+import { tipOn } from '@/lib/app/tips'
+import { seriesCard } from '@/lib/stats/tip-cards'
+import { type TipCard, type TipPoint, type TipRow, tipText } from '@/lib/stats/tip'
+import { capitalise, SIDE_LABEL, sideWord } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 const HALF = 12
@@ -52,7 +54,35 @@ const factsOf = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]) 
   ].filter((fact) => typeof fact === 'string')
 }
 
-type RoundCellProps = { r: HistoryRound; about: string; open: boolean; onOpen: () => void }
+const rowsOfRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]): TipRow[] => {
+  const theirs = r.turning && !isWon(r) ? r.winner_chance_before : null
+  return [
+    { name: us!, value: capitalise(resultOf(r)) },
+    ...(r.ended ? [{ name: 'Ended', value: ENDS[r.ended].word }] : []),
+    { name: 'Score after it', value: scoreOf(rounds.filter((x) => x.number <= r.number)) },
+    ...(theirs === null
+      ? []
+      : [{ name: `Chance for ${them} before it`, value: wholePercent(theirs) }]),
+  ]
+}
+
+type RoundAbout = { rounds: HistoryRound[]; points: TipPoint[]; names: string[] }
+
+function roundCard(r: HistoryRound, { rounds, points, names }: RoundAbout): TipCard {
+  const title = `Round ${r.number}`
+  const rows = rowsOfRound(r, rounds, names)
+  const foot = r.turning ? ['One of the least expected wins'] : []
+  if (r.chance_before === null) return { title, rows, foot }
+  const line = seriesCard(title, points, rounds.indexOf(r), {
+    sub: `Chance for ${names[0]} before it`,
+    text: wholePercent,
+    top: 100,
+    unit: 'rounds',
+  })
+  return { ...line, rows, foot }
+}
+
+type RoundCellProps = { r: HistoryRound; about: TipCard; open: boolean; onOpen: () => void }
 
 function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
   const won = isWon(r)
@@ -80,8 +110,8 @@ function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
       <button
         type="button"
         aria-pressed={open}
-        aria-label={about.replaceAll('\n', ', ')}
-        data-tip={about}
+        aria-label={tipText(about).replaceAll('\n', ', ')}
+        {...tipOn(about)}
         onClick={onOpen}
         className="grid w-full cursor-pointer gap-0.5 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-pressed:bg-accent-tint aria-pressed:ring-2 aria-pressed:ring-brand"
       >
@@ -128,7 +158,7 @@ function Lanes({ slugs, className }: LanesProps) {
   return (
     <span className={cn('grid auto-rows-[1.75rem] content-start gap-0.5 pb-5', className)}>
       {slugs.map((slug) => (
-        <span key={slug} data-tip={name(slug)} className="grid place-items-center">
+        <span key={slug} {...tipOn(name(slug))} className="grid place-items-center">
           <TeamBadge
             slug={slug}
             tag={options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)}
@@ -148,9 +178,14 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
   const { pick, toggle } = usePick('round')
   if (rounds.length === 0) return null
   const slugs = [team, opponent]
-  const facts = (r: HistoryRound) => factsOf(r, rounds, slugs.map(name))
-  const about = (r: HistoryRound) =>
-    tip(`Round ${r.number}: ${name(team)} ${resultOf(r)}`, ...facts(r))
+  const names = slugs.map(name)
+  const facts = (r: HistoryRound) => factsOf(r, rounds, names)
+  const points = rounds.map((r) => ({
+    name: `Round ${r.number}`,
+    value: r.chance_before,
+    text: r.chance_before === null ? '' : wholePercent(r.chance_before),
+  }))
+  const about = (r: HistoryRound) => roundCard(r, { rounds, points, names })
   const open = rounds.find((r) => String(r.number) === pick)
   const parts = PARTS.map(({ from, to, ...part }) => ({
     ...part,

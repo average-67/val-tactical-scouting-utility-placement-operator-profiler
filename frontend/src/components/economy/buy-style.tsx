@@ -9,25 +9,22 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { isFaded, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BuyCard } from './buy-card'
-import { EndLabel } from './end-label'
-import { BUY_GUN, BUY_LIMIT, BUYS, endAt, type Ends, STYLE_ROWS, styleEnds } from './economy-data'
+import { BUY_GUN, BUY_LIMIT, BUYS, STYLE_ROWS } from './economy-data'
 
 type BuyStyleBlockProps = { style: BuyStyle[] }
 
-type TileProps = { s: BuyStyle; ends: Ends }
+type TileProps = { s: BuyStyle }
 
-function Tile({ s, ends }: TileProps) {
+function Tile({ s }: TileProps) {
   return (
     <BarList
       stacked
       items={STYLE_ROWS.map((r) => {
-        const { end, hint } = endAt(ends, s.buy, r.key)
         const league = s[`league_${r.key}`]
         return {
           key: r.key,
           name: `${BUY[s.buy]}, ${r.label.toLowerCase()}`,
-          label: <EndLabel end={end}>{r.label}</EndLabel>,
-          hint,
+          label: r.label,
           unit: r.unit,
           fill: r.fill,
           share: s[r.key],
@@ -47,14 +44,13 @@ function Tile({ s, ends }: TileProps) {
 export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
   const { row } = useAccuracyRows()
   if (style.length === 0) return null
-  const ends = styleEnds(style)
   const few = style.some((s) => STYLE_ROWS.some((r) => isFaded(s[r.key])))
   return (
     <Block
       mark="credits"
       title="Stats by buy"
       sub="Per buy: rounds won, rounds with the first kill, attack rounds planted in the first 40 s. The test icon is for rounds won only."
-      lead="The white line is the league. Arrow up: their best against it. Arrow down: their worst."
+      lead="The white line is the league."
       test={<HoldsUp row={row('overview_economy_across_events')} unit="rounds" />}
     >
       {few && <Legend items={[]} few="rounds" />}
@@ -63,7 +59,7 @@ export function BuyStyleBlock({ style }: BuyStyleBlockProps) {
           const s = style.find((x) => x.buy === b)
           return (
             <BuyCard key={b} title={BUY[b]} gun={BUY_GUN[b]} tip={BUY_LIMIT[b]}>
-              {s ? <Tile s={s} ends={ends} /> : <Note>No rounds with this buy.</Note>}
+              {s ? <Tile s={s} /> : <Note>No rounds with this buy.</Note>}
             </BuyCard>
           )
         })}

@@ -1,51 +1,43 @@
-import { fraction, percentText } from '@/lib/stats/shapes'
-import { fewNote } from '@/lib/stats/tip'
-import { sideWord } from '@/lib/text/format'
-import { AbilityIcon } from '@/components/shared/icons'
+import { countText, isSmall, percentText, unitOf, xOfN } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { SIDE_LABEL } from '@/lib/text/format'
+import { AbilityIcon, CastIcon } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapTip } from './map-tip'
 import type { MapPoint } from './use-map-view'
+
+function pictureOf({ agent, ability }: MapPoint) {
+  if (agent && ability) return <CastIcon agent={agent} ability={ability} size={36} />
+  if (agent) return <AgentIcon name={agent} size={36} />
+  return ability ? <AbilityIcon ability={ability} size={28} /> : undefined
+}
+
+function headline({ rate, rows, chart, weight, of }: MapPoint, unit: string) {
+  if (rate) return { value: percentText(rate), count: xOfN(rate, unit), few: isSmall(rate) }
+  if (rows || chart) return {}
+  return of
+    ? { value: `${countText(weight)}/${countText(of)}`, count: unit }
+    : { value: countText(weight), count: unitOf(weight, unit) }
+}
 
 type ActiveTipProps = {
   point: MapPoint
   unit: string
   pinnable: boolean
   pinned: boolean
+  onClose: () => void
 }
 
-export function ActiveTip({ point: p, unit, pinnable, pinned }: ActiveTipProps) {
-  return (
-    <MapTip fx={p.u} fy={p.v}>
-      <div className="flex items-center gap-1.5 font-medium text-foreground">
-        {p.agent && <AgentIcon name={p.agent} size={18} />}
-        {p.ability && <AbilityIcon ability={p.ability} size={16} />}
-        <span>{p.label}</span>
-      </div>
-      <div className="mt-1 text-muted-foreground">
-        {p.value ? (
-          p.value
-        ) : p.rate ? (
-          <>
-            <span className="font-medium text-foreground">{percentText(p.rate)} </span>
-            <span className="xn">
-              {fraction(p.rate)} {unit}
-            </span>
-            {fewNote(p.rate.total)}
-          </>
-        ) : (
-          <span className="xn">
-            {p.weight}
-            {p.of ? `/${p.of}` : ''} {unit}
-          </span>
-        )}
-        {p.side && <span>, {sideWord(p.side)}</span>}
-      </div>
-      {p.tip}
-      {pinnable && (
-        <div className="mt-1 text-caption text-faint">
-          {pinned ? 'Pinned: press to unpin' : 'Press to pin'}
-        </div>
-      )}
-    </MapTip>
-  )
+export function ActiveTip({ point: p, unit, pinnable, pinned, onClose }: ActiveTipProps) {
+  const card: TipCard = {
+    title: p.label,
+    sub: p.side && SIDE_LABEL[p.side],
+    picture: pictureOf(p),
+    ...headline(p, unit),
+    unit,
+    chart: p.chart,
+    rows: p.rows,
+    foot: pinnable ? [pinned ? 'Pinned: press to unpin' : 'Press to pin'] : undefined,
+  }
+  return <MapTip fx={p.u} fy={p.v} card={card} onClose={onClose} />
 }

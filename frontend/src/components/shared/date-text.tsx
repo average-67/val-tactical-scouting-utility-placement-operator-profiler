@@ -6,7 +6,7 @@ type DateTextProps = { date: string; news?: string }
 export const DateText = ({ date, news }: DateTextProps) => {
   const full = [dateTip(date), news].filter(Boolean).join(', ')
   return (
-    <Tip tip={full}>
+    <Tip tip={news}>
       <time dateTime={date} aria-label={full}>
         {shortDate(date)}
       </time>

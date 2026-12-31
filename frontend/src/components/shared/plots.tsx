@@ -1,13 +1,15 @@
+import type { TipCard } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { type ReactNode, useState } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
 import { countText, fraction, isSmall, pct, percentText, solid, unitOf } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { rowOf, shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { useArrival } from '@/hooks/use-arrival'
 import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { GoLink } from './go'
-import { Legend, type LegendItem } from './legend'
+import { Legend } from './legend'
 
 type PlotItem = {
   key: string
@@ -16,17 +18,33 @@ type PlotItem = {
   picture?: ReactNode
   name: ReactNode
   note?: ReactNode
-  tip: string
+  tip: TipCard
+  barTips: TipCard[]
+  noteTip?: TipCard
   go?: Go
   onTop?: number[]
 }
+
+const allOf = (
+  { tip, barTips, noteTip }: Pick<PlotItem, 'tip' | 'barTips' | 'noteTip'>,
+  bars: PlotProps['bars'],
+): TipCard => ({
+  ...tip,
+  parts: [
+    ...barTips.flatMap((card, i) => [
+      { ...rowOf(card), look: bars[i]?.look },
+      ...(card.rows ?? []),
+    ]),
+    ...(noteTip ? [rowOf(noteTip)] : []),
+  ],
+})
 
 const breakable = (note: ReactNode) =>
   typeof note === 'string' ? note.replace('/', '/\u200b') : note
 
 type PlotProps = {
   label: string
-  bars: Pick<LegendItem, 'name' | 'look'>[]
+  bars: { name: ReactNode; look: string }[]
   items: PlotItem[]
   /** said beside the names of the bars */
   note?: ReactNode
@@ -61,10 +79,10 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
           rowsFor(items.length),
         )}
       >
-        {items.map(({ key, values, picture, name, note: from, tip, go, onTop }) => (
+        {items.map(({ key, values, picture, name, note: from, go, onTop, ...it }) => (
           <li
             key={key}
-            data-tip={tip}
+            {...tipOn(allOf(it, bars))}
             aria-current={key === chosen || undefined}
             tabIndex={go ? undefined : 0}
             className={cn(
@@ -73,9 +91,13 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
               go && 'row-live',
             )}
           >
-            <span className="flex h-full items-end gap-1 @md:gap-2.5">
+            <span className="flex h-full items-end">
               {values.map((value, bar) => (
-                <span key={bar} className="flex h-full flex-col items-center justify-end gap-1">
+                <span
+                  key={bar}
+                  {...tipOn(it.barTips[bar])}
+                  className="flex h-full flex-col items-center justify-end gap-1 px-0.5 @md:px-1.25"
+                >
                   <span className="text-caption text-muted-foreground tabular-nums">
                     {Math.round(value)}
                   </span>
@@ -110,7 +132,11 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
                   {name}
                 </GoLink>
               </span>
-              {from && <span className="xn">{breakable(from)}</span>}
+              {from && (
+                <span {...tipOn(it.noteTip)} className="xn">
+                  {breakable(from)}
+                </span>
+              )}
             </span>
           </li>
         ))}
@@ -136,6 +162,8 @@ type MirrorProps = {
   unit: string
 }
 
+const sidesOf = ({ left, right }: MirrorRow) => [left, right]
+
 const LONGEST = 55 // percent of its half, the number stands beside it
 const LOOKS = ['bg-chart-2', 'bg-chart-1']
 
@@ -150,11 +178,10 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
         {rows.map((r) => (
           <li
             key={r.key}
-            data-tip={tip(
-              r.label,
-              `${names[0]}: ${gamesLine(r.left, unit)}`,
-              `${names[1]}: ${gamesLine(r.right, unit)}`,
-            )}
+            {...tipOn({
+              title: r.label,
+              parts: sidesOf(r).map((s, i) => shareRow(names[i]!, s, { unit, look: LOOKS[i] })),
+            })}
             tabIndex={r.go ? undefined : 0}
             className={cn(
               'relative -mx-1.5 grid grid-cols-[minmax(0,8rem)_1fr] items-center gap-2 rounded-md px-1.5 focus-visible:outline-2 focus-visible:outline-ring',
@@ -173,9 +200,10 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
               </span>
             </span>
             <span className="grid grid-cols-2">
-              {[r.left, r.right].map((s, right) => (
+              {sidesOf(r).map((s, right) => (
                 <span
                   key={right}
+                  {...tipOn(shareCard(names[right]!, s, { unit }))}
                   className={cn(
                     'flex items-center gap-2 py-1.5',
                     right ? 'border-l border-foreground/40' : 'flex-row-reverse text-right',
@@ -183,6 +211,7 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
                 >
                   <span
                     aria-hidden
+                    data-bar=""
                     className={cn('bar-fill h-bar', LOOKS[right], isSmall(s) && 'opacity-few')}
                     style={{ width: `${(LONGEST * pct(s)) / most}%` }}
                   />
@@ -213,7 +242,7 @@ const UNLIT = 'fill-foreground/12'
 type TicksProps = { lookOf: (tick: number) => string; long?: number; className: string }
 
 const Ticks = ({ lookOf, long, className }: TicksProps) => (
-  <svg aria-hidden viewBox="-50 -50 100 100" className={cn('absolute', className)}>
+  <svg aria-hidden data-bar="" viewBox="-50 -50 100 100" className={cn('absolute', className)}>
     {Array.from({ length: TICKS }, (_, i) => (
       <rect
         key={i}
@@ -262,7 +291,7 @@ export function Ring({ share, label, unit, league, look = 'fill-bar', go, onPick
   const lit = Math.round((TICKS * pct(share)) / 100)
   const other = solid(league) ? league : undefined
   const at = other && Math.round((TICKS * pct(other)) / 100) % TICKS
-  const about = tip(label, gamesLine(share, unit), againstLine(share, other, 'the league', unit))
+  const about = shareCard(label, share, { unit, league: other })
   const box =
     'relative grid aspect-square w-full max-w-36 place-items-center focus-visible:outline-2 focus-visible:outline-ring'
   const inner = (
@@ -286,7 +315,7 @@ export function Ring({ share, label, unit, league, look = 'fill-bar', go, onPick
     <button
       type="button"
       aria-pressed={!!on}
-      data-tip={about}
+      {...tipOn(about)}
       onClick={onPick}
       className={cn(box, 'press rounded-md')}
     >
@@ -294,7 +323,7 @@ export function Ring({ share, label, unit, league, look = 'fill-bar', go, onPick
     </button>
   ) : (
     <div
-      data-tip={about}
+      {...tipOn(about)}
       tabIndex={go ? undefined : 0}
       className={cn(box, 'rounded-full', go && 'row-live')}
     >
@@ -348,19 +377,18 @@ export function SplitRing({ label, unit, parts }: SplitRingProps) {
         {parts.map(({ key, name, share, league, look, hint }) => (
           <li
             key={key}
-            data-tip={tip(
-              name,
-              gamesLine(share, unit),
-              againstLine(share, league, undefined, unit),
-              hint,
-            )}
+            {...tipOn(shareCard(name, share, { unit, league, hint }))}
             tabIndex={0}
             onPointerEnter={() => setChosen(key)}
             onPointerLeave={() => setChosen(undefined)}
             className="grid content-start justify-items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring"
           >
             <span className="text-label font-medium">
-              <span aria-hidden className={cn('mr-1.5 inline-block size-mark bg-current', look)} />
+              <span
+                aria-hidden
+                data-bar=""
+                className={cn('mr-1.5 inline-block size-mark bg-current', look)}
+              />
               {name}
             </span>
             <RingNumbers share={share} league={league} unit={unit} />

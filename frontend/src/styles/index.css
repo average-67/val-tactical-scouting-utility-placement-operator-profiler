@@ -7,6 +7,7 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
 @import "./widgets.css";
+@import "./tips.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -302,6 +303,8 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 @media print { .pin { position: static; } }
+main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
+@media (max-width: 1023px) { main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 145px; } }
 [data-theme="light"] .logo-light { display: inline; }
 
 @layer base {
@@ -379,7 +382,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   pointer-events: none;
 }
 @media (hover: hover) { .tile:hover::before { opacity: 1; } }
-.tile:has(> a:focus-visible)::before { opacity: 1; }
+.tile:is(:focus-visible, :has(> a:focus-visible))::before { opacity: 1; }
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
 [data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 16px; pointer-events: none; }

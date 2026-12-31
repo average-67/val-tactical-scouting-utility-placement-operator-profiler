@@ -30,9 +30,9 @@ function ChooseOpponent() {
     .filter((t) => t.slug !== team)
     .map((t) => ({
       ...t,
-      sub: met.get(t.slug)
+      met: met.get(t.slug)
         ? `${unitCount(met.get(t.slug)!)} against ${name(team)}`
-        : `${answer ? `Not met ${filters.window === 'all' ? 'yet' : 'in this window'} · ` : ''}${t.sub}`,
+        : answer && `Not met ${filters.window === 'all' ? 'yet' : 'in this window'}`,
     }))
     .sort((a, b) => (met.get(b.slug) ?? 0) - (met.get(a.slug) ?? 0))
   return (

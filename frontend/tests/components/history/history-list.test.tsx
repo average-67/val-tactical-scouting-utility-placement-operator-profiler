@@ -11,14 +11,14 @@ type Go = { search: object | ((now: object) => object) }
 type MatchRowProps = { go: (string | undefined)[] }
 const go = ({ search }: Go) =>
   url.setState(typeof search === 'function' ? search(url.getState()) : search, true)
-const game = (game_number: number) => ({
+const game = (game_number: number, map: string) => ({
   game_number,
   date: '2025-01-01',
-  map: 'lotus',
+  map,
   agents: [],
   their_agents: [],
 })
-const series = (opponent: string, won: boolean | null) =>
+const series = (opponent: string, won: boolean | null, maps = ['lotus', 'lotus']) =>
   ({
     key: opponent,
     opponent,
@@ -26,7 +26,7 @@ const series = (opponent: string, won: boolean | null) =>
     date: '2025-01-01',
     score: { count: 1, total: 2 },
     event: 'Cup',
-    games: [game(1), game(2)],
+    games: maps.map((map, i) => game(i + 1, map)),
   }) as unknown as HistorySeries
 const byWindow: Record<string, HistorySeries[]> = {
   all: [series('b', true), series('c', false), series('d', null)],
@@ -59,6 +59,9 @@ vi.mock('@/hooks/use-links', () => ({
 }))
 vi.mock('@/components/history/match-row', () => ({
   MatchRow: ({ go }: MatchRowProps) => go.filter(Boolean).join(' on '),
+}))
+vi.mock('@/components/history/meeting-card', () => ({
+  MeetingCard: ({ go }: MatchRowProps) => `card of ${go.filter(Boolean).join(' on ')}`,
 }))
 
 import { HistoryList } from '@/components/history/history-list'
@@ -99,10 +102,19 @@ it('opens a match on the map the list is cut to', () => {
   expect(rows()).toEqual(['c on lotus'])
 })
 
-it('takes no filter from the address where it shows none', () => {
-  url.setState({ matchVs: 'c' }, true)
-  render(<HistoryList team="a" window="all" title="Recent" filters={false} />)
-  expect(rows()).toEqual(['b', 'c', 'd'])
+it('draws the meetings of two teams as cards', () => {
+  render(<HistoryList team="a" window="all" opponent="c" title="Past meetings" />)
+  expect(rows()).toEqual(['card of c'])
+})
+
+it('offers a filter only where there is a choice', () => {
+  byWindow.maps = [series('c', true, ['lotus', 'icebox'])]
+  const { rerender } = render(<HistoryList team="a" window="maps" opponent="c" title="Past" />)
+  expect(screen.getByLabelText('Map')).toBeTruthy()
+  expect(screen.queryByLabelText('Opponent')).toBeNull()
+  expect(screen.queryByLabelText('Agent')).toBeNull()
+  rerender(<HistoryList team="a" window="cup" opponent="c" title="Past" />)
+  expect(screen.queryByLabelText('Map')).toBeNull()
 })
 
 it('leaves the record out where the page does not want it', () => {

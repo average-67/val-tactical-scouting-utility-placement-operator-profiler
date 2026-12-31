@@ -1,10 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Hint, Tip } from '@/components/shared/hint'
+import { TipLayer } from '@/components/shared/tip-layer'
 
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 const rest = (ms: number) => act(() => vi.advanceTimersByTime(ms))
@@ -48,6 +51,21 @@ describe('Hint', () => {
     expect(bubble()).not.toBeNull()
   })
 
+  it.each([
+    [800, 'top'],
+    [1280, 'right'],
+  ])('in a window of %i px stands %s of a title', (width, side) => {
+    const matchMedia = (query: string) => ({ matches: width <= Number(/\d+/.exec(query)![0]) })
+    vi.stubGlobal('matchMedia', matchMedia)
+    render(
+      <Hint tip="More detail" side="right">
+        Title
+      </Hint>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Title' }))
+    expect(bubble()!.dataset.side).toBe(side)
+  })
+
   it('ignores touch pointer enter', () => {
     render(<Hint tip="More detail">Title</Hint>)
     fireEvent.pointerEnter(screen.getByRole('button', { name: 'Title' }), { pointerType: 'touch' })
@@ -61,55 +79,69 @@ describe('Hint', () => {
   })
 })
 
+const focus = (el: Element) => {
+  vi.spyOn(el, 'matches').mockImplementation((asked) => asked === ':focus-visible')
+  fireEvent.focusIn(el)
+}
+
+const layered = (children: ReactNode) =>
+  render(
+    <>
+      <TipLayer />
+      {children}
+    </>,
+  )
+
+const shown = () => screen.queryByRole('tooltip')?.textContent
+
 describe('Tip', () => {
   it('opens on keyboard focus and keeps the link', () => {
-    render(
+    layered(
       <Tip tip="More detail">
         <a href="/x">Go</a>
       </Tip>,
     )
-    fireEvent.focus(screen.getByRole('link', { name: 'Go' }))
-    expect(screen.getAllByText('More detail').length).toBeGreaterThan(0)
+    focus(screen.getByRole('link', { name: 'Go' }))
+    expect(shown()).toBe('More detail')
   })
 
-  it('shows only the outer tip when tips are nested', () => {
-    render(
-      <Tip tip="Outer">
+  it('gives a picture name way to the outer tip that already says it', () => {
+    vi.useFakeTimers()
+    layered(
+      <Tip tip="Jett on Haven">
         <a href="/x">
-          <Tip tip="Inner">
-            <span>Go</span>
+          <Tip tip={{ title: 'Jett', quiet: true }}>
+            <span>icon</span>
           </Tip>
         </a>
       </Tip>,
     )
-    fireEvent.focus(screen.getByRole('link', { name: 'Go' }))
-    fireEvent.focus(screen.getByText('Go'))
-    expect(screen.getAllByText('Outer').length).toBeGreaterThan(0)
-    expect(screen.queryByText('Inner')).toBeNull()
+    fireEvent.pointerOver(screen.getByText('icon'))
+    rest(300)
+    expect(shown()).toBe('Jett on Haven')
   })
 
-  it('skips a tip whose text is already printed beside it', () => {
-    render(
+  it('skips the name of a picture that is already printed beside it', () => {
+    layered(
       <p>
         <span>
-          <Tip tip="Brimstone">
+          <Tip tip={{ title: 'Brimstone', quiet: true }}>
             <a href="/x">icon</a>
           </Tip>
         </span>
         Brimstone
       </p>,
     )
-    fireEvent.focus(screen.getByRole('link', { name: 'icon' }))
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    focus(screen.getByRole('link', { name: 'icon' }))
+    expect(shown()).toBeUndefined()
   })
 
   it('renders the child alone when there is no tip', () => {
-    render(
+    layered(
       <Tip tip={undefined}>
         <a href="/x">Go</a>
       </Tip>,
     )
-    fireEvent.focus(screen.getByRole('link', { name: 'Go' }))
-    expect(screen.getByRole('link').getAttribute('data-state')).toBeNull()
+    expect(screen.getByRole('link').hasAttribute('data-tip')).toBe(false)
   })
 })

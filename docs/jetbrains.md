@@ -192,6 +192,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shared widgets, the links and the match page | Two findings: the decider's count comes from the team with more hits, while a comment says more series (true), and rings name their unit only in the tooltip (as meant). Wrote no files | Nothing yet: a test wants the first as it is, so its author decides | `style/consistent-widgets` |
 | 2026-12-30 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the percents and the redrawn cards | No findings. Wrote no files | Nothing to change | `style/percents-and-cards` |
 | 2026-12-30 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the maps on Head to head and the light on every widget | No findings. Wrote no files | Nothing to fix | `fix/gun-hover` |
+| 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the new tooltips | One finding, not true: placing a tooltip would never end when it covers the element in focus, but the second try leaves that element out. Wrote no files | Nothing to change, tried with 2,700 positions | `feat/tooltips` |
 
 ## Air review findings and their fixes
 

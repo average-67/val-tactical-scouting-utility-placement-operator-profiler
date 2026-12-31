@@ -1,3 +1,5 @@
+import { type TipData, tipText } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -6,7 +8,7 @@ export type StackPart = {
   count: number
   fill: string
   text?: string
-  tip?: string
+  tip?: TipData
 }
 
 type StackProps = { parts: StackPart[]; total: number; few?: boolean }
@@ -22,9 +24,9 @@ export function Stack({ parts, total, few }: StackProps) {
       {shown.map(({ key, count, fill, text, tip }) => (
         <span
           key={key}
-          data-tip={tip}
+          {...tipOn(tip)}
           role={tip && 'img'}
-          aria-label={tip}
+          aria-label={tip && tipText(tip)}
           tabIndex={tip ? 0 : undefined}
           onPointerEnter={() => setChosen(key)}
           onPointerLeave={() => setChosen(undefined)}

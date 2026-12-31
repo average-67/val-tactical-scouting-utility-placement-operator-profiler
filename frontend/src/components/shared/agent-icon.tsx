@@ -1,5 +1,5 @@
 import { Tip } from '@/components/shared/hint'
-import { AGENTS, agentImage, portrait } from '@/lib/game/val-assets'
+import { AGENTS, agentImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
 import { agentKey, capitalise } from '@/lib/text/format'
 
@@ -11,8 +11,10 @@ type AgentIconProps = {
 
 export function AgentIcon({ name, size = 24, className }: AgentIconProps) {
   const f = agentKey(name)
+  const role = roleOf(name)
+  const tip = { title: capitalise(name), sub: role && ROLE_NAME[role], quiet: true }
   return (
-    <Tip tip={capitalise(name)}>
+    <Tip tip={tip}>
       <span
         className={cn(
           'relative inline-grid shrink-0 place-items-center overflow-hidden rounded-sm bg-secondary text-caption text-muted-foreground',

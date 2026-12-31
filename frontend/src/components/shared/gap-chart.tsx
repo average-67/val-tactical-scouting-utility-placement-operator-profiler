@@ -1,3 +1,5 @@
+import { type TipData, tipText } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Legend, Mark } from './legend'
@@ -16,7 +18,7 @@ export type GapStep = {
   text: string
   amount?: string
   few?: boolean
-  tip: string
+  tip: TipData
 }
 
 export function widestGap(steps: Pick<GapStep, 'gap' | 'few'>[]) {
@@ -122,8 +124,8 @@ function Step({
     <span
       role="img"
       tabIndex={0}
-      aria-label={tip.replaceAll('\n', '. ')}
-      data-tip={tip}
+      aria-label={tipText(tip).replaceAll('\n', '. ')}
+      {...tipOn(tip)}
       className="flex min-w-0 flex-1 flex-col rounded-sm text-center text-faint focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span className="relative my-7 grow">

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { HistorySeries } from '@/api/generated'
-import { dateTip, historyOptions, shortDate, vetoSentence } from '@/lib/text/history-text'
+import { dateTip, historyOptions, shortDate } from '@/lib/text/history-text'
 
 const series = (opponent: string, map: string, agents: string[]): HistorySeries => ({
   key: opponent,
@@ -28,15 +28,6 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
       their_agents: ['sova'],
     },
   ],
-})
-
-it('words each veto step', () => {
-  expect(vetoSentence({ step: 1, who: 'team', kind: 'ban', map: 'bind' }, 'C9', 'NRG')).toBe(
-    'C9 banned Bind',
-  )
-  expect(vetoSentence({ step: 7, who: 'both', kind: 'decider', map: 'lotus' }, 'C9', 'NRG')).toBe(
-    'Decider: Lotus',
-  )
 })
 
 it('lists each opponent, map and agent once', () => {

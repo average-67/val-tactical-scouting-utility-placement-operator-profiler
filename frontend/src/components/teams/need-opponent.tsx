@@ -1,20 +1,17 @@
 import { useMatch, useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { keep, keptHere } from '@/lib/app/kept'
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
+import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import { useOpponentMaps } from '@/hooks/page-scope'
 import { type Go, staysInTab } from '@/lib/nav/go'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { CLOUD9 } from '@/lib/teams/team-option'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { Button } from '@/components/ui/button'
-
-type NeedOpponentProps = { missing?: string }
 
 const LIST = 'opponent list'
 
-export function NeedOpponent({ missing }: NeedOpponentProps) {
+export function NeedOpponent() {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   // '.' is the page this list is on, also when a link to another page was clicked just before.
@@ -53,19 +50,6 @@ export function NeedOpponent({ missing }: NeedOpponentProps) {
   return (
     <section aria-label="Choose the other team" className="mt-4">
       <TeamList teams={shown} linkOf={linkOf} />
-      {missing && (
-        <div className="mt-4 text-muted-foreground">
-          <p>{missing}</p>
-          <Button
-            onClick={() => rememberMyTeam(NOT_IN_DATA)}
-            variant="outline"
-            size="touch"
-            className="mt-3 text-foreground"
-          >
-            The other team is not in the data
-          </Button>
-        </div>
-      )}
     </section>
   )
 }
