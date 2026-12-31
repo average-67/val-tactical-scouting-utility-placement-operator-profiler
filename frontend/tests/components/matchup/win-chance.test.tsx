@@ -7,6 +7,10 @@ vi.mock('@/api/generated', async (real) => ({
   ...(await real<object>()),
   usePlayers: () => ({}),
 }))
+vi.mock('@tanstack/react-router', async (real) => ({
+  ...(await real<object>()),
+  Link: ({ children }: { children: string }) => <a>{children}</a>,
+}))
 vi.mock('@/hooks/data/use-teams', () => ({ useTeamList: () => ({ name: (s: string) => s }) }))
 vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ pending: true }) }))
 vi.mock('@/components/shared/layout/names', () => ({

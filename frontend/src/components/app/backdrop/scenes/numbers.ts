@@ -15,7 +15,7 @@ const place = (height: number, x: number): Mark => {
   return { x, y: Math.random() * (height - 5 * pixel), pixel, speed: between(SPEED) }
 }
 
-export const lit = (col: number, row: number) =>
+const lit = (col: number, row: number) =>
   col !== 3 && GLYPHS[col < 3 ? 0 : 1][row * 3 + (col % 4)] === '1'
 
 const draw = (c: SceneContext, [r, g, b]: Rgb, alpha: number, m: Mark) => {

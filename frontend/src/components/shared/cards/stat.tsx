@@ -22,7 +22,7 @@ import { Glyph } from '@/components/shared/pictures/glyph'
 
 type FigureProps = { value: ReactNode; sample?: ReactNode; sm?: boolean; className?: string }
 
-const Figure = ({ value, sample, sm, className }: FigureProps) => (
+export const Figure = ({ value, sample, sm, className }: FigureProps) => (
   <span
     className={cn(
       'flex flex-wrap items-baseline gap-x-2 gap-y-1.5 font-label leading-none tabular-nums',

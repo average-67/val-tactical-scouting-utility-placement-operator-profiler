@@ -301,6 +301,7 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
   @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
+  :is(a, button, summary, [tabindex='0']):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   [data-slot='table'] :is(th, td) { padding: 0.5rem 0.75rem; }
   [data-slot='table'] thead { background: var(--raised); }
   [data-slot='table'] thead :is(th, td) { padding-block: 0.875rem; font-weight: 600; }

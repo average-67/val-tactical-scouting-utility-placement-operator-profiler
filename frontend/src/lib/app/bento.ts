@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { readStored, writeStored } from '@/lib/app/kept/storage'
 import { ordered, reorderIn } from '@/lib/report/report-store'
 
-export type Layout = { order?: string[]; turned?: string[] }
+type Layout = { order?: string[]; turned?: string[] }
 
 const saved = (): Record<string, Layout> => {
   try {

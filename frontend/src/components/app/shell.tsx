@@ -35,9 +35,9 @@ import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { SideTeam } from '@/components/app/sidebar/side-team'
 import { SidebarContext } from '@/components/app/sidebar/sidebar-context'
 import { SidebarSky } from './winter/scenes'
-import { APP } from '@/lib/game/app'
 import { useCarryOpponent } from '@/hooks/address/use-carry-opponent'
 import { useDetail, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
+import { APP } from '@/lib/game/app'
 
 function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined
@@ -159,7 +159,7 @@ function NavItem({ to, label, icon: Icon, brief, team, vs }: NavItemProps) {
 
 const missing = (to: string, vs?: string) => {
   const tab = tabOf(to)
-  return tab && USES[tab].vs === 'needs' && !vs ? 'choose one' : undefined
+  return tab && USES[tab]?.vs === 'needs' && !vs ? 'choose one' : undefined
 }
 
 function GroupLabel({ children, note }: { children: string; note?: string }) {

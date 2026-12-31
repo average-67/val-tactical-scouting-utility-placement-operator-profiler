@@ -9,6 +9,7 @@ import { TeamShares } from '@/components/teams/team-shares'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { useLinks } from '@/hooks/address/use-links'
 import { useTeamList } from '@/hooks/data/use-teams'
+import { teamTarget } from '@/lib/nav/nav'
 import { splash } from '@/lib/game/head-art'
 import { ok } from '@/lib/query/api'
 import { GREY_UNDER, live, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
@@ -65,6 +66,9 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
         label: `${name(slug)} won`,
         ...numberOf(r, 'maps'),
       }))}
+      actions={[
+        { label: 'Match report', to: teamTarget(team, 'report', { vs: opponent, window }) },
+      ]}
     >
       <span className="block max-w-[17rem]">
         {!ready
