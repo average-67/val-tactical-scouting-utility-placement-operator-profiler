@@ -11,6 +11,12 @@
   --opacity-few: 0.5;
 }
 
+@layer base {
+  :root {
+    --map: min(640px, max(22rem, calc(100dvh - 24rem)));
+  }
+}
+
 @media (width >= 40rem) {
   :root {
     --spacing-plot: 240px;
@@ -24,6 +30,29 @@
 }
 
 @layer components {
+  .map-pair {
+    display: grid;
+    align-items: start;
+    gap: var(--g);
+  }
+  @container (width >= 48rem) {
+    .map-pair {
+      grid-template-columns: minmax(0, var(--map)) minmax(0, 1fr);
+    }
+    .map-pair > :last-child {
+      max-height: var(--map);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-gutter: stable;
+      margin-inline: -0.375rem;
+      padding-inline: 0.375rem;
+    }
+  }
+  @media print {
+    .map-pair > :last-child {
+      max-height: none;
+    }
+  }
   .turn {
     rotate: var(--turn, 0deg);
     transition:

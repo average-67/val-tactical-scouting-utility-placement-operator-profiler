@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { X } from 'lucide-react'
+import { ChevronsUpDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Go } from '@/lib/nav/go'
 import { LyingSnow } from '@/components/app/winter/lying-snow'
@@ -47,9 +47,9 @@ export function SideTeam({ go, label, art, name, big, empty, rail, children }: S
         </span>
         {!empty && (
           <span className="rail-fade shrink-0">
-            <X
+            <ChevronsUpDown
               aria-hidden
-              className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
+              className="size-4 text-muted-foreground transition-colors group-hover:text-foreground"
             />
           </span>
         )}

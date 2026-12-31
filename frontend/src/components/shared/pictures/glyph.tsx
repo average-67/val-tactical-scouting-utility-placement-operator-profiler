@@ -16,6 +16,9 @@ export const Glyph = ({ name, className = 'size-9' }: GlyphProps) => (
   </svg>
 )
 
+export const PIXEL_ART =
+  'turn lean drop-shadow-[6px_6px_0_rgb(0_0_0/0.35)] [--by:4deg] [--turn:-5deg]'
+
 type MarkArtProps = { name: GlyphName; size?: string }
 
 export const MarkArt = ({ name, size = 'size-20' }: MarkArtProps) => (
@@ -23,6 +26,6 @@ export const MarkArt = ({ name, size = 'size-20' }: MarkArtProps) => (
     data-tone={TONE[name]}
     className="absolute inset-0 grid items-center justify-items-end pr-[14%]"
   >
-    <Glyph name={name} className={cn('turn relative text-tone [--by:0deg]', size)} />
+    <Glyph name={name} className={cn(PIXEL_ART, 'relative text-tone', size)} />
   </span>
 )

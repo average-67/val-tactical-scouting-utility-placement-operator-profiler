@@ -18,7 +18,7 @@ import { castReach } from '@/lib/map/reach'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { calloutUv } from '@/lib/game/callouts'
 import type { UtilityView } from './utility-data'
-import { AbilityPicker } from './utility-tiles'
+import { AbilityPicker, KindSelect, useAbilities } from './utility-tiles'
 
 export const TimeBand = { any: 'any', early: 'early', mid: 'mid', late: 'late' } as const
 export type TimeBand = (typeof TimeBand)[keyof typeof TimeBand]
@@ -102,25 +102,26 @@ type Props = {
 
 export function UtilityMapBlock(props: Props) {
   const { v, map, show, onShow, band, onBand, missing } = props
+  const top = useAbilities(v)
   return (
     <div data-attn="utility-map" className="min-w-0">
       <Block
         mark="smoke"
         title={`Where does their utility go on ${mapTitle(map)}?`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate: the first wall on its line. Smokes placed on the tactical map have no drawing: their landing is not recorded."
-        lead="Choose what to show and an ability."
+        lead={READ[show]}
         controls={
-          !missing && (
-            <>
-              <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
-              {show === Show.spots && (
-                <Seg label="When" value={band} options={BANDS} onChange={onBand} />
-              )}
-            </>
-          )
+          <>
+            {!missing && <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />}
+            {!missing && show === Show.spots && (
+              <Seg label="When" value={band} options={BANDS} onChange={onBand} />
+            )}
+            <KindSelect v={v} none={missing} />
+            <span className="*:h-9 *:min-h-0">{top.button}</span>
+          </>
         }
       >
-        <AbilityPicker v={v} none={missing} />
+        <AbilityPicker v={v} shown={top.rows} />
         {!missing && <Shown {...props} />}
       </Block>
     </div>
@@ -129,23 +130,12 @@ export function UtilityMapBlock(props: Props) {
 
 function Shown(props: Props) {
   const { show } = props
-  return (
-    <>
-      <p className="mt-3 text-muted-foreground">{READ[show]}</p>
-      <div className="mt-3">
-        {show === Show.spots ? (
-          <Spots {...props} />
-        ) : show === Show.stacks ? (
-          <Stacks {...props} />
-        ) : (
-          <Heat key={show} {...props} hits={show === Show.hits} />
-        )}
-      </div>
-    </>
-  )
+  if (show === Show.spots) return <Spots {...props} />
+  if (show === Show.stacks) return <Stacks {...props} />
+  return <Heat key={show} {...props} hits={show === Show.hits} />
 }
 
-const PAIR = 'mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+const PAIR = 'mt-4 map-pair'
 
 function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }: Props) {
   const links = useLinks()

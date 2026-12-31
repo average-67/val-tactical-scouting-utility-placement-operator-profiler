@@ -59,7 +59,7 @@ function Cut({ parts, total = sumOf(parts) }: PartsProps) {
   )
 }
 
-const TICKS = 44
+const TICKS = 30
 
 function ticksOf(parts: TipPart[], total: number) {
   const counts = parts.map((p) =>
@@ -75,12 +75,12 @@ function ticksOf(parts: TipPart[], total: number) {
 function Donut({ parts, total = sumOf(parts) }: PartsProps) {
   const looks = ticksOf(parts, total).flatMap((n, i) => Array<string>(n).fill(partClass(parts[i]!)))
   return (
-    <div className="tip-fade relative size-18 shrink-0">
+    <div className="tip-fade relative size-11 shrink-0">
       {Array.from({ length: TICKS }, (_, i) => (
         <span
           key={i}
           className={cn(
-            'absolute top-0 left-[35px] h-[7px] w-0.5 origin-[1px_36px]',
+            'absolute top-0 left-[21px] h-[6px] w-0.5 origin-[1px_22px]',
             looks[i] ?? 'bg-foreground/12',
           )}
           style={{ rotate: `${(360 * i) / TICKS}deg` }}

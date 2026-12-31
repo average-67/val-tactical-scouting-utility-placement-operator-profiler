@@ -141,7 +141,8 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 ## Pages
 
 - Every page opens the same way: the page head, equally high everywhere, with its title, the filters, then the answer on a wide tile (`Hero`): one name, one plain sentence, up to three numbers with their counts. Two small tiles stand beside it, then the details, which do not repeat it.
-- Under the head every page is a grid of twelve columns (`Bento`, `Tile`): two tiles a row below 1280 px, one on a phone. A coach can drag a tile to another place or give it the whole row, and the page remembers it.
+- Under the head every page is a grid of twelve columns (`Bento`, `Tile`): two tiles a row below 1280 px, one on a phone. A coach can drag a tile to another place or give it the whole row, and the page remembers it. When a tile has nothing to show, the one beside it takes the whole row.
+- A widget fits the window: a map is never taller than what is left beside its own controls, and the list beside it scrolls.
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the legend, the picture. How to read it is a note behind the title.
 - One fact has one home. Two blocks that count the same thing become one.
 - The replay (`components/map/map-player.tsx`) is the same in both apps: the map between one column per team, a time bar with a row of marks per team, and a kill feed in pictures. What is not in the data, such as how long a ward or an ability lasted, is a plain picture for a fixed time. A kill is a skull in the colour of the side that died, fading with age. In League a broken building stays as a ruin and a taken crab or pit shows who took it.

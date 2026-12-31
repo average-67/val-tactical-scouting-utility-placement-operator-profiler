@@ -207,7 +207,7 @@ function Figures({ card }: LabelProps) {
   if (chart?.kind === ChartKind.donut)
     return (
       <>
-        <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2.5">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
           {drawn}
           <RowList rows={chart.parts} total={total} few={few} />
         </div>
@@ -227,7 +227,7 @@ function Card({ card }: LabelProps) {
   const foot = footOf(card)
   const wide = card.chart || rowsOf(card).length > 0
   return (
-    <div className={cn(TIP_SURFACE, 'flex flex-col gap-2.5 rounded-md p-3', wide && 'min-w-54')}>
+    <div className={cn(TIP_SURFACE, 'flex flex-col gap-2 rounded-md p-2.5', wide && 'min-w-44')}>
       <Head card={card} />
       <Figures card={card} />
       {card.strips?.map((strip) => (
