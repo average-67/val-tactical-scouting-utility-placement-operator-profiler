@@ -7,7 +7,13 @@ import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
-import { fought, snipersFirst, styles, type Fought } from '@/components/players/fights-data'
+import {
+  fought,
+  isFought,
+  snipersFirst,
+  styles,
+  type Fought,
+} from '@/components/players/fights-data'
 import { useArrival } from '@/hooks/use-arrival'
 import { BigRoundsBlock } from '@/components/players/big-rounds'
 import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/players/player-card'
@@ -70,6 +76,7 @@ function Players() {
           window={window}
           roster={roster}
           players={snipersFirst(matching(roster))}
+          newer={listed.filter((x) => !isFought(x))}
           map={map}
           asked={asked}
           five={five}
@@ -78,9 +85,7 @@ function Players() {
           assists={p.assists}
         />
       )}
-      {p && inside && (
-        <AgentPools players={listed.filter((x) => !roster.some((y) => y.name === x.name))} />
-      )}
+      {p && inside && <AgentPools players={listed.filter((x) => !isFought(x))} />}
       {p && !inside && map && five.length > 0 && (
         <Bento page="agent-pools">
           <Tile id="next" span={12}>
@@ -98,6 +103,7 @@ type BodyProps = {
   window?: string
   roster: Fought[]
   players: Fought[]
+  newer: Player[]
   map?: string
   asked?: string
   five: PlayersOut['next_five'] & {}
@@ -107,20 +113,21 @@ type BodyProps = {
 }
 
 function Body(props: BodyProps) {
-  const { team, window, roster, players, map, asked, five, last, lineup, assists } = props
+  const { team, window, roster, players, newer, map, asked, five, last, lineup, assists } = props
   const style = styles(roster)
   const navigate = Route.useNavigate()
   const setOpen = (player: string) =>
     navigate({ search: (s) => ({ ...s, player }), replace: true, resetScroll: false })
-  const open = asked ? players.find((x) => x.name === asked) : players[0]
+  const faces: Player[] = [...players, ...newer]
+  const open = asked ? faces.find((x) => x.name === asked) : faces[0]
   const at = useArrival<HTMLDivElement>(open && asked, 'start')
   const known = style.get(open?.name ?? '') ?? []
   const also = open?.agents.slice(1, 3) ?? []
   return (
     <>
-      {players.length > 0 && (
+      {faces.length > 0 && (
         <div ref={at} className="mt-(--g) scroll-mt-36">
-          <FaceRow players={players} open={open?.name ?? ''} onOpen={setOpen} />
+          <FaceRow players={faces} open={open?.name ?? ''} onOpen={setOpen} />
         </div>
       )}
       {open && (
@@ -138,12 +145,16 @@ function Body(props: BodyProps) {
               <NextFive five={five} map={map} last={last} />
             </Tile>
           )}
-          <Tile id="guns" span={6}>
-            <PlayerGuns p={open} styles={known} map={map} />
-          </Tile>
-          <Tile id="places" span={6}>
-            <PlayerPlaces p={open} map={map} />
-          </Tile>
+          {isFought(open) && (
+            <Tile id="guns" span={6}>
+              <PlayerGuns p={open} styles={known} map={map} />
+            </Tile>
+          )}
+          {isFought(open) && (
+            <Tile id="places" span={6}>
+              <PlayerPlaces p={open} map={map} />
+            </Tile>
+          )}
           <Tile id="stats" span={12}>
             <ScoreboardBlock players={players} />
           </Tile>

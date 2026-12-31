@@ -44,11 +44,9 @@ class AgentRate(Out):
 
     agent: str = Field(description="Agent name.")
     games: Share = Field(description="count = the player's maps on it; total = the player's maps.")
-    won: Share | None = Field(
-        description="count = those maps won; total = the player's maps on it with round detail. "
-        "Null without such a map.",
-    )
-    fights: Fights | None = Field(description="His fights on it; null without round detail.")
+    won: Share = Field(description="count = those maps won; total = the player's maps on it.")
+    kills: int = Field(description="His kills on it, over the same maps.")
+    deaths: int = Field(description="His deaths on it.")
 
 
 class SideFights(Out):

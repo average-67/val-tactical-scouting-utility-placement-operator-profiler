@@ -5,9 +5,8 @@ import { EmptyState } from '@/components/shared/section'
 import { useTeamList } from '@/hooks/use-teams'
 import { capitalise } from '@/lib/text/format'
 import { kdText } from './fights-data'
-import type { Fought } from './fights-data'
 
-type FaceRowProps = { players: Fought[]; open: string; onOpen: (name: string) => void }
+type FaceRowProps = { players: Player[]; open: string; onOpen: (name: string) => void }
 
 export const FaceRow = ({ players, open, onOpen }: FaceRowProps) => (
   <PickTiles
@@ -19,7 +18,7 @@ export const FaceRow = ({ players, open, onOpen }: FaceRowProps) => (
       key: p.name,
       name: p.name,
       image: p.agents[0] && <AgentIcon name={p.agents[0].agent} size={72} />,
-      note: `K/D ${kdText(p.fights)}`,
+      note: `K/D ${kdText(p.totals)}`,
     }))}
   />
 )

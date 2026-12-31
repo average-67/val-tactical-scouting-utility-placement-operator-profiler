@@ -27,8 +27,9 @@ const player = (name: string, agents: [string, number][]): Player => ({
   agents: agents.map(([agent, count]) => ({
     agent,
     games: { count, total: 121 },
-    won: null,
-    fights: null,
+    won: { count: 0, total: count },
+    kills: 0,
+    deaths: 0,
   })),
   totals: { maps: 121, kills: 2057, deaths: 1815, assists: 605, orbs: 90 },
   rounds: 0,

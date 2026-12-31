@@ -79,6 +79,15 @@ def test_rounds_and_totals_count_every_map(ours: PlayersOut) -> None:
     assert [(a.killer, a.assister, a.kills) for a in ours.assists] == [("a-0", "a-1", share(2, 3))]
 
 
+def test_an_agent_counts_every_map_with_or_without_round_detail(ours: PlayersOut) -> None:
+    for player in ours.players:
+        assert sum(a.won.total for a in player.agents) == player.totals.maps
+        assert sum(a.kills for a in player.agents) == player.totals.kills
+    late = _player(ours, "a-5")
+    assert late.fights is None
+    assert [(a.games, a.won.total) for a in late.agents] == [(share(1, 1), 1)]
+
+
 def test_the_operator_survival_stands_beside_the_other_teams(ours: PlayersOut) -> None:
     ace = _player(ours, "a-0")
     assert (ace.operator_survival, ace.league_operator_survival) == (share(1, 2), share(0, 1))

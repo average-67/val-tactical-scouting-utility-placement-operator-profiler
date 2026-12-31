@@ -322,45 +322,19 @@ export interface AgentOperatorRank {
 }
 
 /**
- * A player's fights over some rounds. A record, not a forecast.
- */
-export interface Fights {
-  /** Players of the other team he hit in the round before a teammate killed them (damage only: the data has no flash or ability assists). */
-  assists: number;
-  /** count = rounds won after he was the last of his team alive against one or more players; total = such rounds. */
-  clutches: Share;
-  /** Damage he dealt to the other team. */
-  damage: number;
-  /** Times he was killed. */
-  deaths: number;
-  /** count = rounds he was the round's first death; total = `rounds`. */
-  first_deaths: Share;
-  /** count = rounds he made the round's first kill (after the buy phase); total = `rounds`. */
-  first_kills: Share;
-  /** count = his hits on the head; total = his hits on head, body or legs. */
-  head: Share;
-  /** count = rounds he killed, assisted, survived or was traded in (a teammate killed his killer within 5 s); total = `rounds`. */
-  kast: Share;
-  /** Players of the other team he killed. */
-  kills: number;
-  /** Rounds played. */
-  rounds: number;
-  /** count = rounds he was not killed in; total = `rounds`. */
-  survived: Share;
-}
-
-/**
  * One agent of a player's pool in the window.
  */
 export interface AgentRate {
   /** Agent name. */
   agent: string;
-  /** His fights on it; null without round detail. */
-  fights: Fights | null;
+  /** His deaths on it. */
+  deaths: number;
   /** count = the player's maps on it; total = the player's maps. */
   games: Share;
-  /** count = those maps won; total = the player's maps on it with round detail. Null without such a map. */
-  won: Share | null;
+  /** His kills on it, over the same maps. */
+  kills: number;
+  /** count = those maps won; total = the player's maps on it. */
+  won: Share;
 }
 
 /**
@@ -763,6 +737,34 @@ export interface FightCell {
   v: number;
   /** The gun of the kill (`ability` for abilities); null for every weapon summed. */
   weapon: string | null;
+}
+
+/**
+ * A player's fights over some rounds. A record, not a forecast.
+ */
+export interface Fights {
+  /** Players of the other team he hit in the round before a teammate killed them (damage only: the data has no flash or ability assists). */
+  assists: number;
+  /** count = rounds won after he was the last of his team alive against one or more players; total = such rounds. */
+  clutches: Share;
+  /** Damage he dealt to the other team. */
+  damage: number;
+  /** Times he was killed. */
+  deaths: number;
+  /** count = rounds he was the round's first death; total = `rounds`. */
+  first_deaths: Share;
+  /** count = rounds he made the round's first kill (after the buy phase); total = `rounds`. */
+  first_kills: Share;
+  /** count = his hits on the head; total = his hits on head, body or legs. */
+  head: Share;
+  /** count = rounds he killed, assisted, survived or was traded in (a teammate killed his killer within 5 s); total = `rounds`. */
+  kast: Share;
+  /** Players of the other team he killed. */
+  kills: number;
+  /** Rounds played. */
+  rounds: number;
+  /** count = rounds he was not killed in; total = `rounds`. */
+  survived: Share;
 }
 
 /**

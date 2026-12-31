@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import type { GunPick } from '@/api/generated'
+import type { AgentRate, GunPick, Player } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { GoPicture } from '@/components/shared/go'
 import { Hero, PictureTile } from '@/components/shared/hero'
@@ -24,9 +24,10 @@ import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import {
   bestWorst,
-  detailMaps,
+  isFought,
   gunsOf,
   kdText,
+  perMap,
   KIND_WORD,
   perRound,
   sideCard,
@@ -37,25 +38,24 @@ import type { Fought, Style } from './fights-data'
 import { Places, SideIcon, SidesLine } from './player-tables'
 
 const MOST = 3
-const NONE = { count: 0, total: 0 }
 
-const agentCard = (a: Fought['agents'][number]): TipCard => {
+const agentCard = (a: AgentRate): TipCard => {
   const role = roleOf(a.agent)
   return shareCard(capitalise(a.agent), a.games, {
     unit: 'maps',
     sub: role ? `${ROLE_NAME[role]}, picked` : 'Picked',
-    rows: a.won ? [shareRow('Won', a.won, { unit: 'maps' })] : [],
+    rows: [shareRow('Won', a.won, { unit: 'maps' })],
   })
 }
 
-const kdCard = (p: Fought): TipCard => ({
+const kdCard = ({ totals }: Player): TipCard => ({
   title: 'K/D',
   sub: 'Kills for each death',
-  value: kdText(p.fights),
-  count: unitCount(detailMaps(p), 'maps'),
+  value: kdText(totals),
+  count: unitCount(totals.maps, 'maps'),
   rows: [
-    { name: 'Kills', value: countText(p.fights.kills) },
-    { name: 'Deaths', value: countText(p.fights.deaths) },
+    { name: 'Kills', value: countText(totals.kills) },
+    { name: 'Deaths', value: countText(totals.deaths) },
   ],
 })
 
@@ -72,12 +72,36 @@ const adrCard = (p: Fought): TipCard => ({
   })),
 })
 
-type PlayerHeroProps = { p: Fought; styles: Style[]; map?: string }
+const roundStats = (p: Fought) => [
+  {
+    label: 'ADR',
+    value: perRound(p.fights),
+    sample: unitCount(p.fights.rounds, 'rounds'),
+    tip: adrCard(p),
+  },
+  {
+    label: 'KAST',
+    ...numberOf(p.fights.kast, 'rounds'),
+    tip: sideCard('KAST', (x) => x.kast, p, {
+      hint: 'Rounds with a kill, an assist, a survival or a trade within 5 s',
+    }),
+  },
+]
+
+function mapStats({ totals }: Player) {
+  const [kills, , assists] = perMap(totals, totals.maps)
+  const sample = unitCount(totals.maps, 'maps')
+  return [
+    { label: 'Kills a map', value: kills, sample },
+    { label: 'Assists a map', value: assists, sample },
+  ]
+}
+
+type PlayerHeroProps = { p: Player; styles: Style[]; map?: string }
 
 export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
   const { row } = useAccuracyRows()
   const links = useLinks()
-  const f = p.fights
   const main = p.agents[0]
   const role = main && roleOf(main.agent)
   const where = map ?? bestWorst(p.maps).best?.map
@@ -119,23 +143,11 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
       stats={[
         {
           label: 'K/D',
-          value: kdText(f),
-          sample: unitCount(detailMaps(p), 'maps'),
+          value: kdText(p.totals),
+          sample: unitCount(p.totals.maps, 'maps'),
           tip: kdCard(p),
         },
-        {
-          label: 'ADR',
-          value: perRound(f),
-          sample: unitCount(f.rounds, 'rounds'),
-          tip: adrCard(p),
-        },
-        {
-          label: 'KAST',
-          ...numberOf(f.kast, 'rounds'),
-          tip: sideCard('KAST', (x) => x.kast, p, {
-            hint: 'Rounds with a kill, an assist, a survival or a trade within 5 s',
-          }),
-        },
+        ...(isFought(p) ? roundStats(p) : mapStats(p)),
       ]}
     >
       {styles.length > 0 && (
@@ -151,12 +163,12 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
   )
 }
 
-type AgentTileProps = { p: Fought; a: Fought['agents'][number] }
+type AgentTileProps = { p: Player; a: AgentRate }
 
 export function AgentTile({ p, a }: AgentTileProps) {
   const team = useRouteTeam() ?? ''
   const { window, map } = usePageSearch()
-  const won = numberOf(a.won ?? NONE, 'maps won')
+  const won = numberOf(a.won, 'maps won')
   return (
     <PictureTile
       name="Also plays"
@@ -165,7 +177,7 @@ export function AgentTile({ p, a }: AgentTileProps) {
         title: capitalise(a.agent),
         ...won,
         word: 'won',
-        league: `Picked ${shareText(a.games, 'maps')}${a.fights ? `, K/D ${kdText(a.fights)}` : ''}`,
+        league: `Picked ${shareText(a.games, 'maps')}, K/D ${kdText(a)}`,
         art: (
           <img
             src={portrait(a.agent)}

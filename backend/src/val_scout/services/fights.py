@@ -45,8 +45,6 @@ class Line:
     def __init__(self) -> None:
         self.total = Tally()
         self.sides: dict[str, Tally] = defaultdict(Tally)
-        self.agents: dict[str, Tally] = defaultdict(Tally)
-        self.agent_maps: dict[str, Counter[bool]] = defaultdict(Counter)
         self.maps: dict[str, Tally] = defaultdict(Tally)
         self.map_won: dict[str, Counter[bool]] = defaultdict(Counter)
         self.map_agents: dict[str, Counter[str]] = defaultdict(Counter)
@@ -57,8 +55,6 @@ class Line:
         for side, tally in pg.sides.items():
             self.sides[side].add(tally)
         if pg.agent:
-            self.agents[pg.agent].add(pg.total)
-            self.agent_maps[pg.agent][won] += 1
             self.map_agents[m][pg.agent] += 1
         self.maps[m].add(pg.total)
         self.map_won[m][won] += 1
@@ -114,7 +110,6 @@ class PlayerFights(NamedTuple):
     maps: list[MapFights]
     guns: list[GunPick]
     trades: list[Trade]
-    agents: dict[str, tuple[Share, Fights]]
     big_rounds: BigRounds
 
 
@@ -177,7 +172,6 @@ def build(store: Store, s: Slice, player: int) -> PlayerFights | None:
         maps=[_map_line(store, s.on(m), player, line) for m in order],
         guns=_guns_out(line.guns, line.total.c["rounds"]),
         trades=_trades_out(lineup(store, s), line.total.c),
-        agents={a: (_share(line.agent_maps[a]), t.out()) for a, t in line.agents.items()},
         big_rounds=_big_rounds(line),
     )
 

@@ -393,38 +393,31 @@
             "title": "Agent",
             "type": "string"
           },
-          "fights": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Fights"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "His fights on it; null without round detail."
+          "deaths": {
+            "description": "His deaths on it.",
+            "title": "Deaths",
+            "type": "integer"
           },
           "games": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's maps on it; total = the player's maps."
           },
+          "kills": {
+            "description": "His kills on it, over the same maps.",
+            "title": "Kills",
+            "type": "integer"
+          },
           "won": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Share"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "count = those maps won; total = the player's maps on it with round detail. Null without such a map."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = those maps won; total = the player's maps on it."
           }
         },
         "required": [
           "agent",
           "games",
           "won",
-          "fights"
+          "kills",
+          "deaths"
         ],
         "title": "AgentRate",
         "type": "object"

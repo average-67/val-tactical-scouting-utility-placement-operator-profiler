@@ -17,13 +17,14 @@ import { unitCount } from '@/lib/text/units'
 
 export type Fought = Player & { fights: Fights }
 
-export const fought = (players: Player[]): Fought[] =>
-  players.filter((p): p is Fought => !!p.fights && p.fights.rounds > 0)
+export const isFought = (p: Player): p is Fought => !!p.fights && p.fights.rounds > 0
+
+export const fought = (players: Player[]): Fought[] => players.filter(isFought)
 
 export const detailMaps = (p: Player) => p.maps.reduce((n, m) => n + m.won.total, 0)
 
-export const kd = (f: Fights) => f.kills / Math.max(f.deaths, 1)
-export const kdText = (f: Fights) => kd(f).toFixed(2)
+export const kd = (f: Pick<Fights, 'kills' | 'deaths'>) => f.kills / Math.max(f.deaths, 1)
+export const kdText = (f: Pick<Fights, 'kills' | 'deaths'>) => kd(f).toFixed(2)
 export const perMap = (f: Pick<Fights, 'kills' | 'deaths' | 'assists'>, maps: number) =>
   [f.kills, f.deaths, f.assists].map((n) => (n / Math.max(maps, 1)).toFixed(1))
 export const totalsCard = ({ name, totals }: Player): TipCard => ({

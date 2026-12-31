@@ -27,6 +27,11 @@ LAST_MAPS = 20
 ABILITY = "ability"
 
 
+class Played(NamedTuple):
+    seat: Seat
+    won: bool
+
+
 class Mapped(NamedTuple):
     map: str
     agent: str | None
@@ -66,18 +71,36 @@ def _agents(played: list[Mapped], map_name: str | None) -> list[tuple[str, int]]
     return rank_on_map(count(played, map_name), count(last, map_name), count(last))
 
 
-def _totals(store: Store, s: Slice) -> dict[int, Totals]:
-    found: dict[int, list[Seat]] = defaultdict(list)
+def _seats(store: Store, s: Slice) -> dict[int, list[Played]]:
+    found: dict[int, list[Played]] = defaultdict(list)
     for g in games_in(store, s):
         for seat in seats(store).get((g.game, s.team), ()):
-            found[seat.player].append(seat)
+            found[seat.player].append(Played(seat, g.winner == s.team))
+    return found
+
+
+def _rates(played: list[Played], agents: list[tuple[str, int]], maps: int) -> list[AgentRate]:
+    return [
+        AgentRate(
+            agent=agent,
+            games=Share(count=n, total=maps),
+            won=Share(count=sum(p.won for p in on), total=n),
+            kills=sum(p.seat.kills for p in on),
+            deaths=sum(p.seat.deaths for p in on),
+        )
+        for agent, n in agents
+        for on in [[p for p in played if p.seat.agent == agent]]
+    ]
+
+
+def _totals(found: dict[int, list[Played]]) -> dict[int, Totals]:
     return {
         player: Totals(
             maps=len(played),
-            kills=sum(seat.kills for seat in played),
-            deaths=sum(seat.deaths for seat in played),
-            assists=sum(seat.assists for seat in played),
-            orbs=sum(seat.orbs for seat in played),
+            kills=sum(p.seat.kills for p in played),
+            deaths=sum(p.seat.deaths for p in played),
+            assists=sum(p.seat.assists for p in played),
+            orbs=sum(p.seat.orbs for p in played),
         )
         for player, played in found.items()
     }
@@ -89,7 +112,8 @@ class Squad:
         self.names = lineup(store, s)
         self.team_maps = len(games_in(store, s))
         self.rounds = own(store, player_rounds, s)
-        self.totals = _totals(store, s)
+        self.seats = _seats(store, s)
+        self.totals = _totals(self.seats)
         self.guns = own(store, weapon_kills, s)
 
     def weapon_kills(self, player: int) -> list[WeaponKills]:
@@ -122,20 +146,11 @@ class Squad:
         rounds = self.rounds[player]
         stood = None if s.map else traits.operator_survival(self.store, s, player)
         f = fights.build(self.store, s, player)
-        on = f.agents if f else {}
         maps = sum(m.won.total for m in f.maps) if f else 0
         return Player(
             name=self.names[player],
             played=Share(count=n, total=self.team_maps),
-            agents=[
-                AgentRate(
-                    agent=a,
-                    games=Share(count=k, total=n),
-                    won=on[a][0] if a in on else None,
-                    fights=on[a][1] if a in on else None,
-                )
-                for a, k in _agents(played, s.map)
-            ],
+            agents=_rates(self.seats[player], _agents(played, s.map), n),
             totals=self.totals[player],
             rounds=rounds,
             lurks=lurk.build(self.store, s, player),
