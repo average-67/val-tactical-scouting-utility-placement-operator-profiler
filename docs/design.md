@@ -123,7 +123,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - The same thing opens the same page everywhere: a map opens Maps, an agent or a player Players, a gun Weapons, an ability Utility, a team its Start, a match the page of the match. The addresses come from `useLinks()`.
 - What is chosen is in the address, see [frontend.md](frontend.md#the-address-is-the-state). When it is not in the data, the page says so and shows no other thing in its place.
 - In one row a thing is a link once: its name, or its picture when there is no name.
-- A flag sits on the corner of a round player picture or a team logo of 24 px or more. A player with no picture has it before the name. A sentence has no flag.
+- A flag sits on the corner of a round player picture of 24 px or more. A team has it before its country, not on the logo. A player with no picture has it before the name. A sentence has no flag.
 - No page of its own, so plain text: a league, an event, a country, a place on a map, a round, a gun class, a buy, a role.
 
 ## Maps
