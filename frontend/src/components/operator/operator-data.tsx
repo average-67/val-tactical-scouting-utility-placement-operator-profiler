@@ -100,7 +100,7 @@ export function timingLine(
   const text = (r: ShareValue) => shareText(r, 'rounds')
   const at = first.cells[0]?.callout
   return {
-    lead: `Their ${gun} ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))} of defence rounds, 0 to 20\u00a0s.`,
+    lead: `Their ${gun} ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))} of defence rounds with it, 0 to 20\u00a0s.`,
     rest: [
       second && second.rate.total > 0 && `20 to 40\u00a0s: ${text(part(second.rate))}.`,
       at && `Most often at ${at}.`,

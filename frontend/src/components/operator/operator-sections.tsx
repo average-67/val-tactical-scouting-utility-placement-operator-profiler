@@ -188,7 +188,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
         />
         {passed.total > 0 && (
           <p className="text-muted-foreground">
-            Passed between players on <Share share={passed} unit="maps" percent /> of maps
+            Passed between players on <Share share={passed} unit="maps" percent /> of maps with it
           </p>
         )}
       </div>
