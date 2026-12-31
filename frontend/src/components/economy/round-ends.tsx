@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { RoundEnd, Side } from '@/api/generated'
 import type { RoundEnding, Share as ShareValue } from '@/api/generated'
 import { Block, Seg } from '@/components/shared/layout/block'
@@ -6,6 +5,7 @@ import { SplitRing } from '@/components/shared/charts/ring'
 import { Share } from '@/components/shared/charts/share'
 import { live } from '@/lib/stats/shapes'
 import { SIDE_LABEL } from '@/lib/text/format'
+import { useChoice } from '@/hooks/address/use-pick'
 
 const RESULTS = [
   ['won', 'Rounds won'],
@@ -29,7 +29,7 @@ const END_LOOK: Record<RoundEnd, string> = {
 type RoundEndsBlockProps = { endings: RoundEnding[]; overtime: ShareValue }
 
 export function RoundEndsBlock({ endings, overtime }: RoundEndsBlockProps) {
-  const [result, setResult] = useState<'won' | 'lost'>('won')
+  const [result, setResult] = useChoice('ends', RESULTS)
   const shown = Object.values(Side).flatMap((side) => {
     const parts = endings.filter((e) => e.side === side && e.won === (result === 'won'))
     return parts.some((e) => live(e.rounds)) ? [{ side, parts }] : []

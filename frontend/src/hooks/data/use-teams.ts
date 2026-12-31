@@ -1,5 +1,5 @@
 import { useMatches, useParams, useSearch } from '@tanstack/react-router'
-import { useTeams } from '@/api/generated'
+import { type TeamEntry, useTeams } from '@/api/generated'
 import { tabOf } from '@/lib/nav/nav'
 import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
@@ -8,8 +8,11 @@ import { teamTag } from '@/lib/teams/team-tag'
 import { topFirst, type TeamOption } from '@/lib/teams/team-option'
 import { unitCount } from '@/lib/text/units'
 
-export function useTeamList() {
-  const list = ok(useTeams().data) ?? []
+const built = new WeakMap<TeamEntry[], TeamOption[]>()
+
+function optionsOf(list: TeamEntry[]) {
+  const kept = built.get(list)
+  if (kept) return kept
   const options: TeamOption[] = topFirst(
     list.map((t) => ({
       slug: t.slug,
@@ -27,6 +30,13 @@ export function useTeamList() {
           : [t.competition, `${t.series.count}/${t.series.total} series won`],
     })),
   )
+  built.set(list, options)
+  return options
+}
+
+export function useTeamList() {
+  const list = ok(useTeams().data) ?? []
+  const options = optionsOf(list)
   return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
 }
 

@@ -5,7 +5,6 @@ type Answer = { status: number; data: unknown }
 type NoMap = { what: string; why: string } | { failed: Answer }
 
 export function useNoMap(
-  page: string,
   team: string,
   window: string | undefined,
   against: string | undefined,
@@ -16,7 +15,7 @@ export function useNoMap(
   const filters = useFilterValues(team, { window }, { query: { enabled: !off && !!against } })
   const res = against ? filters.data : overview.data
   if (off || res === undefined) return undefined
-  const what = `${page} needs a map`
+  const what = 'Utility needs a map'
   if (res.status === 200) {
     if (against) {
       const met = ok(filters.data)?.opponents?.find((o) => o.value === against)

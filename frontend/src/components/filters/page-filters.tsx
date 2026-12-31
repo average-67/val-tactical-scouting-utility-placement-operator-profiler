@@ -119,7 +119,9 @@ const mapField = (c: Ctx, maps: FiltersOut['maps'] = [], shown = c.search.map): 
 const countNote = (maps?: number) => (maps ? unitCount(maps) : undefined)
 
 const againstField = (c: Ctx): Field => {
-  const shown = [...new Set([c.next, c.search.against].filter((t): t is string => !!t))]
+  const shown = [
+    ...new Set([c.next, c.search.against].filter((t): t is string => !!t && t !== c.team)),
+  ]
   return {
     key: 'against',
     label: 'Opponent',
@@ -153,9 +155,13 @@ const valueChoices = (
   const players = g?.players.toSorted(
     (a, b) => Number(current.has(b.value)) - Number(current.has(a.value)),
   )
-  const known = (kind === 'agent' ? g?.agents : players) ?? []
+  const all = (kind === 'agent' ? g?.agents : g?.players) ?? []
+  const known = kind === 'agent' ? all : (players ?? [])
   const gone = picked.filter((p) => !known.some((x) => x.value === p))
-  return [...known, ...(g ? gone.map((value) => ({ value, games: 0 })) : [])].map((x) => ({
+  return [
+    ...known,
+    ...(g ? gone.map((value) => all.find((x) => x.value === value) ?? { value, games: 0 }) : []),
+  ].map((x) => ({
     value: x.value,
     label: kind === 'agent' ? capitalise(x.value) : x.value,
     count: x.games,

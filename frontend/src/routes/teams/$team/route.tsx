@@ -5,6 +5,7 @@ import { NotFound, TeamNotFound } from '@/components/errors/not-found'
 import { FEATURED, pageOf, tabOf, teamTarget } from '@/lib/nav/nav'
 import { loadTeams } from '@/lib/query/load-teams'
 import { renameOpponent, searchFor } from '@/lib/nav/page-search'
+import { WindowKind } from '@/lib/nav/window'
 import { TeamLayout } from '@/components/app/team-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -27,7 +28,7 @@ export const Route = createFileRoute('/teams/$team')({
     const search = location.search as { window?: string; map?: string; against?: string }
     if (MAP_PAGES.includes(pageOf(location.pathname)) && !search.map && !search.against)
       void context.queryClient.prefetchQuery(
-        getOverviewQueryOptions(params.team, { window: search.window }),
+        getOverviewQueryOptions(params.team, { window: search.window ?? WindowKind.all }),
       )
     const teams = await loadTeams(context.queryClient)
     if (!teams.some((t) => t.slug === params.team)) throw notFound({ data: { team: params.team } })

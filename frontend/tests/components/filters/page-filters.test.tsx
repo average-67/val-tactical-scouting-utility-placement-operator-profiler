@@ -2,10 +2,16 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { type FilterKey, PageFilters } from '@/components/filters/page-filters'
 
-const state = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
+const state = vi.hoisted(() => ({
+  search: {} as Record<string, unknown>,
+  navigate: vi.fn(),
+  lineup: [] as { name: string }[],
+  vs: undefined as string | undefined,
+}))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
-vi.mock('@/hooks/data/use-lineup', () => ({ useLineup: () => ({ lineup: [] }) }))
+vi.mock('@/hooks/data/use-lineup', () => ({ useLineup: () => ({ lineup: state.lineup }) }))
+vi.mock('@/lib/nav/carry', () => ({ useCarry: () => state.vs }))
 vi.mock('@/hooks/data/use-teams', () => ({
   useRouteTeam: () => 'cloud9',
   usePageSearch: () => state.search,
@@ -39,6 +45,8 @@ globalThis.ResizeObserver ??= class {
 
 beforeEach(() => {
   state.search = {}
+  state.lineup = []
+  state.vs = undefined
   state.navigate.mockClear()
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
@@ -106,6 +114,12 @@ it('puts the opponent among the games', () => {
   expect(asked()).toEqual({ against: undefined })
 })
 
+it('never offers the scouted team as its own opponent', () => {
+  state.vs = 'cloud9'
+  const games = open(['against'], /^Edit games: All/)
+  expect(games.queryByRole('button', { name: /Only vs/ })).toBeNull()
+})
+
 it('says that the page can be read for one map, and picks it', () => {
   const maps = open(['map'], /^Edit map: All/)
   expect(maps.getAllByRole('option').map((b) => b.textContent)).toEqual([
@@ -122,6 +136,13 @@ it('shows a picked agent who has no games here, so that it can be taken out', ()
   const who = open(['player', 'agent'], /^Edit players: Sage/)
   fireEvent.click(who.getByRole('button', { name: /^Sage/ }))
   expect(asked().agent).toBeUndefined()
+})
+
+it('keeps the count of a picked player outside the lineup', () => {
+  state.search = { player: 'OXY' }
+  state.lineup = [{ name: 'neT' }]
+  const who = open(['holder'], /^Edit players: OXY/)
+  expect(who.getByRole('button', { name: /^OXY/ }).textContent).toBe('OXY9')
 })
 
 it('clears every filter at once, and keeps the opponent and the weapon', () => {

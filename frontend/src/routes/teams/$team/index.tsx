@@ -8,9 +8,9 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { Answer, useWaits } from '@/components/start/answer'
 import { PictureTile } from '@/components/shared/cards/hero'
 import { Bento, Tile } from '@/components/shared/layout/bento'
-import { useStart } from '@/hooks/address/use-start'
 import { useDetail, useTeamList } from '@/hooks/data/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 
@@ -20,8 +20,8 @@ export const Route = createFileRoute('/teams/$team/')({
 })
 
 function Start() {
-  const { team, window } = useStart()
-  const { map } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { map, window = ALL_GAMES } = Route.useSearch()
   const ovq = useOverview(team, { window })
   const hq = useHistory(team, { window })
   const matches = ok(hq.data)?.matches ?? []

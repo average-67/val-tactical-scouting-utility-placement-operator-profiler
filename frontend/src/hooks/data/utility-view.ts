@@ -143,7 +143,7 @@ export function useUtilityView() {
   const teamName = useTeamList().name
   const layer = ok(q.data)
   const rowsAll = ok(sp.data)?.abilities ?? []
-  const noMap = useNoMap('Utility', team, window, against, map)
+  const noMap = useNoMap(team, window, against, map)
   const [cls] = useChoice('kind', CLS_OPTIONS)
   const [hover, setHover] = useState<string>()
 
