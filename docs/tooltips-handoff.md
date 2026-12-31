@@ -18,7 +18,7 @@ The branch starts from `main`. Before the work, on a clean checkout, the type-ch
 
 ## What is left
 
-- [ ] A pull request from `refactoor-tooltips` into `main`. The owner wanted none during the work. Both apps should go in together, because they share the files. Besides the owner no person has read the code yet; the reviews were done by agents.
+- [ ] A pull request from `refactoor-tooltips` into `main`. The owner wanted none during the work. Both apps should go in together, because they share the files. Three commits (`52d24163`, `71683535`, `11b96f73`) carry a `Co-Authored-By` line that the owner does not want: take it out of the text of the squash commit. Besides the owner no person has read the code yet; the reviews were done by agents.
 - [ ] A real phone: tap, hold for 350 ms, scroll with a tooltip open (`lib/app/tip-events.ts`, `touch`). Only the touch mode of Chrome was used.
 - [ ] A real screen reader (`lib/app/tip-events.ts`, `describer`; the words come from `tipWords` in `lib/stats/tip.ts`). Only the words in the page and the accessibility tree of Chrome were read.
 - [ ] The list "Popover candidates": decide which of them get a link, then change the `Hint` in the files named there.
@@ -107,12 +107,12 @@ The rules for the words and the look are in `docs/design.md` under "Tooltips". T
 
 The owner set them while looking at the new cards on the real pages. They win over the table at the end of this file.
 
-1. **A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the samples, "40/47 rounds", or "2/13 series, 🏆 151 series" where the page prints both percents. Where nothing is left, nothing opens.
-1. **No brackets** in a tooltip.
-1. **The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
-1. **No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
-1. **A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the sample of the team stands behind both percents: "63% 🏆 70% 76/120 rounds".
-1. **One tooltip, one thing.** It speaks for the thing under the pointer. On the map icon with "45" it says "Maps", not "45 maps, 19 series". Every bar of a plot, every name and every percent has its own. A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
+- **Rule 1. A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the samples, "40/47 rounds", or "2/13 series, 🏆 151 series" where the page prints both percents. Where nothing is left, nothing opens.
+- **Rule 2. No brackets** in a tooltip.
+- **Rule 3. The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
+- **Rule 4. No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
+- **Rule 5. A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the sample of the team stands behind both percents: "63% 🏆 70% 76/120 rounds".
+- **Rule 6. One tooltip, one thing.** It speaks for the thing under the pointer. On the map icon with "45" it says "Maps", not "45 maps, 19 series". Every bar of a plot, every name and every percent has its own. A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
 
 ## Decisions
 
