@@ -38,9 +38,15 @@ function ownUse(p: Player, gun: string) {
   }
 }
 
-type GunHeroProps = { team: string; gun: string; window?: string; player?: string }
+type GunHeroProps = {
+  team: string
+  gun: string
+  window?: string
+  player?: string
+  aside?: string
+}
 
-export function GunHero({ team, gun, window, player }: GunHeroProps) {
+export function GunHero({ team, gun, window, player, aside }: GunHeroProps) {
   const q = usePlayers(team, { window })
   if (q.isPending)
     return <Skeleton role="status" aria-label="Loading" className="h-full min-h-80 rounded-lg" />
@@ -54,6 +60,7 @@ export function GunHero({ team, gun, window, player }: GunHeroProps) {
       mark="crosshair"
       title={!use ? 'Rare gun' : who ? `Gun of ${who}` : 'Team gun'}
       name={name}
+      aside={aside}
       art={<GunArt gun={gun} />}
       stats={use?.stats}
     >

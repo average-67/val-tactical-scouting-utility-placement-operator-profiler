@@ -3,14 +3,13 @@ import { Bento, Tile } from '@/components/shared/layout/bento'
 import { createFileRoute, type SearchMiddleware } from '@tanstack/react-router'
 import { type PageSearch, pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ErrorCode, useMapsOperator } from '@/api/generated'
-import type { FilterKey } from '@/components/filters/page-filters'
 import { EmptyState } from '@/components/shared/layout/section'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { errorOf, ok } from '@/lib/query/api'
-import { timingLine } from '@/components/operator/operator-data'
+import { pageFilters, timingLine } from '@/components/operator/operator-data'
 import { LastHoldersBlock, TiersBlock } from '@/components/operator/operator-extras'
 import { GunMapBlock, GunPickBlock } from '@/components/operator/guns/gun-map'
 import { GunBoard } from '@/components/operator/guns/gun-board'
@@ -34,12 +33,6 @@ export const Route = createFileRoute('/teams/$team/operator')({
   component: Operator,
 })
 
-function pageFilters(boardGun?: string, map?: string, layered?: string, who?: string): FilterKey[] {
-  if (boardGun) return ['map', 'onePlayer']
-  const player: FilterKey[] = layered ? ['holder'] : who ? ['onePlayer'] : []
-  return ['map', 'against', ...player, ...(map ? (['side'] as const) : [])]
-}
-
 function useOperatorPage() {
   const { team } = Route.useParams()
   const { window, map, side, against, agent, player, weapon } = Route.useSearch()
@@ -54,7 +47,7 @@ function useOperatorPage() {
   const lives = known && held === 'operator'
   const layered = layeredGun(g.gun)
   const boardGun = held || map ? undefined : g.gun
-  const filters = pageFilters(boardGun, map, layered, who)
+  const filters = pageFilters({ boardGun, layered, map, who, against })
   const spec = ok(
     useMapsOperator(
       team,
@@ -89,13 +82,13 @@ function useOperatorPage() {
 type OperatorPage = ReturnType<typeof useOperatorPage>
 
 function answerTiles(p: OperatorPage) {
-  const { team, window, map, against, side, agent, who, g, at, boardGun, line } = p
+  const { team, window, map, against, side, agent, who, g, at, boardGun, line, every } = p
   const { o, missing } = g
   return [
     (o || g.fights) && !missing && (
       <Tile key="answer" id="answer" span={o ? (map ? 6 : 8) : 12} tall narrow="row">
         {boardGun ? (
-          <GunHero team={team} gun={boardGun} window={window} player={who} />
+          <GunHero team={team} gun={boardGun} window={window} player={who} aside={every} />
         ) : (
           <WeaponHero g={g} map={map} agent={agent} player={who} line={line} />
         )}
