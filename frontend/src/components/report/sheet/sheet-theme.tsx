@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Seg } from '@/components/shared/layout/block'
 import { tipOn } from '@/lib/app/tips/tips'
 import { APP } from '@/lib/game/app'
-import { ACCENTS, SheetTheme, useSheetTheme } from '@/lib/report/sheet-theme'
+import { ACCENTS, SheetTheme, usePaper, useSheetTheme } from '@/lib/report/sheet-theme'
 
 const DARK_PAGE = `@media print { @page {
   background-color: ${APP.darkPage.paper};
@@ -11,7 +11,8 @@ ${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${bo
 } html, body { background: transparent !important; } }`
 
 export function SheetThemePicker() {
-  const { theme, set } = useSheetTheme()
+  const theme = usePaper()
+  const set = useSheetTheme((s) => s.set)
   return (
     <span className="flex flex-wrap items-center gap-2">
       <Seg
@@ -63,7 +64,8 @@ function AccentPicker() {
 type SheetColoursProps = { children: ReactNode }
 
 export function SheetColours({ children }: SheetColoursProps) {
-  const { theme, accent } = useSheetTheme()
+  const theme = usePaper()
+  const accent = useSheetTheme((s) => s.accent)
   const dark = theme === SheetTheme.dark
   const own = 'light' in accent
   return (

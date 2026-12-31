@@ -15,9 +15,7 @@ export const metersOf = (m: SheetMap): MeterRow[] =>
   [
     {
       k: 'operator',
-      label: m.operator.main_holder
-        ? `Rounds with the Operator, ${m.operator.main_holder}`
-        : 'Rounds with the Operator',
+      label: m.operator.main_holder ? `Operator, ${m.operator.main_holder}` : 'With the Operator',
       share: m.operator.hold,
     },
     { k: 'pistol', label: LABEL.pistol, share: m.pistol.rate },

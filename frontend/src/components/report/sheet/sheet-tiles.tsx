@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
+import type { Tone } from '@/lib/game/tones'
 import type { Go } from '@/lib/nav/go'
 import type { SlotKind } from '@/lib/report/report-store'
 import { isFaded, percentText, xOfN } from '@/lib/stats/shapes'
@@ -9,7 +10,7 @@ import { Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/k
 
 type RateProps = { share: ShareValue; unit: string; value?: string }
 
-function Rate({ share, unit, value }: RateProps) {
+export function Rate({ share, unit, value }: RateProps) {
   const { count, total } = share
   const big = value ?? percentText(share)
   return (
@@ -31,6 +32,7 @@ function Rate({ share, unit, value }: RateProps) {
 export type TileLook = {
   art?: ReactNode
   icon?: ReactNode
+  tone?: Tone
   ban?: boolean
   label?: string
   name: string
@@ -46,6 +48,7 @@ export function Tile({
   k,
   art,
   icon,
+  tone,
   ban,
   label,
   name,
@@ -63,6 +66,7 @@ export function Tile({
       drag={drag}
       rate={rate}
       unit={unit}
+      tone={tone}
       className={cn('rp-tile', art && 'rp-art', ban && 'rp-ban')}
     >
       {art && <span className="rp-pic">{art}</span>}
