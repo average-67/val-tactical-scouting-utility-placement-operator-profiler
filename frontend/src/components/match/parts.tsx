@@ -126,7 +126,7 @@ export const PARTS: MatchParts = {
     span: 12,
     mark: 'clock',
     lead: 'One column for each round: who won it, how it ended and what each team bought. Press a round to play it back.',
-    sub: 'Counted from the recorded rounds. The chances are a record, not a forecast.',
+    sub: 'Counted from the recorded rounds. The Accuracy page shows how often the chances came true.',
     ofGame: true,
     Body: Timeline,
   },

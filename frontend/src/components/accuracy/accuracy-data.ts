@@ -1,4 +1,4 @@
-import { AccuracyResult, type AccuracyHabit, SampleUnit } from '@/api/generated'
+import { AccuracyResult, AccuracyUse, type AccuracyHabit, SampleUnit } from '@/api/generated'
 import type { AccuracyRow } from '@/lib/stats/shapes'
 
 export type CallRow = Omit<AccuracyRow, 'kind'> & { kind: string }
@@ -9,16 +9,17 @@ export const unitOf = (r: CallRow, on?: string) =>
 export const habitRows = (habits: AccuracyHabit[]): CallRow[] =>
   habits.map((h) => ({
     kind: ['habit', h.habit, h.side].filter(Boolean).join('.'),
-    ours: null,
-    guess: null,
+    ours: h.ours,
+    guess: h.guess,
     sample: null,
     sample_unit: null,
-    better: h.result === AccuracyResult.holds_up,
+    better: h.use === AccuracyUse.call && h.result === AccuracyResult.holds_up,
     result: h.result,
+    use: h.use,
+    strong_teams: h.strong_teams,
   }))
 
-const HIDDEN = ['operator_kill_angle']
-export const shown = (r: CallRow) => r.result !== 'too_few_games' && !HIDDEN.includes(r.kind)
+export const shown = (r: CallRow) => r.result !== 'too_few_games'
 
 export const TABS = [
   { key: 'maps', mark: 'pin', label: 'Maps', to: '/teams/$team/maps' },
@@ -50,8 +51,10 @@ const TAB_OF: Record<string, TabKey> = {
   review_lines: 'report',
   counter_still_holds: 'habits',
   habit_light_buy_recent: 'habits',
-  habit_pace_attacker_across_events: 'habits',
-  overview_economy_across_events: 'economy',
+  overview_economy: 'economy',
+  overview_record: 'matchup',
+  match_history: 'matchup',
+  replay: 'matchup',
 }
 
 export const tabOfKind = (kind: string): TabKey =>
@@ -62,23 +65,24 @@ export const tabOfKind = (kind: string): TabKey =>
       ? 'weapons'
       : 'utility')
 
-const CHANCES: string[] = ['round_chance']
-const isChance = (r: CallRow) => CHANCES.includes(r.kind)
-
 export function verdictOf(r: CallRow): { text: string; good: boolean } {
-  if (isChance(r)) return { text: 'A chance, not a call', good: false }
-  if (r.better) return { text: 'Better than a guess', good: true }
-  if (!r.ours || !r.guess) return { text: 'Not proven', good: false }
-  const gap = r.ours.count / r.ours.total - r.guess.count / r.guess.total
+  const gap = r.ours && r.guess ? r.ours.count / r.ours.total - r.guess.count / r.guess.total : null
+  if (r.better) {
+    const little = gap !== null && Math.abs(gap) < 0.03
+    return { text: little ? 'A little better than a guess' : 'Better than a guess', good: true }
+  }
+  if (gap === null) return { text: 'Not proven', good: false }
   const text =
     gap < -0.03 ? 'Worse than a guess' : gap > 0.03 ? 'Better, but not proven' : 'Same as a guess'
   return { text, good: false }
 }
 
 export const callsOf = (rows: CallRow[]) =>
-  rows.filter((r) => !isChance(r)).toSorted((a, b) => Number(b.better) - Number(a.better))
+  rows.toSorted((a, b) => Number(b.better) - Number(a.better))
+
+export const usedAs = (rows: CallRow[], use: CallRow['use']) => rows.filter((r) => r.use === use)
 
 export const tally = (rows: CallRow[]) => {
-  const calls = callsOf(rows)
+  const calls = callsOf(usedAs(rows, 'call'))
   return { good: calls.filter((r) => r.better).length, total: calls.length }
 }
