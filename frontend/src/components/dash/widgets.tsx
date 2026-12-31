@@ -33,10 +33,10 @@ type OverviewProps = {
   o: OverviewOut
   team: string
   window: string
-  /** a map or a side is picked, which these numbers do not follow */
+  /** a map is picked, which these numbers do not follow */
   cut?: boolean
 }
-const WHOLE = 'All maps, both sides'
+const WHOLE = 'All maps'
 
 const nextCard = ({ conversion, bonus }: OverviewOut['pistol']) =>
   shareCard('After a won pistol', conversion, {

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Spot, StackedRow } from '@/api/generated'
 import { MapSide } from '@/components/map/use-map-view'
-import { inBand, pickSpots, pickStacks, TimeBand } from '@/components/utility/utility-map'
+import {
+  cutWords,
+  inBand,
+  mapAside,
+  pickSpots,
+  pickStacks,
+  Show,
+  TimeBand,
+} from '@/components/utility/utility-map'
 
 const spot = (ability: string, count: number, median_s: number | null) =>
   ({ ability, median_s, side: 'defender', rounds: { count, total: 20 } }) as unknown as Spot
@@ -18,6 +26,23 @@ describe('inBand', () => {
     expect(inBand(spot('a', 1, null), TimeBand.early)).toBe(false)
     expect(inBand(spot('a', 1, null), TimeBand.any)).toBe(true)
   })
+})
+
+describe('cutWords', () => {
+  it('joins the filters a card ignores, only those that are on', () => {
+    expect(cutWords(false, undefined, '')).toBeUndefined()
+    expect(cutWords(false, 'whole team', undefined)).toBe('Whole team')
+    expect(cutWords('all maps', 'both sides', 'whole team', 'every opponent')).toBe(
+      'All maps, both sides, whole team, every opponent',
+    )
+  })
+})
+
+it('says whole team for the whole map card once the list no longer follows the player', () => {
+  expect(mapAside(undefined, false, Show.heat)).toBeUndefined()
+  expect(mapAside('both sides', true, Show.spots)).toBe('Tiles: both sides, whole team')
+  expect(mapAside(undefined, true, Show.heat)).toBe('Whole team')
+  expect(mapAside('both sides', true, Show.stacks)).toBe('Tiles: both sides. Whole team')
 })
 
 describe('pickSpots', () => {

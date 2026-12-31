@@ -91,7 +91,7 @@ export const pageSearch =
 const MATCHES = ['matchVs', 'matchMap', 'matchAgent'] as const
 
 export const PAGE_KEYS = {
-  start: ['window', 'map', 'side', 'vs'],
+  start: ['window', 'map', 'vs'],
   operator: [
     'window',
     'map',
