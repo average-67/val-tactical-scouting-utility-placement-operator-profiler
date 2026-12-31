@@ -1,6 +1,5 @@
-import { Link, useLocation } from '@tanstack/react-router'
-import { ChevronsUpDown, Swords } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLocation } from '@tanstack/react-router'
+import { Swords } from 'lucide-react'
 import { useFilterValues } from '@/api/generated'
 import { Flag } from '@/components/shared/player-flag'
 import { TeamBadge } from '@/components/teams/team-badge'
@@ -12,65 +11,8 @@ import { teamPlace } from '@/lib/teams/team-info'
 import { WindowKind } from '@/lib/nav/window'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
+import { SideTeam } from './side-team'
 import { unitCount } from '@/lib/text/units'
-
-type RowProps = {
-  team: string
-  search: Record<string, unknown>
-  rail: boolean
-  tip: string
-  art: ReactNode
-  title: string
-  lines: ReactNode
-  empty: boolean
-  off?: boolean
-  need?: boolean
-}
-
-const LONG_TITLE = 16
-
-function ContextRow({ team, search, rail, tip, art, title, lines, empty, off, need }: RowProps) {
-  return (
-    <Link
-      to="/teams/$team/opponent"
-      params={{ team }}
-      search={search}
-      className={cn(
-        'tap group flex w-full items-center gap-3 text-left',
-        'transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
-        'hover:bg-accent-tint',
-        rail ? 'p-0' : 'px-3 py-2',
-      )}
-    >
-      <span className="sr-only">{tip}. </span>
-      <span
-        className={cn(
-          'grid size-9 shrink-0 place-items-center overflow-hidden rounded-md',
-          off && 'opacity-40 grayscale',
-          need && 'outline-1 outline-offset-1 outline-accent-text outline-dashed',
-        )}
-      >
-        {art}
-      </span>
-      <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
-        <span
-          className={cn(
-            'font-semibold group-hover:text-brand-2',
-            title.length > LONG_TITLE ? 'line-clamp-2 whitespace-normal' : 'block truncate',
-            (empty || off) && 'font-medium text-muted-foreground',
-          )}
-        >
-          {title}
-        </span>
-        {lines}
-      </span>
-      <ChevronsUpDown
-        aria-hidden
-        className="rail-fade size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-      />
-    </Link>
-  )
-}
 
 type ContextProps = { team: string; rail?: boolean }
 
@@ -88,46 +30,50 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const opp = options.find((t) => t.slug === vs)
   const met = f?.opponents.find((o) => o.value === vs)?.games ?? 0
   const place = opp && teamPlace(opp)
-  const caption = 'block truncate text-caption text-faint'
-  const need = 'block truncate text-caption font-medium text-accent-text'
-  const vsState = !use?.vs && opp ? 'off' : use?.vs === 'needs' && !opp ? 'need' : undefined
+  const need = use?.vs === 'needs' && !opp
   return (
     <SidebarGroup>
-      <div className="overflow-hidden rounded-lg bg-raised shadow-(--shadow-float) ring-1 ring-transparent">
-        <ContextRow
-          team={team}
-          search={back}
-          rail={rail}
-          empty={!opp}
-          off={vsState === 'off'}
-          need={vsState === 'need'}
-          tip={opp ? `Change the opponent: ${opp.name}` : 'Choose the next opponent'}
-          art={
-            opp ? (
-              <TeamBadge slug={opp.slug} tag={opp.tag} className="size-10" />
-            ) : (
+      <SideTeam
+        go={{ to: '/teams/$team/opponent', params: { team }, search: back }}
+        label={opp ? `Change the opponent: ${opp.name}.` : 'Choose the next opponent.'}
+        art={
+          opp ? (
+            <TeamBadge slug={opp.slug} tag={opp.tag} className="size-10" />
+          ) : (
+            <span
+              className={cn(
+                'grid size-10 shrink-0 place-items-center rounded-md',
+                need && 'outline-1 -outline-offset-2 outline-accent-text outline-dashed',
+              )}
+            >
               <Swords aria-hidden className="size-5 text-muted-foreground" />
-            )
-          }
-          title={opp ? `vs ${opp.name}` : 'No opponent set'}
-          lines={
-            vsState === 'need' ? (
-              <span className={need}>Choose one</span>
-            ) : opp ? (
-              <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-                {place?.flag && <Flag src={place.flag} />}
-                <span className="truncate">
-                  {met
-                    ? `${unitCount(met)} met`
-                    : f && (window === WindowKind.all ? 'Not met yet' : 'No maps met')}
-                </span>
-              </span>
-            ) : (
-              <span className={caption}>Choose one</span>
-            )
-          }
-        />
-      </div>
+            </span>
+          )
+        }
+        name={opp ? `vs ${opp.name}` : 'No opponent set'}
+        empty={!opp}
+        rail={rail}
+      >
+        {opp ? (
+          <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+            {place?.flag && <Flag src={place.flag} />}
+            <span className="truncate">
+              {met
+                ? `${unitCount(met)} met`
+                : f && (window === WindowKind.all ? 'Not met yet' : 'No maps met')}
+            </span>
+          </span>
+        ) : (
+          <span
+            className={cn(
+              'block truncate text-caption',
+              need ? 'font-medium text-accent-text' : 'text-faint',
+            )}
+          >
+            Choose one
+          </span>
+        )}
+      </SideTeam>
     </SidebarGroup>
   )
 }
