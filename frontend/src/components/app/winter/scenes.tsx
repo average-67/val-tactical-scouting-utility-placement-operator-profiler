@@ -1,64 +1,56 @@
+import { useId } from 'react'
 import { useWinter } from '@/hooks/screen/use-winter'
-import { Snow } from '@/components/app/winter/snow'
-import { Gifts, Penguin, Pine, Snowman } from './figures'
-import { Garland } from './lights'
-import { Pile } from './pile'
+import { Penguin, Pine, Snowman } from './figures'
+import { Snow } from './snow'
 
-const LEFT = { peak: 12, reach: 42, deep: 5, seed: 1 }
-const RIGHT = { peak: 19, reach: 38, deep: 5, seed: 4 }
-const SMALL = { peak: 9, reach: 22, deep: 3.4, seed: 2 }
-const TINY = { peak: 2, reach: 4, deep: 2.2, seed: 1 }
+const PITCH = 6
+const HILL =
+  'M0 2C50 4 40 27 110 28H190C300 28 340 17 450 19S600 32 700 29 770 28 830 28H960C985 28 985 12 1000 8V40H0Z'
+const LAYERS = [
+  { down: 0, dot: 2 },
+  { down: 7, dot: 3 },
+  { down: 15, dot: 4 },
+]
 
-export function HeadWinter() {
-  const { on, live } = useWinter()
-  if (!on) return null
-  const corner = 'absolute top-0 w-1/2 max-w-[450px]'
+function Drift() {
+  const id = useId()
   return (
-    <div
-      data-winter="head"
-      className="pointer-events-none absolute -inset-x-[3px] -top-6 z-[1] h-0 print:hidden"
-    >
-      <Garland live={live} className="absolute inset-x-1 top-6" />
-      <Pile
-        place="head-left"
-        shape={LEFT}
-        rows={14}
-        edge={8}
-        live={live}
-        className={`${corner} left-0 hidden sm:block`}
-      />
-      <Pile
-        place="head-right"
-        shape={RIGHT}
-        corner="right"
-        rows={14}
-        edge={8}
-        live={live}
-        className={`${corner} right-0`}
-      />
-      <Snowman live={live} className="absolute -top-px right-9 hidden lg:block" />
-      <Penguin live={live} className="absolute -top-px right-[100px] hidden lg:block" />
-    </div>
+    <svg aria-hidden className="absolute inset-x-0 bottom-0 h-10 w-full">
+      {LAYERS.map(({ down, dot }) => (
+        <g key={dot}>
+          <pattern
+            id={`${id}dots${dot}`}
+            width={PITCH}
+            height={PITCH}
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width={dot} height={dot} fill="var(--snow)" />
+          </pattern>
+          <mask id={`${id}hill${dot}`}>
+            <svg viewBox="0 0 1000 40" preserveAspectRatio="none" width="100%" height="100%">
+              <path d={HILL} transform={`translate(0 ${down})`} fill="white" />
+            </svg>
+          </mask>
+          <rect
+            width="100%"
+            height="100%"
+            fill={`url(#${id}dots${dot})`}
+            mask={`url(#${id}hill${dot})`}
+          />
+        </g>
+      ))}
+    </svg>
   )
 }
 
-export function CardWinter({ rail = false }: { rail?: boolean }) {
-  const { on, live } = useWinter()
-  if (!on) return null
-  return (
-    <Pile
-      key={rail ? 'rail' : 'open'}
-      place={rail ? 'card-rail' : 'card'}
-      shape={rail ? TINY : SMALL}
-      corner="right"
-      rows={9}
-      edge={4}
-      live={live}
-      boxed
-      className="absolute inset-x-0 -top-3 z-[1] print:hidden"
-    />
-  )
-}
+export const WinterScene = ({ live }: { live: boolean }) => (
+  <div className="relative h-full">
+    <Drift />
+    <Pine live={live} className="absolute bottom-2 left-[7%]" />
+    <Penguin live={live} className="absolute right-[calc(9%+52px)] bottom-2" />
+    <Snowman live={live} className="absolute right-[9%] bottom-2" />
+  </div>
+)
 
 export function SidebarSky() {
   const { live } = useWinter()
@@ -70,70 +62,15 @@ export function SidebarSky() {
   )
 }
 
-export function SidebarWinter({ rail = false }: { rail?: boolean }) {
-  const { on, live } = useWinter()
-  if (!on) return null
-  return (
-    <div
-      data-winter="sidebar"
-      className="pointer-events-none relative -mx-3 -mt-6 -mb-4 flex min-h-0 flex-1 items-end [container-type:size]"
-    >
-      <div className="relative hidden h-[min(100%,190px)] w-full overflow-hidden [@container(min-height:84px)]:block">
-        {rail ? (
-          <Pine young live={live} boxed className="absolute bottom-0 left-4" />
-        ) : (
-          <>
-            <Pine live={live} boxed className="absolute bottom-0 left-5" />
-            <Penguin as="cool" live={live} className="absolute right-9 bottom-0" />
-          </>
-        )}
-        <Pile
-          place="sidebar"
-          shape="ground"
-          rows={8}
-          edge={7}
-          live={live}
-          boxed
-          className="absolute inset-x-0 bottom-0"
-        />
-      </div>
-    </div>
-  )
-}
-
 export function FooterWinter() {
   const { on, live } = useWinter()
   if (!on) return null
   return (
     <div
       data-winter="footer"
-      className="pointer-events-none absolute inset-x-0 bottom-full h-[60px] print:hidden"
+      className="pointer-events-none absolute inset-x-0 bottom-full h-[72px] print:hidden"
     >
-      <Pine live={live} className="absolute bottom-0 left-[7%]" />
-      <Gifts live={live} className="absolute bottom-0 left-[calc(7%+36px)]" />
-      <Penguin
-        as="cool"
-        scarf="#ff5fa2"
-        live={live}
-        className="absolute bottom-0 left-[calc(7%+84px)] hidden sm:block"
-      />
-      <Pine young live={live} className="absolute bottom-0 left-[46%] hidden md:block" />
-      <Snowman own live={live} className="absolute right-[calc(9%+120px)] bottom-0" />
-      <Penguin
-        as="santa"
-        scarf="#1fa08c"
-        live={live}
-        className="absolute right-[calc(9%+60px)] bottom-0 hidden sm:block"
-      />
-      <Pine turn={1} live={live} className="absolute right-[9%] bottom-0 hidden sm:block" />
-      <Pile
-        place="footer"
-        shape="ground"
-        rows={8}
-        edge={7}
-        live={live}
-        className="absolute inset-x-0 bottom-0"
-      />
+      <WinterScene live={live} />
     </div>
   )
 }
