@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from val_scout.core.numbers.evidence import Share
 from val_scout.evaluate.players.holder import Game, holdout
 
 
@@ -45,3 +46,21 @@ def test_a_map_the_team_never_held_the_weapon_on_is_not_scored() -> None:
         _game(2, "b", 9, "t", {"x": 0, "y": 0}),
     ]
     assert holdout(games).hit is None
+
+
+def test_at_agent_select_the_five_of_the_map_are_known() -> None:
+    older = [_game(i, "a", 1 + i, "t", {"x": 15, "y": 0}) for i in range(3)]
+    league = [_game(100 + i, "a", 5 + i, f"u{i}", {"x": 15, "z": 0}) for i in range(3)]
+    swapped = Game(
+        200,
+        200,
+        "b",
+        _at(30),
+        "t",
+        {"agent_x": (20, 15), "agent_y": (20, 0)},
+        {0: ("agent_y", 0), 1: ("agent_x", 15)},
+    )
+    games = [*older, *league, swapped]
+    known, last = holdout(games, at_select=True), holdout(games)
+    assert (known.hit, known.league) == (Share(count=1, total=1), Share(count=0, total=1))
+    assert last.hit == Share(count=0, total=1)

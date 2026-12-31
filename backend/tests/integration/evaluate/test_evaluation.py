@@ -97,11 +97,26 @@ def test_the_whole_evaluation_scores_every_habit_and_prints(whole: Evaluation) -
     assert "| pace | attacker |" in to_markdown(whole)
 
 
-def test_results_without_round_detail_never_reach_the_evaluation(
+def test_results_without_round_detail_reach_the_counts_and_nothing_learned(
     save: Save, whole: Evaluation
 ) -> None:
     mixed = three_team_league()
     for day in range(6):
         when = START + timedelta(days=3 * day)
         mixed.game(Side("beta"), Side("gamma"), when=when, detail=False)
-    assert evaluation.run(save(mixed), 2) == whole
+    found = evaluation.run(save(mixed), 2)
+    learned = {"win_bands", "veto_holdout", "replay", "spots_own", "operator_curve"}
+    assert found.model_dump(include=learned) == whole.model_dump(include=learned)
+    assert len(found.agents) > len(whole.agents)
+
+
+def test_only_the_calls_with_learned_weights_or_a_timeline_skip_other_maps() -> None:
+    assert {name for name, study in evaluation.STUDIES.items() if study.hackathon_only} == {
+        "win_chance",
+        "vetoes",
+        "habits",
+        "games",
+        "utility_habits",
+        "leftovers",
+        "aim",
+    }

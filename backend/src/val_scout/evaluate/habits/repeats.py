@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 class Repeats(Study[list[HabitNote]]):
     name = "habits"
+    hackathon_only = True
 
     def run(self, store: Store) -> list[HabitNote]:
         split = halves.Halves(store)
@@ -23,6 +24,12 @@ class Repeats(Study[list[HabitNote]]):
             split.correlated(HabitKey.post_plant, Side.attacker),
             split.correlated(HabitKey.spacing, Side.attacker),
             split.skilled(HabitKey.pistol),
-            split.comps(),
             habit_note(HabitKey.light_buy, None, across_events.light_buy(store)),
         ]
+
+
+class Comps(Study[HabitNote]):
+    name = "comps"
+
+    def run(self, store: Store) -> HabitNote:
+        return halves.Halves(store).comps()

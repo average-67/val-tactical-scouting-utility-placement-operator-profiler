@@ -7,7 +7,7 @@ from val_scout.schemas.enums import (
     Weapon,
 )
 
-FORECAST_FROM = datetime(2026, 7, 1, tzinfo=UTC)
+FORECAST_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 AGENTS_FROM = datetime(2026, 1, 1, tzinfo=UTC)
 
 REGULATION_ROUNDS = 24

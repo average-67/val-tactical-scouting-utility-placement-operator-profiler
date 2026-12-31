@@ -53,7 +53,7 @@ def side_totals(store: Store, s: Slice) -> Counter[str]:
     )
 
 
-def _stacks(map_name: str, made: Iterable[Cast]) -> dict[tuple[str, str], Counter[str]]:
+def stacks(map_name: str, made: Iterable[Cast]) -> dict[tuple[str, str], Counter[str]]:
     areas: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
     for c in made:
         kind = utility_class(c.ability, c.slot)
@@ -66,7 +66,7 @@ def stacked(rounds: list[CastRound], totals: Counter[str], map_name: str) -> lis
     count: Counter[tuple[str, str, str]] = Counter()
     abilities: dict[tuple[str, str, str], Counter[str]] = defaultdict(Counter)
     for r in rounds:
-        for (area, kind), found in _stacks(map_name, r.used).items():
+        for (area, kind), found in stacks(map_name, r.used).items():
             count[r.side, area, kind] += 1
             abilities[r.side, area, kind] += found
     return [

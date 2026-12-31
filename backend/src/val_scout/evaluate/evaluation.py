@@ -20,13 +20,15 @@ from val_scout.evaluate.habits.across_events import AcrossEvents
 from val_scout.evaluate.habits.flags import Flags
 from val_scout.evaluate.habits.halves import Games
 from val_scout.evaluate.habits.leftovers import Leftovers
-from val_scout.evaluate.habits.repeats import Repeats
+from val_scout.evaluate.habits.repeats import Comps, Repeats
 from val_scout.evaluate.habits.review import Review
+from val_scout.evaluate.habits.utility_habits import UtilityHabits
 from val_scout.evaluate.players.aim import Aim
 from val_scout.evaluate.players.angles import Angles
 from val_scout.evaluate.players.hits import Hits
 from val_scout.evaluate.players.next_agents import NextAgents
 from val_scout.evaluate.players.operator_curve import OperatorCurve
+from val_scout.evaluate.players.operator_use import OperatorUse
 from val_scout.evaluate.players.player_holdout import AgentPool
 from val_scout.evaluate.players.traits import Traits
 from val_scout.evaluate.spots import players as spots_player
@@ -58,7 +60,10 @@ STUDIES: dict[str, Study[Any]] = {
         AcrossEvents(),
         Leftovers(),
         Repeats(),
+        Comps(),
         OperatorCurve(),
+        OperatorUse(),
+        UtilityHabits(),
         AgentPool(),
         FirstBan(),
         Vetoes(),
@@ -74,8 +79,10 @@ log = logging.getLogger("val_scout")
 def _one(url: str, name: str, map_name: str | None) -> object:
     engine = connect(url)
     try:
-        store = Store(engine, detail_only=True)
-        return ON_MAPS[name].run(store, map_name) if map_name else STUDIES[name].run(store)
+        if map_name:
+            return ON_MAPS[name].run(Store(engine, detail_only=True), map_name)
+        study = STUDIES[name]
+        return study.run(Store(engine, detail_only=study.hackathon_only))
     finally:
         engine.dispose()
 
@@ -123,12 +130,14 @@ def _collected(found: dict[Task, Any]) -> Evaluation:
         *done["traits"],
         *done["flags"],
         *done["across_events"],
+        *done["operator_use"],
+        *done["utility_habits"],
         *settle([feature_note(others[key], key, label) for key, label in leftovers.LABELS.items()]),
     ]
     return Evaluation(
         features=features,
         win_bands=win_bands,
-        habit_notes=done["habits"],
+        habit_notes=[*done["habits"], done["comps"]],
         operator_curve=done["operator_curve"],
         agent_pool=done["agent_pool"],
         spots_player=players[SPOT_PLAYER_TEST],

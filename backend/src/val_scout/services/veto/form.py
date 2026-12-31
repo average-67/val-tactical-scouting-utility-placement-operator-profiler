@@ -36,9 +36,9 @@ class Weights(NamedTuple):
 
 
 WEIGHTS = {
-    VetoAction.ban: Weights(0.35, 1.33, -0.77, -8.45, 1.14, 10.49),
-    VetoAction.pick: Weights(0.43, 0.0, 0.32, 13.39, -0.5, -6.8),
-    VetoAction.decider: Weights(0.03, 0.0, 0.3, 5.89, 0.3, 5.89),
+    VetoAction.ban: Weights(0.72, 0.6, -0.86, -8.6, 1.04, 10.74),
+    VetoAction.pick: Weights(0.39, -0.62, 0.16, 14.31, -0.51, -6.92),
+    VetoAction.decider: Weights(-0.08, 0.04, 0.14, -5.37, 0.33, 2.01),
 }
 
 
@@ -156,25 +156,19 @@ class Book:
         return played, margin
 
 
+def reasons(action: VetoAction, mine: VetoForm, theirs: VetoForm, name: str) -> Weights:
+    a, b = mine.maps[name], theirs.maps[name]
+    share = math.log(a.pick if action == VetoAction.pick else a.first_ban)
+    if action == VetoAction.decider:
+        share += math.log(b.first_ban)
+    return Weights(share, float(a.last_ban), math.log(a.play), a.margin, math.log(b.play), b.margin)
+
+
 def ranked(
     action: VetoAction, mine: VetoForm, theirs: VetoForm, gone: Collection[str]
 ) -> list[str]:
-    w = WEIGHTS[action]
-    both = action == VetoAction.decider
-
     def score(m: str) -> float:
-        a, b = mine.maps[m], theirs.maps[m]
-        share = math.log(a.pick if action == VetoAction.pick else a.first_ban)
-        if both:
-            share += math.log(b.first_ban)
-        return (
-            w.share * share
-            + w.last * a.last_ban
-            + w.play * math.log(a.play)
-            + w.margin * a.margin
-            + w.their_play * math.log(b.play)
-            + w.their_margin * b.margin
-        )
+        return math.sumprod(WEIGHTS[action], reasons(action, mine, theirs, m))
 
     return sorted((m for m in mine.maps if m not in gone), key=lambda m: (-score(m), m))
 

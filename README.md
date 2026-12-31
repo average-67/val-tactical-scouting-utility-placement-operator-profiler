@@ -6,7 +6,7 @@
 - **You can try to beat it.** Take a past series, call each map ban and pick before you see it, and compare your score with ours.
 - **You can look for their traps.** Mark the map where you expect one, then see the three spots they use most.
 
-On maps a team had played before, we named the agent each player took in 75% of cases (3,702/4,916). The agent they had taken most on that map got 59% (2,924/4,916).
+On maps a team had played before, we named the agent each player took in 75% of cases (20,516/27,461). The agent they had taken most on that map got 55% (14,984/27,461).
 
 ![Look for their traps: your mark, then the spots they use](docs/img/2026-12-31-vantage-forecast.png)
 

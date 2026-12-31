@@ -26,7 +26,7 @@ const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
   flash_combo: { text: 'Flash with a wall or a smoke', test: 'flash_combos' },
   flash_smoke: { text: 'Flash and smoke' },
   wall_smoke: { text: 'Wall and smoke' },
-  flash_chain: { text: 'Two flashes' },
+  flash_chain: { text: 'Two flashes', test: 'flash_chain' },
 }
 
 type Combo = NonNullable<UtilityLayer['combos']>[number]

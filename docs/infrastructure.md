@@ -32,7 +32,7 @@ The data stays in a Docker volume, so it is loaded once and there is no dump to 
 
 | Way | When |
 | -- | -- |
-| `scripts/load-data.sh` | the first time, and after new files. The first load takes about 14 minutes; later ones write only what is new |
+| `scripts/load-data.sh` | the first time, and after new files. The first load takes 15 to 25 minutes; later ones write only what is new |
 | `docker compose run --rm grid_loader` | to fetch the newest matches from GRID, with your key in `VAL_SCOUT_KEY`. The database must have been filled once |
 | `scripts/copy-data.sh <address>` | to copy a database that has everything already, in about a minute. It replaces the local one |
 
@@ -88,6 +88,7 @@ One Railway project holds both apps. Each app has three services beside a shared
 
 - A push builds and releases only the services whose files changed. A release that fails its health check never replaces the running one.
 - A migration runs before the new API starts. If it fails, the old API keeps running on the old tables.
+- When a release adds or changes a test of our calls, run `uv run val-scout evaluate` from the new code on that database first. Until then, the Accuracy page has no row for a new test.
 - The loader never restarts by itself. If a night fails, the next one starts from the same moment. `data_loading.load_logs` in the database has every run.
 
 ## CI

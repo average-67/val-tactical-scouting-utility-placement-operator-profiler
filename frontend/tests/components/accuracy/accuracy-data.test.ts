@@ -22,7 +22,6 @@ describe('accuracy data', () => {
   })
   it('hides untestable and removed calls', () => {
     expect(shown(row('too_few_games'))).toBe(false)
-    expect(shown({ ...row('holds_up'), kind: 'self_scout_utility' })).toBe(false)
     expect(shown({ ...row('holds_up'), kind: 'operator_kill_angle' })).toBe(false)
     expect(shown(row('holds_up'))).toBe(true)
   })

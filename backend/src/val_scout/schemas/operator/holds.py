@@ -217,8 +217,8 @@ class OperatorOut(Windowed):
     )
     holder_agents: list[AgentOperatorRank] = Field(
         default=[],
-        description="At agent select: the player on the highest listed agent in this map's lineup "
-        "holds the Operator most. Agents by `rounds` per `maps` over every team in the window "
-        "and all maps, highest first (ties by agent). Operator answers only. The tested rule "
-        "(`operator_holder_at_agent_select` in /accuracy).",
+        description="The agents that hold the Operator most: by `rounds` per `maps` over every "
+        "team in the window and all maps, highest first (ties by agent). Operator answers only. "
+        "`operator_holder_at_agent_select` in /accuracy tests a rule close to it: rounds with the "
+        "Operator per round played on the agent.",
     )

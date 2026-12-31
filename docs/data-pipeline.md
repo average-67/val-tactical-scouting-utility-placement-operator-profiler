@@ -93,7 +93,7 @@ GRID's terms for this source:
 
 - No raw or bulk form leaves our own private database (5.2).
 - AI tools may process it only on a business or enterprise plan with no training rights (8.2).
-- No model is fitted or evaluated on it without GRID's written approval (8.3). Our tests read games with a timeline only.
+- No model is fitted or evaluated on it without GRID's written approval (8.3). So everything with learned weights or tuned settings reads the hackathon's files only. All other tests read every match.
 - Where the app shows it: "Official Riot Esports Data powered by GRID" with GRID's logo, and a line that the product is not endorsed or sponsored by Riot Games or GRID.
 - Delete the data when access ends.
 

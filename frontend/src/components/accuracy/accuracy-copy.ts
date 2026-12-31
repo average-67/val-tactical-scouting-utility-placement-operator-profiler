@@ -6,25 +6,23 @@ export type Test = {
   right: string
   on?: string
   guess?: string
-  note?: string
   family?: 'habit' | 'operator'
 }
 
 export const GAMES = [
   {
-    title: 'Results, vetoes and agents',
-    size: 'About 11,000 maps',
-    text: 'VCT, Masters, Champions, Challengers and Game Changers.',
+    title: 'Plain counts',
+    size: 'About 7,900 maps',
+    text: 'Checked on every map the app shows: agents, agent comps, first bans at an event, and bans on a best or most played map.',
   },
   {
-    title: 'Utility, positions, weapons and buys',
+    title: 'Everything else',
     size: 'About 2,000 maps',
-    text: 'VCT Americas, Masters and Game Changers. The data has this detail for no other league.',
+    text: 'Checked on the hackathon maps only: VCT Americas, Masters and Game Changers. These checks need round by round data, or a rule that learned from those maps.',
   },
 ]
 
 const ALL_TEAMS = 'what all teams do'
-const RECENT_MIX = 'the favourites of all teams and of the last ten maps'
 
 export const FAMILIES: Record<NonNullable<Test['family']>, Test> = {
   habit: {
@@ -46,19 +44,19 @@ const TESTS: Record<AccuracyKind, Test> = {
     name: 'First ban of the veto',
     right: 'Right when they banned the first map we named.',
     on: 'first bans',
-    guess: 'the map all teams ban first most often',
+    guess: 'the map all teams banned first most often in the last ten series',
   },
   veto_pick: {
     name: 'Map pick',
     right: 'Right when they picked the first map we named.',
     on: 'picks',
-    guess: 'the map all teams pick most often',
+    guess: 'the map all teams picked most often in the last ten series',
   },
   veto_decider: {
     name: 'Decider',
     right: 'Right when the first map we named was the decider.',
     on: 'deciders',
-    guess: 'the map most often the decider',
+    guess: 'the map most often the decider in the last ten series',
   },
   first_ban_in_event: {
     name: 'First ban, later in the same event',
@@ -101,11 +99,6 @@ const TESTS: Record<AccuracyKind, Test> = {
     right: "Right when the opponent's first ban took the map this team plays most.",
     on: 'first bans',
     guess: 'how often all teams ban that map first',
-  },
-  map_record_vs_overall: {
-    name: 'Better on one map than overall',
-    right: 'Held when a good or bad record on one map came back there.',
-    guess: "the team's record on all maps",
   },
   trait_survived_per_round: {
     name: 'Who survives rounds',
@@ -207,39 +200,30 @@ const TESTS: Record<AccuracyKind, Test> = {
     on: 'rounds',
     guess: 'the three places all teams hit most',
   },
-  utility_next_spot: {
-    name: 'Next spot of a trap or turret',
-    right: 'Right when it stood at their usual spot on the next map.',
-    guess: 'the spot used last',
-  },
-  sentinel_utility_next_spot: {
-    name: 'Next spot of a sentinel',
-    right: 'Right when the sentinel used the usual spot on the next map.',
-    guess: 'the spot used last',
-  },
   stacked_placeables: {
     name: 'Three or more traps on one site',
     right: 'Held when teams that stack traps kept doing so on later maps.',
-    guess: "the team's plain average",
+    guess: ALL_TEAMS,
   },
   smoke_by_window: {
     name: 'How early the first smoke goes out',
     right: 'Held when early or late teams stayed so on later maps.',
-    guess: 'the average of the team and the league',
+    guess: ALL_TEAMS,
   },
   wall_flash_combo: {
     name: 'A flash with a wall',
     right: 'Held when teams that pair them kept doing so on later maps.',
-    guess: "the team's plain average",
+    guess: ALL_TEAMS,
   },
   flash_combos: {
     name: 'A flash with a wall or a smoke',
     right: 'Held when teams that pair them kept doing so on later maps.',
-    guess: "the team's plain average",
+    guess: ALL_TEAMS,
   },
   flash_chain: {
     name: 'Two flashes in a row',
     right: 'Held when teams that do it kept doing so on later maps.',
+    guess: ALL_TEAMS,
   },
   operator_hold: {
     name: 'A team that often has an Operator',
@@ -255,9 +239,9 @@ const TESTS: Record<AccuracyKind, Test> = {
   },
   operator_holder_at_agent_select: {
     name: 'Who has the Operator, once agents are picked',
-    right: 'Right when the player we named had it most.',
+    right: 'Right when the player on the usual Operator agent had it most.',
     on: 'maps',
-    guess: 'the player who had it last',
+    guess: 'the player who had it most before',
   },
   operator_holder_agent: {
     name: 'Who has the Operator, by agent alone',
@@ -273,8 +257,9 @@ const TESTS: Record<AccuracyKind, Test> = {
   },
   operator_setup_cell: {
     name: 'Where the Operator stands on defence',
-    right: 'Right when it stood at their usual place on the next map.',
-    guess: RECENT_MIX,
+    right: 'Right when it stood at their usual place on later maps.',
+    on: 'maps',
+    guess: 'the place all teams stand in most',
   },
   operator_timing_windows: {
     name: 'How far forward the Operator plays, by time in the round',
@@ -282,19 +267,12 @@ const TESTS: Record<AccuracyKind, Test> = {
     guess: ALL_TEAMS,
   },
   operator_hold_by_buy: operator('How often, by buy'),
-  operator_forward_share: operator('How far forward'),
-  operator_holder_forward_share: operator('How far forward, by player'),
   operator_possession_shift: operator('Changing hands'),
   operator_kill_angle: {
     name: 'Operator kill angles',
     right: 'Right when a kill came from the usual angle.',
     on: 'kills',
     guess: 'the angle all teams kill from most',
-  },
-  self_scout_utility: {
-    name: 'Own utility, read by an opponent',
-    right: 'Right when it was thrown at the usual spot.',
-    on: 'throws',
   },
 }
 

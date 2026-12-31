@@ -34,7 +34,6 @@ function tested(rows: CallRow[], t: Test) {
   return [
     sizes.length > 0 && `Tested on ${size} ${unitOf(rows[0], t.on)}.`,
     t.guess && `Plain guess: ${t.guess}.`,
-    t.note,
   ]
     .filter(Boolean)
     .join(' ')

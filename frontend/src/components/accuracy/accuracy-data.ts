@@ -17,7 +17,7 @@ export const habitRows = (habits: AccuracyHabit[]): CallRow[] =>
     result: h.result,
   }))
 
-const HIDDEN = ['self_scout_utility', 'operator_kill_angle']
+const HIDDEN = ['operator_kill_angle']
 export const shown = (r: CallRow) => r.result !== 'too_few_games' && !HIDDEN.includes(r.kind)
 
 export const TABS = [
@@ -43,7 +43,6 @@ const TAB_OF: Record<string, TabKey> = {
   next_five: 'maps',
   protect_best_win_rate: 'maps',
   protect_most_played: 'maps',
-  map_record_vs_overall: 'maps',
   trait_survived_per_round: 'players',
   win_estimate: 'matchup',
   win_estimate_under_ready: 'matchup',

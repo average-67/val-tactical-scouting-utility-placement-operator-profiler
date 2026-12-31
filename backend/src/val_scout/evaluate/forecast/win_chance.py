@@ -74,6 +74,7 @@ def score(results: Iterable[Result]) -> tuple[FeatureNote, FeatureNote, list[Win
 
 class WinChance(Study[tuple[FeatureNote, FeatureNote, list[WinBand]]]):
     name = "win_chance"
+    hackathon_only = True
 
     def run(self, store: Store) -> tuple[FeatureNote, FeatureNote, list[WinBand]]:
         return score(map_results(store))

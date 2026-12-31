@@ -1,5 +1,3 @@
-import json
-
 from val_scout.core import rules
 from val_scout.core.numbers.evidence import Evidence, Share
 from val_scout.schemas.checks.evaluation import (
@@ -91,7 +89,8 @@ def test_rows_carry_both_counts_and_the_result() -> None:
     assert ban.in_three == Share(count=25, total=40)
     pick = rows[AccuracyKind.veto_pick]
     assert (pick.result, pick.better) == (AccuracyResult.record_only, False)
-    assert rows[AccuracyKind.veto_decider] in accuracy.snapshot()
+    decider = rows[AccuracyKind.veto_decider]
+    assert (decider.ours, decider.result) == (None, AccuracyResult.too_few_games)
     comp = rows[AccuracyKind.comp]
     assert comp.in_three is None
     assert (comp.ours, comp.guess) == (Share(count=6, total=10), Share(count=2, total=10))
@@ -128,33 +127,9 @@ def test_habits_are_listed_with_their_result() -> None:
     ]
 
 
-def test_the_snapshot_adds_only_kinds_evaluate_did_not_compute() -> None:
+def test_every_kind_has_one_row_at_most() -> None:
     kinds = [r.kind for r in accuracy.build(evaluation()).rows]
     assert len(kinds) == len(set(kinds))
-    assert AccuracyKind.operator_holder_at_agent_select in kinds
-
-
-def test_every_snapshot_row_has_a_result_and_equal_totals() -> None:
-    raw = json.loads(accuracy.SNAPSHOT.read_text())
-    assert raw
-    for r in raw:
-        assert set(r) - {"series", "in_three"} == {"kind", "ours", "guess", "result"}
-        assert r["result"] in {v.value for v in AccuracyResult}
-        if r["ours"] is None:
-            assert r["guess"] is None
-            assert r["series"] > 0
-            continue
-        assert r["ours"]["total"] == r["guess"]["total"]
-        assert set(r["ours"]) == {"count", "total"}
-    assert {r["kind"] for r in raw} <= {k.value for k in AccuracyKind}
-
-
-def test_a_snapshot_rate_test_serves_its_series() -> None:
-    rows = {r.kind: r for r in accuracy.snapshot()}
-    combo = rows[AccuracyKind.wall_flash_combo]
-    assert (combo.sample, combo.sample_unit) == (152, SampleUnit.series)
-    holder = rows[AccuracyKind.operator_holder_at_agent_select]
-    assert (holder.sample, holder.sample_unit) == (None, None)
 
 
 def test_every_test_key_the_rules_name_is_an_accuracy_kind_or_a_habit_test() -> None:

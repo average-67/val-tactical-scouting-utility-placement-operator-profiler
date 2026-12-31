@@ -158,13 +158,7 @@
           "operator_holder_at_agent_select",
           "operator_hold_by_buy",
           "operator_setup_cell",
-          "operator_forward_share",
-          "operator_holder_forward_share",
           "operator_possession_shift",
-          "utility_next_spot",
-          "sentinel_utility_next_spot",
-          "map_record_vs_overall",
-          "self_scout_utility",
           "stacked_placeables",
           "smoke_by_window",
           "wall_flash_combo",
@@ -203,7 +197,7 @@
             "type": "array"
           },
           "rows": {
-            "description": "One per served call, fixed order: the tests `val-scout evaluate` runs, then the research-only rows.",
+            "description": "One per served call, fixed order: the tests `val-scout evaluate` runs, then the chance to win a round.",
             "items": {
               "$ref": "#/components/schemas/AccuracyRow"
             },
@@ -3642,7 +3636,7 @@
           },
           "holder_agents": {
             "default": [],
-            "description": "At agent select: the player on the highest listed agent in this map's lineup holds the Operator most. Agents by `rounds` per `maps` over every team in the window and all maps, highest first (ties by agent). Operator answers only. The tested rule (`operator_holder_at_agent_select` in /accuracy).",
+            "description": "The agents that hold the Operator most: by `rounds` per `maps` over every team in the window and all maps, highest first (ties by agent). Operator answers only. `operator_holder_at_agent_select` in /accuracy tests a rule close to it: rounds with the Operator per round played on the agent.",
             "items": {
               "$ref": "#/components/schemas/AgentOperatorRank"
             },
@@ -4907,7 +4901,6 @@
         "enum": [
           "games",
           "teams",
-          "series",
           "tries",
           "pairs"
         ],

@@ -7,6 +7,7 @@ if TYPE_CHECKING:
 
 class Study[Result](ABC):
     name: ClassVar[str]
+    hackathon_only: ClassVar[bool] = False
 
     @abstractmethod
     def run(self, store: Store) -> Result: ...

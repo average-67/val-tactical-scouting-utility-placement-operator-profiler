@@ -189,13 +189,7 @@ export const AccuracyKind = {
   operator_holder_at_agent_select: 'operator_holder_at_agent_select',
   operator_hold_by_buy: 'operator_hold_by_buy',
   operator_setup_cell: 'operator_setup_cell',
-  operator_forward_share: 'operator_forward_share',
-  operator_holder_forward_share: 'operator_holder_forward_share',
   operator_possession_shift: 'operator_possession_shift',
-  utility_next_spot: 'utility_next_spot',
-  sentinel_utility_next_spot: 'sentinel_utility_next_spot',
-  map_record_vs_overall: 'map_record_vs_overall',
-  self_scout_utility: 'self_scout_utility',
   stacked_placeables: 'stacked_placeables',
   smoke_by_window: 'smoke_by_window',
   wall_flash_combo: 'wall_flash_combo',
@@ -238,7 +232,6 @@ export type SampleUnit = typeof SampleUnit[keyof typeof SampleUnit];
 export const SampleUnit = {
   games: 'games',
   teams: 'teams',
-  series: 'series',
   tries: 'tries',
   pairs: 'pairs',
 } as const;
@@ -275,7 +268,7 @@ export interface AccuracyOut {
   habits: AccuracyHabit[];
   /** Served numbers shown as a record, never as a forecast, with no test. */
   history_only: HistoryKind[];
-  /** One per served call, fixed order: the tests `val-scout evaluate` runs, then the research-only rows. */
+  /** One per served call, fixed order: the tests `val-scout evaluate` runs, then the chance to win a round. */
   rows: AccuracyRow[];
 }
 
@@ -1877,7 +1870,7 @@ export interface OperatorOut {
   games: number;
   /** count = rounds where a player held an Operator at the end of the buy phase; total = the team's rounds on that side. */
   hold: BySide;
-  /** At agent select: the player on the highest listed agent in this map's lineup holds the Operator most. Agents by `rounds` per `maps` over every team in the window and all maps, highest first (ties by agent). Operator answers only. The tested rule (`operator_holder_at_agent_select` in /accuracy). */
+  /** The agents that hold the Operator most: by `rounds` per `maps` over every team in the window and all maps, highest first (ties by agent). Operator answers only. `operator_holder_at_agent_select` in /accuracy tests a rule close to it: rounds with the Operator per round played on the agent. */
   holder_agents?: AgentOperatorRank[];
   /** Per agent, the player who held the weapon on it most recently: a record, not a forecast. Most maps first (ties by agent). Operator, Outlaw and Judge only; with `agent`: that agent alone; empty with `player`. */
   last_holder?: LastHolder[];

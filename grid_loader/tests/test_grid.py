@@ -3,6 +3,7 @@ import json
 import urllib.error
 from datetime import timedelta
 from email.message import Message
+from http.client import IncompleteRead, RemoteDisconnected
 from typing import TYPE_CHECKING
 
 import pytest
@@ -33,13 +34,15 @@ def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 @pytest.fixture
 def answers(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
-    def give(*replies: Json | int) -> None:
+    def give(*replies: Json | int | Exception) -> None:
         left = iter(replies)
 
         def urlopen(*_: object, **__: object) -> io.BytesIO:
             reply = next(left)
             if isinstance(reply, int):
                 raise urllib.error.HTTPError("", reply, "", Message(), None)
+            if isinstance(reply, Exception):
+                raise reply
             return io.BytesIO(json.dumps(reply).encode())
 
         monkeypatch.setattr(client_module.urllib.request, "urlopen", urlopen)
@@ -67,6 +70,16 @@ def test_a_rate_limit_and_a_busy_server_are_waited_for(
     answers({"errors": [{"message": "Rate limit exceeded"}]}, 503, {"data": {"titles": []}})
     assert Client("k").ask(CENTRAL, "query") == {"data": {"titles": []}}
     assert LONGEST_WAIT in waits
+
+
+def test_a_dropped_connection_is_tried_again(answers: Callable[..., None]) -> None:
+    answers(
+        ConnectionResetError(),
+        IncompleteRead(b""),
+        RemoteDisconnected("closed"),
+        {"data": {"a": []}},
+    )
+    assert Client("k").ask(CENTRAL, "query") == {"data": {"a": []}}
 
 
 def test_a_closed_door_is_told_apart_from_a_wrong_question(answers: Callable[..., None]) -> None:

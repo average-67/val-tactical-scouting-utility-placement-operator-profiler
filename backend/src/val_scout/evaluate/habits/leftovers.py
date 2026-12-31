@@ -40,6 +40,7 @@ LABELS = {
 
 class Leftovers(Study[dict[str, RepeatNote]]):
     name = "leftovers"
+    hackathon_only = True
 
     def run(self, store: Store) -> dict[str, RepeatNote]:
         return {

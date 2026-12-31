@@ -90,7 +90,6 @@ export function GamesTested() {
       mark="pin"
       title="Which games did we use?"
       lead="Pro games from GRID, since January 2025."
-      sub="Results and line-ups for all of them, round by round detail for a part."
     >
       <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {GAMES.map((g) => (

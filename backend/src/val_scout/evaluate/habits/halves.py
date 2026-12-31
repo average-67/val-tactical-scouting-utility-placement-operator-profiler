@@ -134,6 +134,7 @@ class Halves:
 
 class Games(Study[dict[str, set[int]]]):
     name = "games"
+    hackathon_only = True
 
     def run(self, store: Store) -> dict[str, set[int]]:
         return games_by_team(units(store))

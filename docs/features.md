@@ -13,7 +13,7 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Question | Page | Endpoint | Behind it |
 | -- | -- | -- | -- |
 | What should we do about this opponent? | Start | `veto/plan`, `operator`, `spots` | as the answers it joins |
-| Which map will they ban first, which will they pick, which is left? | Head to head | `veto/plan` | not tested yet: no series is left to test on |
+| Which map will they ban first, which will they pick, which is left? | Head to head | `veto/plan` | first ban: call (`veto_first_ban`); picks and decider: record |
 | Which map do they ban first within one event? | Maps | `counters` | call (first map ban within one event) |
 | Which of our maps do opponents ban first? | Maps | `counters` | call (`protect_…`) |
 | What did they ban and pick, and how did they do there? | Maps | `veto`, `overview` | record |
@@ -33,11 +33,12 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 
 | Question | Page | Endpoint | Behind it |
 | -- | -- | -- | -- |
-| Who holds the Operator, how often, on which buys? | Weapons | `operator` | call for the team and the agent (Operator hold, Operator agent) |
+| Who holds the Operator, how often, on which buys? | Weapons | `operator` | call for the team, the agent and the buy (Operator hold, Operator agent, Operator held by buy) |
 | Does the Operator stand forward or hold back on defence? | Weapons | `maps/operator` | call (Operator on defense, forward or held back) |
 | From where do they kill with a weapon? | Weapons | `maps/operator`, `maps/fights` | record |
 | Which utility comes to the same spot again and again? | Utility | `spots` | call (utility spot) |
 | Which player sets it, and where does it point? | Utility | `spots` | call (owned utility spot, aimed the same way) |
+| How early is the first smoke, and do two flashes go together? | Utility | `maps/utility` | call (`smoke_by_window`, `flash_chain`) |
 | Where do they cast from? | Utility | `maps/utility` | record, by the place of the caster |
 
 ## Round after round
@@ -56,7 +57,7 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | -- | -- | -- | -- |
 | What happened in that map, round by round? | the page of a match | `history`, `matches/{series}/{game_number}` | record |
 | What did one round look like? | the page of a match | `matches/{series}/{game_number}/rounds/{number}` | record |
-| Would our calls have named their maps and agents? | Beat the forecast, the page of a match | `replay/{series}` | agents: call (`next_agent`); maps: not tested yet |
+| Would our calls have named their maps and agents? | Beat the forecast, the page of a match | `replay/{series}` | call (`next_agent`, `veto_first_ban`) |
 | What do I take to the desk? | Match report | `sheet` | as the answers on it |
 | How far can I trust all this? | Accuracy | `/api/accuracy` | every test |
 

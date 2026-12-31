@@ -70,7 +70,7 @@ class AccuracyOut(Out):
 
     rows: list[AccuracyRow] = Field(
         description="One per served call, fixed order: the tests `val-scout evaluate` runs, then "
-        "the research-only rows."
+        "the chance to win a round."
     )
     agents_by_last: list[AgentsByLast] = Field(
         default=[],

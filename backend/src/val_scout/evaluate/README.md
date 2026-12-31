@@ -6,7 +6,7 @@ Tests every call of the app on past maps that the call has not seen. Each test i
 | -- | -- |
 | `base/` | the classes `Study` and `MapStudy`, playing the seasons in order of time, ranges from drawing whole series, one form for results |
 | `forecast/` | the chance to win a map |
-| `habits/` | which of a team's habits repeat in later maps and events, and whether the lines of the match report held |
+| `habits/` | which of a team's habits repeat in later maps and events, how a team combines its utility, and whether the lines of the match report held |
 | `players/` | the next agents, aim, angles and hits, who holds the Operator and when, survival |
 | `spots/` | whether spots of a team or a player are used again |
 | `veto/` | the veto plan, the first ban, the maps that opponents take away |

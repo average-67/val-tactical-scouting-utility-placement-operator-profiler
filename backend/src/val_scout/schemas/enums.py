@@ -261,13 +261,7 @@ class AccuracyKind(StrEnum):
     operator_holder_at_agent_select = "operator_holder_at_agent_select"
     operator_hold_by_buy = "operator_hold_by_buy"
     operator_setup_cell = "operator_setup_cell"
-    operator_forward_share = "operator_forward_share"
-    operator_holder_forward_share = "operator_holder_forward_share"
     operator_possession_shift = "operator_possession_shift"
-    utility_next_spot = "utility_next_spot"
-    sentinel_utility_next_spot = "sentinel_utility_next_spot"
-    map_record_vs_overall = "map_record_vs_overall"
-    self_scout_utility = "self_scout_utility"
     stacked_placeables = "stacked_placeables"
     smoke_by_window = "smoke_by_window"
     wall_flash_combo = "wall_flash_combo"
@@ -284,7 +278,6 @@ class AccuracyResult(StrEnum):
 class SampleUnit(StrEnum):
     games = "games"
     teams = "teams"
-    series = "series"
     tries = "tries"
     pairs = "pairs"
 

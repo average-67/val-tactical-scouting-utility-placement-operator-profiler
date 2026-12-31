@@ -23,6 +23,7 @@ LABEL = (
 
 class Aim(Study[list[FeatureNote]]):
     name = "aim"
+    hackathon_only = True
 
     def run(self, store: Store) -> list[FeatureNote]:
         by_team: dict[str, tuple[float, int]] = defaultdict(lambda: (0.0, 0))

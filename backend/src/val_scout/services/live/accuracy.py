@@ -1,4 +1,3 @@
-import json
 from typing import TYPE_CHECKING
 
 from val_scout.core.numbers.evidence import Evidence, Share
@@ -7,7 +6,6 @@ from val_scout.core.rules import (
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
 )
-from val_scout.core.settings import DATA
 from val_scout.schemas.checks.accuracy import AccuracyHabit, AccuracyOut, AccuracyRow
 from val_scout.schemas.enums import (
     AccuracyKind,
@@ -19,10 +17,9 @@ from val_scout.schemas.enums import (
 )
 
 if TYPE_CHECKING:
-    from val_scout.schemas.checks.evaluation import Evaluation, RepeatNote
+    from val_scout.schemas.checks.evaluation import Evaluation, RepeatNote, VetoScoreNote
 
 HABIT_PREFIX = "habit."
-SNAPSHOT = DATA / "accuracy_snapshot.json"
 RESULT = {
     Evidence.repeats: AccuracyResult.holds_up,
     Evidence.history: AccuracyResult.record_only,
@@ -85,32 +82,18 @@ ROUND_CHANCE_ROW = AccuracyRow(
 )
 
 
-def snapshot() -> list[AccuracyRow]:
-    return [
-        AccuracyRow(
-            kind=r["kind"],
-            ours=r["ours"],
-            guess=r["guess"],
-            sample=None if r["ours"] else r.get("series"),
-            sample_unit=SampleUnit.series if r.get("series") and not r["ours"] else None,
-            better=r["result"] == AccuracyResult.holds_up,
-            result=r["result"],
-            in_three=r.get("in_three"),
-        )
-        for r in json.loads(SNAPSHOT.read_text(encoding="utf-8"))
-    ]
+def _veto_row(kind: AccuracyKind, note: VetoScoreNote | None) -> AccuracyRow:
+    if note is None:
+        return _row(kind, Evidence.untested, None, None)
+    ours, guess = (Share(count=n, total=note.steps) for n in (note.hits, note.league_hits))
+    in_three = Share(count=note.hits_in_three, total=note.steps)
+    row = _row(kind, evidence_of(note.gain_low), ours, guess)
+    return row.model_copy(update={"in_three": in_three})
 
 
 def _evaluated(evaluation: Evaluation) -> list[AccuracyRow]:
-    out = [
-        _row(
-            VETO_KINDS[n.step],
-            evidence_of(n.gain_low),
-            Share(count=n.hits, total=n.steps),
-            Share(count=n.league_hits, total=n.steps),
-        ).model_copy(update={"in_three": Share(count=n.hits_in_three, total=n.steps)})
-        for n in evaluation.veto_holdout.before
-    ]
+    vetoes = {n.step: n for n in evaluation.veto_holdout.before}
+    out = [_veto_row(kind, vetoes.get(step)) for step, kind in VETO_KINDS.items()]
     comp = next((n for n in evaluation.habit_notes if n.key == HabitKey.comp), None)
     out += [
         _note_row(AccuracyKind.first_ban_in_event, evaluation.first_ban),
@@ -149,10 +132,8 @@ def _habit_rows(evaluation: Evaluation) -> list[AccuracyHabit]:
 
 
 def build(evaluation: Evaluation) -> AccuracyOut:
-    rows = _evaluated(evaluation)
-    found = {r.kind for r in rows}
     return AccuracyOut(
-        rows=[*rows, *(r for r in [ROUND_CHANCE_ROW, *snapshot()] if r.kind not in found)],
+        rows=[*_evaluated(evaluation), ROUND_CHANCE_ROW],
         agents_by_last=evaluation.agents_by_last,
         habits=_habit_rows(evaluation),
         history_only=list(HistoryKind),

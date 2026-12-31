@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
 type Slot = tuple[VetoWho, VetoAction]
 LEAST_SERIES = 10
+RECENT_SERIES = 10
 
 
 class Trial(NamedTuple):
@@ -69,14 +70,13 @@ def _gone(held: Vetoed, slot: Slot) -> set[str]:
 class League:
     def __init__(self, vetoed: Sequence[Vetoed]) -> None:
         self.vetoed = vetoed
-        self.counted = 0
         self.counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in VetoAction}
 
     def read(self, upto: int) -> None:
-        for v in self.vetoed[self.counted : upto]:
+        self.counts = {a: Counter() for a in VetoAction}
+        for v in self.vetoed[max(0, upto - RECENT_SERIES) : upto]:
             for (_, action), maps in _actual(v).items():
                 self.counts[action].update(maps)
-        self.counted = upto
 
     def top(self, action: VetoAction, pool: Collection[str], gone: Collection[str]) -> str | None:
         return next(
@@ -193,6 +193,7 @@ def replay_records(
 
 class Vetoes(Study[tuple[VetoHoldoutNote, list[ReplayRecord]]]):
     name = "vetoes"
+    hackathon_only = True
 
     def run(self, store: Store) -> tuple[VetoHoldoutNote, list[ReplayRecord]]:
         book = veto_form.book(store)

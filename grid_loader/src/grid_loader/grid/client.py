@@ -1,3 +1,4 @@
+import http.client
 import json
 import logging
 import os
@@ -58,8 +59,8 @@ class Client:
                 if e.code not in WORTH_RETRYING:
                     msg = f"{url}: {problem}"
                     raise GridError(msg, is_denied=e.code == FORBIDDEN) from None
-            except (urllib.error.URLError, TimeoutError) as e:
-                problem = str(e)
+            except (OSError, http.client.HTTPException, json.JSONDecodeError) as e:
+                problem = str(e) or type(e).__name__
             else:
                 errors = answer.get("errors") or []
                 if not is_throttled(errors):
