@@ -148,7 +148,7 @@ function Body(props: BodyProps) {
           )}
           {!map && (
             <Tile id="next" span={12}>
-              <MapChoice team={team} window={window} title="Which agents next on each map?" />
+              <MapChoice team={team} window={window} title="Likely agents" />
             </Tile>
           )}
           {isFought(open) && (

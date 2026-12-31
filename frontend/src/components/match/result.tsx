@@ -37,7 +37,7 @@ export function Result({ s, game, team }: ResultProps) {
   return (
     <Hero
       mark={RESULT.mark}
-      title="How did it end?"
+      title="Result"
       lead={RESULT.lead}
       sub={RESULT.sub}
       name={

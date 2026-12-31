@@ -138,7 +138,7 @@ function Plan({ them, us, window }: PlanProps) {
   return (
     <Hero
       mark="crosshair"
-      title={`How to prepare for ${name(them)}`}
+      title={`Game plan vs ${name(them)}`}
       lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
       sub="What to expect, not a promise: the badge opens its test on later games."
       name={<MapName map={map} />}

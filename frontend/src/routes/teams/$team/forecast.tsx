@@ -107,7 +107,7 @@ function Forecast() {
           <Tile id="series" span={4}>
             <LastMatches
               mark="shield"
-              title="Which series?"
+              title="Past series"
               lead="Press a past series to call it."
               matches={list}
               open={series?.key}
@@ -182,7 +182,7 @@ function Traps({ team, map: asked }: { team: string; map?: string }) {
   return (
     <Block
       mark="smoke"
-      title={`Where does ${name(team)} set traps on ${mapTitle(map)}?`}
+      title={`${name(team)} traps on ${mapTitle(map)}`}
       lead="Mark the map, then see the three spots they use most."
       sub="On defence, out of the rounds that agent played. Abilities cast from the defender spawn and smokes are left out."
       controls={

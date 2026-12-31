@@ -38,7 +38,7 @@ export function RoundEndsBlock({ endings, overtime }: RoundEndsBlockProps) {
   return (
     <Block
       mark="spike"
-      title="How do their rounds end?"
+      title="How rounds end"
       lead="With the spike, or by killing everyone?"
       sub="Every map of the window. A round the spike decides ends when it explodes or is defused."
       few="rounds"

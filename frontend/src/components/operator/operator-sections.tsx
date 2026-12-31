@@ -40,7 +40,7 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
   const whole = !splits && lineup.some((p) => p.name === one) && (
     <>
       {' '}
-      These are the team's numbers. {one}'s own are in "Guns {one} uses" below.
+      These are the team's numbers. {one}'s own are in "Guns of {one}" below.
     </>
   )
   const gun = capitalise(g.gun)
@@ -75,7 +75,7 @@ function UnheldWeaponHero({ g, map, gun, whole }: UnheldWeaponHeroProps) {
   return (
     <Hero
       mark="crosshair"
-      title={said ? `Their gun on ${mapTitle(map!)}` : 'A gun they rarely hold'}
+      title={said ? `Top gun on ${mapTitle(map!)}` : 'Rare gun'}
       name={capitalise(shown)}
       ground={map && splash(map)}
       art={<GunArt gun={shown} />}
@@ -132,7 +132,7 @@ function HeldWeaponHero({
   return (
     <Hero
       mark="scope"
-      title={`Their ${gun} player`}
+      title={`${gun} ${agent && !who ? 'agent' : 'player'}`}
       sub="Rounds held at the end of the buy phase."
       name={
         who ? (
@@ -197,7 +197,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
   return (
     <Block
       mark="scope"
-      title={`Who holds the ${gun}?`}
+      title={`${gun} by player`}
       sub="Rounds held at the end of the buy phase."
       lead="Press a player or an agent to open their page. Dark part of a bar: rounds they lost with it."
     >
@@ -254,7 +254,7 @@ export function HoldTimes({ o, gun, side }: HoldTimesProps) {
   return (
     <Block
       mark="credits"
-      title={`When do they have the ${gun}?`}
+      title={`${gun} by side and buy`}
       lead="Press a side to see only its rounds."
       sub="Rounds held at the end of the buy phase. The long tick is the league."
       few="rounds"

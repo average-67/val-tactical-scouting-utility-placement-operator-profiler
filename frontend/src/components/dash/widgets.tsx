@@ -98,7 +98,7 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
   return (
     <Block
       mark="credits"
-      title="Which rounds do they win?"
+      title="Rounds won"
       few="rounds"
       lead="Press a number to open its page."
       aside={cut && WHOLE}
@@ -158,7 +158,7 @@ export function Players({ team, window, map }: TeamProps) {
   return (
     <Block
       mark="skull"
-      title="Fights in an average map"
+      title="Fights per map"
       lead="Press a player to see how they play."
       sub="Averages over every map they played."
     >
@@ -197,7 +197,7 @@ export function Openings(props: TeamProps) {
   return (
     <Block
       mark="crosshair"
-      title="Who opens the round?"
+      title="Opening duels"
       lead="How often each player makes the first kill, and how often they die first."
     >
       <Mirror
@@ -239,7 +239,7 @@ export function TopRifle({ team, window, map }: TeamProps) {
   const share = { count: top.count, total }
   const gun = capitalise(top.weapon)
   return (
-    <Block mark="crosshair" title="Their rifle" lead="Out of the rounds they had a rifle.">
+    <Block mark="crosshair" title="Top rifle" lead="Out of the rounds they had a rifle.">
       <PhotoTile
         plain
         go={links.gun(top.weapon, map)}
@@ -266,7 +266,7 @@ const MAPS = 6
 export function Maps({ maps }: { maps: MapRecord[] }) {
   const links = useLinks()
   return (
-    <Block mark="pin" title="Rounds won on each map" lead="Press a map to open it on Maps.">
+    <Block mark="pin" title="Rounds won by map" lead="Press a map to open it on Maps.">
       <ul className="grid h-full grid-cols-2 gap-2 @md:grid-cols-3">
         {maps.slice(0, MAPS).map((m) => (
           <li key={m.map}>
@@ -303,7 +303,7 @@ export function MapVeto({ team, window }: TeamProps) {
   return (
     <Block
       mark="ban"
-      title="Which maps do they ban and pick?"
+      title="Map bans and picks"
       lead="Press a map to open it on Maps."
       sub="Out of the series where the map was in the veto. The dark part of a ban: not the first one."
     >

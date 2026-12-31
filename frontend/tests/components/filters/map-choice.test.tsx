@@ -23,7 +23,7 @@ import { MapChoice } from '@/components/filters/map-choice'
 afterEach(cleanup)
 
 it('offers the maps they play most first and keeps the other filters', () => {
-  render(<MapChoice team="a" title="Where do they fight?" />)
+  render(<MapChoice team="a" title="Fights by map" />)
   const maps = within(screen.getByRole('list')).getAllByRole('button')
   expect(maps.map((b) => b.textContent)).toEqual(['Lotus9 maps', 'Bind4 maps'])
   fireEvent.click(maps[0])

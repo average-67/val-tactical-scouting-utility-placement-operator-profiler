@@ -52,7 +52,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const found = ok(q.data)
   const maps = found?.matches.flatMap((s) => s.games) ?? []
   const duels = maps.flatMap((m) => m.duels)
-  const title = 'Who wins which duel?'
+  const title = 'Duels'
   if (duels.length === 0)
     return (
       <Block mark="skull" title={title}>

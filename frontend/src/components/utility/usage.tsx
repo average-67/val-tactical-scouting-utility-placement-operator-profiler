@@ -37,13 +37,7 @@ const USES = [
   [Use.used, 'Used'],
   [Use.unused, 'Unused'],
 ] as const
-const TITLE = {
-  [Use.used]: { one: 'How much utility do they use', two: 'Who uses more utility' },
-  [Use.unused]: {
-    one: 'How much utility do they leave unused',
-    two: 'Who leaves more utility unused',
-  },
-}
+const TITLE = { [Use.used]: 'Utility used', [Use.unused]: 'Unused utility' }
 const PER_MAP = { [Use.used]: 'Used per map', [Use.unused]: 'Unused per map' }
 
 const LINK =
@@ -77,7 +71,7 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
     <Block
       mark="smoke"
       busy={mine.isPlaceholderData || theirs.isPlaceholderData}
-      title={`${TITLE[use][opponent ? 'two' : 'one']}${map ? ` on ${mapTitle(map)}` : ''}?`}
+      title={`${TITLE[use]}${map ? ` on ${mapTitle(map)}` : ''}`}
       lead="Average per map, whole team, both sides, every agent and opponent. Press a kind or a player to open their page."
       sub="Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the current five."
       controls={<Seg label="Show" value={use} options={USES} onChange={setUse} />}

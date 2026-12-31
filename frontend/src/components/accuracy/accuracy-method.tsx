@@ -70,7 +70,7 @@ export function HowWeCheck() {
   return (
     <Block
       mark="crosshair"
-      title="How do we check a call?"
+      title="How we check"
       lead="Four steps. One square is one game."
       sub="The same steps for every call, in time order, so a call never sees the games it is checked on."
     >
@@ -93,11 +93,7 @@ export function HowWeCheck() {
 
 export function GamesTested() {
   return (
-    <Block
-      mark="pin"
-      title="Which games did we use?"
-      lead="Pro games from GRID, since January 2025."
-    >
+    <Block mark="pin" title="Games used" lead="Pro games from GRID, since January 2025.">
       <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {GAMES.map((g) => (
           <li key={g.title}>

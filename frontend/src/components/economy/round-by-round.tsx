@@ -144,7 +144,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
   return (
     <Block
       mark="crosshair"
-      title="Which rounds of a map do they win?"
+      title="Wins by round"
       lead="The line is half of the maps. Above it: a round they win more often than not. Under the graph: their latest maps, one mark a round, the first half on top."
       sub="Round 1 and 13 are pistol rounds. Overtime is left out."
       controls={<Seg label="Show" value={counted} options={choices} onChange={setCounted} />}

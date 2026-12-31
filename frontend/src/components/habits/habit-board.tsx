@@ -46,7 +46,7 @@ export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
       <Hero
         key="answer"
         mark="crosshair"
-        title="What sets them apart?"
+        title="Top habit"
         lead="The habit furthest from the league."
         sub="The league is all other teams on the same maps and dates."
         name={top ? top.text : 'Close to the league'}
@@ -95,7 +95,7 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
   return (
     <Block
       mark="crosshair"
-      title="The rest against the league"
+      title="Other habits"
       sub="The league is all other teams on the same maps and dates."
       lead="Biggest difference first: a bar far from the line is a habit to plan for."
     >

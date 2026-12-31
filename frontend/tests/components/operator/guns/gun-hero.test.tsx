@@ -54,7 +54,7 @@ const read = () => document.body.textContent
 
 it('says how much the team has a gun, in the buy they have it most', () => {
   render(<GunHero team="c9" gun="vandal" />)
-  expect(read()).toContain('A gun they use')
+  expect(read()).toContain('Team gun')
   expect(read()).toContain('It is their number 2 gun in full buys.')
   expect(read()).toMatch(/Held in full buys30%30\/100 rounds/)
   cleanup()
@@ -64,7 +64,7 @@ it('says how much the team has a gun, in the buy they have it most', () => {
 
 it('counts the one player of the filter, and says when nobody had the gun', () => {
   render(<GunHero team="c9" gun="vandal" player="OXY" />)
-  expect(read()).toContain('A gun OXY uses')
+  expect(read()).toContain('Gun of OXY')
   expect(read()).toMatch(/Of their rifle rounds80%80\/100 rounds.*Of their kills45%90\/200 kills/)
   cleanup()
   render(<GunHero team="c9" gun="phantom" player="OXY" />)
@@ -86,7 +86,5 @@ it('never puts one name on the numbers of the whole team', () => {
   const g = { gun: 'marshal', held: 'marshal', thin: false, kills: [], o } as unknown as PickedGun
   render(<WeaponHero g={g} player="OXY" agent="jett" />)
   expect(screen.getByText('yay')).toBeTruthy()
-  expect(read()).toContain(
-    'These are the team\'s numbers. OXY\'s own are in "Guns OXY uses" below.',
-  )
+  expect(read()).toContain('These are the team\'s numbers. OXY\'s own are in "Guns of OXY" below.')
 })

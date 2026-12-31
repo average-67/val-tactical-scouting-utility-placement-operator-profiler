@@ -20,7 +20,7 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
   return (
     <Hero
       mark="credits"
-      title="What stands out in their buys?"
+      title="Standout buy"
       sub={buy === 'pistol' ? undefined : BUY_LIMIT[buy]}
       name={
         gap ? `${moreThanLeague(gap) ? 'More' : 'Fewer'} ${BUY[buy].toLowerCase()}s` : 'By the book'

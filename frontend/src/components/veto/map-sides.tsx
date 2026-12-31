@@ -19,7 +19,7 @@ export function MapSidesBlock({ sides }: MapSidesBlockProps) {
   return (
     <Block
       mark="pin"
-      title="Attack or defence first?"
+      title="Starting side"
       lead="Longer bar: they start on attack more often."
       sub="The team that did not pick the map chooses its starting side. Maps a team picked in the veto."
       few="maps"

@@ -18,7 +18,7 @@ export function CompBlock({ agents, rate, map }: CompBlockProps) {
   return (
     <Block
       mark="shield"
-      title={`Which agents do they field on ${mapTitle(map)}?`}
+      title={`Usual comp on ${mapTitle(map)}`}
       lead="The five they start the map with most often."
       sub={`${LABEL.comp}.`}
       test={<HoldsUp row={row('comp')} unit="maps" />}

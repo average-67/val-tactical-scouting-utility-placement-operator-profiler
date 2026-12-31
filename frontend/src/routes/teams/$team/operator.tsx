@@ -113,7 +113,7 @@ function Operator() {
           )}
           {o && !map && (
             <Tile id="map" span={12}>
-              <MapChoice team={team} window={window} title="Where do they fight?" />
+              <MapChoice team={team} window={window} title="Fights by map" />
             </Tile>
           )}
           {map && o && (
