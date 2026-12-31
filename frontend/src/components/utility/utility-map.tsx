@@ -3,7 +3,6 @@ import type { AbilityRow, Spot, StackedRow, UtilityLayer } from '@/api/generated
 import { Block, Note, Seg } from '@/components/shared/layout/block'
 import { GoLink } from '@/components/shared/layout/go'
 import { CastIcon } from '@/components/shared/pictures/icons'
-import { fewKey } from '@/components/shared/charts/legend'
 import { PlaceList } from '@/components/shared/cards/place-list'
 import { HeatMap } from '@/components/map/heat/heat-map'
 import { MapView } from '@/components/map/map-view'
@@ -101,9 +100,6 @@ type Props = {
   missing?: boolean
 }
 
-const countedIn = (show: Show) =>
-  show === Show.hits ? 'hits' : show === Show.spots || show === Show.stacks ? 'rounds' : 'casts'
-
 export function UtilityMapBlock(props: Props) {
   const { v, map, show, onShow, band, onBand, missing } = props
   return (
@@ -136,7 +132,7 @@ function Shown(props: Props) {
   return (
     <>
       <p className="mt-3 text-muted-foreground">{READ[show]}</p>
-      <div data-few={fewKey(countedIn(show))} className="few-said mt-3">
+      <div className="mt-3">
         {show === Show.spots ? (
           <Spots {...props} />
         ) : show === Show.stacks ? (
@@ -205,7 +201,7 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
           side: s.side,
           share: s.rounds,
           league: s.league,
-          icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={36} />,
+          icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={40} />,
           player: s.owner ?? s.players[0],
           what: (
             <>
@@ -303,7 +299,7 @@ function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
           icon: (
             <span className="flex w-20 shrink-0 gap-2">
               {s.abilities.slice(0, 2).map((a) => (
-                <CastIcon key={a} agent={agentOf(abilities, a)} ability={a} size={34} />
+                <CastIcon key={a} agent={agentOf(abilities, a)} ability={a} size={32} />
               ))}
             </span>
           ),

@@ -40,7 +40,7 @@ export function LeagueBeside({ league }: LeagueBesideProps) {
   const percent = leagueOf(league)
   if (percent === undefined) return null
   return (
-    <span className="xn ml-1 text-[length:calc(11px*var(--fs,1))] tabular-nums [&_svg]:size-2.75">
+    <span className="xn ml-1 text-mark tabular-nums [&_svg]:size-2.75">
       {' '}
       {withLeague(`league ${wholePercent(percent)}`)}
     </span>

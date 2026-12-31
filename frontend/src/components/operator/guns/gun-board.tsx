@@ -4,13 +4,12 @@ import type { GunWin, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/charts/bars'
 import { GoLink, GoSign } from '@/components/shared/layout/go'
 import { Block, Note, Seg } from '@/components/shared/layout/block'
-import { Legend } from '@/components/shared/charts/legend'
 import { Share } from '@/components/shared/charts/share'
 import { Gun } from '@/components/shared/pictures/icons'
 import { useLinks } from '@/hooks/address/use-links'
 import { useChoice, usePick } from '@/hooks/address/use-pick'
 import { ok } from '@/lib/query/api'
-import { isFaded, solid } from '@/lib/stats/shapes'
+import { solid } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { LeagueBeside } from '@/components/shared/pictures/league'
 import { cn } from '@/lib/utils'
@@ -64,9 +63,6 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
     : gun && first.weapon !== gun && `${capitalise(gun)}: none in this window.`
   const word = buy === BuyKind.pistol ? 'Held' : 'Kills'
   const unit = player && word === 'Kills' ? 'kills' : 'rounds'
-  const few = player
-    ? own.some((g) => isFaded(g.share))
-    : guns.some((g) => isFaded(g.held) || isFaded(g.won))
   return (
     <Block
       mark="crosshair"
@@ -82,7 +78,6 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
       }
     >
       {none && <Note>{none}</Note>}
-      {few && <Legend items={[]} few={unit} />}
       <ul className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
         {player
           ? own.map((g) => (
@@ -126,7 +121,7 @@ function GunCard({ weapon, map, chosen, children }: GunCardProps) {
     >
       <div className="relative row-live -mx-1.5 rounded-sm px-1.5 pb-1">
         <div className="grid h-20 place-items-center">
-          <Gun weapon={weapon} width={150} />
+          <Gun weapon={weapon} width={160} />
         </div>
         <p className="font-medium">
           <GoLink go={links.gun(weapon, map)} whole>

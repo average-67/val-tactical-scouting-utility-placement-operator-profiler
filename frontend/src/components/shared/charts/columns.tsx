@@ -50,7 +50,7 @@ export function Columns({ steps, scale, label, hl, onHover }: ColumnsProps) {
                 <span className="absolute inset-y-0 border-l border-dotted border-line-strong" />
                 <span
                   className={cn(
-                    'relative flex w-full max-w-4 glide flex-col gap-0.5 bg-card',
+                    'relative flex w-1/2 max-w-14 glide flex-col gap-0.5 bg-card',
                     few && 'opacity-few',
                     hl !== undefined && hl !== key && 'opacity-40',
                   )}

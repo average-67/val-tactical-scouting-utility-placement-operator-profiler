@@ -285,7 +285,7 @@ function MapAgent({ line, go }: MapAgentProps) {
       )}
       <span className="flex" {...tipOn({ ...played, parts: held && [rowOf(held)] })}>
         <GoPicture go={go} label={agent}>
-          <AgentIcon name={line.agent} size={26} />
+          <AgentIcon name={line.agent} size={24} />
         </GoPicture>
       </span>
     </span>

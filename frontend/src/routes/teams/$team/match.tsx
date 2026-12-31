@@ -11,11 +11,7 @@ export const Route = createFileRoute('/teams/$team/match')({
 function Match() {
   return (
     <>
-      <PageHead
-        scrim
-        title="Match"
-        sub="One match from start to end: the result, who did what, and what we had called."
-      />
+      <PageHead scrim title="Match" sub="The result, who did what, and what we had called." />
       <MatchBody />
     </>
   )

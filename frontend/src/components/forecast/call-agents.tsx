@@ -69,7 +69,7 @@ const AgentGrid = ({ agents, gone, chosen, onPick }: AgentGridProps) => (
           onClick={() => onPick(agent)}
           className="press grid w-full justify-items-center gap-1 rounded-lg p-1.5 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-30 disabled:grayscale aria-pressed:bg-accent-tint aria-pressed:ring-2 aria-pressed:ring-brand"
         >
-          <AgentIcon name={agent} size={52} className="rounded-md" />
+          <AgentIcon name={agent} size={48} className="rounded-md" />
           <span className="text-caption">{capitalise(agent)}</span>
         </button>
       </li>
@@ -94,7 +94,7 @@ export const AgentCalls = ({ maps, calls = {} }: AgentCallsProps) => (
         />
         <span className="absolute inset-0 -z-10 bg-black/65" />
         <p className="flex items-baseline justify-between gap-3">
-          <strong className="font-heading text-xl leading-7">
+          <strong className="font-heading text-kpi-sm">
             <MapName map={m.map} />
           </strong>
           <span className="text-right text-label">
@@ -107,7 +107,7 @@ export const AgentCalls = ({ maps, calls = {} }: AgentCallsProps) => (
             const you = calls[`${i} ${a.player}`]
             return (
               <li key={a.player} className="flex min-w-0 items-start gap-2">
-                <AgentIcon name={a.played} size={44} className="rounded-md" />
+                <AgentIcon name={a.played} size={40} className="rounded-md" />
                 <span className="min-w-0 text-caption">
                   <span className="block truncate text-label font-semibold">
                     <PlayerName name={a.player} map={m.map} />
@@ -171,7 +171,7 @@ export function CallAgents({ replay, series, matches, team, vs }: CallAgentsProp
             alt=""
             className="stage-in absolute inset-0 -z-20 size-full object-cover opacity-25 [mask-image:linear-gradient(black,transparent)]"
           />
-          <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
+          <h3 aria-live="polite" className="text-kpi font-bold">
             Who does {turn.player} play on {mapTitle(turn.map.map)}?
           </h3>
           <Slots turn={turn} shown={said ? turn.taken[0] : chosen} />

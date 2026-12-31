@@ -32,11 +32,13 @@ const LOOKS = ['bg-chart-2', 'bg-chart-1']
 
 export function Mirror({ label, names, rows, unit }: MirrorProps) {
   const most = Math.max(1, ...rows.flatMap((r) => [pct(r.left), pct(r.right)]))
-  const few = rows.some((r) => isSmall(r.left) || isSmall(r.right))
   return (
     <div className="flex flex-col only:h-full">
-      <Legend items={names.map((name, i) => ({ name, look: LOOKS[i]! }))} few={few && unit} />
-      <ul aria-label={label} className="grid grow content-between gap-2">
+      <Legend items={names.map((name, i) => ({ name, look: LOOKS[i]! }))} />
+      <ul
+        aria-label={label}
+        className="grid grow auto-rows-[minmax(min-content,5rem)] content-center gap-2"
+      >
         {rows.map((r) => (
           <li
             key={r.key}
@@ -46,14 +48,14 @@ export function Mirror({ label, names, rows, unit }: MirrorProps) {
             })}
             tabIndex={r.go ? undefined : 0}
             className={cn(
-              'relative -mx-1.5 grid grid-cols-[minmax(0,8rem)_1fr] items-center gap-2 rounded-md px-1.5 focus-visible:outline-2 focus-visible:outline-ring',
+              'relative -mx-1.5 grid grid-cols-[minmax(min-content,8rem)_minmax(0,1fr)] items-center gap-2 rounded-md px-1.5 focus-visible:outline-2 focus-visible:outline-ring',
               r.go && 'row-live',
             )}
           >
             <span className="flex min-w-0 items-center gap-2">
               {r.icon}
               <span className="min-w-0">
-                <span className="font-semibold break-words">
+                <span className="font-semibold whitespace-nowrap">
                   <GoLink go={r.go} whole>
                     {r.label}
                   </GoLink>

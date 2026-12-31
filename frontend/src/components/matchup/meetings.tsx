@@ -48,7 +48,7 @@ export function Meetings({ team, opponent, map, hits }: MeetingsProps) {
                       side: 'defender',
                       share: c.hit,
                       link: theirs.ability(c.ability, map),
-                      icon: <AbilityIcon ability={c.ability} size={26} />,
+                      icon: <AbilityIcon ability={c.ability} size={24} />,
                     },
                   ]}
                 />

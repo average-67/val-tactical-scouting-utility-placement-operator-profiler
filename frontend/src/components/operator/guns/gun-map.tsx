@@ -5,7 +5,6 @@ import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Gun } from '@/components/shared/pictures/icons'
 import { Select } from '@/components/filters/select'
 import { Block } from '@/components/shared/layout/block'
-import { fewKey } from '@/components/shared/charts/legend'
 import { PickTiles } from '@/components/shared/cards/pick-tiles'
 import { MIN_HELD } from '@/lib/game/weapons/weapons'
 import { isRare } from '@/lib/stats/shapes'
@@ -24,14 +23,6 @@ const READ: Record<View, string> = {
   [View.heat]: 'Brighter: they spend more of the round there with this gun.',
   [View.kill]: 'Where they stood when they got the kill.',
   [View.death]: 'Where they stood when they were killed.',
-}
-
-const COUNTED: Record<View, string> = {
-  [View.hold]: 'rounds',
-  [View.heat]: 'seconds',
-  [View.aim]: 'kills',
-  [View.kill]: 'kills',
-  [View.death]: 'deaths',
 }
 
 const busiestRow = ({ player, agent }: NonNullable<GunUse['by']>) => ({
@@ -82,7 +73,7 @@ export function GunMapBlock(props: GunMapProps) {
           {
             key: ALL,
             name: 'All guns',
-            image: <Gun weapon="vandal" name="All guns" width={76} />,
+            image: <Gun weapon="vandal" name="All guns" width={96} />,
             note: fights && `${(total / Math.max(fights.games, 1)).toFixed(0)} kills a map`,
           },
           ...kills
@@ -90,7 +81,7 @@ export function GunMapBlock(props: GunMapProps) {
             .map((k) => ({
               key: k.gun,
               name: capitalise(k.gun),
-              image: <Gun weapon={k.gun} width={76} />,
+              image: <Gun weapon={k.gun} width={96} />,
               share: fights && { count: k.kills, total },
               tip:
                 fights &&
@@ -120,7 +111,7 @@ function GunDetail({ g, map, side, mapped }: GunDetailProps) {
     <>
       {gun !== ALL && <GunCard gun={gun} map={map} by={kills.find((k) => k.gun === gun)?.by} />}
       <p className="mt-3 text-muted-foreground">{READ[view]}</p>
-      <div data-few={fewKey(COUNTED[view])} className="few-said mt-3">
+      <div className="mt-3">
         {source.isPending ? (
           <Skeleton role="status" className="mt-4 h-[420px]" aria-label="Loading" />
         ) : !ok(source.data) ? (
@@ -153,6 +144,7 @@ export function GunPickBlock({ g }: { g: PickedGun }) {
       sub="Share of their rounds with the gun held at the end of the buy phase."
     >
       <PickTiles
+        beside="wide"
         label="Guns"
         value={g.missing ? undefined : g.gun}
         onPick={g.pick}
@@ -169,7 +161,7 @@ export function GunPickBlock({ g }: { g: PickedGun }) {
           })),
           ...(g.held
             ? []
-            : [{ key: g.gun, name: capitalise(g.gun), image: <Gun weapon={g.gun} width={76} /> }]),
+            : [{ key: g.gun, name: capitalise(g.gun), image: <Gun weapon={g.gun} width={96} /> }]),
         ]}
       />
     </Block>

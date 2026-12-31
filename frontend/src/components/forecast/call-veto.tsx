@@ -152,7 +152,7 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
             </Outcome>
           ) : (
             <>
-              <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
+              <h3 aria-live="polite" className="text-kpi font-bold">
                 {ASKS[turn.step.kind](nameOf(turn.step.who))}
               </h3>
               <ul
@@ -222,7 +222,7 @@ const Steps = ({ turns, calls, nameOf, why }: StepsProps) => (
           <span className="text-label font-medium text-shadow-sm">
             {TOOK[step.kind](nameOf(step.who))}
           </span>
-          <strong className="mt-auto font-heading text-xl leading-7">
+          <strong className="mt-auto font-heading text-kpi-sm">
             {taken.map(mapTitle).join(' and ')}
           </strong>
           <span className="flex flex-wrap gap-x-4 text-label">

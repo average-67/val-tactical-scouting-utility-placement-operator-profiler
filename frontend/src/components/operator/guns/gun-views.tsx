@@ -108,7 +108,7 @@ function Fights({ map, cells, pick }: FightsProps) {
               <GunFace
                 agent={capitalise(c.by[0].agent)}
                 weapon={pick.weapon ?? guns[0]?.weapon ?? undefined}
-                size={36}
+                size={40}
               />
             ),
             player: c.by[0]?.player,
@@ -128,7 +128,7 @@ function Fights({ map, cells, pick }: FightsProps) {
                     go={links.gun(g.weapon!, map)}
                     label={capitalise(g.weapon!)}
                   >
-                    <Gun weapon={g.weapon!} width={34} />
+                    <Gun weapon={g.weapon!} width={32} />
                   </GoPicture>
                 ))}
               </span>
@@ -285,7 +285,7 @@ function Angles({ map, metre, own, gun }: AnglesProps) {
             name: l.callout || 'Open ground',
             side: l.side,
             share: l.kills,
-            icon: l.agent && <GunFace agent={capitalise(l.agent)} weapon={gun} size={36} />,
+            icon: l.agent && <GunFace agent={capitalise(l.agent)} weapon={gun} size={40} />,
             player: l.player,
             what: `usually ${Math.round(l.reach / metre)} m away`,
             note: `${l.series} series`,

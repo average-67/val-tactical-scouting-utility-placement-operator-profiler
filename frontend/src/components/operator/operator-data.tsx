@@ -43,8 +43,8 @@ export function holderLine(o: OperatorOut, gun: string, cut: HolderCut = {}): Li
   if (attacker.count + defender.count === 0) return undefined
   const rounds = (
     <>
-      <Share share={defender} unit="defence rounds" percent /> and{' '}
-      <Share share={attacker} unit="attack rounds" percent />.
+      <Share share={defender} unit="defence rounds" percent /> of defence rounds and{' '}
+      <Share share={attacker} unit="attack rounds" percent /> of attack rounds.
     </>
   )
   if (cut.player) return { lead: `${cut.player} has held the ${gun}.`, rest: <>In {rounds}</> }

@@ -51,7 +51,7 @@ function Brand() {
   )
   const mark = (
     <>
-      <ScopeMark size={36} live />
+      <ScopeMark size={40} live />
       <span className="rail-fade whitespace-nowrap">{APP.name}</span>
     </>
   )

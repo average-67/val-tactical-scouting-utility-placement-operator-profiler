@@ -24,9 +24,9 @@ type LegendItem = {
 
 export const fewKey = (unit: string = APP.cases) => `Faded: fewer than ${GREY_UNDER} ${unit}`
 
-type LegendProps = { items: LegendItem[]; few?: string | false; children?: ReactNode }
+type LegendProps = { items: LegendItem[]; children?: ReactNode }
 
-export const Legend = ({ items, few, children }: LegendProps) => (
+export const Legend = ({ items, children }: LegendProps) => (
   <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
     {items.map(({ name, look, mark = Mark.area, tip }, i) => (
       <span
@@ -45,7 +45,6 @@ export const Legend = ({ items, few, children }: LegendProps) => (
         <span>{withLeague(name)}</span>
       </span>
     ))}
-    {few && <span className="few-said">{fewKey(few)}</span>}
     {children}
   </div>
 )

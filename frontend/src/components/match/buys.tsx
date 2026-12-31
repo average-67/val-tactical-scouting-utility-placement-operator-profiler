@@ -34,7 +34,7 @@ export function Buys({ buys, team, opponent }: BuysProps) {
           </dt>
           <dd className="flex min-h-7 flex-wrap items-center gap-x-5 gap-y-2">
             {buy.guns.length > 0 ? (
-              buy.guns.map((gun) => <Gun key={gun} weapon={gun} width={72} />)
+              buy.guns.map((gun) => <Gun key={gun} weapon={gun} width={64} />)
             ) : (
               <span className="text-label text-muted-foreground">Sidearms only</span>
             )}

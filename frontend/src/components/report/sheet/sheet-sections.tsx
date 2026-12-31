@@ -100,7 +100,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
             <li key={a}>
               <DragChip name={capitalise(a)}>
                 <ScreenPicture go={links.agent(a, m.map)} label={capitalise(a)}>
-                  <AgentIcon name={capitalise(a)} size={30} />
+                  <AgentIcon name={capitalise(a)} size={32} />
                 </ScreenPicture>
               </DragChip>
             </li>

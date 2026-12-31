@@ -42,7 +42,7 @@ function useSteps() {
 
 function Gap() {
   const steps = useSteps()
-  const chart = { steps, least: 1000, axis: 'Step', few: APP.unit }
+  const chart = { steps, least: 1000, axis: 'Step' }
   return (
     <Spec
       title="The gap by step"
@@ -57,7 +57,7 @@ function Gap() {
 
 function PlainGap() {
   const steps = useSteps()
-  const chart = { steps, least: 1000, axis: 'Step', few: APP.unit }
+  const chart = { steps, least: 1000, axis: 'Step' }
   return (
     <Spec
       title="Without a league"
@@ -72,7 +72,7 @@ function PlainGap() {
 
 function DenseGap() {
   const steps = useSteps()
-  const chart = { steps, least: 1000, axis: 'Step', few: APP.unit }
+  const chart = { steps, least: 1000, axis: 'Step' }
   return (
     <Spec
       title="In a narrow place"
@@ -110,7 +110,7 @@ function Amounts() {
       few={APP.unit}
       needs
     >
-      {few && <Legend items={[]} few={APP.unit} />}
+      {few && <Legend items={[]} />}
       <Legend items={DAY.map((d) => ({ name: d.name, look: d.fill }))} />
       <Columns
         label="Amount by player"
@@ -198,7 +198,6 @@ function Clock() {
       <TimeDots
         label="Moments on a clock"
         format={clock}
-        few={APP.unit}
         titled
         marks={[
           { key: 'team', name: 'This team', look: 'bg-bar' },

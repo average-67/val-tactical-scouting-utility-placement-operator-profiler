@@ -33,7 +33,6 @@ type GapChartProps = {
   least: number
   axis: ReactNode
   caption?: ReactNode
-  few?: string
   plain?: boolean
   dense?: boolean
 }
@@ -44,7 +43,6 @@ export function GapChart({
   least,
   axis,
   caption,
-  few,
   plain,
   dense,
 }: GapChartProps) {
@@ -65,7 +63,6 @@ export function GapChart({
             { name: <>Above {beside}</>, look: MORE_DOT, mark: Mark.dot },
             { name: <>Below {beside}</>, look: LESS_DOT, mark: Mark.dot },
           ]}
-          few={steps.some((s) => s.gap != null && s.few) && few}
         >
           {caption && <span className="max-sm:basis-full sm:ml-auto">{caption}</span>}
         </Legend>

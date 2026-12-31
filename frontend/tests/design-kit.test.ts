@@ -31,6 +31,19 @@ it('writes nothing in a tooltip larger than its title', () => {
   expect(large.filter((f) => /\/(?:tip-[a-z]+|map-tip|hint)\.tsx$/.test(f))).toEqual([])
 })
 
+const PICTURE = [16, 20, 24, 32, 40, 48, 64, 72, 96]
+
+it('draws every picture in one of the sizes of the scale', () => {
+  const sizes = Object.entries(FILES).flatMap(([file, code]) =>
+    [...code.matchAll(/\bsize=\{(\d+)\}/g)].map(([, size]) => `${size} ${file}`),
+  )
+  expect(sizes.filter((s) => !PICTURE.includes(parseInt(s)))).toEqual([])
+})
+
+it('writes every text in a size with a name', () => {
+  expect(drawnIn(/\btext-(?:xs|sm|base|xl|\dxl|\[\d)/)).toEqual([])
+})
+
 const NO_PICTURE = ['faces', 'marks', 'names', 'pair-counts', 'tip-chart', 'tip-layer']
 
 const sharedIn = (keep: (file: string) => boolean) =>

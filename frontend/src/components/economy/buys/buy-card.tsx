@@ -11,7 +11,7 @@ export const BuyCard = ({ title, gun, tip, children }: BuyCardProps) => (
         <Hint tip={tip}>{title}</Hint>
       </h3>
       <span aria-hidden className="opacity-60">
-        <Gun weapon={gun} name={title} width={88} />
+        <Gun weapon={gun} name={title} width={96} />
       </span>
     </div>
     {children}

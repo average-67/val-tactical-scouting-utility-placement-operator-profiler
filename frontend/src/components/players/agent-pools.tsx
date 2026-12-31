@@ -5,7 +5,6 @@ import { BarList } from '@/components/shared/charts/bars'
 import { PlayerName } from '@/components/shared/layout/names'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { useLinks } from '@/hooks/address/use-links'
-import { Legend } from '@/components/shared/charts/legend'
 import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { Share, ShareIcon } from '@/components/shared/charts/share'
 import { Gun } from '@/components/shared/pictures/icons'
@@ -13,7 +12,6 @@ import { Card } from '@/components/ui/card'
 import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { portrait } from '@/lib/game/val-assets'
-import { isSmall } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 import { perMap, totalsCard } from '@/components/players/fights/fights-data'
 import { capitalise } from '@/lib/text/format'
@@ -75,14 +73,13 @@ function Pool({ p, chosen }: PoolProps) {
         </p>
       )}
       <div className="relative mt-4 pr-24">
-        {p.agents.some((a) => isSmall(a.games)) && <Legend items={[]} few="maps" />}
         <BarList
           stacked
           unit="maps"
           items={p.agents.slice(0, SHOWN).map((a) => ({
             key: a.agent,
             label: capitalise(a.agent),
-            icon: <AgentIcon name={a.agent} size={28} />,
+            icon: <AgentIcon name={a.agent} size={32} />,
             share: a.games,
             link: links.agent(a.agent),
             text: <Share share={a.games} unit="maps" percent compact />,

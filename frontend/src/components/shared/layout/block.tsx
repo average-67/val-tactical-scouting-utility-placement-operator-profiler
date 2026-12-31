@@ -53,15 +53,21 @@ export function Block({
   art,
   few,
 }: BlockProps) {
-  const tip =
-    lead && sub ? (
-      <>
-        <span className="block">{lead}</span>
-        <span className="mt-2 block border-t border-border pt-2 text-muted-foreground">{sub}</span>
-      </>
-    ) : (
-      lead || sub
-    )
+  const [first, ...rest] = [lead, sub, few && `${fewKey(few)}.`].filter(Boolean)
+  const tip = rest.length ? (
+    <>
+      <span className="block">{first}</span>
+      <span className="mt-2 block border-t border-border pt-2 text-muted-foreground">
+        {rest.map((said, i) => (
+          <span key={i} className="block not-first:mt-1">
+            {said}
+          </span>
+        ))}
+      </span>
+    </>
+  ) : (
+    first
+  )
   return (
     <Card
       asChild
@@ -100,7 +106,7 @@ export function Block({
           <TileTools title={title} />
         </div>
         {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}
-        <div data-few={fewKey(few)} className={cn('@container grow', controls ? 'mt-4' : 'mt-3.5')}>
+        <div data-body="" className={cn('@container grow', controls ? 'mt-4' : 'mt-3.5')}>
           {children}
         </div>
       </section>

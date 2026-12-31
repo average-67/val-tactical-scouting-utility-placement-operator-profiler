@@ -75,8 +75,9 @@ export const ChooseGame = ({ s, game, onPick }: ChooseGameProps) => (
     title={`Choose a ${ONE}`}
     lead={`Press a ${ONE}: the cards below show that one.`}
   >
-    <div className="grid gap-3">
+    <div className="fill grid gap-3">
       <PickTiles
+        beside="wide"
         label={capitalise(APP.unit)}
         tiles={s.games.map(tileOf)}
         value={game && tileOf(game).key}

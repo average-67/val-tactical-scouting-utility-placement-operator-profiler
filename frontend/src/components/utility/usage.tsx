@@ -4,7 +4,6 @@ import { usePlayers } from '@/api/generated'
 import { Columns } from '@/components/shared/charts/columns'
 import { TeamName } from '@/components/shared/layout/names'
 import { Block, Seg } from '@/components/shared/layout/block'
-import { Legend } from '@/components/shared/charts/legend'
 import { Face } from '@/components/shared/charts/pair-table'
 import { Stack } from '@/components/shared/charts/stack'
 import { TeamBadge } from '@/components/teams/team-badge'
@@ -83,9 +82,6 @@ export function UsageBlock({ team, opponent, window, map }: UsageBlockProps) {
       sub="Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the current five."
       controls={<Seg label="Show" value={use} options={USES} onChange={setUse} />}
     >
-      {sides.some((s) => [s.whole, ...s.players].some((u) => u.maps < GREY_UNDER)) && (
-        <Legend items={[]} few="maps" />
-      )}
       <div
         className={cn(
           'grid grid-cols-[minmax(0,1fr)] gap-4',

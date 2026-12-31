@@ -98,7 +98,6 @@ it('opens on gear over all maps and both sides, next to every match', () => {
   expect(round(10).dataset.tip).toBe(
     'Round 10\nGear value\n18,900, 45 maps\nLeague: 20,900, 100 maps',
   )
-  expect(screen.queryByText(/^Faded/)).toBeNull()
   expect(asked.at(-1)).toEqual({ window: 'all', map: undefined })
 })
 
@@ -128,7 +127,6 @@ it('asks for one map, fades its few games, and lets go of a map or league that i
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
   expect(marks(1)[0].parentElement?.className).toContain('opacity-few')
   expect(marks(1)).toHaveLength(2)
-  expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
   rerender(<MoneyBlock team="cloud9" window="2024" maps={[maps[1]]} />)
   expect(asked.at(-1)).toEqual({ window: '2024', map: undefined })
 })

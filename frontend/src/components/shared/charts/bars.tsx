@@ -260,7 +260,6 @@ export function PairBars({
   onPick,
   label,
 }: PairBarsProps) {
-  const few = items.some((it) => [it.a, it.b].some(isFaded))
   const own = [...new Set(items.flatMap((it) => it.fill ?? []))]
   const [first, second] = fillsOf(own[0])
   return (
@@ -270,7 +269,6 @@ export function PairBars({
           { name: names[0], look: own.length > 0 ? own : first },
           { name: names[1], look: second },
         ]}
-        few={few && unit}
       />
       <Rows label={label}>
         {items.map((it) => {

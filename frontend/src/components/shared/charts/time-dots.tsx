@@ -27,7 +27,6 @@ type TimeDotsProps = {
   marks: { key: string; name: ReactNode; look: string }[]
   format: (seconds: number) => string
   label: string
-  few?: string
   titled?: boolean
 }
 
@@ -57,13 +56,12 @@ function Join({ dots, look, at, faded }: JoinProps) {
   )
 }
 
-export function TimeDots({ rows, marks, format, label, few, titled }: TimeDotsProps) {
+export function TimeDots({ rows, marks, format, label, titled }: TimeDotsProps) {
   const times = rows.flatMap((r) => r.dots.flatMap((d) => d.seconds ?? []))
   const { from, to, ticks } = clockScale(times)
   const at = (seconds: number) => `${(100 * (seconds - from)) / (to - from)}%`
   const lookOf = (key: string) => marks.find((m) => m.key === key)?.look
   const named = marks.length > 1 ? marks : []
-  const faded = rows.some((r) => r.few && r.dots.some((d) => d.seconds != null)) && few
   const rowOf = (r: TimeRow, i: number) => (
     <Row
       key={r.key}
@@ -103,13 +101,10 @@ export function TimeDots({ rows, marks, format, label, few, titled }: TimeDotsPr
   )
   return (
     <>
-      {(named.length > 0 || faded) && (
-        <Legend
-          items={named.map(({ name, look }) => ({ name, look, mark: Mark.dot }))}
-          few={faded}
-        />
+      {named.length > 0 && (
+        <Legend items={named.map(({ name, look }) => ({ name, look, mark: Mark.dot }))} />
       )}
-      <Rows label={label}>
+      <Rows label={label} whole>
         {titled
           ? [...new Set(rows.map((r) => r.group))].map((group) => (
               <li key={group} className="mx-1.5 flex flex-col rounded-md bg-raised px-1.5 py-3">

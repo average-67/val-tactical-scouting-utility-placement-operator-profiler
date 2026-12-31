@@ -52,13 +52,17 @@ export const ShareFigure = ({ share, sample, className }: ShareFigureProps) => (
   />
 )
 
-type StatsProps = { children: ReactNode; label?: string }
+type StatsProps = { children: ReactNode; label?: string; stacked?: boolean }
 
-export const Stats = ({ children, label }: StatsProps) => (
+export const Stats = ({ children, label, stacked }: StatsProps) => (
   <div className="@container fill">
     <dl
       aria-label={label}
-      className="-mb-3 grid h-[calc(100%+0.75rem)] auto-rows-[auto_auto_1fr_auto] grid-cols-2 gap-x-3 [&>*]:row-span-4 [&>*]:mb-3 [&>*]:grid-rows-subgrid @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:grid-cols-none [&>:last-child:nth-child(odd)]:@max-2xl:col-span-2"
+      className={cn(
+        '-mb-3 grid h-[calc(100%+0.75rem)] auto-rows-[auto_auto_1fr_auto] gap-x-3 [&>*]:row-span-4 [&>*]:mb-3 [&>*]:grid-rows-subgrid',
+        !stacked &&
+          'grid-cols-2 @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:grid-cols-none [&>:last-child:nth-child(odd)]:@max-2xl:col-span-2',
+      )}
     >
       {children}
     </dl>
