@@ -18,11 +18,11 @@ import { mapWithMost } from '@/lib/stats/totals'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="h-260 @xl:h-103" />
 
-type FlagsBlockProps = { team: string; window?: string; bothSides?: boolean }
+type FlagsBlockProps = { team: string; window?: string; cut?: boolean }
 
 type SidedCall = Call & { side: Side | null; share: ShareValue }
 
-export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
+export function FlagsBlock({ team, window, cut }: FlagsBlockProps) {
   const q = useFlags(team, { window })
   const h = useHabits(team, { window })
   const op = useOperator(team, { window })
@@ -72,7 +72,8 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
     <Block
       mark="scope"
       title="Key habits"
-      lead={`Only what kept coming back in later games.${bothSides ? ' Both sides.' : ''}`}
+      lead="Only what kept coming back in later games."
+      aside={cut && 'All maps'}
       sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
     >
       <CallCards

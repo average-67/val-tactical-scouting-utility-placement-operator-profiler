@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { OperatorOut } from '@/api/generated'
 import { GunCard } from '@/components/operator/gun-card'
-import { HolderBlock } from '@/components/operator/operator-sections'
+import { HolderBlock, HoldTimes } from '@/components/operator/operator-sections'
 import { GunBoard } from '@/components/operator/gun-board'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -63,6 +63,7 @@ const href = (name: string | RegExp) => screen.getByRole('link', { name }).getAt
 it('opens a gun from its card, on the map of the page', () => {
   render(<GunBoard team="c9" map="lotus" />)
   expect(href('Vandal')).toBe('gun/vandal/lotus')
+  expect(document.body.textContent).toContain('9/18 player rounds')
 })
 
 it('opens the holder and the agent from the block of holders', () => {
@@ -85,4 +86,17 @@ it('opens the holder and the agent from the block of holders', () => {
 it('opens the player with most kills from the card of a gun', () => {
   render(<GunCard gun="vandal" by={{ player: 'OXY', agent: 'jett' }} map="bind" />)
   expect(href('OXY')).toBe('player/OXY/bind')
+})
+
+it('lets a side be pressed only when the page can filter by it', () => {
+  const o = {
+    hold: { attacker: share, defender: share },
+    league_hold: { attacker: share, defender: share },
+    by_buy: {},
+  } as unknown as OperatorOut
+  render(<HoldTimes o={o} gun="Operator" pickable={false} />)
+  expect(screen.queryByRole('button', { name: /Attack|Defence/ })).toBeNull()
+  cleanup()
+  render(<HoldTimes o={o} gun="Operator" pickable />)
+  expect(screen.getAllByRole('button', { name: /Attack|Defence/ })).toHaveLength(2)
 })

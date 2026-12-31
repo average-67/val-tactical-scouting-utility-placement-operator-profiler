@@ -3,9 +3,9 @@ import { Ring } from '@/components/shared/plots'
 import { Block } from '@/components/shared/layout'
 import { ok } from '@/lib/query/api'
 
-type FlashDuelsProps = { team: string; window?: string }
+type FlashDuelsProps = { team: string; window?: string; aside?: string }
 
-export function FlashDuelsBlock({ team, window }: FlashDuelsProps) {
+export function FlashDuelsBlock({ team, window, aside }: FlashDuelsProps) {
   const d = ok(useOverview(team, { window }).data)?.duels
   if (!d) return null
   return (
@@ -13,8 +13,8 @@ export function FlashDuelsBlock({ team, window }: FlashDuelsProps) {
       mark="flash"
       title="Flash duels"
       few="first duels"
-      lead="Over all their maps in this window."
       sub="First duels won, by whether a teammate flashed in the 2 s before the kill."
+      aside={aside}
     >
       <div className="grid h-full grid-cols-2 xl:grid-cols-1 place-items-center gap-4 xl:*:max-w-46!">
         <Ring

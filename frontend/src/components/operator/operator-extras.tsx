@@ -94,7 +94,7 @@ export function LastHoldersBlock({ o, gun, map }: LastHoldersProps) {
               art={<AgentArt name={h.agent} />}
               above={`${capitalise(h.agent)}${h.last_map_holder ? ', latest' : ''}`}
               name={h.player ?? 'No handle'}
-              note={shareText(h.maps, 'maps')}
+              note={`${shareText(h.maps, 'maps')} of maps`}
               className="min-h-36"
             />
           </li>

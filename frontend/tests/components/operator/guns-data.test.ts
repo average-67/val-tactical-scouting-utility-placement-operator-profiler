@@ -36,18 +36,16 @@ describe('timingLine', () => {
   it('says how often the holder is forward early, then later, of the rounds with the gun', () => {
     const l = timingLine(t(part(16, 20, 'A Main'), part(2, 20)), 'mitch', 'Operator')
     expect(l?.lead).toBe(
-      'Their Operator holds forward in 80% (16/20 defence rounds), 0 to 20\u00a0s.',
+      'Their Operator holds forward in 80% (16/20 rounds) of defence rounds with it, 0 to 20\u00a0s.',
     )
     expect(l?.rest).toBe(
-      '20 to 40\u00a0s: 10% (2/20 defence rounds). Most often at A Main. mitch is their Operator player.',
+      '20 to 40\u00a0s: 10% (2/20 rounds). Most often at A Main. mitch is their Operator player.',
     )
   })
   it('counts the other way round for one who stays back', () => {
     const l = timingLine(t(part(5, 20), part(8, 10)), 'mitch', 'Operator')
-    expect(l?.lead).toContain('stays back in 75% (15/20 defence rounds)')
-    expect(l?.rest).toBe(
-      '20 to 40\u00a0s: 20% (2/10 defence rounds). mitch is their Operator player.',
-    )
+    expect(l?.lead).toContain('stays back in 75% (15/20 rounds) of defence rounds with it')
+    expect(l?.rest).toBe('20 to 40\u00a0s: 20% (2/10 rounds). mitch is their Operator player.')
   })
   it('says nothing with too few rounds, and names no holder without one', () => {
     expect(timingLine(t(part(3, 5)), 'mitch', 'Operator')).toBeUndefined()

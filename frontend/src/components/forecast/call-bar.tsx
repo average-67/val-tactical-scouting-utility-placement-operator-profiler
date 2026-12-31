@@ -40,8 +40,12 @@ export function CallBar({ calls, ask, name }: CallBarProps) {
   )
 }
 
+type StepMarksProps = {
+  calls: Pick<Calls, 'no' | 'of'> & { calls: ({ you: boolean } | undefined)[] }
+}
+
 /** One mark for each step: called right, called wrong, now, still to come. */
-export const StepMarks = ({ calls }: { calls: Omit<Calls, 'turn'> }) => (
+export const StepMarks = ({ calls }: StepMarksProps) => (
   <div className="flex items-center gap-3">
     <ol aria-hidden className="flex h-2 min-w-0 flex-1 gap-1">
       {calls.calls.map((c, i) => (

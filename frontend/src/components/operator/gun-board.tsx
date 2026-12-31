@@ -63,7 +63,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
     ? 'No rounds to show here.'
     : gun && first.weapon !== gun && `${capitalise(gun)}: none in this window.`
   const word = buy === BuyKind.pistol ? 'Held' : 'Kills'
-  const unit = player && word === 'Kills' ? 'kills' : 'rounds'
+  const unit = !player ? 'player rounds' : word === 'Kills' ? 'kills' : 'rounds'
   const few = player
     ? own.some((g) => isFaded(g.share))
     : guns.some((g) => isFaded(g.held) || isFaded(g.won))

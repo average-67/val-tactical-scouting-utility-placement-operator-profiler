@@ -20,7 +20,7 @@ import { heatCells, heatPlaces } from '@/lib/map/heat'
 import { cells as layerCells } from '@/lib/map/layer'
 import { sightReach } from '@/lib/map/reach'
 import { isSmall } from '@/lib/stats/shapes'
-import { capitalise, STANCE_LABEL } from '@/lib/text/format'
+import { capitalise } from '@/lib/text/format'
 import { fightId, fightMarks, fightPoint, gunsAt } from './fights-data'
 import { windowLayers } from './operator-data'
 import { ALL, View } from './use-gun-map'
@@ -184,21 +184,19 @@ function Holds({ map, t, gun, side }: LayerProps) {
         <SubHead>Rounds they stood forward, by time</SubHead>
         <BarList
           stacked
-          refName="half"
           hl={String(at)}
           onPick={setPick}
           items={t.windows.map((w, i) => ({
             key: String(i),
             name: parts[i].label,
             text: <Share share={w.rate} unit="rounds" percent compact />,
-            icon: <span className="w-20 shrink-0 font-medium">{parts[i].label}</span>,
             label: (
-              <span className="text-muted-foreground">
-                {isSmall(w.rate) ? 'few rounds' : STANCE_LABEL[w.stance]}
-              </span>
+              <>
+                <span className="font-medium whitespace-nowrap">{parts[i].label}</span>
+                {isSmall(w.rate) && <span className="ml-1 text-muted-foreground"> few rounds</span>}
+              </>
             ),
             share: w.rate,
-            ref: 50,
           }))}
         />
         <div className="mt-4">

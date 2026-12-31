@@ -43,8 +43,8 @@ export function holderLine(o: OperatorOut, gun: string, cut: HolderCut = {}): Li
   if (attacker.count + defender.count === 0) return undefined
   const rounds = (
     <>
-      <Share share={defender} unit="defence rounds" percent /> and{' '}
-      <Share share={attacker} unit="attack rounds" percent />.
+      <Share share={defender} unit="rounds" percent compact /> of defence rounds and{' '}
+      <Share share={attacker} unit="rounds" percent compact /> of attack rounds.
     </>
   )
   if (cut.player) return { lead: `${cut.player} has held the ${gun}.`, rest: <>In {rounds}</> }
@@ -97,10 +97,10 @@ export function timingLine(
   if (!first || !solid(first.rate)) return undefined
   const forward = 2 * first.rate.count > first.rate.total
   const part = (r: ShareValue) => (forward ? r : { count: r.total - r.count, total: r.total })
-  const text = (r: ShareValue) => shareText(r, 'defence rounds')
+  const text = (r: ShareValue) => shareText(r, 'rounds')
   const at = first.cells[0]?.callout
   return {
-    lead: `Their ${gun} ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))}, 0 to 20\u00a0s.`,
+    lead: `Their ${gun} ${forward ? 'holds forward' : 'stays back'} in ${text(part(first.rate))} of defence rounds with it, 0 to 20\u00a0s.`,
     rest: [
       second && second.rate.total > 0 && `20 to 40\u00a0s: ${text(part(second.rate))}.`,
       at && `Most often at ${at}.`,

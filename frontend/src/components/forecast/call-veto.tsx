@@ -68,13 +68,15 @@ const MapTile = ({ map, gone, chosen, onClick }: TileProps) => (
         gone ? 'opacity-30 grayscale' : 'group-hover:scale-105',
       )}
     />
-    {chosen && <span className="absolute inset-0 bg-accent-tint" />}
     <span className="absolute inset-x-0 bottom-0 grid bg-linear-to-t from-black/90 to-transparent px-3 pt-8 pb-2 text-left text-white">
       <span className={cn('text-section font-semibold', gone && 'line-through')}>
         {mapTitle(map)}
       </span>
       {gone && <span className="text-caption">{gone}</span>}
     </span>
+    {chosen && (
+      <span className="absolute inset-0 rounded-[inherit] bg-accent-tint inset-ring-1 inset-ring-brand" />
+    )}
   </button>
 )
 
@@ -113,7 +115,7 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
     <div className="flex h-full flex-col gap-4">
       <StepMarks calls={calls} />
       {turn ? (
-        <div className="relative isolate flex min-h-116 grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 @3xl:p-6">
+        <div className="stage relative isolate flex min-h-116 grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 @3xl:p-6">
           {behind && (
             <img
               key={behind}

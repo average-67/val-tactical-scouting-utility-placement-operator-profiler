@@ -162,7 +162,7 @@ export function History({ known }: { known: string[] }) {
         <FilePlus2 className={ICON} aria-hidden /> Start empty
       </button>
       <button type="button" className="ed-btn" onClick={() => ed.update(() => emptyDraft())}>
-        <RotateCcw className={ICON} aria-hidden /> Full report
+        <RotateCcw className={ICON} aria-hidden /> Back to the data
       </button>
     </div>
   )

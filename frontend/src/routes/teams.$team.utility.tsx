@@ -13,7 +13,7 @@ import type { SearchKey } from '@/components/utility/utility-data'
 import { CombosBlock, TimeBlock } from '@/components/utility/utility-extra'
 import { PictureTile } from '@/components/shared/hero'
 import { NoAbility, useNextSpots, UtilityHero } from '@/components/utility/utility-sections'
-import { UtilityMapBlock } from '@/components/utility/utility-map'
+import { cutWords, mapAside, UtilityMapBlock } from '@/components/utility/utility-map'
 import { HistoryList } from '@/components/history/history-list'
 import { SpotDetail } from '@/components/spots/spot-detail'
 import { FlashDuelsBlock } from '@/components/utility/flash-duels'
@@ -41,6 +41,10 @@ function Utility() {
   const drawable = base.length > 0 || noCell
   const arrived = noCell || noKind ? undefined : (v.ability ?? kind)
   const at = useArrival<HTMLDivElement>(arrived, 'start')
+  const side = v.side && 'both sides'
+  const whole = (v.player.length > 0 || v.agent.length > 0) && 'whole team'
+  const every = v.against && 'every opponent'
+  const layerAside = cutWords(side, whole)
   return (
     <>
       <PageHead
@@ -84,7 +88,7 @@ function Utility() {
               </Tile>
             ))}
           <Tile id="combos" span={6} tall={next.length === 0}>
-            <CombosBlock layer={layer} rows={rowsAll} map={map} />
+            <CombosBlock layer={layer} rows={rowsAll} map={map} aside={layerAside} />
           </Tile>
           <Tile id="map" span={12}>
             <div ref={at} className="scroll-mt-36">
@@ -105,6 +109,7 @@ function Utility() {
                 pin={spots.pin}
                 onPin={spots.setPin}
                 missing={noCell || noKind}
+                aside={mapAside(side, v.player.length > 0, spots.show)}
               />
             </div>
           </Tile>
@@ -130,13 +135,22 @@ function Utility() {
             </Tile>
           )}
           <Tile id="usage" span={12}>
-            <UsageBlock team={v.team} window={v.window} map={map} />
+            <UsageBlock
+              team={v.team}
+              window={v.window}
+              map={map}
+              aside={cutWords(side, whole, every)}
+            />
           </Tile>
           <Tile id="time" span={8}>
-            <TimeBlock layer={layer} rows={rowsAll} map={map} />
+            <TimeBlock layer={layer} rows={rowsAll} map={map} aside={layerAside} />
           </Tile>
           <Tile id="flashes" span={4}>
-            <FlashDuelsBlock team={v.team} window={v.window} />
+            <FlashDuelsBlock
+              team={v.team}
+              window={v.window}
+              aside={cutWords('all maps', side, whole, every)}
+            />
           </Tile>
         </Bento>
       )}

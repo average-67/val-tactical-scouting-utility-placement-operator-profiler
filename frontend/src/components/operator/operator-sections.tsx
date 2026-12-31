@@ -72,8 +72,8 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
           </>
         ) : held && rounds ? (
           <>
-            Held in <Share share={rounds} unit="rounds" percent />, too few to say who holds it and
-            where.
+            Held in <Share share={rounds} unit="rounds" percent compact /> of rounds, too few to say
+            who holds it and where.
           </>
         ) : (
           `Nobody held the ${gun} in this window.`
@@ -188,7 +188,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
         />
         {passed.total > 0 && (
           <p className="text-muted-foreground">
-            Passed between players on <Share share={passed} unit="maps" percent />
+            Passed between players on <Share share={passed} unit="maps" percent /> of maps with it
           </p>
         )}
       </div>
@@ -196,16 +196,16 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
   )
 }
 
-type HoldTimesProps = { o: OperatorOut; gun: string; side?: Side }
+type HoldTimesProps = { o: OperatorOut; gun: string; side?: Side; pickable: boolean }
 
 /** On which side and after which buy they have it. */
-export function HoldTimes({ o, gun, side }: HoldTimesProps) {
+export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
   const onSide = useSideSearch()
   return (
     <Block
       mark="credits"
       title={`${gun} by side and buy`}
-      lead="Press a side to see only its rounds."
+      lead={pickable ? 'Press a side to see only its rounds.' : undefined}
       sub="Rounds held at the end of the buy phase. The long tick is the league."
       few="rounds"
     >
@@ -219,8 +219,8 @@ export function HoldTimes({ o, gun, side }: HoldTimesProps) {
               league={o.league_hold[s]}
               unit="rounds"
               look={s === Side.attacker ? 'fill-side-1' : 'fill-side-2'}
-              on={side === s}
-              onPick={() => onSide(side === s ? MapSide.both : s)}
+              on={pickable && side === s}
+              onPick={pickable ? () => onSide(side === s ? MapSide.both : s) : undefined}
             />
           ))}
         </div>
