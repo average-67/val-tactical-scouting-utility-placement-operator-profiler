@@ -50,7 +50,7 @@ def test_seen_most_keeps_six_and_breaks_ties_by_total_then_label() -> None:
         24,
         16,
         8,
-    ]  # equal shares: the larger total first
+    ]
 
 
 def test_a_side_cut_drops_bonus_and_keeps_the_macro_on_attack_only() -> None:

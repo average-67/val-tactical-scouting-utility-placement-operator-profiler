@@ -115,5 +115,5 @@ class MatchupOut(Windowed):
     win: WinEstimate | None = Field(
         default=None,
         description="`team`'s chance of winning one map against `opponent` from both teams' map "
-        "results; null when either has no stored rating.",
+        "results; null when either has no rating yet.",
     )

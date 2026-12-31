@@ -1,23 +1,25 @@
-from collections import defaultdict
-from functools import cache
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
 from val_scout.core.rules import PROTECT_BEST_LEAST, PROTECT_PLAYED_LEAST
-from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.dao.run_cache import per_run
+from val_scout.dao.reads.games import window_games
+from val_scout.dao.reads.rounds import veto_steps
+from val_scout.dao.store import kept
 from val_scout.schemas.common import Suggestion
-from val_scout.schemas.enums import CounterRule, SuggestionAction
+from val_scout.schemas.enums import CounterRule, SuggestionAction, VetoAction
 from val_scout.schemas.veto import ProtectOut
-from val_scout.services import overview, rows
+from val_scout.services.slices import games_in
 from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
-    from sqlalchemy import Connection
+    from val_scout.dao.store import Store
+    from val_scout.services.slices import Slice
+    from val_scout.services.veto.history import Steps
 
-type Record = Mapping[str, tuple[int, int]]  # map -> (won, played)
+type Record = Mapping[str, tuple[int, int]]
 
 
 def best_win_rate(record: Record, least: int = PROTECT_BEST_LEAST) -> str | None:
@@ -33,65 +35,58 @@ def most_played(record: Record, least: int = PROTECT_PLAYED_LEAST) -> str | None
     return min(record, key=lambda m: (-record[m][1], m), default=None)
 
 
-# `bans` are (series, team, map) in veto order; each series' first ban of each team
-def first_per_team(
-    bans: Iterable[tuple[str, str | None, str]],
-) -> dict[str, list[tuple[str, str]]]:
-    out: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    seen: dict[str, set[str]] = defaultdict(set)
-    for sid, team, m in bans:
-        if team and team not in seen[sid]:
-            seen[sid].add(team)
-            out[sid].append((team, m))
-    return out
+type Bans = list[tuple[str, str]]
 
 
-@per_run
-@cache
-def first_bans(conn: Connection) -> dict[str, list[tuple[str, str]]]:
-    return first_per_team((sid, team, m) for sid, team, m in veto_reads.ban_steps(conn))
+def first_bans_of(steps: Steps) -> Bans:
+    first: dict[str, str] = {}
+    for team, action, m in steps:
+        if team and action == VetoAction.ban:
+            first.setdefault(team, m)
+    return list(first.items())
 
 
-@per_run
-@cache
-def window_teams(conn: Connection) -> dict[str, dict[str, set[str]]]:
-    out: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for team, window, sid, _ in veto_reads.window_series(conn, rows.kept(conn)):
-        out[window][sid].add(team)
-    return out
+@kept
+def first_bans(store: Store) -> dict[int, Bans]:
+    return {series: first_bans_of(steps) for series, steps in veto_steps(store).items()}
 
 
-def build(conn: Connection, team: str, window: str) -> ProtectOut | None:
-    record = overview.records(conn).get((team, window))
-    vetoed = veto.series(conn).get((team, window))
-    if record is None or not vetoed:
+def _record(store: Store, s: Slice, pool: set[str]) -> dict[str, tuple[int, int]]:
+    played, won = Counter[str](), Counter[str]()
+    for g in games_in(store, s):
+        if g.map in pool:
+            played[g.map] += 1
+            won[g.map] += g.winner == s.team
+    return {m: (won[m], n) for m, n in played.items()}
+
+
+def build(store: Store, s: Slice) -> ProtectOut | None:
+    if not (vetoed := veto.series(store, s)):
         return None
-    pool = {m for _, _, m in vetoed[0]}
-    on_pool = {m: found for m, found in record.maps.items() if m in pool}
-    banned = first_bans(conn)
-    series = window_teams(conn)[window]
-    opposing = (
-        [m for t, m in banned.get(sid, []) if t != team]
-        for sid, teams in sorted(series.items())
-        if team in teams
-    )
-    faced = [bans[0] for bans in opposing if bans]
-    league: dict[str, int] = defaultdict(int)
-    for sid, teams in series.items():
-        if team not in teams:
-            for _, m in banned.get(sid, []):
-                league[m] += 1
-    slots = sum(league.values())
+    banned = first_bans(store)
+    mine = {g.series for g in games_in(store, s)}
+    faced = [
+        next(m for team, m in banned[series] if team != s.team)
+        for series in sorted(mine)
+        if any(team != s.team for team, _ in banned.get(series, ()))
+    ]
+    others = {
+        g.series
+        for g in window_games(store, s.window)
+        if s.team not in g.teams and s.opponent in {None, *g.teams}
+    }
+    league = Counter(m for series in others for _, m in banned.get(series, ()))
+    record = _record(store, s, {m for _, _, m in vetoed[0]})
     picks = {
-        CounterRule.best_win_rate: best_win_rate(on_pool),
-        CounterRule.most_played: most_played(on_pool),
+        CounterRule.best_win_rate: best_win_rate(record),
+        CounterRule.most_played: most_played(record),
     }
     found = [
         Suggestion(
             subject=m,
             action=SuggestionAction.ban,
             rate=Share(count=faced.count(m), total=len(faced)),
-            league=Share(count=league[m], total=slots),
+            league=Share(count=league[m], total=league.total()),
             why=rule,
         )
         for rule, m in picks.items()

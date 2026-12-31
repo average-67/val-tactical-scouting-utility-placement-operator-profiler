@@ -23,8 +23,6 @@ def install_handlers(app: FastAPI) -> None:
     def api_error(_: Request, exc: ApiError) -> JSONResponse:
         return error_response(exc.code, exc.status, exc.params)
 
-    # unknown /api paths answer JSON too, not the web app's plain 404 (the app mounts after this);
-    # a known path with another method is a 405
     @app.api_route(
         "/api/{path:path}",
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -38,7 +36,6 @@ def install_handlers(app: FastAPI) -> None:
                 return error_response(ErrorCode.method_not_allowed, 405, params)
         return error_response(ErrorCode.not_found, 404, {"path": path[:CLIP]})
 
-    # location and type only: never the input or its context
     @app.exception_handler(RequestValidationError)
     def invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
         first = exc.errors()[0]

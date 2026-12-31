@@ -14,12 +14,9 @@ if TYPE_CHECKING:
 type Next = Callable[[Request], Awaitable[Response]]
 
 
-# The read-only app database keeps cached answers from going stale. Change this alongside the
-# VALORANT app's cache.
 class AnswerCache:
     def __init__(self, size: int) -> None:
         self.size = size
-        self.answers: dict[str, tuple[bytes, str]] = {}
         self.gets: list[tuple[Pattern[str], frozenset[str]]] | None = None
 
     def _read(self, request: Request) -> frozenset[str] | None:
@@ -40,7 +37,6 @@ class AnswerCache:
         if request.method != "GET" or not request.url.path.startswith("/api/"):
             return await call_next(request)
         read = self._read(request)
-        # a filter the route does not take is refused by the route, never answered from memory
         if read is None or not read.issuperset(FILTER_NAMES & request.query_params.keys()):
             return await call_next(request)
         pairs = sorted(
@@ -48,18 +44,17 @@ class AnswerCache:
             key=lambda p: p[0],
         )
         key = f"{request.url.path}?{pairs}"
-        if key in self.answers:
-            self.answers[key] = self.answers.pop(key)
-            body, media = self.answers[key]
+        bodies = request.app.state.live.current.bodies
+        if key in bodies:
+            body, media = bodies[key] = bodies.pop(key)
             return Response(body, media_type=media)
         response = await call_next(request)
         media = response.headers.get("content-type", "")
         if response.status_code != status.HTTP_200_OK or "json" not in media:
             return response
-        # call_next answers with a streaming response
         chunks = [chunk async for chunk in cast("StreamingResponse", response).body_iterator]
         body = b"".join(c.encode() if isinstance(c, str) else bytes(c) for c in chunks)
-        if len(self.answers) >= self.size:
-            self.answers.pop(next(iter(self.answers)))
-        self.answers[key] = (body, media)
+        if len(bodies) >= self.size:
+            bodies.pop(next(iter(bodies)))
+        bodies[key] = (body, media)
         return Response(body, media_type=media)

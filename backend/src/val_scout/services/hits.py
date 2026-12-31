@@ -1,32 +1,32 @@
 from bisect import bisect_left
-from collections import defaultdict
+from collections import Counter, defaultdict
+from operator import attrgetter
 from typing import TYPE_CHECKING, NamedTuple
 
+from val_scout.core.abilities import CLASS_OF
 from val_scout.core.evidence import Share
+from val_scout.core.floor import cell_at, inside
 from val_scout.core.hits import league_top as league_cells
 from val_scout.core.hits import top_cells
-from val_scout.dao.build_reads import hits as hit_reads
-from val_scout.dao.build_reads import ledger as ledger_reads
-from val_scout.dao.by_window import ByWindow
-from val_scout.dao.run_cache import per_run
+from val_scout.dao.reads.events import casts, utility_hits
+from val_scout.dao.reads.games import event_starts, games
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import HitCell
-from val_scout.services import rows
-from val_scout.services.ledger import game_info
+from val_scout.services.slices import games_in
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from datetime import datetime
 
-    from sqlalchemy import Connection, Subquery
-
-type Key = tuple[str, str, str]  # (team, window, map)
+    from val_scout.dao.store import Store
+    from val_scout.services.slices import Slice
+    from val_scout.services.utility_stack import CastRound
 
 
 class Round(NamedTuple):
     start: datetime
     event: str
-    series: str
+    series: int
     cells: frozenset[int]
 
 
@@ -38,43 +38,39 @@ class LeagueRound(NamedTuple):
 
 class Trial(NamedTuple):
     team: str
-    series: str
+    series: int
     hit: int
     league_hit: int
     n: int
 
 
-# per team, map, side, ability and later event with a top set: the event's rounds with a cast,
-# those hitting the team's top cells, and the league's (other teams' earlier rounds)
-def trials(conn: Connection, u: Subquery) -> Iterator[Trial]:
-    info = game_info(conn)
-    started: dict[str, datetime] = {}
-    for game, *_, at in ledger_reads.games(conn, u):
-        started[game] = min(at, started.get(game, at))
-    hit: dict[tuple[str, str, int, str, str], set[int]] = defaultdict(set)
-    for team, game, rnd, side, ability, at in hit_reads.hit_rounds(conn, u):
-        hit[team, game, rnd, side, ability].add(at)
+def trials(store: Store) -> Iterator[Trial]:
+    begins = event_starts(store)
     mine: dict[tuple[str, str, str, str], list[Round]] = defaultdict(list)
     league: dict[tuple[str, str, str], list[LeagueRound]] = defaultdict(list)
-    for team, game, rnd, side, ability in hit_reads.used_rounds(conn, u):
-        m, at = info.map[game], started[game]
-        cells = frozenset(hit.get((team, game, rnd, side, ability), ()))
-        mine[team, m, side, ability].append(Round(at, info.event[game], info.series[game], cells))
-        if cells:
-            league[m, side, ability].append(LeagueRound(at, team, cells))
-    for found in league.values():
-        found.sort(key=lambda r: r.start)
-    starts = {k: [r.start for r in found] for k, found in league.items()}
-    for (team, m, side, ability), found in mine.items():
-        key = (m, side, ability)
-        if key not in league:
-            continue
-        for e in sorted({r.event for r in found}, key=lambda event: info.event_start[event]):
-            cut = info.event_start[e]
-            earlier = league[key][: bisect_left(starts[key], cut)]
-            yield from _event(
-                team, found, e, cut, [(r.cells, r.team) for r in earlier if r.team != team]
-            )
+    for g in games(store):
+        for team in g.teams:
+            cells: dict[tuple[int, str], set[int]] = defaultdict(set)
+            for h in utility_hits(store, g.map).get((g.game, team), ()):
+                if inside(h.u, h.v):
+                    cells[h.round, h.ability].add(cell_at(h.u, h.v))
+            used = {
+                (c.round, c.side, c.ability) for c in casts(store, g.map).get((g.game, team), ())
+            }
+            for number, side, ability in sorted(used):
+                if ability not in CLASS_OF:
+                    continue
+                there = frozenset(cells.get((number, ability), ()))
+                found = Round(g.started_at, g.event_key, g.series, there)
+                mine[team, g.map, side, ability].append(found)
+                if there:
+                    league[g.map, side, ability].append(LeagueRound(g.started_at, team, there))
+    for (team, *key), found in mine.items():
+        others = league.get(tuple(key), [])
+        for event in sorted({r.event for r in found}, key=lambda e: (begins[e], e)):
+            earlier = others[: bisect_left(others, begins[event], key=attrgetter("start"))]
+            rivals = [(r.cells, r.team) for r in earlier if r.team != team]
+            yield from _event(team, found, event, begins[event], rivals)
 
 
 def _event(
@@ -100,29 +96,25 @@ def _event(
         )
 
 
-def _read(conn: Connection, scope: str, windows: list[str]) -> dict[str, dict[Key, list[HitCell]]]:
-    used: dict[tuple[str, str, str, str, str], int] = {}
-    for team, window, m, side, ability, n in hit_reads.used_counts(
-        conn, rows.kept(conn), scope, windows
-    ):
-        used[team, window, m, side, ability] = n
-    out: dict[str, dict[Key, list[HitCell]]] = {w: {} for w in windows}
-    for team, window, m, side, ability, at, n in hit_reads.hit_cells(
-        conn, rows.kept(conn), scope, windows
-    ):
-        out[window].setdefault((team, window, m), []).append(
-            HitCell(
-                cell=at,
-                side=Side(side),
-                ability=ability,
-                rounds=Share(count=n, total=used[team, window, m, side, ability]),
-            )
+def build(store: Store, s: Slice, rounds: list[CastRound]) -> list[HitCell]:
+    used = {(r.game, r.round, c.ability) for r in rounds for c in r.casts}
+    totals = Counter((r.side, ability) for r in rounds for ability in {c.ability for c in r.casts})
+    found = utility_hits(store, s.map or "")
+    count = Counter(
+        (side, ability, at)
+        for g in games_in(store, s)
+        for number, side, ability, at in {
+            (h.round, h.side, h.ability, cell_at(h.u, h.v))
+            for h in found.get((g.game, s.team), ())
+            if inside(h.u, h.v) and (g.game, h.round, h.ability) in used
+        }
+    )
+    return [
+        HitCell(
+            cell=at,
+            side=Side(side),
+            ability=ability,
+            rounds=Share(count=n, total=totals[side, ability]),
         )
-    return out
-
-
-hit_cells = per_run(ByWindow(_read))
-
-
-def build(conn: Connection, team: str, window: str, map_name: str) -> list[HitCell]:
-    return hit_cells(conn, map_name, window).get((team, window, map_name), [])
+        for (side, ability, at), n in sorted(count.items())
+    ]

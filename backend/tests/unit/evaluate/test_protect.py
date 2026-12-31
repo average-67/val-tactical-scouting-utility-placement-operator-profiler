@@ -10,11 +10,10 @@ def _at(day: int) -> datetime:
     return datetime(2025, 1, day, tzinfo=UTC)
 
 
-# team A wins on lotus and loses on bind; every opponent bans lotus first, every league series too
 def _league() -> tuple[list[Result], list[Step]]:
     results, steps = [], []
     for i in range(30):
-        series, day = f"s{i}", 1 + i
+        series, day = i, 1 + i
         team, other = f"t{i % 6}", f"t{(i + 1) % 6}"
         for m in ("lotus", "bind"):
             results += [
@@ -51,6 +50,6 @@ def test_benjamini_hochberg_keeps_the_smallest_p_values_under_the_line() -> None
 
 
 def test_the_only_series_with_a_veto_has_no_league_to_compare_with() -> None:
-    results = [Result("a", f"s{d}", _at(d), "lotus", won=True) for d in (1, 2, 3, 4)]
-    results.append(Result("b", "s4", _at(4), "lotus", won=False))
-    assert all(n.hit is None for n in holdout(results, [Step("s4", "b", "ban", "lotus")]))
+    results = [Result("a", d, _at(d), "lotus", won=True) for d in (1, 2, 3, 4)]
+    results.append(Result("b", 4, _at(4), "lotus", won=False))
+    assert all(n.hit is None for n in holdout(results, [Step(4, "b", "ban", "lotus")]))

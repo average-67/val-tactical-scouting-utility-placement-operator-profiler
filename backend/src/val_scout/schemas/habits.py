@@ -90,7 +90,7 @@ class HabitsOut(Windowed):
     seen_most: list[SeenMost] = Field(
         default_factory=list,
         description="Up to 6 things the team did in the largest share of their rounds or maps, "
-        "composed from the stored spots, Operator and habits answers of the same window and map "
+        "composed from the spots, Operator and habits answers of the same window and map "
         "(spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by "
         "the larger total then label. A record "
         "of what they did; each row's `rate` carries its sample.",

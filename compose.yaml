@@ -1,0 +1,73 @@
+name: vantage
+
+x-python: &python
+  image: vantage-backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment: &settings
+    DATABASE_URL: postgresql://vantage@postgres/vantage-db
+    VAL_SCOUT_LOGOS_URL: https://assets-web.up.railway.app/logos/val
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    shm_size: 256mb
+    environment:
+      POSTGRES_DB: vantage-db
+      POSTGRES_USER: vantage
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - 127.0.0.1:5434:5432
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h localhost -U vantage -d vantage-db
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *python
+    command: python -m vantage_database
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *python
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: python -c "import urllib.request as u; u.urlopen('http://localhost:8200/api/health')"
+      interval: 5s
+      start_period: 120s
+
+  frontend:
+    image: vantage-frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      API_ADDRESS: backend:8200
+    ports:
+      - 127.0.0.1:8200:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  grid_loader:
+    image: vantage-grid-loader
+    build:
+      context: .
+      dockerfile: grid_loader/Dockerfile
+    profiles: [load]
+    environment:
+      DATABASE_URL: postgresql://vantage@postgres/vantage-db
+      VAL_SCOUT_KEY: ${VAL_SCOUT_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres:

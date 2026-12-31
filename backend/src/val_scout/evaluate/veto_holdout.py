@@ -1,6 +1,3 @@
-# Every series with a recorded veto is called from the series that started before it; only those
-# from `FORECAST_FROM` on are scored, the days the weights were not chosen on.
-
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
@@ -10,7 +7,7 @@ from val_scout.core.rules import FORECAST_FROM
 from val_scout.evaluate.bootstrap import NOTHING, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 from val_scout.schemas.evaluation import ReplayRecord, VetoHoldoutNote, VetoScoreNote
-from val_scout.services import history, rows
+from val_scout.services.history import series_keys
 from val_scout.services.veto import form as veto_form
 from val_scout.services.veto import plan as veto_plan
 
@@ -18,26 +15,25 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
     from datetime import datetime
 
-    from sqlalchemy import Connection
-
+    from val_scout.dao.store import Store
     from val_scout.services.veto.form import Book, Vetoed
 
 type Slot = tuple[VetoWho, VetoAction]
-LEAST_SERIES = 10  # an interval over fewer series is not shown
+LEAST_SERIES = 10
 
 
 class Trial(NamedTuple):
-    sid: str
+    sid: int
     at: datetime
     who: VetoWho
     step: VetoAction
-    seq: int  # place among the plan's steps, from 1
+    seq: int
     verdict: VetoVerdict
-    before: list[str]  # the names of the plan, no step of the veto known
-    live: list[str]  # the names once the real bans and picks before the step are known
-    played: tuple[str, ...]  # the maps played in the slot
-    league: str | None  # the league's most common map at the step, for the plan
-    league_live: str | None  # and once the real steps before it are known
+    before: list[str]
+    live: list[str]
+    played: tuple[str, ...]
+    league: str | None
+    league_live: str | None
 
 
 def _actual(held: Vetoed) -> dict[Slot, frozenset[str]]:
@@ -54,7 +50,6 @@ def _actual(held: Vetoed) -> dict[Slot, frozenset[str]]:
     return {k: frozenset(v) for k, v in out.items()}
 
 
-# the maps really taken before a step; the decider is called when the second bans start
 def _gone(held: Vetoed, slot: Slot) -> set[str]:
     sides = dict(zip(held.teams, (VetoWho.team, VetoWho.opponent), strict=True))
     out: set[str] = set()
@@ -70,14 +65,12 @@ def _gone(held: Vetoed, slot: Slot) -> set[str]:
     return out
 
 
-# the baseline: the most common map of every earlier series, among those open in the pool
 class League:
     def __init__(self, vetoed: Sequence[Vetoed]) -> None:
         self.vetoed = vetoed
         self.counted = 0
         self.counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in VetoAction}
 
-    # `upto` never falls: the series are called in time order
     def read(self, upto: int) -> None:
         for v in self.vetoed[self.counted : upto]:
             for (_, action), maps in _actual(v).items():
@@ -134,7 +127,7 @@ def trials(book: Book) -> list[Trial]:
 
 
 def _note(step: VetoAction, trials: Sequence[Trial], *, live: bool) -> VetoScoreNote:
-    first: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])  # x, n, league x, n
+    first: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     within = [0, 0]
     for t in trials:
         names, league = (t.live, t.league_live) if live else (t.before, t.league)
@@ -177,9 +170,8 @@ def summarise(trials: Iterable[Trial], vetoed: int) -> VetoHoldoutNote:
     )
 
 
-# `team` is the lower ID, as scored; `labels` is series ID -> (key, team slug, opponent slug)
 def replay_records(
-    trials: Iterable[Trial], labels: Mapping[str, tuple[str, str, str]]
+    trials: Iterable[Trial], labels: Mapping[int, tuple[str, str, str]]
 ) -> list[ReplayRecord]:
     return [
         ReplayRecord(
@@ -198,14 +190,9 @@ def replay_records(
     ]
 
 
-def holdout(conn: Connection) -> tuple[VetoHoldoutNote, list[ReplayRecord]]:
-    book = veto_form.book(conn)
+def holdout(store: Store) -> tuple[VetoHoldoutNote, list[ReplayRecord]]:
+    book = veto_form.book(store)
     found = trials(book)
-    slugs = {gid: slug for slug, gid in rows.team_ids(conn).items()}
-    keys = history.series_keys(conn)
-    labels = {
-        v.sid: (keys[v.sid], slugs[v.teams[0]], slugs[v.teams[1]])
-        for v in book.vetoed
-        if v.sid in keys and set(v.teams) <= slugs.keys()
-    }
+    keys = series_keys(store)
+    labels = {v.sid: (keys[v.sid], *v.teams) for v in book.vetoed if v.sid in keys}
     return summarise(found, len(book.vetoed)), replay_records(found, labels)

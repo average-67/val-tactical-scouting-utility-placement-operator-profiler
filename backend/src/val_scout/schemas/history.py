@@ -132,6 +132,10 @@ class HistorySeries(Out):
     )
     date: str = Field(description="Date of the series' first map in the window, YYYY-MM-DD.")
     event: str = Field(description="The event the series belongs to.")
+    stage: str | None = Field(
+        description="The part of the event, like Playoffs; null when not known."
+    )
+    best_of: int | None = Field(description="Maps at most in the series; null when not known.")
     opponent: str = Field(description="The opponent's team slug.")
     score: Share = Field(
         description="count = maps the team won; total = its maps of this series in the window "
@@ -171,16 +175,4 @@ class HistoryOut(Windowed):
     )
     matches: list[HistorySeries] = Field(
         description="Newest series first (ties by key); empty when the cuts leave none."
-    )
-
-
-class StoredHistory(Out):
-    """The all-window history of one team as stored, with the windows of each map. Not served."""
-
-    matches: list[HistorySeries] = Field(description="Newest series first.")
-    windows: dict[str, list[str]] = Field(
-        description="`<series key>/<index in its games>` -> the window keys the map is in."
-    )
-    holders: dict[str, list[str]] = Field(
-        description="By the same key, `<weapon>:<agent>` of the team's players who held one."
     )

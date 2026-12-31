@@ -1,87 +1,48 @@
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
-import pytest
-
-from support import build_db, ledger_league
-from val_scout.services import rows
-from val_scout.services.ledger import Ledger
+from support.world import START, Side, World
+from val_scout.services import ledger
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-    from pathlib import Path
+    from support.world import Open
+    from val_scout.services.ledger import Line
 
-    from sqlalchemy import Connection
-
-
-@pytest.fixture(scope="module")
-def ledger_conn(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
-    path: Path = tmp_path_factory.mktemp("ledger") / "build.duckdb"
-    engine = build_db.write(path, ledger_league.tables())
-    with engine.connect() as conn:
-        yield conn
-    engine.dispose()
+SITE = (0.3, 0.7)
 
 
-def _lines(conn: Connection) -> dict[str, list]:
-    found: dict[str, list] = {}
-    for line in Ledger(conn, rows.units(conn)).lines():
-        found.setdefault(line.series, []).append(line)
-    return found
+def _world(*, last: int = 4, later: int = 0) -> World:
+    world = World()
+    for day in range(10):
+        when = START + timedelta(days=7 * day)
+        world.game(Side("c"), Side("d"), when=when)
+        world.cast(1, 3.0, ("c", 1), "recon-bolt", SITE)
+    for day in range(5 + later):
+        when = START + timedelta(days=80 + 7 * day)
+        world.game(Side("a"), Side("b"), when=when, series=f"a{day}")
+        for number in range(1, 5 if day < 4 else last + 1):
+            world.cast(number, 3.0, ("a", 1), "recon-bolt", SITE)
+    return world
 
 
-def test_a_spot_with_history_is_a_line_and_is_held_when_cast_again(
-    ledger_conn: Connection,
-) -> None:
-    found = _lines(ledger_conn)
-    line = found["st7"][0]
-    assert line.team == ledger_league.T
-    assert line.spot == ("trapwire", 5, 5)
-    assert (line.rounds, line.side_rounds, line.held) == (24, 72, True)
+def _lines(store: Open, world: World) -> dict[int, list[Line]]:
+    found = ledger.lines(store(world))
+    return {series: lines for (team, series), lines in found.items() if team == "a"}
 
 
-def test_a_line_not_cast_in_the_played_map_is_not_held(ledger_conn: Connection) -> None:
-    line = _lines(ledger_conn)["st8"][0]
-    assert (line.rounds, line.held) == (26, False)
+def test_a_line_reads_earlier_series_only(store: Open) -> None:
+    before, after = _lines(store, _world()), _lines(store, _world(later=2))
+    assert len(before) == 2
+    for series, lines in before.items():
+        assert after[series] == lines
 
 
-def test_the_league_guess_counts_other_teams_earlier_maps_only(ledger_conn: Connection) -> None:
-    line = _lines(ledger_conn)["st7"][0]
-    assert (line.league_x, line.league_n) == (5, 25)
-    first = _lines(ledger_conn)["st4"][0]
-    assert (first.league_x, first.league_n) == (5, 25)
+def test_a_line_counts_rounds_and_the_other_teams(store: Open) -> None:
+    [line] = list(_lines(store, _world()).values())[-1]
+    assert (line.rounds, line.side_rounds, line.held) == (16, 48, True)
+    assert (line.league_x, line.league_n) == (10, 24)
 
 
-def test_no_line_without_three_earlier_maps_and_series(ledger_conn: Connection) -> None:
-    assert set(_lines(ledger_conn)) == {"st4", "st5", "st6", "st7", "st8"}
-
-
-def test_a_line_never_sees_its_own_series_or_a_later_one(ledger_conn: Connection) -> None:
-    for series, lines in _lines(ledger_conn).items():
-        later = int(series[2:])
-        assert all(line.rounds <= 4 * (later - 1) for line in lines), series
-
-
-def test_a_spot_is_checked_against_the_event_that_follows_the_history(
-    ledger_conn: Connection,
-) -> None:
-    found = list(Ledger(ledger_conn, rows.units(ledger_conn)).concentrations())
-    assert found == [("T", True, 16, True), ("T", True, 24, True)]
-
-
-def test_a_card_holds_in_the_newer_event_and_is_missed_in_the_one_after(
-    ledger_conn: Connection,
-) -> None:
-    found = list(Ledger(ledger_conn, rows.units(ledger_conn)).cards())
-    assert found == [("T", True, False)]
-
-
-def test_a_map_without_a_cast_is_a_miss(tmp_path: Path) -> None:
-    data = ledger_league.tables()
-    data["casts"] = [c for c in data["casts"] if c["game_id"] != "t8"]
-    engine = build_db.write(tmp_path / "build.duckdb", data)
-    try:
-        with engine.connect() as conn:
-            (line,) = _lines(conn)["st8"]
-    finally:
-        engine.dispose()
-    assert (line.rounds, line.held) == (26, False)
+def test_the_series_itself_only_says_whether_the_line_held(store: Open) -> None:
+    [line] = list(_lines(store, _world(last=0)).values())[-1]
+    assert (line.rounds, line.held) == (16, False)

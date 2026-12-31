@@ -1,6 +1,3 @@
-# The one place that decides which of a team's spots a page shows, so /spots, /counters, /matchup
-# and /sheet cannot disagree on what a setup, a strong habit or a defence spot is.
-
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import THIN
@@ -14,7 +11,6 @@ COUNTERS = 3
 DEFAULTS = 3
 
 
-# a setup: most of the spot's casts come before 20 s (the habit test covered setups only)
 def is_setup(early_x: int, early_n: int) -> bool:
     return 2 * early_x > early_n
 

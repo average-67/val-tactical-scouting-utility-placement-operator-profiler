@@ -23,7 +23,7 @@ class Suggestion(Out):
     league: Share | None = Field(
         default=None,
         description="The same count over the window's games the team did not play; null "
-        "where no league figure is stored for it.",
+        "where there is no league figure for it.",
     )
     map: str | None = Field(default=None, description="The map it was seen on; null for all maps.")
     side: Side | None = Field(

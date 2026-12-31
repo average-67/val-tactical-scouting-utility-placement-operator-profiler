@@ -1,5 +1,3 @@
-# A team's top choice from its earlier events, tried in its next event against the league's.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING, Protocol
 
@@ -18,7 +16,7 @@ class Trial(Protocol):
     @property
     def team(self) -> str: ...
     @property
-    def series(self) -> str: ...
+    def series(self) -> int: ...
     @property
     def hit(self) -> int: ...
     @property
@@ -28,7 +26,7 @@ class Trial(Protocol):
 
 
 def gain_note(trials: Iterable[Trial], key: str, label: str) -> list[FeatureNote]:
-    by_series: dict[str, tuple[int, int]] = defaultdict(lambda: (0, 0))
+    by_series: dict[int, tuple[int, int]] = defaultdict(lambda: (0, 0))
     teams: set[str] = set()
     hits = rival = total = 0
     for t in trials:

@@ -1,23 +1,28 @@
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
+
 import pytest
 
 from support.holders import block
 from val_scout.core.counters import MIN_ROUNDS, MIN_SERIES, Claims
+from val_scout.core.errors import NotFound
 from val_scout.core.evidence import Evidence, Share
 from val_scout.schemas.common import Suggestion
 from val_scout.schemas.enums import (
     AccuracyKind,
-    BuyKind,
     CounterRule,
-    Feature,
+    ErrorCode,
     Side,
     SuggestionAction,
 )
 from val_scout.schemas.flags import Flag
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
-from val_scout.schemas.overview import BetweenMaps, BuyRecord, FlashDuels, OverviewOut
 from val_scout.schemas.veto import ProtectOut, VetoMap, VetoOut
 from val_scout.services import counters
-from val_scout.services.overview import buy_chain
+from val_scout.services.slices import Slice
+
+if TYPE_CHECKING:
+    from val_scout.services.answers import Answers, Topic
 
 
 def rate(x: int, n: int) -> Share:
@@ -65,24 +70,7 @@ def veto_out(first_bans: Share) -> VetoOut:
     )
 
 
-def overview_out(won: Share) -> OverviewOut:
-    return OverviewOut(
-        record=None,
-        maps=[],
-        economy=[BuyRecord(buy=BuyKind.eco, won=won)],
-        buy_mix=[],
-        buy_vs=[],
-        buy_style=[],
-        rounds=won.total,
-        maps_played=0,
-        sides=[],
-        pistol=buy_chain({}),
-        between_maps=BetweenMaps(after_lost_map_pick=[], half_lead_held=Share(count=0, total=0)),
-        duels=FlashDuels(with_flash=Share(count=0, total=0), without_flash=Share(count=0, total=0)),
-    )
-
-
-HELD = Claims.of(lambda _: Evidence.repeats)  # every test held up
+HELD = Claims.of(lambda _: Evidence.repeats)
 
 
 @pytest.mark.parametrize(
@@ -151,7 +139,6 @@ def test_first_ban_threshold_cases(evidence: Share, expected: int) -> None:
         ]
 
 
-# only a call that held up is a flag, and a first ban held up within one event only
 def test_a_call_that_did_not_hold_up_is_no_flag() -> None:
     none = Claims.of(lambda _: Evidence.history)
     assert counters.operator_rules(operator_out(rate(3, 10), rate(3, 10)), none) == []
@@ -213,7 +200,6 @@ def protect_out() -> ProtectOut:
     )
 
 
-# the protect rows fold in as flags: the one whose test held up
 def test_protect_rows_that_held_up_are_flags() -> None:
     claims = Claims.of(
         lambda key: Evidence.repeats if key == "protect_best_win_rate" else Evidence.history
@@ -224,41 +210,34 @@ def test_protect_rows_that_held_up_are_flags() -> None:
     ]
 
 
-def _read(stored: dict[tuple[Feature, str | None], object]):  # noqa: ANN202
-    seen: list[tuple[Feature, str | None]] = []
+def answers(**found: object) -> Answers:
+    def read(topic: Topic, _: Slice) -> object:
+        if topic.name not in found:
+            raise NotFound(ErrorCode.no_games_in_window)
+        return found[topic.name]
 
-    def read(feature: Feature, map_name: str | None) -> object:
-        seen.append((feature, map_name))
-        return stored.get((feature, map_name))
+    def find(topic: Topic, _: Slice) -> object:
+        return found.get(topic.name)
 
-    return read, seen
-
-
-def test_from_answers_needs_the_overview() -> None:
-    read, _ = _read({(Feature.operator, None): operator_out(rate(8, 10)).model_dump()})
-    assert counters.from_answers(read) is None
+    return cast("Answers", SimpleNamespace(read=read, find=find))
 
 
-def test_from_answers_reads_only_the_stored_answers_and_skips_the_missing() -> None:
-    stored: dict[tuple[Feature, str | None], object] = {
-        (Feature.overview, None): overview_out(rate(3, 8)).model_dump(),
-        (Feature.protect, None): protect_out().model_dump(),
-    }
-    read, seen = _read(stored)
-    out = counters.from_answers(
-        read,
-        Claims.of(
-            lambda key: Evidence.repeats if key == "protect_best_win_rate" else Evidence.history
-        ),
-    )
-    assert out is not None
+SLICE = Slice("a", "all")
+
+
+def only(*held: str) -> Claims:
+    return Claims.of(lambda key: Evidence.repeats if key in held else Evidence.history)
+
+
+def test_no_overview_no_flags_answer() -> None:
+    with pytest.raises(NotFound):
+        counters.build(answers(operator=operator_out(rate(8, 10))), SLICE, HELD)
+
+
+def test_flags_come_from_the_answers_that_exist() -> None:
+    found = answers(overview=object(), protect=protect_out())
+    out = counters.build(found, SLICE, only("protect_best_win_rate"))
     assert [f.kind for f in out.flags] == [AccuracyKind.protect_best_win_rate]
-    assert {f for f, _ in seen} == {
-        Feature.overview,
-        Feature.operator,
-        Feature.veto,
-        Feature.protect,
-    }
 
 
 def test_the_claims_come_from_the_tests_and_the_rest_is_history() -> None:
@@ -272,12 +251,6 @@ def test_the_claims_come_from_the_tests_and_the_rest_is_history() -> None:
 
 
 def test_a_flag_follows_the_result_of_its_accuracy_row() -> None:
-    stored: dict[tuple[Feature, str | None], object] = {
-        (Feature.overview, None): overview_out(rate(3, 8)).model_dump(),
-        (Feature.operator, None): operator_out(rate(3, 10), rate(3, 10)).model_dump(),
-    }
-    read, _ = _read(stored)
-    claims = Claims.of(lambda key: Evidence.repeats if key == "operator_hold" else Evidence.history)
-    out = counters.from_answers(read, claims)
-    assert out is not None
+    found = answers(overview=object(), operator=operator_out(rate(3, 10), rate(3, 10)))
+    out = counters.build(found, SLICE, only("operator_hold"))
     assert [f.kind for f in out.flags] == [AccuracyKind.operator_hold]

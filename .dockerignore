@@ -1,18 +1,16 @@
-# Only what the image copies; GRID data and anything built from it never enter the build
-# (GRID licence section 3(a)).
 *
 !pyproject.toml
 !uv.lock
 !.python-version
 !backend/pyproject.toml
 !backend/src/
-!backend/database/
-backend/database/test_*.py
-backend/database/README.md
-backend/database/page.html
-backend/database/serve.py
-!deploy/start.sh
+!database/
+!grid_loader/
 !frontend/
+database/tests
+grid_loader/tests
 frontend/node_modules
 frontend/dist
+frontend/test-results
+frontend/tests
 **/__pycache__/

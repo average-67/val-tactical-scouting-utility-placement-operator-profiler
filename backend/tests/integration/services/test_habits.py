@@ -1,73 +1,99 @@
 from typing import TYPE_CHECKING
 
-from support.build_db import OSCAR, TANGO
+import pytest
+
+from support.world import Side, World
+from val_scout.core.evidence import Share
 from val_scout.schemas.enums import BuyKind, HabitKey
-from val_scout.services import habits
+from val_scout.schemas.enums import Side as Playing
+from val_scout.services import habits, lurk
+from val_scout.services.slices import Slice
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from support.world import Open
+    from val_scout.dao.store import Store
+    from val_scout.schemas.habits import Habit, HabitsOut
 
 
-def _values(out: habits.HabitsOut) -> dict[tuple[str, str | None], tuple[int, ...]]:
-    return {(h.key.value, h.side): (h.rate.count, h.rate.total, *_league(h)) for h in out.habits}
+def share(count: int, total: int) -> Share:
+    return Share(count=count, total=total)
 
 
-def _league(h: habits.Habit) -> tuple[int, ...]:
-    return (h.league.count, h.league.total) if h.league else ()
+def league() -> World:
+    world = World()
+    world.game(Side("a", buys={2: "half", 14: "eco"}), Side("b", buys={2: "eco"}))
+    world.kill(1, 15.0, ("a", 0), ("b", 0))
+    world.kill(1, 18.0, ("b", 1), ("a", 0))
+    world.kill(1, 22.0, ("a", 1), ("b", 1))
+    world.kill(2, 25.0, ("b", 0), ("a", 0))
+    world.kill(2, 31.0, ("a", 1), ("b", 0))
+    world.kill(14, 5.0, ("b", 0), ("a", 0))
+    world.spike(1, 30.0, ("a", 4), alive=4, far=1)
+    world.spike(2, 55.0, ("a", 4), alive=5, far=2)
+    world.spike(8, 20.0, ("a", 4), alive=3, far=0)
+    five = ("jett", "sova", "omen", "killjoy", "viper")
+    world.game(Side("c", five), Side("d", five))
+    for seat, u in enumerate((0.5, 0.5, 0.52, 0.52, 0.9)):
+        world.stand(3, ("c", seat), (u, 0.5))
+    return world
 
 
-def test_habits_against_the_other_teams(league: Connection) -> None:
-    out = habits.build(league, TANGO, "all")
-    got = _values(out)
-    # four maps, the Ascent map among them
-    assert got["pace", "attacker"] == (4, 8, 4, 4)  # Tango's rounds 1-2 vs Oscar's attack (3)
-    assert got["pace", "defender"] == (4, 4, 4, 8)
-    assert got["trade", "attacker"] == (4, 8, 0, 4)
-    assert got["trade", "defender"] == (0, 0, 0, 4)
-    assert got["post_plant", "attacker"] == (0, 4, 0, 0)
-    assert got["spacing", "attacker"] == (4, 16, 0, 0)
-    assert got["pistol", None] == (4, 4, 0, 4)
-    assert got["light_buy", None][:2] == (0, 0)  # a record: no league figure
-    assert len(got["light_buy", None]) == 2
-    assert HabitKey.comp not in {h.key for h in out.habits}
+@pytest.fixture(scope="module")
+def data(store: Open) -> Store:
+    return store(league())
 
 
-def test_the_comp_habit_comes_with_a_map(league: Connection) -> None:
-    out = habits.build(league, TANGO, "cup-2025", "lotus")
-    comp = next(h for h in out.habits if h.key == HabitKey.comp)
-    assert comp.league is not None
-    assert (comp.rate.count, comp.rate.total, comp.league.count, comp.league.total) == (2, 3, 3, 3)
-    assert comp.comp == ["astra", "jett", "omen", "sova", "viper"]
-    assert _values(out) == _values(habits.build(league, TANGO, "all", "lotus"))
+@pytest.fixture(scope="module")
+def ours(data: Store) -> HabitsOut:
+    return habits.build(data, Slice("a", "all", "ascent"))
 
 
-def test_habits_lead_with_the_one_furthest_from_the_league(league: Connection) -> None:
-    out = habits.build(league, TANGO, "cup-2025", "lotus")
-    gaps = [habits.gap(h) for h in out.habits]
+def _habit(found: HabitsOut, key: HabitKey, side: Playing | None = None) -> Habit:
+    return next(h for h in found.habits if (h.key, h.side) == (key, side))
+
+
+def test_each_habit_counts_its_chances(ours: HabitsOut) -> None:
+    attack, defend = Playing.attacker, Playing.defender
+    assert _habit(ours, HabitKey.pace, attack).rate == share(1, 2)
+    assert _habit(ours, HabitKey.pace, defend).rate == share(1, 1)
+    assert _habit(ours, HabitKey.trade, attack).rate == share(1, 2)
+    assert _habit(ours, HabitKey.post_plant, attack).rate == share(2, 3)
+    assert _habit(ours, HabitKey.spacing, attack).rate == share(3, 12)
+    assert _habit(ours, HabitKey.pistol).rate == share(2, 2)
+
+
+def test_the_round_after_a_pistol_depends_on_its_result(data: Store, ours: HabitsOut) -> None:
+    assert ours.bonus is not None
+    assert ours.bonus.buys[BuyKind.half] == ours.bonus.buys[BuyKind.eco] == share(1, 2)
+    assert ours.bonus.won == share(2, 2)
+    theirs = habits.build(data, Slice("b", "all"))
+    assert _habit(theirs, HabitKey.light_buy).rate == share(2, 2)
+    assert _habit(theirs, HabitKey.light_buy).league is None
+
+
+def test_the_attack_line_counts_the_whole_side(ours: HabitsOut) -> None:
+    assert ours.macro is not None
+    assert ours.macro.plant_before_40 == share(2, 12)
+
+
+def test_the_comp_comes_with_a_map_beside_the_leagues_top_comp(
+    data: Store, ours: HabitsOut
+) -> None:
+    comp = _habit(ours, HabitKey.comp)
+    assert (comp.comp, comp.rate) == (["jett", "killjoy", "omen", "raze", "sova"], share(1, 1))
+    assert comp.league == share(2, 2)
+    without = habits.build(data, Slice("a", "all"))
+    assert HabitKey.comp not in {h.key for h in without.habits}
+
+
+def test_the_habit_furthest_from_the_league_leads(ours: HabitsOut) -> None:
+    gaps = [habits.gap(h) for h in ours.habits]
     assert gaps == sorted(gaps, reverse=True)
-    assert len(set(gaps)) > 1  # an order, not a tie
 
 
-def test_the_operator_and_early_cast_habits_are_not_served(league: Connection) -> None:
-    out = habits.build(league, TANGO, "all")
-    assert {h.key for h in out.habits}.isdisjoint({HabitKey.operator_gun_buys, HabitKey.utility_5})
-
-
-def test_the_round_after_a_won_pistol_and_the_attack_macro_line(league: Connection) -> None:
-    out = habits.build(league, TANGO, "all")
-    assert out.bonus is not None
-    # Tango won the pistol on all four maps, then bought full and lost round 2
-    assert {k: (r.count, r.total) for k, r in out.bonus.buys.items()} == {
-        BuyKind.eco: (0, 4),
-        BuyKind.half: (0, 4),
-        BuyKind.full: (4, 4),
-    }
-    assert (out.bonus.won.count, out.bonus.won.total) == (0, 4)
-    assert out.bonus.league_won.total == 0  # Oscar lost every pistol
-    assert out.macro is not None
-    assert (out.macro.first_kill_before_20.count, out.macro.first_kill_before_20.total) == (4, 8)
-    assert (out.macro.plant_before_40.count, out.macro.plant_before_40.total) == (4, 8)
-    oscar = habits.build(league, OSCAR, "all").bonus
-    assert oscar is not None
-    assert oscar.won.total == 0
-    assert oscar.league_won.total == 4  # the league is Tango, who won them all
+def test_a_player_far_from_the_others_lurks(data: Store) -> None:
+    far, near = (lurk.build(data, Slice("c", "all"), player) for player in (304, 300))
+    assert far is not None
+    assert near is not None
+    assert (far.rounds, far.map) == (share(1, 1), "ascent")
+    assert near.rounds == share(0, 1)

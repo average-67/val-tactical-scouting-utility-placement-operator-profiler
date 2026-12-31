@@ -135,7 +135,7 @@ class AgentsRecord(ReplayMap):
 
 
 class Evaluation(Out):
-    """Every repeat test, as `val-scout evaluate` caches it beside the build database."""
+    """Every repeat test, as `val-scout evaluate` saves it."""
 
     features: list[FeatureNote] = Field(
         default=[], description="The held-out tests of the features added after the habit tests."

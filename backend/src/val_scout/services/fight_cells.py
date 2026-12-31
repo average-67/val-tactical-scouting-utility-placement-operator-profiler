@@ -3,41 +3,50 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
-from val_scout.core.floor import GRID
+from val_scout.core.floor import cell_at, centre, inside
 from val_scout.core.minimaps import MINIMAPS
-from val_scout.dao.build_reads import fights as fight_reads
-from val_scout.dao.by_window import ByWindow
-from val_scout.dao.run_cache import per_run
+from val_scout.dao.reads.events import kills
+from val_scout.dao.reads.games import seats
+from val_scout.dao.reads.rounds import OTHER_SIDE
 from val_scout.schemas.enums import FightKind, Side
 from val_scout.schemas.maps import FightBy, FightCell, FightsLayer
-from val_scout.services import rows, sights
+from val_scout.services import sights
+from val_scout.services.slices import games_in, lineup
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from val_scout.dao.store import Store
+    from val_scout.services.slices import Slice
 
 TOP_CELLS = 12
 TOP_GUN_CELLS = 8
 TOP_PLAYERS = 3
 
-type Who = Counter[tuple[str, str]]  # (player id, agent) -> kills or deaths
-# (team, side, kind, weapon) -> cell -> who; weapon "" sums every weapon
-type Found = dict[tuple[str, str, str, str], dict[int, Who]]
+type Who = Counter[tuple[int, str]]
+type Key = tuple[str, str, str]
+type Found = dict[Key, dict[int, Who]]
+
+ABILITY = "ability"
 
 
-def _read(conn: Connection, map_name: str, windows: list[str]) -> dict[str, Found]:
-    out: dict[str, Found] = {w: defaultdict(lambda: defaultdict(Counter)) for w in windows}
-    for team, window, side, kind, at, gun, player, agent, n in fight_reads.fight_cells(
-        conn, rows.kept(conn), map_name, windows
-    ):
-        for weapon in ("", gun):
-            out[window][team, side, kind, weapon][at][player, agent or ""] += int(n)
+def fights(store: Store, s: Slice) -> Found:
+    out: Found = defaultdict(lambda: defaultdict(Counter))
+    for g in games_in(store, s):
+        agent_of = {x.player: x.agent or "" for x in seats(store).get((g.game, s.team), ())}
+        for k in kills(store).get(g.game, ()):
+            if k.killer_team == s.team:
+                kind, side, who = FightKind.kill, k.killer_side, k.killer
+                at = k.killer_u, k.killer_v
+            else:
+                kind, side, who = FightKind.death, OTHER_SIDE[k.killer_side], k.victim
+                at = k.victim_u, k.victim_v
+            if k.killer_team == k.victim_team or not inside(*at):
+                continue
+            for weapon in ("", k.weapon or ABILITY):
+                out[side, kind, weapon][cell_at(*at)][who, agent_of.get(who, "")] += 1
     return out
 
 
-cells = per_run(ByWindow(_read))
-
-
-def _by(who: Who, handles: dict[str, str]) -> list[FightBy]:
+def _by(who: Who, handles: dict[int, str]) -> list[FightBy]:
     mine: dict[str, Counter[str]] = defaultdict(Counter)
     for (player, agent), n in who.items():
         if player in handles:
@@ -48,7 +57,6 @@ def _by(who: Who, handles: dict[str, str]) -> list[FightBy]:
     ]
 
 
-# the cells of one named place together, drawn at the busiest of them
 def _places(map_name: str, found: dict[int, Who]) -> dict[str, tuple[int, Who]]:
     out: dict[str, tuple[int, Who]] = {}
     for at, who in sorted(found.items(), key=lambda kv: (-kv[1].total(), kv[0])):
@@ -59,17 +67,17 @@ def _places(map_name: str, found: dict[int, Who]) -> dict[str, tuple[int, Who]]:
 
 
 def _cells(
-    map_name: str, key: tuple[str, str, str, str], found: dict[int, Who], handles: dict[str, str]
+    map_name: str, key: Key, found: dict[int, Who], handles: dict[int, str]
 ) -> list[FightCell]:
-    _, side, kind, gun = key
+    side, kind, gun = key
     places = _places(map_name, found)
     total = sum(who.total() for _, who in places.values())
     ranked = sorted(places.items(), key=lambda kv: (-kv[1][1].total(), kv[1][0]))
     return [
         FightCell(
             cell=at,
-            u=(at % GRID + 0.5) / GRID,
-            v=(at // GRID + 0.5) / GRID,
+            u=centre(at)[0],
+            v=centre(at)[1],
             callout=name or None,
             side=Side(side),
             kind=FightKind(kind),
@@ -81,20 +89,19 @@ def _cells(
     ]
 
 
-def build(conn: Connection, team: str, window: str, map_name: str) -> FightsLayer | None:
-    found = cells(conn, map_name, window)
-    size = {key: sum(who.total() for who in found[key].values()) for key in found if key[0] == team}
-    mine = sorted(size, key=lambda k: (k[1], k[2], k[3] != "", -size[k], k[3]))
-    handles = rows.lineup(conn, team, window)
-    out = [cell for key in mine for cell in _cells(map_name, key, found[key], handles)]
+def build(store: Store, s: Slice) -> FightsLayer | None:
+    map_name, found, names = s.map or "", fights(store, s), lineup(store, s)
+    size = {key: sum(who.total() for who in cells.values()) for key, cells in found.items()}
+    mine = sorted(size, key=lambda k: (k[0], k[1], k[2] != "", -size[k], k[2]))
+    out = [cell for key in mine for cell in _cells(map_name, key, found[key], names)]
     if not out:
         return None
-    shots = sights.fire(conn, map_name, window).get((team, window, map_name), {})
+    shots = sights.fired(store, s)
     guns = sorted(shots, key=lambda g: (-len(shots[g]), g))
     return FightsLayer(
         map=map_name,
         cells=out,
-        sight_lines=[x for g in guns for x in sights.lines(handles, map_name, g, shots[g])],
+        sight_lines=[x for g in guns for x in sights.lines(names, map_name, g, shots[g])],
         metre=round(MINIMAPS[map_name].x_mult * 100, 5),
         ranges=[x for g in guns for x in sights.ranges(g, shots[g])],
     )

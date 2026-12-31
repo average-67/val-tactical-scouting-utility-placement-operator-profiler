@@ -3,7 +3,7 @@ GET {{host}}/api/teams/{{team}}/operator
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.hold.defender.n > 0));
+  client.test("value", () => client.assert(response.body.hold.defender.total > 0));
 %}
 
 ### Operator timing

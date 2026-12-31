@@ -3,7 +3,6 @@ from val_scout.schemas.enums import Side
 from val_scout.schemas.spots import Spot
 
 
-# a made-up spot: `x` of `n` rounds, every cast a setup
 def spot(cell: int, x: int, n: int, side: Side = Side.defender, ability: str = "trap") -> Spot:
     return Spot(
         cell=cell,

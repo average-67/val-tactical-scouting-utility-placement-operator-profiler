@@ -1,158 +1,227 @@
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
-from functools import cache
-from typing import TYPE_CHECKING
+from math import dist
+from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.callouts import nearest_site, sites
+from val_scout.core.callouts import nearest, nearest_site, sites
 from val_scout.core.evidence import Share
-from val_scout.core.floor import GRID
-from val_scout.core.windows import facing
-from val_scout.dao.build_reads import spike as spike_reads
-from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import Side
+from val_scout.core.floor import cell_at, centre, inside
+from val_scout.dao.reads.events import spike_acts
+from val_scout.dao.reads.games import games_by_id, seats
+from val_scout.dao.reads.rounds import OTHER_SIDE, round_facts
+from val_scout.dao.reads.totals import orbs
+from val_scout.dao.store import kept
+from val_scout.schemas.enums import Side, SpikeAct
 from val_scout.schemas.maps import FightBy
-from val_scout.schemas.spike import SpikeMap, SpikeOut, SpikeSide, SpikeSite, SpikeSpot, SpikeTime
-from val_scout.services import rows
+from val_scout.schemas.spike import (
+    OrbSpot,
+    SpikeMap,
+    SpikeOut,
+    SpikeSide,
+    SpikeSite,
+    SpikeSpot,
+    SpikeTime,
+)
+from val_scout.services.slices import detail_games, league, lineup, own
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from collections.abc import Callable, Mapping
+
+    from val_scout.dao.store import Store
+    from val_scout.services.slices import Counted, Pair, Slice
 
 PARTS: tuple[tuple[int, int | None], ...] = ((0, 30), (30, 60), (60, None))
 TOP_PLANTERS = 5
+ORB_REACH = 0.1
+ORB_RARE = 50
+
+type Spot = tuple[float, float]
 
 
-@dataclass
-class Tally:
-    rounds: int = 0
-    plants: int = 0
-    wins: int = 0  # rounds won after a plant
-    cells: Counter[int] = field(default_factory=Counter)  # plants with a place
-    won: Counter[int] = field(default_factory=Counter)  # cell -> rounds won after the plant
-    parts: Counter[int] = field(default_factory=Counter)  # index in PARTS -> plants
-    planters: Counter[tuple[str, str]] = field(default_factory=Counter)  # (player id, agent)
-
-    def add(self, other: Tally) -> None:
-        self.rounds += other.rounds
-        self.plants += other.plants
-        self.wins += other.wins
-        self.cells += other.cells
-        self.won += other.won
-
-    def take(self, other: Tally) -> None:
-        self.rounds -= other.rounds
-        self.plants -= other.plants
-        self.wins -= other.wins
-        self.cells -= other.cells
-        self.won -= other.won
+class Seen(NamedTuple):
+    side: str
+    won: bool
+    planted: bool = False
+    cell: int | None = None
+    part: int = 0
+    player: int | None = None
+    agent: str = ""
 
 
-# (window, map, side) -> team -> tally; a `facing` window has one, under ""
-type Found = dict[tuple[str, str, str], dict[str, Tally]]
-
-
-@per_run
-@cache
-def tallies(conn: Connection) -> Found:
-    out: Found = defaultdict(lambda: defaultdict(Tally))
-    k = rows.counted(conn)
-    for team, window, m, side, n in spike_reads.side_rounds(conn, k):
-        out[window, m, side][rows.owners(team, window)[0]].rounds += int(n)
-    for team, window, m, side, at, second, player, agent, won, n in spike_reads.spikes(conn, k):
-        t = out[window, m, side][rows.owners(team, window)[0]]
-        t.plants += n
-        t.wins += n * bool(won)
-        if at is not None:
-            t.cells[at] += n
-            t.won[at] += n * bool(won)
-        if second is not None:
-            t.parts[next(i for i, (_, end) in enumerate(PARTS) if end is None or second < end)] += n
-        t.planters[player, agent or ""] += n
+@kept
+def spike_rounds(store: Store) -> Counted[Seen]:
+    plants: dict[int, dict[int, tuple]] = defaultdict(dict)
+    for game, acts in spike_acts(store).items():
+        agent_of = {
+            seat.player: seat.agent
+            for team in games_by_id(store)[game].teams
+            for seat in seats(store).get((game, team), ())
+        }
+        for act in acts:
+            if act.action != SpikeAct.planted:
+                continue
+            at = cell_at(act.u, act.v) if inside(act.u, act.v) else None
+            part = next(i for i, (_, end) in enumerate(PARTS) if end is None or act.t < end)
+            plants[game][act.round] = (True, at, part, act.player, agent_of.get(act.player) or "")
+    out: dict[Pair, Counter[Seen]] = {}
+    for (game, team), rounds in round_facts(store).items():
+        planted = plants[game]
+        out[game, team] = Counter(
+            Seen(r.side, r.won, *planted.get(number, ())) for number, r in rounds.items()
+        )
     return out
 
 
-def _site(map_name: str, name: str, mine: Tally, rest: Tally) -> SpikeSite:
-    def here(cell_counts: Counter[int]) -> Counter[int]:
-        return Counter({c: n for c, n in cell_counts.items() if nearest_site(map_name, c) == name})
+@kept
+def defuse_taps(store: Store) -> Counted[tuple[str, bool]]:
+    out: dict[Pair, Counter[tuple[str, bool]]] = defaultdict(Counter)
+    for game, acts in spike_acts(store).items():
+        begun = Counter(act.round for act in acts if act.action == SpikeAct.defuse_started)
+        for team in games_by_id(store)[game].teams:
+            facts = round_facts(store).get((game, team), {})
+            for number, n in begun.items():
+                if number in facts:
+                    out[game, team][facts[number].side, n > 1] += 1
+    return out
 
-    cells = here(mine.cells)
+
+def _near(at: Spot, places: list[Spot]) -> int | None:
+    return next((i for i, place in enumerate(places) if dist(at, place) <= ORB_REACH), None)
+
+
+@kept
+def orb_places(store: Store) -> dict[str, list[Spot]]:
+    out: dict[str, list[Spot]] = {}
+    for map_name, found in orbs(store).items():
+        seen = Counter((round(o.u, 2), round(o.v, 2)) for o in found if inside(o.u, o.v))
+        places: list[Spot] = []
+        taken: Counter[int] = Counter()
+        for at, n in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0])):
+            place = _near(at, places)
+            if place is None:
+                place = len(places)
+                places.append(at)
+            taken[place] += n
+        out[map_name] = [at for i, at in enumerate(places) if taken[i] * ORB_RARE > taken.total()]
+    return out
+
+
+@kept
+def orbs_taken(store: Store) -> Counted[tuple[str, int, bool]]:
+    out: dict[Pair, Counter[tuple[str, int, bool]]] = defaultdict(Counter)
+    for map_name, found in orbs(store).items():
+        for o in found:
+            place = _near((o.u, o.v), orb_places(store)[map_name])
+            if place is None:
+                continue
+            other = games_by_id(store)[o.game].opponent(o.team)
+            out[o.game, o.team][o.side, place, True] += 1
+            out[o.game, other][OTHER_SIDE[o.side], place, False] += 1
+    return out
+
+
+class Tally:
+    def __init__(self, found: Mapping[Seen, int], side: Side) -> None:
+        self.found = {seen: n for seen, n in found.items() if seen.side == side}
+
+    def count(self, wanted: Callable[[Seen], object]) -> int:
+        return sum(n for seen, n in self.found.items() if wanted(seen))
+
+    def cells(self, *, won: bool = False) -> Counter[int]:
+        out: Counter[int] = Counter()
+        for seen, n in self.found.items():
+            if seen.cell is not None and seen.won >= won:
+                out[seen.cell] += n
+        return out
+
+
+def _site(map_name: str, name: str, mine: Tally, rest: Tally) -> SpikeSite:
+    def here(found: Counter[int]) -> Counter[int]:
+        return Counter({c: n for c, n in found.items() if nearest_site(map_name, c) == name})
+
+    cells, others = here(mine.cells()), rest.cells()
     return SpikeSite(
         site=name,
-        planted=Share(count=cells.total(), total=mine.cells.total()),
-        league=Share(count=here(rest.cells).total(), total=rest.cells.total()),
-        won=Share(count=here(mine.won).total(), total=cells.total()),
+        planted=Share(count=cells.total(), total=mine.cells().total()),
+        league=Share(count=here(others).total(), total=others.total()),
+        won=Share(count=here(mine.cells(won=True)).total(), total=cells.total()),
         spots=[
             SpikeSpot(
-                cell=c,
-                u=(c % GRID + 0.5) / GRID,
-                v=(c // GRID + 0.5) / GRID,
-                planted=Share(count=n, total=cells.total()),
+                cell=c, u=centre(c)[0], v=centre(c)[1], planted=Share(count=n, total=cells.total())
             )
             for c, n in sorted(cells.items(), key=lambda kv: (-kv[1], kv[0]))
         ],
     )
 
 
-def _planters(mine: Tally, handles: dict[str, str]) -> list[FightBy]:
+def _planters(mine: Tally, names: dict[int, str]) -> list[FightBy]:
     by: dict[str, Counter[str]] = defaultdict(Counter)
-    for (player, agent), n in mine.planters.items():
-        if player in handles:
-            by[handles[player]][agent] += n
+    for seen, n in mine.found.items():
+        if seen.planted and seen.player in names:
+            by[names[seen.player]][seen.agent] += n
     top = sorted(by.items(), key=lambda kv: (-kv[1].total(), kv[0]))[:TOP_PLANTERS]
     return [
         FightBy(player=p, agent=min(a, key=lambda x: (-a[x], x)), count=a.total()) for p, a in top
     ]
 
 
-# the league: every other team, less the team's opponents in the games against it
-def _league(found: Found, team: str, window: str, m: str, side: Side) -> Tally:
-    rest = Tally()
-    for other, t in found[window, m, side].items():
-        if other != team:
-            rest.add(t)
-    if met := found.get((facing(window, team), m, side)):
-        rest.take(met[""])
-    return rest
+def _tapped(found: Mapping[tuple[str, bool], int], side: Side) -> Share:
+    return Share(count=found[side, True], total=found[side, True] + found[side, False])
 
 
-def _side(
-    map_name: str, side: Side, mine: Tally, rest: Tally, handles: dict[str, str]
-) -> SpikeSide:
-    n = mine.plants
+def _orbs(store: Store, s: Slice, side: Side) -> list[OrbSpot]:
+    found = own(store, orbs_taken, s)
+    spots = [
+        OrbSpot(
+            u=u,
+            v=v,
+            callout=nearest(s.map or "", cell_at(u, v)),
+            taken=Share(
+                count=found[side, i, True], total=found[side, i, True] + found[side, i, False]
+            ),
+        )
+        for i, (u, v) in enumerate(orb_places(store).get(s.map or "", ()))
+    ]
+    return sorted((o for o in spots if o.taken.total), key=lambda o: (-o.taken.total, o.u))
+
+
+def _side(store: Store, s: Slice, side: Side, mine: Tally, rest: Tally) -> SpikeSide:
+    map_name, names = s.map or "", lineup(store, s)
+    n, league_n = mine.count(lambda s: s.planted), rest.count(lambda s: s.planted)
     found = [_site(map_name, name, mine, rest) for name in sites(map_name)]
     return SpikeSide(
         side=side,
-        planted=Share(count=n, total=mine.rounds),
-        league=Share(count=rest.plants, total=rest.rounds),
-        won=Share(count=mine.wins, total=n),
-        league_won=Share(count=rest.wins, total=rest.plants),
+        planted=Share(count=n, total=mine.count(bool)),
+        league=Share(count=league_n, total=rest.count(bool)),
+        won=Share(count=mine.count(lambda s: s.planted and s.won), total=n),
+        league_won=Share(count=rest.count(lambda s: s.planted and s.won), total=league_n),
         times=[
-            SpikeTime(from_s=a, to_s=b, planted=Share(count=mine.parts[i], total=n))
+            SpikeTime(
+                from_s=a,
+                to_s=b,
+                planted=Share(count=mine.count(lambda s, i=i: s.planted and s.part == i), total=n),
+            )
             for i, (a, b) in enumerate(PARTS)
         ],
         sites=sorted(found, key=lambda s: (-s.planted.count, s.site)),
-        planters=_planters(mine, handles) if side == Side.attacker else [],
+        planters=_planters(mine, names) if side == Side.attacker else [],
+        tapped=_tapped(own(store, defuse_taps, s), side),
+        league_tapped=_tapped(league(store, defuse_taps, s), side),
+        orbs=_orbs(store, s, side),
     )
 
 
-def build(conn: Connection, team: str, window: str) -> SpikeOut | None:
-    found = tallies(conn)
-    handles = rows.lineup(conn, team, window)
-    maps = [
-        SpikeMap(
-            map=m,
-            sides=[
-                _side(
-                    m,
-                    side,
-                    found[window, m, side][team],
-                    _league(found, team, window, m, side),
-                    handles,
-                )
-                for side in (Side.attacker, Side.defender)
-                if team in found.get((window, m, side), {})
-            ],
-        )
-        for m in sorted({m for w, m, _ in found if w == window})
-    ]
-    kept = [m for m in maps if m.sides]
-    return SpikeOut(maps=kept) if kept else None
+def _map(store: Store, s: Slice) -> SpikeMap:
+    mine, rest = own(store, spike_rounds, s), league(store, spike_rounds, s)
+    return SpikeMap(
+        map=s.map or "",
+        sides=[
+            _side(store, s, side, Tally(mine, side), Tally(rest, side))
+            for side in Side
+            if any(seen.side == side for seen in mine)
+        ],
+    )
+
+
+def build(store: Store, s: Slice) -> SpikeOut | None:
+    maps = [_map(store, s.on(m)) for m in sorted({g.map for g in detail_games(store, s)})]
+    return SpikeOut(maps=maps) if maps else None

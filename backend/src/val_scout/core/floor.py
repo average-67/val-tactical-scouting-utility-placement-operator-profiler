@@ -1,6 +1,14 @@
-# What the hosted app database may hold (docs/decisions.md, "Data rules"): results and
-# statistics, never GRID files or events. The writer and the leak scan share these values.
+GRID = 20
 
-GRID_CM = 500  # hosted map cells: every published coordinate is the centre of a 500 cm cell
-GRID = 20  # map layer cells per side of the outline box: 560 cm or more on every map
-FORBIDDEN_COLUMNS = frozenset({"game_id", "series_id", "player_id", "team_id"})
+
+def inside(u: float, v: float) -> bool:
+    return 0 <= u <= 1 and 0 <= v <= 1
+
+
+def cell_at(u: float, v: float, grid: int = GRID) -> int:
+    return min(int(v * grid), grid - 1) * grid + min(int(u * grid), grid - 1)
+
+
+def centre(cell: int) -> tuple[float, float]:
+    row, column = divmod(cell, GRID)
+    return (column + 0.5) / GRID, (row + 0.5) / GRID

@@ -48,9 +48,3 @@ class ReviewOut(Out):
         "lines."
     )
     lines: list[ReviewLine] = Field(description="By map, side and rounds, most rounds first.")
-
-
-class StoredReview(Out):
-    """The reviews of one team as stored. Not served."""
-
-    series: list[ReviewOut] = Field(description="Every reviewable series of the team.")

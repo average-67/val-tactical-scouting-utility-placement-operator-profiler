@@ -173,6 +173,26 @@ class UtilityUse(Out):
     )
 
 
+class Totals(Out):
+    """What a player did over every map of the slice, with round detail or not."""
+
+    maps: int = Field(description="His maps for the team.")
+    kills: int = Field(description="His kills in them.")
+    deaths: int = Field(description="His deaths.")
+    assists: int = Field(description="His assists, as the game counts them.")
+    orbs: int = Field(description="Ultimate orbs he took.")
+
+
+class AssistPair(Out):
+    """How often one player of the lineup helps another to a kill."""
+
+    killer: str = Field(description="Who got the kill.")
+    assister: str = Field(description="Who helped, as the game counts assists.")
+    kills: Share = Field(
+        description="count = kills with this help; total = the killer's kills in these maps."
+    )
+
+
 class Player(Out):
     """One player of the team with their agent pool in the window."""
 
@@ -185,6 +205,7 @@ class Player(Out):
         "player's last 20 maps (of any map, in the window) played on it, then most maps on it "
         "(ties by name); count and total are the maps on that map in the window, not the last 20."
     )
+    totals: Totals = Field(description="His numbers over every map of the slice.")
     rounds: int = Field(
         description="Rounds the player played for the team in the slice; 0 without round detail."
     )
@@ -210,7 +231,8 @@ class Player(Out):
         description="Per map, most maps first (ties by name); with `map` that map alone.",
     )
     weapon_kills: list[WeaponKills] = Field(
-        description="His kills by weapon, most first (ties by name)."
+        description="His kills by weapon over every map of the slice, with round detail or not, "
+        "most first (ties by name)."
     )
     trades: list[Trade] = Field(
         description="The teammates who traded his deaths, most first (ties by name)."
@@ -261,6 +283,10 @@ class PlayersOut(Windowed):
 
     players: list[Player] = Field(
         description="The five with the latest maps of the window, most maps first (ties by name)."
+    )
+    assists: list[AssistPair] = Field(
+        description="Who helps whom to a kill, for every two of `players` with one, over every "
+        "map of the slice: a record."
     )
     gun_wins: list[GunWin] = Field(
         description="Full-buy guns, half-buy guns, then pistol-round sidearms, most held first "

@@ -18,8 +18,6 @@ if TYPE_CHECKING:
 
 type Claim = tuple[Evidence, str | None]
 
-# Both Operator rules flag a share of 30%+ over 8+ rounds;
-# `val-scout evaluate` holds both out by event.
 FLAG_SHARE = 0.3
 OPERATOR_HOLD_SHARE = FLAG_SHARE
 OPERATOR_AGENT_SHARE = FLAG_SHARE

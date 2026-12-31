@@ -1,170 +1,101 @@
-from typing import TYPE_CHECKING
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any
 
-from support import build_db
-from support.build_db import ACE, BEE, DOT, OSCAR, TANGO
-from val_scout.schemas.enums import BuyKind
-from val_scout.services import overview, rows
+import pytest
 
-G = {"g1", "g2"}  # series s1: one series of two maps
+from support.world import START, WON, Side, World
+from val_scout.core.evidence import Share
+from val_scout.schemas.enums import BuyKind, RoundEnd
+from val_scout.schemas.enums import Side as Playing
+from val_scout.services import overview
+from val_scout.services.slices import Slice
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from support.world import Open
+    from val_scout.dao.store import Store
+    from val_scout.schemas.overview import OverviewOut
 
-    from sqlalchemy import Connection
-
-
-def test_overview_counts_every_map(league: Connection) -> None:
-    out = overview.build(league, TANGO, "all")
-    assert out is not None
-    assert (out.maps_played, out.rounds) == (4, 16)
-    lotus, ascent = out.maps
-    assert (
-        lotus.map,
-        lotus.maps.count,
-        lotus.maps.total,
-        lotus.rounds.count,
-        lotus.rounds.total,
-    ) == (
-        "lotus",
-        2,
-        3,
-        6,
-        12,
-    )
-    assert (ascent.map, ascent.maps.count, ascent.maps.total) == ("ascent", 1, 1)
-    assert out.record is not None
-    assert (out.record.count, out.record.total) == (3, 3)
-    other = overview.build(league, OSCAR, "2025")
-    assert other is not None
-    assert other.record is not None
-    assert (other.record.count, other.maps[0].maps.count) == (0, 1)
+LOST = "2222221111112222222"
 
 
-def test_a_series_record_of_one_series_is_served(tmp_path: Path) -> None:
-    one = {
-        name: [r for r in found if r.get("series_id", "s1") == "s1" and r.get("game_id", "g1") in G]
-        for name, found in build_db.tables().items()
+def share(count: int, total: int) -> Share:
+    return Share(count=count, total=total)
+
+
+def league() -> World:
+    world = World()
+    maps = [("ascent", LOST), ("bind", WON), ("haven", WON)]
+    for number, (name, won) in enumerate(maps, 1):
+        when = START + timedelta(hours=number)
+        ours = Side("a", buys={2: "eco", 3: "half"}, guns={(4, 0): "operator"})
+        shared: dict[str, Any] = {"map_name": name, "number": number, "series": "one"}
+        world.game(ours, Side("b", buys={3: "eco"}), won=won, when=when, **shared)
+    world.veto("one", ("ban", "a", "lotus"), ("pick", "b", "ascent"), ("pick", "a", "bind"))
+    world.cast(4, 9.0, ("a", 1), "flashpoint", game=2)
+    world.kill(4, 10.0, ("a", 0), ("b", 0), game=2)
+    world.cast(5, 9.0, ("a", 0), "flashpoint", game=2)
+    world.kill(5, 10.0, ("b", 0), ("a", 0), game=2)
+    world.game(Side("c"), Side("d"), won=WON + "2" * 6 + "121211", when=START - timedelta(days=9))
+    return world
+
+
+@pytest.fixture(scope="module")
+def data(store: Open) -> Store:
+    return store(league())
+
+
+@pytest.fixture(scope="module")
+def ours(data: Store) -> OverviewOut:
+    return overview.build(data, Slice("a", "all")) or pytest.fail("no overview")
+
+
+def test_the_record_counts_series_maps_and_rounds(ours: OverviewOut) -> None:
+    assert (ours.record, ours.maps_played, ours.rounds) == (share(1, 1), 3, 57)
+    assert {m.map: (m.maps, m.rounds, m.detail) for m in ours.maps} == {
+        "ascent": (share(0, 1), share(6, 19), 1),
+        "bind": (share(1, 1), share(13, 19), 1),
+        "haven": (share(1, 1), share(13, 19), 1),
     }
-    engine = build_db.write(tmp_path / "one.duckdb", one)
-    with engine.connect() as conn:
-        out = overview.build(conn, TANGO, "all")
-        assert overview.build(conn, TANGO, "nope") is None
-    engine.dispose()
-    assert out is not None
-    assert out.record is not None
-    assert out.record.total == 1
-    assert (out.maps_played, out.maps[0].maps.total) == (2, 2)  # the maps are still served
-
-
-def test_economy_is_the_round_win_rate_per_buy(league: Connection) -> None:
-    out = overview.build(league, TANGO, "all")
-    assert out is not None
-    # four maps: a won pistol, a won half buy and two lost full buys each
-    assert [(e.buy, e.won.count, e.won.total) for e in out.economy] == [
-        (BuyKind.pistol, 4, 4),
-        (BuyKind.eco, 0, 0),
-        (BuyKind.half, 4, 4),
-        (BuyKind.full, 0, 8),
-    ]
-    assert sum(e.won.total for e in out.economy) == out.rounds
-
-
-def test_sides_split_the_rounds_of_the_window(league: Connection) -> None:
-    out = overview.build(league, TANGO, "all")
-    assert out is not None
-    # three kept maps: rounds 1-2 on attack (a won pistol, a lost full buy), 3-4 on defense
-    assert [(s.side, s.rounds.count, s.rounds.total) for s in out.sides] == [
-        ("attacker", 4, 8),
-        ("defender", 4, 8),
-    ]
-    assert sum(s.rounds.total for s in out.sides) == out.rounds
-
-
-def test_the_pistol_chain_follows_the_pistol_round(league: Connection) -> None:
-    out = overview.build(league, TANGO, "all")
-    assert out is not None
-    chain = out.pistol
-    assert [(r.count, r.total) for r in (chain.pistol, chain.conversion, chain.bonus)] == [
-        (4, 4),
-        (0, 4),
-        (0, 0),
-    ]
-
-
-def test_between_maps_counts_the_next_map_after_a_lost_one_and_the_half_lead(
-    tmp_path: Path,
-) -> None:
-    tables = build_db.tables()
-    # s1: g1 (ascent) lost by Tango; its own pick lotus (g2) comes later. g2, lost too, has none
-    for r in (r for r in tables["game_team"] if r["series_id"] == "s1"):
-        r["game_number"] = int(r["game_id"][1:])
-        if r["team_id"] == TANGO:
-            r["won"] = False
-        if r["game_id"] == "g1":
-            r["map"] = "ascent"
-    # g3: Tango wins rounds 1-3 of the first half and so leads (it won the map)
-    for r in tables["team_round"]:
-        if r["game_id"] == "g3" and r["team_id"] == TANGO and r["round"] == 2:
-            r["won"] = True
-    engine = build_db.write(tmp_path / "between.duckdb", tables)
-    with engine.connect() as conn:
-        out = overview.build(conn, TANGO, "all")
-    engine.dispose()
-    assert out is not None
-    after = [(n.map, n.rate.count, n.rate.total) for n in out.between_maps.after_lost_map_pick]
-    assert after == [("lotus", 1, 1)]
-    # g1 and g2 are 2 of 4 rounds won (no lead); g3 leads and was won; g4 is 2 of 4 too
-    held = out.between_maps.half_lead_held
-    assert (held.count, held.total) == (1, 1)
-
-
-def _cast(game: str, team: str, t: float, ability: str, rnd: int = 1, *, player: str = "x") -> dict:
-    return {"game_id": game, "round": rnd, "t": t, "team_id": team, "player_id": player} | {
-        "ability": ability,
-        "slot": "ABILITY_1",
+    assert {s.side: s.rounds for s in ours.sides} == {
+        Playing.attacker: share(6 + 6 + 6, 36),
+        Playing.defender: share(0 + 7 + 7, 21),
     }
 
 
-def test_first_duels_are_counted_with_and_without_a_teammates_flash(tmp_path: Path) -> None:
-    found = build_db.tables()
-    found["casts"] = [
-        _cast("g1", TANGO, 9.0, "flashpoint"),  # 1 s before the first kill of round 1: a flash duel
-        _cast("g1", OSCAR, 9.0, "flashpoint"),
-        _cast("g1", TANGO, 20.0, "flashpoint", rnd=2),  # 10 s before the kill of round 2: no
-        _cast("g1", TANGO, 9.5, "flashpoint", rnd=3),  # after the first kill of round 3: no
-    ]
-    engine = build_db.write(tmp_path / "duels.duckdb", found)
-    with engine.connect() as conn:
-        tango = overview.build(conn, TANGO, "all")
-        oscar = overview.build(conn, OSCAR, "all")
-    engine.dispose()
-    assert tango is not None
-    assert oscar is not None
-    # Tango loses rounds 1 and 2 and wins round 3 on each of four maps
-    assert tango.duels.with_flash.model_dump() == {"count": 0, "total": 1}
-    assert tango.duels.without_flash.model_dump() == {"count": 4, "total": 11}
-    assert oscar.duels.with_flash.model_dump() == {"count": 1, "total": 1}
-    assert oscar.duels.without_flash.model_dump() == {"count": 7, "total": 11}
+def test_the_economy_is_the_round_win_rate_per_buy(ours: OverviewOut) -> None:
+    won = {b.buy: b.won for b in ours.economy}
+    assert won[BuyKind.pistol] == share(4, 6)
+    assert won[BuyKind.eco] == won[BuyKind.half] == share(2, 3)
+    assert sum(w.total for w in won.values()) == 57
+    versus = {(v.buy, v.against): v.won for v in ours.buy_vs}
+    assert versus[BuyKind.half, BuyKind.eco] == share(2, 3)
+    assert versus[BuyKind.eco, BuyKind.full] == share(2, 3)
 
 
-def test_a_duelists_own_flash_is_not_a_teammates(tmp_path: Path) -> None:
-    found = build_db.tables()
-    found["casts"] = [
-        _cast("g1", TANGO, 9.0, "flashpoint", player=ACE[0]),  # round 1: Dot kills Ace
-        _cast("g1", OSCAR, 9.0, "flashpoint", player=DOT[0]),
-        _cast("g2", TANGO, 9.0, "flashpoint", player=BEE[0]),  # Ace's teammate
-    ]
-    engine = build_db.write(tmp_path / "own_flash.duckdb", found)
-    with engine.connect() as conn:
-        tango = overview.build(conn, TANGO, "all")
-        oscar = overview.build(conn, OSCAR, "all")
-    engine.dispose()
-    assert tango is not None
-    assert oscar is not None
-    assert tango.duels.with_flash.model_dump() == {"count": 0, "total": 1}
-    assert tango.duels.without_flash.model_dump() == {"count": 4, "total": 11}
-    assert oscar.duels.with_flash.model_dump() == {"count": 0, "total": 0}
+def test_the_pistol_chain_follows_the_pistol_round(ours: OverviewOut) -> None:
+    chain = ours.pistol
+    assert (chain.pistol, chain.conversion, chain.bonus) == (share(4, 6), share(4, 4), share(4, 4))
 
 
-def test_team_ids_are_read_once_per_run(league: Connection) -> None:
-    assert rows.team_ids(league) is rows.team_ids(league)
+def test_between_maps_counts_the_pick_after_a_lost_map_and_the_half_lead(ours: OverviewOut) -> None:
+    after = [(n.map, n.rate) for n in ours.between_maps.after_lost_map_pick]
+    assert after == [("bind", share(1, 1))]
+    assert ours.between_maps.half_lead_held == share(0, 0)
+
+
+def test_a_flash_counts_for_the_duel_of_a_team_mate_only(ours: OverviewOut) -> None:
+    assert ours.duels.with_flash == share(1, 1)
+    assert ours.duels.without_flash == share(0, 1)
+
+
+def test_the_ends_of_rounds_and_overtime(data: Store, ours: OverviewOut) -> None:
+    ends = {(e.side, e.won, e.ended): e.rounds for e in ours.endings}
+    assert ends[Playing.attacker, True, RoundEnd.elimination] == share(18, 18)
+    assert ours.overtime == share(0, 0)
+    theirs = overview.build(data, Slice("c", "all"))
+    assert theirs is not None
+    assert theirs.overtime == share(1, 1)
+
+
+def test_a_team_without_games_has_no_overview(data: Store) -> None:
+    assert overview.build(data, Slice("nobody", "all")) is None

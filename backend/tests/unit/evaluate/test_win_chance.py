@@ -1,25 +1,31 @@
 from datetime import UTC, datetime
 
+from val_scout.core.rating import Result
 from val_scout.evaluate.win_chance import score as win_test
 
 
-def _results() -> list[dict]:
+def _result(game: int, at: datetime, teams: str, winner: str, margin: float) -> Result:
+    first, second = teams
+    return Result(
+        game=game,
+        series=game // 2,
+        started_at=at,
+        first=first,
+        second=second,
+        first_won=winner == first,
+        season=at.year,
+        map="bind",
+        margin=margin,
+        fits=True,
+    )
+
+
+def _results() -> list[Result]:
     out = []
     for i in range(120):
-        year = 2025 if i < 60 else 2026
-        out.append(
-            {
-                "game": f"g{i}",
-                "series": f"s{i // 2}",
-                "started_at": datetime(year, 1, 1 + i % 28, i // 28, tzinfo=UTC),
-                "first": "abcd"[i % 4],
-                "second": "abcd"[(i + 1) % 4],
-                "winner": min("abcd"[i % 4], "abcd"[(i + 1) % 4]),
-                "season": year,
-                "margin": 0.3 if "abcd"[i % 4] < "abcd"[(i + 1) % 4] else -0.3,
-                "fits": True,
-            }
-        )
+        teams = "abcd"[i % 4] + "abcd"[(i + 1) % 4]
+        at = datetime(2025 if i < 60 else 2026, 1, 1 + i % 28, i // 28, tzinfo=UTC)
+        out.append(_result(i, at, teams, min(teams), 0.3 if teams[0] < teams[1] else -0.3))
     return out
 
 
@@ -44,21 +50,9 @@ def test_no_ready_map_is_untested() -> None:
 
 def test_the_maps_under_ten_have_their_own_test_row() -> None:
     results = _results()
-    # a new team in 2026: its first map has no rating, the next two are under 10 maps
-    for i in range(3):
-        results.append(
-            {
-                "game": f"n{i}",
-                "series": f"n{i}",
-                "started_at": datetime(2026, 2, 1 + i, tzinfo=UTC),
-                "first": "a",
-                "second": "e",
-                "winner": "a",
-                "season": 2026,
-                "margin": 0.3,
-                "fits": True,
-            }
-        )
+    results += [
+        _result(200 + 2 * i, datetime(2026, 2, 1 + i, tzinfo=UTC), "ae", "a", 0.3) for i in range(3)
+    ]
     note, under, _ = win_test(results)
     assert under.key == "win_estimate_under_ready"
     assert under.key != note.key

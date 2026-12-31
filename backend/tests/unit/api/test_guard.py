@@ -45,7 +45,7 @@ def test_ten_wrong_passwords_block_one_client_for_a_minute(monkeypatch: pytest.M
     monkeypatch.setattr(guard.time, "monotonic", lambda: now)
     client = client_of(password=GATE)
     assert {ask(client, given="no") for _ in range(WRONG_PASSWORDS)} == {401}
-    assert ask(client, given=GATE) == 429  # the right one waits too, or guessing would go on
+    assert ask(client, given=GATE) == 429
     assert ask(client, "/api/health") == 200
     assert ask(client, given=GATE, ip="2") == 200
     now = guard.WINDOW_S + 1
@@ -79,12 +79,11 @@ def test_an_address_is_forgotten_after_a_minute(monkeypatch: pytest.MonkeyPatch)
         assert not seen.full(client)
         seen.add(client)
         now += guard.WINDOW_S * 0.6
-    assert seen.full("c") is False  # any client's request drops the ones past their window
+    assert seen.full("c") is False
     assert list(vars(seen)["_times"]) == ["a"]
 
 
 def test_the_table_of_clients_stays_small(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(guard, "MAX_CLIENTS", 2)
     client = client_of(rate_limit=1)
-    # 1 is seen again before 3 comes, so 2 is the one forgotten
     assert [ask(client, ip=ip) for ip in "121312"] == [200, 200, 429, 200, 429, 200]

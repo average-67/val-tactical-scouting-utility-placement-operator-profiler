@@ -9,14 +9,12 @@ def _at(day: int) -> datetime:
 
 def _league(*, steady: bool) -> list[Row]:
     rows = []
-    # event "a" (days 1-5) is history, event "b" (days 10-14) is forecast; even teams always buy
-    # light in 4 rounds a map, odd teams never (or, not steady, the other way round in event b)
     for t in range(8):
         for event, day in (("a", 1), ("b", 10)):
             for i in range(5):
-                game = f"{event}{t}{i}"
+                game = 10 * day * 100 + 10 * t + i
                 light = t % 2 == 0 if steady or event == "a" else t % 2 == 1
-                rows.append(Row(game, f"s{game}", event, _at(day + i), str(t), "", 4 * light, 4))
+                rows.append(Row(game, game, event, _at(day + i), str(t), "", 4 * light, 4))
     return rows
 
 

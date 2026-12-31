@@ -1,72 +1,58 @@
-from collections import Counter, defaultdict
-from functools import lru_cache
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from val_scout.core.abilities import CLASSES, NOT_UTILITY, ULTIMATES, kind_of
-from val_scout.dao.build_reads import utility as utility_reads
-from val_scout.dao.run_cache import per_run
+from val_scout.dao.reads.abilities import casts_made, charges_left
+from val_scout.dao.reads.events import loadouts
+from val_scout.dao.store import kept
 from val_scout.schemas.players import KindUse, UtilityUse
-from val_scout.services import fights
+from val_scout.services.slices import detail_games, own
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from val_scout.dao.store import Store
+    from val_scout.services.slices import Counted, Pair, Slice
 
-WHOLE_TEAM = ""
+ULTIMATE = "ultimate"
 
-
-class Use:
-    def __init__(self) -> None:
-        self.maps = 0
-        self.used: Counter[str] = Counter()
-        self.unused: Counter[str] = Counter()
-
-    def add(self, other: Use) -> None:
-        self.used.update(other.used)
-        self.unused.update(other.unused)
-
-    def out(self) -> UtilityUse:
-        return UtilityUse(
-            maps=self.maps,
-            kinds=[
-                KindUse(kind=k, used=self.used[k], unused=self.unused[k])
-                for k in CLASSES
-                if self.used[k] or self.unused[k]
-            ],
-        )
+type Use = tuple[int, str, bool]
 
 
-def _left(charges: str | None) -> list[tuple[str, int]]:
-    held = [item.rsplit(":", 1) for item in (charges or "").split(",") if item]
-    return [
-        ("ultimate" if ability in ULTIMATES else kind_of(ability), int(n))
-        for ability, n in held
-        if ability not in NOT_UTILITY
-    ]
-
-
-@per_run
-@lru_cache(maxsize=1)
-def _games(conn: Connection, team: str) -> dict[str, dict[str, Use]]:
-    out: dict[str, dict[str, Use]] = defaultdict(lambda: defaultdict(Use))
-    for game, player, charges, rounds, ultimates in utility_reads.player_rounds(conn, team):
-        use = out[game][player]
-        use.used["ultimate"] += ultimates
-        for kind, n in _left(charges):
-            use.unused[kind] += rounds * n
-    for game, player, ability, n in utility_reads.player_casts(conn, team):
-        out[game][player].used[kind_of(ability)] += n
+@kept
+def uses(store: Store) -> Counted[Use]:
+    out: dict[Pair, Counter[Use]] = {}
+    for pair, found in loadouts(store).items():
+        out[pair] = Counter((r.player, ULTIMATE, True) for r in found if r.used_ultimate)
+    for used, counts in ((True, casts_made(store)), (False, charges_left(store))):
+        for pair, found in counts.items():
+            for (player, ability), n in found.items():
+                if ability in NOT_UTILITY or (used and ability in ULTIMATES):
+                    continue
+                kind = ULTIMATE if ability in ULTIMATES else kind_of(ability)
+                out[pair][player, kind, used] += n
     return out
 
 
-def build(
-    conn: Connection, team: str, window: str, map_name: str | None = None
-) -> dict[str, UtilityUse]:
-    played, out = _games(conn, team), defaultdict(Use)
-    for game, _, _ in fights.slice_games(conn).get((team, window, map_name or ""), []):
-        found = played.get(game, {})
-        out[WHOLE_TEAM].maps += bool(found)
-        for player, use in found.items():
-            out[player].maps += 1
-            out[player].add(use)
-            out[WHOLE_TEAM].add(use)
-    return {who: use.out() for who, use in out.items() if use.maps}
+def _out(found: Counter[tuple[str, bool]], maps: int) -> UtilityUse:
+    return UtilityUse(
+        maps=maps,
+        kinds=[
+            KindUse(kind=k, used=found[k, True], unused=found[k, False])
+            for k in CLASSES
+            if found[k, True] or found[k, False]
+        ],
+    )
+
+
+def whole_team(store: Store, s: Slice) -> UtilityUse | None:
+    found: Counter[tuple[str, bool]] = Counter()
+    for (_, kind, used), n in own(store, uses, s).items():
+        found[kind, used] += n
+    maps = len(detail_games(store, s))
+    return _out(found, maps) if maps else None
+
+
+def of_player(store: Store, s: Slice, player: int, maps: int) -> UtilityUse | None:
+    found = Counter(
+        {(kind, used): n for (p, kind, used), n in own(store, uses, s).items() if p == player}
+    )
+    return _out(found, maps) if maps else None

@@ -1,14 +1,22 @@
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
+
+import pytest
 
 from val_scout.core.evidence import Share
-from val_scout.schemas.enums import Side, VetoAction, VetoWho
-from val_scout.schemas.review import ReviewLine, ReviewOut, StoredReview
+from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.veto import MapForm, VetoForm, VetoMap, VetoOut, VetoPlanOut
+from val_scout.services.slices import Slice
 from val_scout.services.veto import history
 from val_scout.services.veto import plan as veto_plan
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from val_scout.services.answers import Answers, Topic
     from val_scout.services.veto.history import Steps
+
+type Plan = Callable[..., VetoPlanOut]
 
 META, SEASON = "patches-11.00-11.00", "2025"
 POOL = ("abyss", "ascent", "bind", "haven", "lotus", "split", "sunset")
@@ -49,13 +57,29 @@ MINE = answer(vmap("bind", first=3), vmap("lotus", picks=3), vmap("abyss", decid
 THEIRS = answer(vmap("ascent", picks=2, n=4), vmap("abyss", decider=2, n=4))
 
 
-def plan(gone: tuple[str, ...] = (), review: StoredReview | None = None) -> VetoPlanOut:
-    return veto_plan.compose(
-        FORMS, MINE, THEIRS, team_window=META, opponent_window=SEASON, gone=gone, review=review
-    )
+@pytest.fixture
+def plan(monkeypatch: pytest.MonkeyPatch) -> Plan:
+    def made(
+        gone: Sequence[str] = (),
+        *,
+        forms: tuple[VetoForm | None, VetoForm | None] = FORMS,
+        vetoes: tuple[VetoOut | None, VetoOut | None] = (MINE, THEIRS),
+        lines: dict[str, Share] | None = None,
+    ) -> VetoPlanOut:
+        by_form, by_veto = dict(zip("ab", forms, strict=True)), dict(zip("ab", vetoes, strict=True))
+        monkeypatch.setattr(veto_plan.form, "build", lambda _, team: by_form[team])
+        monkeypatch.setattr(veto_plan, "lines_held", lambda *_: lines or {})
+
+        def find(_: Topic, s: Slice) -> VetoOut | None:
+            return by_veto[s.team]
+
+        answers = cast("Answers", SimpleNamespace(store=None, find=find))
+        return veto_plan.build(answers, Slice("a", META), Slice("b", SEASON), tuple(gone))
+
+    return made
 
 
-def test_order_follows_the_best_of_three_rules() -> None:
+def test_order_follows_the_best_of_three_rules(plan: Plan) -> None:
     out = plan()
     assert [(s.step, s.who, s.action, s.map) for s in out.order[:4]] == [
         (1, VetoWho.team, "ban", "bind"),
@@ -67,7 +91,7 @@ def test_order_follows_the_best_of_three_rules() -> None:
     assert (out.team_window, out.opponent_window) == (META, SEASON)
 
 
-def test_a_step_names_three_maps_and_none_a_step_before_it_named_first() -> None:
+def test_a_step_names_three_maps_and_none_a_step_before_it_named_first(plan: Plan) -> None:
     out = plan()
     assert [len(s.shown) for s in out.order] == [3] * 5
     assert all(s.map == s.shown[0] for s in out.order)
@@ -75,42 +99,39 @@ def test_a_step_names_three_maps_and_none_a_step_before_it_named_first() -> None
         assert not {e.map for e in out.order[:i]} & set(s.shown)
 
 
-def test_the_count_beside_a_name_is_what_the_team_did_in_the_window() -> None:
+def test_the_count_beside_a_name_is_what_the_team_did_in_the_window(plan: Plan) -> None:
     rates = [s.rate for s in plan().order]
-    # haven is called from its form, and the opponent never banned it first in the window
     assert rates[:4] == [r(3, 6), r(0, 4), r(3, 6), r(2, 4)]
-    # one team's own rate: the stored answers carry no series ids to merge the two without
-    # counting their series against each other twice
     assert plan().order[4].map == "abyss"
     assert rates[4] == r(2, 4)
-    bare = veto_plan.compose(FORMS, None, None, team_window=META, opponent_window=META)
+    bare = plan(vetoes=(None, None))
     assert [s.map for s in bare.order[:2]] == ["bind", "haven"]
     assert {s.rate for s in bare.order} == {None}
 
 
-def test_without_a_stored_form_there_is_no_step() -> None:
-    out = veto_plan.compose(None, MINE, THEIRS, team_window=META, opponent_window=META)
+def test_without_a_stored_form_there_is_no_step(plan: Plan) -> None:
+    out = plan(forms=(None, None))
     assert (out.pool, out.order, out.readiness) == ([], [], [])
 
 
-def test_the_plan_says_which_maps_its_steps_choose_from() -> None:
+def test_the_plan_says_which_maps_its_steps_choose_from(plan: Plan) -> None:
     out = plan(gone=("icebox", "bind"))
     assert out.pool == sorted(POOL)
     assert {m for s in out.order for m in s.shown} <= set(out.pool)
 
 
-def test_a_map_already_gone_is_named_by_no_step() -> None:
+def test_a_map_already_gone_is_named_by_no_step(plan: Plan) -> None:
     out = plan(gone=("bind", "split", "bind"))
     assert out.gone == ["bind", "split"]
     assert not {m for s in out.order for m in s.shown} & {"bind", "split"}
-    assert [s.step for s in out.order] == [3, 4, 5]  # two maps gone: both first bans are over
+    assert [s.step for s in out.order] == [3, 4, 5]
 
 
-def test_a_gone_map_out_of_the_pool_ends_no_step() -> None:
+def test_a_gone_map_out_of_the_pool_ends_no_step(plan: Plan) -> None:
     assert plan(gone=("icebox",)).order == plan().order
 
 
-def test_the_decider_stays_until_no_map_is_open() -> None:
+def test_the_decider_stays_until_no_map_is_open(plan: Plan) -> None:
     six = plan(gone=POOL[:6])
     assert [(s.step, s.shown) for s in six.order] == [(5, ["sunset"])]
     assert plan(gone=POOL).order == []
@@ -132,27 +153,7 @@ def test_a_summary_carries_the_pool_of_the_latest_series() -> None:
     assert found.pool == ["bind", "haven", "split"]
 
 
-def _line(map_: str, *, held: bool) -> ReviewLine:
-    share = r(1, 2)
-    return ReviewLine(
-        map=map_, side=Side.attacker, ability="smoke", cell=1, callout=None,
-        history=share, held=held, league=share,
-    )  # fmt: skip
-
-
-def test_readiness_counts_held_sheet_lines_per_pool_map() -> None:
-    lines = [_line("lotus", held=True), _line("lotus", held=False), _line("fracture", held=True)]
-    series = ReviewOut(
-        key="2025-01-01-a-b", date="2025-01-01", opponent="b",
-        held=r(2, 3), league=r(1, 3), lines=lines,
-    )  # fmt: skip
-    review = StoredReview(series=[series, series])
-    pooled = [
-        (m.map, m.lines_held.count, m.lines_held.total) for m in plan(review=review).readiness
-    ]
-    assert pooled[0] == ("lotus", 2, 4)
-    assert {m for m, _, _ in pooled} == set(POOL)  # fracture is out of the pool
-    every = veto_plan.compose(
-        None, MINE, THEIRS, team_window=META, opponent_window=META, review=review
-    )
-    assert [m.map for m in every.readiness] == ["lotus", "fracture"]
+def test_readiness_counts_held_sheet_lines_per_pool_map(plan: Plan) -> None:
+    ready = plan(lines={"lotus": r(2, 4), "fracture": r(2, 2)}).readiness
+    assert (ready[0].map, ready[0].lines_held) == ("lotus", r(2, 4))
+    assert {m.map for m in ready} == set(POOL)

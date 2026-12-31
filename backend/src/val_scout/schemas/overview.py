@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import BuyKind, Side
+from val_scout.schemas.enums import BuyKind, GunSource, RoundEnd, Side
 from val_scout.schemas.window import Windowed
 
 
@@ -123,6 +123,32 @@ class BuyStyle(Out):
     league_operator: Share = Field(description="`operator` over the games the team did not play.")
 
 
+class RoundEnding(Out):
+    """One way the team's rounds end on one side."""
+
+    side: Side = Field(description="The team's side.")
+    won: bool = Field(description="True for the rounds it won.")
+    ended: RoundEnd = Field(
+        description="elimination, spike (it exploded), defuse, or time (it ran out)."
+    )
+    rounds: Share = Field(
+        description="count = rounds that ended this way; total = the rounds of the side with "
+        "this result."
+    )
+    league: Share = Field(description="The same over the window's games the team did not play.")
+
+
+class GunFrom(Out):
+    """Where the main guns the team's players held at the end of the buy came from."""
+
+    source: GunSource = Field(
+        description="bought by himself, kept from the round before, dropped (bought by a "
+        "teammate), or passed (kept by a teammate)."
+    )
+    guns: Share = Field(description="count = guns from it; total = guns with a known source.")
+    league: Share = Field(description="The same over the window's games the team did not play.")
+
+
 class OverviewOut(Windowed):
     """The team's record, maps played and buy-type win rates: counted history, no strength claim."""
 
@@ -137,6 +163,15 @@ class OverviewOut(Windowed):
     sides: list[SideRecord] = Field(
         description="Round win rate per side (attacker, defender), in that order; the n of the "
         "two add up to `rounds`."
+    )
+    endings: list[RoundEnding] = Field(
+        description="Attack, then defence; won, then lost: how the rounds ended. A record."
+    )
+    overtime: Share = Field(
+        description="count = maps won in overtime; total = maps that went to overtime."
+    )
+    guns_from: list[GunFrom] = Field(
+        description="bought, kept, dropped, passed; empty without round detail. A record."
     )
     pistol: BuyChain = Field(
         description="The team's pistol rounds, the round after a won pistol and the one after that."

@@ -1,6 +1,3 @@
-# Coach-requested class order; ultimates use the supplement's slot, others the GRID ability ID.
-
-
 CLASSES = ("placeable", "recon", "smoke", "wall", "stall", "flash", "ultimate", "other")
 
 _BY_CLASS = {
@@ -23,7 +20,6 @@ _BY_CLASS = {
         "flashpoint paranoia blindside curveball flash-drive guiding-light arc-rose leer dizzy"
     ),
 }
-# movement is kind `other` by name, outside CLASS_OF: it holds no ground, so no spot is built on it
 MOVEMENT = frozenset(
     ["high-gear", "gatecrash", "tailwind", "updraft", "shrouded-step", "light-speed", "refract"]
 )
@@ -39,7 +35,7 @@ ULTIMATES = frozenset(_ULTIMATES.split())
 
 
 def utility_class(ability: str | None, slot: str | None) -> str:
-    return "ultimate" if slot == "ULTIMATE" else CLASS_OF.get(ability or "", "other")
+    return "ultimate" if slot == "ultimate" else CLASS_OF.get(ability or "", "other")
 
 
 def kind_of(ability: str) -> str:
@@ -50,8 +46,6 @@ def names_of(kind: str) -> list[str]:
     return sorted(a for a, c in CLASS_OF.items() if c == kind)
 
 
-# The kinds the tested rules of /maps/utility were run with.
-# Served as tested, so not `utility_class`.
 RULE_WALLS = frozenset(["barrier-orb", "shear", "blaze", "high-tide"])
 RULE_SMOKE_WALLS = frozenset(["blaze", "high-tide"])
 
@@ -63,4 +57,4 @@ def rule_kind(ability: str | None, slot: str | None) -> str:
 
 
 def rule_smoke(ability: str | None, slot: str | None) -> bool:
-    return slot != "ULTIMATE" and (kind_of(ability or "") == "smoke" or ability in RULE_SMOKE_WALLS)
+    return slot != "ultimate" and (kind_of(ability or "") == "smoke" or ability in RULE_SMOKE_WALLS)

@@ -1,119 +1,91 @@
-# Uses the served rule (`side_spots`). Hit: in a later map of the event the owner, on the spot's
-# agent, casts there again before PLAYER_SETUP_T. Baseline: other teams' maps with that agent.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.core.rules import PLAYER_SETUP_T, SPOT_PLACEABLE_TEST, SPOT_PLAYER_TEST
 from val_scout.core.windows import ALL
 from val_scout.evaluate.bootstrap import share_gain
-from val_scout.evaluate.player_holdout import Played, Tested, starts
+from val_scout.evaluate.player_holdout import Tested, played, starts
 from val_scout.schemas.enums import Side
-from val_scout.services import rows
-from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import (
     UTILITY_RADIUS,
-    AbilityPoint,
     casts_by_team,
     league_hits_by_spot,
     side_index,
 )
-from val_scout.services.spots.shares import (
-    AgentRounds,
-    LeagueRounds,
-    games_of,
-    played_index,
-    shares_of,
-)
+from val_scout.services.spots.find import SIDES, League, Place, place, side_spots
+from val_scout.services.spots.shares import games_of, shares_of
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Collection, Iterable, Iterator, Mapping
+    from datetime import datetime
 
-    from sqlalchemy import Connection
-
-    from val_scout.core.points import Point
+    from val_scout.dao.store import Store
     from val_scout.schemas.evaluation import RepeatNote
-    from val_scout.schemas.spots import Spot
+    from val_scout.services.spots.cluster import Cast
+    from val_scout.services.spots.find import Found
 
-type Counts = dict[str, dict[str, list[int]]]  # test -> series -> x, n, league x, league n
-type Maps = dict[str, set[str]]
-
-SIDES = (Side.attacker, Side.defender)
-
-
-def _league_games(before: spots.Place, fast: list, spot: Spot, at: Point, team: str) -> list[int]:
-    played = played_index(before.base, spot.side).get(spot.agent, AgentRounds())
-    hits = league_hits_by_spot(
-        side_index(fast, spot.side), team, [AbilityPoint(spot.ability, at.x, at.y)], UTILITY_RADIUS
-    )
-    found = shares_of([spot.agent], hits, [LeagueRounds(played, games_of(before.base, team))])[0][
-        "games"
-    ]
-    return [found["count"], found["total"]]
+type Counts = dict[str, dict[int, list[int]]]
+type Maps = dict[str, set[int]]
 
 
-def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, Maps]:
-    handles = rows.handles(conn)
-    at = {p.game: p.at for p in played}
-    series = {p.game: p.series for p in played}
-    agent_of: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
-    games: dict[tuple[str, str], list[str]] = defaultdict(list)  # (event, team) -> maps
-    for p in played:
-        agent_of[p.game, p.team][handles.get(p.player, "")] = p.agent
-        if p.map == m and p.game not in games[p.event, p.team]:
-            games[p.event, p.team].append(p.game)
-    place = spots.place(conn, ALL, m)
-    placed_by_team = casts_by_team(place.casts)
+class Before:
+    def __init__(self, whole: Place, at: Mapping[int, datetime], cut: datetime) -> None:
+        casts = [c for c in whole.casts if at.get(c.game, cut) < cut]
+        self.base = [b for b in whole.base if at.get(b.game, cut) < cut]
+        self.casts = casts_by_team(casts)
+        self.league = League.of(casts, self.base)
+        fast = [c for c in casts if c.t < PLAYER_SETUP_T]
+        self.fast = {side: side_index(fast, side) for side in SIDES}
+
+    def owned(self, team: str) -> Iterator[tuple[Found, list[int]]]:
+        mine, games = self.casts.get(team, []), games_of(self.base, team)
+        for side in SIDES:
+            for found in side_spots(mine, team, games, side, self.league):
+                if found.owner is not None:
+                    league = self.league.played[side][found.agent].league(games)
+                    hits = league_hits_by_spot(self.fast[side], team, [found.at])
+                    share = shares_of(hits, [league])[0].games
+                    yield found, [share.count, share.total]
+
+
+def _again(casts: Iterable[Cast], spot: Found, games: Collection[int]) -> set[int]:
+    return {
+        c.game
+        for c in casts
+        if c.game in games
+        and (c.player, c.side, c.ability) == (spot.owner, spot.side, spot.ability)
+        and c.t < PLAYER_SETUP_T
+        and (c.x - spot.x) ** 2 + (c.y - spot.y) ** 2 < UTILITY_RADIUS**2
+    }
+
+
+def of_map(store: Store, m: str) -> tuple[Counts, Maps]:
+    everyone = played(store)
+    at = {p.game: p.at for p in everyone}
+    series = {p.game: p.series for p in everyone}
+    agent_of = {(p.game, p.team, p.player): p.agent for p in everyone}
+    games: dict[str, dict[str, set[int]]] = defaultdict(lambda: defaultdict(set))
+    for p in everyone:
+        if p.map == m:
+            games[p.event][p.team].add(p.game)
+    whole = place(store, ALL, m)
+    placed_by_team = casts_by_team(whole.casts)
     out: Counts = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))
     seen: Maps = defaultdict(set)
-    for event, cut in sorted(starts(played).items(), key=lambda e: (e[1], e[0])):
-        teams = {team: g for (e, team), g in games.items() if e == event}
-        if not teams:
-            continue
-        before = spots.Place(
-            [c for c in place.casts if at.get(c.game_id, cut) < cut],
-            [b for b in place.base if at.get(b.game_id, cut) < cut],
-            {},
-        )
-        fast = [c for c in before.casts if c.t is not None and c.t < PLAYER_SETUP_T]
-        for team, later in sorted(teams.items()):
-            earlier = casts_by_team(before.casts).get(team, [])
-            if not earlier:
-                continue
-            own = spots.own_casts(earlier)
-            owned = [
-                (s, pt)
-                for side in SIDES
-                for s, pt in spots.side_spots(before, team, side, m, own)
-                if s.owner
-            ]
-            for s, pt in owned:
-                observed = [g for g in later if agent_of[g, team].get(s.owner or "") == s.agent]
-                if not observed:
-                    continue
-                again = {
-                    c.game_id
-                    for c in placed_by_team.get(team, [])
-                    if c.game_id in observed
-                    and c.player == s.owner
-                    and c.side == s.side
-                    and c.ability == s.ability
-                    and c.t is not None
-                    and c.t < PLAYER_SETUP_T
-                    and c.x is not None
-                    and c.y is not None
-                    and (c.x - pt.x) ** 2 + (c.y - pt.y) ** 2 < UTILITY_RADIUS**2
-                }
-                placeable = own.cls.get(s.ability) == "placeable" and s.side == Side.defender
+    first = starts(everyone)
+    for event in sorted(games, key=lambda e: (first[e], e)):
+        before = Before(whole, at, first[event])
+        for team, later in sorted(games[event].items()):
+            for spot, league in before.owned(team):
+                observed = {g for g in later if agent_of.get((g, team, spot.owner)) == spot.agent}
+                again = _again(placed_by_team.get(team, ()), spot, observed)
+                placeable = spot.cls == "placeable" and spot.side == Side.defender
                 test = SPOT_PLACEABLE_TEST if placeable else SPOT_PLAYER_TEST
-                x, n = _league_games(before, fast, s, pt, team)
                 for g in observed:
-                    row = out[test][series[g]]
-                    row[0] += g in again
-                    row[1] += 1
-                    row[2] += x
-                    row[3] += n
-                seen[test].update(observed)
+                    row, new = out[test][series[g]], (g in again, 1, *league)
+                    out[test][series[g]] = [a + b for a, b in zip(row, new, strict=True)]
+                if observed:
+                    seen[test] |= observed
     return {t: dict(v) for t, v in out.items()}, dict(seen)
 
 

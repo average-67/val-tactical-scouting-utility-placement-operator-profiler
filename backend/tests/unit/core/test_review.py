@@ -11,10 +11,10 @@ def test_a_line_needs_rounds_series_and_share() -> None:
 
 
 def test_the_gate_drops_a_spot_one_series_carries() -> None:
-    assert passes_gate(Counter({"a": 3, "b": 3, "c": 2}))
-    assert not passes_gate(Counter({"a": 5, "b": 2, "c": 2}))
-    assert not passes_gate(Counter({"a": 4, "b": 2, "c": 1}))
-    assert not passes_gate(Counter({"a": 3, "b": 3}))
+    assert passes_gate(Counter({1: 3, 2: 3, 3: 2}))
+    assert not passes_gate(Counter({1: 5, 2: 2, 3: 2}))
+    assert not passes_gate(Counter({1: 4, 2: 2, 3: 1}))
+    assert not passes_gate(Counter({1: 3, 2: 3}))
     assert not passes_gate(Counter())
 
 

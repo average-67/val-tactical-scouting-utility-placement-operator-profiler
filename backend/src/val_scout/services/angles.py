@@ -1,8 +1,10 @@
 from bisect import bisect_left
-from collections import defaultdict
+from collections import Counter, defaultdict
+from operator import attrgetter
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.angles import (
+    ANGLE_GRID,
     ANGLE_KILLS,
     ANGLE_SERIES,
     ANGLE_TOP,
@@ -10,106 +12,92 @@ from val_scout.core.angles import (
 )
 from val_scout.core.angles import league_cell as league_top
 from val_scout.core.evidence import Share
+from val_scout.core.floor import cell_at
 from val_scout.core.rules import ANGLE_WEAPON
-from val_scout.dao.build_reads import angles as angle_reads
-from val_scout.dao.by_window import ByWindow
-from val_scout.dao.run_cache import per_run
+from val_scout.dao.reads.games import event_starts, games
+from val_scout.schemas.enums import Side
 from val_scout.schemas.operator_timing import KillAngle
-from val_scout.services import rows
-from val_scout.services.ledger import game_info
+from val_scout.services import sights
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from datetime import datetime
 
-    from sqlalchemy import Connection, Subquery
-
+    from val_scout.dao.store import Store
     from val_scout.schemas.enums import Weapon
-
-type Key = tuple[str, str, str]  # (team, window, map)
-type Found = list[tuple[str, int, int, int, int]]  # side, killer cell, victim cell, kills, series
+    from val_scout.services.sights import Shot
+    from val_scout.services.slices import Slice
 
 
 class Kill(NamedTuple):
-    at: datetime  # the game's own start
+    at: datetime
     event: str
-    series: str
+    series: int
+    team: str
     angle: tuple[int, int]
 
 
 class Trial(NamedTuple):
     team: str
-    series: str
+    series: int
     hit: int
     league_hit: int
     n: int
 
 
-# per team, map, side, later event: the event's kills from the top angle's killer cell, those into
-# its victim cell, and those into the cell the league's earlier kills from there most ended in
-def trials(conn: Connection, u: Subquery, weapon: Weapon = ANGLE_WEAPON) -> Iterator[Trial]:
-    info = game_info(conn)
+def _angle(shot: Shot) -> tuple[int, int]:
+    return cell_at(shot.ku, shot.kv, ANGLE_GRID), cell_at(shot.vu, shot.vv, ANGLE_GRID)
+
+
+def trials(store: Store, weapon: Weapon = ANGLE_WEAPON) -> Iterator[Trial]:
     mine: dict[tuple[str, str, str], list[Kill]] = defaultdict(list)
-    league: dict[tuple[str, str, int], list[tuple[datetime, str, int]]] = defaultdict(list)
-    for team, game, side, a, b in angle_reads.weapon_kills(conn, u, weapon):
-        m, at = info.map[game], info.at[game]
-        mine[team, m, side].append(Kill(at, info.event[game], info.series[game], (a, b)))
-        league[m, side, a].append((at, team, b))
-    for found in league.values():
-        found.sort(key=lambda c: c[0])
-    starts = {k: [c[0] for c in found] for k, found in league.items()}
-    for (team, m, side), found in mine.items():
-        found.sort(key=lambda k: k.at)
-        events = sorted({k.event for k in found}, key=lambda event: info.event_start[event])
-        for e in events:
-            cut = info.event_start[e]
-            before = [(k.angle, k.series) for k in found if k.at < cut]
-            top = top_angle(before)
+    league: dict[tuple[str, str, int], list[Kill]] = defaultdict(list)
+    for g in games(store):
+        for shot in sights.shots(store, g):
+            if shot.weapon == weapon:
+                kill = Kill(g.started_at, g.event_key, g.series, shot.team, _angle(shot))
+                mine[shot.team, g.map, shot.side].append(kill)
+                league[g.map, shot.side, kill.angle[0]].append(kill)
+    begins = event_starts(store)
+    for (team, name, side), found in mine.items():
+        for event in sorted({k.event for k in found}, key=lambda e: (begins[e], e)):
+            top = top_angle([(k.angle, k.series) for k in found if k.at < begins[event]])
             if top is None:
                 continue
-            a, b = top
-            key = (m, side, a)
-            earlier = league[key][: bisect_left(starts[key], cut)]
-            rival = league_top([(t, v) for _, t, v in earlier if t != team])
-            there = [k for k in found if k.event == e and k.angle[0] == a]
-            if rival is None or not there:
+            others = league[name, side, top[0]]
+            earlier = others[: bisect_left(others, begins[event], key=attrgetter("at"))]
+            rival = league_top([(k.team, k.angle[1]) for k in earlier if k.team != team])
+            there = [k for k in found if k.event == event and k.angle[0] == top[0]]
+            if rival is None:
                 continue
             for series in sorted({k.series for k in there}):
-                own = [k for k in there if k.series == series]
-                yield Trial(
-                    team,
-                    series,
-                    sum(k.angle[1] == b for k in own),
-                    sum(k.angle[1] == rival for k in own),
-                    len(own),
-                )
+                victims = [k.angle[1] for k in there if k.series == series]
+                hit, league_hit = victims.count(top[1]), victims.count(rival)
+                yield Trial(team, series, hit, league_hit, len(victims))
 
 
-def _read(conn: Connection, scope: str, windows: list[str]) -> dict[str, dict[Key, Found]]:
-    out: dict[str, dict[Key, Found]] = {w: {} for w in windows}
-    for team, window, m, side, a, b, n, series in angle_reads.angle_cells(
-        conn, rows.kept(conn), ANGLE_WEAPON, scope, windows
-    ):
-        out[window].setdefault((team, window, m), []).append((side, a, b, n, series))
-    return out
-
-
-angle_cells = per_run(ByWindow(_read))
-
-
-def build(conn: Connection, team: str, window: str, map_name: str) -> list[KillAngle]:
-    found = angle_cells(conn, map_name, window).get((team, window, map_name), [])
-    total: dict[str, int] = defaultdict(int)
-    for side, _, _, n, _ in found:
-        total[side] += n
+def build(store: Store, s: Slice) -> list[KillAngle]:
+    shots = sights.fired(store, s).get(ANGLE_WEAPON, [])
+    totals = Counter(shot.side for shot in shots)
+    series: dict[tuple[str, int, int], list[int]] = defaultdict(list)
+    for shot in shots:
+        series[shot.side, *_angle(shot)].append(shot.series)
     out: list[KillAngle] = []
-    for side in sorted(total):
-        gated = [f for f in found if f[0] == side and f[3] >= ANGLE_KILLS and f[4] >= ANGLE_SERIES]
-        gated.sort(key=lambda f: (-f[3], f[1], f[2]))
+    for side in sorted(totals):
+        gated = [
+            (key, found)
+            for key, found in series.items()
+            if key[0] == side and len(found) >= ANGLE_KILLS and len({*found}) >= ANGLE_SERIES
+        ]
+        gated.sort(key=lambda f: (-len(f[1]), f[0]))
         out += [
             KillAngle(
-                side=side, from_cell=a, to_cell=b, kills=Share(count=n, total=total[side]), series=s
+                side=Side(side),
+                from_cell=a,
+                to_cell=b,
+                kills=Share(count=len(found), total=totals[side]),
+                series=len({*found}),
             )
-            for _, a, b, n, s in gated[:ANGLE_TOP]
+            for (_, a, b), found in gated[:ANGLE_TOP]
         ]
     return out

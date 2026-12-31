@@ -10,7 +10,7 @@ from val_scout.schemas.window import Windowed
 
 
 class SheetFinding(Out):
-    """One plain line of the sheet on a map, counted from the stored answers: a record."""
+    """One plain line of the sheet on a map, a record."""
 
     map: str = Field(description="Map name.")
     label: str = Field(description="What the team did, in plain words.")
@@ -42,7 +42,7 @@ class SheetMap(Out):
 
 
 class SheetOut(Windowed):
-    """The one-page sheet on a team, against one opponent when given, from stored answers."""
+    """The one-page sheet on a team, against one opponent when given."""
 
     findings: list[SheetFinding] = Field(
         description="Per map of `maps`, in that order: the most used utility kind and area, the "
@@ -53,5 +53,5 @@ class SheetOut(Windowed):
 
     maps: list[SheetMap] = Field(
         description="The team's maps in the window that are in the active pool (`pool` of /veto), "
-        "most played first; every map it played when no veto is stored."
+        "most played first; every map it played when no veto was recorded."
     )

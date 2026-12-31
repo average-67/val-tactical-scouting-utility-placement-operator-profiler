@@ -78,9 +78,3 @@ class ReplayOut(Out):
         description="The agents of the team asked for on each map, in play order; only maps with "
         "a full line-up that the team had played before.",
     )
-
-
-class StoredReplay(Out):
-    """The replays of one team as stored. Not served."""
-
-    series: list[ReplayOut] = Field(description="Every replayable series of the team.")

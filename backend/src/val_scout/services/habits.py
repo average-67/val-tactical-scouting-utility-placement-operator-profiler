@@ -1,148 +1,170 @@
-# Additive counts let the league be computed as the total less the games of the team.
-
-from collections import Counter, defaultdict
-from functools import cache
-from itertools import product
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
 from val_scout.core.order import ranked
-from val_scout.core.rules import SEEN_MOST_MIN_TOTAL
-from val_scout.dao.build_reads import rounds as round_reads
-from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import BuyKind, HabitKey, Side
+from val_scout.core.rules import (
+    EARLY,
+    GUN_BUYS,
+    LIGHT_LOADOUT,
+    PLANT_EARLY,
+    SEEN_MOST_MIN_TOTAL,
+)
+from val_scout.dao.reads.games import seats
+from val_scout.dao.reads.rounds import deaths, early_casts, round_facts
+from val_scout.dao.store import kept
+from val_scout.schemas.enums import BuyKind, HabitKey, Side, Weapon
 from val_scout.schemas.habits import Bonus, Habit, HabitsOut, Macro, SeenMost
-from val_scout.services import money, rows
+from val_scout.services import money
+from val_scout.services.slices import LINEUP, league, own
 from val_scout.services.spots.picks import is_setup
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection, CursorResult
+    from collections.abc import Iterator
 
+    from val_scout.dao.reads.rounds import RoundFact
+    from val_scout.dao.store import Store
     from val_scout.schemas.operator import OperatorOut
     from val_scout.schemas.spots import SpotsOut
+    from val_scout.services.slices import Counted, Pair, Slice
+
+PLANT_EARLY_KEY = "plant_early"
+BOUGHT = (BuyKind.eco, BuyKind.half, BuyKind.full)
+
+type Chance = tuple[str, int, int]
+type HabitCount = tuple[str, str, bool]
 
 
-SIDES = (Side.attacker, Side.defender)
-# (team, window, map, side or "") -> (habit, "x" | "n") -> count; a comp count is ("comp", comp)
-type Key = tuple[str, str, str, str]
-type Counts = dict[Key, Counter[tuple[str, ...]]]
+def _on_attack(r: RoundFact) -> Iterator[Chance]:
+    planted = r.planted_at is not None
+    yield PLANT_EARLY_KEY, planted and r.planted_at < PLANT_EARLY, 1
+    if planted:
+        yield HabitKey.post_plant, r.won, 1
+        yield HabitKey.spacing, r.attackers_far or 0, r.attackers_alive or 0
 
 
-def _read(found: CursorResult, out: Counts, names: tuple[str, ...]) -> None:
-    for team, window, m, side, _, *values in found:
-        for name, raw_x, raw_n in zip(names, values[::2], values[1::2], strict=True):
-            for key in product(rows.owners(team, window), (window,), (m, ""), (side or "",)):
-                out[key][name, "x"] += int(raw_x or 0)
-                out[key][name, "n"] += int(raw_n or 0)
+def _after_pistol(r: RoundFact, *, won: bool) -> Iterator[Chance]:
+    if not won:
+        if r.loadout is not None:
+            yield HabitKey.light_buy, r.loadout >= LIGHT_LOADOUT, 1
+        return
+    for buy in BOUGHT:
+        yield f"bonus_{buy}", r.buy == buy, r.buy is not None
+    yield "bonus_won", r.won, 1
 
 
-# habit -> (team, game, map, side, x, n) over all games: the repeat tests split them by date
-def per_game(conn: Connection) -> dict[str, list[tuple[str, str, str, str, int, int]]]:
-    out = defaultdict(list)
-    for names, found in round_reads.habit_rows(conn, rows.kept(conn), all_window=True):
-        for team, _, m, side, game, *values in found:
-            for name, x, n in zip(names, values[::2], values[1::2], strict=True):
-                out[name].append((team, game, m, side, int(x or 0), int(n or 0)))
+def _chances(r: RoundFact, before: RoundFact | None) -> Iterator[Chance]:
+    if r.opening_at is not None:
+        yield HabitKey.pace, r.opening_at < EARLY, 1
+    if r.buy in GUN_BUYS:
+        yield HabitKey.operator_gun_buys, Weapon.operator in r.weapons, 1
+    if r.buy == BuyKind.pistol:
+        yield HabitKey.pistol, r.won, 1
+    if r.side == Side.attacker:
+        yield from _on_attack(r)
+    if before is not None and before.buy == BuyKind.pistol:
+        yield from _after_pistol(r, won=before.won)
+
+
+@kept
+def counts(store: Store) -> Counted[HabitCount]:
+    out: dict[Pair, Counter[HabitCount]] = {}
+    grouped = {HabitKey.trade: deaths(store), HabitKey.utility_5: early_casts(store)}
+    for pair, rounds in round_facts(store).items():
+        counted = out[pair] = Counter()
+        for number, r in rounds.items():
+            for name, x, n in _chances(r, rounds.get(number - 1)):
+                counted[r.side, name, True] += x
+                counted[r.side, name, False] += n
+        for name, found in grouped.items():
+            for side, (x, n) in found.get(pair, {}).items():
+                counted[side, name, True] += x
+                counted[side, name, False] += n
     return out
 
 
-# Empty team or map keys denote totals; comps use an empty side.
-@per_run
-@cache
-def counts(conn: Connection) -> Counts:
-    out: Counts = defaultdict(Counter)
-    k = rows.counted(conn)
-    for names, found in round_reads.habit_rows(conn, k):
-        _read(found, out, names)
-    for team, window, m, comp, n in round_reads.comp_counts(conn, k):
-        for key in product(rows.owners(team, window), (window,), (m, ""), ("",)):
-            out[key]["comp", comp] += n
-    return out
+@kept
+def comps(store: Store) -> dict[Pair, str]:
+    found = {pair: [s.agent for s in five if s.agent] for pair, five in seats(store).items()}
+    return {pair: " ".join(sorted(five)) for pair, five in found.items() if len(five) == LINEUP}
 
 
-def _sums(conn: Connection, team: str, window: str, map_name: str | None, side: str) -> tuple:
-    c, at = counts(conn), (map_name or "", side)
-    return c.get((team, window, *at), Counter()), rows.league(c, team, window, *at)
+@kept
+def comp_counts(store: Store) -> Counted[str]:
+    return {pair: Counter([comp]) for pair, comp in comps(store).items()}
 
 
-def _rate(c: Counter[tuple[str, ...]], key: str) -> Share:
-    return Share(count=c[key, "x"], total=c[key, "n"])
+def _rate(c: Counter[HabitCount], name: str, side: Side | None = None) -> Share:
+    sides = (side,) if side else tuple(Side)
+    return Share(
+        count=sum(c[s, name, True] for s in sides), total=sum(c[s, name, False] for s in sides)
+    )
 
 
-def _habit(key: HabitKey, side: Side | None, mine: Counter, league: Counter | None) -> Habit:
+def _habit(
+    key: HabitKey,
+    side: Side | None,
+    mine: Counter[HabitCount],
+    others: Counter[HabitCount] | None,
+) -> Habit:
     return Habit(
         key=key,
         side=side,
-        rate=_rate(mine, key),
-        league=_rate(league, key) if league is not None else None,
+        rate=_rate(mine, key, side),
+        league=None if others is None else _rate(others, key, side),
         comp=None,
     )
 
 
-# The league figure uses its own most played comp, not the team's.
-def _comp(mine: Counter, league: Counter) -> Habit:
-    def comps_of(c: Counter) -> dict[str, int]:
-        return {k[1]: n for k, n in c.items() if k[0] == "comp"}
-
-    own, others = comps_of(mine), comps_of(league)
-    top = ranked(own, 1)
-    rate = Share(count=top[0][1] if top else 0, total=sum(own.values()))
+def _comp(own_comps: Counter[str], others: Counter[str]) -> Habit:
+    top = ranked(own_comps, 1)
     return Habit(
         key=HabitKey.comp,
         side=None,
-        rate=rate,
-        league=Share(count=max(others.values(), default=0), total=sum(others.values())),
+        rate=Share(count=top[0][1] if top else 0, total=own_comps.total()),
+        league=Share(count=max(others.values(), default=0), total=others.total()),
         comp=top[0][0].split() if top else None,
     )
 
 
-# round 2 (and 14) after a won pistol: what the team bought and whether it won, with the league
-def _bonus(mine: Counter, league: Counter) -> Bonus:
-    kinds = (BuyKind.eco, BuyKind.half, BuyKind.full)
+def _bonus(mine: Counter[HabitCount], others: Counter[HabitCount]) -> Bonus:
     return Bonus(
-        buys={k: _rate(mine, f"bonus_{k}") for k in kinds},
+        buys={k: _rate(mine, f"bonus_{k}") for k in BOUGHT},
         won=_rate(mine, "bonus_won"),
-        league_buys={k: _rate(league, f"bonus_{k}") for k in kinds},
-        league_won=_rate(league, "bonus_won"),
+        league_buys={k: _rate(others, f"bonus_{k}") for k in BOUGHT},
+        league_won=_rate(others, "bonus_won"),
     )
 
 
-# how far the team's share is from the league's, 0..1; an empty count is no gap
 def gap(h: Habit) -> float:
     if h.league is None or not h.rate.total or not h.league.total:
         return 0.0
     return abs(h.rate.count / h.rate.total - h.league.count / h.league.total)
 
 
-def build(
-    conn: Connection,
-    team: str,
-    window: str,
-    map_name: str | None = None,
-) -> HabitsOut:
-    out: list[Habit] = []
-    for side in SIDES:
-        mine, league = _sums(conn, team, window, map_name, side)
-        out += [_habit(k, side, mine, league) for k in (HabitKey.pace, HabitKey.trade)]
-    mine, league = _sums(conn, team, window, map_name, "attacker")
-    out += [_habit(k, Side.attacker, mine, league) for k in (HabitKey.post_plant, HabitKey.spacing)]
-    both = [_sums(conn, team, window, map_name, side) for side in SIDES]
-    mine, league = sum((m for m, _ in both), Counter()), sum((lg for _, lg in both), Counter())
-    out.append(_habit(HabitKey.pistol, None, mine, league))
-    out.append(_habit(HabitKey.light_buy, None, mine, None))  # a record: no league figure
-    if map_name:
-        out.append(_comp(*_sums(conn, team, window, map_name, "")))
-    # furthest from the league first; the order above breaks ties, so pace on attack leads
-    attack, _ = _sums(conn, team, window, map_name, "attacker")
-    macro = Macro(
-        first_kill_before_20=_rate(attack, HabitKey.pace),
-        plant_before_40=_rate(attack, "plant_early"),
-    )
+def build(store: Store, s: Slice) -> HabitsOut:
+    mine, others = own(store, counts, s), league(store, counts, s)
+    habits = [
+        *(
+            _habit(key, side, mine, others)
+            for side in Side
+            for key in (HabitKey.pace, HabitKey.trade)
+        ),
+        _habit(HabitKey.post_plant, Side.attacker, mine, others),
+        _habit(HabitKey.spacing, Side.attacker, mine, others),
+        _habit(HabitKey.pistol, None, mine, others),
+        _habit(HabitKey.light_buy, None, mine, None),
+    ]
+    if s.map:
+        habits.append(_comp(own(store, comp_counts, s), league(store, comp_counts, s)))
     return HabitsOut(
-        habits=sorted(out, key=lambda h: -gap(h)),
-        bonus=_bonus(mine, league),
-        macro=macro,
-        money=money.build(conn, team, window, map_name),
+        habits=sorted(habits, key=lambda h: -gap(h)),
+        bonus=_bonus(mine, others),
+        macro=Macro(
+            first_kill_before_20=_rate(mine, HabitKey.pace, Side.attacker),
+            plant_before_40=_rate(mine, PLANT_EARLY_KEY, Side.attacker),
+        ),
+        money=money.build(store, s),
     )
 
 

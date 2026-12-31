@@ -6,10 +6,11 @@ from val_scout.evaluate.bootstrap import NOTHING, Found, ratio, resampled
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.notes import feature_note, repeat_note
 from val_scout.schemas.enums import HabitTest
+from val_scout.services.ledger import Ledger
 
 if TYPE_CHECKING:
+    from val_scout.dao.store import Store
     from val_scout.schemas.evaluation import FeatureNote
-    from val_scout.services.ledger import Ledger
 
 LABELS = {
     REVIEW_LINES_TEST: "a line of the sheet (a spot with 6+ rounds from 3+ series and 25%+ of the "
@@ -23,6 +24,7 @@ LABELS = {
     "(cards, teams)",
 }
 BUCKETS = (8, 12)
+LEAST_FAILED = 10
 
 
 def _note(key: str, found: Found) -> FeatureNote:
@@ -31,7 +33,7 @@ def _note(key: str, found: Found) -> FeatureNote:
 
 
 def _lines(ledger: Ledger) -> FeatureNote:
-    by_series: dict[str, tuple[float, int]] = defaultdict(lambda: (0.0, 0))
+    by_series: dict[int, tuple[float, int]] = defaultdict(lambda: (0.0, 0))
     hits = total = 0
     expected = 0.0
     for line in ledger.lines():
@@ -62,7 +64,7 @@ def _concentration(ledger: Ledger) -> FeatureNote:
     hits = total = 0
     for team, passed, rounds, hit in rows:
         x, n = failed[_bucket(rounds)]
-        if passed and n >= 10:  # noqa: PLR2004
+        if passed and n >= LEAST_FAILED:
             gain, count = by_team[team]
             by_team[team] = (gain + hit - x / n, count + 1)
             hits += hit
@@ -95,5 +97,6 @@ def _cards(ledger: Ledger) -> FeatureNote:
     )
 
 
-def holdout(ledger: Ledger) -> list[FeatureNote]:
+def holdout(store: Store) -> list[FeatureNote]:
+    ledger = Ledger(store)
     return settle([_lines(ledger), _concentration(ledger), _cards(ledger)])

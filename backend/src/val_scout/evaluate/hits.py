@@ -5,8 +5,7 @@ from val_scout.evaluate.next_event import gain_note
 from val_scout.services import hits as served
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection, Subquery
-
+    from val_scout.dao.store import Store
     from val_scout.schemas.evaluation import FeatureNote
 
 LABEL = (
@@ -18,5 +17,5 @@ LABEL = (
 )
 
 
-def holdout(conn: Connection, u: Subquery) -> list[FeatureNote]:
-    return gain_note(served.trials(conn, u), HITS_TEST, LABEL)
+def holdout(store: Store) -> list[FeatureNote]:
+    return gain_note(served.trials(store), HITS_TEST, LABEL)

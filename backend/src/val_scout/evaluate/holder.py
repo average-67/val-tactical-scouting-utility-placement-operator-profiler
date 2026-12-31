@@ -1,35 +1,32 @@
-# Forecast from games before each event. Rule: of the latest map's players, the one whose agent the
-# league held the weapon on most often. Baseline: of them, who held it in most earlier rounds.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.dao.reads.evaluation import worn
 from val_scout.evaluate.bootstrap import ratio, resampled
 from val_scout.evaluate.notes import repeat_note
-from val_scout.evaluate.walk import by_event, games_info
+from val_scout.evaluate.walk import by_event
 from val_scout.schemas.enums import HabitTest, Weapon
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
 
-    from sqlalchemy import Connection, Subquery
-
+    from val_scout.dao.reads.evaluation import Unit
+    from val_scout.dao.store import Store
     from val_scout.schemas.evaluation import RepeatNote
 
 
 class Game(NamedTuple):
-    game: str
-    series: str
+    game: int
+    series: int
     event: str
     at: datetime
     team: str
-    agents: dict[str, tuple[int, int]]  # agent -> player-rounds, rounds the weapon was held
-    players: dict[str, tuple[str, int]]  # player -> his agent, rounds he held the weapon
+    agents: dict[str, tuple[int, int]]
+    players: dict[int, tuple[str, int]]
 
 
-def _top(scores: dict[str, float]) -> str | None:
+def _top[K: (str, int)](scores: dict[K, float]) -> K | None:
     best = max(scores.values(), default=0)
     return min((a for a, s in scores.items() if s == best), default=None) if best > 0 else None
 
@@ -37,9 +34,9 @@ def _top(scores: dict[str, float]) -> str | None:
 def holdout(games: Iterable[Game]) -> RepeatNote:
     played = sorted(games, key=lambda m: (m.at, m.game, m.team))
     league: dict[str, list[int]] = defaultdict(lambda: [0, 0])
-    mine: dict[tuple[str, str], int] = defaultdict(int)
-    roster: dict[str, dict[str, tuple[str, int]]] = {}
-    by_series: dict[str, tuple[int, int]] = defaultdict(lambda: (0, 0))
+    mine: dict[tuple[str, int], int] = defaultdict(int)
+    roster: dict[str, dict[int, tuple[str, int]]] = {}
+    by_series: dict[int, tuple[int, int]] = defaultdict(lambda: (0, 0))
     teams: set[str] = set()
     hit = [0, 0]
     for earlier, event in by_event(played):
@@ -75,19 +72,14 @@ def holdout(games: Iterable[Game]) -> RepeatNote:
     )
 
 
-def run(conn: Connection, u: Subquery, weapon: Weapon) -> RepeatNote:
-    info = games_info(conn, u)
-    players: dict[tuple[str, str], dict[str, tuple[str, int]]] = defaultdict(dict)
-    agents: dict[tuple[str, str], dict[str, tuple[int, int]]] = defaultdict(dict)
-    for game, team, player, agent, rounds, raw_held in evaluation_reads.agent_rounds(
-        conn, u, weapon
-    ):
-        held = int(raw_held or 0)
-        players[game, team][player] = (agent, held)
-        had_rounds, had_held = agents[game, team].get(agent, (0, 0))
-        agents[game, team][agent] = (had_rounds + rounds, had_held + held)
+def run(store: Store, weapon: Weapon) -> RepeatNote:
+    players: dict[Unit, dict[int, tuple[str, int]]] = defaultdict(dict)
+    agents: dict[Unit, dict[str, tuple[int, int]]] = defaultdict(dict)
+    for w in worn(store, weapon):
+        players[w.unit][w.player] = (w.agent, w.held)
+        rounds, held = agents[w.unit].get(w.agent, (0, 0))
+        agents[w.unit][w.agent] = (rounds + w.rounds, held + w.held)
     return holdout(
-        Game(game, *info[game, team], team, found, players[game, team])
-        for (game, team), found in agents.items()
-        if (game, team) in info
+        Game(u.game, u.series, u.event, u.at, u.team, found, players[u])
+        for u, found in agents.items()
     )

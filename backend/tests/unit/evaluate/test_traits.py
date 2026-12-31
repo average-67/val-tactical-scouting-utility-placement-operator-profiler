@@ -11,10 +11,10 @@ def _events(*, steady: bool) -> list[PlayerEvent]:
             survived = p / 10 if steady or n == 0 else (9 - p) / 10
             out.append(
                 PlayerEvent(
-                    f"p{p}",
+                    p,
                     event,
                     "jett",
-                    f"{event}{p}",
+                    100 * n + p,
                     datetime(2025 + n, 1, 1, tzinfo=UTC),
                     200,
                     round(200 * (1 - survived)),
@@ -45,22 +45,18 @@ def test_players_under_150_rounds_are_left_out() -> None:
 def _overlap(second_a_game: datetime) -> list[PlayerEvent]:
     out = []
     for p in range(10):
-        first = PlayerEvent(
-            f"p{p}", "a", "jett", f"a{p}", datetime(2025, 1, 1, tzinfo=UTC), 100, 10 + p, 50
-        )
-        second = first._replace(game=f"a2{p}", at=second_a_game, rounds=100)
+        first = PlayerEvent(p, "a", "jett", p, datetime(2025, 1, 1, tzinfo=UTC), 100, 10 + p, 50)
+        second = first._replace(game=100 + p, at=second_a_game, rounds=100)
         out += [
             first,
             second,
             first._replace(
-                event="b", game=f"b{p}", at=datetime(2025, 2, 1, tzinfo=UTC), rounds=200
+                event="b", game=200 + p, at=datetime(2025, 2, 1, tzinfo=UTC), rounds=200
             ),
         ]
     return out
 
 
-# Event b starts on 1 Feb, inside event a: a's game played on 1 Mar is not history for b, so only
-# 100 rounds of a come before b, under the 150 a trait needs; played on 15 Jan it counts.
 def test_games_of_the_earlier_event_after_the_next_began_are_not_counted() -> None:
     assert trait_test(_overlap(datetime(2025, 3, 1, tzinfo=UTC))).maps == 0
     assert trait_test(_overlap(datetime(2025, 1, 15, tzinfo=UTC))).maps == 10

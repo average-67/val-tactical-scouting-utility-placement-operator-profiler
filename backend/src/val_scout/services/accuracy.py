@@ -7,7 +7,7 @@ from val_scout.core.rules import (
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
 )
-from val_scout.dao.profiles import DATA
+from val_scout.core.settings import DATA
 from val_scout.schemas.accuracy import AccuracyHabit, AccuracyOut, AccuracyRow
 from val_scout.schemas.enums import (
     AccuracyKind,
@@ -46,7 +46,6 @@ def _share(rate: Share | None) -> Share | None:
     return None if rate is None else Share(count=rate.count, total=rate.total)
 
 
-# ours and guess are given only on the same tries: a guess over other tries is not comparable
 def _row(
     kind: AccuracyKind,
     evidence: Evidence,
@@ -75,7 +74,6 @@ def _note_row(
     return _row(kind, evidence or evidence_of(note.low), note.hit, note.league, sample)
 
 
-# the round chance is tested in squared error, not hits: no hit counts, so a record row
 ROUND_CHANCE_ROW = AccuracyRow(
     kind=AccuracyKind.round_chance,
     ours=None,
@@ -87,8 +85,6 @@ ROUND_CHANCE_ROW = AccuracyRow(
 )
 
 
-# `series` is the held-out series each research test scored; the three veto rows are the counts of
-# the full data, for a build with no series after `FORECAST_FROM` to score
 def snapshot() -> list[AccuracyRow]:
     return [
         AccuracyRow(
@@ -132,7 +128,6 @@ def _evaluated(evaluation: Evaluation) -> list[AccuracyRow]:
     ]
 
 
-# a feature test keyed `habit.<habit>` (the early utility share) is a habit result, sides pooled
 def _habit_rows(evaluation: Evaluation) -> list[AccuracyHabit]:
     extra = [
         AccuracyHabit(
@@ -153,7 +148,6 @@ def _habit_rows(evaluation: Evaluation) -> list[AccuracyHabit]:
     ] + extra
 
 
-# What `val-scout evaluate` computes stays computed; the snapshot adds the rows only research made.
 def build(evaluation: Evaluation) -> AccuracyOut:
     rows = _evaluated(evaluation)
     found = {r.kind for r in rows}

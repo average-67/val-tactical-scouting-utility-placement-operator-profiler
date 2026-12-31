@@ -1,62 +1,43 @@
-# The text of the API docs (/docs).
+DESCRIPTION = """
+VALORANT match preparation for coaches: scouting reports, map play, single matches and a veto plan
+against the next opponent, built on the GRID esports data.
 
-DESCRIPTION = """\
-Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its \
-utility most often, how often it holds an Operator and who holds it, how it bans and picks \
-maps, the habits the record shows, how it compares with the next opponent, and \
-a one-page sheet per series. Every number answers a prep question and carries its sample.
+**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID
+every night. `data_cut` in `/api/health` names the last event it holds.
 
-**One data path.** Every route reads the aggregate-only app database written by `val-scout \
-export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to \
-start without it. Answers carry no GRID ID or round and no event stream; positions are map cells \
-(a count per cell). What the hosted app may hold: `docs/decisions.md`.
+**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by handle, series by
+`YYYY-MM-DD-slugA-slugB`.
 
-**Counts.** Every share is a `Share`: `count` of `total`, in the unit its field name gives \
-(`maps`, `rounds`). Show `count/total` ("12/20 rounds") next to every number and grey the small \
-ones. Which calls were tested on later games, and which only record the past: \
-`/api/accuracy`; \
-the calls that held up: `/api/teams/{team}/flags`.
+**Numbers.** A share is `count` of `total` (12 of 20 rounds); the client divides it and greys a
+small `total`. A record says what happened. A flag is a call that also held up on later games
+(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.
 
-**Windows.** `window` = `all`, a season year (`2025`) or an event slug; \
-`/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is \
-404. Windows, never day counts.
+**Windows and filters.** `window` is "all", a season, an event or a range of patches;
+`/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the games an answer
+counts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A filter the route
+cannot apply is 422.
 
-**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, \
-spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the \
-matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is \
-all games in scope for the Operator, its timing, the utility map and spots, and the meta window \
-for the rest (all games when the meta window is result-only). Nothing stored for the request is \
-404 `no_games_in_window`, `no_round_detail` \
-when the team has games there but none with round detail (result-only data), or `not_recorded` \
-when the data never recorded the feature (map vetoes).
+**Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place
+of utility is where its caster stood. Times are seconds after the buy phase.
 
-**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's \
-catalog minimap image (`frame` in the answer). A utility position is the \
-caster's position at the cast, not where the utility landed. Times are seconds after the buy \
-phase ended.
+**Errors.** Every 401, 404, 422 and 429 is `{"code", "params"}`; the client words it.
+`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but
+only with their results, `not_recorded` that nobody wrote it down (map vetoes of some events).
 
-**Access.** With `VAL_SCOUT_PASSWORD` set, every route but `/api/health` sits behind HTTP \
-Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the \
-allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to \
-`VAL_SCOUT_RATE_LIMIT` requests a minute (default 1200; over it: 429). `VAL_SCOUT_APP_DB` points \
-the API at another app database.
+**Access.** With a password set, every route but `/api/health` asks for it: HTTP Basic, any user
+name. Each client may send a limited number of requests a minute.
 
-**Errors.** Every 404, 422, 401 and 429 answers `{"code", "params"}`: a stable code and the \
-values for its message; the client words it.
+**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The
+API serves results, statistics and single matches, never the files, events or IDs of GRID.
 
-**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon \
-only. The data is never published; the API serves aggregates only.
-
-**Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot \
-Games, Inc. Game images come from Riot's VALORANT Public Content Catalog; no Riot logos are used.
+**Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc.
+Game images come from Riot's VALORANT content catalog; no Riot logos are used.
 """
 TAGS = [
     {
         "name": "data",
-        "description": "What there is: health, teams, maps, filter values, accuracy.",
+        "description": "What the data holds: health, teams, maps, filters, and the league-wide "
+        "accuracy of each call (held-out tests against plain guesses).",
     },
-    {
-        "name": "team",
-        "description": "One team's answers, stored per window: players to the sheet.",
-    },
+    {"name": "team", "description": "One team's features, each beside the league."},
 ]

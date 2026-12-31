@@ -1,6 +1,3 @@
-# Stable order: ties never depend on insertion order or the hash seed.
-
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:

@@ -1,0 +1,11 @@
+[project]
+name = "vantage-database"
+version = "0.1.0"
+description = "The tables and views of Vantage's PostgreSQL database"
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = ["alembic>=1.20.1", "psycopg[binary]>=3.3.11", "sqlalchemy>=2.1.10"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"

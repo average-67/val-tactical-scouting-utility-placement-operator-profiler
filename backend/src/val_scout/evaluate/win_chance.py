@@ -12,7 +12,10 @@ from val_scout.schemas.rating import WinBand
 from val_scout.services.rating import map_results
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from collections.abc import Iterable
+
+    from val_scout.core.rating import Result
+    from val_scout.dao.store import Store
 
 LABEL = "map win chance from both teams' earlier maps, latest season, against a coin"
 UNDER_LABEL = "map win chance while a team has under 10 earlier maps, latest season, against a coin"
@@ -20,7 +23,7 @@ EVEN = 0.5
 
 
 def _note(key: str, label: str, scored: list[Called]) -> FeatureNote:
-    by_series: dict[str, tuple[float, float]] = defaultdict(lambda: (0.0, 0.0))
+    by_series: dict[int, tuple[float, float]] = defaultdict(lambda: (0.0, 0.0))
     for c in scored:
         own, coin = by_series[c.series]
         by_series[c.series] = (
@@ -30,7 +33,6 @@ def _note(key: str, label: str, scored: list[Called]) -> FeatureNote:
 
     found = resampled(by_series, skill)
     favourite = sum((c.p_first > EVEN) == c.first_won for c in scored)
-    # the plain guess: the team that had won the larger share of its earlier maps
     plain = sum(c.record_first == c.first_won for c in scored)
     note = repeat_note(
         HabitTest.brier_skill,
@@ -46,12 +48,11 @@ def _note(key: str, label: str, scored: list[Called]) -> FeatureNote:
     )
 
 
-def score(results: list[dict]) -> tuple[FeatureNote, FeatureNote, list[WinBand]]:
+def score(results: Iterable[Result]) -> tuple[FeatureNote, FeatureNote, list[WinBand]]:
     called = list(walk(results))
     ready = [c for c in called if c.ready]
     latest = max((c.season for c in ready), default=None)
     scored = [c for c in ready if c.season == latest]
-    # a team with no earlier map has no rating and is not served
     under = [c for c in called if not c.ready and c.games >= 1 and c.season == latest]
     bands: dict[str, list[int]] = {key: [0, 0] for key in BAND_KEYS}
     for c in scored:
@@ -70,5 +71,5 @@ def score(results: list[dict]) -> tuple[FeatureNote, FeatureNote, list[WinBand]]
     )
 
 
-def run(conn: Connection) -> tuple[FeatureNote, FeatureNote, list[WinBand]]:
-    return score(map_results(conn))
+def run(store: Store) -> tuple[FeatureNote, FeatureNote, list[WinBand]]:
+    return score(map_results(store))

@@ -3,21 +3,18 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import VetoWho
-from val_scout.schemas.replay import ReplayMap, ReplayOut, ReplayStep, StoredReplay
+from val_scout.schemas.replay import ReplayMap, ReplayOut, ReplayStep
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from val_scout.schemas.evaluation import AgentsRecord, ReplayRecord
 
-DATE_LENGTH = 10  # YYYY-MM-DD, the start of a series key
+DATE_LENGTH = 10
 
 
 def _flip(who: VetoWho) -> VetoWho:
     return {VetoWho.team: VetoWho.opponent, VetoWho.opponent: VetoWho.team}.get(who, who)
-
-
-def _date(key: str) -> str:
-    day = key[:DATE_LENGTH]
-    return day if day[:4].isdigit() else ""
 
 
 def _series(records: list[ReplayRecord], *, ours: bool) -> ReplayOut:
@@ -42,46 +39,47 @@ def _series(records: list[ReplayRecord], *, ours: bool) -> ReplayOut:
         )
     return ReplayOut(
         key=first.key,
-        date=_date(first.key),
+        date=first.key[:DATE_LENGTH],
         opponent=first.opponent if ours else first.team,
         hit=Share(count=hits, total=scored),
         steps=steps,
     )
 
 
-# team slug -> its series replays, from the scored steps `val-scout evaluate` kept; the plan is
-# scored once per series, so the opponent's replay is the same steps seen from the other side;
-# the agents are each team's own, with or without a recorded veto
-def build(records: list[ReplayRecord], agents: list[AgentsRecord]) -> dict[str, StoredReplay]:
-    by_series: dict[str, list[ReplayRecord]] = defaultdict(list)
-    for r in records:
-        by_series[r.key].append(r)
-    found: dict[tuple[str, str], ReplayOut] = {}
-    for steps in by_series.values():
-        found[steps[0].team, steps[0].key] = _series(steps, ours=True)
-        found[steps[0].opponent, steps[0].key] = _series(steps, ours=False)
-    maps: dict[tuple[str, str], list[AgentsRecord]] = defaultdict(list)
-    for m in agents:
-        maps[m.team, m.key].append(m)
-    for at, played in maps.items():
-        replay = found.get(at) or ReplayOut(
-            key=at[1],
-            date=_date(at[1]),
-            opponent=played[0].opponent,
-            hit=Share(count=0, total=0),
-            steps=[],
-        )
-        shown = [
-            ReplayMap(game_number=m.game_number, map=m.map, agents=m.agents, last=m.last)
-            for m in sorted(played, key=lambda m: m.game_number)
-        ]
-        found[at] = replay.model_copy(update={"maps": shown})
-    out: dict[str, list[ReplayOut]] = defaultdict(list)
-    for (team, _), one in found.items():
-        out[team].append(one)
-    return {team: StoredReplay(series=series) for team, series in out.items()}
+def _maps(found: list[AgentsRecord]) -> list[ReplayMap]:
+    return [
+        ReplayMap(game_number=m.game_number, map=m.map, agents=m.agents, last=m.last)
+        for m in sorted(found, key=lambda m: m.game_number)
+    ]
 
 
-# (team slug, series key) of every replay
-def keys(replays: dict[str, StoredReplay]) -> frozenset[tuple[str, str]]:
-    return frozenset((team, r.key) for team, stored in replays.items() for r in stored.series)
+class Replays:
+    def __init__(
+        self, records: Iterable[ReplayRecord] = (), agents: Iterable[AgentsRecord] = ()
+    ) -> None:
+        by_series: dict[str, list[ReplayRecord]] = defaultdict(list)
+        for r in records:
+            by_series[r.key].append(r)
+        self._found: dict[tuple[str, str], ReplayOut] = {}
+        for key, steps in by_series.items():
+            self._found[steps[0].team, key] = _series(steps, ours=True)
+            self._found[steps[0].opponent, key] = _series(steps, ours=False)
+        maps: dict[tuple[str, str], list[AgentsRecord]] = defaultdict(list)
+        for m in agents:
+            maps[m.team, m.key].append(m)
+        for (team, key), played in maps.items():
+            replay = self._found.get((team, key)) or ReplayOut(
+                key=key,
+                date=key[:DATE_LENGTH],
+                opponent=played[0].opponent,
+                hit=Share(count=0, total=0),
+                steps=[],
+            )
+            self._found[team, key] = replay.model_copy(update={"maps": _maps(played)})
+
+    @property
+    def keys(self) -> frozenset[tuple[str, str]]:
+        return frozenset(self._found)
+
+    def find(self, team: str, key: str) -> ReplayOut | None:
+        return self._found.get((team, key))

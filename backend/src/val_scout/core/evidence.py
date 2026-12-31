@@ -1,18 +1,12 @@
-# The same text in both apps but the package name: change both together.
-
 from enum import StrEnum
 
 from pydantic import Field
 
 from val_scout.schemas.base import Out
 
-THIN = 8  # fewer chances than this is a thin sample: the client greys it, the API never marks it
-
-# the sentences every answer's descriptions share, so they are never retyped
-HISTORY_NOTE = "History, never a forecast."
+THIN = 8
 
 
-# what a held-out test found, inside `evaluate` and the export; never on the API
 class Evidence(StrEnum):
     repeats = "repeats"
     history = "history"

@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from val_scout.dao.reads.evaluation import Unit
 from val_scout.evaluate.bootstrap import share_gain
 from val_scout.evaluate.halves import brier_skill, correlation, later_games
 
@@ -11,8 +12,9 @@ def _day(day: int) -> datetime:
 
 
 def test_the_later_half_holds_the_rest_after_the_first_half_by_date() -> None:
-    found = [("a", f"g{d}", _day(d)) for d in (5, 1, 3, 2, 4)] + [("b", "h1", _day(1))]
-    assert later_games(found) == {("a", "g3"), ("a", "g4"), ("a", "g5"), ("b", "h1")}
+    found = [Unit(d, d, "e", _day(d), "a", "bind", won=True) for d in (5, 1, 3, 2, 4)]
+    found.append(Unit(9, 9, "e", _day(1), "b", "bind", won=False))
+    assert later_games(found) == {(3, "a"), (4, "a"), (5, "a"), (9, "b")}
 
 
 def test_teams_that_keep_their_order_correlate_fully() -> None:
@@ -32,7 +34,6 @@ def test_too_few_teams_give_no_correlation() -> None:
 
 
 def test_a_steady_team_habit_beats_the_league_rate() -> None:
-    # team -> cell -> (earlier x, n), (later x, n): half the teams hold it in 90%, half in 10%
     cells = {
         str(t): {"lotus": ((90 if t % 2 else 10, 100), (90 if t % 2 else 10, 100))}
         for t in range(8)
@@ -52,12 +53,11 @@ def test_a_habit_no_team_keeps_gains_nothing() -> None:
 
 
 def test_the_share_gain_is_the_team_hit_share_minus_the_baseline() -> None:
-    # team -> (hits, later units, baseline hits, baseline units)
     found = share_gain({"1": (6, 10, 2, 10), "2": (4, 10, 3, 10)})
     assert found.value == pytest.approx(0.25)
     assert found.baseline == pytest.approx(0.25)
     assert found.teams == {"1", "2"}
-    assert found.counts == (10, 20, 5, 20)  # the x/n behind the gain and the baseline
+    assert found.counts == (10, 20, 5, 20)
 
 
 def test_the_interval_does_not_depend_on_the_order_teams_come_in() -> None:

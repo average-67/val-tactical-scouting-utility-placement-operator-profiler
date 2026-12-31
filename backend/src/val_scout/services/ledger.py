@@ -1,15 +1,17 @@
 from bisect import bisect_left
 from collections import Counter, defaultdict
-from functools import cache
 from itertools import pairwise
-from operator import attrgetter
+from math import floor
 from typing import TYPE_CHECKING, NamedTuple
 
+from val_scout.core.abilities import CLASS_OF
+from val_scout.core.minimaps import place
 from val_scout.core.review import (
     CARD_GAMES,
     CARD_NEW_ROUNDS,
     CARD_OLD_ROUNDS,
     CARD_SHARE,
+    CELL,
     GAMES_BEHIND_LINE,
     LEAGUE_GAMES,
     LINE_ROUNDS,
@@ -18,24 +20,26 @@ from val_scout.core.review import (
     is_line,
     passes_gate,
 )
-from val_scout.dao.build_reads import ledger as ledger_reads
-from val_scout.dao.run_cache import per_run
-from val_scout.services import rows
+from val_scout.dao.reads.events import casts
+from val_scout.dao.reads.games import event_starts, games, games_by_id
+from val_scout.dao.reads.rounds import round_facts
+from val_scout.dao.store import kept
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterator
     from datetime import datetime
 
-    from sqlalchemy import Connection, Subquery
+    from val_scout.dao.reads.games import Game
+    from val_scout.dao.store import Store
 
-type Spot = tuple[str, int, int]  # ability, cell x, cell y
-type Key = tuple[str, str, str]  # team, map, side
-type History = tuple[dict[Spot, tuple[int, Counter[str]]], int]
+type Spot = tuple[str, int, int]
+type Key = tuple[str, str, str]
+type History = tuple[dict[Spot, tuple[int, Counter[int]]], int]
 
 
 class Played(NamedTuple):
-    game: str
-    series: str
+    game: int
+    series: int
     event: str
     at: datetime
     rounds: int
@@ -44,8 +48,8 @@ class Played(NamedTuple):
 
 class Line(NamedTuple):
     team: str
-    series: str
-    game: str
+    series: int
+    game: int
     map: str
     side: str
     spot: Spot
@@ -56,35 +60,40 @@ class Line(NamedTuple):
     league_n: int
 
 
+def _spots(store: Store, g: Game, team: str) -> dict[str, Counter[Spot]]:
+    rounds = {
+        (c.side, c.round, c.ability, floor(at.x / CELL), floor(at.y / CELL))
+        for c in casts(store, g.map).get((g.game, team), ())
+        if c.t >= 0 and c.u == c.u and c.ability in CLASS_OF and c.slot != "ultimate"
+        for at in [place(g.map, c.u, c.v)]
+    }
+    found: dict[str, Counter[Spot]] = defaultdict(Counter)
+    for side, _, ability, x, y in rounds:
+        found[side][ability, x, y] += 1
+    return found
+
+
 class Ledger:
-    def __init__(self, conn: Connection, u: Subquery) -> None:
-        meta = {(g, t): (s, m, e, at) for g, t, s, m, e, at in ledger_reads.games(conn, u)}
-        self.series_start: dict[str, datetime] = {}
-        self.event_start: dict[str, datetime] = {}
-        for series, _, event, at in meta.values():
-            self.series_start[series] = min(at, self.series_start.get(series, at))
-            self.event_start[event] = min(at, self.event_start.get(event, at))
-        found: dict[tuple[str, str, str], dict[Spot, int]] = defaultdict(dict)
-        for game, team, side, ability, cx, cy, n in ledger_reads.spot_rounds(conn, u):
-            found[game, team, side][ability, cx, cy] = n
+    def __init__(self, store: Store) -> None:
+        self.event_start = event_starts(store)
+        self.series_start: dict[int, datetime] = {}
         self.by: dict[Key, list[Played]] = defaultdict(list)
-        self.maps: dict[tuple[str, str], str] = {}
-        for game, team, side, n in ledger_reads.side_rounds(conn, u):
-            series, m, event, at = meta[game, team]
-            spots = found.get((game, team, side), {})
-            self.by[team, m, side].append(Played(game, series, event, at, n, spots))
-            self.maps[game, team] = m
-        self.starts: dict[Key, list[datetime]] = {}
-        for key, played in self.by.items():
-            played.sort(key=attrgetter("at", "game"))
-            self.starts[key] = [p.at for p in played]
+        for g in games(store):
+            self.series_start.setdefault(g.series, g.started_at)
+            for team in g.teams:
+                facts = round_facts(store).get((g.game, team), {})
+                spots = _spots(store, g, team)
+                for side, n in sorted(Counter(r.side for r in facts.values()).items()):
+                    found = Played(g.game, g.series, g.event_key, g.started_at, n, spots[side])
+                    self.by[team, g.map, side].append(found)
+        self.starts = {key: [p.at for p in played] for key, played in self.by.items()}
 
     def before(self, key: Key, start: datetime) -> list[Played]:
         return self.by[key][: bisect_left(self.starts[key], start)]
 
     @staticmethod
     def history(prior: list[Played]) -> History:
-        found: dict[Spot, tuple[int, Counter[str]]] = {}
+        found: dict[Spot, tuple[int, Counter[int]]] = {}
         total = 0
         for r in prior:
             total += r.rounds
@@ -103,7 +112,7 @@ class Ledger:
             ),
             key=lambda z: (*z[:4], z[4].game),
         )
-        by_series: dict[str, list[tuple[str, str, str, Played]]] = defaultdict(list)
+        by_series: dict[int, list[tuple[str, str, str, Played]]] = defaultdict(list)
         for _, team, m, side, p in order:
             by_series[p.series].append((team, m, side, p))
         used: Counter[tuple[str, str, Spot]] = Counter()
@@ -144,14 +153,14 @@ class Ledger:
                     )
 
     def concentrations(self) -> Iterator[tuple[str, bool, int, bool]]:
-        for key, games in self.by.items():
+        for key, played in self.by.items():
             team = key[0]
             events: dict[str, list[Played]] = defaultdict(list)
-            for r in games:
+            for r in played:
                 events[r.event].append(r)
             for event, here in events.items():
                 start = self.event_start[event]
-                prior = self.before(key, start)  # games, not events: events overlap
+                prior = self.before(key, start)
                 if len(prior) < GAMES_BEHIND_LINE:
                     continue
                 found, _ = self.history(prior)
@@ -161,15 +170,15 @@ class Ledger:
                         yield team, passes_gate(from_series), rounds, spot in seen
 
     def cards(self) -> Iterator[tuple[str, bool, bool]]:
-        for key, games in self.by.items():
+        for key, played in self.by.items():
             team = key[0]
             events: dict[str, list[Played]] = defaultdict(list)
-            for r in games:
+            for r in played:
                 events[r.event].append(r)
             order = sorted(events, key=lambda e: self.event_start[e])
             for previous, event in pairwise(order):
                 start, next_start = self.event_start[previous], self.event_start[event]
-                old = self.before(key, start)  # games, not events: events overlap
+                old = self.before(key, start)
                 newer = [r for r in events[previous] if r.at < next_start]
                 later = events[event]
                 n_new, n_later = sum(r.rounds for r in newer), sum(r.rounds for r in later)
@@ -189,37 +198,18 @@ class Ledger:
                     yield team, holds(older_rate, newer_rate), holds(older_rate, later_rate)
 
 
-class GameInfo(NamedTuple):
-    series: dict[str, str]
-    event: dict[str, str]
-    event_start: dict[str, datetime]
-    map: dict[str, str]
-    buy: dict[tuple[str, int, str], str]  # (game, round, team) -> buy kind
-    at: dict[str, datetime]
-
-
-# the games of the newest event, and those before its start: events overlap, so a game of an older
-# event played after that start is in neither
-def by_newest_event(games: Collection[str], info: GameInfo) -> tuple[set[str], set[str]]:
-    if not games:
+def by_newest_event(store: Store, found: Collection[int]) -> tuple[set[int], set[int]]:
+    if not found:
         return set(), set()
-    newest = max(info.event_start[info.event[g]] for g in games)
-    older = {g for g in games if info.at[g] < newest}
-    return older, {g for g in games if info.event_start[info.event[g]] == newest}
+    begins = {game: event_starts(store)[games_by_id(store)[game].event_key] for game in found}
+    newest = max(begins.values())
+    older = {game for game in found if games_by_id(store)[game].started_at < newest}
+    return older, {game for game, start in begins.items() if start == newest}
 
 
-@per_run
-@cache
-def game_info(conn: Connection) -> GameInfo:
-    series: dict[str, str] = {}
-    event: dict[str, str] = {}
-    start: dict[str, datetime] = {}
-    maps: dict[str, str] = {}
-    started: dict[str, datetime] = {}
-    for game, _, s, m, e, at in ledger_reads.games(conn, rows.units(conn)):
-        series[game], event[game], maps[game] = s, e, m
-        start[e] = min(at, start.get(e, at))
-        started[game] = min(at, started.get(game, at))
-    u = rows.units(conn)
-    buys = {(g, r, t): b for g, r, t, b in ledger_reads.round_buys(conn, u)}
-    return GameInfo(series, event, start, maps, buys, started)
+@kept
+def lines(store: Store) -> dict[tuple[str, int], list[Line]]:
+    found: dict[tuple[str, int], list[Line]] = defaultdict(list)
+    for line in Ledger(store).lines():
+        found[line.team, line.series].append(line)
+    return dict(found)

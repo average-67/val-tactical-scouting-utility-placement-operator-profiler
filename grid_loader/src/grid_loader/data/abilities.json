@@ -1,0 +1,756 @@
+{
+  "source": "Riot content catalog; kinds are ours",
+  "ultimates": [
+    "annihilation",
+    "armageddon",
+    "bassquake",
+    "blade-storm",
+    "convergent-paths",
+    "cosmic-divide",
+    "dimensional-drift",
+    "empress",
+    "evolution",
+    "from-the-shadows",
+    "hunter's-fury",
+    "kill-contract",
+    "lockdown",
+    "neural-theft",
+    "nightfall",
+    "not-dead-yet",
+    "null-cmd",
+    "orbital-strike",
+    "overdrive",
+    "reckoning",
+    "resurrection",
+    "rolling-thunder",
+    "run-it-back",
+    "seekers",
+    "showstopper",
+    "steel-garden",
+    "thrash",
+    "tour-de-force",
+    "viper's-pit"
+  ],
+  "abilities": {
+    "aftershock": {
+      "name": "Aftershock",
+      "agent": "breach",
+      "slot": "grenade",
+      "kind": "stall"
+    },
+    "alarmbot": {
+      "name": "Alarmbot",
+      "agent": "killjoy",
+      "slot": "ability 1",
+      "kind": "placeable"
+    },
+    "annihilation": {
+      "name": "Annihilation",
+      "agent": "deadlock",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "arc-rose": {
+      "name": "Arc Rose",
+      "agent": "vyse",
+      "slot": "ability 2",
+      "kind": "flash"
+    },
+    "armageddon": {
+      "name": "Armageddon",
+      "agent": "tejo",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "barrier-mesh": {
+      "name": "Barrier Mesh",
+      "agent": "deadlock",
+      "slot": "grenade",
+      "kind": "placeable"
+    },
+    "barrier-orb": {
+      "name": "Barrier Orb",
+      "agent": "sage",
+      "slot": "grenade",
+      "kind": "placeable"
+    },
+    "bassquake": {
+      "name": "Bassquake",
+      "agent": "miks",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "blade-storm": {
+      "name": "Blade Storm",
+      "agent": "jett",
+      "slot": null,
+      "kind": "other"
+    },
+    "blast-pack": {
+      "name": "Blast Pack",
+      "agent": "raze",
+      "slot": "ability 1",
+      "kind": "other"
+    },
+    "blaze": {
+      "name": "Blaze",
+      "agent": "phoenix",
+      "slot": "grenade",
+      "kind": "wall"
+    },
+    "blindside": {
+      "name": "Blindside",
+      "agent": "yoru",
+      "slot": "ability 1",
+      "kind": "flash"
+    },
+    "boom-bot": {
+      "name": "Boom Bot",
+      "agent": "raze",
+      "slot": "grenade",
+      "kind": "stall"
+    },
+    "cascade": {
+      "name": "Cascade",
+      "agent": "harbor",
+      "slot": "grenade",
+      "kind": "smoke"
+    },
+    "chokehold": {
+      "name": "Chokehold",
+      "agent": "veto",
+      "slot": "ability 1",
+      "kind": "other"
+    },
+    "cloudburst": {
+      "name": "Cloudburst",
+      "agent": "jett",
+      "slot": "grenade",
+      "kind": "smoke"
+    },
+    "contingency": {
+      "name": "Contingency",
+      "agent": "iso",
+      "slot": "grenade",
+      "kind": "smoke"
+    },
+    "convergent-paths": {
+      "name": "Convergent Paths",
+      "agent": "waylay",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "cosmic-divide": {
+      "name": "Cosmic Divide",
+      "agent": "astra",
+      "slot": null,
+      "kind": "other"
+    },
+    "cove": {
+      "name": "Cove",
+      "agent": "harbor",
+      "slot": "ability 2",
+      "kind": "smoke"
+    },
+    "crosscut": {
+      "name": "Crosscut",
+      "agent": "veto",
+      "slot": "grenade",
+      "kind": "other"
+    },
+    "curveball": {
+      "name": "Curveball",
+      "agent": "phoenix",
+      "slot": "ability 2",
+      "kind": "flash"
+    },
+    "cyber-cage": {
+      "name": "Cyber Cage",
+      "agent": "cypher",
+      "slot": "ability 1",
+      "kind": "smoke"
+    },
+    "dark-cover": {
+      "name": "Dark Cover",
+      "agent": "omen",
+      "slot": "ability 2",
+      "kind": "smoke"
+    },
+    "devour": {
+      "name": "Devour",
+      "agent": "reyna",
+      "slot": "ability 1",
+      "kind": "other"
+    },
+    "dimensional-drift": {
+      "name": "Dimensional Drift",
+      "agent": "yoru",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "dismiss": {
+      "name": "Dismiss",
+      "agent": "reyna",
+      "slot": null,
+      "kind": "other"
+    },
+    "dizzy": {
+      "name": "Dizzy",
+      "agent": "gekko",
+      "slot": "ability 2",
+      "kind": "flash"
+    },
+    "double-tap": {
+      "name": "Double Tap",
+      "agent": "iso",
+      "slot": "ability 2",
+      "kind": "other"
+    },
+    "empress": {
+      "name": "Empress",
+      "agent": "reyna",
+      "slot": null,
+      "kind": "other"
+    },
+    "evolution": {
+      "name": "Evolution",
+      "agent": "veto",
+      "slot": null,
+      "kind": "other"
+    },
+    "fakeout": {
+      "name": "Fakeout",
+      "agent": "yoru",
+      "slot": "grenade",
+      "kind": "recon"
+    },
+    "fast-lane": {
+      "name": "Fast Lane",
+      "agent": "neon",
+      "slot": "grenade",
+      "kind": "wall"
+    },
+    "fault-line": {
+      "name": "Fault Line",
+      "agent": "breach",
+      "slot": "ability 2",
+      "kind": "stall"
+    },
+    "flash-drive": {
+      "name": "Flash Drive",
+      "agent": "kayo",
+      "slot": "ability 1",
+      "kind": "flash"
+    },
+    "flashpoint": {
+      "name": "Flashpoint",
+      "agent": "breach",
+      "slot": "ability 1",
+      "kind": "flash"
+    },
+    "frag-ment": {
+      "name": "Frag Ment",
+      "agent": "kayo",
+      "slot": "grenade",
+      "kind": "stall"
+    },
+    "from-the-shadows": {
+      "name": "From The Shadows",
+      "agent": "omen",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "gatecrash": {
+      "name": "Gatecrash",
+      "agent": "yoru",
+      "slot": "ability 2",
+      "kind": "other"
+    },
+    "gravity-well": {
+      "name": "Gravity Well",
+      "agent": "astra",
+      "slot": "grenade",
+      "kind": "stall"
+    },
+    "gravnet": {
+      "name": "Gravnet",
+      "agent": "deadlock",
+      "slot": "ability 2",
+      "kind": "stall"
+    },
+    "guided-salvo": {
+      "name": "Guided Salvo",
+      "agent": "tejo",
+      "slot": "ability 2",
+      "kind": "stall"
+    },
+    "guiding-light": {
+      "name": "Guiding Light",
+      "agent": "skye",
+      "slot": "ability 2",
+      "kind": "flash"
+    },
+    "harmonize": {
+      "name": "Harmonize",
+      "agent": "miks",
+      "slot": "ability 1",
+      "kind": "other"
+    },
+    "haunt": {
+      "name": "Haunt",
+      "agent": "fade",
+      "slot": "ability 2",
+      "kind": "recon"
+    },
+    "headhunter": {
+      "name": "Headhunter",
+      "agent": "chamber",
+      "slot": "ability 1",
+      "kind": "other"
+    },
+    "healing-orb": {
+      "name": "Healing Orb",
+      "agent": "sage",
+      "slot": "ability 2",
+      "kind": "other"
+    },
+    "high-gear": {
+      "name": "High Gear",
+      "agent": "neon",
+      "slot": "ability 2",
+      "kind": "other"
+    },
+    "high-tide": {
+      "name": "High Tide",
+      "agent": "harbor",
+      "slot": "ability 2",
+      "kind": "wall"
+    },
+    "hot-hands": {
+      "name": "Hot Hands",
+      "agent": "phoenix",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "hunter's-fury": {
+      "name": "Hunter's Fury",
+      "agent": "sova",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "incendiary": {
+      "name": "Incendiary",
+      "agent": "brimstone",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "interceptor": {
+      "name": "Interceptor",
+      "agent": "veto",
+      "slot": "ability 2",
+      "kind": "other"
+    },
+    "kill-contract": {
+      "name": "Kill Contract",
+      "agent": "iso",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "knife": {
+      "name": "Knife",
+      "agent": null,
+      "slot": null,
+      "kind": "other"
+    },
+    "leer": {
+      "name": "Leer",
+      "agent": "reyna",
+      "slot": "grenade",
+      "kind": "flash"
+    },
+    "light-speed": {
+      "name": "Light Speed",
+      "agent": "waylay",
+      "slot": "ability 1",
+      "kind": "other"
+    },
+    "lockdown": {
+      "name": "Lockdown",
+      "agent": "killjoy",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "m-pulse": {
+      "name": "M Pulse",
+      "agent": "miks",
+      "slot": "grenade",
+      "kind": "other"
+    },
+    "meddle": {
+      "name": "Meddle",
+      "agent": "clove",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "mosh-pit": {
+      "name": "Mosh Pit",
+      "agent": "gekko",
+      "slot": "grenade",
+      "kind": "stall"
+    },
+    "nanoswarm": {
+      "name": "Nanoswarm",
+      "agent": "killjoy",
+      "slot": "grenade",
+      "kind": "placeable"
+    },
+    "nebula-dissipate": {
+      "name": "Nebula Dissipate",
+      "agent": "astra",
+      "slot": "ability 2",
+      "kind": "smoke"
+    },
+    "neural-theft": {
+      "name": "Neural Theft",
+      "agent": "cypher",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "nightfall": {
+      "name": "Nightfall",
+      "agent": "fade",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "not-dead-yet": {
+      "name": "Not Dead Yet",
+      "agent": "clove",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "nova-pulse": {
+      "name": "Nova Pulse",
+      "agent": "astra",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "null-cmd": {
+      "name": "Null Cmd",
+      "agent": "kayo",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "orbital-strike": {
+      "name": "Orbital Strike",
+      "agent": "brimstone",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "overdrive": {
+      "name": "Overdrive",
+      "agent": "neon",
+      "slot": null,
+      "kind": "other"
+    },
+    "owl-drone": {
+      "name": "Owl Drone",
+      "agent": "sova",
+      "slot": "grenade",
+      "kind": "recon"
+    },
+    "paint-shells": {
+      "name": "Paint Shells",
+      "agent": "raze",
+      "slot": "ability 2",
+      "kind": "stall"
+    },
+    "paranoia": {
+      "name": "Paranoia",
+      "agent": "omen",
+      "slot": "ability 1",
+      "kind": "flash"
+    },
+    "pick-me-up": {
+      "name": "Pick Me Up",
+      "agent": "clove",
+      "slot": "grenade",
+      "kind": "other"
+    },
+    "poison-cloud": {
+      "name": "Poison Cloud",
+      "agent": "viper",
+      "slot": "ability 1",
+      "kind": "smoke"
+    },
+    "prowler": {
+      "name": "Prowler",
+      "agent": "fade",
+      "slot": "grenade",
+      "kind": "recon"
+    },
+    "razorvine": {
+      "name": "Razorvine",
+      "agent": "vyse",
+      "slot": "grenade",
+      "kind": "placeable"
+    },
+    "reckoning": {
+      "name": "Reckoning",
+      "agent": "harbor",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "recon-bolt": {
+      "name": "Recon Bolt",
+      "agent": "sova",
+      "slot": "ability 2",
+      "kind": "recon"
+    },
+    "refract": {
+      "name": "Refract",
+      "agent": "waylay",
+      "slot": "ability 2",
+      "kind": "other"
+    },
+    "regrowth": {
+      "name": "Regrowth",
+      "agent": "skye",
+      "slot": "grenade",
+      "kind": "other"
+    },
+    "relay-bolt": {
+      "name": "Relay Bolt",
+      "agent": "neon",
+      "slot": "ability 1",
+      "kind": "other"
+    },
+    "rendezvous": {
+      "name": "Rendezvous",
+      "agent": "chamber",
+      "slot": "ability 2",
+      "kind": "placeable"
+    },
+    "resurrection": {
+      "name": "Resurrection",
+      "agent": "sage",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "rolling-thunder": {
+      "name": "Rolling Thunder",
+      "agent": "breach",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "run-it-back": {
+      "name": "Run It Back",
+      "agent": "phoenix",
+      "slot": null,
+      "kind": "other"
+    },
+    "ruse": {
+      "name": "Ruse",
+      "agent": "clove",
+      "slot": "ability 2",
+      "kind": "smoke"
+    },
+    "saturate": {
+      "name": "Saturate",
+      "agent": "waylay",
+      "slot": "grenade",
+      "kind": "stall"
+    },
+    "seekers": {
+      "name": "Seekers",
+      "agent": "skye",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "seize": {
+      "name": "Seize",
+      "agent": "fade",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "shear": {
+      "name": "Shear",
+      "agent": "vyse",
+      "slot": "ability 1",
+      "kind": "wall"
+    },
+    "shock-bolt": {
+      "name": "Shock Bolt",
+      "agent": "sova",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "showstopper": {
+      "name": "Showstopper",
+      "agent": "raze",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "shrouded-step": {
+      "name": "Shrouded Step",
+      "agent": "omen",
+      "slot": "grenade",
+      "kind": "other"
+    },
+    "sky-smoke": {
+      "name": "Sky Smoke",
+      "agent": "brimstone",
+      "slot": "ability 2",
+      "kind": "smoke"
+    },
+    "slow-orb": {
+      "name": "Slow Orb",
+      "agent": "sage",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "snake-bite": {
+      "name": "Snake Bite",
+      "agent": "viper",
+      "slot": "grenade",
+      "kind": "stall"
+    },
+    "sonic-sensor": {
+      "name": "Sonic Sensor",
+      "agent": "deadlock",
+      "slot": "ability 1",
+      "kind": "placeable"
+    },
+    "special-delivery": {
+      "name": "Special Delivery",
+      "agent": "tejo",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "spycam": {
+      "name": "Spycam",
+      "agent": "cypher",
+      "slot": "ability 2",
+      "kind": "placeable"
+    },
+    "stars": {
+      "name": "Stars",
+      "agent": "astra",
+      "slot": "passive",
+      "kind": "smoke"
+    },
+    "stealth-drone": {
+      "name": "Stealth Drone",
+      "agent": "tejo",
+      "slot": "grenade",
+      "kind": "recon"
+    },
+    "steel-garden": {
+      "name": "Steel Garden",
+      "agent": "vyse",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "stim-beacon": {
+      "name": "Stim Beacon",
+      "agent": "brimstone",
+      "slot": "grenade",
+      "kind": "other"
+    },
+    "storm-surge": {
+      "name": "Storm Surge",
+      "agent": "harbor",
+      "slot": "grenade",
+      "kind": "other"
+    },
+    "tailwind": {
+      "name": "Tailwind",
+      "agent": "jett",
+      "slot": "ability 2",
+      "kind": "other"
+    },
+    "thrash": {
+      "name": "Thrash",
+      "agent": "gekko",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "tour-de-force": {
+      "name": "Tour De Force",
+      "agent": "chamber",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "toxic-screen": {
+      "name": "Toxic Screen",
+      "agent": "viper",
+      "slot": "ability 2",
+      "kind": "smoke"
+    },
+    "trademark": {
+      "name": "Trademark",
+      "agent": "chamber",
+      "slot": "grenade",
+      "kind": "placeable"
+    },
+    "trailblazer": {
+      "name": "Trailblazer",
+      "agent": "skye",
+      "slot": "ability 1",
+      "kind": "recon"
+    },
+    "trapwire": {
+      "name": "Trapwire",
+      "agent": "cypher",
+      "slot": "grenade",
+      "kind": "placeable"
+    },
+    "turret": {
+      "name": "Turret",
+      "agent": "killjoy",
+      "slot": "ability 2",
+      "kind": "placeable"
+    },
+    "undercut": {
+      "name": "Undercut",
+      "agent": "iso",
+      "slot": "ability 1",
+      "kind": "stall"
+    },
+    "unknown": {
+      "name": "Unknown",
+      "agent": null,
+      "slot": null,
+      "kind": "other"
+    },
+    "updraft": {
+      "name": "Updraft",
+      "agent": "jett",
+      "slot": "ability 1",
+      "kind": "other"
+    },
+    "viper's-pit": {
+      "name": "Viper's Pit",
+      "agent": "viper",
+      "slot": "ultimate",
+      "kind": "ultimate"
+    },
+    "waveform": {
+      "name": "Waveform",
+      "agent": "miks",
+      "slot": "ability 2",
+      "kind": "other"
+    },
+    "wingman": {
+      "name": "Wingman",
+      "agent": "gekko",
+      "slot": "ability 1",
+      "kind": "recon"
+    },
+    "zero-point": {
+      "name": "Zero Point",
+      "agent": "kayo",
+      "slot": "ability 2",
+      "kind": "placeable"
+    }
+  }
+}

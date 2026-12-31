@@ -201,8 +201,7 @@ class AbilityRow(Out):
         default=0,
         description="Of the casts of this ability on the map (all its agents), those in the cells "
         "of /maps/utility under the same key: every cell with a count is listed, so the rest of "
-        "`uses.count` are casts off the minimap image, not drawn. Set by the export from that "
-        "layer.",
+        "`uses.count` are casts off the minimap image, not drawn.",
     )
     games: list[GameRef] = Field(
         default_factory=list,

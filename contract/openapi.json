@@ -25,7 +25,7 @@
           },
           "drawn": {
             "default": 0,
-            "description": "Of the casts of this ability on the map (all its agents), those in the cells of /maps/utility under the same key: every cell with a count is listed, so the rest of `uses.count` are casts off the minimap image, not drawn. Set by the export from that layer.",
+            "description": "Of the casts of this ability on the map (all its agents), those in the cells of /maps/utility under the same key: every cell with a count is listed, so the rest of `uses.count` are casts off the minimap image, not drawn.",
             "title": "Drawn",
             "type": "integer"
           },
@@ -572,6 +572,32 @@
         "title": "AnyCell",
         "type": "object"
       },
+      "AssistPair": {
+        "description": "How often one player of the lineup helps another to a kill.",
+        "properties": {
+          "assister": {
+            "description": "Who helped, as the game counts assists.",
+            "title": "Assister",
+            "type": "string"
+          },
+          "killer": {
+            "description": "Who got the kill.",
+            "title": "Killer",
+            "type": "string"
+          },
+          "kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = kills with this help; total = the killer's kills in these maps."
+          }
+        },
+        "required": [
+          "killer",
+          "assister",
+          "kills"
+        ],
+        "title": "AssistPair",
+        "type": "object"
+      },
       "BetweenMaps": {
         "description": "What the team does between two maps of a series: counted history, no forecast.",
         "properties": {
@@ -673,6 +699,49 @@
           "league_won"
         ],
         "title": "Bonus",
+        "type": "object"
+      },
+      "Buy": {
+        "description": "What one team bought for one round.",
+        "properties": {
+          "guns": {
+            "description": "The different guns the five players held, by name; without sidearms.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Guns",
+            "type": "array"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuyKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "pistol, eco, half or full; null when unknown."
+          },
+          "loadout": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Value of the five loadouts in credits; null when unknown.",
+            "title": "Loadout"
+          }
+        },
+        "required": [
+          "kind",
+          "loadout",
+          "guns"
+        ],
+        "title": "Buy",
         "type": "object"
       },
       "BuyChain": {
@@ -1374,7 +1443,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -1446,7 +1515,7 @@
             "type": "array"
           },
           "ranges": {
-            "description": "Every patch-range `window` the routes answer for this team, bare (\"patches-11.04-11.09\") or inside a season or event (\"2025~patches-11.04-11.09\"), with the other keys of the same maps; with `map`, those with a map on it. A range not listed without `map` is 404 `window_not_found`.",
+            "description": "Every patch-range `window` the routes answer for this team, from one patch it played to another, bare (\"patches-11.04-11.09\") or inside a season or an event (\"2025~patches-11.04-11.09\"); with `map`, those between the patches it played the map on. A range not listed without `map` is 404 `window_not_found`.",
             "items": {
               "type": "string"
             },
@@ -1463,7 +1532,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -1502,7 +1571,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same count over the window's games the team did not play; null where no league figure is stored for it. protect_*: count = first bans of the map, total = every first ban, both teams', in those series."
+            "description": "The same count over the window's games the team did not play; null where there is no league figure for it. protect_*: count = first bans of the map, total = every first ban, both teams', in those series."
           },
           "league_value": {
             "anyOf": [
@@ -1597,7 +1666,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -1626,7 +1695,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -1711,6 +1780,30 @@
         "title": "GameRef",
         "type": "object"
       },
+      "GunFrom": {
+        "description": "Where the main guns the team's players held at the end of the buy came from.",
+        "properties": {
+          "guns": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = guns from it; total = guns with a known source."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over the window's games the team did not play."
+          },
+          "source": {
+            "$ref": "#/components/schemas/GunSource",
+            "description": "bought by himself, kept from the round before, dropped (bought by a teammate), or passed (kept by a teammate)."
+          }
+        },
+        "required": [
+          "source",
+          "guns",
+          "league"
+        ],
+        "title": "GunFrom",
+        "type": "object"
+      },
       "GunPick": {
         "description": "How often a player buys one gun of a kind.",
         "properties": {
@@ -1771,6 +1864,16 @@
         ],
         "title": "GunRange",
         "type": "object"
+      },
+      "GunSource": {
+        "enum": [
+          "bought",
+          "kept",
+          "dropped",
+          "passed"
+        ],
+        "title": "GunSource",
+        "type": "string"
       },
       "GunWin": {
         "description": "One gun the team's players held at the end of the buy, and how those rounds went.",
@@ -1969,7 +2072,7 @@
             "type": "array"
           },
           "seen_most": {
-            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample.",
+            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `rate` carries its sample.",
             "items": {
               "$ref": "#/components/schemas/SeenMost"
             },
@@ -1978,7 +2081,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -1990,38 +2093,24 @@
         "type": "object"
       },
       "HealthOut": {
-        "description": "Whether the API has data, up to which event, over how much, and from which export.",
-        "examples": [
-          {
-            "data_cut": "Game Changers NA - Split 2 2026",
-            "export_version": "v7",
-            "played": 1881,
-            "status": "ok",
-            "teams": 146
-          }
-        ],
+        "description": "Whether the API has data, up to which event and over how much.",
         "properties": {
           "data_cut": {
-            "description": "the latest event in the data, a window label (never a date): every answer counts games up to it; \"\" with no data",
+            "description": "The event of the latest map in the data, a window label (never a date): every answer counts maps up to it; \"\" with no data.",
             "title": "Data Cut",
             "type": "string"
           },
-          "export_version": {
-            "description": "the shape of the app database the export wrote; \"\" with no data",
-            "title": "Export Version",
-            "type": "string"
-          },
           "played": {
-            "description": "valid maps in the data",
+            "description": "Valid maps in the data, all leagues.",
             "title": "Played",
             "type": "integer"
           },
           "status": {
             "$ref": "#/components/schemas/HealthStatus",
-            "description": "\"ok\" when the app database holds an export, \"no_data\" when it holds none"
+            "description": "\"ok\" when the database holds maps, \"no_data\" when it holds none."
           },
           "teams": {
-            "description": "teams with a valid map",
+            "description": "Teams available to scout, as listed by /api/teams.",
             "title": "Teams",
             "type": "integer"
           }
@@ -2029,9 +2118,8 @@
         "required": [
           "status",
           "data_cut",
-          "played",
           "teams",
-          "export_version"
+          "played"
         ],
         "title": "HealthOut",
         "type": "object"
@@ -2204,7 +2292,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -2296,6 +2384,18 @@
       "HistorySeries": {
         "description": "One series of the team in the window, its maps in play order.",
         "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maps at most in the series; null when not known.",
+            "title": "Best Of"
+          },
           "date": {
             "description": "Date of the series' first map in the window, YYYY-MM-DD.",
             "title": "Date",
@@ -2338,6 +2438,18 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = maps the team won; total = its maps of this series in the window with a known winner (whatever `map` or `agent` cut from `games`)."
           },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of the event, like Playoffs; null when not known.",
+            "title": "Stage"
+          },
           "veto": {
             "description": "The recorded veto steps in order; empty when the series has none (the data records vetoes for some events only).",
             "items": {
@@ -2363,6 +2475,8 @@
           "key",
           "date",
           "event",
+          "stage",
+          "best_of",
           "opponent",
           "score",
           "won",
@@ -3010,7 +3124,7 @@
         "type": "object"
       },
       "MapReadiness": {
-        "description": "How often the team's stored sheet lines on one map held in later series.",
+        "description": "How often the team's sheet lines on one map held in later series.",
         "properties": {
           "lines_held": {
             "$ref": "#/components/schemas/Share",
@@ -3141,11 +3255,11 @@
                 "type": "null"
               }
             ],
-            "description": "`team`'s chance of winning one map against `opponent` from both teams' map results; null when either has no stored rating."
+            "description": "`team`'s chance of winning one map against `opponent` from both teams' map results; null when either has no rating yet."
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -3385,6 +3499,151 @@
         "title": "NextMap",
         "type": "object"
       },
+      "OneGameOut": {
+        "description": "One map of a series, round by round: what both teams bought.",
+        "properties": {
+          "detail": {
+            "description": "Whether the map has round detail; false: `rounds` is empty and no round can be played back.",
+            "title": "Detail",
+            "type": "boolean"
+          },
+          "game_number": {
+            "description": "Place in the series, 1-5.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "key": {
+            "description": "The series, the `date-team-team` key of /history.",
+            "title": "Key",
+            "type": "string"
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "opponent": {
+            "description": "The opponent's team slug.",
+            "title": "Opponent",
+            "type": "string"
+          },
+          "rounds": {
+            "description": "Every round in play order.",
+            "items": {
+              "$ref": "#/components/schemas/RoundBuys"
+            },
+            "title": "Rounds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "game_number",
+          "opponent",
+          "map",
+          "detail",
+          "rounds"
+        ],
+        "title": "OneGameOut",
+        "type": "object"
+      },
+      "OneRoundOut": {
+        "description": "One round played back: the ten players on the map, the kills, the abilities, the spike.",
+        "properties": {
+          "casts": {
+            "description": "The abilities in time order.",
+            "items": {
+              "$ref": "#/components/schemas/RoundCast"
+            },
+            "title": "Casts",
+            "type": "array"
+          },
+          "game_number": {
+            "description": "Place in the series, 1-5.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "grid": {
+            "description": "Cells per side of the map image the places are rounded to.",
+            "title": "Grid",
+            "type": "integer"
+          },
+          "key": {
+            "description": "The series, the `date-team-team` key of /history.",
+            "title": "Key",
+            "type": "string"
+          },
+          "kills": {
+            "description": "The kills in time order.",
+            "items": {
+              "$ref": "#/components/schemas/RoundKill"
+            },
+            "title": "Kills",
+            "type": "array"
+          },
+          "length_s": {
+            "description": "Seconds until the last thing in the lists below.",
+            "title": "Length S",
+            "type": "integer"
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "number": {
+            "description": "Round number on the map, from 1.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "opponent": {
+            "description": "The opponent's team slug.",
+            "title": "Opponent",
+            "type": "string"
+          },
+          "paths": {
+            "description": "Where the ten players went.",
+            "items": {
+              "$ref": "#/components/schemas/Path"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The team's side."
+          },
+          "spike": {
+            "description": "The plant and the defuse, when they happened.",
+            "items": {
+              "$ref": "#/components/schemas/SpikeMoment"
+            },
+            "title": "Spike",
+            "type": "array"
+          },
+          "winner": {
+            "$ref": "#/components/schemas/RoundWinner",
+            "description": "The team that won the round."
+          }
+        },
+        "required": [
+          "key",
+          "game_number",
+          "number",
+          "opponent",
+          "map",
+          "side",
+          "winner",
+          "length_s",
+          "paths",
+          "kills",
+          "casts",
+          "spike",
+          "grid"
+        ],
+        "title": "OneRoundOut",
+        "type": "object"
+      },
       "OperatorOut": {
         "description": "The team's Operator in the window: how often, on which buys, who holds it, and duels.",
         "properties": {
@@ -3552,7 +3811,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           },
           "won_with": {
             "$ref": "#/components/schemas/Share",
@@ -3667,7 +3926,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           },
           "windows": {
             "description": "0-20, 20-40, 40-60 and 60-100 s, in order.",
@@ -3703,7 +3962,7 @@
             "type": "array"
           },
           "detail": {
-            "description": "Those with round detail, which the `opponent` cut counts; 0: `opponent` answers 404 or 422 here.",
+            "description": "Those with round detail, which the `opponent` cut counts; 0: `opponent` answers 404 here.",
             "title": "Detail",
             "type": "integer"
           },
@@ -3725,6 +3984,45 @@
           "by_map"
         ],
         "title": "OpponentGames",
+        "type": "object"
+      },
+      "OrbSpot": {
+        "description": "One place of an ultimate orb, and who takes it.",
+        "properties": {
+          "callout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Game place name nearest to it.",
+            "title": "Callout"
+          },
+          "taken": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = orbs this team took there; total = orbs either team took there, in its rounds on the side."
+          },
+          "u": {
+            "description": "The place on the minimap image, 0 left to 1 right.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "The same, 0 top to 1 bottom.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "callout",
+          "taken"
+        ],
+        "title": "OrbSpot",
         "type": "object"
       },
       "OverviewOut": {
@@ -3770,10 +4068,26 @@
             "title": "Economy",
             "type": "array"
           },
+          "endings": {
+            "description": "Attack, then defence; won, then lost: how the rounds ended. A record.",
+            "items": {
+              "$ref": "#/components/schemas/RoundEnding"
+            },
+            "title": "Endings",
+            "type": "array"
+          },
           "games": {
             "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
             "title": "Games",
             "type": "integer"
+          },
+          "guns_from": {
+            "description": "bought, kept, dropped, passed; empty without round detail. A record.",
+            "items": {
+              "$ref": "#/components/schemas/GunFrom"
+            },
+            "title": "Guns From",
+            "type": "array"
           },
           "maps": {
             "description": "One per map, most played first (ties by name).",
@@ -3787,6 +4101,10 @@
             "description": "Maps analysed in the window.",
             "title": "Maps Played",
             "type": "integer"
+          },
+          "overtime": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = maps won in overtime; total = maps that went to overtime."
           },
           "pistol": {
             "$ref": "#/components/schemas/BuyChain",
@@ -3818,7 +4136,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -3826,6 +4144,9 @@
           "maps",
           "economy",
           "sides",
+          "endings",
+          "overtime",
+          "guns_from",
           "pistol",
           "between_maps",
           "duels",
@@ -3838,6 +4159,48 @@
           "games"
         ],
         "title": "OverviewOut",
+        "type": "object"
+      },
+      "Path": {
+        "description": "Where one player went until he died or the round ended, a place every 4 s.",
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent he played; null when unknown.",
+            "title": "Agent"
+          },
+          "name": {
+            "description": "Player handle.",
+            "title": "Name",
+            "type": "string"
+          },
+          "steps": {
+            "description": "The places in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "who",
+          "name",
+          "agent",
+          "steps"
+        ],
+        "title": "Path",
         "type": "object"
       },
       "Player": {
@@ -3948,6 +4311,10 @@
             "title": "Sides",
             "type": "array"
           },
+          "totals": {
+            "$ref": "#/components/schemas/Totals",
+            "description": "His numbers over every map of the slice."
+          },
           "trades": {
             "description": "The teammates who traded his deaths, most first (ties by name).",
             "items": {
@@ -3968,7 +4335,7 @@
             "description": "Null without round detail."
           },
           "weapon_kills": {
-            "description": "His kills by weapon, most first (ties by name).",
+            "description": "His kills by weapon over every map of the slice, with round detail or not, most first (ties by name).",
             "items": {
               "$ref": "#/components/schemas/WeaponKills"
             },
@@ -3980,6 +4347,7 @@
           "name",
           "played",
           "agents",
+          "totals",
           "rounds",
           "opening",
           "operator_survival",
@@ -4054,7 +4422,7 @@
                 "type": "null"
               }
             ],
-            "description": "ISO 3166 code in lower case, e.g. br",
+            "description": "ISO 3166 code in lower case, e.g. br.",
             "title": "Country"
           },
           "region": {
@@ -4066,7 +4434,7 @@
                 "type": "null"
               }
             ],
-            "description": "where the player is from, for filters, e.g. \"Brazil\", \"Europe\"",
+            "description": "Where the player is from, for filters, e.g. \"Brazil\", \"Europe\".",
             "title": "Region"
           }
         },
@@ -4076,28 +4444,22 @@
       "PlayerPlacesOut": {
         "description": "Players' countries and regions: handle -> place.",
         "properties": {
-          "fetched": {
-            "description": "date of the snapshot, YYYY-MM-DD",
-            "title": "Fetched",
-            "type": "string"
-          },
           "players": {
             "additionalProperties": {
               "$ref": "#/components/schemas/PlayerPlace"
             },
-            "description": "player handle in lower case -> country and region; a player without either is left out",
+            "description": "Player handle in lower case -> country and region; a player without either is left out.",
             "title": "Players",
             "type": "object"
           },
           "source": {
-            "description": "where the places come from, with its licence",
+            "description": "Where the places come from, with its licence.",
             "title": "Source",
             "type": "string"
           }
         },
         "required": [
           "source",
-          "fetched",
           "players"
         ],
         "title": "PlayerPlacesOut",
@@ -4106,6 +4468,14 @@
       "PlayersOut": {
         "description": "The team's players in the window.",
         "properties": {
+          "assists": {
+            "description": "Who helps whom to a kill, for every two of `players` with one, over every map of the slice: a record.",
+            "items": {
+              "$ref": "#/components/schemas/AssistPair"
+            },
+            "title": "Assists",
+            "type": "array"
+          },
           "games": {
             "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
             "title": "Games",
@@ -4160,11 +4530,12 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
           "players",
+          "assists",
           "gun_wins",
           "utility",
           "window",
@@ -4483,6 +4854,75 @@
         "title": "Role",
         "type": "string"
       },
+      "RoundBuys": {
+        "description": "Both teams' buys of one round.",
+        "properties": {
+          "number": {
+            "description": "Round number on the map, from 1.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "opponent": {
+            "$ref": "#/components/schemas/Buy",
+            "description": "The opponent's buy."
+          },
+          "team": {
+            "$ref": "#/components/schemas/Buy",
+            "description": "The team's buy."
+          }
+        },
+        "required": [
+          "number",
+          "team",
+          "opponent"
+        ],
+        "title": "RoundBuys",
+        "type": "object"
+      },
+      "RoundCast": {
+        "description": "One ability used in the round, at the place it was cast.",
+        "properties": {
+          "ability": {
+            "description": "The ability.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "name": {
+            "description": "Who cast it.",
+            "title": "Name",
+            "type": "string"
+          },
+          "t": {
+            "description": "Seconds since the round began; 0 for the buy phase.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t",
+          "who",
+          "name",
+          "ability"
+        ],
+        "title": "RoundCast",
+        "type": "object"
+      },
       "RoundEnd": {
         "enum": [
           "elimination",
@@ -4492,6 +4932,98 @@
         ],
         "title": "RoundEnd",
         "type": "string"
+      },
+      "RoundEnding": {
+        "description": "One way the team's rounds end on one side.",
+        "properties": {
+          "ended": {
+            "$ref": "#/components/schemas/RoundEnd",
+            "description": "elimination, spike (it exploded), defuse, or time (it ran out)."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over the window's games the team did not play."
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds that ended this way; total = the rounds of the side with this result."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The team's side."
+          },
+          "won": {
+            "description": "True for the rounds it won.",
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "side",
+          "won",
+          "ended",
+          "rounds",
+          "league"
+        ],
+        "title": "RoundEnding",
+        "type": "object"
+      },
+      "RoundKill": {
+        "description": "One kill of the round, at the place the victim stood.",
+        "properties": {
+          "killer": {
+            "description": "Who got it.",
+            "title": "Killer",
+            "type": "string"
+          },
+          "t": {
+            "description": "Seconds since the round began.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          },
+          "victim": {
+            "description": "Who died.",
+            "title": "Victim",
+            "type": "string"
+          },
+          "weapon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With what; null when unknown.",
+            "title": "Weapon"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "Whose kill it is: team or opponent."
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t",
+          "who",
+          "killer",
+          "victim",
+          "weapon"
+        ],
+        "title": "RoundKill",
+        "type": "object"
       },
       "RoundWinner": {
         "enum": [
@@ -4554,7 +5086,7 @@
         "type": "object"
       },
       "SheetFinding": {
-        "description": "One plain line of the sheet on a map, counted from the stored answers: a record.",
+        "description": "One plain line of the sheet on a map, a record.",
         "properties": {
           "label": {
             "description": "What the team did, in plain words.",
@@ -4652,7 +5184,7 @@
         "type": "object"
       },
       "SheetOut": {
-        "description": "The one-page sheet on a team, against one opponent when given, from stored answers.",
+        "description": "The one-page sheet on a team, against one opponent when given.",
         "properties": {
           "findings": {
             "description": "Per map of `maps`, in that order: the most used utility kind and area, the Operator's first forward window, the sheet lines that held in later series, the next pick after a lost map, the top stacked area and the setups; a line is left out without its answer. History, none tested.",
@@ -4668,7 +5200,7 @@
             "type": "integer"
           },
           "maps": {
-            "description": "The team's maps in the window that are in the active pool (`pool` of /veto), most played first; every map it played when no veto is stored.",
+            "description": "The team's maps in the window that are in the active pool (`pool` of /veto), most played first; every map it played when no veto was recorded.",
             "items": {
               "$ref": "#/components/schemas/SheetMap"
             },
@@ -4677,7 +5209,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -4828,6 +5360,15 @@
         "title": "SmokeByRow",
         "type": "object"
       },
+      "SpikeAct": {
+        "enum": [
+          "planted",
+          "defuse_started",
+          "defused"
+        ],
+        "title": "SpikeAct",
+        "type": "string"
+      },
       "SpikeMap": {
         "description": "One map of the window.",
         "properties": {
@@ -4852,6 +5393,56 @@
         "title": "SpikeMap",
         "type": "object"
       },
+      "SpikeMoment": {
+        "description": "The spike planted or defused.",
+        "properties": {
+          "act": {
+            "$ref": "#/components/schemas/SpikeAct",
+            "description": "planted, defuse_started or defused."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who did it; null when unknown.",
+            "title": "Name"
+          },
+          "t": {
+            "description": "Seconds since the round began.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t",
+          "who",
+          "name",
+          "act"
+        ],
+        "title": "SpikeMoment",
+        "type": "object"
+      },
       "SpikeOut": {
         "description": "Where, when and how often the spike goes down in a team's rounds, per map: a record.",
         "properties": {
@@ -4870,7 +5461,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -4888,9 +5479,21 @@
             "$ref": "#/components/schemas/Share",
             "description": "`planted` over the games the team did not play, same map and window."
           },
+          "league_tapped": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`tapped` over the games the team did not play."
+          },
           "league_won": {
             "$ref": "#/components/schemas/Share",
             "description": "`won` over the games the team did not play."
+          },
+          "orbs": {
+            "description": "The places of the ultimate orbs, most taken first.",
+            "items": {
+              "$ref": "#/components/schemas/OrbSpot"
+            },
+            "title": "Orbs",
+            "type": "array"
           },
           "planted": {
             "$ref": "#/components/schemas/Share",
@@ -4916,6 +5519,10 @@
             "title": "Sites",
             "type": "array"
           },
+          "tapped": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds in which the defenders began to defuse, let go and began again; total = rounds with a defuse begun. On defence the team's own, on attack those against it."
+          },
           "times": {
             "description": "Before 30 s, 30 to 60 s, 60 s and later.",
             "items": {
@@ -4935,6 +5542,9 @@
           "league",
           "won",
           "league_won",
+          "tapped",
+          "league_tapped",
+          "orbs",
           "times",
           "sites",
           "planters"
@@ -5241,7 +5851,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -5305,6 +5915,41 @@
         "title": "Stance",
         "type": "string"
       },
+      "Step": {
+        "description": "Where a player stood.",
+        "properties": {
+          "t": {
+            "description": "Seconds since the round began.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t"
+        ],
+        "title": "Step",
+        "type": "object"
+      },
+      "StepWho": {
+        "enum": [
+          "team",
+          "opponent"
+        ],
+        "title": "StepWho",
+        "type": "string"
+      },
       "SuggestionAction": {
         "enum": [
           "ban",
@@ -5316,26 +5961,10 @@
         "type": "string"
       },
       "TeamEntry": {
-        "description": "One team: the slug every other route takes, and its record.",
-        "examples": [
-          {
-            "all_games": 30,
-            "competition": "VCT Americas",
-            "detail": true,
-            "games": 21,
-            "name": "Cloud9",
-            "season": 2026,
-            "series": {
-              "count": 7,
-              "total": 9
-            },
-            "slug": "cloud9",
-            "tag": "CLO"
-          }
-        ],
+        "description": "One team with maps before the data cut: the slug every other route takes.",
         "properties": {
           "all_games": {
-            "description": "the team's maps over all seasons",
+            "description": "The team's maps over all seasons.",
             "title": "All Games",
             "type": "integer"
           },
@@ -5348,11 +5977,11 @@
                 "type": "null"
               }
             ],
-            "description": "badge colour, #rrggbb",
+            "description": "Badge colour, #rrggbb.",
             "title": "Colour"
           },
           "competition": {
-            "description": "home league of its latest events, e.g. \"VCT Americas\"",
+            "description": "Home league of its latest maps, e.g. \"VCT Americas\".",
             "title": "Competition",
             "type": "string"
           },
@@ -5365,16 +5994,16 @@
                 "type": "null"
               }
             ],
-            "description": "ISO 3166 code in lower case, e.g. us",
+            "description": "ISO 3166 code in lower case, e.g. us.",
             "title": "Country"
           },
           "detail": {
-            "description": "whether any of its maps has round detail; false: results and line-ups only, so /economy, /habits, /operator and /maps have nothing for it",
+            "description": "Whether any of its maps has round detail; false: results and line-ups only, so /spike, /operator, /spots and /maps have nothing for it.",
             "title": "Detail",
             "type": "boolean"
           },
           "games": {
-            "description": "the team's maps in its latest season",
+            "description": "The team's maps in its latest season.",
             "title": "Games",
             "type": "integer"
           },
@@ -5387,7 +6016,7 @@
                 "type": "null"
               }
             ],
-            "description": "text colour on the badge, #rrggbb",
+            "description": "Text colour on the badge, #rrggbb.",
             "title": "Ink"
           },
           "logo": {
@@ -5399,7 +6028,7 @@
                 "type": "null"
               }
             ],
-            "description": "path of the team's logo on this host; null: show the badge",
+            "description": "Address of the team's logo; null: show the badge.",
             "title": "Logo"
           },
           "logo_dark": {
@@ -5411,11 +6040,11 @@
                 "type": "null"
               }
             ],
-            "description": "path of the logo for a dark background, when it has one",
+            "description": "Address of the logo for a dark background, when it has one.",
             "title": "Logo Dark"
           },
           "name": {
-            "description": "team display name",
+            "description": "Display name.",
             "title": "Name",
             "type": "string"
           },
@@ -5428,7 +6057,7 @@
                 "type": "null"
               }
             ],
-            "description": "where the team is from, for filters, e.g. \"Brazil\", \"Europe\"",
+            "description": "Where the team is from, for filters, e.g. \"Brazil\", \"Europe\".",
             "title": "Region"
           },
           "season": {
@@ -5440,20 +6069,20 @@
                 "type": "null"
               }
             ],
-            "description": "that latest season (year) with maps, null if none",
+            "description": "That latest season (year) with maps, null if none.",
             "title": "Season"
           },
           "series": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = series won; total = series played, over all seasons"
+            "description": "count = series won (more maps won than lost); total = series played, over all seasons."
           },
           "slug": {
-            "description": "team slug, e.g. cloud9: send it back as {team}",
+            "description": "Name slug, lower case with hyphens, e.g. \"example-esports\": send it back as {team}.",
             "title": "Slug",
             "type": "string"
           },
           "tag": {
-            "description": "team tag for the badge, e.g. EG.GC",
+            "description": "Team tag for the badge, e.g. \"EG.GC\"; empty when no source has one.",
             "title": "Tag",
             "type": "string"
           }
@@ -5592,6 +6221,45 @@
           "no_operator_alive"
         ],
         "title": "TimingWindow",
+        "type": "object"
+      },
+      "Totals": {
+        "description": "What a player did over every map of the slice, with round detail or not.",
+        "properties": {
+          "assists": {
+            "description": "His assists, as the game counts them.",
+            "title": "Assists",
+            "type": "integer"
+          },
+          "deaths": {
+            "description": "His deaths.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "kills": {
+            "description": "His kills in them.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "maps": {
+            "description": "His maps for the team.",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "orbs": {
+            "description": "Ultimate orbs he took.",
+            "title": "Orbs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "maps",
+          "kills",
+          "deaths",
+          "assists",
+          "orbs"
+        ],
+        "title": "Totals",
         "type": "object"
       },
       "Trade": {
@@ -5735,7 +6403,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -5930,6 +6598,14 @@
             "title": "Pool",
             "type": "array"
           },
+          "sides": {
+            "description": "Per map picked in the team's series, which side it started on: a record. Most picks first, by name.",
+            "items": {
+              "$ref": "#/components/schemas/VetoSide"
+            },
+            "title": "Sides",
+            "type": "array"
+          },
           "usual": {
             "description": "From the shares above only: the first ban it made most often, then the pick it made most often other than that map; most series first, ties by map name: a record.",
             "items": {
@@ -5940,7 +6616,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. In a patch range a `league` figure counts only the teams that played on both its end patches."
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -5989,7 +6665,7 @@
           },
           "readiness": {
             "default": [],
-            "description": "The team's sheet lines per map of the plan's pool (else per reviewed map), most lines first (ties by name): history, no claim. Empty without a stored review.",
+            "description": "The team's sheet lines per map of the plan's pool (else per reviewed map), most lines first (ties by name): history, no claim. Empty without a review.",
             "items": {
               "$ref": "#/components/schemas/MapReadiness"
             },
@@ -6008,6 +6684,31 @@
           "order"
         ],
         "title": "VetoPlanOut",
+        "type": "object"
+      },
+      "VetoSide": {
+        "description": "The starting side of one map, chosen by the team that did not pick it.",
+        "properties": {
+          "chosen": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = times the team chose attack on the opponent's pick; total = the opponent's picks of the map it chose the side of."
+          },
+          "given": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = times the team started on attack on its own pick, as the opponent chose; total = its own picks of the map."
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          }
+        },
+        "required": [
+          "map",
+          "chosen",
+          "given"
+        ],
+        "title": "VetoSide",
         "type": "object"
       },
       "VetoStep": {
@@ -6077,7 +6778,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same count over the window's games the team did not play; null where no league figure is stored for it."
+            "description": "The same count over the window's games the team did not play; null where there is no league figure for it."
           },
           "map": {
             "anyOf": [
@@ -6378,7 +7079,7 @@
     }
   },
   "info": {
-    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility most often, how often it holds an Operator and who holds it, how it bans and picks maps, the habits the record shows, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no GRID ID or round and no event stream; positions are map cells (a count per cell). What the hosted app may hold: `docs/decisions.md`.\n\n**Counts.** Every share is a `Share`: `count` of `total`, in the unit its field name gives (`maps`, `rounds`). Show `count/total` (\"12/20 rounds\") next to every number and grey the small ones. Which calls were tested on later games, and which only record the past: `/api/accuracy`; the calls that held up: `/api/teams/{team}/flags`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is all games in scope for the Operator, its timing, the utility map and spots, and the meta window for the rest (all games when the meta window is result-only). Nothing stored for the request is 404 `no_games_in_window`, `no_round_detail` when the team has games there but none with round detail (result-only data), or `not_recorded` when the data never recorded the feature (map vetoes).\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's catalog minimap image (`frame` in the answer). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route but `/api/health` sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 1200; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. Game images come from Riot's VALORANT Public Content Catalog; no Riot logos are used.\n",
+    "description": "\nVALORANT match preparation for coaches: scouting reports, map play, single matches and a veto plan\nagainst the next opponent, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by handle, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 rounds); the client divides it and greys a\nsmall `total`. A record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", a season, an event or a range of patches;\n`/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the games an answer\ncounts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A filter the route\ncannot apply is 422.\n\n**Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place\nof utility is where its caster stood. Times are seconds after the buy phase.\n\n**Errors.** Every 401, 404, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results, `not_recorded` that nobody wrote it down (map vetoes of some events).\n\n**Access.** With a password set, every route but `/api/health` asks for it: HTTP Basic, any user\nname. Each client may send a limited number of requests a minute.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc.\nGame images come from Riot's VALORANT content catalog; no Riot logos are used.\n",
     "title": "val-scout",
     "version": "0.1.0"
   },
@@ -6433,7 +7134,7 @@
                 }
               }
             },
-            "description": "the export stored no accuracy answer"
+            "description": "no evaluation was saved yet"
           },
           "422": {
             "content": {
@@ -6472,7 +7173,7 @@
     },
     "/api/health": {
       "get": {
-        "description": "Before anything else: whether the API has data, the data cut (the latest event in the data, a window label, never a date), how many maps and teams it publishes and the export version.",
+        "description": "Before anything else: whether the API has data, the data cut (the latest event in the data, a window label, never a date) and how many maps and teams it holds.",
         "operationId": "health",
         "responses": {
           "200": {
@@ -6550,7 +7251,7 @@
     },
     "/api/maps": {
       "get": {
-        "description": "Fill the map picker: every map with a published answer, by name. Send a name back as `map` or {map_name}.",
+        "description": "Fill the map picker: every map played in the data, by name. Send a name back as `map` or {map_name}.",
         "operationId": "maps",
         "responses": {
           "200": {
@@ -6792,7 +7493,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nThe same flags as /flags, composed from the stored answers of the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
+        "description": "Decision: what to prepare against them.\n\nThe same flags as /flags, for the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
         "operationId": "counters",
         "parameters": [
           {
@@ -6898,6 +7599,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -6930,7 +7641,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -7017,28 +7728,6 @@
             }
           },
           {
-            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
-            "in": "query",
-            "name": "map",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
-              "examples": [
-                "lotus"
-              ],
-              "title": "Map"
-            }
-          },
-          {
             "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
@@ -7058,6 +7747,28 @@
                 "2025"
               ],
               "title": "Window"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
             }
           }
         ],
@@ -7163,7 +7874,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which habits to plan against first.\n\nEvery tested call that held up in later games (its row in /api/accuracy says `holds_up`), composed from the stored answers of the window: the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a map banned first in 50%+ of 4+ series (an event window only), and the map the opponents' first ban takes (`protect_*`, count of total series, beside the league's). `kind` names the call and its accuracy row. The list can be empty.",
+        "description": "Decision: which habits to plan against first.\n\nEvery tested call that held up in later games (its row in /api/accuracy says `holds_up`), composed from the answers of the window: the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a map banned first in 50%+ of 4+ series (an event window only), and the map the opponents' first ban takes (`protect_*`, count of total series, beside the league's). `kind` names the call and its accuracy row. The list can be empty.",
         "operationId": "flags",
         "parameters": [
           {
@@ -7247,6 +7958,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -7279,7 +8000,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -7493,7 +8214,7 @@
                 }
               }
             },
-            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+            "description": "unknown team, window or map; no game for it, or none with round detail (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
           },
           "422": {
             "content": {
@@ -7584,28 +8305,6 @@
             }
           },
           {
-            "description": "Keep only the series against this team (its slug from /api/teams). Unset: every opponent. Unknown: 404; the team itself: 422. No meeting: an empty list.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep only the series against this team (its slug from /api/teams). Unset: every opponent. Unknown: 404; the team itself: 422. No meeting: an empty list.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
             "in": "query",
             "name": "map",
@@ -7625,6 +8324,28 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "Keep only the series against this team (its slug from /api/teams). Unset: every opponent. Unknown: 404; the team itself: 422. No meeting: an empty list.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep only the series against this team (its slug from /api/teams). Unset: every opponent. Unknown: 404; the team itself: 422. No meeting: an empty list.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -7764,6 +8485,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -7796,7 +8527,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -7887,28 +8618,6 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
             "in": "query",
             "name": "map",
@@ -7928,6 +8637,28 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           }
         ],
@@ -8014,7 +8745,7 @@
                 }
               }
             },
-            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+            "description": "unknown team, window or map; no game for it, or none with round detail (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
           },
           "422": {
             "content": {
@@ -8140,28 +8871,6 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
             "in": "query",
             "name": "map",
@@ -8181,6 +8890,28 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -8285,7 +9016,7 @@
                 }
               }
             },
-            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+            "description": "unknown team, window or map; no game for it, or none with round detail (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
           },
           "422": {
             "content": {
@@ -8359,7 +9090,7 @@
     },
     "/api/teams/{team}/maps/utility": {
       "get": {
-        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots; `role` the agents of a role; `kind` the abilities of a utility kind); each cell row names its nearest callout.",
+        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the cell rows (an agent through its abilities in /spots; `role` the agents of a role; `kind` the abilities of a utility kind); each cell row names its nearest callout.",
         "operationId": "maps_utility",
         "parameters": [
           {
@@ -8400,28 +9131,6 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
             "in": "query",
             "name": "map",
@@ -8441,6 +9150,28 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -8619,7 +9350,7 @@
                 }
               }
             },
-            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+            "description": "unknown team, window or map; no game for it, or none with round detail (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
           },
           "422": {
             "content": {
@@ -8686,6 +9417,383 @@
           }
         },
         "summary": "Show where a team casts its utility on a map",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/matches/{series}/{game_number}": {
+      "get": {
+        "description": "Decision: how did this map go, and which buys won it?\n\n`series` is the `key` of a /history row and `game_number` one of its maps. Per round both teams' buy, loadout value and guns; empty without round detail (`detail` false). An unknown key or map: 404.",
+        "operationId": "one_game",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A series key from /history, `date-team-team`. Unknown: 404.",
+            "in": "path",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "description": "A series key from /history, `date-team-team`. Unknown: 404.",
+              "examples": [
+                "2025-03-01-cloud9-sentinels"
+              ],
+              "maxLength": 80,
+              "title": "Series",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Map of the series, 1-5.",
+            "in": "path",
+            "name": "game_number",
+            "required": true,
+            "schema": {
+              "description": "Map of the series, 1-5.",
+              "maximum": 5,
+              "minimum": 1,
+              "title": "Game Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show one map: what both teams bought each round",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/matches/{series}/{game_number}/rounds/{number}": {
+      "get": {
+        "description": "Decision: how did this round play out, and where was it won?\n\n`series` and `game_number` as in /matches/{series}/{game_number}, `number` one of its rounds. Where the ten players went, the kills, the utility and the spike, each with its second of the round. Places are rounded to a coarse grid of the map. An unknown round or one without round detail: 404.",
+        "operationId": "one_round",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A series key from /history, `date-team-team`. Unknown: 404.",
+            "in": "path",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "description": "A series key from /history, `date-team-team`. Unknown: 404.",
+              "examples": [
+                "2025-03-01-cloud9-sentinels"
+              ],
+              "maxLength": 80,
+              "title": "Series",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Map of the series, 1-5.",
+            "in": "path",
+            "name": "game_number",
+            "required": true,
+            "schema": {
+              "description": "Map of the series, 1-5.",
+              "maximum": 5,
+              "minimum": 1,
+              "title": "Game Number",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Round of the map, from 1.",
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "description": "Round of the map, from 1.",
+              "maximum": 99,
+              "minimum": 1,
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneRoundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Play one round back on the map",
         "tags": [
           "team"
         ]
@@ -8814,6 +9922,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -8846,7 +9964,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -8914,7 +10032,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (count/total rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against those of the games the team did not play; `gun_buys` the rounds held in a half or full buy. Every `league_*` figure is the same count over the window's games (on the map) the team did not play (and `weapons[].league` per weapon). With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are small. `/sheet` and `/matchup` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `won_with`, `won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is his row alone (its `maps` is the maps he held the weapon on), and what is not counted per holder (`changes_hands`, `pickups`, `gun_buys` null; `by_buy`, `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (count/total rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against those of the games the team did not play; `gun_buys` the rounds held in a half or full buy. Every `league_*` figure is the same count over the window's games (on the map) the team did not play (and `weapons[].league` per weapon). With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are small. `/sheet` and `/matchup` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `won_with`, `won_without` and `opening_duels` become theirs (their rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is their row alone (its `maps` is the maps they held the weapon on), and what is not counted per holder (`changes_hands`, `pickups`, `gun_buys` null; `by_buy`, `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
         "operationId": "operator",
         "parameters": [
           {
@@ -8966,28 +10084,6 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
             "in": "query",
             "name": "map",
@@ -9007,6 +10103,28 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -9131,7 +10249,7 @@
                 }
               }
             },
-            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+            "description": "unknown team, window or map; no game for it, or none with round detail (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
           },
           "422": {
             "content": {
@@ -9283,6 +10401,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -9315,7 +10443,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -9511,7 +10639,7 @@
                 }
               }
             },
-            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+            "description": "unknown team, window or map; no game for it, or none with round detail (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
           },
           "422": {
             "content": {
@@ -9638,6 +10766,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -9670,7 +10808,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -9797,6 +10935,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -9829,7 +10977,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -9879,7 +11027,7 @@
     },
     "/api/teams/{team}/sheet": {
       "get": {
-        "description": "Decision: what to keep on the desk for each map of the series.\n\nPer map of the active pool (`pool` of /veto) the team played in the window, most played first: its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.",
+        "description": "Decision: what to keep on the desk for each map of the series.\n\nPer map of the active pool (`pool` of /veto) the team played in the window, most played first: its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The same numbers as on the other pages. Without `opponent` the counters are left out (empty lists), the rest is the same.",
         "operationId": "sheet",
         "parameters": [
           {
@@ -9985,6 +11133,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -10017,7 +11175,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -10169,6 +11327,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -10201,7 +11369,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -10251,7 +11419,7 @@
     },
     "/api/teams/{team}/spots": {
       "get": {
-        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside that of the games the team did not play in the same window, map and side. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table (`uses`, and `drawn`: the casts /maps/utility draws). Map required. `opponent` as in /operator: the team's casts against it, its share set against the window's games the team did not play. `side`, `agent`, `ability` and `player` keep the stored rows that match (`player`: a handle of a spot, its owner, or the top player of an ability); the ability table is not counted per side, so `side` empties it. The cut is echoed in `scope`.",
+        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside that of the games the team did not play in the same window, map and side. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table (`uses`, and `drawn`: the casts /maps/utility draws). Map required. `opponent` as in /operator: the team's casts against it, its share set against the window's games the team did not play. `side`, `agent`, `ability` and `player` keep the rows that match (`player`: a handle of a spot, its owner, or the top player of an ability); the ability table is not counted per side, so `side` empties it. The cut is echoed in `scope`.",
         "operationId": "spots",
         "parameters": [
           {
@@ -10292,28 +11460,6 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
             "in": "query",
             "name": "map",
@@ -10333,6 +11479,28 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -10494,7 +11662,7 @@
                 }
               }
             },
-            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+            "description": "unknown team, window or map; no game for it, or none with round detail (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
           },
           "422": {
             "content": {
@@ -10652,6 +11820,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -10684,7 +11862,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -10860,6 +12038,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "not_recorded": {
                     "value": {
                       "code": "not_recorded",
@@ -10892,7 +12080,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; no game for it (`no_games_in_window`), games but none with round detail (`no_round_detail`) or a feature the data does not record for them (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -10961,11 +12149,11 @@
   },
   "tags": [
     {
-      "description": "What there is: health, teams, maps, filter values, accuracy.",
+      "description": "What the data holds: health, teams, maps, filters, and the league-wide accuracy of each call (held-out tests against plain guesses).",
       "name": "data"
     },
     {
-      "description": "One team's answers, stored per window: players to the sheet.",
+      "description": "One team's features, each beside the league.",
       "name": "team"
     }
   ]

@@ -9,8 +9,7 @@ from val_scout.schemas.enums import HabitTest
 from val_scout.services import aim
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection, Subquery
-
+    from val_scout.dao.store import Store
     from val_scout.schemas.evaluation import FeatureNote
 
 LABEL = (
@@ -21,11 +20,11 @@ LABEL = (
 )
 
 
-def holdout(conn: Connection, u: Subquery) -> list[FeatureNote]:
+def holdout(store: Store) -> list[FeatureNote]:
     by_team: dict[str, tuple[float, int]] = defaultdict(lambda: (0.0, 0))
     hits = total = 0
     expected = 0.0
-    for t in aim.trials(conn, u):
+    for t in aim.trials(store):
         gain, count = by_team[t.team]
         by_team[t.team] = (gain + t.hit - t.n * t.league, count + t.n)
         hits += t.hit

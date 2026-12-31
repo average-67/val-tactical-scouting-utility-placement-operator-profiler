@@ -1,6 +1,3 @@
-# Row-subset queries: the stored rows a request keeps; nothing is counted anew, so no new slice of
-# the data is published.
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -32,7 +29,6 @@ class RowCut:
     player: str | None = None
 
 
-# the habits of one side: a habit of both sides (pistol, comp) is not on a side, so it goes
 def habits(out: HabitsOut, cut: RowCut) -> HabitsOut:
     if cut.side is None:
         return out
@@ -60,7 +56,6 @@ def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:
             "spots": [
                 s for s in out.spots if wanted(s.side, s.agent, s.ability, [*s.players, s.owner])
             ],
-            # the ability table is not counted per side: empty with `side`
             "abilities": []
             if cut.side is not None
             else [a for a in out.abilities if wanted(None, a.agent, a.ability, [a.top_player])],
@@ -68,7 +63,6 @@ def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:
     )
 
 
-# `abilities` (ability -> agent, from the spots of the same key) serves an agent or role cut
 def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) -> T:
     if cut == RowCut():
         return found
@@ -105,8 +99,6 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
         "v": [found.v[i] for i in kept] if found.v else [],
     }
     if isinstance(found, UtilityLayer):
-        # stacked rounds are counted per side, area and kind only: a cut by agent, role or
-        # ability cannot narrow them
         by_cast = (cut.agent, cut.role, cut.ability) != (None, None, None)
         update["cells_any"] = [
             a
@@ -127,8 +119,6 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
             for s in found.stacked
             if not by_cast and cut.side in (None, s.side) and cut.kind in (None, s.kind)
         ]
-        # the rounds by time, smoke marks and combos are counted over both sides and all
-        # casters: a side, agent, role or ability cut empties them, a kind cut narrows the times
         whole = by_cast or cut.side is not None
         update["by_time"] = (
             [] if whole else [t for t in found.by_time if cut.kind in (None, t.kind)]
@@ -136,13 +126,11 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
         if whole or cut.kind is not None:
             update["smoke_by"] = []
             update["combos"] = []
-        # the tested count is defense placeables: no other cut keeps it
         if by_cast or cut.side == Side.attacker or cut.kind not in (None, "placeable"):
             update["stacked_rounds"] = Share(count=0, total=0)
     return found.model_copy(update=update)
 
 
-# the stances are defense rows; the layers, angles and sight lines are cut by side
 def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
     if cut.side is None:
         return out
@@ -159,8 +147,6 @@ def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
     )
 
 
-# `agent` or `player` keeps one holder's block; league figures stay, what is not counted per holder
-# is left out, null or empty. Marshal and Odin store no block: 422.
 def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) -> OperatorOut:
     given = [n for n in ("agent", "player") if getattr(cut, n) is not None]
     if not given:

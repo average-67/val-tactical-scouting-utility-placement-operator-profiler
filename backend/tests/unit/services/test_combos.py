@@ -1,3 +1,4 @@
+from val_scout.dao.reads.events import NAN, Cast
 from val_scout.schemas.enums import ComboKind
 from val_scout.services.combos import combos_of
 
@@ -5,7 +6,8 @@ FLASH, WALL, SMOKE, STALL = "flashpoint", "shear", "cascade", "incendiary"
 
 
 def _round(*casts: tuple[float, str]) -> set[ComboKind]:
-    return combos_of([(t, a, "ABILITY_1") for t, a in casts])
+    where = (NAN,) * 5
+    return combos_of([Cast(1, t, "attacker", 1, a, "ability 1", *where) for t, a in casts])
 
 
 def test_a_flash_and_a_wall_within_three_seconds_are_a_combo_either_way_round() -> None:

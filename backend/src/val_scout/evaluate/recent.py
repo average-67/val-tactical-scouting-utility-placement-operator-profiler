@@ -4,25 +4,25 @@ from operator import attrgetter
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.rules import LIGHT_RECENT_SERIES, LIGHT_RECENT_WEIGHT, shrink_of
+from val_scout.dao.reads.evaluation import units
 from val_scout.evaluate.across_events import LIGHT_LEAST
 from val_scout.evaluate.bootstrap import brier, resampled, skill
+from val_scout.evaluate.habit_rounds import by_unit
 from val_scout.evaluate.notes import repeat_note
-from val_scout.evaluate.walk import game_counts, games_info
 from val_scout.schemas.enums import HabitKey, HabitTest
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable
     from datetime import datetime
 
-    from sqlalchemy import Connection, Subquery
-
+    from val_scout.dao.store import Store
     from val_scout.schemas.evaluation import RepeatNote
 
 
 class Played(NamedTuple):
     team: str
-    series: str
-    at: datetime  # the series start, the same for both teams
+    series: int
+    at: datetime
     x: int
     n: int
 
@@ -42,7 +42,7 @@ def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
     league = [0, 0]
     total: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     last: dict[str, list[tuple[int, int]]] = defaultdict(list)
-    scores: dict[str, tuple[float, float]] = defaultdict(lambda: (0.0, 0.0))
+    scores: dict[int, tuple[float, float]] = defaultdict(lambda: (0.0, 0.0))
     units: set[str] = set()
     hit = [0, 0]
     for _, together in groupby(played, key=attrgetter("at")):
@@ -73,15 +73,14 @@ def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
     )
 
 
-def run(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNote:
-    counts = game_counts(per_game[HabitKey.light_buy])
-    starts: dict[str, datetime] = {}
-    by_series: dict[tuple[str, str], tuple[int, int]] = defaultdict(lambda: (0, 0))
-    for (game, team), (series, _, at) in games_info(conn, u).items():
-        starts.setdefault(series, at)  # games come in start order
-        if (game, team) in counts:
-            x, n = by_series[team, series]
-            more_x, more_n = counts[game, team]
-            by_series[team, series] = (x + more_x, n + more_n)
+def run(store: Store) -> RepeatNote:
+    starts: dict[int, datetime] = {}
+    by_series: dict[tuple[str, int], tuple[int, int]] = defaultdict(lambda: (0, 0))
+    counts = by_unit(store, HabitKey.light_buy)
+    for u in units(store):
+        starts.setdefault(u.series, u.at)
+        if u in counts:
+            (x, n), (more_x, more_n) = by_series[u.team, u.series], counts[u]
+            by_series[u.team, u.series] = (x + more_x, n + more_n)
     played = [Played(t, s, starts[s], x, n) for (t, s), (x, n) in by_series.items()]
     return holdout(played, shrink_of(HabitKey.light_buy), LIGHT_LEAST)

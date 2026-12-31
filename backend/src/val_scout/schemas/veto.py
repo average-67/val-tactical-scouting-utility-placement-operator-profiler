@@ -54,6 +54,20 @@ class VetoUsual(Suggestion):
     first ban) or pick (its most common pick other than that map)."""
 
 
+class VetoSide(Out):
+    """The starting side of one map, chosen by the team that did not pick it."""
+
+    map: str = Field(description="Map name.")
+    chosen: Share = Field(
+        description="count = times the team chose attack on the opponent's pick; total = the "
+        "opponent's picks of the map it chose the side of."
+    )
+    given: Share = Field(
+        description="count = times the team started on attack on its own pick, as the opponent "
+        "chose; total = its own picks of the map."
+    )
+
+
 class VetoOut(Windowed):
     """The team's map bans and picks in the window, from the recorded veto steps."""
 
@@ -73,6 +87,11 @@ class VetoOut(Windowed):
     usual: list[VetoUsual] = Field(
         description="From the shares above only: the first ban it made most often, then the pick "
         "it made most often other than that map; most series first, ties by map name: a record."
+    )
+    sides: list[VetoSide] = Field(
+        default_factory=list,
+        description="Per map picked in the team's series, which side it started on: a record. "
+        "Most picks first, by name.",
     )
     pool: list[str] = Field(
         default_factory=list,
@@ -124,7 +143,7 @@ class VetoStep(Out):
 
 
 class MapReadiness(Out):
-    """How often the team's stored sheet lines on one map held in later series."""
+    """How often the team's sheet lines on one map held in later series."""
 
     map: str = Field(description="Map name, one of the plan's pool.")
     lines_held: Share = Field(
@@ -161,7 +180,7 @@ class VetoPlanOut(Out):
     readiness: list[MapReadiness] = Field(
         default=[],
         description="The team's sheet lines per map of the plan's pool (else per reviewed map), "
-        "most lines first (ties by name): history, no claim. Empty without a stored review.",
+        "most lines first (ties by name): history, no claim. Empty without a review.",
     )
 
 

@@ -11,16 +11,18 @@ from val_scout.core.counters import (
     qualifies,
 )
 from val_scout.core.evidence import Evidence, Share
-from val_scout.schemas.accuracy import AccuracyOut
-from val_scout.schemas.enums import AccuracyKind, AccuracyResult, CounterRule, Feature, Side
+from val_scout.schemas.enums import AccuracyKind, AccuracyResult, CounterRule, Side, Weapon
 from val_scout.schemas.flags import Flag, FlagsOut
-from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.veto import ProtectOut, VetoOut
+from val_scout.services.answers import HOLDS, OVERVIEW, PROTECT, VETO
 
 if TYPE_CHECKING:
-    from val_scout.dao.answers import Read
+    from val_scout.schemas.accuracy import AccuracyOut
+    from val_scout.schemas.operator import OperatorOut
+    from val_scout.schemas.veto import ProtectOut, VetoOut
+    from val_scout.services.answers import Answers
+    from val_scout.services.slices import Slice
 
-OPERATOR = "Operator"  # the subject of an operator_hold flag: no agent or map
+OPERATOR = "Operator"
 PROTECT_KINDS = {
     CounterRule.best_win_rate: AccuracyKind.protect_best_win_rate,
     CounterRule.most_played: AccuracyKind.protect_most_played,
@@ -73,7 +75,6 @@ def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Flag]:
     return found
 
 
-# a map banned first in 50%+ of 4+ series; tested to repeat within one event only
 def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) -> list[Flag]:
     if not (event and _held(claims.first_ban_in_event)):
         return []
@@ -117,10 +118,10 @@ EVIDENCE = {
 }
 
 
-def claims_of(accuracy: object) -> Claims:
+def claims_of(accuracy: AccuracyOut | None) -> Claims:
     if accuracy is None:
         return UNTESTED
-    tests = {r.kind.value: EVIDENCE[r.result] for r in AccuracyOut.model_validate(accuracy).rows}
+    tests = {r.kind.value: EVIDENCE[r.result] for r in accuracy.rows}
     return Claims.of(lambda key: tests.get(key, Evidence.untested))
 
 
@@ -132,19 +133,15 @@ def compose(found: list[Flag]) -> list[Flag]:
     return sorted(found, key=sort_key)
 
 
-READS = (Feature.overview, Feature.operator, Feature.veto, Feature.protect)
-
-
-# composed from stored answers; None without a stored overview. `event`: the window is one event,
-# the only window a first ban was tested to repeat in
-def from_answers(read: Read, claims: Claims = UNTESTED, *, event: bool = False) -> FlagsOut | None:
-    if read(Feature.overview, None) is None:
-        return None
+def build(
+    answers: Answers, s: Slice, claims: Claims = UNTESTED, *, event: bool = False
+) -> FlagsOut:
+    answers.read(OVERVIEW, s)
     found: list[Flag] = []
-    if (body := read(Feature.operator, None)) is not None:
-        found += operator_rules(OperatorOut.model_validate(body), claims)
-    if (body := read(Feature.veto, None)) is not None:
-        found += veto_rules(VetoOut.model_validate(body), claims, event=event)
-    if (body := read(Feature.protect, None)) is not None:
-        found += protect_rules(ProtectOut.model_validate(body), claims)
+    if operator := answers.find(HOLDS[Weapon.operator], s):
+        found += operator_rules(operator, claims)
+    if veto := answers.find(VETO, s):
+        found += veto_rules(veto, claims, event=event)
+    if protect := answers.find(PROTECT, s):
+        found += protect_rules(protect, claims)
     return FlagsOut(flags=compose(found))

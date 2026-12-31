@@ -31,8 +31,8 @@ def repeat_note(statistic: HabitTest, found: Found, *, teams: int, maps: int = 0
     )
 
 
-def team_note(statistic: HabitTest, found: Found, games: Mapping[str, set[str]]) -> RepeatNote:
-    maps = set().union(*(games.get(team, set()) for team in found.teams))
+def team_note(statistic: HabitTest, found: Found, games: Mapping[str, set[int]]) -> RepeatNote:
+    maps = set().union(*(games.get(team, ()) for team in found.teams))
     return repeat_note(statistic, found, teams=len(found.teams), maps=len(maps))
 
 

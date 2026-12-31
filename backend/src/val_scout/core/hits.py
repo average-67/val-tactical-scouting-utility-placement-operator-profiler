@@ -3,14 +3,13 @@ from collections import Counter
 HIT_CELLS = 3
 HIT_ROUNDS = 3
 HIT_SERIES = 2
-HIT_LEAGUE_ROUNDS = 10  # other teams' rounds with a hit behind the league's top set
+HIT_LEAGUE_ROUNDS = 10
 HIT_LEAGUE_TEAMS = 3
 
 
-def top_cells(rounds: list[tuple[frozenset[int], str]]) -> frozenset[int]:
-    """`rounds` are (cells with a hit in the round, series)."""
+def top_cells(rounds: list[tuple[frozenset[int], int]]) -> frozenset[int]:
     count: Counter[int] = Counter()
-    series: dict[int, set[str]] = {}
+    series: dict[int, set[int]] = {}
     for cells, s in rounds:
         for c in cells:
             count[c] += 1
@@ -21,7 +20,6 @@ def top_cells(rounds: list[tuple[frozenset[int], str]]) -> frozenset[int]:
 
 
 def league_top(rounds: list[tuple[frozenset[int], str]]) -> frozenset[int]:
-    """`rounds` are (cells with a hit in the round, team)."""
     if len(rounds) < HIT_LEAGUE_ROUNDS or len({t for _, t in rounds}) < HIT_LEAGUE_TEAMS:
         return frozenset()
     count = Counter(c for cells, _ in rounds for c in cells)

@@ -1,45 +1,32 @@
 # python
 __pycache__/
-*.py[codz]
-build/
-dist/
-*.egg-info/
 .venv/
-venv/
-env/
+.cache/
 .pytest_cache/
 .ruff_cache/
-.mypy_cache/
-.hypothesis/
-htmlcov/
-.coverage
-*.log
 
-# frontend
+# node
 node_modules/
-frontend/package-lock.json
+frontend/dist/
 frontend/src/routeTree.gen.ts
-
-# jetbrains
-.idea/
+package-lock.json
 
 # grid data
 stl-hackathon-2026-grid-starter/
-.cache/
+grid-open-access/
 notebooks/
+backend/data/
 *.zst
 *.jsonl
 *.parquet
 *.csv
-*.tsv
-*.arrow
-*.feather
-*.sqlite
 *.duckdb
+*.dump
 
 # secrets
 .env
 .env.*
 *.pem
 *.key
-backend/http/http-client.private.env.json
+keys.json
+http-client.private.env.json

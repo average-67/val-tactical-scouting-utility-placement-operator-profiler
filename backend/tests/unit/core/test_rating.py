@@ -9,25 +9,27 @@ from val_scout.core.rating import (
     TEXTBOOK,
     Fit,
     Ratings,
+    Result,
     band_of,
     rated,
     walk,
 )
 
 
-def _games(count: int) -> list[dict]:
+def _games(count: int) -> list[Result]:
     return [
-        {
-            "game": f"g{i}",
-            "series": f"s{i}",
-            "started_at": datetime(2025, 1, 1 + i % 28, i // 28, tzinfo=UTC),
-            "first": "a" if i % 2 else "b",
-            "second": "b" if i % 2 else "a",
-            "winner": "a",
-            "season": 2025,
-            "margin": 0.3,
-            "fits": True,
-        }
+        Result(
+            game=i,
+            series=i,
+            started_at=datetime(2025, 1, 1 + i % 28, i // 28, tzinfo=UTC),
+            first="a" if i % 2 else "b",
+            second="b" if i % 2 else "a",
+            first_won=bool(i % 2),
+            season=2025,
+            map="bind",
+            margin=0.3 if i % 2 else -0.3,
+            fits=True,
+        )
         for i in range(count)
     ]
 
@@ -79,7 +81,7 @@ def test_a_game_without_a_season_starts_no_new_season() -> None:
 
 def test_a_map_that_may_not_fit_moves_the_ratings_and_not_the_scale() -> None:
     games = _games(FIT_FROM + 20)
-    fitted, bare = rated(games), rated([g | {"fits": False} for g in games])
+    fitted, bare = rated(games), rated([g._replace(fits=False) for g in games])
     assert bare.rating == fitted.rating
     assert bare.fit.scale == TEXTBOOK != fitted.fit.scale
 

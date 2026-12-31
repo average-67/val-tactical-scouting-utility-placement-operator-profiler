@@ -1,91 +1,119 @@
-from collections import Counter
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
 
-from support import build_db, synthetic
-from val_scout.core.floor import GRID
-from val_scout.core.minimaps import cell_of, frame_image
-from val_scout.dao import run_cache
-from val_scout.services import maps
+from support.world import START, Side, World
+from val_scout.core.evidence import Share
+from val_scout.core.floor import cell_at
+from val_scout.schemas.enums import ComboKind, FightKind
+from val_scout.schemas.enums import Side as Playing
+from val_scout.services import fight_cells, maps
+from val_scout.services.slices import Slice
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from support.world import Open
+    from val_scout.dao.store import Store
+    from val_scout.schemas.maps import FightsLayer, UtilityLayer
 
-    from sqlalchemy import Connection
+MID, SITE = (0.5, 0.5), (0.32, 0.72)
+ATTACK = 12 + 12
+S = Slice("a", "all", "ascent")
 
 
-def test_the_utility_layer_counts_casts_per_cell_side_and_ability(spot_league: Connection) -> None:
-    layer = maps.build(spot_league, "T", "all", synthetic.MAP)
-    assert (layer.grid, layer.columns) == (
-        GRID,
-        ["cell", "side", "ability", "callout", "rounds", "total", "count"],
-    )
-    assert (layer.frame.image, layer.frame.grid) == (frame_image(synthetic.MAP), GRID)
-    assert layer.frame.origin == "top-left"
-    assert {k: v for k, v in layer.names.items() if k != "callout"} == {
-        "side": ["attacker", "defender"],
-        "ability": ["nanoswarm", "toxic-screen", "turret"],
+def share(count: int, total: int) -> Share:
+    return Share(count=count, total=total)
+
+
+def league() -> World:
+    world = World()
+    for number in range(2):
+        world.game(Side("a"), Side("b"), when=START + timedelta(days=number))
+        world.cast(1, 4.0, ("a", 2), "dark-cover", MID)
+        world.cast(1, 4.5, ("a", 2), "dark-cover", MID)
+        world.cast(1, 6.0, ("a", 2), "paranoia", SITE)
+        for at in (-5.0, 1.0, 2.0, 3.0):
+            world.cast(13, at, ("a", 3), "nanoswarm", SITE)
+        world.damage(13, ("a", 3), ("b", 0), ability="nanoswarm", place=SITE)
+        world.damage(13, ("a", 3), ("b", 1), ability="nanoswarm", place=SITE)
+        for second in (20.0, 30.0):
+            world.kill(2, second, ("a", 0), ("b", 0), stood=MID, fell=SITE)
+        world.kill(2, 40.0, ("b", 0), ("a", 1), stood=SITE, fell=MID)
+    world.cast(3, 9.0, ("a", 2), "dark-cover", (2.0, 0.5))
+    return world
+
+
+@pytest.fixture(scope="module")
+def data(store: Open) -> Store:
+    return store(league())
+
+
+@pytest.fixture(scope="module")
+def layer(data: Store) -> UtilityLayer:
+    return maps.build(data, S) or pytest.fail("no layer")
+
+
+@pytest.fixture(scope="module")
+def fights(data: Store) -> FightsLayer:
+    return fight_cells.build(data, S) or pytest.fail("no fights")
+
+
+def test_a_row_counts_rounds_and_casts_per_cell(layer: UtilityLayer) -> None:
+    names = layer.names
+    rows = {
+        (row[0], names["side"][row[1]], names["ability"][row[2]]): row[4:] for row in layer.rows
     }
-    assert all(layer.names["callout"][r[3]] for r in layer.rows)  # every cell is named
-    spot, turret = cell_of(synthetic.MAP, 1000.0, 1000.0), cell_of(synthetic.MAP, 5000.0, 5000.0)
-    counts = {(r[0], layer.names["ability"][r[2]]): r[-1] for r in layer.rows}
-    assert counts[spot, "toxic-screen"] == 20
-    assert counts[turret, "turret"] == 50
-    assert all(r[1] == 1 for r in layer.rows)  # defense only
+    assert rows == {
+        (cell_at(*MID), "attacker", "dark-cover"): [2, ATTACK, 4],
+        (cell_at(*SITE), "attacker", "paranoia"): [2, ATTACK, 2],
+        (cell_at(*SITE), "defender", "nanoswarm"): [2, 14, 8],
+    }
+    assert {(c.cell, c.side): c.rounds for c in layer.cells_any} == {
+        (cell_at(*MID), Playing.attacker): share(2, ATTACK),
+        (cell_at(*SITE), Playing.attacker): share(2, ATTACK),
+        (cell_at(*SITE), Playing.defender): share(2, 14),
+    }
 
 
-def test_a_cell_of_few_casts_is_drawn(spot_league: Connection) -> None:
-    layer = maps.build(spot_league, "O2", "all", synthetic.MAP)
-    assert sum(r[-1] for r in layer.rows) == 5  # 5 barrier orbs in all
-    assert maps.build(spot_league, "T", "2024", synthetic.MAP).rows == []
+def test_the_time_of_utility_counts_rounds_and_two_smokes(layer: UtilityLayer) -> None:
+    by = {(t.start, t.kind): (t.rounds_with, t.rounds_two_plus) for t in layer.by_time}
+    assert by == {
+        (0, "placeable"): (share(2, 38), None),
+        (0, "smoke"): (share(2, 38), share(2, 38)),
+        (5, "flash"): (share(2, 38), None),
+        (5, "smoke"): (share(1, 38), share(0, 38)),
+    }
+    assert [s.rounds for s in layer.smoke_by] == [share(3, 38)] * 4
 
 
-def _layer_with_off_image_casts(tmp_path: Path, copies: int) -> maps.UtilityLayer:
-    rows = synthetic.tables()
-    for row in rows["game_team"]:
-        row |= {"map": synthetic.MAP, "event": "Cup 2025"}
-    cast = next(c for c in rows["casts"] if c["team_id"] == "T")
-    rows["casts"] += [cast | {"x": 90_000.0, "y": 90_000.0}] * copies
-    engine = build_db.write(tmp_path / "build.duckdb", rows)
-    run_cache.clear()
-    try:
-        with engine.connect() as conn:
-            return maps.build(conn, "T", "all", synthetic.MAP)
-    finally:
-        engine.dispose()
-        run_cache.clear()
+def test_combos_hits_and_stacks(layer: UtilityLayer) -> None:
+    combos = {c.combo: c.rounds for c in layer.combos}
+    assert combos[ComboKind.flash_smoke] == combos[ComboKind.flash_combo] == share(2, 5)
+    assert combos[ComboKind.flash_wall] == share(0, 5)
+    [hit] = layer.hits
+    assert (hit.cell, hit.ability, hit.rounds) == (cell_at(*SITE), "nanoswarm", share(2, 2))
+    [stack] = layer.stacked
+    assert (stack.area, stack.kind, stack.rounds) == ("B Site", "placeable", share(2, 14))
+    assert layer.stacked_rounds == share(2, 14)
 
 
-def test_a_map_with_many_positions_off_its_image_raises(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match=r"bind: .* positions are off the minimap"):
-        _layer_with_off_image_casts(tmp_path, copies=40)
+def test_fights_are_counted_at_the_place_of_the_own_player(fights: FightsLayer) -> None:
+    cells = {(c.kind, c.weapon): c for c in fights.cells}
+    kills, deaths = cells[FightKind.kill, "vandal"], cells[FightKind.death, "vandal"]
+    assert (kills.cell, kills.callout, kills.count) == (cell_at(*MID), "Mid Courtyard", share(4, 4))
+    assert [(b.player, b.agent, b.count) for b in kills.by] == [("a-0", "jett", 4)]
+    assert (deaths.cell, deaths.count) == (cell_at(*MID), share(2, 2))
+    assert cells[FightKind.kill, None].count == share(4, 4)
 
 
-def test_a_stray_position_off_the_image_is_dropped(tmp_path: Path) -> None:
-    layer = _layer_with_off_image_casts(tmp_path, copies=1)
-    assert maps.drawn_casts(layer) == Counter({"nanoswarm": 50, "toxic-screen": 20, "turret": 50})
+def test_a_sight_line_needs_kills_in_two_series(fights: FightsLayer) -> None:
+    [line] = fights.sight_lines
+    assert (line.weapon, line.kills, line.series, line.player) == ("vandal", share(4, 4), 2, "a-0")
+    assert line.bearing == 129
+    [far] = fights.ranges
+    assert (far.close.total, far.close.count + far.mid.count + far.long.count) == (4, 4)
 
 
-def test_layer_rows_carry_their_cell_centre() -> None:
-    layer = maps.layer(
-        synthetic.MAP, [maps.CellCount(2 * GRID + 5, "attacker", 9, "x")], with_ability=True
-    )
-    assert (layer.u, layer.v) == ([0.275], [0.125])
-
-
-def test_casts_of_a_round_without_a_team_round_are_not_counted(tmp_path: Path) -> None:
-    tables = build_db.tables()
-    tables["casts"] = [
-        {"game_id": "g1", "round": r, "t": 5.0, "player_id": "p1", "team_id": build_db.TANGO}
-        | {"side": "attacker", "ability": "snake-bite", "slot": "ABILITY_1", "x": 1000.0, "y": 0.0}
-        for r in (1, 99)
-    ]
-    engine = build_db.write(tmp_path / "build.duckdb", tables)
-    with engine.connect() as conn:
-        args = (conn, maps.rows.kept(conn), "lotus", ["all"])
-        (cell,) = maps.position_reads.cast_cells(*args)
-        (any_cell,) = maps.position_reads.cast_cells_any(*args)
-        (rnd,) = maps.position_reads.cast_rounds(*args)
-    engine.dispose()
-    assert (cell.n, cell.rounds, any_cell.rounds, rnd.round) == (1, 1, 1, 1)
+def test_a_map_without_casts_has_no_layer(data: Store) -> None:
+    assert maps.build(data, Slice("a", "all", "bind")) is None
+    assert fight_cells.build(data, Slice("a", "all", "bind")) is None

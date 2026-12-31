@@ -1,12 +1,14 @@
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
-from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Share
-from val_scout.dao.build_reads import rounds as round_reads
-from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import BuyKind, Side
+from val_scout.core.order import ranked
+from val_scout.core.rules import PLANT_EARLY, REGULATION_ROUNDS
+from val_scout.dao.reads.games import games_by_id, series_games, side_rounds
+from val_scout.dao.reads.rounds import flashes, round_facts, round_results, veto_steps
+from val_scout.dao.reads.totals import gun_sources
+from val_scout.dao.store import kept
+from val_scout.schemas.enums import BuyKind, GunSource, RoundEnd, Side, VetoAction, Weapon
 from val_scout.schemas.overview import (
     BetweenMaps,
     BuyChain,
@@ -15,86 +17,222 @@ from val_scout.schemas.overview import (
     BuyStyle,
     BuyVs,
     FlashDuels,
+    GunFrom,
     MapRecord,
     NextMap,
     OverviewOut,
+    RoundEnding,
     SideRecord,
 )
-from val_scout.services import rows
+from val_scout.services.round_strip import ENDED
+from val_scout.services.slices import games_in, league, own
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Iterable
 
-    from sqlalchemy import Connection, Table
+    from val_scout.dao.reads.games import Game
+    from val_scout.dao.store import Store
+    from val_scout.services.slices import Counted, Pair, Slice
 
-
-@dataclass
-class Record:
-    maps: dict[str, tuple[int, int]] = field(default_factory=dict)  # map -> (won, played)
-    rounds: dict[str, tuple[int, int]] = field(default_factory=dict)  # map -> (won, played)
-    detail: dict[str, int] = field(default_factory=dict)  # map -> maps with round detail
-    series: tuple[int, int] = (0, 0)  # (won, played)
-    buys: dict[str, tuple[int, int]] = field(default_factory=dict)  # buy -> (won, played)
-    sides: dict[str, tuple[int, int]] = field(default_factory=dict)  # side -> (won, played)
-    chains: dict[tuple[bool, bool | None, bool | None], int] = field(default_factory=dict)
-    after_lost: dict[str, int] = field(
-        default_factory=dict
-    )  # map -> times it was their next pick after a lost map
-    half_lead: tuple[int, int] = (0, 0)  # (won, maps led after the first half)
-    duels: dict[bool, tuple[int, int]] = field(
-        default_factory=dict
-    )  # flashed -> (first duels won, first duels)
+type Chain = tuple[bool, bool | None, bool | None]
 
 
-def _pair(won_played: list) -> tuple[int, int]:
-    return int(won_played[0] or 0), int(won_played[1])
+class BoughtRound(NamedTuple):
+    side: str
+    buy: str
+    against: str
+    won: bool
+    operator: bool
+    first_kill: bool
+    early_plant: bool
 
 
-def _picks_after_lost(conn: Connection, k: Table, out: dict[tuple[str, str], Record]) -> None:
-    first: dict[tuple[str, str, str], tuple[int, str]] = {}
-    for team, window, game, number, m in round_reads.picks_after_lost(conn, k):
-        found = first.get((team, window, game))
-        if found is None or number < found[0]:
-            first[team, window, game] = (number, m)
-    for (team, window, _), (_, m) in first.items():
-        after = out[team, window].after_lost
-        after[m] = after.get(m, 0) + 1
-
-
-@per_run
-@cache
-def records(conn: Connection) -> dict[tuple[str, str], Record]:
-    out: dict[tuple[str, str], Record] = defaultdict(Record)
-    k = rows.kept(conn)
-    for team, window, m, *won_played in round_reads.map_records(conn, k):
-        out[team, window].maps[m] = _pair(won_played)
-    for team, window, m, n in round_reads.map_counts(conn, k):
-        out[team, window].detail[m] = int(n)
-    for team, window, m, *won_played in round_reads.round_records(conn, k):
-        out[team, window].rounds[m] = _pair(won_played)
-    for team, window, buy, *won_played in round_reads.buy_records(conn, k):
-        out[team, window].buys[buy] = _pair(won_played)
-    for team, window, side, *won_played in round_reads.side_records(conn, k):
-        out[team, window].sides[side] = _pair(won_played)
-    for team, window, *won_chain, count in round_reads.pistol_chains(conn, k):
-        out[team, window].chains[tuple(won_chain)] = int(count)
-    _picks_after_lost(conn, k, out)
-    for team, window, won in round_reads.half_leads(conn, k):
-        x, n = out[team, window].half_lead
-        out[team, window].half_lead = (x + bool(won), n + 1)
-    for team, window, won, flashed, n in round_reads.first_duels(conn, k):
-        x, total = out[team, window].duels.get(bool(flashed), (0, 0))
-        out[team, window].duels[bool(flashed)] = (x + n * bool(won), total + n)
-    for team, window, x, n in round_reads.series_records(conn, k):
-        out[team, window].series = (x, n)
+@kept
+def buy_rounds(store: Store) -> Counted[BoughtRound]:
+    facts, by_id = round_facts(store), games_by_id(store)
+    out: dict[Pair, Counter[BoughtRound]] = {}
+    for (game, team), rounds in facts.items():
+        theirs = facts.get((game, by_id[game].opponent(team)), {})
+        counted = out[game, team] = Counter()
+        for r in rounds.values():
+            against = theirs[r.round].buy if r.round in theirs else None
+            if r.buy in {None, BuyKind.pistol} or against is None:
+                continue
+            planted = r.side == Side.attacker and r.planted_at is not None
+            bought = BoughtRound(
+                side=r.side,
+                buy=r.buy,
+                against=against,
+                won=r.won,
+                operator=Weapon.operator in r.weapons,
+                first_kill=bool(r.opening_won),
+                early_plant=planted and r.planted_at < PLANT_EARLY,
+            )
+            counted[bought] += 1
     return out
 
 
-def _rate(won_played: tuple[int, int]) -> Share:
-    return Share(count=won_played[0], total=won_played[1])
+@kept
+def side_buys(store: Store) -> Counted[tuple[str, str]]:
+    return {
+        pair: Counter(
+            (r.side, r.buy) for r in rounds.values() if r.buy not in {None, BuyKind.pistol}
+        )
+        for pair, rounds in round_facts(store).items()
+    }
 
 
-def buy_chain(chains: dict[tuple[bool, bool | None, bool | None], int]) -> BuyChain:
+@kept
+def buys_won(store: Store) -> Counted[tuple[str | None, bool]]:
+    return {
+        pair: Counter((r.buy, r.won) for r in rounds.values())
+        for pair, rounds in round_facts(store).items()
+    }
+
+
+@kept
+def pistol_chains(store: Store) -> Counted[Chain]:
+    out: dict[Pair, Counter[Chain]] = {}
+    for pair, rounds in round_facts(store).items():
+        won = {number: r.won for number, r in rounds.items()}
+        out[pair] = Counter(
+            (r.won, won.get(number + 1), won.get(number + 2))
+            for number, r in rounds.items()
+            if r.buy == BuyKind.pistol and number <= REGULATION_ROUNDS
+        )
+    return out
+
+
+@kept
+def first_duels(store: Store) -> Counted[tuple[bool, bool]]:
+    flashed = flashes(store)
+    out: dict[Pair, Counter[tuple[bool, bool]]] = defaultdict(Counter)
+    for (game, team), rounds in round_facts(store).items():
+        for r in rounds.values():
+            if r.opening_at is None:
+                continue
+            duelist = r.opening_killer if r.opening_won else r.opening_victim
+            by_mate = any(p != duelist for p, _ in flashed.get((game, r.round, team), ()))
+            out[game, team][by_mate, bool(r.opening_won)] += 1
+    return out
+
+
+@kept
+def round_ends(store: Store) -> Counted[tuple[str, bool, str]]:
+    return {
+        pair: Counter((r.side, r.won, ENDED[r.win_type]) for r in rounds if r.win_type)
+        for pair, rounds in round_results(store).items()
+    }
+
+
+def _picks_after_lost(store: Store, s: Slice, played: Iterable[Game]) -> Counter[str]:
+    out: Counter[str] = Counter()
+    for lost in (g for g in played if g.winner != s.team):
+        steps = veto_steps(store).get(lost.series, ())
+        picked = {m for team, action, m in steps if (team, action) == (s.team, VetoAction.pick)}
+        after = [
+            g
+            for g in series_games(store)[lost.series]
+            if g.game_number > lost.game_number and g.map in picked
+        ]
+        if after:
+            out[min(after, key=lambda g: g.game_number).map] += 1
+    return out
+
+
+def series_won(store: Store, team: str, series: int) -> bool:
+    return sum(1 if g.winner == team else -1 for g in series_games(store)[series]) > 0
+
+
+def _series(store: Store, team: str, played: Iterable[Game]) -> Share:
+    found = {g.series for g in played}
+    return Share(count=sum(series_won(store, team, s) for s in found), total=len(found))
+
+
+def _half_leads(store: Store, team: str, played: Iterable[Game]) -> Share:
+    held = led = 0
+    for g in played:
+        halves = side_rounds(store).get((g.game, team), ())
+        if 2 * sum(r.half_won for r in halves) > sum(r.half_played for r in halves):
+            led += 1
+            held += g.winner == team
+    return Share(count=held, total=led)
+
+
+def _maps(store: Store, team: str, played: Iterable[Game]) -> list[MapRecord]:
+    on: dict[str, list[Game]] = defaultdict(list)
+    for g in played:
+        on[g.map].append(g)
+    return [
+        MapRecord(
+            map=m,
+            maps=Share(count=sum(g.winner == team for g in found), total=len(found)),
+            detail=sum(g.detail for g in found),
+            rounds=_rounds(store, team, found),
+        )
+        for m, found in sorted(on.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    ]
+
+
+def _rounds(store: Store, team: str, played: Iterable[Game], side: Side | None = None) -> Share:
+    found = [
+        r
+        for g in played
+        for r in side_rounds(store).get((g.game, team), ())
+        if side in {None, r.side}
+    ]
+    return Share(count=sum(r.won for r in found), total=sum(r.played for r in found))
+
+
+def _with(c: Counter[tuple], first: object) -> Share:
+    return Share(count=c[first, True], total=c[first, True] + c[first, False])
+
+
+def _overtime(team: str, played: Iterable[Game]) -> Share:
+    long = [g for g in played if g.rounds_1 + g.rounds_2 > REGULATION_ROUNDS]
+    return Share(count=sum(g.winner == team for g in long), total=len(long))
+
+
+ATTACK_WINS = (RoundEnd.elimination, RoundEnd.spike)
+DEFENCE_WINS = (RoundEnd.elimination, RoundEnd.defuse, RoundEnd.time)
+
+
+def _endings(mine: Counter[tuple], rest: Counter[tuple]) -> list[RoundEnding]:
+    def ends(side: Side, *, won: bool) -> tuple[RoundEnd, ...]:
+        return ATTACK_WINS if won == (side == Side.attacker) else DEFENCE_WINS
+
+    def share(found: Counter[tuple], side: Side, ended: RoundEnd, *, won: bool) -> Share:
+        total = sum(found[side, won, e] for e in ends(side, won=won))
+        return Share(count=found[side, won, ended], total=total)
+
+    return [
+        RoundEnding(
+            side=side,
+            won=won,
+            ended=ended,
+            rounds=share(mine, side, ended, won=won),
+            league=share(rest, side, ended, won=won),
+        )
+        for side in Side
+        for won in (True, False)
+        for ended in ends(side, won=won)
+    ]
+
+
+def _guns_from(mine: Counter[str], rest: Counter[str]) -> list[GunFrom]:
+    known, league_known = (sum(found[g] for g in GunSource) for found in (mine, rest))
+    return [
+        GunFrom(
+            source=source,
+            guns=Share(count=mine[source], total=known),
+            league=Share(count=rest[source], total=league_known),
+        )
+        for source in GunSource
+        if known
+    ]
+
+
+def buy_chain(chains: Counter[Chain]) -> BuyChain:
     def count(*steps: bool, next_round: int | None = None) -> int:
         return sum(
             n
@@ -108,31 +246,6 @@ def buy_chain(chains: dict[tuple[bool, bool | None, bool | None], int]) -> BuyCh
         conversion=Share(count=count(True, True), total=count(True, next_round=1)),
         bonus=Share(count=count(True, True, True), total=count(True, True, next_round=2)),
     )
-
-
-type Buys = dict[tuple[str, str], Counter[tuple]]  # (team or "" for every team, window)
-
-
-# (side, buy) -> rounds
-@per_run
-@cache
-def side_buys(conn: Connection) -> Buys:
-    out: Buys = defaultdict(Counter)
-    for team, window, side, buy, n in round_reads.side_buys(conn, rows.counted(conn)):
-        for owner in rows.owners(team, window):
-            out[owner, window][side, buy] += int(n)
-    return out
-
-
-# (side, buy, against, won, operator, first kill, early plant) -> rounds
-@per_run
-@cache
-def buy_rounds(conn: Connection) -> Buys:
-    out: Buys = defaultdict(Counter)
-    for team, window, *key, n in round_reads.buy_rounds(conn, rows.counted(conn)):
-        for owner in rows.owners(team, window):
-            out[owner, window][tuple(key)] += int(n)
-    return out
 
 
 def _buy_mix(mine: Counter[tuple], rest: Counter[tuple]) -> list[BuyShare]:
@@ -156,86 +269,80 @@ def _buy_mix(mine: Counter[tuple], rest: Counter[tuple]) -> list[BuyShare]:
 BOUGHT = (BuyKind.eco, BuyKind.half, BuyKind.full)
 
 
-def _won(c: Counter[tuple], keep: Callable[[tuple], bool]) -> Share:
-    found = [(key, n) for key, n in c.items() if keep(key)]
-    return Share(count=sum(n for key, n in found if key[3]), total=sum(n for _, n in found))
+def _rate(found: Counter[BoughtRound], did: str) -> Share:
+    return Share(count=sum(n for r, n in found.items() if getattr(r, did)), total=found.total())
 
 
-def _buy_vs(mine: Counter[tuple], rest: Counter[tuple]) -> list[BuyVs]:
+def _only(found: Counter[BoughtRound], **wanted: str) -> Counter[BoughtRound]:
+    return Counter(
+        {r: n for r, n in found.items() if all(getattr(r, k) == v for k, v in wanted.items())}
+    )
+
+
+def _buy_vs(mine: Counter[BoughtRound], rest: Counter[BoughtRound]) -> list[BuyVs]:
     return [
         BuyVs(
             buy=b,
             against=a,
-            won=_won(mine, lambda key, b=b, a=a: key[1] == b and key[2] == a),
-            league=_won(rest, lambda key, b=b, a=a: key[1] == b and key[2] == a),
+            won=_rate(_only(mine, buy=b, against=a), "won"),
+            league=_rate(_only(rest, buy=b, against=a), "won"),
         )
         for b in BOUGHT
         for a in BOUGHT
     ]
 
 
-# rounds of one buy with flag i set: 3 won, 4 Operator, 5 first kill, 6 early plant
-def _flag(c: Counter[tuple], buy: str, i: int, *, attack: bool = False) -> Share:
-    found = [
-        (key, n)
-        for key, n in c.items()
-        if key[1] == buy and (not attack or key[0] == Side.attacker)
-    ]
-    return Share(count=sum(n for key, n in found if key[i]), total=sum(n for _, n in found))
-
-
-def _buy_style(mine: Counter[tuple], rest: Counter[tuple]) -> list[BuyStyle]:
-    return [
-        BuyStyle(
-            buy=b,
-            won=_flag(mine, b, 3),
-            first_kill=_flag(mine, b, 5),
-            early_plant=_flag(mine, b, 6, attack=True),
-            operator=_flag(mine, b, 4),
-            league_won=_flag(rest, b, 3),
-            league_first_kill=_flag(rest, b, 5),
-            league_early_plant=_flag(rest, b, 6, attack=True),
-            league_operator=_flag(rest, b, 4),
-        )
-        for b in BOUGHT
-    ]
-
-
-def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
-    r = records(conn).get((team, window))
-    if r is None:
-        return None
-    key, sides, buys = (team, window), side_buys(conn), buy_rounds(conn)
-    pool = sorted(r.maps, key=lambda m: (-r.maps[m][1], m))
-    x, n = r.series
-    return OverviewOut(
-        record=Share(count=x, total=n) if n else None,
-        maps=[
-            MapRecord(
-                map=m,
-                maps=_rate(r.maps[m]),
-                detail=r.detail.get(m, 0),
-                rounds=_rate(r.rounds.get(m, (0, 0))),
+def _buy_style(mine: Counter[BoughtRound], rest: Counter[BoughtRound]) -> list[BuyStyle]:
+    out = []
+    for b in BOUGHT:
+        ours, theirs = _only(mine, buy=b), _only(rest, buy=b)
+        attack = {"side": Side.attacker}
+        out.append(
+            BuyStyle(
+                buy=b,
+                won=_rate(ours, "won"),
+                first_kill=_rate(ours, "first_kill"),
+                early_plant=_rate(_only(ours, **attack), "early_plant"),
+                operator=_rate(ours, "operator"),
+                league_won=_rate(theirs, "won"),
+                league_first_kill=_rate(theirs, "first_kill"),
+                league_early_plant=_rate(_only(theirs, **attack), "early_plant"),
+                league_operator=_rate(theirs, "operator"),
             )
-            for m in pool
-        ],
-        economy=[BuyRecord(buy=b, won=_rate(r.buys.get(b, (0, 0)))) for b in BuyKind],
-        sides=[SideRecord(side=sd, rounds=_rate(r.sides.get(sd, (0, 0)))) for sd in Side],
-        pistol=buy_chain(r.chains),
+        )
+    return out
+
+
+def build(store: Store, s: Slice) -> OverviewOut | None:
+    played = games_in(store, s)
+    if not played:
+        return None
+    buys, duels = own(store, buys_won, s), own(store, first_duels, s)
+    mine, rest = own(store, buy_rounds, s), league(store, buy_rounds, s)
+    after_lost = _picks_after_lost(store, s, played)
+    maps = _maps(store, s.team, played)
+    return OverviewOut(
+        record=_series(store, s.team, played),
+        maps=maps,
+        economy=[BuyRecord(buy=b, won=_with(buys, b)) for b in BuyKind],
+        sides=[SideRecord(side=sd, rounds=_rounds(store, s.team, played, sd)) for sd in Side],
+        endings=_endings(own(store, round_ends, s), league(store, round_ends, s)),
+        overtime=_overtime(s.team, played),
+        guns_from=_guns_from(own(store, gun_sources, s), league(store, gun_sources, s)),
+        pistol=buy_chain(own(store, pistol_chains, s)),
         between_maps=BetweenMaps(
             after_lost_map_pick=[
-                NextMap(map=m, rate=Share(count=c, total=sum(r.after_lost.values())))
-                for m, c in sorted(r.after_lost.items(), key=lambda p: (-p[1], p[0]))
+                NextMap(map=m, rate=Share(count=n, total=after_lost.total()))
+                for m, n in ranked(after_lost)
             ],
-            half_lead_held=_rate(r.half_lead),
+            half_lead_held=_half_leads(store, s.team, played),
         ),
-        buy_mix=_buy_mix(sides.get(key, Counter()), rows.league(sides, *key)),
-        buy_vs=_buy_vs(buys.get(key, Counter()), rows.league(buys, *key)),
-        buy_style=_buy_style(buys.get(key, Counter()), rows.league(buys, *key)),
+        buy_mix=_buy_mix(own(store, side_buys, s), league(store, side_buys, s)),
+        buy_vs=_buy_vs(mine, rest),
+        buy_style=_buy_style(mine, rest),
         duels=FlashDuels(
-            with_flash=_rate(r.duels.get(True, (0, 0))),
-            without_flash=_rate(r.duels.get(False, (0, 0))),
+            with_flash=_with(duels, first=True), without_flash=_with(duels, first=False)
         ),
-        rounds=sum(n for _, n in r.rounds.values()),
-        maps_played=sum(n for _, n in r.maps.values()),
+        rounds=sum(m.rounds.total for m in maps),
+        maps_played=len(played),
     )

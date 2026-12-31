@@ -2,10 +2,11 @@ import itertools
 import statistics
 from collections import defaultdict
 from datetime import timedelta
+from operator import itemgetter
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.rules import TRAIT_LEAST_ROUNDS, TRAIT_SURVIVED_TEST
-from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.dao.reads.evaluation import lived
 from val_scout.evaluate.bootstrap import resampled, spearman
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.notes import feature_note, repeat_note
@@ -15,11 +16,10 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
 
-    from sqlalchemy import Connection, Subquery
-
+    from val_scout.dao.store import Store
     from val_scout.schemas.evaluation import FeatureNote
 
-GROUP_LEAST = 6  # players with the same main agent in an event before it is demeaned
+GROUP_LEAST = 6
 LABEL = (
     "survived per round, player at his next event, beyond his team's round win share, "
     "demeaned within main agent and event, latest season (pairs of consecutive events)"
@@ -27,10 +27,10 @@ LABEL = (
 
 
 class PlayerEvent(NamedTuple):
-    player: str
-    event: str | None
+    player: int
+    event: str
     agent: str
-    game: str
+    game: int
     at: datetime
     rounds: int
     died: int
@@ -42,7 +42,7 @@ class Pair(NamedTuple):
     after: float
 
 
-type Key = tuple[str, str | None]  # player, event
+type Key = tuple[int, str]
 
 
 def _merged(
@@ -64,22 +64,17 @@ def _merged(
     return out
 
 
-# `until`: a player's games of an event from his next event's first game on are not counted
 def residuals(
     found: Iterable[PlayerEvent], until: dict[Key, datetime] | None = None
 ) -> dict[Key, tuple[datetime, float]]:
-    groups: dict[tuple[str, str | None], list[tuple[str, float, float, datetime]]] = defaultdict(
-        list
-    )
-    for (player, event), c in sorted(
-        _merged(found, until).items(), key=lambda i: (i[0][0], str(i[0][1]))
-    ):
+    groups: dict[tuple[str, str], list[tuple[int, float, float, datetime]]] = defaultdict(list)
+    for (player, event), c in sorted(_merged(found, until).items(), key=itemgetter(0)):
         if c["rounds"] < TRAIT_LEAST_ROUNDS:
             continue
         agent = min(c["agents"], key=lambda a: (-c["agents"][a], a))
         survived = (c["rounds"] - c["died"]) / c["rounds"]
         groups[agent, event].append((player, survived, c["won"] / c["rounds"], c["at"]))
-    out: dict[tuple[str, str | None], tuple[datetime, float]] = {}
+    out: dict[Key, tuple[datetime, float]] = {}
     for (_, event), members in groups.items():
         if len(members) < GROUP_LEAST:
             continue
@@ -94,20 +89,18 @@ def residuals(
     return out
 
 
-# Events overlap: the games of the earlier event played after the next event began are not history
-# for it, so the "before" value of a pair counts only the games before that start.
 def test(found: Iterable[PlayerEvent]) -> FeatureNote:
     found = list(found)
     full = residuals(found)
-    by_player: dict[str, list[tuple[datetime, str | None]]] = defaultdict(list)
+    by_player: dict[int, list[tuple[datetime, str]]] = defaultdict(list)
     for (player, event), (at, _) in full.items():
         by_player[player].append((at, event))
     until: dict[Key, datetime] = {}
     for player, events in by_player.items():
-        events.sort(key=lambda e: (e[0], str(e[1])))
+        events.sort()
         until |= {(player, a[1]): b[0] for a, b in itertools.pairwise(events)}
     cut = residuals(found, until)
-    pairs: dict[str, list[Pair]] = {}
+    pairs: dict[int, list[Pair]] = {}
     latest = max((at.year for found_ in by_player.values() for at, _ in found_), default=None)
     for player, events in by_player.items():
         scored = [
@@ -127,5 +120,13 @@ def test(found: Iterable[PlayerEvent]) -> FeatureNote:
     return feature_note(note, TRAIT_SURVIVED_TEST, LABEL)
 
 
-def run(conn: Connection, u: Subquery) -> list[FeatureNote]:
-    return settle([test(PlayerEvent(*r) for r in evaluation_reads.player_events(conn, u))])
+def run(store: Store) -> list[FeatureNote]:
+    return settle(
+        [
+            test(
+                PlayerEvent(r.player, u.event, r.agent, u.game, u.at, r.rounds, r.died, r.won)
+                for r in lived(store)
+                for u in (r.unit,)
+            )
+        ]
+    )

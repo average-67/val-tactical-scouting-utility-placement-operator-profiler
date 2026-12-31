@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING, Annotated, NamedTuple
 
 from fastapi import Depends, Request
@@ -20,27 +21,18 @@ from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotati
     Team,
     WindowKey,
 )
-from val_scout.api.policy import Filters as Scope
-from val_scout.api.policy import Matchup, RequestPolicy, VetoPair
-from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.api.policy import Pair, RequestPolicy
+from val_scout.core.errors import InvalidInput
 from val_scout.core.windows import ALL
-from val_scout.dao.answers import AnswerDao
-from val_scout.dao.catalog import Catalog
 from val_scout.schemas.enums import ErrorCode, HistoryHow, Weapon
 from val_scout.services.cuts import RowCut
 from val_scout.services.history import Who
+from val_scout.services.live import Dataset
+from val_scout.services.slices import Slice
 
 if TYPE_CHECKING:
     from fastapi.dependencies.models import Dependant
 
-
-def check_map(request: Request, name: str | None) -> None:
-    if name and name not in get_catalog(request).maps():
-        raise NotFound(ErrorCode.map_not_found, map=name)
-
-
-# Filters narrow the maps or rows an answer counts; a route that cannot apply one says so instead
-# of ignoring it.
 FILTER_NAMES = frozenset(
     {
         "window",
@@ -71,62 +63,45 @@ def only_applicable(request: Request) -> None:
         raise InvalidInput(ErrorCode.invalid_request, field=name, reason="filter_not_applicable")
 
 
-def get_catalog(request: Request) -> Catalog:
-    return request.app.state.catalog
+def get_data(request: Request) -> Dataset:
+    return request.app.state.live.current
 
 
-def get_policy(request: Request) -> RequestPolicy:
-    return RequestPolicy(get_catalog(request))
+Data = Annotated[Dataset, Depends(get_data)]
 
 
-def get_answers(request: Request) -> AnswerDao:
-    return request.app.state.answers
+def get_policy(data: Data) -> RequestPolicy:
+    return RequestPolicy(data.catalog)
 
 
 Applicable = Depends(only_applicable)
 Policy = Annotated[RequestPolicy, Depends(get_policy)]
-CatalogDep = Annotated[Catalog, Depends(get_catalog)]
-Answers = Annotated[AnswerDao, Depends(get_answers)]
 
 
-# every team route has one default window: the meta window, as /filters names it
-def window_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
-    return policy.filters(team, window, None, meta=True)
+def window_filters(team: Team, policy: Policy, window: WindowKey = None) -> Slice:
+    return policy.filters(team, window, meta=True)
 
 
 def map_filters(
-    request: Request,
+    team: Team, policy: Policy, window: WindowKey = None, map_name: MapQuery = None
+) -> Slice:
+    return policy.filters(team, window, map_name=map_name, meta=True)
+
+
+def opponent_map_filters(
     team: Team,
     policy: Policy,
     window: WindowKey = None,
     map_name: MapQuery = None,
-) -> Scope:
-    check_map(request, map_name)
-    return policy.filters(team, window, None, map_name or None, meta=True)
+    opponent: SliceOpponent = None,
+) -> Slice:
+    return policy.filters(team, window, opponent or None, map_name)
 
 
-# the detail pages (Operator, its timing, utility, spots) open on all games in scope, not the meta
-# window: a patch window is often result-only data, with no round detail
-def detail_map_filters(
-    request: Request,
-    team: Team,
-    policy: Policy,
-    window: WindowKey = None,
-    map_name: MapQuery = None,
-) -> Scope:
-    check_map(request, map_name)
-    return policy.filters(team, window, None, map_name or None)
-
-
-# the history is read over all games and cut by the window; with no window that is every game
-def history_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
-    return policy.filters(team, window or ALL, None)
-
-
-class HistoryCut(NamedTuple):
-    opponent: str | None
-    map: str | None
-    who: Who
+def opponent_place_filters(scope: Annotated[Slice, Depends(opponent_map_filters)]) -> Slice:
+    if not scope.map:
+        raise InvalidInput(ErrorCode.map_required)
+    return scope
 
 
 def history_who(
@@ -139,19 +114,15 @@ def history_who(
     return Who(agent, how, weapon or Weapon.operator)
 
 
-# the cuts of the history: an opponent that exists and is not the team, a known map, an agent; a
-# spot or an ability needs the map its row is on
-def history_cut(
-    request: Request,
-    scope: Annotated[Scope, Depends(history_filters)],
-    who: Annotated[Who, Depends(history_who)],
-    opponent: HistoryOpponent = None,
+def history_filters(
+    team: Team,
+    policy: Policy,
+    window: WindowKey = None,
     map_name: MapQuery = None,
-) -> HistoryCut:
-    check_map(request, map_name)
-    if opponent:
-        get_policy(request).pair(scope.team, opponent)
-    return HistoryCut(opponent, map_name or None, who)
+    opponent: HistoryOpponent = None,
+) -> Slice:
+    found = policy.filters(team, window or ALL, map_name=map_name)
+    return replace(found, opponent=policy.other(team, opponent)) if opponent else found
 
 
 class HistoryRow(NamedTuple):
@@ -173,52 +144,23 @@ def matchup_filters(
     policy: Policy,
     window: WindowKey = None,
     map_name: MapQuery = None,
-) -> Matchup:
-    if map_name and map_name not in policy.catalog.maps():
-        raise NotFound(ErrorCode.map_not_found, map=map_name)
-    return policy.matchup(team, opponent, window, map_name or None, meta=True)
+) -> Pair:
+    return policy.matchup(team, opponent, window, map_name)
 
 
 def sheet_filters(
     team: Team, policy: Policy, window: WindowKey = None, opponent: SheetOpponent = None
-) -> Scope | Matchup:
-    if opponent is None:
-        return policy.filters(team, window, None, meta=True)
-    return policy.matchup(team, opponent, window, meta=True)
+) -> tuple[Slice, str | None]:
+    found = policy.filters(team, window, opponent, meta=True)
+    return Slice(team, found.window), opponent
 
 
 def veto_pair_filters(
     team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
-) -> VetoPair:
+) -> Pair:
     return policy.veto_pair(team, opponent, window)
 
 
-def opponent_map_filters(
-    scope: Annotated[Scope, Depends(detail_map_filters)],
-    policy: Policy,
-    window: WindowKey = None,
-    opponent: SliceOpponent = None,
-) -> Scope:
-    if not opponent:
-        return scope
-    return policy.filters(scope.team, window, opponent, scope.map)
-
-
-def opponent_place_filters(scope: Annotated[Scope, Depends(opponent_map_filters)]) -> Scope:
-    return place_filters(scope)
-
-
-def map_place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
-    return place_filters(scope)
-
-
-def place_filters(scope: Scope) -> Scope:
-    if not scope.map:
-        raise InvalidInput(ErrorCode.map_required)
-    return scope
-
-
-# the row-subset queries: each route declares only the cuts it has rows for
 def spots_cut(
     side: SideQuery = None,
     agent: AgentQuery = None,
@@ -255,14 +197,13 @@ UtilityCut = Annotated[RowCut, Depends(utility_cut)]
 HabitsCut = Annotated[RowCut, Depends(habits_cut)]
 SideCut = Annotated[RowCut, Depends(side_cut)]
 HolderCut = Annotated[RowCut, Depends(holder_cut)]
-MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
-SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
-VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
-WindowFilters = Annotated[Scope, Depends(window_filters)]
-HistoryFilters = Annotated[Scope, Depends(history_filters)]
-HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
+MatchupFilters = Annotated[Pair, Depends(matchup_filters)]
+SheetFilters = Annotated[tuple[Slice, str | None], Depends(sheet_filters)]
+VetoPairFilters = Annotated[Pair, Depends(veto_pair_filters)]
+WindowFilters = Annotated[Slice, Depends(window_filters)]
+MapFilters = Annotated[Slice, Depends(map_filters)]
+OpponentMapFilters = Annotated[Slice, Depends(opponent_map_filters)]
+OpponentPlaceFilters = Annotated[Slice, Depends(opponent_place_filters)]
+HistoryFilters = Annotated[Slice, Depends(history_filters)]
+HistoryWhoFilter = Annotated[Who, Depends(history_who)]
 HistoryRowFilter = Annotated[HistoryRow, Depends(history_row)]
-MapFilters = Annotated[Scope, Depends(map_filters)]
-OpponentMapFilters = Annotated[Scope, Depends(opponent_map_filters)]
-OpponentPlaceFilters = Annotated[Scope, Depends(opponent_place_filters)]
-PlaceFilters = Annotated[Scope, Depends(map_place_filters)]

@@ -38,6 +38,18 @@ class SpikeSite(Out):
     spots: list[SpikeSpot] = Field(description="Every cell with a plant, most used first.")
 
 
+class OrbSpot(Out):
+    """One place of an ultimate orb, and who takes it."""
+
+    u: float = Field(description="The place on the minimap image, 0 left to 1 right.")
+    v: float = Field(description="The same, 0 top to 1 bottom.")
+    callout: str | None = Field(description="Game place name nearest to it.")
+    taken: Share = Field(
+        description="count = orbs this team took there; total = orbs either team took there, "
+        "in its rounds on the side."
+    )
+
+
 class SpikeSide(Out):
     """The spike in the team's rounds on one side of one map."""
 
@@ -53,6 +65,13 @@ class SpikeSide(Out):
         "rounds with a plant."
     )
     league_won: Share = Field(description="`won` over the games the team did not play.")
+    tapped: Share = Field(
+        description="count = rounds in which the defenders began to defuse, let go and began "
+        "again; total = rounds with a defuse begun. On defence the team's own, on attack those "
+        "against it."
+    )
+    league_tapped: Share = Field(description="`tapped` over the games the team did not play.")
+    orbs: list[OrbSpot] = Field(description="The places of the ultimate orbs, most taken first.")
     times: list[SpikeTime] = Field(description="Before 30 s, 30 to 60 s, 60 s and later.")
     sites: list[SpikeSite] = Field(description="Every site of the map, most plants first.")
     planters: list[FightBy] = Field(

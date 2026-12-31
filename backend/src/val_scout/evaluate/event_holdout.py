@@ -1,6 +1,3 @@
-# A unit with `least` earlier chances forecasts an event with its rate shrunk towards the league's
-# earlier rate (served rule, `services/habits.py`); only games before the event's first game count.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -13,27 +10,32 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
 
+    from val_scout.dao.reads.evaluation import Hits, Unit
     from val_scout.schemas.evaluation import RepeatNote
 
 
 class Row(NamedTuple):
-    game: str
-    series: str
+    game: int
+    series: int
     event: str
     at: datetime
-    unit: str  # who forecasts: a team, or a player and an ability
-    cell: str  # the league rate it is shrunk towards: "" for one, or an ability
+    unit: str
+    cell: str
     x: int
     n: int
+
+
+def row_of(u: Unit, unit: str, cell: str, hits: Hits) -> Row:
+    return Row(u.game, u.series, u.event, u.at, unit, cell, *hits)
 
 
 def holdout(rows: Iterable[Row], prior: int, least: int) -> RepeatNote:
     played = sorted(rows, key=lambda row: (row.at, row.game, row.unit, row.cell))
     league: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     mine: dict[str, list[int]] = defaultdict(lambda: [0, 0])
-    scores: dict[str, tuple[float, float]] = defaultdict(lambda: (0.0, 0.0))
+    scores: dict[int, tuple[float, float]] = defaultdict(lambda: (0.0, 0.0))
     units: set[str] = set()
-    games: set[str] = set()
+    games: set[int] = set()
     hit = [0, 0]
     for earlier, event in by_event(played):
         for r in earlier:

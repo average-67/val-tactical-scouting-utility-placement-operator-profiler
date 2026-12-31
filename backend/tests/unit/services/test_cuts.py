@@ -52,7 +52,7 @@ def test_no_cut_changes_nothing() -> None:
         (RowCut(agent="cypher"), [1]),
         (RowCut(ability="smoke"), [2]),
         (RowCut(player="bob"), [1]),
-        (RowCut(player="cid"), [2]),  # the one owner counts as a player of the spot
+        (RowCut(player="cid"), [2]),
         (RowCut(agent="cypher", ability="smoke"), []),
     ],
 )

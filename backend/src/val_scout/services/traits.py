@@ -1,38 +1,36 @@
-from functools import cache
+from collections import Counter
 from typing import TYPE_CHECKING
 
-from val_scout.core.traits import Standing, Survival
-from val_scout.core.windows import facing
-from val_scout.dao.build_reads import rounds as round_reads
-from val_scout.dao.run_cache import per_run
+from val_scout.core.evidence import Share
+from val_scout.dao.reads.events import kills, loadouts
+from val_scout.dao.store import kept
 from val_scout.schemas.enums import Weapon
-from val_scout.services import rows
+from val_scout.services.slices import league, own
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from val_scout.dao.store import Store
+    from val_scout.services.slices import Counted, Pair, Slice
 
-OPERATOR = "operator"
+type Seen = tuple[int, bool]
 
 
-def _survival(conn: Connection, weapon: Weapon) -> dict[str, Survival]:
-    out: dict[str, Survival] = {}
-    for team, window, player, _, rounds, died in round_reads.player_survival(
-        conn, rows.counted(conn), weapon
-    ):
-        out.setdefault(window, Survival()).add(
-            team, player, OPERATOR, int(rounds) - int(died or 0), int(rounds)
-        )
+@kept
+def operator_rounds(store: Store) -> Counted[Seen]:
+    out: dict[Pair, Counter[Seen]] = {}
+    for (game, team), found in loadouts(store).items():
+        held = [(r.round, r.player) for r in found if r.weapon == Weapon.operator]
+        if held:
+            killed = {(k.round, k.victim) for k in kills(store).get(game, ())}
+            out[game, team] = Counter((who[1], who not in killed) for who in held)
     return out
 
 
-@per_run
-@cache
-def operator_survived(conn: Connection) -> dict[str, Survival]:
-    return _survival(conn, Weapon.operator)
+def _survived(found: Counter[Seen], player: int | None = None) -> Share:
+    mine = {key: n for key, n in found.items() if player in {None, key[0]}}
+    return Share(count=sum(n for (_, lived), n in mine.items() if lived), total=sum(mine.values()))
 
 
-def operator_survival(conn: Connection, team: str, window: str, player: str) -> Standing | None:
-    field = operator_survived(conn).get(window)
-    if field is None or player not in field.players.get(team, {}):
-        return None
-    return field.standing(team, player, operator_survived(conn).get(facing(window, team)))
+def operator_survival(store: Store, s: Slice, player: int) -> tuple[Share, Share | None] | None:
+    mine = _survived(own(store, operator_rounds, s), player)
+    others = _survived(league(store, operator_rounds, s))
+    return (mine, others if others.total else None) if mine.total else None

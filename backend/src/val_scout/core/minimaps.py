@@ -1,8 +1,7 @@
-# Riot content catalog: u = y * x_mult + x_add and v = x * y_mult + y_add, 0..1 from the top-left.
-# The game's x runs up the image and y to the right. Only the numbers are kept, never the images.
 from typing import NamedTuple
 
-from val_scout.core.floor import GRID
+from val_scout.core.floor import cell_at, inside
+from val_scout.core.points import Point
 
 
 class Minimap(NamedTuple):
@@ -122,24 +121,16 @@ MINIMAPS: dict[str, Minimap] = {
 }
 
 
-# other names the feeds use for a map: a codename before its release, a slip in the vetoes
-MAP_ALIASES = {"plummet": "summit", "heaven": "haven"}
-
-
 def frame_image(map_name: str) -> str:
     return f"val-catalog:{MINIMAPS[map_name].uuid}"
 
 
-# A position off the image is a wrong map or a wrong unit: fail instead of clamping.
-def uv(map_name: str, x: float, y: float) -> tuple[float, float]:
+def place(map_name: str, u: float, v: float) -> Point:
+    m = MINIMAPS[map_name]
+    return Point((v - m.y_add) / m.y_mult, (u - m.x_add) / m.x_mult)
+
+
+def cell_of(map_name: str, x: float, y: float) -> int | None:
     m = MINIMAPS[map_name]
     u, v = y * m.x_mult + m.x_add, x * m.y_mult + m.y_add
-    if not (0 <= u <= 1 and 0 <= v <= 1):
-        msg = f"{map_name}: position ({x:.0f}, {y:.0f}) is off the minimap ({u:.3f}, {v:.3f})"
-        raise ValueError(msg)
-    return u, v
-
-
-def cell_of(map_name: str, x: float, y: float, grid: int = GRID) -> int:
-    u, v = uv(map_name, x, y)
-    return min(int(v * grid), grid - 1) * grid + min(int(u * grid), grid - 1)
+    return cell_at(u, v) if inside(u, v) else None

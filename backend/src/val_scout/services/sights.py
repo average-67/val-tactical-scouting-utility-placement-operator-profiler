@@ -1,72 +1,98 @@
 from collections import Counter, defaultdict
+from math import dist
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.angles import ANGLE_GRID, ANGLE_KILLS, ANGLE_SERIES, SIGHT_TOP, sight
 from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
-from val_scout.core.floor import GRID
-from val_scout.dao.build_reads import angles as angle_reads
-from val_scout.dao.by_window import ByWindow
-from val_scout.dao.run_cache import per_run
+from val_scout.core.floor import GRID, cell_at, inside
+from val_scout.core.minimaps import MINIMAPS
+from val_scout.dao.reads.events import kills
+from val_scout.dao.reads.games import seats, window_games
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import GunRange, SightLine
-from val_scout.services import rows
+from val_scout.services.slices import games_in
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from collections.abc import Iterator
 
-CLOSE_M, LONG_M = 15, 30  # metres: the bands a gun's kills are counted in
+    from val_scout.dao.reads.games import Game
+    from val_scout.dao.store import Store
+    from val_scout.services.slices import Slice
 
-type Key = tuple[str, str, str]  # (team, window, map)
+CLOSE_M, LONG_M = 15, 30
+CM = 100
 
 
 class Shot(NamedTuple):
+    weapon: str
     side: str
-    series: str
+    team: str
+    victim_team: str
+    series: int
     ku: float
     kv: float
     vu: float
     vv: float
     metres: float
     agent: str
-    player: str  # id, never served
-    victim_team: str = ""  # id, never served
+    player: int
 
 
-# a map's kills by window, then team and gun
-def _read(
-    conn: Connection, map_name: str, windows: list[str]
-) -> dict[str, dict[Key, dict[str, list[Shot]]]]:
-    out: dict[str, dict[Key, dict[str, list[Shot]]]] = {w: {} for w in windows}
-    for team, window, m, gun, *shot, agent, player, victim_team in angle_reads.sight_kills(
-        conn, rows.kept(conn), map_name, windows
-    ):
-        guns = out[window].setdefault((team, window, m), {})
-        guns.setdefault(gun, []).append(Shot(*shot, agent or "", player, victim_team))
-    return out
+def shots(store: Store, g: Game) -> Iterator[Shot]:
+    agent_of = {s.player: s.agent for team in g.teams for s in seats(store).get((g.game, team), ())}
+    metre = MINIMAPS[g.map].x_mult * CM
+    for k in kills(store).get(g.game, ()):
+        placed = inside(k.killer_u, k.killer_v) and inside(k.victim_u, k.victim_v)
+        if k.weapon and placed and k.killer_team != k.victim_team:
+            yield Shot(
+                k.weapon,
+                k.killer_side,
+                k.killer_team,
+                k.victim_team,
+                g.series,
+                k.killer_u,
+                k.killer_v,
+                k.victim_u,
+                k.victim_v,
+                dist((k.killer_u, k.killer_v), (k.victim_u, k.victim_v)) / metre,
+                agent_of.get(k.killer) or "",
+                k.killer,
+            )
 
 
-fire = per_run(ByWindow(_read))
+def fired(store: Store, s: Slice) -> dict[str, list[Shot]]:
+    out: dict[str, list[Shot]] = defaultdict(list)
+    for g in games_in(store, s):
+        for shot in shots(store, g):
+            if shot.team == s.team:
+                out[shot.weapon].append(shot)
+    return dict(out)
 
 
-def _cell(u: float, v: float, grid: int) -> int:
-    return min(int(v * grid), grid - 1) * grid + min(int(u * grid), grid - 1)
+def fired_by_others(store: Store, s: Slice, weapon: str) -> list[Shot]:
+    return [
+        shot
+        for g in window_games(store, s.window, s.map)
+        if s.team not in g.teams and (s.opponent is None or s.opponent in g.teams)
+        for shot in shots(store, g)
+        if shot.weapon == weapon and s.opponent in {None, shot.victim_team}
+    ]
 
 
 def _most(found: Counter[str]) -> str:
     return min(found, key=lambda x: (-found[x], x)) if found else ""
 
 
-# the spots (cells of ANGLE_GRID) a gun killed from most, each as the cone it fired in
 def lines(
-    handles: dict[str, str], map_name: str, weapon: str, found: list[Shot]
+    handles: dict[int, str], map_name: str, weapon: str, found: list[Shot]
 ) -> list[SightLine]:
     out: list[SightLine] = []
     for side in sorted({f.side for f in found}):
         mine = [f for f in found if f.side == side]
         spots: dict[int, list[Shot]] = defaultdict(list)
         for f in mine:
-            spots[_cell(f.ku, f.kv, ANGLE_GRID)].append(f)
+            spots[cell_at(f.ku, f.kv, ANGLE_GRID)].append(f)
         kept = [
             (c, fs)
             for c, fs in spots.items()
@@ -74,8 +100,8 @@ def lines(
         ]
         kept.sort(key=lambda x: (-len(x[1]), x[0]))
         for _, fs in kept[:SIGHT_TOP]:
-            s = sight([f[2:6] for f in fs])
-            at = _cell(sum(f.ku for f in fs) / len(fs), sum(f.kv for f in fs) / len(fs), GRID)
+            s = sight([(f.ku, f.kv, f.vu, f.vv) for f in fs])
+            at = cell_at(sum(f.ku for f in fs) / len(fs), sum(f.kv for f in fs) / len(fs), GRID)
             out.append(
                 SightLine(
                     weapon=weapon,

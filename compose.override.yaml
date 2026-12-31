@@ -1,0 +1,16 @@
+services:
+  backend:
+    command: val-scout serve --host 0.0.0.0 --reload
+    stop_grace_period: 1s
+    volumes:
+      - ./backend/src:/app/backend/src:ro
+
+  frontend:
+    image: vantage-frontend-dev
+    build:
+      target: packages
+    command: npm run dev -- --host --port 8080
+    stop_grace_period: 1s
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules

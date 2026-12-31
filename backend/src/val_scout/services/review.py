@@ -1,63 +1,69 @@
-from collections import defaultdict
+from collections import Counter
 from typing import TYPE_CHECKING
 
-from val_scout.core import callouts, minimaps
+from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
+from val_scout.core.minimaps import cell_of
 from val_scout.core.review import CELL
-from val_scout.dao.build_reads import history as history_reads
 from val_scout.schemas.enums import Side
-from val_scout.schemas.review import ReviewLine, ReviewOut, StoredReview
-from val_scout.services import history, rows
-from val_scout.services.ledger import Ledger, Line
+from val_scout.schemas.review import ReviewLine, ReviewOut
+from val_scout.services.history import first_games, series_keys
+from val_scout.services.ledger import lines
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from val_scout.dao.store import Store
+    from val_scout.services.ledger import Line
 
-DATE_LENGTH = 10  # YYYY-MM-DD, the start of a series key
 
-
-def _line(found: Line) -> ReviewLine:
-    ability, cx, cy = found.spot
-    cell = minimaps.cell_of(found.map, (cx + 0.5) * CELL, (cy + 0.5) * CELL)
+def _line(found: Line) -> ReviewLine | None:
+    ability, x, y = found.spot
+    cell = cell_of(found.map, (x + 0.5) * CELL, (y + 0.5) * CELL)
+    if cell is None:
+        return None
     return ReviewLine(
         map=found.map,
         side=Side(found.side),
         ability=ability,
         cell=cell,
-        callout=callouts.near(found.map, cell),
+        callout=near(found.map, cell),
         history=Share(count=found.rounds, total=found.side_rounds),
         held=found.held,
         league=Share(count=found.league_x, total=found.league_n),
     )
 
 
-def _series(key: str, opponent: str, found: list[Line]) -> ReviewOut:
-    lines = sorted(
-        (_line(f) for f in found if f.map in minimaps.MINIMAPS),
+def reviewed(store: Store, team: str) -> frozenset[str]:
+    keys = series_keys(store)
+    return frozenset(
+        keys[series] for side, series in lines(store) if side == team and series in keys
+    )
+
+
+def build(store: Store, team: str, key: str) -> ReviewOut | None:
+    first = first_games(store).get(key)
+    found = lines(store).get((team, first.series)) if first else None
+    if first is None or found is None:
+        return None
+    shown = sorted(
+        filter(None, map(_line, found)),
         key=lambda x: (x.map, x.side, -x.history.count, x.ability, x.cell),
     )
-    guess = sum(f.league_x / f.league_n for f in found if f.map in minimaps.MINIMAPS)
+    guess = sum(line.league_x / line.league_n for line in found)
     return ReviewOut(
         key=key,
-        date=key[:DATE_LENGTH] if key[:4].isdigit() else "",
-        opponent=opponent,
-        held=Share(count=sum(x.held for x in lines), total=len(lines)),
-        league=Share(count=round(guess), total=len(lines)),
-        lines=lines,
+        date=first.day,
+        opponent=first.opponent(team),
+        held=Share(count=sum(x.held for x in shown), total=len(shown)),
+        league=Share(count=round(guess), total=len(shown)),
+        lines=shown,
     )
 
 
-def build(conn: Connection) -> dict[str, StoredReview]:
-    keys = history.series_keys(conn)
-    slugs = {gid: slug for slug, gid in rows.team_ids(conn).items()}
-    opponent = {(s, t): o for s, t, o, *_ in history_reads.series(conn)}
-    found: dict[tuple[str, str], list[Line]] = defaultdict(list)
-    for line in Ledger(conn, rows.units(conn)).lines():
-        if line.series in keys and line.team in slugs:
-            found[line.team, line.series].append(line)
-    out: dict[str, list[ReviewOut]] = defaultdict(list)
-    for (team, series), lines in found.items():
-        rival = slugs.get(opponent.get((series, team), ""))
-        if rival is not None:
-            out[slugs[team]].append(_series(keys[series], rival, lines))
-    return {team: StoredReview(series=shown) for team, shown in out.items()}
+def lines_held(store: Store, team: str) -> dict[str, Share]:
+    held, total = Counter[str](), Counter[str]()
+    for key in reviewed(store, team):
+        found = build(store, team, key)
+        for line in found.lines if found else []:
+            held[line.map] += line.held
+            total[line.map] += 1
+    return {name: Share(count=held[name], total=n) for name, n in total.items()}

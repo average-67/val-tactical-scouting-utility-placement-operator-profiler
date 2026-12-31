@@ -16,9 +16,9 @@ if TYPE_CHECKING:
     from val_scout.api.cache import Next
     from val_scout.core.settings import Settings
 
-WINDOW_S = 60.0  # requests and wrong passwords are counted over this many seconds
+WINDOW_S = 60.0
 MAX_CLIENTS = 10_000
-WRONG_PASSWORDS = 10  # a client in one window; then even the right one waits
+WRONG_PASSWORDS = 10
 HEADERS = {
     "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
     "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -29,15 +29,12 @@ HEADERS = {
 
 
 class Recent:
-    """What each client did in the last window; in-process, because one replica serves the app."""
-
     def __init__(self, limit: int) -> None:
         self.limit = limit
         self._times: OrderedDict[str, deque[float]] = OrderedDict()
 
     def full(self, client: str) -> bool:
         now = time.monotonic()
-        # the longest silent client comes first: the privacy page says an address goes after 60 s
         while self._times and now - next(iter(self._times.values()))[-1] > WINDOW_S:
             self._times.popitem(last=False)
         times = self._times.get(client)
@@ -56,8 +53,6 @@ class Recent:
 
 
 class Guard:
-    """Who may ask and how often: the shared password, the two limits, the security headers."""
-
     def __init__(self, settings: Settings) -> None:
         self.password = settings.password.encode() if settings.password else None
         self.header = settings.client_ip_header
@@ -72,14 +67,12 @@ class Guard:
         response.headers.update(HEADERS)
         return response
 
-    # only /api counts: one page also loads some 40 files, and an office shares one address
     def _refusal(self, request: Request) -> Response | None:
         client = self._client(request)
         if request.url.path.startswith("/api/"):
             if self.requests.full(client):
                 return self._too_many()
             self.requests.add(client)
-        # the host's healthcheck carries no password; health holds counts only
         if self.password is None or request.url.path == "/api/health":
             return None
         if self.wrong.full(client):
@@ -108,7 +101,6 @@ class Guard:
         except ValueError:
             return b""
 
-    # only the proxy's header named in settings: generic forwarding headers are user-controlled
     def _client(self, request: Request) -> str:
         named = request.headers.get(self.header, "").strip() if self.header else ""
         return named or (request.client.host if request.client else "")

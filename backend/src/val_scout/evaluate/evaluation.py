@@ -1,9 +1,10 @@
-# The run: which tests, in which order and family. Each test lives in its own module.
+import logging
+import time
+from collections import Counter
+from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from typing import TYPE_CHECKING, Any
 
-from collections import Counter, defaultdict
-from typing import TYPE_CHECKING, NamedTuple
-
-from val_scout.core.evidence import Share
 from val_scout.core.rules import (
     HOLDER_AGENT_TEST,
     LIGHT_RECENT_TEST,
@@ -15,9 +16,9 @@ from val_scout.core.rules import (
     SPOTS_STANDARD_ACROSS_TEST,
     UTILITY_EARLY_5_TEST,
 )
-from val_scout.core.windows import ALL
-from val_scout.dao.build_pool import per_map
-from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.dao.reads.evaluation import units
+from val_scout.dao.reads.games import map_names
+from val_scout.dao.store import Store, connect
 from val_scout.evaluate import (
     across_events,
     aim,
@@ -42,18 +43,14 @@ from val_scout.evaluate.bootstrap import share_gain
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.notes import feature_note, habit_note, team_note
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Weapon
-from val_scout.schemas.evaluation import Evaluation, FeatureNote, HabitNote
-from val_scout.services import habits, rows
-from val_scout.services.ledger import Ledger
+from val_scout.schemas.evaluation import Evaluation, FeatureNote, HabitNote, RepeatNote
 from val_scout.services.operator import timing as operator_timing
-from val_scout.services.spots import build as spots
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from val_scout.core.evidence import Share
 
-    from sqlalchemy import Connection, Subquery
+type Stage = Callable[[Store], Any]
 
-EVALUATION_VERSION = 30
 LEFTOVER_LABELS = {
     LIGHT_RECENT_TEST: "light buy after a lost pistol: the team's last 3 series blended (10 rounds "
     "of its shrunk rate) against its shrunk rate, series by series, Brier skill over rounds",
@@ -74,37 +71,8 @@ LEFTOVER_LABELS = {
 }
 
 
-class SpotSplits(NamedTuple):
-    halves: spots_team.Split
-    newest_event: spots_team.Split
-    played: list[player_holdout.Played]
-
-
-class MapSpots(NamedTuple):
-    halves: tuple[spots_team.Counts, spots_team.Counts]
-    newest_event: tuple[spots_team.Counts, spots_team.Counts]
-    player: tuple[spots_player.Counts, spots_player.Maps]
-
-
-def _spots_of_map(conn: Connection, m: str, splits: SpotSplits) -> MapSpots:
-    place = spots.place(conn, ALL, m)
-    return MapSpots(
-        spots_team.of_map(place, splits.halves),
-        spots_team.of_map(place, splits.newest_event),
-        spots_player.of_map(conn, m, splits.played),
-    )
-
-
-def _habits(
-    conn: Connection,
-    u: Subquery,
-    per_game: Mapping[str, list[tuple]],
-    later: set[tuple[str, str]],
-    games: Mapping[str, set[str]],
-) -> list[HabitNote]:
-    split = halves.Halves(per_game, later, games)
-    comps = share_gain(halves.comps(conn, u, later)).without_p()
-    comp = team_note(HabitTest.share_gain, comps, games)
+def _habits(store: Store) -> list[HabitNote]:
+    split = halves.Halves(store)
     return [
         split.correlated(HabitKey.pace, Side.attacker),
         split.correlated(HabitKey.pace, Side.defender),
@@ -113,85 +81,137 @@ def _habits(
         split.correlated(HabitKey.post_plant, Side.attacker),
         split.correlated(HabitKey.spacing, Side.attacker),
         split.skilled(HabitKey.pistol),
-        habit_note(HabitKey.comp, None, comp),
-        habit_note(HabitKey.light_buy, None, across_events.light_buy(conn, u, per_game)),
+        split.comps(),
+        habit_note(HabitKey.light_buy, None, across_events.light_buy(store)),
     ]
 
 
-def _leftovers(
-    conn: Connection,
-    u: Subquery,
-    per_game: Mapping[str, list[tuple]],
-    games: Mapping[str, set[str]],
-    spots_across: tuple[spots_team.Counts, spots_team.Counts],
-) -> list[FeatureNote]:
-    own, standard = spots_across
-    notes = {
-        LIGHT_RECENT_TEST: recent.run(conn, u, per_game),
-        OPERATOR_WINDOWS_TEST: across_events.operator_windows(conn, u),
-        UTILITY_EARLY_5_TEST: across_events.utility_timing(conn, u),
-        SPOTS_OWN_ACROSS_TEST: team_note(HabitTest.share_gain, share_gain(own), games),
-        SPOTS_STANDARD_ACROSS_TEST: team_note(HabitTest.share_gain, share_gain(standard), games),
-        HOLDER_AGENT_TEST: holder.run(conn, u, Weapon.operator),
-        OUTLAW_HOLDER_AGENT_TEST: holder.run(conn, u, Weapon.outlaw),
+def _leftovers(store: Store) -> dict[str, RepeatNote]:
+    return {
+        LIGHT_RECENT_TEST: recent.run(store),
+        OPERATOR_WINDOWS_TEST: across_events.operator_windows(store),
+        UTILITY_EARLY_5_TEST: across_events.utility_timing(store),
+        HOLDER_AGENT_TEST: holder.run(store, Weapon.operator),
+        OUTLAW_HOLDER_AGENT_TEST: holder.run(store, Weapon.outlaw),
     }
-    return settle([feature_note(note, key, LEFTOVER_LABELS[key]) for key, note in notes.items()])
 
 
-def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
-    u = rows.units(conn)
-    units = evaluation_reads.unit_games(conn, u)
-    later = halves.later_games((t, g, at) for t, g, at, _ in units)
-    games: dict[str, set[str]] = defaultdict(set)
-    for team, game, _, _ in units:
-        games[team].add(game)
-    per_game = habits.per_game(conn)
-    played = player_holdout.from_rows(evaluation_reads.player_maps(conn, u))
-    earlier = {(t, g) for t, g, _, _ in units} - later
-    on_maps = per_map(
-        conn,
-        Counter(m for *_, m in units),
-        _spots_of_map,
-        SpotSplits((earlier, later), spots_team.newest_event(conn, u), played),
-        workers,
-    ).values()
-    own, standard = spots_team.total(found.halves for found in on_maps)
-    player_spots = spots_player.notes(found.player for found in on_maps)
-    win_note, under_note, win_bands = win_chance.run(conn)
-    vetoed, replay = veto_holdout.holdout(conn)
-    agent_notes, agents, by_last = next_agents.holdout(conn)
+def _operator_curve(store: Store) -> list[Share]:
+    total: Counter[operator_timing.Seen] = Counter()
+    for found in operator_timing.stances(store).values():
+        total.update(found)
+    return operator_timing.stood(total, Weapon.operator)
+
+
+STAGES: dict[str, Stage] = {
+    "win_chance": win_chance.run,
+    "protect": protect.run,
+    "review": review.holdout,
+    "aim": aim.holdout,
+    "angles": angles.holdout,
+    "hits": hits.holdout,
+    "next_agents": next_agents.holdout,
+    "traits": traits.run,
+    "flags": flags.run,
+    "across_events": across_events.run,
+    "leftovers": _leftovers,
+    "habits": _habits,
+    "operator_curve": _operator_curve,
+    "agent_pool": player_holdout.run,
+    "first_ban": first_ban.run,
+    "vetoes": veto_holdout.holdout,
+    "games": lambda store: halves.games_by_team(units(store)),
+}
+SPOTS: dict[str, Callable[[Store, str], Any]] = {
+    "spots_team": spots_team.of_map,
+    "spots_player": spots_player.of_map,
+}
+log = logging.getLogger("val_scout")
+
+
+def _stage(url: str, name: str, map_name: str | None) -> Any:  # noqa: ANN401
+    engine = connect(url)
+    try:
+        store = Store(engine, detail_only=True)
+        return SPOTS[name](store, map_name) if map_name else STAGES[name](store)
+    finally:
+        engine.dispose()
+
+
+def _maps(url: str) -> list[str]:
+    engine = connect(url)
+    try:
+        return map_names(Store(engine, detail_only=True))
+    finally:
+        engine.dispose()
+
+
+def _collected(found: dict[tuple[str, str | None], Any]) -> Evaluation:
+    done = {name: result for (name, m), result in found.items() if m is None}
+    on_maps = {
+        name: [found[key] for key in sorted(k for k in found if k[0] == name and k[1])]
+        for name in SPOTS
+    }
+    games = done["games"]
+
+    def gained(counts: spots_team.Counts) -> RepeatNote:
+        return team_note(HabitTest.share_gain, share_gain(counts), games)
+
+    def plain(counts: spots_team.Counts) -> RepeatNote:
+        return team_note(HabitTest.share_gain, share_gain(counts).without_p(), games)
+
+    own, standard = spots_team.total(x.halves for x in on_maps["spots_team"])
+    own_across, standard_across = spots_team.total(x.newest_event for x in on_maps["spots_team"])
+    leftovers = done["leftovers"] | {
+        SPOTS_OWN_ACROSS_TEST: gained(own_across),
+        SPOTS_STANDARD_ACROSS_TEST: gained(standard_across),
+    }
+    win_note, under_note, win_bands = done["win_chance"]
+    vetoed, replay = done["vetoes"]
+    players = spots_player.notes(on_maps["spots_player"])
+    features: list[FeatureNote] = [
+        win_note,
+        under_note,
+        *done["protect"],
+        *done["review"],
+        *done["aim"],
+        *done["angles"],
+        *done["hits"],
+        *done["next_agents"].notes,
+        *done["traits"],
+        *done["flags"],
+        *done["across_events"],
+        *settle(
+            [feature_note(leftovers[key], key, label) for key, label in LEFTOVER_LABELS.items()]
+        ),
+    ]
     return Evaluation(
-        features=[
-            win_note,
-            under_note,
-            *protect.run(conn, u),
-            *review.holdout(Ledger(conn, u)),
-            *aim.holdout(conn, u),
-            *angles.holdout(conn, u),
-            *hits.holdout(conn, u),
-            *agent_notes,
-            *traits.run(conn, u),
-            *flags.run(conn, u),
-            *across_events.run(conn, u, per_game),
-            *_leftovers(
-                conn,
-                u,
-                per_game,
-                games,
-                spots_team.total(found.newest_event for found in on_maps),
-            ),
-        ],
+        features=features,
         win_bands=win_bands,
-        habit_notes=_habits(conn, u, per_game, later, games),
-        operator_curve=[Share(count=x, total=n) for x, n in operator_timing.league_curve(conn)],
-        agent_pool=player_holdout.pool_test(played).note(),
-        spots_player=player_spots[SPOT_PLAYER_TEST],
-        spots_player_placeable=player_spots[SPOT_PLACEABLE_TEST],
-        spots_own=team_note(HabitTest.share_gain, share_gain(own).without_p(), games),
-        spots_standard=team_note(HabitTest.share_gain, share_gain(standard).without_p(), games),
-        first_ban=first_ban.run(conn, u, games),
+        habit_notes=done["habits"],
+        operator_curve=done["operator_curve"],
+        agent_pool=done["agent_pool"],
+        spots_player=players[SPOT_PLAYER_TEST],
+        spots_player_placeable=players[SPOT_PLACEABLE_TEST],
+        spots_own=plain(own),
+        spots_standard=plain(standard),
+        first_ban=done["first_ban"],
         veto_holdout=vetoed,
         replay=replay,
-        agents=agents,
-        agents_by_last=by_last,
+        agents=done["next_agents"].records,
+        agents_by_last=done["next_agents"].by_last,
     )
+
+
+def run(url: str, workers: int = 1) -> Evaluation:
+    started = time.monotonic()
+    tasks = [*((name, m) for m in _maps(url) for name in SPOTS), *((name, None) for name in STAGES)]
+    found: dict[tuple[str, str | None], Any] = {}
+    with ProcessPoolExecutor(workers, max_tasks_per_child=1) as pool:
+        stages = {pool.submit(_stage, url, *task): task for task in tasks}
+        for done in as_completed(stages):
+            task = stages[done]
+            found[task] = done.result()
+            name = " ".join(filter(None, task))
+            log.info("evaluate %s done after %.0f s", name, time.monotonic() - started)
+    return _collected(found)

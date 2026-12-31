@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from val_scout.core.rating import Result
 from val_scout.schemas.enums import VetoAction
 from val_scout.services.veto.form import Book, Vetoed, ranked, turns
 
@@ -24,11 +25,11 @@ def steps(*maps: str) -> Steps:
 
 
 def vetoed(n: int, *maps: str) -> Vetoed:
-    return Vetoed(f"s{n}", day(n), ("a", "b"), steps(*maps))
+    return Vetoed(n, day(n), ("a", "b"), steps(*maps))
 
 
-def game(n: int, name: str, margin: float, first: str = "a", second: str = "c") -> dict:
-    return {"first": first, "second": second, "started_at": day(n), "map": name, "margin": margin}
+def game(n: int, name: str, margin: float, first: str = "a", second: str = "c") -> Result:
+    return Result(n, n, day(n), first, second, margin > 0, 2026, name, margin, fits=True)
 
 
 USUAL = ("bind", "haven", "lotus", "ascent", "split", "abyss", "sunset")
@@ -57,7 +58,7 @@ def test_the_form_reads_only_what_started_before() -> None:
 
 def test_the_pool_is_that_of_the_latest_veto_filled_when_it_stopped_early() -> None:
     old = vetoed(1, *USUAL)
-    short = Vetoed("s2", day(2), ("a", "b"), [("a", "ban", "icebox"), ("b", "ban", "bind")])
+    short = Vetoed(2, day(2), ("a", "b"), [("a", "ban", "icebox"), ("b", "ban", "bind")])
     assert Book([old], []).pool() == POOL
     assert set(Book([old, short], []).pool()) >= {"icebox", "bind"}
     assert len(Book([old, short], []).pool()) == 7
@@ -73,15 +74,13 @@ def test_a_recent_first_ban_weighs_more_than_an_old_one() -> None:
 
 
 def test_a_team_bans_the_map_it_loses_on_and_picks_the_one_it_wins_on() -> None:
-    # neither team has a veto of its own: the maps it plays decide
     games = [game(i, "bind", -0.5) for i in range(6)] + [game(i, "lotus", 0.5) for i in range(6)]
-    book = Book([Vetoed("s1", day(1), ("x", "y"), steps(*USUAL))], games)
+    book = Book([Vetoed(1, day(1), ("x", "y"), steps(*USUAL))], games)
     mine, theirs = book.forms(["a", "b"])
     assert (mine.series, theirs.series) == (0, 0)
     assert mine.maps["lotus"].margin > 0 > mine.maps["bind"].margin
     assert ranked(VetoAction.ban, mine, theirs, ())[0] == "bind"
     assert ranked(VetoAction.pick, mine, theirs, ())[0] == "lotus"
-    # and the other team bans what they are good at
     assert ranked(VetoAction.ban, theirs, mine, ())[0] == "lotus"
     assert "bind" not in ranked(VetoAction.ban, mine, theirs, {"bind"})
 

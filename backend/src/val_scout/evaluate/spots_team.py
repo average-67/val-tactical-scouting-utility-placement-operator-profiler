@@ -1,96 +1,102 @@
-# A team's setup spots from its earlier maps, by the share of earlier maps they were seen in: a
-# later map with the agent counts when the team casts there again; the baseline is every other
-# team's maps with that agent on that map and side.
-
 from collections import defaultdict
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.rules import HABIT_GAMES, HABIT_SHARE, SETUP_T, STANDARD_SHARE
-from val_scout.dao.build_reads import evaluation as evaluation_reads
-from val_scout.evaluate.spots_player import SIDES
-from val_scout.services.ledger import by_newest_event, game_info
-from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
-from val_scout.services.spots.shares import shares
+from val_scout.core.windows import ALL
+from val_scout.dao.reads.evaluation import units
+from val_scout.evaluate.halves import games_by_team, later_games
+from val_scout.services.ledger import by_newest_event
+from val_scout.services.spots.cluster import candidates, league_hits_by_spot, side_index, spot_hits
+from val_scout.services.spots.find import SIDES, Place, place
+from val_scout.services.spots.shares import NONE, Rounds, played_index, shares, shares_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from sqlalchemy import Connection, Subquery
+    from val_scout.core.evidence import Share
+    from val_scout.dao.store import Store
+    from val_scout.evaluate.halves import Pair
+    from val_scout.services.spots.cluster import AbilityPoint
 
-    from val_scout.services.spots.build import Place
-
-type Split = tuple[set[tuple[str, str]], set[tuple[str, str]]]  # earlier and later (team, game)
-type Counts = dict[str, list[int]]  # team -> x, n, baseline x, baseline n
+type Split = tuple[set[Pair], set[Pair]]
+type Counts = dict[str, list[int]]
 
 
-def newest_event(conn: Connection, u: Subquery) -> Split:
-    info = game_info(conn)
-    by_team: dict[str, set[str]] = defaultdict(set)
-    for team, game, _, _ in evaluation_reads.unit_games(conn, u):
-        by_team[team].add(game)
-    earlier: set[tuple[str, str]] = set()
-    later: set[tuple[str, str]] = set()
-    for team, games in by_team.items():
-        older, newer = by_newest_event(games, info)
-        earlier |= {(team, g) for g in older}
-        later |= {(team, g) for g in newer}
+class Found(NamedTuple):
+    halves: tuple[Counts, Counts]
+    newest_event: tuple[Counts, Counts]
+
+
+def by_halves(store: Store) -> Split:
+    later = later_games(units(store))
+    return {u.pair for u in units(store)} - later, later
+
+
+def by_event(store: Store) -> Split:
+    earlier: set[Pair] = set()
+    later: set[Pair] = set()
+    for team, games in games_by_team(units(store)).items():
+        older, newer = by_newest_event(store, games)
+        earlier |= {(g, team) for g in older}
+        later |= {(g, team) for g in newer}
     return earlier, later
 
 
-def _by_team(found: Iterable) -> dict[str, list]:
-    out: dict[str, list] = defaultdict(list)
-    for c in found:
-        out[c.team_id].append(c)
-    return out
+def _side(p: Place, side: str) -> Place:
+    return Place(
+        [c for c in p.casts if c.side == side and c.t < SETUP_T],
+        [b for b in p.base if b.side == side],
+    )
 
 
-# the team's own spots, and the league's standard ones
-def of_map(p: Place, split: Split) -> tuple[Counts, Counts]:
+def _played(p: Place, team: str, games: set[Pair]) -> Place:
+    return Place(
+        [c for c in p.casts if c.team == team and (c.game, team) in games],
+        [b for b in p.base if b.team == team and (b.game, team) in games],
+    )
+
+
+def _shares(agents: list[str], spots: list[AbilityPoint], p: Place) -> list[Share]:
+    return [s.games for s in shares(agents, spot_hits(p.casts, spots), p.base)]
+
+
+def _others(played: Rounds, team: str) -> Rounds:
+    return Rounds({pair: mask for pair, mask in played.masks.items() if pair[1] != team})
+
+
+def seen_again(p: Place, split: Split) -> tuple[Counts, Counts]:
     own: Counts = defaultdict(lambda: [0, 0, 0, 0])
     standard: Counts = defaultdict(lambda: [0, 0, 0, 0])
-    radius = UTILITY_RADIUS
     earlier, later = split
     for side in SIDES:
-        on_side = [c for c in p.casts if c.side == side and c.t is not None and c.t < SETUP_T]
-        base = [b for b in p.base if b.side == side]
-        casts_of, base_of = _by_team(on_side), _by_team(base)
-        for team in sorted(casts_of):
-            mine = casts_of[team]
-            before = [c for c in mine if (team, c.game_id) in earlier]
-            after = [c for c in mine if (team, c.game_id) in later]
-            found = candidates(before)
-            if not found:
-                continue
-            at = [AbilityPoint(c["ability"], c["x"], c["y"]) for c in found]
-            agents = [c["agent"] for c in found]
-            earlier_base = [b for b in base_of[team] if (team, b.game_id) in earlier]
-            seen = shares(agents, spot_hits(before, at, radius), earlier_base)
+        here = _side(p, side)
+        index, played = side_index(here.casts, side), played_index(here.base, side)
+        for team in sorted({c.team for c in here.casts}):
+            before, after = _played(here, team, earlier), _played(here, team, later)
+            found = candidates(before.casts)
+            seen = _shares([f.agent for f in found], [f.at for f in found], before)
             chosen = []
-            for i, s in enumerate(seen):
-                x, n = s["games"]["count"], s["games"]["total"]
+            for spot, share in zip(found, seen, strict=True):
+                x, n = share.count, share.total
                 if n and x >= HABIT_GAMES and x / n >= HABIT_SHARE:
-                    chosen.append((i, own))
+                    chosen.append((spot, own))
                 elif n and x / n < STANDARD_SHARE:
-                    chosen.append((i, standard))
-            if not chosen:
-                continue
-            sub_at, sub_agents = [at[i] for i, _ in chosen], [agents[i] for i, _ in chosen]
-            later_base = [b for b in base_of[team] if (team, b.game_id) in later]
-            then = shares(sub_agents, spot_hits(after, sub_at, radius), later_base)
-            others = shares(
-                sub_agents,
-                spot_hits((c for c in on_side if c.team_id != team), sub_at, radius),
-                [b for b in base if b.team_id != team],
-            )
+                    chosen.append((spot, standard))
+            agents, spots = [f.agent for f, _ in chosen], [f.at for f, _ in chosen]
+            then = _shares(agents, spots, after)
+            hits = league_hits_by_spot(index, team, spots)
+            rest = [_others(played.get(agent, NONE), team) for agent in agents]
+            others = [s.games for s in shares_of(hits, rest)]
             for (_, into), mine, theirs in zip(chosen, then, others, strict=True):
-                if not mine["games"]["total"]:
-                    continue
-                s = into[team]
-                s[0] += mine["games"]["count"]
-                s[1] += mine["games"]["total"]
-                s[2] += theirs["games"]["count"]
-                s[3] += theirs["games"]["total"]
+                if mine.total:
+                    new = (mine.count, mine.total, theirs.count, theirs.total)
+                    into[team] = [a + b for a, b in zip(into[team], new, strict=True)]
     return dict(own), dict(standard)
+
+
+def of_map(store: Store, m: str) -> Found:
+    p = place(store, ALL, m)
+    return Found(seen_again(p, by_halves(store)), seen_again(p, by_event(store)))
 
 
 def total(by_map: Iterable[tuple[Counts, Counts]]) -> tuple[Counts, Counts]:

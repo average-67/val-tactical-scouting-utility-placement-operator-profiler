@@ -1,5 +1,5 @@
 from collections import defaultdict
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.rules import (
     REGULATION_ROUNDS,
@@ -8,120 +8,99 @@ from val_scout.core.rules import (
     ROUND_SIDE_MIN,
     TURNING_ROUNDS,
 )
+from val_scout.dao.reads.games import series_games
+from val_scout.dao.reads.rounds import round_facts, round_results
+from val_scout.dao.store import kept
 from val_scout.schemas.enums import RoundEnd, RoundWinner
 from val_scout.schemas.history import HistoryRound
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterator
 
-SECONDS_PER_DAY = 86400
-MATCH_POINT = 12  # rounds won: from it, in regulation, the score state is match point
+    from val_scout.dao.reads.games import Game
+    from val_scout.dao.store import Store
+
+MATCH_POINT = 12
+EVEN = 0.5
 ENDED = {
-    "opponentEliminated": RoundEnd.elimination,
-    "bombExploded": RoundEnd.spike,
-    "bombDefused": RoundEnd.defuse,
-    "timeExpired": RoundEnd.time,
+    "elimination": RoundEnd.elimination,
+    "explosion": RoundEnd.spike,
+    "defuse": RoundEnd.defuse,
+    "time": RoundEnd.time,
 }
 
-type Key = tuple[str, int, str]  # game, round, team
+type Key = tuple[int, int, str]
+type Tally = list[int]
 
 
-def _state(won: int, lost: int, rnd: int) -> str:
-    if max(won, lost) >= MATCH_POINT and rnd <= REGULATION_ROUNDS:
+class Unit(NamedTuple):
+    key: Key
+    side: str
+    cell: tuple[str, str, str, str]
+    won: bool
+
+
+def _state(won: int, lost: int, number: int) -> str:
+    if max(won, lost) >= MATCH_POINT and number <= REGULATION_ROUNDS:
         return "mp"
     return "ahead" if won > lost else "behind" if won < lost else "level"
 
 
-# every team-round with a known pair of buys as (day, series, game, round, team, cell, row), where
-# the cell is (side, own buy, the other team's buy, score state before the round)
-def _units(found: Sequence[Any]) -> list[tuple]:
-    firsts: dict[str, float] = {}
-    for r in found:
-        at = r.started_at.timestamp() if r.started_at else 0.0
-        firsts[r.series_id] = min(firsts.get(r.series_id, at), at)
-    by_round: dict[tuple[str, int], dict[str, Any]] = defaultdict(dict)
-    for r in found:
-        by_round[r.game_id, r.round][r.team_id] = r
-    units = []
-    for (game, team), rs in by_team(found).items():
+def _units(store: Store, g: Game) -> Iterator[Unit]:
+    facts = round_facts(store)
+    for team in g.teams:
+        theirs = facts.get((g.game, g.opponent(team)), {})
         won = lost = 0
-        for r in rs:
-            other = next((o for t, o in by_round[game, r.round].items() if t != team), None)
-            if r.buy is not None and other is not None and other.buy is not None:
-                cell = (r.side, r.buy, other.buy, _state(won, lost, r.round))
-                units.append(
-                    (
-                        int(firsts[r.series_id] // SECONDS_PER_DAY),
-                        r.series_id,
-                        game,
-                        r.round,
-                        team,
-                        cell,
-                        r,
-                    )
-                )
-            won, lost = won + bool(r.won), lost + (not r.won)
-    return sorted(units, key=lambda u: u[:5])
+        for number, r in facts.get((g.game, team), {}).items():
+            other = theirs.get(number)
+            if r.buy and other and other.buy:
+                cell = (r.side, r.buy, other.buy, _state(won, lost, number))
+                yield Unit((g.game, number, team), r.side, cell, r.won)
+            won, lost = won + r.won, lost + (not r.won)
 
 
-# share of won team-rounds in the cell over earlier days only, shrunk to the side's by ROUND_SHRINK;
-# absent under ROUND_CELL_MIN or ROUND_SIDE_MIN earlier rounds, or with an unknown buy
-def chances(found: Sequence[Any]) -> dict[Key, float]:
-    league: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
-    sides: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+@kept
+def chances(store: Store) -> dict[Key, float]:
+    days: dict[str, list[Unit]] = defaultdict(list)
+    for played in series_games(store).values():
+        for g in played:
+            days[played[0].day] += _units(store, g)
+    league: dict[tuple[str, ...], Tally] = defaultdict(lambda: [0, 0])
+    sides: dict[str, Tally] = defaultdict(lambda: [0, 0])
     out: dict[Key, float] = {}
-    for _, batch in _days(_units(found)):
-        for _, _, game, rnd, team, cell, r in batch:
-            cell_won, cell_n = league[cell]
-            side_won, side_n = sides[r.side]
+    for _, units in sorted(days.items()):
+        for u in units:
+            (cell_won, cell_n), (side_won, side_n) = league[u.cell], sides[u.side]
             if cell_n >= ROUND_CELL_MIN and side_n >= ROUND_SIDE_MIN:
                 prior = ROUND_SHRINK * side_won / side_n
-                out[game, rnd, team] = (cell_won + prior) / (cell_n + ROUND_SHRINK)
-        for _, _, _, _, _, cell, r in batch:
-            for tally in (league[cell], sides[r.side]):
-                tally[0] += bool(r.won)
+                out[u.key] = (cell_won + prior) / (cell_n + ROUND_SHRINK)
+        for u in units:
+            for tally in (league[u.cell], sides[u.side]):
+                tally[0] += u.won
                 tally[1] += 1
     return out
 
 
-def _days(units: Sequence[tuple]) -> list[tuple[int, list[tuple]]]:
-    days: dict[int, list[tuple]] = defaultdict(list)
-    for u in units:
-        days[u[0]].append(u)
-    return sorted(days.items())
+def _percent(p: float | None) -> float | None:
+    return None if p is None else round(100 * p, 1)
 
 
-# the team-rounds of each (game, team), in round order
-def by_team(found: Iterable[Any]) -> dict[tuple[str, str], list[Any]]:
-    out: dict[tuple[str, str], list[Any]] = defaultdict(list)
-    for r in sorted(found, key=lambda row: row.round):
-        out[r.game_id, r.team_id].append(r)
-    return out
-
-
-# `turning`: the TURNING_ROUNDS rounds least likely for their winner, when under 50%
-def strip(
-    mine: Sequence[Any], game: str, team: str, opponent: str, chance: dict[Key, float]
-) -> list[HistoryRound]:
-    winner_chance = {}
-    for r in mine:
-        p = chance.get((game, r.round, team if r.won else opponent))
-        if p is not None and p < 0.5:  # noqa: PLR2004 - under even: the round was called against its winner
-            winner_chance[r.round] = p
-    turning = {n for _, n in sorted((p, n) for n, p in winner_chance.items())[:TURNING_ROUNDS]}
+def strip(store: Store, g: Game, team: str) -> list[HistoryRound]:
+    mine, chance = round_results(store).get((g.game, team), []), chances(store)
+    called = {
+        r.round: chance.get((g.game, r.round, team if r.won else g.opponent(team))) for r in mine
+    }
+    against = sorted((p, number) for number, p in called.items() if p is not None and p < EVEN)
+    turning = {number: p for p, number in against[:TURNING_ROUNDS]}
     return [
         HistoryRound(
             number=r.round,
             side=r.side,
             winner=RoundWinner.team if r.won else RoundWinner.opponent,
-            ended=ENDED.get(r.win_type),
-            chance_before=_percent(chance.get((game, r.round, team))),
-            winner_chance_before=_percent(winner_chance[r.round]) if r.round in turning else None,
+            ended=ENDED.get(r.win_type or ""),
+            chance_before=_percent(chance.get((g.game, r.round, team))),
+            winner_chance_before=_percent(turning.get(r.round)),
             turning=r.round in turning,
         )
         for r in mine
     ]
-
-
-def _percent(p: float | None) -> float | None:
-    return None if p is None else round(100 * p, 1)

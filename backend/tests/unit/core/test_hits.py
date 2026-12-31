@@ -1,18 +1,18 @@
 from val_scout.core.hits import league_top, top_cells
 
 
-def _r(cells: set[int], who: str) -> tuple[frozenset[int], str]:
+def _r[T](cells: set[int], who: T) -> tuple[frozenset[int], T]:
     return frozenset(cells), who
 
 
 def test_a_cell_needs_three_rounds_from_two_series() -> None:
-    rounds = [_r({1, 2}, "s1"), _r({1}, "s2"), _r({1, 2}, "s2"), _r({2}, "s2")]
+    rounds = [_r({1, 2}, 1), _r({1}, 2), _r({1, 2}, 2), _r({2}, 2)]
     assert top_cells(rounds) == {1, 2}
-    assert top_cells([_r({1}, "s1")] * 3) == frozenset()
+    assert top_cells([_r({1}, 1)] * 3) == frozenset()
 
 
 def test_the_top_set_holds_three_cells() -> None:
-    rounds = [_r({1, 2, 3, 4}, "s1"), _r({1, 2, 3, 4}, "s2"), _r({1, 2, 3, 4}, "s3")]
+    rounds = [_r({1, 2, 3, 4}, 1), _r({1, 2, 3, 4}, 2), _r({1, 2, 3, 4}, 3)]
     assert top_cells(rounds) == {1, 2, 3}
 
 

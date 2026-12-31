@@ -5,13 +5,20 @@ from fastapi import Query
 
 from val_scout.schemas.enums import HistoryHow, Kind, Role, Side, Weapon
 
-# Free text is bounded: a bad value gives 422, never a long echo or a database error.
 Team = Annotated[
     str,
     PathParam(
         max_length=40,
         description="Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
         examples=["cloud9"],
+    ),
+]
+SeriesKey = Annotated[
+    str,
+    PathParam(
+        max_length=80,
+        description="A series key from /history, `date-team-team`. Unknown: 404.",
+        examples=["2025-03-01-cloud9-sentinels"],
     ),
 ]
 WindowKey = Annotated[
@@ -71,11 +78,9 @@ SliceOpponent = Annotated[
     Query(
         max_length=40,
         description="The other team's slug from /api/teams: the answer counts only the maps the "
-        "team played against it, in `all`, a season, or the meta window, on a "
-        "map where they met 2+ times in one event; `opponents` of /filters lists them with "
-        "their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the "
-        "window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its "
-        "params.",
+        "team played against it; `opponents` of /filters lists them with their maps. Unset: "
+        "every opponent. Unknown: 404; the team itself or a team without the window: "
+        "422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
         examples=["cloud9"],
     ),
 ]

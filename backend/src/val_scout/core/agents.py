@@ -1,7 +1,3 @@
-# Roles from the Riot content catalog; agent names are lower case, as the data stores them.
-
-ROLES = ("duelist", "initiator", "controller", "sentinel")
-
 _BY_ROLE = {
     "duelist": "hush iso jett neon phoenix raze reyna waylay yoru",
     "initiator": "breach fade gekko kayo skye sova tejo",

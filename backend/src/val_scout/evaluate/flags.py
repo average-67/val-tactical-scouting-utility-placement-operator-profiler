@@ -3,19 +3,19 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.counters import FLAG_SHARE, MIN_ROUNDS
 from val_scout.core.rules import FLAG_AGENT_TEST, FLAG_HOLD_TEST
-from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.dao.reads.evaluation import held_by_side, worn
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.notes import feature_note, repeat_note
-from val_scout.evaluate.walk import by_event, games_info
+from val_scout.evaluate.walk import by_event
 from val_scout.schemas.enums import HabitTest, Weapon
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import datetime
 
-    from sqlalchemy import Connection, Subquery
-
+    from val_scout.dao.reads.evaluation import Unit
+    from val_scout.dao.store import Store
     from val_scout.schemas.evaluation import FeatureNote
 
 HOLD_LABEL = (
@@ -29,9 +29,9 @@ AGENT_LABEL = (
 
 
 class Game(NamedTuple):
-    game: str
-    series: str
-    event: str | None
+    game: int
+    series: int
+    event: str
     at: datetime
     team: str
     group: str
@@ -63,7 +63,7 @@ def _flagged(history: Tally, team: str, group: str, share: float, least: int) ->
 def later_use(games: Iterable[Game], share: float, least: int, key: str, label: str) -> FeatureNote:
     ordered = sorted(games, key=lambda o: (o.at, o.game, o.team, o.group))
     history = Tally()
-    scores: dict[str, tuple[int, int, float]] = defaultdict(lambda: (0, 0, 0.0))
+    scores: dict[int, tuple[int, int, float]] = defaultdict(lambda: (0, 0, 0.0))
     units: set[tuple[str, str, str]] = set()
     for earlier, event in by_event(ordered):
         for g in earlier:
@@ -97,24 +97,25 @@ def later_use(games: Iterable[Game], share: float, least: int, key: str, label: 
     return feature_note(note, key, label)
 
 
-def run(conn: Connection, u: Subquery) -> list[FeatureNote]:
-    info = games_info(conn, u)
+def _game(u: Unit, group: str, rounds: int, parts: Mapping[str, int]) -> Game:
+    return Game(u.game, u.series, u.event, u.at, u.team, group, rounds, parts)
+
+
+def run(store: Store) -> list[FeatureNote]:
     hold = [
-        Game(game, *info[game, team], team, side, n, {"held": int(held or 0)})
-        for game, team, side, n, held in evaluation_reads.hold_games(conn, u, Weapon.operator)
-        if (game, team) in info
+        _game(unit, side, rounds, {"held": held})
+        for unit, side, (held, rounds) in held_by_side(store, Weapon.operator)
     ]
-    # two agents can hold one in the same round: the share is of the team's rounds, as served
-    rounds_held: Counter[tuple[str, str]] = Counter()
+    rounds_held: Counter[tuple[int, str]] = Counter()
     for g in hold:
         rounds_held[g.game, g.team] += g.parts["held"]
-    agents: dict[tuple[str, str], dict[str, int]] = defaultdict(dict)
-    for game, team, agent, n in evaluation_reads.holder_agent_games(conn, u, Weapon.operator):
-        agents[game, team][agent] = n
+    agents: dict[Unit, Counter[str]] = defaultdict(Counter)
+    for w in worn(store, Weapon.operator):
+        agents[w.unit][w.agent] += w.held
     by_agent = [
-        Game(game, *info[game, team], team, "", rounds_held[game, team], found)
-        for (game, team), found in agents.items()
-        if (game, team) in info
+        _game(unit, "", rounds_held[unit.pair], {agent: n for agent, n in found.items() if n})
+        for unit, found in agents.items()
+        if found.total()
     ]
     return settle(
         [

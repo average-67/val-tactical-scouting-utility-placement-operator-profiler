@@ -1,32 +1,41 @@
 from collections import Counter as Tally
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Share
-from val_scout.schemas.enums import Feature, HabitKey, Stance
-from val_scout.schemas.habits import HabitsOut
-from val_scout.schemas.maps import UtilityLayer
+from val_scout.schemas.enums import HabitKey, Stance, Weapon
 from val_scout.schemas.matchup import OperatorSummary
-from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.sheet import SheetFinding, SheetMap, SheetOut
-from val_scout.schemas.spots import SpotsOut
-from val_scout.schemas.veto import VetoOut
+from val_scout.services.answers import HABITS, HOLDS, OVERVIEW, SPOTS, TIMING, UTILITY, VETO
+from val_scout.services.review import lines_held
 from val_scout.services.spots.picks import defaults
-from val_scout.services.veto.plan import readiness
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Iterator
 
-    from val_scout.dao.answers import Read
+    from val_scout.schemas.habits import HabitsOut
+    from val_scout.schemas.maps import UtilityLayer
     from val_scout.schemas.matchup import Counter
+    from val_scout.schemas.operator import OperatorOut
+    from val_scout.schemas.operator_timing import OperatorTimingOut
     from val_scout.schemas.overview import OverviewOut
-    from val_scout.schemas.review import StoredReview
-    from val_scout.schemas.spots import Spot
+    from val_scout.schemas.spots import Spot, SpotsOut
+    from val_scout.schemas.veto import VetoOut
+    from val_scout.services.answers import Answers
+    from val_scout.services.slices import Slice
+
+type Line = tuple[str, Share]
 
 
-# the maps in rotation (`VetoOut.pool`, the one definition) the team has played, most played first;
-# without a stored veto every map it played
+class OnMap(NamedTuple):
+    name: str
+    overview: OverviewOut
+    habits: HabitsOut
+    spots: SpotsOut | None
+    timing: OperatorTimingOut | None
+    utility: UtilityLayer | None
+    held: Share
+
+
 def pool(overview: OverviewOut, veto: VetoOut | None) -> list[str]:
     active = set(veto.pool) if veto and veto.pool else None
     return [m.map for m in overview.maps if active is None or m.map in active]
@@ -37,125 +46,87 @@ def _operator(op: OperatorOut | None, map_name: str) -> OperatorSummary:
     return OperatorSummary(hold=held, main_holder=op.main_holder if op else None)
 
 
-@dataclass
-class Stored:
-    overview: OverviewOut | None = None
-    timing: dict[str, OperatorTimingOut] = field(default_factory=dict)
-    layers: dict[str, UtilityLayer] = field(default_factory=dict)
-    review: StoredReview | None = None
-
-
-def _top_kind(spots: SpotsOut) -> tuple[str, int, int] | None:
-    casts = Tally[str]()
-    for a in spots.abilities:
-        casts[a.cls] += a.uses.count
-    total = sum(casts.values())
-    return (*max(casts.items(), key=lambda p: (p[1], p[0])), total) if total else None
-
-
 def _place(s: Spot) -> str:
     return s.callout or f"cell {s.cell}"
 
 
-def _history(m: str, stored: Stored, line: Callable[[str, int, int], SheetFinding]) -> list:
-    out = []
-    if timing := stored.timing.get(m):
-        w = next((w for w in timing.windows if w.stance == Stance.forward), None)
-        if w:
-            span = f"{w.start_s}-{w.end_s} s"
-            out.append(line(f"Operator holder forward at {span}", w.rate.count, w.rate.total))
-    held = next((r.lines_held for r in readiness(stored.review, {m}) if r.lines_held.total), None)
-    if held:
-        out.append(line("Sheet lines that held in later series", held.count, held.total))
-    if stored.overview:
-        after = stored.overview.between_maps.after_lost_map_pick
-        if pick := next((p for p in after if p.map == m), None):
-            out.append(line("Picked after a lost map", pick.rate.count, pick.rate.total))
-    if (layer := stored.layers.get(m)) and layer.stacked:
-        r = layer.stacked[0]
-        out.append(
-            line(f"Stacked {r.kind} at {r.area} on {r.side}", r.rounds.count, r.rounds.total)
-        )
-    return out
-
-
-def findings(m: str, spots: SpotsOut | None, stored: Stored) -> list[SheetFinding]:
-    def line(label: str, count: int, total: int) -> SheetFinding:
-        return SheetFinding(map=m, label=label, rate=Share(count=count, total=total))
-
-    out = []
-    if spots and (top := _top_kind(spots)):
-        out.append(line(f"Most used utility kind: {top[0]}", top[1], top[2]))
-    if spots and spots.spots:
+def _top_utility(spots: SpotsOut) -> Iterator[Line]:
+    casts = Tally[str]()
+    for a in spots.abilities:
+        casts[a.cls] += a.uses.count
+    if casts.total():
+        kind, count = max(casts.items(), key=lambda p: (p[1], p[0]))
+        yield f"Most used utility kind: {kind}", Share(count=count, total=casts.total())
+    if spots.spots:
         s = max(spots.spots, key=lambda spot: (spot.rounds.count, spot.ability, -spot.cell))
-        out.append(line(f"Most used utility area: {_place(s)}", s.rounds.count, s.rounds.total))
-    out += _history(m, stored, line)
-    if spots:
-        out += [
-            line(f"Setup: {s.agent} {s.ability} at {_place(s)}", s.rounds.count, s.rounds.total)
-            for s in defaults(spots.spots)
-        ]
-    return out
+        yield f"Most used utility area: {_place(s)}", s.rounds
 
 
-def compose(
-    maps: dict[str, tuple[HabitsOut, SpotsOut | None]],
-    veto: VetoOut | None,
-    operator: OperatorOut | None,
-    counters: list[Counter],
-    stored: Stored | None = None,
-) -> SheetOut:
+def _record(m: OnMap) -> Iterator[Line]:
+    for w in m.timing.windows if m.timing else []:
+        if w.stance == Stance.forward:
+            yield f"Operator holder forward at {w.start_s}-{w.end_s} s", w.rate
+            break
+    if m.held.total:
+        yield "Sheet lines that held in later series", m.held
+    for pick in m.overview.between_maps.after_lost_map_pick:
+        if pick.map == m.name:
+            yield "Picked after a lost map", pick.rate
+    if m.utility and m.utility.stacked:
+        r = m.utility.stacked[0]
+        yield f"Stacked {r.kind} at {r.area} on {r.side}", r.rounds
+
+
+def _lines(m: OnMap) -> Iterator[Line]:
+    if m.spots:
+        yield from _top_utility(m.spots)
+    yield from _record(m)
+    for s in defaults(m.spots.spots) if m.spots else []:
+        yield f"Setup: {s.agent} {s.ability} at {_place(s)}", s.rounds
+
+
+def findings(m: OnMap) -> list[SheetFinding]:
+    return [
+        SheetFinding(map=m.name, label=label, rate=Share(count=rate.count, total=rate.total))
+        for label, rate in _lines(m)
+    ]
+
+
+def _maps(answers: Answers, s: Slice, overview: OverviewOut, veto: VetoOut | None) -> list[OnMap]:
+    held = lines_held(answers.store, s.team)
+    return [
+        OnMap(
+            name=name,
+            overview=overview,
+            habits=habits,
+            spots=answers.find(SPOTS, s.on(name)),
+            timing=answers.find(TIMING[Weapon.operator], s.on(name)),
+            utility=answers.find(UTILITY, s.on(name)),
+            held=held.get(name, Share(count=0, total=0)),
+        )
+        for name in pool(overview, veto)
+        if (habits := answers.find(HABITS, s.on(name)))
+    ]
+
+
+def build(answers: Answers, s: Slice, counters: list[Counter]) -> SheetOut:
+    overview, veto = answers.read(OVERVIEW, s), answers.find(VETO, s)
+    operator = answers.find(HOLDS[Weapon.operator], s)
     vetoes = {v.map: v for v in veto.maps} if veto else {}
-    out, found = [], []
-    for m, (habits, spots) in maps.items():
-        found += findings(m, spots, stored or Stored())
-        by_key = {h.key: h for h in habits.habits}
+    maps = _maps(answers, s, overview, veto)
+    out = []
+    for m in maps:
+        by_key = {h.key: h for h in m.habits.habits}
         out.append(
             SheetMap(
-                map=m,
-                veto=vetoes.get(m),
+                map=m.name,
+                veto=vetoes.get(m.name),
                 pistol=by_key[HabitKey.pistol],
                 post_plant=by_key[HabitKey.post_plant],
                 comp=by_key.get(HabitKey.comp),
-                operator=_operator(operator, m),
-                defaults=defaults(spots.spots) if spots else [],
-                counters=[c for c in counters if c.map == m],
+                operator=_operator(operator, m.name),
+                defaults=defaults(m.spots.spots) if m.spots else [],
+                counters=[c for c in counters if c.map == m.name],
             )
         )
-    return SheetOut(maps=out, findings=found)
-
-
-READS = (
-    Feature.veto,
-    Feature.operator,
-    Feature.habits,
-    Feature.spots,
-    Feature.operator_timing,
-    Feature.maps_utility,
-)
-
-
-# counters: the matchup's, aimed at one opponent; empty without one
-def from_answers(
-    read: Read,
-    overview: OverviewOut,
-    counters: list[Counter],
-    review: StoredReview | None = None,
-) -> SheetOut:
-    found = read(Feature.veto, None)
-    veto = VetoOut.model_validate(found) if found else None
-    found = read(Feature.operator, None)
-    operator = OperatorOut.model_validate(found) if found else None
-    maps, stored = {}, Stored(overview=overview, review=review)
-    for m in pool(overview, veto):
-        if found := read(Feature.operator_timing, m):
-            stored.timing[m] = OperatorTimingOut.model_validate(found)
-        if found := read(Feature.maps_utility, m):
-            stored.layers[m] = UtilityLayer.model_validate(found)
-        habits, spots = read(Feature.habits, m), read(Feature.spots, m)
-        if habits:
-            maps[m] = (
-                HabitsOut.model_validate(habits),
-                SpotsOut.model_validate(spots) if spots else None,
-            )
-    return compose(maps, veto, operator, counters, stored)
+    return SheetOut(maps=out, findings=[line for m in maps for line in findings(m)])

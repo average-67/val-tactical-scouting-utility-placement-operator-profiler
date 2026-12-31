@@ -22,7 +22,6 @@ class Window(Out):
     )
 
 
-# the stored answer has no window or games; every 200 adds them, so the contract marks them required
 def _required(schema: dict[str, Any]) -> None:
     for name in ("window", "games"):
         schema["properties"][name].pop("default", None)
@@ -37,8 +36,8 @@ class Windowed(Out):
     window: Window = Field(
         default=Window(key="", kind=WindowKind.all),
         description="The window the answer counts: the one asked, else the default (the team's "
-        "meta window, else its latest season). `key` is what `window` takes. In a patch range a "
-        "`league` figure counts only the teams that played on both its end patches.",
+        "meta window, else its latest season). `key` is what `window` takes. A "
+        "`league` figure counts the other teams in the same window.",
     )
     games: int = Field(
         default=0,
