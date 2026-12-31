@@ -87,7 +87,7 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
   return (
     <Hero
       mark="scope"
-      title={`Main ${gun} player`}
+      title={`${gun} ${agent && !who ? 'agent' : 'player'}`}
       sub="Rounds held at the end of the buy phase."
       name={
         who ? (

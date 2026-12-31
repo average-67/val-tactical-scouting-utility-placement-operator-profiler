@@ -193,6 +193,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-30 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the percents and the redrawn cards | No findings. Wrote no files | Nothing to change | `style/percents-and-cards` |
 | 2026-12-30 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the maps on Head to head and the light on every widget | No findings. Wrote no files | Nothing to fix | `fix/gun-hover` |
 | 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the new tooltips | One finding, not true: placing a tooltip would never end when it covers the element in focus, but the second try leaves that element out. Wrote no files | Nothing to change, tried with 2,700 positions | `feat/tooltips` |
+| 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the new widget names | Three findings: two titles that did not fit when no spot or only an agent is chosen, and an old title in a Junie command. Wrote no files | Fixed the two titles; the command is an old task and stays | `feat/widget-names` |
 
 ## Air review findings and their fixes
 

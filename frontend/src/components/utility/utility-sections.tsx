@@ -82,7 +82,7 @@ export function UtilityHero({ v }: ViewProps) {
   return (
     <Hero
       mark="smoke"
-      title={spot?.side === Side.attacker ? 'Top attack spot' : 'Top defence spot'}
+      title={spot ? `Top ${sideWord(spot.side)} spot` : 'Top spot'}
       lead="The spot they come back to most."
       name={spot?.callout ?? (who ? <AgentName name={who} map={map} /> : 'No favourite')}
       note={
