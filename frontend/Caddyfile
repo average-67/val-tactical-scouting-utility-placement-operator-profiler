@@ -30,7 +30,9 @@
 		root /srv
 		@hashed path /assets/*
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
-		@page not path /assets/*
+		@picture path /val/* /team/* /team67/*
+		header @picture Cache-Control "public, max-age=86400"
+		@page not path /assets/* /val/* /team/* /team67/*
 		header @page Cache-Control no-cache
 		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 		try_files {path} /index.html
