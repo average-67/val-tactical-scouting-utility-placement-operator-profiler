@@ -280,7 +280,7 @@ export function Tiles({ children }: TilesProps) {
   )
 }
 
-export type Tendency = TileLook & { label: string; rate: ShareValue }
+export type Tendency = TileLook & { k?: string; label: string; rate: ShareValue }
 
 type TendenciesProps = { items: Tendency[] }
 
@@ -294,7 +294,7 @@ export function Tendencies({ items }: TendenciesProps) {
       ) : (
         <Tiles>
           {shown.map((t) => (
-            <Tile key={t.label + t.name} k={t.label + t.name} {...t} />
+            <Tile {...t} key={t.k ?? t.label + t.name} k={t.k ?? t.label + t.name} />
           ))}
         </Tiles>
       )}

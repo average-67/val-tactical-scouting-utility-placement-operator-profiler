@@ -49,7 +49,7 @@ export function VetoSection({ maps }: VetoSectionProps) {
               key={m.map}
               k={`veto:${m.map}`}
               art={<MapArt map={m.map} />}
-              ban
+              ban={!!m.veto?.bans.count}
               name={mapTitle(m.map)}
               drag={{ name: mapTitle(m.map), kind: SlotKind.map }}
               rate={m.veto?.bans}

@@ -302,6 +302,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 @media (max-width: 639px) { .pin::before { inset-inline: -16px; } }  /* the page padding on a phone: the panel meets the screen edges, no sideways scroll */
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+@media (max-width: 639px) { .pin:has(#report-extra-actions) { position: relative; top: auto; } .pin:has(#report-extra-actions)::before { content: none; } }
 @media print { .pin { position: static; } }
 main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
 @media (max-width: 1023px) { main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 145px; } }

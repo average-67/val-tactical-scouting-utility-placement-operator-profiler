@@ -44,13 +44,10 @@ export function EditToggle() {
       variant="outline"
       aria-pressed={editing}
       onClick={toggle}
-      className={cn(
-        'inline-flex h-8 items-center gap-1.5 px-3 text-label',
-        editing && 'bg-secondary font-medium',
-      )}
+      className="inline-flex h-8 items-center gap-1.5 px-3 text-label aria-pressed:border-brand aria-pressed:bg-accent-tint"
     >
       <Pencil className="size-3.5" aria-hidden />
-      {editing ? 'Done editing' : 'Edit report'}
+      {editing ? 'Done' : 'Edit report'}
     </Button>
   )
 }
