@@ -112,6 +112,13 @@
   --snow-star: #ffd24a;
   --snow-pine: #2f9e6b;
   --snow-pine-dark: #1f7350;
+  --snow-bulb-1: #ff5a5a;
+  --snow-bulb-2: #ffd24a;
+  --snow-bulb-3: #5fc8ff;
+  --snow-bulb-4: #ff8fd0;
+  --call-bg: #10161f;
+  --call-ink: #fff;
+  --call-muted: rgb(255 255 255 / 0.8);
   --real-edge: #05070a;
 
   --badge-1: #e0558f;
@@ -172,7 +179,6 @@
   --tone-green: #62db90;
   --wash: 10%;
 
-  --radius: 8px;
   --lift-bg: var(--card);
   color-scheme: dark;
 }

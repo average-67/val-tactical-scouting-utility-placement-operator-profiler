@@ -82,7 +82,9 @@ export function ShareIcon({ share, unit = APP.unit }: ShareIconProps) {
   )
 }
 
-export const ShareStack = ({ share, className }: { share: ShareValue; className?: string }) => (
+type ShareStackProps = { share: ShareValue; className?: string }
+
+export const ShareStack = ({ share, className }: ShareStackProps) => (
   <span className={cn('grid justify-items-center tabular-nums', className)}>
     <span className={cn('text-body font-medium', isSmall(share) && 'text-muted-foreground')}>
       {percentText(share)}

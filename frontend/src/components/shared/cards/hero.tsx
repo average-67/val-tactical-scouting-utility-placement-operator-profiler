@@ -1,5 +1,6 @@
 import { type TipData, tipText } from '@/lib/stats/tip'
 import { countTip } from '@/lib/stats/tip-cards'
+import { countOf } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips/tips'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -26,15 +27,6 @@ export type HeroStat = {
   test?: ReactNode
   tip?: TipData
 }
-
-const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
-
-const countOf = (value: ReactNode, sample: ReactNode) =>
-  typeof sample === 'string' &&
-  (ONLY_COUNT.test(sample) ||
-    (typeof value === 'string' && value.endsWith('%') && /^\d/.test(sample)))
-    ? sample
-    : undefined
 
 const isBeside = (league?: ReactNode) => typeof league === 'string' && league.startsWith('league ')
 

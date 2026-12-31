@@ -8,6 +8,7 @@ import { stillMotion } from '@/lib/app/motion/motion'
 import type { Go } from '@/lib/nav/go'
 import { withLeague } from '@/components/shared/pictures/league'
 import { countTip } from '@/lib/stats/tip-cards'
+import { countOf } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { GoSign } from '@/components/shared/layout/go'
 
@@ -32,13 +33,8 @@ export type Call = Picture & {
   test?: ReactNode
 }
 
-const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
-
-const countOf = ({ value, sample }: Pick<Call, 'value' | 'sample'>) =>
-  ONLY_COUNT.test(sample) || (value.endsWith('%') && /^\d/.test(sample)) ? sample : undefined
-
 function cardTip({ title, ...said }: Call) {
-  const count = countOf(said)
+  const count = countOf(said.value, said.sample)
   return count ? countTip(title, { ...said, count }) : undefined
 }
 
@@ -127,7 +123,7 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
     return () => clearInterval(timer)
   }, [turning])
   return (
-    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid @max-xl:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:#fff] in-data-[theme=dark]:[--lift-bg:#10161f] in-data-[theme=dark]:[--muted-foreground:rgb(255_255_255/0.8)] in-data-[theme=dark]:[--ring:#fff]">
+    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid @max-xl:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:var(--call-ink)] in-data-[theme=dark]:[--lift-bg:var(--call-bg)] in-data-[theme=dark]:[--muted-foreground:var(--call-muted)] in-data-[theme=dark]:[--ring:var(--call-ink)]">
       <ul
         ref={track}
         aria-label={label}
@@ -261,7 +257,7 @@ const CallText = ({ title, mark, value, league, versus, note, sample, test }: Ca
           <span aria-hidden className="h-bar-sm border-t border-foreground/20" />
         )}
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
-          <span className={cn(countOf({ value, sample }) && 'count')}>{sample}</span>
+          <span className={cn(countOf(value, sample) && 'count')}>{sample}</span>
           {test && <span className="relative z-2 ml-auto">{test}</span>}
         </div>
       </div>

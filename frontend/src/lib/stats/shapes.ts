@@ -31,10 +31,19 @@ export const fraction = (s: Share) =>
   s.total ? `${countText(s.count)}/${countText(s.total)}` : '—'
 
 export const unitOf = (n: number, unit: string) =>
-  n === 1 && unit !== 'series' ? unit.replace(/s(?= won$|$)/, '') : unit
+  n === 1 && unit !== 'series' ? unit.replace(/(?:(?<=ss)es|s)(?= won$|$)/, '') : unit
 
 export const xOfN = (s: Share, unit: string = APP.unit) =>
   s.total ? `${fraction(s)} ${unitOf(s.total, unit)}` : `no ${unit}`
+
+const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
+
+export const countOf = (value: unknown, sample: unknown) =>
+  typeof sample === 'string' &&
+  (ONLY_COUNT.test(sample) ||
+    (typeof value === 'string' && value.endsWith('%') && /^\d/.test(sample)))
+    ? sample
+    : undefined
 
 export const NONE = 'none in this window'
 
