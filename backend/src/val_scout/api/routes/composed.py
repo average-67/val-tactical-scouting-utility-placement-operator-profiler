@@ -136,9 +136,9 @@ def router() -> APIRouter:
     def sheet(f: SheetFilters, data: Data) -> SheetOut:
         scope, opponent = f
         store = data.answers.store
-        counters = (
+        spots = (
             matchup_service.counters(store, scope.window, scope.team, opponent) if opponent else []
         )
-        return labelled(data, sheet_service.build(data.answers, scope, counters), scope)
+        return labelled(data, sheet_service.build(data.answers, scope, spots), scope)
 
     return api

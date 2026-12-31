@@ -95,11 +95,11 @@ def avenges(kill: Kill, found: Iterable[Kill]) -> bool:
 
 class Round:
     def __init__(
-        self, played: Sequence[Played], kills: Sequence[Kill], dealt: Sequence[Hit]
+        self, played: Sequence[Played], killed: Sequence[Kill], dealt: Sequence[Hit]
     ) -> None:
         self.team_of = {p.held.player: p.team for p in played}
         self.won = {p.team: bool(p.held.won) for p in played}
-        self.kills = kills
+        self.kills = killed
         self.dealt = dealt
         self.out: dict[int, Counter[str]] = {p: Counter(rounds=1) for p in self.team_of}
         self.killed: set[int] = set()

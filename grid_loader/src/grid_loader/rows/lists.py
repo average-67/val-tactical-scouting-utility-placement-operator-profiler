@@ -39,7 +39,7 @@ def leagues() -> dict[str, dict[str, Any]]:
 
 
 def weapon_kinds() -> dict[str, str]:
-    return {slug: weapon["kind"] for slug, weapon in profiles("weapons")["weapons"].items()}
+    return {name: weapon["kind"] for name, weapon in profiles("weapons")["weapons"].items()}
 
 
 def team_rows(teams: dict[str, SeenTeam], ids: dict[str, int]) -> list[TeamRow]:

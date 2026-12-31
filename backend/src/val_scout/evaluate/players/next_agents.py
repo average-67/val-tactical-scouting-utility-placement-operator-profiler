@@ -53,7 +53,7 @@ def trials(found: Iterable[Lineup], names: Mapping[int, str]) -> list[Trial]:
             continue
         gone: list[str] = []
         asked = []
-        for p in sorted(one.agents, key=lambda p: (names.get(p, "").lower(), p)):
+        for p in sorted(one.agents, key=lambda who: (names.get(who, "").lower(), who)):
             asked.append((p, book.names(p, one.map, five[p], gone)))
             gone.append(one.agents[p])
         most = {p: ranked(book.on[p, one.map])[0][0] for p in one.agents if book.on[p, one.map]}

@@ -35,6 +35,7 @@ def state(match: str, listed: Listing, answer: Json) -> State | None:
         return None
     games = found.get("games") or []
     usable = bool(found.get("valid") and found.get("finished"))
+    read = [_game(match, listed, found, game) for game in games] if usable else []
     names = {t["id"]: t.get("name") or "" for t in found.get("teams") or []}
     return State(
         is_valid=bool(found.get("valid")),
@@ -42,11 +43,7 @@ def state(match: str, listed: Listing, answer: Json) -> State | None:
         scores={t["id"]: t["score"] for t in found.get("teams") or []},
         names=names,
         has_numbers=any(t.get("kills") for game in games for t in game["teams"]),
-        games=[
-            read
-            for game in games
-            if usable and (read := _game(match, listed, found, game)) is not None
-        ],
+        games=[game for game in read if game is not None],
         vetoes=[
             _veto(step, names)
             for step in found.get("draftActions") or []

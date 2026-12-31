@@ -167,10 +167,10 @@ def _near(found: Iterable[Cast], at: AbilityPoint) -> list[Cast]:
     return [c for c in found if (c.x - at.x) ** 2 + (c.y - at.y) ** 2 < limit]
 
 
-def _owner(casts: list[Cast], kind: SpotHabit, league: Share) -> int | None:
+def _owner(casts: list[Cast], kind: SpotHabit, others: Share) -> int | None:
     players = {c.player for c in casts}
     fast = 2 * sum(c.t < PLAYER_SETUP_T for c in casts) > len(casts)
-    theirs = kind == SpotHabit.theirs and league.total and fast and len(players) == 1
+    theirs = kind == SpotHabit.theirs and others.total and fast and len(players) == 1
     return players.pop() if theirs else None
 
 
@@ -183,7 +183,7 @@ def side_spots(  # noqa: PLR0913
     team: str,
     games: Collection[int],
     side: str,
-    league: League,
+    rest: League,
     *,
     met: Collection[int] | None = None,
 ) -> list[Found]:
@@ -194,8 +194,8 @@ def side_spots(  # noqa: PLR0913
     mine = [c for found in by_ability.values() for c in found]
     found = candidates(mine)
     cls = {ability: max(c.cls for c in made) for ability, made in by_ability.items()}
-    everyone = league.played[side]
-    played = [everyone.get(f.agent, NONE).of_team(team, games) for f in found]
+    played_by = rest.played[side]
+    played = [played_by.get(f.agent, NONE).of_team(team, games) for f in found]
     hits = spot_hits(mine, [f.at for f in found])
     share = shares_of(hits, played)
     order = sorted(
@@ -211,15 +211,15 @@ def side_spots(  # noqa: PLR0913
             top.append(i)
     without = games if met is None else met
     others = {
-        agent: everyone.get(agent, NONE).league(without, league.games)
+        agent: played_by.get(agent, NONE).league(without, rest.games)
         for agent in {found[i].agent for i in top}
     }
-    rest = shares_of(
-        league_hits_by_spot(league.index[side], team, [found[i].at for i in top]),
+    usual = shares_of(
+        league_hits_by_spot(rest.index[side], team, [found[i].at for i in top]),
         [others[found[i].agent] for i in top],
     )
     out = []
-    for i, theirs in zip(top, rest, strict=True):
+    for i, theirs in zip(top, usual, strict=True):
         at, agent = found[i]
         here = _near(by_ability[at.ability], at)
         early = sum(c.t < SETUP_T for c in here)

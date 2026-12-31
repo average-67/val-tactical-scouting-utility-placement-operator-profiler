@@ -127,10 +127,10 @@ def trials(book: Book) -> list[Trial]:
     return out
 
 
-def _note(step: VetoAction, trials: Sequence[Trial], *, live: bool) -> VetoScoreNote:
+def _note(step: VetoAction, tried: Sequence[Trial], *, live: bool) -> VetoScoreNote:
     first: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     within = [0, 0]
-    for t in trials:
+    for t in tried:
         names, league = (t.live, t.league_live) if live else (t.before, t.league)
         s = first[t.sid]
         s[0] += names[:1] != [] and names[0] in t.played
@@ -160,8 +160,8 @@ def _note(step: VetoAction, trials: Sequence[Trial], *, live: bool) -> VetoScore
     )
 
 
-def summarise(trials: Iterable[Trial], vetoed: int) -> VetoHoldoutNote:
-    scored = [t for t in trials if t.at >= FORECAST_FROM]
+def summarise(tried: Iterable[Trial], vetoed: int) -> VetoHoldoutNote:
+    scored = [t for t in tried if t.at >= FORECAST_FROM]
     by_step = {a: found for a in VetoAction if (found := [t for t in scored if t.step == a])}
     return VetoHoldoutNote(
         vetoed_series=vetoed,
@@ -172,7 +172,7 @@ def summarise(trials: Iterable[Trial], vetoed: int) -> VetoHoldoutNote:
 
 
 def replay_records(
-    trials: Iterable[Trial], labels: Mapping[int, tuple[str, str, str]]
+    tried: Iterable[Trial], labels: Mapping[int, tuple[str, str, str]]
 ) -> list[ReplayRecord]:
     return [
         ReplayRecord(
@@ -186,7 +186,7 @@ def replay_records(
             played=list(t.played),
             verdict=t.verdict,
         )
-        for t in trials
+        for t in tried
         if t.sid in labels
     ]
 

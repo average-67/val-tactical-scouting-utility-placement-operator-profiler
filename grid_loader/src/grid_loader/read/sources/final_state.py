@@ -34,8 +34,10 @@ def counted(state: Json, name: str) -> dict[str, Any]:
 
 def stats(state: Json) -> str:
     out: Json = {k: v for k, v in state.items() if isinstance(v, bool | int | float)}
-    out |= {name: found for name in COUNTED_LISTS if (found := counted(state, name))}
-    if items := (state.get("inventory") or {}).get("items"):
+    lists = {name: counted(state, name) for name in COUNTED_LISTS}
+    out |= {name: found for name, found in lists.items() if found}
+    items = (state.get("inventory") or {}).get("items")
+    if items:
         out["items"] = [item["name"] for item in items]
     return json.dumps(out, separators=(",", ":"))
 

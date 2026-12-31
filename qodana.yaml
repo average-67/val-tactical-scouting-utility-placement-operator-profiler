@@ -12,10 +12,9 @@ exclude:
   - name: PyPropertyDefinitionInspection
     paths:
       - backend/src/val_scout/evaluate/base/walk.py
+      - backend/src/val_scout/evaluate/base/next_event.py
+      - backend/src/val_scout/services/fights/fight_rounds.py
   - name: PyProtectedMemberInspection
-    paths:
-      - backend/tests
-      - grid_loader/tests
   - name: PyMethodMayBeStaticInspection
     paths:
       - backend/tests

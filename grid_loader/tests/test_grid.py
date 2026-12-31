@@ -107,8 +107,8 @@ def test_a_closed_field_is_left_out_with_all_below_it() -> None:
 
     schema = Schema.of(SCHEMA)
     grid = NoGames(matches=_matches(1))
-    query = 'query {{ seriesState(id: "m000") {{ {} }} }}'.format
-    assert allowed(grid, STATE, query, schema, "SeriesState", 8) == "id finished"
+    asked = 'query {{ seriesState(id: "m000") {{ {} }} }}'.format
+    assert allowed(grid, STATE, asked, schema, "SeriesState", 8) == "id finished"
     assert len(refused) == 3
 
 

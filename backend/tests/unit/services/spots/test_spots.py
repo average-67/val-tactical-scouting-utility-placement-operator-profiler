@@ -88,8 +88,8 @@ def test_grid_neighbours_equal_all_pairs() -> None:
 def random_casts(rng: random.Random, n: int) -> list[Cast]:
     def one() -> Cast:
         at = Point(rng.uniform(-1200, 1200), rng.uniform(-1200, 1200))
-        found = cast(rng.randint(1, 6), rng.randint(1, 24), rng.choice(["smoke", "dart"]), at)
-        return found._replace(team=rng.choice("AB"), side=rng.choice(["attacker", "defender"]))
+        made = cast(rng.randint(1, 6), rng.randint(1, 24), rng.choice(["smoke", "dart"]), at)
+        return made._replace(team=rng.choice("AB"), side=rng.choice(["attacker", "defender"]))
 
     found = [one() for _ in range(n)]
     return found + [c._replace(x=math.nan) for c in found[:5]]

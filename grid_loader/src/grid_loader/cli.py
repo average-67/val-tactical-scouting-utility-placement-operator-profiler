@@ -37,10 +37,15 @@ def main() -> None:
         changes = _run(options)
     except EXPECTED as e:
         sys.exit(f"{type(e).__name__}: {e}")
+    else:
+        _report(changes, time.monotonic() - started)
+
+
+def _report(changes: Changes | None, seconds: float) -> None:
     if changes is None:
         print("The tables are up to date.")
         return
-    print(f"{changes}, {time.monotonic() - started:.0f} s")
+    print(f"{changes}, {seconds:.0f} s")
     for problem in changes.problems:
         print(f"To look at: {problem}")
 

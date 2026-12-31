@@ -121,18 +121,18 @@ def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
 
 
 def sides(team: str, choices: list[SideChoice]) -> list[VetoSide]:
-    maps, attacks = Counter(), Counter()
+    chosen, attacks = Counter(), Counter()
     for map_name, by, side in choices:
-        ours = by == team
-        maps[map_name, ours] += 1
-        attacks[map_name, ours] += (side == Side.attacker) == ours
+        by_us = by == team
+        chosen[map_name, by_us] += 1
+        attacks[map_name, by_us] += (side == Side.attacker) == by_us
 
     def share(name: str, *, ours: bool) -> Share:
-        return Share(count=attacks[name, ours], total=maps[name, ours])
+        return Share(count=attacks[name, ours], total=chosen[name, ours])
 
     found = [
         VetoSide(map=name, chosen=share(name, ours=True), given=share(name, ours=False))
-        for name in {name for name, _ in maps}
+        for name in {name for name, _ in chosen}
     ]
     return sorted(found, key=lambda v: (-v.chosen.total - v.given.total, v.map))
 

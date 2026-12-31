@@ -100,7 +100,7 @@ One Railway project holds both apps. Each app has three services beside a shared
 | backend-test | all Python tests on a fresh PostgreSQL 18, and that the contract fits the code |
 | frontend-test | lint, format, build and unit tests |
 
-[Qodana](../.github/workflows/code_quality.yml) runs the inspections of JetBrains' IDEs. The same checks run on a laptop as commit hooks, from [prek.toml](../prek.toml). Nothing is committed to `main` directly.
+[Qodana](../.github/workflows/code_quality.yml) runs PyCharm's inspections over the Python code, with the free community linter, so it needs no account and no token. The same checks run on a laptop as commit hooks, from [prek.toml](../prek.toml). Nothing is committed to `main` directly.
 
 ## Pictures
 

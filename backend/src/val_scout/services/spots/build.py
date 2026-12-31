@@ -47,7 +47,7 @@ def _by_buy(store: Store, s: Slice, found: Found) -> dict[BuyKind, Share]:
     return {b: Share(count=buys[b], total=side_buys[b]) for b in BuyKind}
 
 
-def _spot(store: Store, s: Slice, found: Found, league: League, names: Names) -> Spot | None:
+def _spot(store: Store, s: Slice, found: Found, rest: League, names: Names) -> Spot | None:
     map_name, cell = s.map or "", cell_of(s.map or "", found.x, found.y)
     if cell is None:
         return None
@@ -71,7 +71,7 @@ def _spot(store: Store, s: Slice, found: Found, league: League, names: Names) ->
         concentration=concentration(store, found),
         check=check(store, found),
         games=newest_refs(store, s.team, {game for game, _, _ in found.hits}, GAMES_SHOWN),
-        aim=aim_line(store, map_name, found, league, met),
+        aim=aim_line(store, map_name, found, rest, met),
     )
 
 

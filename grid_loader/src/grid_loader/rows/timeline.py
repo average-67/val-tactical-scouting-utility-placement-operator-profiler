@@ -124,13 +124,13 @@ class Timeline:
     def _spike(self) -> Iterator[tuple]:
         for now in self.rounds:
             for act in now.spike:
-                yield (*self._who(now, act), act.action, *self.view.on_picture(act.place))
+                yield *self._who(now, act), act.action, *self.view.on_picture(act.place)
 
     def _orbs(self) -> Iterator[tuple]:
         for now in self.rounds:
             for act in now.orbs:
                 if act.player in self.players:
-                    yield (*self._who(now, act), *self.view.on_picture(act.place))
+                    yield *self._who(now, act), *self.view.on_picture(act.place)
 
     def _who(self, now: RoundFeed, act: Act) -> tuple[int, float, int | None, int]:
         player = self.players.get(act.player or "")

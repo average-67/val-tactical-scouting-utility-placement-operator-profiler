@@ -252,13 +252,13 @@ def _buy_mix(mine: Counter[tuple], rest: Counter[tuple]) -> list[BuyShare]:
     out = []
     for side in Side:
         n = sum(v for (s, _), v in mine.items() if s == side)
-        league = sum(v for (s, _), v in rest.items() if s == side)
+        others = sum(v for (s, _), v in rest.items() if s == side)
         out += [
             BuyShare(
                 side=side,
                 buy=b,
                 rounds=Share(count=mine[side, b], total=n),
-                league=Share(count=rest[side, b], total=league),
+                league=Share(count=rest[side, b], total=others),
             )
             for b in BuyKind
             if b != BuyKind.pistol

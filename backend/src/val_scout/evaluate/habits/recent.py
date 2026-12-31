@@ -43,7 +43,7 @@ def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
     total: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     last: dict[str, list[tuple[int, int]]] = defaultdict(list)
     scores: dict[int, tuple[float, float]] = defaultdict(lambda: (0.0, 0.0))
-    units: set[str] = set()
+    teams: set[str] = set()
     hit = [0, 0]
     for _, together in groupby(played, key=attrgetter("at")):
         started = list(together)
@@ -56,7 +56,7 @@ def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
                 own + brier(blend(last[r.team][-LIGHT_RECENT_SERIES:], served), r.x, r.n),
                 ref + brier(served, r.x, r.n),
             )
-            units.add(r.team)
+            teams.add(r.team)
             hit[0] += r.x
             hit[1] += r.n
         for r in started:
@@ -68,7 +68,7 @@ def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
     return repeat_note(
         HabitTest.brier_skill,
         resampled(scores, skill).with_counts((hit[0], hit[1], 0, 0)),
-        teams=len(units),
+        teams=len(teams),
         maps=len(scores),
     )
 

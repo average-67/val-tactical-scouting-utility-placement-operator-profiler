@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from itertools import count
+from operator import itemgetter
 from typing import TYPE_CHECKING, Any, Protocol
 
 from sqlalchemy import text
@@ -314,7 +315,7 @@ class World:
             found = guns.setdefault((r["game"], r["round"], r["team"]), set())
             found.update({r["weapon"]} - {None})
         openings: dict[tuple[int, int], Row] = {}
-        for k in sorted(self.rows.get("kills", ()), key=lambda k: k["t"]):
+        for k in sorted(self.rows.get("kills", ()), key=itemgetter("t")):
             if k["t"] >= 0 and k["killer_team"] != k["victim_team"]:
                 openings.setdefault((k["game"], k["round"]), k)
         planted = {

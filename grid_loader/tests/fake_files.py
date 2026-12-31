@@ -238,12 +238,12 @@ class FakeFeed:
             self._round(at, game, i + 1, winner)
 
     def _round(self, start: datetime, game: Json, number: int, winner: str) -> None:
-        def add(t: float, kind: str, actor: Json, target: Json | None = None) -> None:
-            self._add(start + timedelta(seconds=t), kind, actor, target)
+        def add(after: float, kind: str, who: Json, target: Json | None = None) -> None:
+            self._add(start + timedelta(seconds=after), kind, who, target)
 
-        def everyone(t: float, kind: str, **more: Any) -> None:
-            state = self._state(game["id"], t)
-            self._add(start + timedelta(seconds=t), kind, game | more, state=state)
+        def everyone(after: float, kind: str, **more: Any) -> None:
+            state = self._state(game["id"], after)
+            self._add(start + timedelta(seconds=after), kind, game | more, state=state)
 
         blue, red = self.match.sides()
         won, lost = (blue, red) if winner == "blue" else (red, blue)

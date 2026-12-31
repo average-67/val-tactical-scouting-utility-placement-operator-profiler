@@ -27,7 +27,7 @@ BREAKS = {
     "hackathon games without movement of ten players": "delete from events.movement",
     "pairs of players in two teams": MIXED_PAIRS,
     "winners with fewer rounds than the loser, more than 1 in 1000 games "
-    "(GRID counts some overtimes wrong)": ("update team_games set rounds_won = 0 where is_winner"),
+    "(GRID counts some overtimes wrong)": "update team_games set rounds_won = 0 where is_winner",
     "rounds without exactly two teams": "delete from team_rounds where is_winner",
     "games where rounds won differ from the score by more than 3": (
         "update team_games set rounds_won = 99"

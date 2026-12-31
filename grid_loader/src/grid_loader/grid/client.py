@@ -74,7 +74,7 @@ class Client:
 
     def allows(self, url: str, query: str) -> bool:
         try:
-            return not is_denied(self.ask(url, query).get("errors") or [])
+            return not has_denial(self.ask(url, query).get("errors") or [])
         except GridError as e:
             if e.is_denied or e.is_rejected:
                 return False
@@ -94,7 +94,7 @@ def is_throttled(errors: list[Json]) -> bool:
     )
 
 
-def is_denied(errors: list[Json]) -> bool:
+def has_denial(errors: list[Json]) -> bool:
     return any((e.get("extensions") or {}).get("errorType") == "PERMISSION_DENIED" for e in errors)
 
 
@@ -102,5 +102,5 @@ def _checked(url: str, answer: Json) -> Json:
     errors = answer.get("errors")
     if errors and not any((answer.get("data") or {}).values()):
         msg = f"{url}: {errors[0].get('message')}"
-        raise GridError(msg, is_denied=is_denied(errors), is_rejected=True)
+        raise GridError(msg, is_denied=has_denial(errors), is_rejected=True)
     return answer

@@ -66,8 +66,9 @@ def armed_rounds(store: Store) -> Counted[Armed]:
     for (game, team), rounds in round_facts(store).items():
         tiers: dict[int, set[str]] = defaultdict(set)
         for held in loadouts(store).get((game, team), ()):
-            if tier := TIERS.get(held.weapon or held.sidearm or ""):
-                tiers[held.round].add(tier)
+            known = TIERS.get(held.weapon or held.sidearm or "")
+            if known:
+                tiers[held.round].add(known)
         late = games_by_id(store)[game].game_number >= LATE_MAP
         out[game, team] = Counter(
             Armed(
@@ -238,12 +239,12 @@ class Holds:
             LastHolder(
                 agent=agent,
                 player=player,
-                maps=self._maps_of(lambda h, a=agent: h.agent == a),
+                maps=self._maps_of(lambda held, a=agent: held.agent == a),
                 last_map_holder=game == newest,
             )
             for agent, (game, player) in last.items()
         ]
-        return sorted(out, key=lambda h: (-h.maps.count, h.agent))
+        return sorted(out, key=lambda last_one: (-last_one.maps.count, last_one.agent))
 
     def main_holder(self) -> str | None:
         rounds: Counter[str] = Counter()
@@ -284,8 +285,8 @@ class Holds:
         out = []
         for tier in WeaponTier:
 
-            def has(r: Armed, tier: str = tier) -> bool:
-                return tier in r.tiers
+            def has(r: Armed, wanted: str = tier) -> bool:
+                return wanted in r.tiers
 
             held = _share(self.mine, has)
             if held.count:

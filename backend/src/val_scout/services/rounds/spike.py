@@ -186,23 +186,25 @@ def _orbs(store: Store, s: Slice, side: Side) -> list[OrbSpot]:
 
 def _side(store: Store, s: Slice, side: Side, mine: Tally, rest: Tally) -> SpikeSide:
     map_name, names = s.map or "", lineup(store, s)
-    n, league_n = mine.count(lambda s: s.planted), rest.count(lambda s: s.planted)
+    n, league_n = mine.count(lambda seen: seen.planted), rest.count(lambda seen: seen.planted)
     found = [_site(map_name, name, mine, rest) for name in sites(map_name)]
     return SpikeSide(
         side=side,
         planted=Share(count=n, total=mine.count(bool)),
         league=Share(count=league_n, total=rest.count(bool)),
-        won=Share(count=mine.count(lambda s: s.planted and s.won), total=n),
-        league_won=Share(count=rest.count(lambda s: s.planted and s.won), total=league_n),
+        won=Share(count=mine.count(lambda seen: seen.planted and seen.won), total=n),
+        league_won=Share(count=rest.count(lambda seen: seen.planted and seen.won), total=league_n),
         times=[
             SpikeTime(
                 from_s=a,
                 to_s=b,
-                planted=Share(count=mine.count(lambda s, i=i: s.planted and s.part == i), total=n),
+                planted=Share(
+                    count=mine.count(lambda seen, i=i: seen.planted and seen.part == i), total=n
+                ),
             )
             for i, (a, b) in enumerate(PARTS)
         ],
-        sites=sorted(found, key=lambda s: (-s.planted.count, s.site)),
+        sites=sorted(found, key=lambda site: (-site.planted.count, site.site)),
         planters=_planters(mine, names) if side == Side.attacker else [],
         tapped=_tapped(own(store, defuse_taps, s), side),
         league_tapped=_tapped(league(store, defuse_taps, s), side),

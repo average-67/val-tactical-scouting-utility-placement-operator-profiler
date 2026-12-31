@@ -28,9 +28,9 @@ def save(postgres: str) -> Iterator[Save]:
     made = []
 
     def write(world: World) -> str:
-        place = database(postgres)
-        url = place.__enter__()
-        made.append(place)
+        opened = database(postgres)
+        url = opened.__enter__()
+        made.append(opened)
         world.save(url)
         return url
 
@@ -44,9 +44,9 @@ def store(save: Save) -> Iterator[Open]:
     engines = []
 
     def open_(world: World, *, detail_only: bool = False) -> Store:
-        engine = connect(save(world))
-        engines.append(engine)
-        return Store(engine, detail_only=detail_only)
+        opened = connect(save(world))
+        engines.append(opened)
+        return Store(opened, detail_only=detail_only)
 
     yield open_
     for engine in engines:

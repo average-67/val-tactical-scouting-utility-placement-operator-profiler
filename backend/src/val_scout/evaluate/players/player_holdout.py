@@ -39,18 +39,18 @@ class Tested(NamedTuple):
         return repeat_note(HabitTest.share_gain, self.found.without_p(), teams=0, maps=self.games)
 
 
-def starts(played: Sequence[Played]) -> dict[str, datetime]:
+def starts(rows: Sequence[Played]) -> dict[str, datetime]:
     out: dict[str, datetime] = {}
-    for p in played:
+    for p in rows:
         out[p.event] = min(out.get(p.event, p.at), p.at)
     return out
 
 
-def pool_test(played: Sequence[Played]) -> Tested:
+def pool_test(rows: Sequence[Played]) -> Tested:
     by_player: dict[tuple[str, int], list[Played]] = defaultdict(list)
-    for p in sorted(played, key=lambda q: (q.at, q.game)):
+    for p in sorted(rows, key=lambda q: (q.at, q.game)):
         by_player[p.team, p.player].append(p)
-    first = starts(played)
+    first = starts(rows)
     out: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     games: set[int] = set()
     for mine in by_player.values():
