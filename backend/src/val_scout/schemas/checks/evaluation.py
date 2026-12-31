@@ -57,6 +57,11 @@ class RepeatNote(Out):
 class HabitNote(RepeatNote):
     """What the repeat test showed for one habit (docs/evaluation.md)."""
 
+    strong_teams: bool = Field(
+        default=False,
+        description="True when the test passes against all teams but not against the call from "
+        "the team's share of rounds won.",
+    )
     key: HabitKey = Field(description="The habit, as in /habits.")
     side: Side | None = Field(
         default=None, description="The side the test ran on; null when the sides were pooled."
@@ -81,6 +86,9 @@ class VetoScoreNote(Out):
     )
     high: float | None = Field(description="95% interval of count/total, high end.")
     league_hits: int = Field(description="x of the league's most common map, on the same steps.")
+    league_hits_in_three: int = Field(
+        default=0, description="Steps where one of the league's three most common maps was played."
+    )
     gain: float | None = Field(
         description="count/total minus the league's count/total; null: nothing predicted."
     )
@@ -102,6 +110,11 @@ class VetoHoldoutNote(Out):
 class FeatureNote(RepeatNote):
     """A held-out test of one served feature; `key` is what its `test` fields name."""
 
+    strong_teams: bool = Field(
+        default=False,
+        description="True when the test passes against all teams but not against the call from "
+        "the team's share of rounds won.",
+    )
     key: str = Field(
         description="The test: an accuracy `kind`, or `habit.<habit>` for a habit test."
     )
@@ -143,6 +156,9 @@ class Evaluation(Out):
     win_bands: list[WinBand] = Field(
         default=[], description="Per band of the map win chance, how often a team in it won."
     )
+    round_bands: list[WinBand] = Field(
+        default=[], description="Per band of the round win chance, how often a team in it won."
+    )
     replay: list[ReplayRecord] = Field(
         default=[], description="Every scored veto step with the plan's map, for /replay."
     )
@@ -155,6 +171,7 @@ class Evaluation(Out):
 
     habit_notes: list[HabitNote] = Field(description="The habit tests.")
     spots_own: RepeatNote = Field(description="Utility spots in 4+ maps and 80%+ of them.")
+    spots_seen: RepeatNote = Field(description="Utility spots in 4+ maps and 40-80% of them.")
     spots_standard: RepeatNote = Field(description="Utility spots in under 40% of maps.")
     spots_player: RepeatNote = Field(
         description="The served player tier: a setup habit cast by one named player, forecast by "

@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from support.world import Open
 
 
-def test_buys_and_changing_hands_are_counted_from_later_events_only(store: Open) -> None:
+def test_buys_and_changing_hands_are_counted_from_later_series_only(store: Open) -> None:
     world = World()
     one = {(number, 0): "operator" for number in range(2, 12)}
     two = one | {(number, 1): "operator" for number in range(2, 5)}
@@ -23,5 +23,5 @@ def test_buys_and_changing_hands_are_counted_from_later_events_only(store: Open)
     assert (hands.hit, hands.teams) == (Share(count=5, total=5), 1)
     buys = notes[AccuracyKind.operator_hold_by_buy]
     assert buys.hit is not None
-    assert buys.hit.count == 5 * 10
-    assert buys.maps == 5
+    assert buys.hit.count == 8 * 10
+    assert buys.maps == 8

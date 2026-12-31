@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from val_scout.dao.loads import latest_version, read_evaluation
 from val_scout.dao.store import Store
+from val_scout.schemas.checks.accuracy import AccuracyOut
 from val_scout.services.live import accuracy
 from val_scout.services.live.answers import Answers
 from val_scout.services.live.catalog import Catalog
@@ -18,12 +19,21 @@ if TYPE_CHECKING:
     from val_scout.core.agents.counters import Claims
     from val_scout.dao.loads import Version
     from val_scout.dao.store import Engine
-    from val_scout.schemas.checks.accuracy import AccuracyOut
     from val_scout.services.live.logos import Logos
 
 log = logging.getLogger("val_scout")
 
 CHECK_EVERY_S = 300
+
+
+def saved_tests(engine: Engine) -> tuple[Replays, AccuracyOut]:
+    try:
+        if evaluation := read_evaluation(engine):
+            return Replays(evaluation.replay, evaluation.agents), accuracy.build(evaluation)
+        log.warning("no evaluation is saved, the accuracy page is empty: run `val-scout evaluate`")
+    except ValueError:
+        log.warning("the saved evaluation is from other code, run `val-scout evaluate` again")
+    return Replays(), AccuracyOut(rows=[], habits=[], agents_by_last=[])
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,7 +42,7 @@ class Dataset:
     catalog: Catalog
     answers: Answers
     replays: Replays
-    accuracy: AccuracyOut | None
+    accuracy: AccuracyOut
     claims: Claims
     bodies: dict[str, tuple[bytes, str]] = field(default_factory=dict)
 
@@ -40,9 +50,7 @@ class Dataset:
     def load(cls, engine: Engine, logos: Logos) -> Self:
         version = latest_version(engine)
         store = Store(engine)
-        evaluation = read_evaluation(engine)
-        replays = Replays(evaluation.replay, evaluation.agents) if evaluation else Replays()
-        found = accuracy.build(evaluation) if evaluation else None
+        replays, found = saved_tests(engine)
         return cls(
             version=version,
             catalog=Catalog(store, logos),

@@ -52,7 +52,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     started = time.perf_counter()
     url = Settings.from_env().database_url
     evaluation = run(url, args.workers)
-    accuracy.build(evaluation)
+    found = accuracy.build(evaluation)
     args.markdown.write_text(to_markdown(evaluation), encoding="utf-8")
     engine = connect(url, read_only=False)
     try:
@@ -60,7 +60,10 @@ def run_evaluate(args: argparse.Namespace) -> int:
     finally:
         engine.dispose()
     log.info("%.0f s -> %s", time.perf_counter() - started, args.markdown)
-    return 0
+    differences = accuracy.differences(found) if args.strict else []
+    for line in differences:
+        log.error("%s", line)
+    return 1 if differences else 0
 
 
 def parser() -> argparse.ArgumentParser:
@@ -80,6 +83,7 @@ def parser() -> argparse.ArgumentParser:
     p = add("evaluate", run_evaluate, "score every call the app makes on games its rules never saw")
     p.add_argument("--markdown", type=Path, default=EVALUATION_MD)
     p.add_argument("--workers", type=int, default=WORKERS)
+    p.add_argument("--strict", action="store_true", help="fail when a call did not hold here")
 
     p = add("openapi", run_openapi, "write contract/openapi.json from the API")
     p.add_argument("--out", type=Path, default=CONTRACT)

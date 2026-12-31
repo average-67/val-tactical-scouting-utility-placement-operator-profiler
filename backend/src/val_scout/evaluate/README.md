@@ -4,10 +4,11 @@ Tests every call of the app on past maps that the call has not seen. Each test i
 
 | Folder | What is in it |
 | -- | -- |
-| `base/` | the classes `Study` and `MapStudy`, playing the seasons in order of time, ranges from drawing whole series, one form for results |
-| `forecast/` | the chance to win a map |
-| `habits/` | which of a team's habits repeat in later maps and events, how a team combines its utility, and whether the lines of the match report held |
-| `players/` | the next agents, aim, angles and hits, who holds the Operator and when, survival |
+| `base/` | the classes `Study` and `MapStudy`, playing the games in order of time, series by series, ranges from drawing whole series, one form for results |
+| `forecast/` | the chance to win a map and a round, the record on a map |
+| `habits/` | which of a team's habits and utility places repeat in its next series, how a team combines its utility, first duels, and whether the lines of the match report held |
+| `players/` | the next agents, aim and angles, who holds the Operator and when, survival |
+| `records/` | our records compared with GRID's own totals |
 | `spots/` | whether spots of a team or a player are used again |
 | `veto/` | the veto plan, the first ban, the maps that opponents take away |
 

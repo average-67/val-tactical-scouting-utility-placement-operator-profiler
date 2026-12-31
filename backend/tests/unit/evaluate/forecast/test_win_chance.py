@@ -29,7 +29,7 @@ def _results() -> list[Result]:
     return out
 
 
-def test_a_stable_league_beats_a_coin_in_the_latest_season() -> None:
+def test_a_stable_league_beats_the_team_with_the_better_record() -> None:
     note, _, bands = win_test(_results())
     assert note.value is not None
     assert note.value > 0
@@ -45,7 +45,7 @@ def test_a_stable_league_beats_a_coin_in_the_latest_season() -> None:
 def test_no_ready_map_is_untested() -> None:
     note, under, bands = win_test(_results()[:6])
     assert (note.value, note.hit, bands) == (None, None, [])
-    assert under.value is None
+    assert under.maps == 3
 
 
 def test_the_maps_under_ten_have_their_own_test_row() -> None:
@@ -56,6 +56,6 @@ def test_the_maps_under_ten_have_their_own_test_row() -> None:
     note, under, _ = win_test(results)
     assert under.key == "win_estimate_under_ready"
     assert under.key != note.key
-    assert (under.maps, note.maps) == (2, 60)
+    assert (under.maps, note.maps) == (19, 100)
     assert under.hit is not None
-    assert under.hit.total == 2
+    assert under.hit.total == 19

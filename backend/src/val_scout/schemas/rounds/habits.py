@@ -18,9 +18,10 @@ class Habit(Out):
     side: Side | None = Field(description="The side it is counted on; null for both.")
     rate: Share = Field(description="The team's count: rounds, or maps for comp.")
     league: Share | None = Field(
-        description="The same count over the window's games on the map the team did not play; "
-        "null for "
-        "light_buy, a record with no league figure."
+        description="What all other teams did on the same maps and sides in the window. With a "
+        "map chosen: their count over its total. Without one: each map's league rate weighted by "
+        "the team's rounds there, so total = the team's rounds. comp: the maps of the most played "
+        "five over all their maps."
     )
     comp: list[str] | None = Field(
         description="comp only: the five agents of the team's top comp; null otherwise or with "

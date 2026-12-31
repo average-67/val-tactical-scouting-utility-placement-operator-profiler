@@ -28,8 +28,8 @@ class HistoryRound(Out):
     chance_before: float | None = Field(
         description="The team's chance of winning the round in percent, known before it: its "
         "side, both teams' buys and the score, over every team's earlier days, its own too. Null "
-        "when they had too few earlier rounds like it or a buy is unknown. A record: "
-        "`round_chance` in /accuracy is record_only."
+        "when they had too few earlier rounds like it or a buy is unknown. How often the side of "
+        "50% it gave came true: `round_chance` in /accuracy."
     )
     winner_chance_before: float | None = Field(
         description="On a `turning` round: the chance the round's winner had before it, in "

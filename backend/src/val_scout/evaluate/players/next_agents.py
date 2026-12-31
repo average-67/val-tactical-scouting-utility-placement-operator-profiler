@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.numbers.evidence import Share
 from val_scout.core.numbers.order import ranked
-from val_scout.core.rules import AGENTS_FROM, NEXT_AGENT_TEST, NEXT_FIVE_TEST
+from val_scout.core.rules import NEXT_AGENT_TEST, NEXT_FIVE_TEST
 from val_scout.dao.reads.games import games_by_id, handles
 from val_scout.evaluate.base.bootstrap import share_gain
 from val_scout.evaluate.base.family import settle
@@ -84,8 +84,8 @@ def scores(found: Iterable[Trial]) -> dict[str, dict[int, list[int]]]:
 
 
 def notes(found: Iterable[Trial]) -> list[FeatureNote]:
-    late = [t for t in found if t.lineup.at >= AGENTS_FROM]
-    counted, maps = scores(late), len({t.lineup.game for t in late})
+    found = list(found)
+    counted, maps = scores(found), len({t.lineup.game for t in found})
     return settle(
         [
             feature_note(
@@ -101,7 +101,7 @@ def notes(found: Iterable[Trial]) -> list[FeatureNote]:
 def by_last(found: Iterable[Trial]) -> list[AgentsByLast]:
     counted: dict[tuple[bool, bool], list[int]] = {}
     for t in found:
-        if t.lineup.at < AGENTS_FROM or t.last.won is None:
+        if t.last.won is None:
             continue
         row = counted.setdefault((t.last.recent, t.last.won), [0, 0, 0])
         for p, agent in t.lineup.agents.items():

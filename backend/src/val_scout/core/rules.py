@@ -1,14 +1,9 @@
-from datetime import UTC, datetime
-
 from val_scout.schemas.enums import (
     HabitKey,
     Side,
     SpotHabit,
     Weapon,
 )
-
-FORECAST_FROM = datetime(2025, 7, 1, tzinfo=UTC)
-AGENTS_FROM = datetime(2026, 1, 1, tzinfo=UTC)
 
 REGULATION_ROUNDS = 24
 HALF_ROUNDS = 12
@@ -64,12 +59,10 @@ NEXT_FIVE_TEST = "next_five"
 AIM_TEST = "aim_direction"
 ANGLE_TEST = "operator_kill_angle"
 ANGLE_WEAPON = Weapon.operator
-HITS_TEST = "utility_hit_cells"
 
 WIN_CHANCE_TEST = "win_estimate"
 WIN_UNDER_READY_TEST = "win_estimate_under_ready"
-PACE_ACROSS_TEST = "habit_pace_attacker_across_events"
-ECONOMY_ACROSS_TEST = "overview_economy_across_events"
+NOT_PROVEN = frozenset({WIN_UNDER_READY_TEST})
 ROUND_CELL_MIN = 30
 ROUND_SIDE_MIN = 100
 ROUND_SHRINK = 10
@@ -79,9 +72,6 @@ LIGHT_RECENT_TEST = "habit_light_buy_recent"
 LIGHT_RECENT_SERIES = 3
 LIGHT_RECENT_WEIGHT = 10
 OPERATOR_WINDOWS_TEST = "operator_timing_windows"
-UTILITY_EARLY_5_TEST = "habit.utility_5"
-SPOTS_OWN_ACROSS_TEST = "spots_own_across_events"
-SPOTS_STANDARD_ACROSS_TEST = "spots_standard_across_events"
 HOLDER_AGENT_TEST = "operator_holder_agent"
 OUTLAW_HOLDER_AGENT_TEST = "outlaw_holder_agent"
 REVIEW_LINES_TEST = "review_lines"

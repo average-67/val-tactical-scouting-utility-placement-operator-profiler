@@ -1,13 +1,14 @@
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import FORECAST_FROM
 from val_scout.evaluate.veto.holdout import Trial, replay_records, summarise, trials
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 from val_scout.services.veto.form import Book, Vetoed
 
 if TYPE_CHECKING:
     from val_scout.schemas.checks.evaluation import ReplayRecord
+
+START = datetime(2026, 1, 1, tzinfo=UTC)
 
 type Steps = list[tuple[str | None, str, str]]
 
@@ -24,7 +25,7 @@ USUAL = _steps("ascent", "bind", "lotus", "split", "abyss", "haven", "sunset")
 OTHER = _steps("sunset", "haven", "abyss", "bind", "split", "lotus", "ascent")
 
 
-def _series(day: int, steps: Steps, start: datetime = FORECAST_FROM) -> Vetoed:
+def _series(day: int, steps: Steps, start: datetime = START) -> Vetoed:
     return Vetoed(day, start + timedelta(days=day), ("a", "b"), steps)
 
 
@@ -96,22 +97,33 @@ def test_the_decider_is_called_when_the_second_bans_start() -> None:
 def test_the_league_baseline_names_the_most_common_open_map() -> None:
     held = [_series(d, USUAL) for d in range(1, 4)]
     found = {t.seq: t for t in _run(held) if t.sid == 3}
-    assert {found[1].league, found[2].league} == {"ascent", "bind"}
-    assert (found[3].league_live, found[4].league_live) == ("lotus", "split")
+    assert {found[1].league[0], found[2].league[0]} == {"ascent", "bind"}
+    assert (found[3].league_live[0], found[4].league_live[0]) == ("lotus", "split")
 
 
-def test_only_series_after_the_weights_were_chosen_are_scored() -> None:
-    early = [_series(d, USUAL, FORECAST_FROM - timedelta(days=30)) for d in range(1, 4)]
-    late = [_series(d, USUAL) for d in range(1, 12)]
-    late = [v._replace(sid=100 + v.sid) for v in late]
-    note = summarise(_run(early + late), vetoed=14)
-    assert (note.vetoed_series, note.scored_series) == (14, 11)
+def test_every_series_with_an_earlier_one_is_scored() -> None:
+    held = [_series(d, USUAL) for d in range(1, 13)]
+    note = summarise(_run(held), vetoed=12)
+    assert (note.vetoed_series, note.scored_series) == (12, 11)
     ban = note.before[0]
     assert (ban.step, ban.series, ban.steps, ban.hits) == (VetoAction.ban, 11, 22, 22)
     assert ban.hits <= ban.hits_in_two <= ban.hits_in_three <= ban.steps
     assert ban.gain is not None
-    assert summarise(_run(early), vetoed=3).before == []
-    assert summarise(_run(late[:5]), vetoed=5).live[0].gain is None
+    assert summarise(_run(held[:5]), vetoed=5).live[0].gain is None
+
+
+def test_the_live_decider_of_a_best_of_five_has_the_maps_left_open() -> None:
+    long: Steps = [
+        ("a", "ban", "ascent"),
+        ("b", "ban", "bind"),
+        ("a", "pick", "lotus"),
+        ("b", "pick", "split"),
+        ("a", "pick", "abyss"),
+        ("b", "pick", "haven"),
+        (None, "decider", "sunset"),
+    ]
+    found = next(t for t in _run([_series(1, long), _series(2, long)]) if t.seq == 5)
+    assert set(found.live) == {"abyss", "haven", "sunset"}
 
 
 def test_a_later_name_counts_only_in_the_wider_counts() -> None:
@@ -119,7 +131,7 @@ def test_a_later_name_counts_only_in_the_wider_counts() -> None:
     names = ["ascent", "bind", "lotus"]
     trial = Trial(
         1, at, VetoWho.team, VetoAction.ban, 1, VetoVerdict.habit, names, names,
-        ("lotus",), "ascent", "ascent",
+        ("lotus",), ["ascent"], ["ascent", "lotus"],
     )  # fmt: skip
     [note] = summarise([trial], vetoed=1).before
     assert (note.hits, note.hits_in_two, note.hits_in_three) == (0, 0, 1)

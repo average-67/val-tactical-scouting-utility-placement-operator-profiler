@@ -2,7 +2,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
-from pydantic import ValidationError
 from sqlalchemy import update
 
 from support.client import client_of, live_of
@@ -56,10 +55,13 @@ def test_a_load_that_cannot_be_read_keeps_the_last_data(
     client = client_of(url)
     data = live_of(client)
     before = data.current
-    broken = t.evaluations.insert().values(id=1, result={"rows": "bad"})
-    _write(url, _renamed(), broken, update(t.versions).values(load=2, evaluation=1))
+    _write(url, _renamed(), update(t.versions).values(load=2))
 
-    with pytest.raises(ValidationError):
+    def unreadable(_: object) -> None:
+        raise ValueError
+
+    monkeypatch.setattr(live, "Store", unreadable)
+    with pytest.raises(ValueError):  # noqa: PT011
         data.refresh()
 
     class Stop(BaseException):

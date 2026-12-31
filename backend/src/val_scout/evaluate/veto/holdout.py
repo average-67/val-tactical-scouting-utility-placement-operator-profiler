@@ -3,7 +3,6 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.numbers.order import ranked
-from val_scout.core.rules import FORECAST_FROM
 from val_scout.evaluate.base.bootstrap import NOTHING, resampled, share_gain
 from val_scout.evaluate.base.study import Study
 from val_scout.schemas.checks.evaluation import ReplayRecord, VetoHoldoutNote, VetoScoreNote
@@ -11,6 +10,7 @@ from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 from val_scout.services.matches.history import series_keys
 from val_scout.services.veto import form as veto_form
 from val_scout.services.veto import plan as veto_plan
+from val_scout.services.veto.form import NAMED, RECENT_SERIES
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -21,7 +21,6 @@ if TYPE_CHECKING:
 
 type Slot = tuple[VetoWho, VetoAction]
 LEAST_SERIES = 10
-RECENT_SERIES = 10
 
 
 class Trial(NamedTuple):
@@ -34,8 +33,8 @@ class Trial(NamedTuple):
     before: list[str]
     live: list[str]
     played: tuple[str, ...]
-    league: str | None
-    league_live: str | None
+    league: list[str]
+    league_live: list[str]
 
 
 def _actual(held: Vetoed) -> dict[Slot, frozenset[str]]:
@@ -54,15 +53,13 @@ def _actual(held: Vetoed) -> dict[Slot, frozenset[str]]:
 
 def _gone(held: Vetoed, slot: Slot) -> set[str]:
     sides = dict(zip(held.teams, (VetoWho.team, VetoWho.opponent), strict=True))
+    if slot[1] == VetoAction.decider:
+        return {m for _, _, m in held.steps[:4]}
     out: set[str] = set()
-    banned: set[str] = set()
     for team, action, m in held.steps:
         who = VetoWho.both if action == VetoAction.decider else sides.get(team or "")
-        second_ban = action == VetoAction.ban and team in banned
-        if (who, action) == slot or (second_ban and slot[1] == VetoAction.decider):
+        if (who, action) == slot:
             break
-        if action == VetoAction.ban and team:
-            banned.add(team)
         out.add(m)
     return out
 
@@ -78,10 +75,9 @@ class League:
             for (_, action), maps in _actual(v).items():
                 self.counts[action].update(maps)
 
-    def top(self, action: VetoAction, pool: Collection[str], gone: Collection[str]) -> str | None:
-        return next(
-            (m for m, _ in ranked(self.counts[action]) if m in pool and m not in gone), None
-        )
+    def top(self, action: VetoAction, pool: Collection[str], gone: Collection[str]) -> list[str]:
+        found = (m for m, _ in ranked(self.counts[action]) if m in pool and m not in gone)
+        return [*found][:NAMED]
 
 
 def trials(book: Book) -> list[Trial]:
@@ -105,7 +101,7 @@ def trials(book: Book) -> list[Trial]:
         ):
             who, action = slot
             named = league.top(action, pool, used)
-            used.update([named] if named else [])
+            used.update(named[:1])
             if slot not in actual:
                 continue
             gone = _gone(target, slot)
@@ -129,14 +125,16 @@ def trials(book: Book) -> list[Trial]:
 
 def _note(step: VetoAction, tried: Sequence[Trial], *, live: bool) -> VetoScoreNote:
     first: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    league_within = 0
     within = [0, 0]
     for t in tried:
         names, league = (t.live, t.league_live) if live else (t.before, t.league)
         s = first[t.sid]
         s[0] += names[:1] != [] and names[0] in t.played
         s[1] += 1
-        s[2] += league in t.played
+        s[2] += league[:1] != [] and league[0] in t.played
         s[3] += 1
+        league_within += not set(league).isdisjoint(t.played)
         for i in range(2):
             within[i] += not set(names[: i + 2]).isdisjoint(t.played)
     x, n, bx = (sum(v[i] for v in first.values()) for i in (0, 1, 2))
@@ -154,6 +152,7 @@ def _note(step: VetoAction, tried: Sequence[Trial], *, live: bool) -> VetoScoreN
         low=rate.low,
         high=rate.high,
         league_hits=bx,
+        league_hits_in_three=league_within,
         gain=gain.value,
         gain_low=gain.low,
         gain_high=gain.high,
@@ -161,7 +160,7 @@ def _note(step: VetoAction, tried: Sequence[Trial], *, live: bool) -> VetoScoreN
 
 
 def summarise(tried: Iterable[Trial], vetoed: int) -> VetoHoldoutNote:
-    scored = [t for t in tried if t.at >= FORECAST_FROM]
+    scored = list(tried)
     by_step = {a: found for a in VetoAction if (found := [t for t in scored if t.step == a])}
     return VetoHoldoutNote(
         vetoed_series=vetoed,
@@ -193,7 +192,6 @@ def replay_records(
 
 class Vetoes(Study[tuple[VetoHoldoutNote, list[ReplayRecord]]]):
     name = "vetoes"
-    hackathon_only = True
 
     def run(self, store: Store) -> tuple[VetoHoldoutNote, list[ReplayRecord]]:
         book = veto_form.book(store)

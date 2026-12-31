@@ -1,4 +1,5 @@
 from collections import defaultdict
+from itertools import groupby
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.rules import (
@@ -25,9 +26,9 @@ if TYPE_CHECKING:
 
 LABELS = {
     PROTECT_BEST_TEST: "opponent's first ban hits the team's best map by win rate, against the "
-    "league's first-ban rate of that map (leave one series out)",
+    "league's first-ban rate of that map in the earlier series",
     PROTECT_PLAYED_TEST: "opponent's first ban hits the team's most played map, against the "
-    "league's first-ban rate of that map (leave one series out)",
+    "league's first-ban rate of that map in the earlier series",
 }
 
 
@@ -63,11 +64,6 @@ class Series:
             self.started.setdefault(r.series, r.at)
             self.teams[r.series].add(r.team)
             self.by_team[r.team].append(r)
-        self.slots: dict[str, int] = defaultdict(int)
-        for found in self.first.values():
-            for _, m in found:
-                self.slots[m] += 1
-        self.total = sum(self.slots.values())
 
     def record(self, team: str, series: int) -> dict[str, tuple[int, int]]:
         record: dict[str, tuple[int, int]] = defaultdict(lambda: (0, 0))
@@ -77,31 +73,37 @@ class Series:
                 record[r.map] = (won + r.won, count + 1)
         return record
 
-    def league(self, series: int, top: str) -> float:
-        own = sum(m == top for _, m in self.first[series])
-        return (self.slots[top] - own) / (self.total - len(self.first[series]))
-
     def rows(self) -> dict[str, list[tuple[int, int, float]]]:
         rows: dict[str, list[tuple[int, int, float]]] = {
             PROTECT_BEST_TEST: [],
             PROTECT_PLAYED_TEST: [],
         }
-        for series in sorted(self.first):
-            if self.total == len(self.first[series]):
-                continue
-            for team in sorted(self.teams.get(series, ())):
-                faced = [m for t, m in self.first[series] if t != team]
-                if not faced:
-                    continue
-                record = self.record(team, series)
-                picks = {
-                    PROTECT_BEST_TEST: best_win_rate(record, PROTECT_BEST_LEAST),
-                    PROTECT_PLAYED_TEST: most_played(record, PROTECT_PLAYED_LEAST),
-                }
-                for key, top in picks.items():
-                    if top is not None:
-                        rows[key].append((series, int(faced[0] == top), self.league(series, top)))
+        slots: dict[str, int] = defaultdict(int)
+        total = 0
+        ordered = sorted((s for s in self.first if s in self.started), key=self._order)
+        for _, together in groupby(ordered, key=self.started.__getitem__):
+            started = list(together)
+            for series in started:
+                for team in sorted(self.teams[series]):
+                    faced = [m for t, m in self.first[series] if t != team]
+                    if not faced or not total:
+                        continue
+                    record = self.record(team, series)
+                    picks = {
+                        PROTECT_BEST_TEST: best_win_rate(record, PROTECT_BEST_LEAST),
+                        PROTECT_PLAYED_TEST: most_played(record, PROTECT_PLAYED_LEAST),
+                    }
+                    for key, top in picks.items():
+                        if top is not None:
+                            rows[key].append((series, int(faced[0] == top), slots[top] / total))
+            for series in started:
+                for _, m in self.first[series]:
+                    slots[m] += 1
+                    total += 1
         return rows
+
+    def _order(self, series: int) -> tuple[datetime, int]:
+        return self.started[series], series
 
 
 def holdout(results: Iterable[Result], steps: Iterable[Step]) -> list[FeatureNote]:

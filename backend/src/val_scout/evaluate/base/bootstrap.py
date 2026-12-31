@@ -52,7 +52,7 @@ def spearman(pairs: Sequence[tuple[float, float]]) -> float | None:
 
 
 def _round(value: float | None) -> float | None:
-    return None if value is None else round(value, 3)
+    return None if value is None else round(value, 4)
 
 
 def resampled[K: (str, int), T](
@@ -81,12 +81,13 @@ def benjamini_hochberg(ps: list[float | None], q: float = 0.05) -> list[bool]:
     return [i in passed for i in range(len(ps))]
 
 
-def share_gain[K: (str, int)](teams: Mapping[K, Sequence[int]]) -> Found:
+def share_gain[K: (str, int)](teams: Mapping[K, Sequence[float]]) -> Found:
     found = {t: s for t, s in teams.items() if s[1] and s[3]}
 
-    def gain(shares: list[Sequence[int]]) -> float:
+    def gain(shares: list[Sequence[float]]) -> float:
         hit, total, baseline_x, baseline_n = (sum(s[i] for s in shares) for i in range(4))
         return hit / total - baseline_x / baseline_n
 
     x, n, bx, bn = (sum(s[i] for s in found.values()) for i in range(4))
-    return resampled(found, gain, bx / bn if bn else None).with_counts((x, n, bx, bn))
+    counts = (round(x), round(n), round(bx), round(bn))
+    return resampled(found, gain, bx / bn if bn else None).with_counts(counts)

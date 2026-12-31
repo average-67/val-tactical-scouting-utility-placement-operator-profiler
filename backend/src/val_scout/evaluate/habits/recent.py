@@ -7,9 +7,10 @@ from val_scout.core.rules import LIGHT_RECENT_SERIES, LIGHT_RECENT_WEIGHT, shrin
 from val_scout.dao.reads.evaluation import units
 from val_scout.evaluate.base.bootstrap import brier, resampled, skill
 from val_scout.evaluate.base.notes import repeat_note
-from val_scout.evaluate.habits.across_events import LIGHT_LEAST
 from val_scout.evaluate.habits.habit_rounds import by_unit
 from val_scout.schemas.enums import HabitKey, HabitTest
+
+LIGHT_LEAST = 4
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

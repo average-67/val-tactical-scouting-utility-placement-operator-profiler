@@ -2,12 +2,9 @@ from fastapi import APIRouter
 
 from val_scout.api.deps import Applicable, Data, MapFilters
 from val_scout.api.responses import problem
-from val_scout.core.errors import NotFound
 from val_scout.schemas.catalog import FiltersOut, HealthOut, PlayerPlacesOut, TeamEntry
 from val_scout.schemas.checks.accuracy import AccuracyOut
 from val_scout.schemas.enums import ErrorCode
-
-NO_DATA = problem(404, "no evaluation was saved yet", ErrorCode.not_found)
 
 
 def router() -> APIRouter:
@@ -56,18 +53,16 @@ def router() -> APIRouter:
     @api.get(
         "/accuracy",
         summary="Show how often each call the app makes came true",
-        description="Decision: how far to trust each call, and which numbers are only a record.\n\n"
-        "One row per call the app makes (`kind`): how often it came true on games its rule "
-        "never saw (`ours`, count of total), how often a plain guess did on the same tries "
-        "(`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: "
-        "shown as what happened, `too_few_games`). `habits` give the result per habit and side. "
-        "`history_only` lists the served numbers that are a record and never a forecast. A flag "
-        "has the `kind` of its row. The method is in docs/evaluation.md.",
-        responses=NO_DATA,
+        description="Decision: how far to trust each call, and what is only history.\n\n"
+        "One row per thing the app shows (`kind`): how often it came true on games its rule "
+        "never saw (`ours`, count of total), how often a plain guess did (`guess`), `better` "
+        "and `result` (`holds_up`: the call is a flag, `record_only`: it does not tell the next "
+        "game, `too_few_games`), and `use` (call, history, or check: our record against GRID's "
+        "own totals). `habits` give the same per habit and side. A flag has the `kind` of its "
+        "row. Empty lists until `val-scout evaluate` has run on this database. The method is in "
+        "docs/evaluation.md.",
     )
     def accuracy(data: Data) -> AccuracyOut:
-        if data.accuracy is None:
-            raise NotFound(ErrorCode.not_found, path="/api/accuracy")
         return data.accuracy
 
     return api
