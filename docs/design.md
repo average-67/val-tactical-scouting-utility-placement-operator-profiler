@@ -53,7 +53,7 @@ Rules:
 
 ### Tones
 
-A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has one colour on every page. The tone colours the mark, a faint wash in the tile's corner (`--wash`), a mark that stands in for a picture (`MarkArt`) and the ground behind a figure. Bars, dashes, rings, cells and numbers keep the colours of the data: a tone never says good or bad, and it never replaces a word. A row of the habit board has one tone, for its icon (`HabitMark`) and its bar; early first kills are green, as pistol rounds have the same crosshair in orange. Every tone passes 4.5:1 on a tile in both themes.
+A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has one colour on every page. The tone colours the mark, a faint wash in the tile's corner (`--wash`), a mark that stands in for a picture (`MarkArt`) and the ground behind a figure. Bars, dashes, rings, cells and numbers keep the colours of the data: a tone never says good or bad, and it never replaces a word. A row of habits has one tone, for its icon (`HabitMark`) and its bar (`habitFill`), on Habits and on Head to head. Where another team stands beside it, the bar of that team is grey (`chart-5`). Early first kills are green, as pistol rounds have the same crosshair in orange. Every tone passes 4.5:1 on a tile in both themes.
 
 | Tone | Dark | Light | Marks |
 | -- | -- | -- | -- |
@@ -237,7 +237,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
 | A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100%, the league as a 2 px line over it |
-| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right |
+| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right; a row with a colour of its own (`fill`) has it over `chart-5` |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
 | The one share a card is about | `Ring` | 44 ticks, the league as one longer tick |
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
@@ -265,11 +265,12 @@ One look per job, the same in both apps: the parts below are the same files in t
 
 ## Tooltips
 
-- One layer (`TipLayer`) draws every tooltip. A page spreads `tipOn(tip)` on the element, or wraps one child in `Tip`; a percent written with `Share` opens its own sample. No `data-tip` by hand and no native `title`: `tests/design-kit.test.ts` fails on both. `Hint` is a note that opens on a press and may hold a link; a tooltip never holds anything to click.
+- One layer (`TipLayer`) draws every tooltip. A page spreads `tipOn(tip)` on the element, or wraps one child in `Tip`; a percent written with `Share` opens its own sample. No `data-tip` by hand and no native `title`: `tests/design-kit.test.ts` fails on both. `Hint` is a note: it opens under the mouse, on focus and on a tap, and may hold a link. A tooltip never holds anything to click.
 - A **label** is one line, for icon buttons, short hints and a sample alone, "40/47 rounds". An **info** card is for something with an identity: its name, two to four values, and a picture only where none stands under the pointer. A **chart** card is for a number with a history or a breakdown: the value and one small chart.
 - One tooltip, one thing. It speaks for the thing under the pointer and not for its neighbours: each bar of a plot, each name and each percent has its own. A number beside an icon gets the word of the icon, "Maps". A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
 - A tooltip says what the place does not say. The layer leaves out what stands there: a bar, the percents of the team and the league, a sample, a total, the title of the widget, the line under the title. Where only the samples are left the tooltip is a label, "2/13 series, 🏆 151 series", and where nothing is left, nothing opens. A chart in a card is always a second picture.
 - The title says what is counted, in about six words. When the title is a name, the line under it says what the number counts. The head has the title on the left and the number on the right of one line; the samples share the line under it, the one of the team on the left and the one of the league, with its trophy, on the right. In a row the sample of the team stands behind both percents, "63% 🏆 70% 76/120 rounds", and a league without a number of the team beside it takes the place of that number. A sample that is the same in every row stands once, in the head.
+- Nothing in a tooltip is larger than its title, 14 px (`text-body`), and the rest is 13 px. The number stands out by its weight and by the grey beside it. `tests/design-kit.test.ts` fails on a larger class.
 - The league is the trophy with its percent right beside the number of the team, "85% 🏆 71%", as on the pages, never a row or a sentence of its own. Another side has its short name, "85% Role 71%". The two numbers say the gap: no "14 points more than the league", no "0:32 faster", no "pts". No brackets in a tooltip.
 - A row of a widget is one stop for the keyboard. Its card then holds the parts that a pointer reads one by one: `parts` on the card. A cell with two numbers, "3 × 5", works the same way: each half has its own tooltip, and `cellCard` puts both in the card of the cell. The left half of the cell belongs to the left number and the right half to the right one.
 - A card uses the colours of the thing pointed at.

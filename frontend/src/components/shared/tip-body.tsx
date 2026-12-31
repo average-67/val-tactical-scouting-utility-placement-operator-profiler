@@ -73,7 +73,7 @@ function Head({ card: { title, sub, picture, value, league, count, few } }: Labe
               {value && (
                 <span
                   className={cn(
-                    'font-label text-kpi-sm font-bold whitespace-nowrap',
+                    'font-label text-body font-bold whitespace-nowrap',
                     !few && 'text-popover-foreground',
                   )}
                 >
