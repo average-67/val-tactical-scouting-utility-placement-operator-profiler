@@ -5,12 +5,12 @@ from collections import Counter, defaultdict
 from operator import attrgetter
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.points import Point
+from val_scout.core.map.points import Point
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Iterable, Iterator, Sequence
 
-    from val_scout.core.aim import Vec
+    from val_scout.core.fights.aim import Vec
 
 UTILITY_RADIUS = 350.0
 PEAK_CAP = 1200

@@ -4,13 +4,15 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support.world import START, Side, World, three_team_league
-from val_scout.core.evidence import Evidence
+from val_scout.core.numbers.evidence import Evidence
 from val_scout.core.rules import FLAG_AGENT_TEST
-from val_scout.evaluate import evaluation, flags, spots_team
+from val_scout.evaluate import evaluation
+from val_scout.evaluate.base.notes import habit_note
+from val_scout.evaluate.habits import flags
 from val_scout.evaluate.markdown import to_markdown
-from val_scout.evaluate.notes import habit_note
+from val_scout.evaluate.spots import teams as spots_team
+from val_scout.schemas.checks.evaluation import Evaluation, RepeatNote
 from val_scout.schemas.enums import HabitKey, HabitTest
-from val_scout.schemas.evaluation import Evaluation, RepeatNote
 from val_scout.services.spots.cluster import Base, Cast
 from val_scout.services.spots.find import Place
 
@@ -78,7 +80,7 @@ def test_the_operator_agent_share_is_of_the_rounds_held(store: Open) -> None:
         when = START + timedelta(days=day)
         holder = Side(team, agents, guns=guns)
         world.game(holder, Side("o"), won="1" * 11, event=event, when=when)
-    notes = {n.key: n for n in flags.run(store(world, detail_only=True))}
+    notes = {n.key: n for n in flags.Flags().run(store(world, detail_only=True))}
     hit = notes[FLAG_AGENT_TEST].hit
     assert hit is not None
     assert (hit.count, hit.total) == (13, 20)

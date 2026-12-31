@@ -4,8 +4,8 @@ import type { SpotFilters } from '@/components/spots/spots-data'
 import { numberSpots, spotId, spotKeep } from '@/components/spots/spots-data'
 import type { UtilityView } from '@/components/utility/utility-data'
 import { BANDS, pickSpots, Show, SHOWS } from '@/components/utility/utility-map'
-import { useChoice } from '@/hooks/use-pick'
-import { usePin } from '@/hooks/use-pin'
+import { useChoice } from '@/hooks/address/use-pick'
+import { usePin } from '@/hooks/address/use-pin'
 
 export function useSpotsView(v: UtilityView) {
   const { team, window, map, against, side: sideParam, agent, player, ability, spotsOut } = v

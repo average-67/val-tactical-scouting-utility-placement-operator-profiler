@@ -3,8 +3,8 @@ from fastapi import APIRouter
 from val_scout.api.deps import Applicable, Data, MapFilters
 from val_scout.api.responses import problem
 from val_scout.core.errors import NotFound
-from val_scout.schemas.accuracy import AccuracyOut
 from val_scout.schemas.catalog import FiltersOut, HealthOut, PlayerPlacesOut, TeamEntry
+from val_scout.schemas.checks.accuracy import AccuracyOut
 from val_scout.schemas.enums import ErrorCode
 
 NO_DATA = problem(404, "no evaluation was saved yet", ErrorCode.not_found)

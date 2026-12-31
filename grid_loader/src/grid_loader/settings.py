@@ -23,12 +23,16 @@ def database_url() -> str:
 @dataclass(frozen=True, slots=True)
 class Folders:
     hackathon: Path
-    open_access: Path
+    open_access: Path | None
 
     @classmethod
     def checked(cls, hackathon: Path, open_access: Path) -> Self:
-        for needed in (hackathon / "meta/games.csv", open_access / TITLE / "catalog.json.zst"):
-            if not needed.is_file():
-                msg = f"no match files: {needed} is missing"
+        has_open_access = open_access.is_dir()
+        needed = [hackathon / "meta/games.csv"]
+        if has_open_access:
+            needed.append(open_access / TITLE / "catalog.json.zst")
+        for file in needed:
+            if not file.is_file():
+                msg = f"no match files: {file} is missing"
                 raise SettingsError(msg)
-        return cls(hackathon, open_access / TITLE)
+        return cls(hackathon, open_access / TITLE if has_open_access else None)

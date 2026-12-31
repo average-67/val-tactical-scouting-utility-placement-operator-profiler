@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { AgentArt, AgentIcon } from '@/components/shared/agent-icon'
+import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
-import { MapArt } from '@/components/shared/map-image'
-import { Gun, GunArt } from '@/components/shared/icons'
+import { MapArt } from '@/components/shared/pictures/map-image'
+import { Gun, GunArt } from '@/components/shared/pictures/icons'
 import { cn } from '@/lib/utils'
 
 export const UNIT = 'rounds'

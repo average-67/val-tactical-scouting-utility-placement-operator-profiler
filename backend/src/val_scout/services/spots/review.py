@@ -1,8 +1,8 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Share
-from val_scout.core.review import (
+from val_scout.core.numbers.evidence import Share
+from val_scout.core.numbers.review import (
     CARD_GAMES,
     CARD_NEW_ROUNDS,
     CARD_OLD_ROUNDS,
@@ -13,8 +13,8 @@ from val_scout.core.review import (
     passes_gate,
 )
 from val_scout.dao.reads.games import games_by_id
-from val_scout.schemas.spots import Check, Concentration
-from val_scout.services.ledger import by_newest_event
+from val_scout.schemas.map.spots import Check, Concentration
+from val_scout.services.matches.ledger import by_newest_event
 
 if TYPE_CHECKING:
     from val_scout.dao.store import Store

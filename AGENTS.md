@@ -49,14 +49,15 @@ Work
 | `database/` | tables, views, checks and migrations |
 | `contract/` | the API's OpenAPI file, generated |
 | `e2e/` | browser tests against the running app |
-| `scripts/` | what we run by hand: copy the data |
-| `docs/` | `architecture`, `deploy`, `features`, `decisions`, `design`, `evaluation` (generated), `jetbrains` |
+| `scripts/` | what we run by hand, explained in its `README.md` |
+| `docs/` | how the app works, one subject per file: `README.md` is the index. General knowledge only, no notes about one feature or fix |
 
 ## Commands
 
 | Do | With |
 | -- | -- |
 | Start everything, with live reload | `docker compose up` |
+| Fill the local database | `scripts/load-data.sh` |
 | Install for work on the code | `uv sync`, `uv run prek install` (once), `npm ci` in `frontend/` |
 | Check Python | `uv run prek run --all-files`, `uv run pytest` |
 | Check the frontend | `npm run lint`, `npm run build`, `npm test` in `frontend/` |

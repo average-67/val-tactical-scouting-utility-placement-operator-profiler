@@ -40,7 +40,12 @@ class Changes:
 
 
 def code_version() -> str:
-    rules = [path for folder in RULES for path in (PACKAGE / folder).iterdir() if path.is_file()]
+    rules = [
+        path
+        for folder in RULES
+        for path in (PACKAGE / folder).rglob("*")
+        if path.suffix in {".py", ".json"}
+    ]
     files = sorted(rules) + sorted(MIGRATIONS.glob("[0-9]*"))
     return hashlib.md5(b"".join(f.read_bytes() for f in files), usedforsecurity=False).hexdigest()
 

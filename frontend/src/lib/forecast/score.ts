@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Share } from '@/api/generated'
-import { thisVisit } from '@/lib/app/storage'
+import { thisVisit } from '@/lib/app/kept/storage'
 
 export type Turn = { id: string; taken: string[]; list: string[]; group?: string }
 

@@ -3,7 +3,9 @@ import { expect, it, vi } from 'vitest'
 import type { Spot } from '@/api/generated'
 import type { UtilityView } from '@/components/utility/utility-data'
 
-vi.mock('@/components/shared/names', () => ({ PlayerName: ({ name }: { name: string }) => name }))
+vi.mock('@/components/shared/layout/names', () => ({
+  PlayerName: ({ name }: { name: string }) => name,
+}))
 
 import { UtilityHero } from '@/components/utility/utility-sections'
 

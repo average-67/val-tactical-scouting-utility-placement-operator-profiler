@@ -1,16 +1,16 @@
 from typing import TYPE_CHECKING
 
 from val_scout.core.rules import FORECAST_FROM, SHRINK, TIME_WINDOWS
-from val_scout.evaluate.across_events import LIGHT_LEAST
-from val_scout.evaluate.bootstrap import DRAWS, SEED
-from val_scout.evaluate.halves import LEAST
+from val_scout.evaluate.base.bootstrap import DRAWS, SEED
+from val_scout.evaluate.habits.across_events import LIGHT_LEAST
+from val_scout.evaluate.habits.halves import LEAST
 from val_scout.schemas.enums import HabitKey
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from val_scout.core.evidence import Share
-    from val_scout.schemas.evaluation import (
+    from val_scout.core.numbers.evidence import Share
+    from val_scout.schemas.checks.evaluation import (
         Evaluation,
         RepeatNote,
         VetoHoldoutNote,

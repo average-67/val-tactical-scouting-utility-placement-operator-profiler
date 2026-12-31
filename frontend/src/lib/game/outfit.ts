@@ -1,5 +1,5 @@
-import { type Outfit, outfit, type Style } from '@/lib/app/hats'
-import type { Picture } from '@/lib/app/things'
+import { type Outfit, outfit, type Style } from '@/lib/app/winter/hats'
+import type { Picture } from '@/lib/app/winter/things'
 import { agentKey, capitalise, mapTitle } from '@/lib/text/format'
 import { abilityIcon, hasWeaponImage, type Role, roleOf, WEAPON_H, weaponImage } from './val-assets'
 

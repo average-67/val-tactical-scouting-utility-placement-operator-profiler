@@ -10,7 +10,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (slug: string) => slug.toUpperCase(), options: [] }),
 }))
 

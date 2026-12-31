@@ -1,5 +1,5 @@
 import { useOverview } from '@/api/generated'
-import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
+import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 import { ok } from '@/lib/query/api'
 
 type ScopeLinesProps = { window: string; map?: string }

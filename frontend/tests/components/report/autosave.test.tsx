@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { Editable } from '@/components/report/own-blocks'
+import { Editable } from '@/components/report/editor/own-blocks'
 
 it('saves typed text after a pause, when the tab is hidden and when the field goes away', () => {
   vi.useFakeTimers()

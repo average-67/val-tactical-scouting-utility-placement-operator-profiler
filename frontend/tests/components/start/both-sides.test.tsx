@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('@tanstack/react-router', () => ({ Link: () => null, useSearch: () => ({}) }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ map: (map: string) => ({ to: `/maps/${map}` }) }),
 }))
 const flag = { kind: 'operator_agent', subject: 'jett', side: null, count: 9, total: 10 }
@@ -12,7 +12,7 @@ vi.mock('@/api/generated', async (original) => ({
   useHabits: () => ({ data: undefined }),
   useOperator: () => ({ data: undefined }),
 }))
-vi.mock('@/hooks/use-accuracy', () => ({
+vi.mock('@/hooks/data/use-accuracy', () => ({
   useAccuracyRows: () => ({
     habit: () => undefined,
     habitRow: () => undefined,

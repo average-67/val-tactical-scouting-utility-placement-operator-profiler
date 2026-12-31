@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { useTeamList } from '@/hooks/use-teams'
+import { useTeamList } from '@/hooks/data/use-teams'
 import type { Go } from '@/lib/nav/go'
 import { live, percentText, type Share, xOfN } from '@/lib/stats/shapes'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
 
 type TeamSharesProps = {

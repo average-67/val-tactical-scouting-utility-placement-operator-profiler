@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { tipOn } from '@/lib/app/tips'
-import { useHeadArt } from '@/hooks/use-head-art'
+import { tipOn } from '@/lib/app/tips/tips'
+import { useHeadArt } from '@/hooks/data/use-head-art'
 import { type HeadPicture, loaded } from '@/lib/app/head-picture'
 import { followMask } from './head-mask'
 

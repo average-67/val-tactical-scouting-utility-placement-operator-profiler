@@ -1,10 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { type Hat, OTHER } from '@/lib/app/hats'
-import { anyOf, type Move, SMALL, TRICKS } from '@/lib/app/moves'
-import { addTarget, toss } from '@/lib/app/snow-bits'
-import { tipOn } from '@/lib/app/tips'
-import { addLedge } from '@/lib/app/snow-land'
-import { thing, type Use } from '@/lib/app/things'
+import { type Hat, OTHER } from '@/lib/app/winter/hats'
+import { anyOf, type Move, SMALL, TRICKS } from '@/lib/app/winter/moves'
+import { addTarget, toss } from '@/lib/app/winter/snow-bits'
+import { tipOn } from '@/lib/app/tips/tips'
+import { addLedge } from '@/lib/app/winter/snow-land'
+import { thing, type Use } from '@/lib/app/winter/things'
 import {
   bare,
   COOL_PENGUIN,
@@ -14,9 +14,9 @@ import {
   PENGUIN,
   PINE,
   YOUNG_PINE,
-} from '@/lib/app/winter-art'
-import { useNotice } from '@/hooks/use-notice'
-import { useOutfit } from '@/hooks/use-outfit'
+} from '@/lib/app/winter/winter-art'
+import { useNotice } from '@/hooks/screen/use-notice'
+import { useOutfit } from '@/hooks/screen/use-outfit'
 import { cn } from '@/lib/utils'
 import { Dressed, Worn } from './dressed'
 import { type Bulb, Lights, TreeStar } from './lights'

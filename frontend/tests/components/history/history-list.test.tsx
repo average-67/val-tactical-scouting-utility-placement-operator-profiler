@@ -45,7 +45,7 @@ vi.mock('@/api/generated', async (original) => ({
     return { isPending: false, data: { status: 200, data: { matches } } }
   },
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => `team ${s}`, options: [] }),
   usePageSearch: () => url(),
 }))
@@ -54,7 +54,7 @@ vi.mock('@/components/filters/select', () => ({
     <input aria-label={p.label} value={p.value} onChange={(e) => p.onChange(e.target.value)} />
   ),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ match: (...asked: unknown[]) => asked }),
 }))
 vi.mock('@/components/history/match-row', () => ({

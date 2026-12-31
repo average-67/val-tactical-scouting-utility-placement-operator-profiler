@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { RoundEnd, Side } from '@/api/generated'
 import type { RoundEnding, Share as ShareValue } from '@/api/generated'
-import { Block, Seg } from '@/components/shared/layout'
-import { SplitRing } from '@/components/shared/ring'
-import { Share } from '@/components/shared/share'
+import { Block, Seg } from '@/components/shared/layout/block'
+import { SplitRing } from '@/components/shared/charts/ring'
+import { Share } from '@/components/shared/charts/share'
 import { live } from '@/lib/stats/shapes'
 import { SIDE_LABEL } from '@/lib/text/format'
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { type Fought, styles } from '@/components/players/fights-data'
+import { type Fought, styles } from '@/components/players/fights/fights-data'
 
 const share = (count: number, total = 100) => ({ count, total })
 const player = (name: string, maps: number, kills: number) =>

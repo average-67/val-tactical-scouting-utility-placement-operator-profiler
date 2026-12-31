@@ -1,7 +1,7 @@
 import math
 from typing import TYPE_CHECKING
 
-from val_scout.core.aim import (
+from val_scout.core.fights.aim import (
     AIM_CASTS,
     AIM_LEAGUE_CASTS,
     AIM_LEAGUE_TEAMS,
@@ -13,17 +13,17 @@ from val_scout.core.aim import (
     aimed,
     direction,
 )
-from val_scout.core.callouts import near
-from val_scout.core.evidence import Share
-from val_scout.core.minimaps import MINIMAPS, cell_of
+from val_scout.core.map.callouts import near
+from val_scout.core.map.minimaps import MINIMAPS, cell_of
+from val_scout.core.numbers.evidence import Share
 from val_scout.dao.reads.games import games_by_id
-from val_scout.schemas.spots import Aim, Wall
+from val_scout.schemas.map.spots import Aim, Wall
 
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-    from val_scout.core.aim import Vec
-    from val_scout.core.points import Point
+    from val_scout.core.fights.aim import Vec
+    from val_scout.core.map.points import Point
     from val_scout.dao.store import Store
     from val_scout.services.spots.find import Found, League
 

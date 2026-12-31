@@ -1,6 +1,6 @@
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import Side
-from val_scout.schemas.spots import Spot
+from val_scout.schemas.map.spots import Spot
 
 
 def spot(cell: int, x: int, n: int, side: Side = Side.defender, ability: str = "trap") -> Spot:

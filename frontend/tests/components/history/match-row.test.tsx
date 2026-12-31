@@ -10,13 +10,13 @@ vi.mock('@tanstack/react-router', () => ({
     <a href={`${to}?${new URLSearchParams(Object.entries(search ?? {}))}`} {...rest} />
   ),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({
     name: (s: string) => s.toUpperCase(),
     options: [{ slug: 'nrg', tag: 'NRG' }],
   }),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ team: (slug: string) => ({ to: `/teams/${slug}` }) }),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))

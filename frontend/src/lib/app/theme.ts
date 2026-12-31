@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { readStored, writeStored } from '@/lib/app/storage'
+import { readStored, writeStored } from '@/lib/app/kept/storage'
 
 export type Theme = 'dark' | 'light'
 

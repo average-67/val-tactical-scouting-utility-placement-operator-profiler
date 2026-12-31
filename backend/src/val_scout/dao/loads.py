@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from sqlalchemy import select
 
 from val_scout.dao import tables as t
-from val_scout.schemas.evaluation import Evaluation
+from val_scout.schemas.checks.evaluation import Evaluation
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine

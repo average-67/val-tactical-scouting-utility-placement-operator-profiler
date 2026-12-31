@@ -12,13 +12,13 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/hooks/use-match-page', () => ({
+vi.mock('@/hooks/address/use-match-page', () => ({
   useMatchPage: () => ({ team: 'c9', q: {}, show, open, tab: 'match', ...page.now }),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ team: (slug: string) => ({ to: `/teams/${slug}` }) }),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
   useTeamOption: (slug: string) =>
     slug === 'gone' ? undefined : { name: slug.toUpperCase(), tag: slug },

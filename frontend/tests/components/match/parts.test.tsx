@@ -24,7 +24,7 @@ vi.mock('@tanstack/react-router', () => ({
     )
   },
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({
     name: (s: string) => s.toUpperCase(),
     options: [{ slug: 'c9' }, { slug: 'nrg' }],
@@ -34,12 +34,12 @@ vi.mock('@/hooks/use-teams', () => ({
   useTab: () => 'match',
   useTeamOption: () => ({}),
 }))
-vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'g2' }) }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
-vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => data.theirs }))
+vi.mock('@/hooks/address/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'g2' }) }))
+vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/data/use-their-match', () => ({ useTheirMatch: () => data.theirs }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
-vi.mock('@/hooks/use-one-game', () => ({
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
+vi.mock('@/hooks/data/use-one-game', () => ({
   useGame: () => ({ pending: false, one: undefined }),
   useRound: () => ({ pending: false, one: undefined }),
 }))
@@ -51,7 +51,7 @@ vi.mock('@/api/generated', async (load) => ({
 
 import { OurCalls } from '@/components/match/calls'
 import { PARTS, useGameLook } from '@/components/match/parts'
-import { Hero } from '@/components/shared/hero'
+import { Hero } from '@/components/shared/cards/hero'
 
 const player = (name: string, agent: string, kills: number): MapPlayer => ({
   name,

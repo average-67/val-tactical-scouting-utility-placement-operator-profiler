@@ -3,7 +3,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { type ReactNode } from 'react'
 import { teamFromPath, teamTarget } from '@/lib/nav/nav'
 import { getSavedTeam } from '@/lib/nav/carry'
-import { useRouteTeam } from '@/hooks/use-teams'
+import { useRouteTeam } from '@/hooks/data/use-teams'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 

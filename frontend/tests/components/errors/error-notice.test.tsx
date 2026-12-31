@@ -14,8 +14,8 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({}),
   useSearch: () => search,
 }))
-vi.mock('@/hooks/use-teams', async (orig) => ({
-  ...(await orig<typeof import('@/hooks/use-teams')>()),
+vi.mock('@/hooks/data/use-teams', async (orig) => ({
+  ...(await orig<typeof import('@/hooks/data/use-teams')>()),
   useTeamList: () => ({ name: (slug: string) => ({ a: 'Alpha', b: 'Beta' })[slug] ?? slug }),
 }))
 

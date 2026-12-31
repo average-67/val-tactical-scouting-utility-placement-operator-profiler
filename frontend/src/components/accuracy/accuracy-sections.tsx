@@ -1,10 +1,10 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { Check, Minus } from 'lucide-react'
 import type { HistoryKind } from '@/api/generated'
-import { Pair } from '@/components/shared/bars'
-import { Block } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { Share } from '@/components/shared/share'
+import { Pair } from '@/components/shared/charts/bars'
+import { Block } from '@/components/shared/layout/block'
+import { Legend } from '@/components/shared/charts/legend'
+import { Share } from '@/components/shared/charts/share'
 import {
   type CallRow,
   callsOf,
@@ -15,7 +15,7 @@ import {
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
 import { countText, isFaded } from '@/lib/stats/shapes'
-import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
 import { cn } from '@/lib/utils'

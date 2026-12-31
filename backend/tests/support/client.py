@@ -9,7 +9,7 @@ from val_scout.core.settings import Settings
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-    from val_scout.services.live import LiveData
+    from val_scout.services.live.dataset import LiveData
 
 
 def client_of(url: str, **changes: Any) -> TestClient:

@@ -1,9 +1,9 @@
 /// <reference types="node" />
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { type Api, EditorCtx } from '@/components/report/dnd'
+import { type Api, EditorCtx } from '@/components/report/editor/dnd'
 import { Paper } from '@/components/report/report'
-import { Tile } from '@/components/report/sheet-tiles'
+import { Tile } from '@/components/report/sheet/sheet-tiles'
 import { COVER, toggleHidden } from '@/lib/report/draft-ops'
 import { emptyDraft } from '@/lib/report/report-store'
 import { GRID_LINE } from '@/lib/text/notices'

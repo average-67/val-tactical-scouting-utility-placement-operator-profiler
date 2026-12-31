@@ -6,7 +6,7 @@ import { MapSidesBlock } from '@/components/veto/map-sides'
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ map: (map: string) => ({ to: `/maps/${map}` }) }),
 }))
 

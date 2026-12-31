@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from support.client import client_of
 from support.world import evaluation_of, three_team_league
 from val_scout.cli import main
-from val_scout.core.evidence import Evidence
+from val_scout.core.numbers.evidence import Evidence
 from val_scout.dao.loads import read_evaluation
 from val_scout.dao.store import connect
 from val_scout.evaluate import evaluation as suites

@@ -1,11 +1,11 @@
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import THIN
+from val_scout.core.numbers.evidence import THIN
 from val_scout.schemas.enums import Side
 
 if TYPE_CHECKING:
-    from val_scout.core.points import Point
-    from val_scout.schemas.spots import Spot
+    from val_scout.core.map.points import Point
+    from val_scout.schemas.map.spots import Spot
 
 COUNTERS = 3
 DEFAULTS = 3

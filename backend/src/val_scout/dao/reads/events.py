@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from sqlalchemy import Boolean, Double, Float, Integer, String, cast, func, select
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 
-from val_scout.core.abilities import CLASS_OF
+from val_scout.core.agents.abilities import CLASS_OF
 from val_scout.core.rules import ROUND_SECONDS
 from val_scout.dao import tables as t
 from val_scout.dao.store import kept

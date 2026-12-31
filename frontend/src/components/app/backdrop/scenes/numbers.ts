@@ -1,4 +1,4 @@
-import type { Rgb, Scene, SceneContext } from '../scene'
+import type { Rgb, Scene, SceneContext } from '@/components/app/backdrop/scene'
 import { between } from '@/lib/app/random'
 import { INK, LIT } from './contour-const'
 import { contour } from './contour'

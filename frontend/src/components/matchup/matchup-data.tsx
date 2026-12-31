@@ -1,6 +1,6 @@
 import { Side } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
-import { AbilityIcon } from '@/components/shared/icons'
+import { AbilityIcon } from '@/components/shared/pictures/icons'
 import type { MapPoint } from '@/components/map/map-view'
 import { percentText, xOfN } from '@/lib/stats/shapes'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'

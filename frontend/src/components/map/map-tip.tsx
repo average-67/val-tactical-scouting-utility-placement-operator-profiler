@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { TipBody } from '@/components/shared/tip-body'
-import { placeOnMap } from '@/lib/app/tip-place'
+import { TipBody } from '@/components/shared/tips/tip-body'
+import { placeOnMap } from '@/lib/app/tips/tip-place'
 import type { TipCard } from '@/lib/stats/tip'
 
 type MapTipProps = { fx: number; fy: number; card: TipCard; onClose: () => void }

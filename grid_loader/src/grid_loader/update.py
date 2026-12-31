@@ -8,7 +8,7 @@ from grid_loader.database.connection import only_one
 from grid_loader.database.log import Changes, RefusedError
 from grid_loader.database.staging import Staging
 from grid_loader.database.write import News, write
-from grid_loader.read import files
+from grid_loader.read.sources import files
 from grid_loader.rows.update import Before, Update
 from vantage_database import migrate
 

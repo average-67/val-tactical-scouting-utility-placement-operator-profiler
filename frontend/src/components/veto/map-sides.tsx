@@ -1,8 +1,8 @@
 import type { VetoSide } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { Block, SubHead } from '@/components/shared/layout'
-import { MapImage } from '@/components/shared/map-image'
-import { useLinks } from '@/hooks/use-links'
+import { BarList } from '@/components/shared/charts/bars'
+import { Block, SubHead } from '@/components/shared/layout/block'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { useLinks } from '@/hooks/address/use-links'
 import { live } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 

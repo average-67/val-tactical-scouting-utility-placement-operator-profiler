@@ -1,8 +1,8 @@
 import { type PointerEvent, useEffect, useRef } from 'react'
 import { useTheme } from '@/lib/app/theme'
-import { sinceFrame } from '@/lib/app/motion'
-import { carry, hold, release, toss } from '@/lib/app/snow-bits'
-import { addLedge } from '@/lib/app/snow-land'
+import { sinceFrame } from '@/lib/app/motion/motion'
+import { carry, hold, release, toss } from '@/lib/app/winter/snow-bits'
+import { addLedge } from '@/lib/app/winter/snow-land'
 import {
   brush,
   type Column,
@@ -15,8 +15,8 @@ import {
   settle,
   type Shape,
   thin,
-} from '@/lib/app/snow-pile'
-import { CELL } from '@/lib/app/winter-art'
+} from '@/lib/app/winter/snow-pile'
+import { CELL } from '@/lib/app/winter/winter-art'
 import { cn } from '@/lib/utils'
 
 const FIRST = { drift: 0.85, ground: 0.3 }

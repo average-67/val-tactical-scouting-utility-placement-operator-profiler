@@ -1,5 +1,5 @@
 import type { Player, UtilityUse } from '@/api/generated'
-import { UtilityClass } from '@/hooks/utility-view'
+import { UtilityClass } from '@/hooks/data/utility-view'
 
 export const Use = { used: 'used', unused: 'unused' } as const
 export type Use = (typeof Use)[keyof typeof Use]

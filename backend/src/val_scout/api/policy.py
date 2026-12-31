@@ -3,10 +3,10 @@ from typing import TYPE_CHECKING, NamedTuple
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.windows import ALL
 from val_scout.schemas.enums import ErrorCode, OpponentReason
-from val_scout.services.slices import Slice
+from val_scout.services.matches.slices import Slice
 
 if TYPE_CHECKING:
-    from val_scout.services.catalog import Catalog
+    from val_scout.services.live.catalog import Catalog
 
 
 class Pair(NamedTuple):

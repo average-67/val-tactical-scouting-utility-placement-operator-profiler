@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest'
 import { inOrder, moveTile, resetTiles, turnTile, useBento } from '@/lib/app/bento'
-import { loneTile } from '@/components/shared/bento'
+import { loneTile } from '@/components/shared/layout/bento'
 
 const IDS = ['a', 'b', 'c']
 const layout = () => useBento.getState().pages.start

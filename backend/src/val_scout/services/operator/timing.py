@@ -2,27 +2,28 @@ from collections import Counter, defaultdict
 from math import isnan
 from typing import TYPE_CHECKING
 
-from val_scout.core.callouts import near
-from val_scout.core.evidence import Share
-from val_scout.core.floor import cell_at, inside
-from val_scout.core.minimaps import place
+from val_scout.core.map.callouts import near
+from val_scout.core.map.floor import cell_at, inside
+from val_scout.core.map.minimaps import place
+from val_scout.core.numbers.evidence import Share
 from val_scout.core.rules import ANGLE_WEAPON, ROUND_SECONDS, TIME_WINDOWS
 from val_scout.dao.reads.events import kills, tracks
 from val_scout.dao.reads.games import games_by_id
 from val_scout.dao.reads.rounds import round_facts
 from val_scout.dao.store import kept
 from val_scout.schemas.enums import Side, Stance, Weapon
-from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow, WindowCell
-from val_scout.services import angles, layers
-from val_scout.services.landmarks import axis
-from val_scout.services.slices import detail_games, league, own
+from val_scout.schemas.operator.timing import OperatorTimingOut, TimingWindow, WindowCell
+from val_scout.services.fights import angles
+from val_scout.services.map import layers
+from val_scout.services.map.landmarks import axis
+from val_scout.services.matches.slices import detail_games, league, own
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
     from val_scout.dao.reads.events import Track
     from val_scout.dao.store import Store
-    from val_scout.services.slices import Counted, Pair, Slice
+    from val_scout.services.matches.slices import Counted, Pair, Slice
 
 TOP_CELLS = 5
 LAYERED = frozenset({Weapon.operator, Weapon.outlaw, Weapon.judge})

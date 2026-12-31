@@ -2,7 +2,7 @@ import math
 from bisect import bisect_right
 from typing import TYPE_CHECKING, Any
 
-from grid_loader.read.feed import EXPLOSION, REVIVED, TEAMMATE
+from grid_loader.read.feed.events import EXPLOSION, REVIVED, TEAMMATE
 from grid_loader.rows.tables import (
     CastRow,
     DamageRow,
@@ -17,9 +17,9 @@ from grid_loader.rows.tables import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
-    from grid_loader.read.casts import Cast
-    from grid_loader.read.feed import Act, Feed, Kill, RoundFeed, Shot
-    from grid_loader.read.map_view import MapView, Point
+    from grid_loader.read.feed.casts import Cast
+    from grid_loader.read.feed.events import Act, Feed, Kill, RoundFeed, Shot
+    from grid_loader.read.feed.map_view import MapView, Point
     from grid_loader.read.models import Game
     from grid_loader.rows.numbers import Ids
     from grid_loader.rows.tables import Rows

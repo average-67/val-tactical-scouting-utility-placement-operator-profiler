@@ -16,6 +16,8 @@ from grid_loader.grid.client import Client, GridError
 from grid_loader.settings import Folders, SettingsError, database_url
 from vantage_database import migrate
 
+HACKATHON = "../stl-hackathon-2026-grid-starter"
+OPEN_ACCESS = "../grid-open-access"
 EXPECTED = (
     BusyError,
     CheckFailedError,
@@ -67,17 +69,16 @@ def _parser() -> argparse.ArgumentParser:
     load = commands.add_parser("load", help="load every match file of this computer")
     plan = commands.add_parser("plan", help="only say what `load` would change")
     for command in (load, plan):
-        for name, variable, content in (
-            ("--hackathon", "STL_DATA_DIR", "the hackathon download"),
-            ("--open-access", "GRID_OA_DIR", "our copy of GRID Open Access"),
+        for name, variable, folder, content in (
+            ("--hackathon", "STL_DATA_DIR", HACKATHON, "the hackathon download"),
+            ("--open-access", "GRID_OA_DIR", OPEN_ACCESS, "GRID Open Access, if you have one"),
         ):
-            usual = os.environ.get(variable)
+            usual = os.environ.get(variable) or folder
             command.add_argument(
                 name,
                 type=Path,
-                default=usual and Path(usual),
-                required=not usual,
-                help=f"folder of {content} ({variable})",
+                default=Path(usual),
+                help=f"folder of {content} ({variable}, now {usual})",
             )
     for command in (load, nightly):
         command.add_argument(

@@ -1,4 +1,4 @@
-import type { Rgb, SceneContext } from '../scene'
+import type { Rgb, SceneContext } from '@/components/app/backdrop/scene'
 import { CELL, DOT, GAP, INK, LIT, SHADE } from './contour-const'
 import type { Grid } from './contour-field'
 

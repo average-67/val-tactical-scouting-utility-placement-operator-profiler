@@ -2,10 +2,10 @@ import statistics
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.abilities import CLASSES, utility_class
-from val_scout.core.aim import AIM_SHOWN
-from val_scout.core.minimaps import place as in_cm
-from val_scout.core.points import Point
+from val_scout.core.agents.abilities import CLASSES, utility_class
+from val_scout.core.fights.aim import AIM_SHOWN
+from val_scout.core.map.minimaps import place as in_cm
+from val_scout.core.map.points import Point
 from val_scout.core.rules import PLAYER_SETUP_T, SETUP_T, habit
 from val_scout.core.windows import ALL
 from val_scout.dao.reads import events
@@ -30,8 +30,8 @@ from val_scout.services.spots.shares import NONE, Rounds, Shares, played_index, 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Iterator
 
-    from val_scout.core.aim import Vec
-    from val_scout.core.evidence import Share
+    from val_scout.core.fights.aim import Vec
+    from val_scout.core.numbers.evidence import Share
     from val_scout.dao.reads.games import Game
     from val_scout.dao.store import Store
     from val_scout.services.spots.cluster import RoundKey

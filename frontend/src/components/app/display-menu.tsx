@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import type { ReactNode } from 'react'
-import { Seg } from '@/components/shared/layout'
+import { Seg } from '@/components/shared/layout/block'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import {
@@ -24,7 +24,7 @@ import {
   useBackgroundEffects,
   useTheme,
 } from '@/lib/app/theme'
-import { stillMotion } from '@/lib/app/motion'
+import { stillMotion } from '@/lib/app/motion/motion'
 
 type SwitchProps = {
   icon: LucideIcon

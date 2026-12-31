@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import type { OperatorOut } from '@/api/generated'
 import { TiersBlock } from '@/components/operator/operator-extras'
-import { tipAt } from '@/lib/app/tip-target'
+import { tipAt } from '@/lib/app/tips/tip-target'
 
 afterEach(cleanup)
 

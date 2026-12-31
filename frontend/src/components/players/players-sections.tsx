@@ -1,10 +1,10 @@
 import type { Player } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { PickTiles } from '@/components/shared/pick-tiles'
-import { EmptyState } from '@/components/shared/section'
-import { useTeamList } from '@/hooks/use-teams'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
+import { EmptyState } from '@/components/shared/layout/section'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { capitalise } from '@/lib/text/format'
-import { kdText } from './fights-data'
+import { kdText } from '@/components/players/fights/fights-data'
 
 type FaceRowProps = { players: Player[]; open: string; onOpen: (name: string) => void }
 

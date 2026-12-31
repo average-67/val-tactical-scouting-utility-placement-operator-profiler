@@ -9,8 +9,10 @@ type LinkProps = { to: string; children: ReactNode }
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: LinkProps) => <a href={to}>{children}</a>,
 }))
-vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ agent: () => ({ to: '/agent' }) }) }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
+vi.mock('@/hooks/address/use-links', () => ({
+  useLinks: () => ({ agent: () => ({ to: '/agent' }) }),
+}))
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 vi.mock('@/api/generated', async (load) => ({
   ...(await load<object>()),
   useAccuracy: () => ({

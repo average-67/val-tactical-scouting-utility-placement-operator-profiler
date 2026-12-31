@@ -2,16 +2,16 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from val_scout.core.evidence import Share
-from val_scout.core.order import ranked
+from val_scout.core.fights.weapons import TIERS, WeaponTier
+from val_scout.core.numbers.evidence import Share
+from val_scout.core.numbers.order import ranked
 from val_scout.core.rules import LATE_MAP
-from val_scout.core.weapons import TIERS, WeaponTier
 from val_scout.dao.reads.events import loadouts
 from val_scout.dao.reads.games import games_by_id, seats, window_games
 from val_scout.dao.reads.rounds import round_facts
 from val_scout.dao.store import kept
 from val_scout.schemas.enums import BuyKind, Weapon
-from val_scout.schemas.operator import (
+from val_scout.schemas.operator.holds import (
     AgentHold,
     AgentOperatorRank,
     BySide,
@@ -23,7 +23,7 @@ from val_scout.schemas.operator import (
     TierHold,
     WeaponHeld,
 )
-from val_scout.services.slices import detail_games, league, lineup, own
+from val_scout.services.matches.slices import detail_games, league, lineup, own
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from val_scout.dao.reads.events import Loadout
     from val_scout.dao.reads.rounds import RoundFact
     from val_scout.dao.store import Store
-    from val_scout.services.slices import Counted, Pair, Slice
+    from val_scout.services.matches.slices import Counted, Pair, Slice
 
 BLOCK_WEAPONS = frozenset({Weapon.operator, Weapon.outlaw, Weapon.judge})
 

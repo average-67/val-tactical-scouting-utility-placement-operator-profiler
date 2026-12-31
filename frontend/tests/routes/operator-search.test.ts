@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { Route } from '@/routes/teams.$team.operator'
+import { Route } from '@/routes/teams/$team/operator'
 
 const [fresh] = Route.options.search!.middlewares!
 const after = (now: object, then: object) => fresh({ search: now, next: () => then } as never)

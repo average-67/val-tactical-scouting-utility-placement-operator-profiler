@@ -1,5 +1,5 @@
-import { useWinter } from '@/hooks/use-winter'
-import { Snow } from '@/components/app/snow'
+import { useWinter } from '@/hooks/screen/use-winter'
+import { Snow } from '@/components/app/winter/snow'
 import { Gifts, Penguin, Pine, Snowman } from './figures'
 import { Garland } from './lights'
 import { Pile } from './pile'

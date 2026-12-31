@@ -3,12 +3,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support.world import Side, World
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import HabitKey
 from val_scout.schemas.enums import Side as Playing
-from val_scout.services import habits, protect, spike
+from val_scout.services.matches.slices import Slice, games_in, league, league_pairs, own
 from val_scout.services.operator import holds
-from val_scout.services.slices import Slice, games_in, league, league_pairs, own
+from val_scout.services.rounds import habits, spike
+from val_scout.services.veto import protect
 
 if TYPE_CHECKING:
     from support.world import Open

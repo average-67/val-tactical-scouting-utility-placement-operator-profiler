@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { stillMotion } from '@/lib/app/motion'
+import { stillMotion } from '@/lib/app/motion/motion'
 import { useAccess } from '@/lib/app/theme'
 
 it('applies display choices to the page and counts reduced motion as still', () => {

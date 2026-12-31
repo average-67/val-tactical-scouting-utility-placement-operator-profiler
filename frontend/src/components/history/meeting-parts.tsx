@@ -1,6 +1,6 @@
 import { type HistorySeries, VetoWho } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { MapArt } from '@/components/shared/map-image'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { MAPS } from '@/lib/game/val-assets'
 import { listed } from '@/lib/stats/tip'
 import { capitalise, mapTitle } from '@/lib/text/format'

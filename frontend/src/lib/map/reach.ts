@@ -1,5 +1,5 @@
 import type { SightLine, Side, Spot } from '@/api/generated'
-import { ABILITY_SIZES } from '@/lib/game/ability-sizes'
+import { ABILITY_SIZES } from '@/lib/game/weapons/ability-sizes'
 import { cellToUv } from './layer'
 import { type Floor, sightLength, standPoint } from './walls'
 

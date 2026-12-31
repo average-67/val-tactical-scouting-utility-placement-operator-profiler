@@ -2,19 +2,19 @@ import statistics
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.abilities import CLASSES
-from val_scout.core.callouts import near
-from val_scout.core.evidence import Share
-from val_scout.core.floor import GRID
-from val_scout.core.minimaps import MINIMAPS, cell_of, frame_image
-from val_scout.core.order import ranked
+from val_scout.core.agents.abilities import CLASSES
+from val_scout.core.map.callouts import near
+from val_scout.core.map.floor import GRID
+from val_scout.core.map.minimaps import MINIMAPS, cell_of, frame_image
+from val_scout.core.numbers.evidence import Share
+from val_scout.core.numbers.order import ranked
 from val_scout.dao.reads.games import games_of
 from val_scout.dao.reads.rounds import round_facts
 from val_scout.schemas.enums import BuyKind, Side
-from val_scout.schemas.maps import Frame
-from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
-from val_scout.services.history import newest_refs
-from val_scout.services.slices import detail_games, lineup
+from val_scout.schemas.map.maps import Frame
+from val_scout.schemas.map.spots import AbilityRow, Spot, SpotsOut
+from val_scout.services.matches.history import newest_refs
+from val_scout.services.matches.slices import detail_games, lineup
 from val_scout.services.spots.aim import aim_line
 from val_scout.services.spots.find import SIDES, casts_in, league, side_spots
 from val_scout.services.spots.review import check, concentration
@@ -22,9 +22,9 @@ from val_scout.services.spots.review import check, concentration
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from val_scout.core.points import Point
+    from val_scout.core.map.points import Point
     from val_scout.dao.store import Store
-    from val_scout.services.slices import Slice
+    from val_scout.services.matches.slices import Slice
     from val_scout.services.spots.cluster import Cast
     from val_scout.services.spots.find import Found, League
 

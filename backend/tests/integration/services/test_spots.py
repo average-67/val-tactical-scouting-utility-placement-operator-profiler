@@ -4,15 +4,15 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support.world import START, Side, World
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import Side as Playing
-from val_scout.services.slices import Slice
+from val_scout.services.matches.slices import Slice
 from val_scout.services.spots import build as spots
 
 if TYPE_CHECKING:
     from support.world import Open
     from val_scout.dao.store import Store
-    from val_scout.schemas.spots import Spot
+    from val_scout.schemas.map.spots import Spot
 
 SITE = (0.3, 0.7)
 WEST = (-1.0, 0.0, 0.0)

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from sqlalchemy import and_, func, select
 
-from val_scout.core.abilities import names_of
+from val_scout.core.agents.abilities import names_of
 from val_scout.core.rules import (
     DUEL_FLASH_SECONDS,
     EARLY_CAST_SECONDS,

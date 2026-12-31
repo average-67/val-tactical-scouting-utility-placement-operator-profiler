@@ -3,10 +3,10 @@ import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import type { HistorySeries } from '@/api/generated'
 
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (slug: string) => `Team ${slug}`, options: [] }),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ match: (key: string) => ({ to: `/match/${key}` }) }),
 }))
 vi.mock('@tanstack/react-router', () => ({

@@ -22,4 +22,15 @@ uv run pytest backend
 
 The tests build a small invented league on a throwaway PostgreSQL server. No test reads real data.
 
-The folders and the rules of the code are in [AGENTS.md](AGENTS.md), how the parts fit together in [docs/architecture.md](../docs/architecture.md).
+## Find your way
+
+| Folder in `src/val_scout/` | What is in it |
+| -- | -- |
+| `api/` | routes, middleware, errors |
+| [`services/`](src/val_scout/services/README.md) | what each page shows |
+| [`evaluate/`](src/val_scout/evaluate/README.md) | the tests of our calls |
+| `dao/` | all SQL |
+| `schemas/` | the shape of every answer |
+| `core/` | rules of the game and arithmetic |
+
+How it works is in [docs/api.md](../docs/api.md), the rules of the code are in [AGENTS.md](AGENTS.md).

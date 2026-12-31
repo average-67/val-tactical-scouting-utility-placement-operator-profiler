@@ -8,13 +8,13 @@ from val_scout.dao.reads.rounds import veto_steps
 from val_scout.dao.store import kept
 from val_scout.schemas.enums import VetoAction
 from val_scout.schemas.veto import MapForm, VetoForm
-from val_scout.services.rating import map_results
+from val_scout.services.matchup.rating import map_results
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Sequence
     from datetime import datetime
 
-    from val_scout.core.rating import Result
+    from val_scout.core.numbers.rating import Result
     from val_scout.dao.store import Store
     from val_scout.services.veto.history import Steps
 

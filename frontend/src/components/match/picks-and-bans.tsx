@@ -1,4 +1,4 @@
-import { Note } from '@/components/shared/layout'
+import { Note } from '@/components/shared/layout/block'
 import { VetoSteps } from '@/components/veto/veto-steps'
 import type { MatchPartProps } from './part'
 

@@ -2,16 +2,23 @@ import { useState } from 'react'
 import { HabitKey, Side } from '@/api/generated'
 import { habitFill } from '@/components/habits/call-art'
 import { HabitMark } from '@/components/habits/habit-board'
-import { HeatMap } from '@/components/map/heat-map'
+import { HeatMap } from '@/components/map/heat/heat-map'
 import { MapCrop } from '@/components/map/map-crop'
 import { MapView } from '@/components/map/map-view'
-import { PairBars } from '@/components/shared/bars'
-import { Bento, Tile } from '@/components/shared/bento'
-import { HeatCell } from '@/components/shared/heat-cell'
-import { AbilityIcon, CastIcon, Gun, GunFace, RoleIcon, SideDot } from '@/components/shared/icons'
-import { MapImage } from '@/components/shared/map-image'
-import { PairTable } from '@/components/shared/pair-table'
-import { PlaceList } from '@/components/shared/place-list'
+import { PairBars } from '@/components/shared/charts/bars'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { HeatCell } from '@/components/shared/charts/heat-cell'
+import {
+  AbilityIcon,
+  CastIcon,
+  Gun,
+  GunFace,
+  RoleIcon,
+  SideDot,
+} from '@/components/shared/pictures/icons'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { PairTable } from '@/components/shared/charts/pair-table'
+import { PlaceList } from '@/components/shared/cards/place-list'
 import { TeamBadge } from '@/components/teams/team-badge'
 import {
   Table,

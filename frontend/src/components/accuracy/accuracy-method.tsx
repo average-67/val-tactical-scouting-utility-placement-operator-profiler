@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Check, X } from 'lucide-react'
 import { GAMES } from '@/components/accuracy/accuracy-copy'
 import { type CallRow, callsOf, tabOfKind, TABS, tally } from '@/components/accuracy/accuracy-data'
-import { Block } from '@/components/shared/layout'
+import { Block } from '@/components/shared/layout/block'
 import { cn } from '@/lib/utils'
 
 type Square = 'read' | 'hidden' | 'called' | 'right' | 'wrong'

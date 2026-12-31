@@ -12,4 +12,15 @@ Vantage's pages: React, TypeScript, Vite, TanStack Router and Query, Tailwind. C
 
 Every part a page is built from is shown live at http://localhost:8200/design, with the colours, the type and the tooltips.
 
-Browser tests of the running app are in [e2e/](../e2e). The folders and the rules of the code are in [AGENTS.md](AGENTS.md), the look and the wording in [docs/design.md](../docs/design.md).
+## Find your way
+
+| Folder in `src/` | What is in it |
+| -- | -- |
+| `routes/` | one file per address |
+| [`components/`](src/components/README.md) | what is drawn |
+| [`hooks/`](src/hooks/README.md) | what reads the address, the API and the screen |
+| [`lib/`](src/lib/README.md) | pure functions and small stores |
+| `api/` | the generated client |
+| `styles/` | colours, sizes and motion |
+
+How it works is in [docs/frontend.md](../docs/frontend.md), the look and the wording in [docs/design.md](../docs/design.md), the rules of the code in [AGENTS.md](AGENTS.md). Browser tests of the running app are in [e2e/](../e2e/README.md).

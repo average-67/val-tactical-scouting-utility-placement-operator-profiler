@@ -13,7 +13,7 @@ vi.mock('@tanstack/react-router', () => ({
     <a href={`${to} ${JSON.stringify(search)}`}>{children}</a>
   ),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ gun: () => undefined, player: () => undefined }),
 }))
 const player = (name: string, kills: number) =>

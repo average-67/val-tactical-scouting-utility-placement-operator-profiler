@@ -19,7 +19,7 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 vi.mock('@/api/generated', () => ({ useFilterValues: () => ({ data: undefined }) }))
-vi.mock('@/lib/app/kept', () => ({
+vi.mock('@/lib/app/kept/kept', () => ({
   keep: () => undefined,
   keptHere: (name: string) => (name === 'opponent list' ? state.cameBack : undefined),
 }))
@@ -27,7 +27,7 @@ vi.mock('@/lib/nav/carry', () => ({
   rememberMyTeam: vi.fn(),
   useMyTeam: () => state.mine,
 }))
-vi.mock('@/hooks/page-scope', () => ({
+vi.mock('@/hooks/address/page-scope', () => ({
   useOpponentMaps: () => ({
     ready: true,
     verified: state.status === 200,
@@ -44,7 +44,7 @@ vi.mock('@/components/teams/team-list', () => ({
     </ul>
   ),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useRouteTeam: () => state.team,
   usePageSearch: () => ({}),
   useTeamList: () => ({

@@ -11,8 +11,8 @@ from grid_loader.settings import OPPONENTS_SINCE
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from grid_loader.read.hackathon import WrongMatch
     from grid_loader.read.models import Game, Listing, State, VetoStep
+    from grid_loader.read.sources.hackathon import WrongMatch
     from grid_loader.rows.numbers import Ids
     from grid_loader.rows.tables import Rows
 

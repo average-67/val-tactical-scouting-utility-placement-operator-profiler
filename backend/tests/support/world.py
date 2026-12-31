@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from sqlalchemy import text
 
-from val_scout.core.evidence import Evidence, Share
+from val_scout.core.numbers.evidence import Evidence, Share
 from val_scout.core.rules import TIME_WINDOWS
 from val_scout.dao import tables as t
 from val_scout.dao.reads.events import STEP_SECONDS
 from val_scout.dao.store import connect
-from val_scout.schemas.evaluation import Evaluation, FeatureNote, RepeatNote, VetoHoldoutNote
+from val_scout.schemas.checks.evaluation import Evaluation, FeatureNote, RepeatNote, VetoHoldoutNote
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

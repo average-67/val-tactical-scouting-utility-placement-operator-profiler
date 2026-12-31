@@ -1,6 +1,6 @@
 import { useId } from 'react'
-import { useNotice } from '@/hooks/use-notice'
-import { FINE, STAR } from '@/lib/app/winter-art'
+import { useNotice } from '@/hooks/screen/use-notice'
+import { FINE, STAR } from '@/lib/app/winter/winter-art'
 import { cn } from '@/lib/utils'
 import { Sprite } from './sprite'
 

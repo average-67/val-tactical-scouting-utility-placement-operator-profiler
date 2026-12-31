@@ -2,15 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 
-vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/components/shared/pictures/player-flag', () => ({ PlayerFlag: () => null }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
-vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ player: () => ({}) }) }))
+vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({ player: () => ({}) }) }))
 
-import type { Fought } from '@/components/players/fights-data'
-import { ScoreboardBlock } from '@/components/players/players-fights'
+import type { Fought } from '@/components/players/fights/fights-data'
+import { ScoreboardBlock } from '@/components/players/fights/players-fights'
 
 const share = (count: number, total = 100) => ({ count, total })
 const player = (name: string, kills: number) =>

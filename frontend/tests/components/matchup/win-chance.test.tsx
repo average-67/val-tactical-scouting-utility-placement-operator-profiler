@@ -7,9 +7,11 @@ vi.mock('@/api/generated', async (real) => ({
   ...(await real<object>()),
   usePlayers: () => ({}),
 }))
-vi.mock('@/hooks/use-teams', () => ({ useTeamList: () => ({ name: (s: string) => s }) }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ pending: true }) }))
-vi.mock('@/components/shared/names', () => ({ TeamName: ({ slug }: { slug: string }) => slug }))
+vi.mock('@/hooks/data/use-teams', () => ({ useTeamList: () => ({ name: (s: string) => s }) }))
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ pending: true }) }))
+vi.mock('@/components/shared/layout/names', () => ({
+  TeamName: ({ slug }: { slug: string }) => slug,
+}))
 
 it('shows both records, and says so when there are too few maps for a chance', () => {
   const records = { a: { count: 12, total: 20 }, b: { count: 5, total: 20 } }

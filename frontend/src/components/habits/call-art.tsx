@@ -7,10 +7,10 @@ import {
   type Share as ShareValue,
   Side,
 } from '@/api/generated'
-import { type Picture, pictured } from '@/components/shared/call-cards'
-import { Glyph, MarkArt } from '@/components/shared/glyph'
-import { GunArt } from '@/components/shared/icons'
-import { TONE_FILL } from '@/components/shared/stat'
+import { type Picture, pictured } from '@/components/shared/cards/call-cards'
+import { Glyph, MarkArt } from '@/components/shared/pictures/glyph'
+import { GunArt } from '@/components/shared/pictures/icons'
+import { TONE_FILL } from '@/components/shared/cards/stat'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splash, still } from '@/lib/game/head-art'
 import { TONE } from '@/lib/game/tones'

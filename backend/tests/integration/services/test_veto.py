@@ -4,11 +4,11 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support.world import START, WON, Side, World
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import CounterRule
-from val_scout.services import protect
-from val_scout.services.slices import Slice
+from val_scout.services.matches.slices import Slice
 from val_scout.services.veto import history as veto
+from val_scout.services.veto import protect
 
 if TYPE_CHECKING:
     from support.world import Open

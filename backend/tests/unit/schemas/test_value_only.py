@@ -3,13 +3,13 @@ from typing import get_args
 from pydantic import BaseModel
 
 from val_scout.schemas.common import GameRef
-from val_scout.schemas.habits import HabitsOut
-from val_scout.schemas.maps import MapLayer
-from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.operator_timing import OperatorTimingOut
-from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.map.maps import MapLayer
+from val_scout.schemas.map.spots import SpotsOut
+from val_scout.schemas.operator.holds import OperatorOut
+from val_scout.schemas.operator.timing import OperatorTimingOut
 from val_scout.schemas.players import PlayersOut
-from val_scout.schemas.spots import SpotsOut
+from val_scout.schemas.rounds.habits import HabitsOut
+from val_scout.schemas.rounds.overview import OverviewOut
 from val_scout.schemas.veto import VetoOut
 
 PROSE = {"text", "label", "word", "note", "definition", "verdict_text"}

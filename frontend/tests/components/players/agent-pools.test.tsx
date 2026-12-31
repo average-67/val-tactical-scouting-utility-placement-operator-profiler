@@ -7,8 +7,8 @@ import { AgentPools } from '@/components/players/agent-pools'
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: { to: string; children?: ReactNode }) => <a href={to}>{children}</a>,
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () =>
     new Proxy(
       {},
@@ -19,7 +19,7 @@ vi.mock('@/hooks/use-links', () => ({
       },
     ),
 }))
-vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/components/shared/pictures/player-flag', () => ({ PlayerFlag: () => null }))
 
 const player = (name: string, agents: [string, number][]): Player => ({
   name,

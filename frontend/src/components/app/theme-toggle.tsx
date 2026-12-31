@@ -1,5 +1,5 @@
 import { Moon, Sun } from 'lucide-react'
-import { Tip } from '@/components/shared/hint'
+import { Tip } from '@/components/shared/tips/hint'
 import { useTheme } from '@/lib/app/theme'
 import { Button } from '@/components/ui/button'
 

@@ -7,7 +7,7 @@ from grid_loader.grid import listing as lists
 from grid_loader.grid.client import GridError
 from grid_loader.grid.listing import Lister, Since
 from grid_loader.grid.states import States
-from grid_loader.read import open_access
+from grid_loader.read.sources import open_access
 from grid_loader.rows.identity import split_academies
 from grid_loader.rows.numbers import HACKATHON_MATCH
 from grid_loader.rows.update import Before, Found

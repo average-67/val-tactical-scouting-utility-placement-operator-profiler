@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { readStored, thisVisit, writeStored } from '@/lib/app/storage'
+import { readStored, thisVisit, writeStored } from '@/lib/app/kept/storage'
 
 type Carry = { vs?: string }
 

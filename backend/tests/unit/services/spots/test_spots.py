@@ -3,8 +3,8 @@ import random
 
 import pytest
 
-from val_scout.core.evidence import Share
-from val_scout.core.points import Point
+from val_scout.core.map.points import Point
+from val_scout.core.numbers.evidence import Share
 from val_scout.core.rules import habit
 from val_scout.services.spots import cluster as cl
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, Base, Cast

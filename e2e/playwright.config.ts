@@ -1,10 +1,10 @@
 import { defineConfig } from '@playwright/test'
-import { APP } from './app'
+import { APP } from './support/app'
 
 const baseURL = process.env.E2E_BASE_URL ?? APP.baseURL
 
 export default defineConfig({
-  testDir: '.',
+  testDir: 'tests',
   fullyParallel: true,
   workers: 4,
   timeout: 60_000,

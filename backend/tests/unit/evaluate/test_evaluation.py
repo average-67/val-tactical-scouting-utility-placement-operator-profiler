@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 import pytest
 
 from val_scout.dao.reads.evaluation import Unit
-from val_scout.evaluate.bootstrap import share_gain
-from val_scout.evaluate.halves import brier_skill, correlation, later_games
+from val_scout.evaluate.base.bootstrap import share_gain
+from val_scout.evaluate.habits.halves import brier_skill, correlation, later_games
 
 
 def _day(day: int) -> datetime:

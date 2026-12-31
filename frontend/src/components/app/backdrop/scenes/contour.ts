@@ -1,4 +1,4 @@
-import type { Scene, SceneContext } from '../scene'
+import type { Scene, SceneContext } from '@/components/app/backdrop/scene'
 import { DRIFT, LIT, PACE, RING, RISE } from './contour-const'
 import {
   type Area,

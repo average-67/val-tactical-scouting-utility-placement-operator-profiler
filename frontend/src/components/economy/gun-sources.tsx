@@ -1,6 +1,6 @@
 import { type GunFrom, GunSource } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { Block } from '@/components/shared/layout'
+import { BarList } from '@/components/shared/charts/bars'
+import { Block } from '@/components/shared/layout/block'
 
 const NAME: Record<GunSource, string> = {
   [GunSource.bought]: 'Bought',

@@ -9,12 +9,12 @@ type MapProps = { layer: ReactNode }
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: LinkProps) => <a href={to}>{children}</a>,
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({
     ability: (ability: string, map: string) => ({ to: `/utility/${map}/${ability}` }),
   }),
 }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 vi.mock('@/components/map/map-view', () => ({ MapView: ({ layer }: MapProps) => layer }))
 vi.mock('@/lib/forecast/hunts', () => ({
   WITHIN_M: 8,

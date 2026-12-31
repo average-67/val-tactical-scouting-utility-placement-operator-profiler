@@ -3,17 +3,17 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.veto import MapForm, VetoForm, VetoMap, VetoOut, VetoPlanOut
-from val_scout.services.slices import Slice
+from val_scout.services.matches.slices import Slice
 from val_scout.services.veto import history
 from val_scout.services.veto import plan as veto_plan
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from val_scout.services.answers import Answers, Topic
+    from val_scout.services.live.answers import Answers, Topic
     from val_scout.services.veto.history import Steps
 
 type Plan = Callable[..., VetoPlanOut]

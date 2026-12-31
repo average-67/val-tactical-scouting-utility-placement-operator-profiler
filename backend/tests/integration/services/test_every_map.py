@@ -3,11 +3,12 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support.world import Side, World
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import GunSource, RoundEnd
 from val_scout.schemas.enums import Side as Plays
-from val_scout.services import overview, players, spike
-from val_scout.services.slices import Slice
+from val_scout.services.matches.slices import Slice
+from val_scout.services.players import players
+from val_scout.services.rounds import overview, spike
 from val_scout.services.veto import history
 
 if TYPE_CHECKING:

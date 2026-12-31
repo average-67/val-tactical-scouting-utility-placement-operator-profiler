@@ -47,7 +47,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     from val_scout.dao.store import connect
     from val_scout.evaluate.evaluation import run
     from val_scout.evaluate.markdown import to_markdown
-    from val_scout.services import accuracy
+    from val_scout.services.live import accuracy
 
     started = time.perf_counter()
     url = Settings.from_env().database_url

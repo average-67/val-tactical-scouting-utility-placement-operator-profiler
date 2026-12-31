@@ -1,7 +1,7 @@
 import type { Share } from '@/api/generated'
-import { ShareFigure } from '@/components/shared/stat'
+import { ShareFigure } from '@/components/shared/cards/stat'
 import { Skeleton } from '@/components/ui/skeleton'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
 
 type HeadKpi = { label: string; share: Share; unit: string; league?: Share }

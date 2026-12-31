@@ -1,6 +1,6 @@
 import type { Buy, RoundBuys } from '@/api/generated'
-import { Gun } from '@/components/shared/icons'
-import { TeamName } from '@/components/shared/names'
+import { Gun } from '@/components/shared/pictures/icons'
+import { TeamName } from '@/components/shared/layout/names'
 import type { TipRow } from '@/lib/stats/tip'
 import { BUY } from '@/lib/text/format'
 

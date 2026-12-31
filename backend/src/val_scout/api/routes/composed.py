@@ -12,17 +12,17 @@ from val_scout.api.params import GoneQuery
 from val_scout.api.responses import NOT_FOUND, problem
 from val_scout.core.errors import NotFound
 from val_scout.schemas.enums import ErrorCode
-from val_scout.schemas.flags import FlagCountersOut, FlagsOut
-from val_scout.schemas.matchup import MatchupOut
-from val_scout.schemas.sheet import SheetOut
+from val_scout.schemas.matchup.flags import FlagCountersOut, FlagsOut
+from val_scout.schemas.matchup.matchup import MatchupOut
+from val_scout.schemas.matchup.sheet import SheetOut
 from val_scout.schemas.veto import VetoPlanOut
 from val_scout.schemas.window import Windowed
-from val_scout.services import counters as counters_service
-from val_scout.services import matchup as matchup_service
-from val_scout.services import sheet as sheet_service
-from val_scout.services.answers import OVERVIEW
-from val_scout.services.live import Dataset
-from val_scout.services.slices import Slice
+from val_scout.services.live.answers import OVERVIEW
+from val_scout.services.live.dataset import Dataset
+from val_scout.services.matches.slices import Slice
+from val_scout.services.matchup import counters as counters_service
+from val_scout.services.matchup import matchup as matchup_service
+from val_scout.services.matchup import sheet as sheet_service
 from val_scout.services.veto import plan as veto_plan_service
 
 PAIR_ERRORS = NOT_FOUND | problem(

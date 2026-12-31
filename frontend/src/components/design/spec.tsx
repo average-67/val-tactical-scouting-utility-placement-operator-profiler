@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react'
 import type { Share } from '@/api/generated'
-import { Block, Note } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout/block'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MARKS } from './sample'
 import type { GlyphName } from '@/lib/game/glyphs'

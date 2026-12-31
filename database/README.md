@@ -11,7 +11,7 @@ The tables and views of Vantage's PostgreSQL database. The API reads them, `grid
 | `sql/checks.sql` | what must be true after every load: each row counts what is wrong, 0 is right |
 | `src/vantage_database/` | `migrate(url)`, and a throwaway server for tests |
 
-Schemas: `public` has teams, matches, games and their numbers; `events` has what happened inside a hackathon game; `raw` has GRID's own final numbers; `data_loading` has the log of the loads and the GRID IDs behind our own numbers. GRID IDs are in no other schema.
+What is in each schema, and why, is in [docs/database.md](../docs/database.md).
 
 ```
 DATABASE_URL=postgresql://… uv run python -m vantage_database

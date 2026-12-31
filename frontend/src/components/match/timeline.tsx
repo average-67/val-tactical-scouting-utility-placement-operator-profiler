@@ -1,5 +1,5 @@
-import { Note } from '@/components/shared/layout'
-import { useGame } from '@/hooks/use-one-game'
+import { Note } from '@/components/shared/layout/block'
+import { useGame } from '@/hooks/data/use-one-game'
 import { Buys } from './buys'
 import type { MatchPartProps } from './part'
 import { RoundMap } from './round-map'

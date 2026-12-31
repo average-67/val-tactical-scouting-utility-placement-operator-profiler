@@ -5,11 +5,11 @@ import {
   VetoAction,
   VetoWho,
 } from '@/api/generated'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { MapImage } from '@/components/shared/map-image'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useCalls } from '@/hooks/use-calls'
-import { useLinks } from '@/hooks/use-links'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useCalls } from '@/hooks/data/use-calls'
+import { useLinks } from '@/hooks/address/use-links'
 import { earlier } from '@/lib/forecast/earlier'
 import { APP } from '@/lib/game/app'
 import { splash } from '@/lib/game/head-art'

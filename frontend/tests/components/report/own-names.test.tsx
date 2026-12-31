@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Board } from '@/components/report/board'
-import type { Api, Entity } from '@/components/report/dnd'
-import { EditorCtx } from '@/components/report/dnd'
-import { OwnView } from '@/components/report/own-blocks'
+import { Board } from '@/components/report/editor/board'
+import type { Api, Entity } from '@/components/report/editor/dnd'
+import { EditorCtx } from '@/components/report/editor/dnd'
+import { OwnView } from '@/components/report/editor/own-blocks'
 import type { OwnBlock } from '@/lib/report/report-store'
 
 vi.mock('@tanstack/react-router', () => ({

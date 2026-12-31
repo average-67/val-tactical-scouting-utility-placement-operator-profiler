@@ -1,18 +1,18 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Share
-from val_scout.core.stats import shrink_mean
+from val_scout.core.numbers.evidence import Share
+from val_scout.core.numbers.stats import shrink_mean
 from val_scout.dao.reads.rounds import veto_steps
 from val_scout.dao.reads.totals import side_choices
 from val_scout.schemas.enums import Side, SuggestionAction, VetoAction
 from val_scout.schemas.veto import VetoBoard, VetoFollow, VetoMap, VetoOut, VetoSide, VetoUsual
-from val_scout.services.slices import games_in
+from val_scout.services.matches.slices import games_in
 
 if TYPE_CHECKING:
     from val_scout.dao.reads.totals import SideChoice
     from val_scout.dao.store import Store
-    from val_scout.services.slices import Slice
+    from val_scout.services.matches.slices import Slice
 
 FOLLOW_PRIOR = 4
 FOLLOWS = 5

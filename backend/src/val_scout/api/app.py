@@ -4,17 +4,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from val_scout.api.about import DESCRIPTION, TAGS
-from val_scout.api.cache import AnswerCache
-from val_scout.api.errors import install_handlers
-from val_scout.api.guard import Guard
+from val_scout.api.middleware.cache import AnswerCache
+from val_scout.api.middleware.errors import install_handlers
+from val_scout.api.middleware.guard import Guard
 from val_scout.api.responses import GATES
 from val_scout.api.routes import routers
 from val_scout.core.game import CACHED, NAME
 from val_scout.core.settings import Settings
 from val_scout.dao.store import connect
 from val_scout.schemas.errors import ErrorOut
-from val_scout.services.live import LiveData
-from val_scout.services.logos import Logos
+from val_scout.services.live.dataset import LiveData
+from val_scout.services.live.logos import Logos
 
 VERSION = "0.1.0"
 ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}, 422: {"model": ErrorOut}}

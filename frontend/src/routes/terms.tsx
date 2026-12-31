@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useDataCut } from '@/hooks/use-data-cut'
+import { useDataCut } from '@/hooks/data/use-data-cut'
 import { Contacts, Ext, LegalPage } from '@/components/legal/legal-page'
 import { APP } from '@/lib/game/app'
 import { GRID_LINE, gridNotice, REPO, riotNotice } from '@/lib/text/notices'

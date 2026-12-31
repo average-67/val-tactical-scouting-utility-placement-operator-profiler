@@ -16,15 +16,15 @@ from val_scout.api.responses import ERRORS
 from val_scout.api.routes.composed import flags_of
 from val_scout.core.errors import NotFound
 from val_scout.schemas.enums import ErrorCode
-from val_scout.schemas.flags import FlagsOut
-from val_scout.schemas.history import HistoryOut
-from val_scout.schemas.one_game import OneGameOut, OneRoundOut
-from val_scout.schemas.replay import ReplayOut
-from val_scout.schemas.review import ReviewOut
-from val_scout.services import history as history_service
-from val_scout.services import review as review_service
-from val_scout.services.answers import OVERVIEW, SPOTS
-from val_scout.services.slices import Slice
+from val_scout.schemas.matches.history import HistoryOut
+from val_scout.schemas.matches.one_game import OneGameOut, OneRoundOut
+from val_scout.schemas.matches.replay import ReplayOut
+from val_scout.schemas.matches.review import ReviewOut
+from val_scout.schemas.matchup.flags import FlagsOut
+from val_scout.services.live.answers import OVERVIEW, SPOTS
+from val_scout.services.matches import history as history_service
+from val_scout.services.matches import review as review_service
+from val_scout.services.matches.slices import Slice
 
 GameNumber = Annotated[int, Path(ge=1, le=5, description="Map of the series, 1-5.")]
 RoundNumber = Annotated[int, Path(ge=1, le=99, description="Round of the map, from 1.")]

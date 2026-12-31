@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { CastIcon, WeaponImage } from '@/components/shared/icons'
+import { CastIcon, WeaponImage } from '@/components/shared/pictures/icons'
 import type { Taken } from '@/lib/game/callouts'
 import { hasWeaponImage } from '@/lib/game/val-assets'
 import type { Reach } from '@/lib/map/reach'

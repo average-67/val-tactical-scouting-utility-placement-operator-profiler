@@ -4,18 +4,18 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support.world import START, Side, World
-from val_scout.core.evidence import Share
-from val_scout.core.floor import cell_at
+from val_scout.core.map.floor import cell_at
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import BuyKind, Weapon
 from val_scout.schemas.enums import Side as Playing
+from val_scout.services.matches.slices import Slice
 from val_scout.services.operator import holds, timing
-from val_scout.services.slices import Slice
 
 if TYPE_CHECKING:
     from support.world import Open
     from val_scout.dao.store import Store
-    from val_scout.schemas.operator import OperatorOut
-    from val_scout.schemas.operator_timing import OperatorTimingOut
+    from val_scout.schemas.operator.holds import OperatorOut
+    from val_scout.schemas.operator.timing import OperatorTimingOut
 
 NEST, TARGET = (0.32, 0.72), (0.52, 0.52)
 S = Slice("a", "all")

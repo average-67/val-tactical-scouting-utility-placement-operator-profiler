@@ -25,10 +25,10 @@ from val_scout.api.policy import Pair, RequestPolicy
 from val_scout.core.errors import InvalidInput
 from val_scout.core.windows import ALL
 from val_scout.schemas.enums import ErrorCode, HistoryHow, Weapon
-from val_scout.services.cuts import RowCut
-from val_scout.services.history import Who
-from val_scout.services.live import Dataset
-from val_scout.services.slices import Slice
+from val_scout.services.live.dataset import Dataset
+from val_scout.services.matches.history import Who
+from val_scout.services.matches.slices import Slice
+from val_scout.services.matchup.cuts import RowCut
 
 if TYPE_CHECKING:
     from fastapi.dependencies.models import Dependant

@@ -1,6 +1,6 @@
-import { sinceFrame } from '@/lib/app/motion'
+import { sinceFrame } from '@/lib/app/motion/motion'
 import { useEffect, useRef } from 'react'
-import { loose, onWake, step } from '@/lib/app/snow-bits'
+import { loose, onWake, step } from '@/lib/app/winter/snow-bits'
 
 const BALL = ['.www.', 'wwwww', 'wwwww', 'wwwws', '.wss.']
 

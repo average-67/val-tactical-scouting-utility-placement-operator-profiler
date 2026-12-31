@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Suggestion
 from val_scout.schemas.enums import VetoAction, VetoWho

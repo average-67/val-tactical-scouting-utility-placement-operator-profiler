@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
-import { pageThumb } from '@/lib/app/page-thumb'
+import { pageThumb } from '@/lib/app/motion/page-thumb'
 
 const page = () => {
   const root = document.documentElement

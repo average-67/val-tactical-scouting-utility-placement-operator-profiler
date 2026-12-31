@@ -1,10 +1,10 @@
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.veto import MapReadiness, VetoOut, VetoPlanOut, VetoStep
-from val_scout.services.answers import VETO
-from val_scout.services.review import lines_held
+from val_scout.services.live.answers import VETO
+from val_scout.services.matches.review import lines_held
 from val_scout.services.veto import form
 from val_scout.services.veto.form import NAMED, ranked
 
@@ -12,8 +12,8 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
     from val_scout.schemas.veto import VetoForm
-    from val_scout.services.answers import Answers
-    from val_scout.services.slices import Slice
+    from val_scout.services.live.answers import Answers
+    from val_scout.services.matches.slices import Slice
 
 ORDER = (
     (VetoWho.team, VetoAction.ban),

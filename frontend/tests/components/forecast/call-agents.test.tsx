@@ -9,16 +9,16 @@ type LinkProps = { to: string; children: ReactNode }
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: LinkProps) => <a href={to}>{children}</a>,
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({
     match: () => ({ to: '/match' }),
     map: () => ({ to: '/map' }),
     player: () => ({ to: '/player' }),
   }),
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
-vi.mock('@/hooks/use-teams', () => ({ useTeamList: () => ({}), useTeamOption: () => ({}) }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
+vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/data/use-teams', () => ({ useTeamList: () => ({}), useTeamOption: () => ({}) }))
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 
 const replay = {
   key: 'k',

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useDataCut } from '@/hooks/use-data-cut'
+import { useDataCut } from '@/hooks/data/use-data-cut'
 import { APP } from '@/lib/game/app'
 import { REPO } from '@/lib/text/notices'
 import { SECTION } from './product'

@@ -1,4 +1,4 @@
-import { Note } from '@/components/shared/layout'
+import { Note } from '@/components/shared/layout/block'
 import { CODES } from '@/components/errors/error-copy'
 import { errorOf } from '@/lib/query/api'
 

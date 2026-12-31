@@ -1,8 +1,8 @@
 import { countText, isSmall, percentText, unitOf, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { SIDE_LABEL } from '@/lib/text/format'
-import { AbilityIcon, CastIcon } from '@/components/shared/icons'
-import { AgentIcon } from '@/components/shared/agent-icon'
+import { AbilityIcon, CastIcon } from '@/components/shared/pictures/icons'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { MapTip } from './map-tip'
 import type { MapPoint } from './use-map-view'
 

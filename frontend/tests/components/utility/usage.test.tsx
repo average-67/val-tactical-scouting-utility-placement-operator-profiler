@@ -33,18 +33,18 @@ vi.mock('@/api/generated', async (real) => ({
   ...(await real()),
   usePlayers: (team: string) => ({ data: { status: 200, data: page.answers[team] } }),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
   useTeamOption: (slug: string) => ({ slug }),
   useRouteTeam: () => 'c9',
   usePageSearch: () => url(),
   useTab: () => page.tab,
 }))
-vi.mock('@/hooks/use-carried-search', () => ({
+vi.mock('@/hooks/address/use-carried-search', () => ({
   useCarriedSearch: () => ({ map: 'lotus', vs: 'g2' }),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
-vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/components/shared/pictures/player-flag', () => ({ PlayerFlag: () => null }))
 
 import { UsageBlock } from '@/components/utility/usage'
 import { carryOpponent, useCarry } from '@/lib/nav/carry'

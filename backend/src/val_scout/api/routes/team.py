@@ -16,18 +16,17 @@ from val_scout.api.deps import (
 from val_scout.api.params import WeaponQuery
 from val_scout.api.responses import ERRORS, problem
 from val_scout.schemas.enums import ErrorCode, Weapon
-from val_scout.schemas.habits import HabitsOut
-from val_scout.schemas.maps import FightsLayer, UtilityLayer
-from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.operator_timing import OperatorTimingOut
-from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.map.maps import FightsLayer, UtilityLayer
+from val_scout.schemas.map.spots import SpotsOut
+from val_scout.schemas.operator.holds import OperatorOut
+from val_scout.schemas.operator.timing import OperatorTimingOut
 from val_scout.schemas.players import PlayersOut
-from val_scout.schemas.spike import SpikeOut
-from val_scout.schemas.spots import SpotsOut
+from val_scout.schemas.rounds.habits import HabitsOut
+from val_scout.schemas.rounds.overview import OverviewOut
+from val_scout.schemas.rounds.spike import SpikeOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.schemas.window import Windowed
-from val_scout.services import cuts
-from val_scout.services.answers import (
+from val_scout.services.live.answers import (
     FIGHTS,
     HABITS,
     HOLDS,
@@ -40,9 +39,10 @@ from val_scout.services.answers import (
     VETO,
     Topic,
 )
-from val_scout.services.live import Dataset
+from val_scout.services.live.dataset import Dataset
+from val_scout.services.matches.slices import Slice
+from val_scout.services.matchup import cuts
 from val_scout.services.operator import holds as operator_service
-from val_scout.services.slices import Slice
 
 MAP_NOT_FOUND = problem(
     404,

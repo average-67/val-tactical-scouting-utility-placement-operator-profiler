@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from val_scout.core.rating import Result
+from val_scout.core.numbers.rating import Result
 from val_scout.schemas.enums import VetoAction
 from val_scout.services.veto.form import Book, Vetoed, ranked, turns
 

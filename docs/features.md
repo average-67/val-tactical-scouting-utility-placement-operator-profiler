@@ -1,93 +1,77 @@
 # Features
 
-Every feature the API serves, the verdict of its test and where its result is. The verdict is internal to `val-scout evaluate`: `repeats` (a held-out test passed), `history` (counted from the record, no test passed), `estimated` (inferred), `untested`. The API never puts it on an answer; it serves one `/accuracy` row per test with `result` `holds_up`, `record_only` or `too_few_games` (see [architecture.md](architecture.md), "Numbers"), and `/flags` lists the calls that held up. The test key is the `kind` of that row. Tests marked "research archive" were run outside this repo on the GRID data; their scripts and outputs are not in it. Test results are in `docs/evaluation.md`, which `val-scout evaluate` generates: the table names the row there, and a number written here says its source. `/habits` and `/spots` carry no `strength`, `shrunk`, `recent`, `evidence` or `test` field.
+The questions of a coach that Vantage answers, where to find each answer, and what stands behind it.
 
-**Round detail.** A feature built from round detail (casts, loadouts, positions, kills: habits, the players' fights, Operator, its timing, utility, spots, aim, angles, hit cells) counts only games that carry it, in the numerator, the denominator and the `games` count. Open Access games are results only; they stay in the record features (results, veto, round and side records), and in who played which agent on which map, which their line-ups give. A window with no detail game answers 404 `no_round_detail`, and so does a map with none: `/maps/operator`, `/maps/utility` and `/spots` on a map give `games` as that map's detail games, and the map pages open on the map with the most of them.
+- **Call**: it held up on maps it had not seen, so a coach may plan on it.
+- **Estimate**: worked out and not read from the data, and shown as such.
+- **Record**: a count of what happened, beside the league where there is one. No promise about the next match.
 
-## Served
+The name in brackets is the row of the test in [evaluation.md](evaluation.md) or on the Accuracy page. How the tests work is in [forecasts.md](forecasts.md). Paths are short for `/api/teams/{team}/…`, unless they start with `/api`.
 
-| Endpoint, field | Coach question | Evidence | Result | Test key |
-| -- | -- | -- | -- | -- |
-| `/habits` `habits[]` pace, trade, post_plant, comp | Does this team keep its style? | `repeats` (`/accuracy` habits) | `docs/evaluation.md`: pace, trade, post_plant, comp and operator_gun_buys; listed furthest from the league first | `habit.<habit>[.<side>]` |
-| `/habits` pistol, spacing | Do they win pistols, do they spread out on attack? | `history` | `docs/evaluation.md`: pistol, spacing | `habit.pistol`, `habit.spacing.attacker` |
-| `/habits` light_buy | After a lost pistol, do they buy light or save? | `repeats` | the served rule (the round after a lost pistol with a loadout of 4,000 credits or more; the league's other teams beside it), `docs/evaluation.md`: light_buy. The research archive's rank test gave +0.34 [+0.03, +0.55] and its Brier skill +0.019 [-0.022, +0.056] over a different split | `habit.light_buy` |
-| `/spots` habit (theirs) | Where do they put utility again and again? | `repeats` | `docs/evaluation.md`: utility spot in 4+ maps and 80%+ of them (earlier half against later half of a team's maps); across events: setup spots from the earlier events, seen again at the team's latest event | `spots_own` |
-| `/spots` `Spot.owner` | Which player puts it there again and again? | `repeats` | the served rule itself (`side_spots`: a setup habit cast by one named player, most casts before 10 s) forecast event by event, against other teams' maps with the agent, `docs/evaluation.md`: owned utility spot, by event; owned placeable on defense (trapwire, Vyse wall and the rest) | `spots_player`, `spots_player_placeable` |
-| `/spots` standard | Is this spot just what everyone does? | `repeats`, small effect | `docs/evaluation.md`: utility spot in under 40% of maps | `spots_standard` |
-| `/spots` `Spot.callout` | Where is that spot, in plain words? | not marked (a name for a cell: the nearest site or spawn of the map within 3 cells, hand-made from the minimap, null when none is near) | none | none |
-| `/spots` seen | A spot seen, not tested | `history` | none | none |
-| `/veto` `VetoFollow`, `VetoUsual` | What did they ban, pick and leave? | `history` | none | none |
-| `/veto/plan` | Which map will they ban first, pick, and which is left? | `untested` on starter data | the weights come from all 90 vetoed series of the starter data, so none is left to test on; the test (against the league's most common open map, `docs/evaluation.md`: "Veto plan held out in time") counts series from July 2026 | `veto_first_ban`, `veto_pick`, `veto_decider` |
-| `/counters` rule `first_ban` | Which map do they ban first? | `repeats` in an event window, `history` in any other | `docs/evaluation.md`: first map ban within one event | `first_ban_in_event` |
-| `/matchup` `counters[]` | Where do they cast near our spots? | `estimated` | a proxy: the position is the caster's, not where the utility landed; a recount, no test | none |
-| `/matchup` `habits[]` | How do the two teams differ? | as `/habits` | as `/habits` | `habit.<habit>[.<side>]` |
-| `/operator` holds, `by_agent`, `by_player`, `league_*` | How often does the team hold the Operator, on which buys and agents, and against the league? | none on the answer (a count); the rule `operator_gun_buys` is tested in `/accuracy`, `repeats` | `docs/evaluation.md`: operator_gun_buys; the forecast is mostly the agent | `habit.operator_gun_buys` in `/accuracy` |
-| `/operator` `main_holder` (every weapon) | Who held it most? | none: a count | the player with the most held rounds (ties by handle); the rule that named the player on the agent that holds it most league-wide did not beat this one held out by event (`docs/evaluation.md`: Operator holder named by agent), so it was dropped | none |
-| `/maps/operator` `windows[]`, `layer` | Does their Operator push early? | `history` | between-player spread is real, forecast skill +0.0033 over the league curve (research archive) | none |
-| `/maps/operator` `league[]` | What does everyone else's Operator do round by round? | `history` (a count, no test claim) | defense rounds with a holder forward in each window over every kept map, recounted with the served rule, `docs/evaluation.md`: "Operator timing, the league curve" | none |
-| `GET /teams/{team}/review/{series}` | After a series, did the sheet's lines hold? | `repeats` | a line (a spot with 6+ rounds from 3+ series and 25%+ of the side's rounds in the team's earlier maps) against the league's guess, `docs/evaluation.md`: a line of the sheet is used in the played map. Spots are 6 m cells here | `review_lines` |
-| `/spots` `Spot.concentration` | Is this spot one series' habit? | `repeats` | a spot that passes the drop-one-series gate (no series over half of its rounds, 4+ rounds from 2+ series after dropping the largest) against a failing one with as many rounds, `docs/evaluation.md`: a spot that passes the drop-one-series gate is used again in the next event | `spots_concentration` |
-| `/spots` `Spot.check`, `/counters` `Counter.check` | Does this card still hold in their newest event? | `repeats` | a card whose newest-event rate is at least half of the older rate, against invalidated cards, `docs/evaluation.md`: a card the newer event still shows is shown again | `counter_still_holds` |
-| `/spots` `Spot.aim` | Where do they aim it from this spot? | `repeats` | aim within 25 degrees of the same thrower's earlier casts from the same 5 m cell, against other teams' casts from that cell, `docs/evaluation.md`: a thrower's flash, smoke, recon or stall casts in the next event. | `aim_direction` |
-| `/spots` `Spot.aim.toward` | Where does the aim point on the map? | `repeats` (the `Spot.aim` test) | the place 15 m along the mean aim, drawn as an arrow from the spot; same rule and test as `Spot.aim` above, opacity follows the casts aimed alike (x/n casts) | `aim_direction` |
-| `/spots` `Spot.aim.wall` | Where is their Blaze wall, roughly? | `estimated` | a straight line from the spot along the mean aim, 20 m (the 90th percentile of how far along the aim Blaze's damaged victims stood). Sanity check, not a gate (one-off test, 2026-12-20): of 526 victims (one per Blaze cast and victim, 2310 casts) 368 (70%) stood within 3 m of the aim line and 331 (63%) within 3 m of the 0-20 m segment; the median distance along the line was 14.4 m. Only Blaze: no checked length for Toxic Screen, High Tide or Fast Lane, which deal no recorded damage, so they draw no wall | none |
-| `/spots` `Spot.aim.bearing`, `pitch`, `metre` | Where does the cast go, drawn to size? | `estimated` for a throw, else the aim itself | the web app draws a wall for its length, a trap where the aim meets the floor or a wall within its range, and a throw to the first wall on its line; sizes from Riot's VALORANT wiki. Checked on casts whose damage was recorded (first enemy hit within 8 s; one-off test, 2026-12-22): the hit is 2.0 to 4.5 m (median per ability) off the aim line for shock bolt, snake bite, paint shells, FRAG/ment, nanoswarm, incendiary, mosh pit, razorvine and aftershock, so the direction is right; the distance along it is 8 to 14 m off for the thrown ones, so a landing is drawn dashed. Those set on the tactical map (guided salvo, armageddon, orbital strike) miss the line by 7 to 11 m, so they and the smokes placed that way get no drawing. Placed utility has an aim too, shown only, not in the test | none |
-| `/spike` | Where, when and how often does the spike go down, who plants, and who wins after it? | `history` | a count of recorded plants per map, side and site, beside the league's games the team did not play | none |
-| `/maps/operator` `angles` | From where do they kill with the Operator, and where do the victims stand? | `history` | killer cell to victim cell on a 10-cell grid, 3+ kills from 2+ series, a record. Its test (a team's top angle used again in its next event against the league's most common victim cell from that killer cell) did not pass: `docs/evaluation.md`: a team's most frequent Operator kill angle. Served on the 10-cell grid: 64 angles in 53 team, map and side units (all-games window; one-off test, 2026-12-20) | `operator_kill_angle` |
-| `/maps/utility` `hits` | Where did their damaging utility hit players? | `history` | a team's top 3 cells where an ability hit enemies on a map and side, against the league's top 3 cells for that ability, map and side, `docs/evaluation.md`: a team's top 3 cells where an ability hit enemies. The team's own top cells did not beat the league's, so the cells are a record of what happened, not a forecast | `utility_hit_cells` |
-| `/maps/operator?weapon=odin` and `outlaw` | Same for the Odin and Outlaw | `history` | 6 to 8 players with history across events (research archive) | none |
-| `/overview` record, maps | How often do they win and what maps do they play? | `history` | a record is not a forecast: per-map strength fell short (see Removed) | none |
-| `/overview` `economy[]` | Win rate by buy type | `history` | strength, not style | none |
-| `/maps/utility` | Where do they cast from? | not marked (cells of counted casts) | none | none |
-| `/players` `agents` with `map` | Which agents will each player play on the map being prepared? | `repeats` (with `map`) | top-1 against the most played agent over all earlier maps, `docs/evaluation.md`: next agent from the last 20 maps on the map (ranked by the last 20 maps, then the rest of them when none was on the map) | `agent_pool_last20_on_map` |
-| `/players` `next_five` with `map` | Which agents will the five play next on this map? | `repeats` | the five of the team's last time on the map; a new player takes the agent left over. Starter maps of 2026: each agent 3703/4920 against 2925/4920 for the agent the player took most there (+15.8 points [14.1, 17.7]), all five 559/1061 against 353/1061 for the five they played most there (+19.4 [16.6, 22.4]). With the same five players 496/727, with a new one 63/334. A map the team has not played gets no call. `next_last` says how long ago that last time was and who won it, and `/accuracy` `agents_by_last` how often we are right after such a map: from 1806/1970 (at most 21 days, won) down to 389/970 (older, lost). When it is older, `second` names one more agent: one of two names is right 1088/1900, the first alone 870/1900 | `next_agent`, `next_five` |
-| `/players` without `map`, `/filters`, `/teams`, `/health`, `/maps` | Lists and counts | not marked | none | none |
-| `/sheet` | One page of the above | each figure is as above | as above | as above |
-| `/accuracy` | How often each call came true on games its rule never saw | one row per call: ours against a plain guess, `holds_up`, `record_only` or `too_few_games`; the method is in `docs/evaluation.md`; rows only the research archive tested come from `backend/src/val_scout/data/accuracy_snapshot.json` (counts only) | `docs/evaluation.md` | all kinds |
-| `matchup.win` (`WinEstimate`: `chance` in percent, `kind`, `records`; no `/win-chance`) | Who is likelier to take this map? | `estimated`: favourites won 297/420 maps, the team with the better record 282/420; gain over a coin +0.170 [+0.088, +0.251]; under 10 maps 166/224 against 158/224 (`win_estimate`) | Elo of both teams' map results (K 48, doubled for a team's first map; the result is half plus the round margin; carry 25%, 10+ maps each to be ready; scale fitted on the maps of the starter data), latest season against a coin: `docs/evaluation.md`: map win chance from both teams' earlier maps; under 10 maps (a team with 1+ maps; `kind` and own test `win_estimate_under_ready`, same walk and baseline): map win chance while a team has under 10 earlier maps; so the chance is served from a team's first map; bands: "Map win chance by band". Never ranks teams | `win_chance` |
-| `GET /teams/{team}/flags` (`protect_*` kinds; the `/protect` route is gone) | Which maps does the opponents' first ban take from this team? | `repeats` | `docs/evaluation.md`: opponent's first ban hits the team's best map by win rate (3+ maps in the series pool), and hits the most played map (5+ maps) | `protect_best_win_rate`, `protect_most_played` |
-| survived per round (no longer on `/players`; test only) | Does he live through rounds, among players of his main agent? | `repeats` | player at his next event, among players of his main agent, `docs/evaluation.md`: survived per round | `trait_survived_per_round` |
-| `/players` `operator_survival`, `league_operator_survival` | Does he live through Operator rounds? | `history` (untested) | counted from the record, ranked among players on the same main agent with 150+ rounds | none |
-| `GET /teams/{team}/flags`, `/counters` `flags` | What does the opponent do 30%+ of the time over 8+ rounds? | `repeats` for Operator hold and Operator agent | `docs/evaluation.md`: Operator hold flag and Operator agent flag. One threshold for every flag | `operator_hold`, `operator_agent` |
-| Attack pace and economy by buy, held out across events | Does a rate from earlier events forecast the next event? | `repeats`, small effect | `docs/evaluation.md`: pace on attack, forecast event by event; round win rate by buy kind | `habit_pace_attacker_across_events`, `overview_economy_across_events` |
-| `/operator/timing` windows | Is the Operator forward or held back in each 20 s window? | `repeats` on the window rows: the verdict of `operator_timing_windows` is a row of `/accuracy` | forward share per team, map and window shrunk 100 rounds, forecast event by event, `docs/evaluation.md`: Operator on defense, forward or held back in each 20 s window; a failing test would leave `history` | `operator_timing_windows` |
-| utility_5 (no longer on `/habits`) | Do they cast early? | `history` (no forecast skill) | `docs/evaluation.md`: share of a team-side's casts in the first 5 s after the buy phase. The 10 s share and the first-cast share were near constant and are dropped | `habit.utility_5` |
-| `/spots` rows across events | Do spots from earlier events come back at the team's latest event? | `repeats` (the split-half test stays beside it) | against the league's rate of the same spots, `docs/evaluation.md`: setup spots from the earlier events, and the league's standard spots, seen again at the latest event | `spots_own_across_events`, `spots_standard_across_events` |
-| `GET /teams/{team}/history`, `?opponent=&agent=&map=&window=` | What happened in their series and maps? | `history` | counted from the record: date, opponent, result, veto and score of every series and map, and for each map its rounds (side, winner, how it ended) and the 5 abilities the team cast most (`games[].utility`, without the ones that only move the caster, Astra's stars, Chamber's pistol and Reyna's Dismiss); with `opponent` their meetings; each series says whether `/replay/{series}` and `/review/{series}` have it (`replay`, `review`). Not tested: a record, not a forecast | none |
-| `GET /teams/{team}/replay/{series}` | Would their history have called that series? | `untested` on starter data for the maps, `repeats` for the agents | the plan's five steps, each with up to three maps called from what started before the series and the real bans and picks before the step, with a running x/n of the first names. The weights were chosen on the series before July 2026, so a replay of those is not a held-out test, and the starter data has none after (`docs/evaluation.md`: "During the veto"). `maps` replays the agents the same way, player by player, each knowing the agents of the players before | `veto_first_ban`, `next_agent` |
-| `GET /teams/{team}/filters` `windows[]` | When did they play it? | `history` | each window carries `first` and `last` date | none |
-| `/maps/utility` `stacked[]`, `smoke_by[]`, `combos[]` (`flash_wall`, `flash_combo`) | How many placeables do they stack, how early is the first smoke, do they pair flash with a wall? | tested calls, `holds_up` | 317/3676 v 350/3676; 25953/30056 v 25982/30056; 107/7511 v 70/7511; 3118/7511 v 3209/7511 (`accuracy_snapshot.json`, counts only) | `stacked_placeables`, `smoke_by_window`, `wall_flash_combo`, `flash_combos` |
-| `/maps/utility` `stacked[]`, `by_time[]`, `combos[]` (`flash_smoke`, `wall_smoke`, `flash_chain`) | Where do they stack, when do they cast, what else do they pair? | records (the tested rule is per map and side, or the test failed: `flash_chain` is `record_only`) | counts only | none |
-| `/operator` `holder_agents[]` (no longer on the Weapons page) | Who holds the Operator at agent select? | tested call, `holds_up` | the player on the highest listed agent in the map's lineup | `operator_holder_at_agent_select` |
-| `/operator` `tiers[]`, `last_holder[]`, `by_map_number` (no longer on the Weapons page), `by_map[].changes_hands`; `/maps/operator` `windows[].cells[]` | Weapon tiers, last holder, early and late maps, Operator windows by cell | records | counts only | none |
-| `/players` `fights`, `sides`, `maps`, `guns`, `agents[].won` and `agents[].fights`; `/history` `games[].players` | How does each player fight, on which side, agent and map, with which guns, and where does he stand on defence? | records | counts only: kills, deaths, damage assists (no flash or ability assists in the data), damage, head hits, first kills and deaths, KAST (5 s trade window), survival, clutches; the defence site is the nearest site 20 s into the round | none |
-| `/players` `weapon_kills[]`, `trades[]`, `gun_wins[]`; `/overview` `buy_mix[]` | What does each player kill with, which teammate trades his deaths, which guns does the team hold after a pistol, force or full buy, and how often does it save, force or full buy on each side beside the league? | records | counts only; a kill with no weapon in the data counts as `ability` (abilities and ultimates); a trade is a kill on the killer within 5 s; on a force buy a pistol counts only for a player with no bigger gun; buy mix leaves out pistol rounds | none |
-| `/overview` `buy_vs[]`, `buy_style[]`; `/players` `big_rounds`; `/history` `games[].duels`; `/maps/fights` | Which buys win against which, how each buy is played, who makes multikills, clutches by kind, plants and defuses, who wins which duel against the next opponent (kills, first kills, trade kills, Operator kills, damage), and where a team kills from and dies on a map | records | counts only, beside the league where it has one; duels are per-map summaries in `/history`, summed in the page; fight cells are the 12 busiest 500 cm cells per side and kind, never a round's position | none |
-| `/players` `utility`, `players[].utility` | How much utility of each kind do the team and each player use, and how much is left when a round ends? | records | counts only, shown per map: used counts casts, buy phase included, and for an ultimate the rounds one was used in; unused counts the charges in hand when a round ended, of players alive or dead, so a charge kept for the next round counts again; movement, Astra's stars (they turn into her other abilities), Chamber's pistol (its charges are bullets) and Reyna's Dismiss (it spends the charge of Devour) are left out | none |
-| `/habits` `money[]` | How much are their weapons and armour worth in each round of a half, and how many credits are left, beside the league? | records | averages of the whole team when the buy phase ends, rounds 1 and 13 together, by side, overtime left out, each with its maps. Rounds are numbered as they were decided, so a replayed round moves none; 12 maps whose feed mixes attack and defence in a half are left out. The league is every game the team did not play, and once more only those of its own competition where they are not all of them; its rounds are weighted as often as the team played them, since a team that wins early plays fewer of the rich late rounds. `clear`: the gap over rounds 4 to 11 is over twice its standard error, counted over maps, with 8 or more maps on both sides | none |
-| `/players` `lurks`, `/overview` `duels`, `between_maps`, `pistol`; `/veto` `board[]`; `/veto/plan` `readiness[]`; `/habits` `bonus`, `macro`; `/matchup` `difference[]`; `/sheet` `findings[]` | One-off record questions | records | counts only | none |
-| `/overview` `endings`, `overtime`, `guns_from[]`; `/players` `assists[]`, `players[].totals`; `/spike` `orbs[]`, `tapped`; `/veto` `sides[]`; `/history` `matches[].stage`, `best_of` | How do their rounds end, where do their guns come from, who sets up whose kills, where do they take orbs, how often do they fake the defuse, which side do they choose on a map? | records | counts only; round endings, kills, deaths, assists, weapon kills and orbs per player count every map, results-only ones too; orb places under 1 in 50 of the map's orbs are left out | none |
+## Before the veto
 
-Per-team site readability (reading the site from early positions) is not served. Its league curve and team figures stay research archive: 70.1% at 20 s against 47.9%, league-wide; per team no pass (history).
+| Question | Page | Endpoint | Behind it |
+| -- | -- | -- | -- |
+| What should we do about this opponent? | Start | `veto/plan`, `operator`, `spots` | as the answers it joins |
+| Which map will they ban first, which will they pick, which is left? | Head to head | `veto/plan` | not tested yet: no series is left to test on |
+| Which map do they ban first within one event? | Maps | `counters` | call (first map ban within one event) |
+| Which of our maps do opponents ban first? | Maps | `counters` | call (`protect_…`) |
+| What did they ban and pick, and how did they do there? | Maps | `veto`, `overview` | record |
+| Who is likelier to win this map? | Head to head | `matchup` | estimate (map win chance) |
+| Where do the two teams differ? | Head to head | `matchup` | as the habits it compares |
 
-## Removed
+## The players and their agents
 
-| Feature | Why | Numbers |
-| -- | -- | -- |
-| Per-map strength claim on `/overview` | A map's own record forecasts worse than the team's overall round share. Maps played and the record stay, as history | Brier -0.0046 [-0.0075, -0.0011] against overall; shrunk map record -0.0023 [-0.0042, -0.0001], 323 maps (research archive) |
-| `GET /maps/site-read` (where the attackers stand by 5 to 100 s and the site then planted) | Cut by the owner as not useful for real analytics. | the team's own cell split did not beat the league's cell split, the league read named the planted site in 6780/10678 plant rounds (one-off test, 2026-12-16) |
-| `/players` `follow_ups` (what followed a player's casts of one ability) | Cut by the owner; its held-out test did not pass | Brier skill -0.001 [-0.002, +0.000], 9015/109247 casts followed up (one-off test, 2026-12-16) |
-| `/habits` light_buy `recent`, `strength`, `shrunk` and the `evidence` and `test` fields on every answer | Cut with the API v2 simplification: the habit result is a row of `/accuracy`, the shrunk rate and the strength word were display aids, `recent` was a blend nothing used | none (the test `habit_light_buy_recent` still runs in `val-scout evaluate`) |
-| Counter `eco_threat` | No spread between teams within an event, no skill, no lift at the flag | skill -0.0003 [-0.0045, +0.0037]; flagged teams later 43/231 (18.6%) against 628/3713 (16.9%) (research archive) |
-| `GET /api/maps/{map}/outline`, with its stored cells and labels (place names now come back as `Spot.callout`) | The catalog minimap carries every layer; the data-derived drawing was a fallback. The frontend does not call it | none to test |
-| Last 5, 10 and 20 maps windows (`last-5`, `last-10`, `last-20`, kind `last`) | No page used them (the filters never offered a Last N choice), and they cost export time: 198 extra windows for 66 teams (one-off count, 2026-12-20). A request with one is an unknown window (404). | none to test |
+| Question | Page | Endpoint | Behind it |
+| -- | -- | -- | -- |
+| Which agents will the five play on this map? | Players | `players` | call (`next_agent`, `next_five`) |
+| How does each player fight, on which agent, map and side? | Players | `players` | record |
+| Who trades whom, who wins the last fights, who opens the round? | Players | `players` | record |
+| How much utility do they use, and how much is left? | Players, Utility | `players` | record |
 
-## Not built
+## The game on the map
 
-| Feature | Why | Numbers |
-| -- | -- | -- |
-| Defender rotation timing | No spread between teams once map, site, signal, alive count and event are fixed | chi-square 155 over 142 units, p = 0.22; closing speed skill -0.0006 [-0.0036, +0.0028] (research archive) |
-| Anti-strat "attack the habit site" | The effect is the league's common setup spot; the team's own habit point adds nothing in the same rounds | habit point +0.065 [-0.163, +0.293]; league point +0.320 [+0.117, +0.522] (research archive) |
-| Per-map strength forecast | See Removed | as above |
-| Operator and Outlaw holder named by agent | Held out by event from the team's latest earlier map it did worse than the team's earlier holder. Served as `history`, no holder is named. Odin has too few rounds | `docs/evaluation.md`: Operator holder named by agent; Outlaw holder named by agent |
-| Recency weighting of the habits (exponential half-life over the team's earlier series) | Tested held out in time (tuned on 2025, scored on 2026, each game's own start time, series bootstrap, Benjamini-Hochberg over the habits): no habit beats the best served window with the interval above 0 after Benjamini-Hochberg. One more setting would double the stored habits answers per team and window | Light-buy rate Brier skill -0.15 [-0.27, -0.02] points, 450 team-series; first-5s utility share +0.06 [+0.00, +0.11] points, 1043 team-series (p 0.045); first ban map named +11.1 [+3.1, +19.7] points but 63 bans in 32 series, thin; first pick map named +5.3 [-7.0, +19.0], 57 picks in 29 series, thin (research archive) |
+| Question | Page | Endpoint | Behind it |
+| -- | -- | -- | -- |
+| Who holds the Operator, how often, on which buys? | Weapons | `operator` | call for the team and the agent (Operator hold, Operator agent) |
+| Does the Operator stand forward or hold back on defence? | Weapons | `maps/operator` | call (Operator on defense, forward or held back) |
+| From where do they kill with a weapon? | Weapons | `maps/operator`, `maps/fights` | record |
+| Which utility comes to the same spot again and again? | Utility | `spots` | call (utility spot) |
+| Which player sets it, and where does it point? | Utility | `spots` | call (owned utility spot, aimed the same way) |
+| Where do they cast from? | Utility | `maps/utility` | record, by the place of the caster |
+
+## Round after round
+
+| Question | Page | Endpoint | Behind it |
+| -- | -- | -- | -- |
+| Do they play fast, trade, hold after the plant? | Habits | `habits` | call (`pace`, `trade`, `post_plant`) |
+| Do they buy light after a lost pistol? | Habits | `habits` | call (`light_buy`) |
+| Which five agents do they start from? | Habits | `habits` | call (`comp`) |
+| Where, when and by whom is the spike planted? | Habits | `spike` | record |
+| How do they spend, and which buys win? | Economy | `overview`, `habits` | record |
+
+## Past matches and paper
+
+| Question | Page | Endpoint | Behind it |
+| -- | -- | -- | -- |
+| What happened in that map, round by round? | the page of a match | `history`, `matches/{series}/{game_number}` | record |
+| What did one round look like? | the page of a match | `matches/{series}/{game_number}/rounds/{number}` | record |
+| Would our calls have named their maps and agents? | Beat the forecast, the page of a match | `replay/{series}` | agents: call (`next_agent`); maps: not tested yet |
+| What do I take to the desk? | Match report | `sheet` | as the answers on it |
+| How far can I trust all this? | Accuracy | `/api/accuracy` | every test |
+
+## In every answer
+
+- **Filters**: season, event and patches; map, side, opponent and agent where they make sense. See [api.md](api.md#which-maps-count).
+- **The league beside the team**, counted over maps the team did not play.
+- **Its sample**: "60% (12/20 rounds)".
+
+## Tried, and left out
+
+- **A team's strength on one map as a call.** The record on the map predicted worse than the team's share of rounds over all maps.
+- **The site they go to, read from where they stand early.** It works for the league, but a team's own habit adds nothing.
+- **How fast defenders rotate.** Teams do not differ once map and site are the same.
+- **"Attack the site they set up on".** The effect belongs to the spots every team uses, not to this team.
+- **The last 5, 10 or 20 maps.** No page needed them beside season, event and patches.
+
+What was tested and shown as a record only is in [forecasts.md](forecasts.md#what-did-not-hold-up).

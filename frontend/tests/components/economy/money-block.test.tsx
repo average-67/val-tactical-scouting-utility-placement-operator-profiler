@@ -27,7 +27,7 @@ vi.mock('@/api/generated', async (original) => ({
   },
 }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => go }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   usePageSearch: () => url(),
   useTeamList: () => ({ name: () => 'Cloud9' }),
 }))

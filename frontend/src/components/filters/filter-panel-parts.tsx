@@ -1,6 +1,6 @@
 import { SlidersHorizontal, X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { leave } from '@/lib/app/leave'
+import { leave } from '@/lib/app/motion/leave'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Portal, chip } from './filter-portal'

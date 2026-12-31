@@ -1,13 +1,13 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { BarList, PairBars } from '@/components/shared/bars'
-import { GapChart, widestGap } from '@/components/shared/gap-chart'
-import { GapList } from '@/components/shared/gap-list'
-import { HeatCell } from '@/components/shared/heat-cell'
-import { IconShares } from '@/components/shared/icon-shares'
-import { Stack } from '@/components/shared/stack'
-import { Stat } from '@/components/shared/stat'
-import { TimeDots } from '@/components/shared/time-dots'
+import { BarList, PairBars } from '@/components/shared/charts/bars'
+import { GapChart, widestGap } from '@/components/shared/charts/gap-chart'
+import { GapList } from '@/components/shared/charts/gap-list'
+import { HeatCell } from '@/components/shared/charts/heat-cell'
+import { IconShares } from '@/components/shared/charts/icon-shares'
+import { Stack } from '@/components/shared/charts/stack'
+import { Stat } from '@/components/shared/cards/stat'
+import { TimeDots } from '@/components/shared/charts/time-dots'
 
 afterEach(cleanup)
 

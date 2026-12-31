@@ -1,5 +1,5 @@
-import { useCarriedSearch } from '@/hooks/use-carried-search'
-import { useTeamList } from '@/hooks/use-teams'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { APP } from '@/lib/game/app'
 import { useMyTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'

@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { useState } from 'react'
-import { Tip } from '@/components/shared/hint'
+import { Tip } from '@/components/shared/tips/hint'
 import {
   Command,
   CommandEmpty,

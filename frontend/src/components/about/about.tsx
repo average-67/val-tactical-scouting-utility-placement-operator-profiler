@@ -1,8 +1,8 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { APP } from '@/lib/game/app'
-import { ScopeMark } from '@/components/app/scope-mark'
-import { TeamMark } from '@/components/app/team-mark'
+import { ScopeMark } from '@/components/app/sidebar/scope-mark'
+import { TeamMark } from '@/components/app/sidebar/team-mark'
 import { SECTION } from './product'
 
 const PEOPLE = [

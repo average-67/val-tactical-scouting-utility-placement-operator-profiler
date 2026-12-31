@@ -3,14 +3,14 @@ import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { HistoryRound } from '@/api/generated'
 
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
   useTeamOption: () => ({}),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
-vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))
+vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))
 const url = vi.hoisted(() => ({ round: undefined as string | undefined }))
-vi.mock('@/hooks/use-pick', () => ({
+vi.mock('@/hooks/address/use-pick', () => ({
   usePick: (key: string) => {
     const [pick, setPick] = useState(url.round)
     expect(key).toBe('round')

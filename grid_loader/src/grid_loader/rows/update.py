@@ -33,8 +33,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
-    from grid_loader.read.hackathon import Lists
     from grid_loader.read.models import Game, Listing, State
+    from grid_loader.read.sources.hackathon import Lists
     from grid_loader.rows.numbers import Numbers
     from grid_loader.rows.tables import Rows
 

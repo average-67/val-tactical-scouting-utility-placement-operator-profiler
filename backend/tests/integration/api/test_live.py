@@ -9,7 +9,7 @@ from support.client import client_of, live_of
 from support.world import three_team_league
 from val_scout.dao import tables as t
 from val_scout.dao.store import connect
-from val_scout.services import live
+from val_scout.services.live import dataset as live
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient

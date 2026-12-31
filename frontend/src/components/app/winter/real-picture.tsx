@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Picture } from '@/lib/app/things'
+import type { Picture } from '@/lib/app/winter/things'
 
 const SOLID = 36
 

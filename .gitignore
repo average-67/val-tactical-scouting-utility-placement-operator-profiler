@@ -43,7 +43,9 @@ http-client.private.env.json
 # editors and agents
 .idea/*
 !.idea/inspectionProfiles/
+!.idea/scopes/
 !.idea/dataSources.xml
+!.idea/dictionaries/
 !.idea/externalDependencies.xml
 !.idea/sqldialects.xml
 !.idea/vcs.xml

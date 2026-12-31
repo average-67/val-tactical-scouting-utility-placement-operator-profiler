@@ -1,7 +1,7 @@
 import { useIsFetching } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { claimIntro } from '@/lib/app/intro-seen'
-import { ScopeMark } from './scope-mark'
+import { claimIntro } from '@/lib/app/kept/intro-seen'
+import { ScopeMark } from '@/components/app/sidebar/scope-mark'
 
 const MIN = 450
 const MAX = 1800

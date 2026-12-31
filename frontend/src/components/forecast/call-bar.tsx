@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import type { Calls } from '@/hooks/use-calls'
+import type { Calls } from '@/hooks/data/use-calls'
 
 const BIG = 'h-12 w-64 max-w-full justify-center text-lg font-bold'
 

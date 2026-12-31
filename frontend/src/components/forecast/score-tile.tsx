@@ -1,6 +1,6 @@
 import type { Share } from '@/api/generated'
-import { ShareBar } from '@/components/shared/bars'
-import { Block } from '@/components/shared/layout'
+import { ShareBar } from '@/components/shared/charts/bars'
+import { Block } from '@/components/shared/layout/block'
 import { APP } from '@/lib/game/app'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { ENOUGH, scoreOf, useTally } from '@/lib/forecast/score'
