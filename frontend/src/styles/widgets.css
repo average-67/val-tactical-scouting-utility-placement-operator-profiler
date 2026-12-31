@@ -34,6 +34,17 @@
     rotate: calc(var(--turn, 0deg) + var(--by, 9deg));
     scale: 1.06;
   }
+  .lean {
+    transform: perspective(50rem) rotateY(var(--lean, -18deg)) rotateX(5deg);
+    filter: drop-shadow(1rem 1.1rem 0.75rem rgb(0 0 0 / 0.5));
+    transition:
+      transform var(--dur-slow) var(--ease),
+      rotate var(--dur-slow) var(--ease),
+      scale var(--dur-slow) var(--ease);
+  }
+  :is(a, button, li, .turns):is(:hover, :focus-visible) .lean {
+    transform: perspective(50rem) rotateY(calc(var(--lean, -18deg) * -0.6)) rotateX(2deg);
+  }
   [data-body] > .fill:only-child {
     height: 100%;
   }
@@ -43,8 +54,8 @@
   }
   .go {
     position: relative;
-    margin: -5px -4px;
-    padding: 5px 4px;
+    margin: -5px 0;
+    padding: 5px 0;
     border-radius: var(--radius-xs);
   }
   .go:hover {

@@ -44,7 +44,7 @@ vi.mock('@/hooks/address/use-carried-search', () => ({
   useCarriedSearch: () => ({ map: 'lotus', vs: 'g2' }),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
-vi.mock('@/components/shared/pictures/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 
 import { UsageBlock } from '@/components/utility/usage'
 import { carryOpponent, useCarry } from '@/lib/nav/carry'

@@ -10,7 +10,6 @@ import {
   type Pair,
   useBeside,
 } from '@/components/shared/charts/pair-counts'
-import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 
@@ -110,10 +109,7 @@ const Dot = ({ className }: DotProps) => (
 )
 
 export const Face = ({ name, agent }: PairPlayer) => (
-  <span className="relative shrink-0">
-    <AgentIcon name={agent ?? name} size={32} className="block rounded-full" />
-    <PlayerFlag handle={name} className="absolute -top-0.5 left-5" />
-  </span>
+  <AgentIcon name={agent ?? name} player={name} size={32} />
 )
 
 type NameTagProps = PairPlayer & { children?: ReactNode }

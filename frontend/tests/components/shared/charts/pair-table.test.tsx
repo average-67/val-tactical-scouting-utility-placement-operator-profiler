@@ -4,7 +4,7 @@ import { PairTable } from '@/components/shared/charts/pair-table'
 import { pickTip } from '@/lib/app/tips/tip-target'
 import type { HalfTips } from '@/lib/stats/tip-cards'
 
-vi.mock('@/components/shared/pictures/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 
 afterEach(() => {
   cleanup()

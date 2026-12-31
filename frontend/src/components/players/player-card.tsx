@@ -8,7 +8,7 @@ import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { Hint } from '@/components/shared/tips/hint'
 import { Gun } from '@/components/shared/pictures/icons'
 import { Block } from '@/components/shared/layout/block'
-import { PlayerFlag } from '@/components/shared/pictures/player-flag'
+import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { Share } from '@/components/shared/charts/share'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { useLinks } from '@/hooks/address/use-links'
@@ -111,11 +111,9 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
       title={role ? ROLE_NAME[role] : 'No main role'}
       lead="On the agent they play most."
       name={
-        <span className="flex flex-wrap items-center gap-x-3">
-          {p.name}
-          <span className="flex items-center text-section tracking-normal">
-            <PlayerFlag handle={p.name} />
-          </span>
+        <span className="flex items-center gap-x-3">
+          <PlayerFlag handle={p.name} className={HEAD_FLAG} />
+          <span className="min-w-0">{p.name}</span>
         </span>
       }
       note={

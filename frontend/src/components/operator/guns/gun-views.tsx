@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { Fragment, type ReactNode, useState } from 'react'
 import { FightKind, Side } from '@/api/generated'
 import type { FightCell, FightsLayer, OperatorTimingOut, SightLine } from '@/api/generated'
@@ -117,6 +118,7 @@ function Fights({ map, cells, pick }: FightsProps) {
               others.map((b, i) => (
                 <Fragment key={b.player}>
                   {i > 0 && ', '}
+                  <PlayerFlag handle={b.player} />
                   <PlayerName name={b.player} map={map} />
                 </Fragment>
               )),

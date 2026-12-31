@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from contextlib import contextmanager
 from functools import wraps
 from sys import intern
 from threading import RLock
@@ -9,7 +10,7 @@ from sqlalchemy import create_engine, true
 from val_scout.core.windows import ALL
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
 
     from sqlalchemy import ColumnElement, Engine, Executable, FromClause
 
@@ -37,6 +38,7 @@ class Store:
         self.detail_only = detail_only
         self._kept: dict[Key, Any] = {}
         self._recent: OrderedDict[Key, Any] = OrderedDict()
+        self._turns: dict[Key, RLock] = {}
         self._lock = RLock()
 
     def rows(self, query: Executable) -> list[Any]:
@@ -55,9 +57,20 @@ class Store:
     def in_scope(self, table: FromClause) -> ColumnElement[bool]:
         return table.c.detail if self.detail_only else true()
 
+    @contextmanager
+    def _turn(self, key: Key) -> Generator[None]:
+        with self._lock:
+            turn = self._turns.setdefault(key, RLock())
+        try:
+            with turn:
+                yield
+        finally:
+            with self._lock:
+                self._turns.pop(key, None)
+
     def keep[T](self, key: Key, work: Callable[[], T]) -> T:
         if key not in self._kept:
-            with self._lock:
+            with self._turn(key):
                 if key not in self._kept:
                     self._kept[key] = work()
         return self._kept[key]
@@ -66,14 +79,20 @@ class Store:
         found = self._recent.get(key, MISSING)
         if found is not MISSING:
             return found
-        with self._lock:
+        with self._turn(key):
             found = self._recent.get(key, MISSING)
             if found is MISSING:
-                found = self._recent[key] = work()
-            self._recent.move_to_end(key)
+                found = work()
+                self._remember(key, found)
+        return found
+
+    def _remember(self, key: Key, found: object) -> None:
+        if found is None:
+            return
+        with self._lock:
+            self._recent[key] = found
             while len(self._recent) > RECENT:
                 self._recent.popitem(last=False)
-        return found
 
 
 def kept[**P, T](

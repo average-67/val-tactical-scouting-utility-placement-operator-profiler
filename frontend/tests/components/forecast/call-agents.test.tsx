@@ -6,6 +6,7 @@ import { CallAgents } from '@/components/forecast/call-agents'
 
 type LinkProps = { to: string; children: ReactNode }
 
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: LinkProps) => <a href={to}>{children}</a>,
 }))

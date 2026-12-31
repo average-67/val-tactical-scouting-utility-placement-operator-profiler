@@ -286,6 +286,7 @@ export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
         )}
         <p className="text-label text-muted-foreground">{withLeague(name)}</p>
         <h3 className="mt-0.5 max-w-[9rem] text-body leading-5 font-semibold text-pretty @xs:max-w-[12rem]">
+          {call.mark}
           {call.title}
           {call.page && <GoSign />}
         </h3>

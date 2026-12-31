@@ -14,6 +14,7 @@ type LinkProps = {
   children?: ReactNode
 }
 
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, params, search, children, ...rest }: LinkProps) => {
     const query = new URLSearchParams(JSON.parse(JSON.stringify(search))).toString()
