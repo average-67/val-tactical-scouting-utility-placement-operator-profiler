@@ -26,13 +26,14 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
+import type { ReactNode } from 'react'
 
 type WeaponHeroProps = { g: PickedGun; map?: string; agent?: string; player?: string; line?: Line }
 
 export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHeroProps) {
   const { row } = useAccuracyRows()
   const { lineup } = useLineup()
-  const { o, held, thin, kills, fights } = g
+  const { o, held, thin } = g
   const splits = !!layeredGun(g.gun)
   const agent = splits ? role : undefined
   const player = splits ? one : undefined
@@ -44,42 +45,87 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
   )
   const gun = capitalise(g.gun)
   if (!o || !held || thin) {
-    const said =
-      map && !held && fights
-        ? gunLine(kills, g.gun === ALL ? undefined : g.gun, map, fights.ranges)
-        : undefined
-    const shown = g.gun === ALL ? (kills[0]?.gun ?? 'vandal') : g.gun
-    const rounds = o && sumShares([o.hold.attacker, o.hold.defender])
-    return (
-      <Hero
-        mark="crosshair"
-        title={said ? `Their gun on ${mapTitle(map!)}` : 'A gun they rarely hold'}
-        name={capitalise(shown)}
-        ground={map && splash(map)}
-        art={<GunArt gun={shown} />}
-        stats={
-          said && [
-            stat('Of their gun kills', said.kills, 'kills'),
-            ...(said.close.total ? [stat('From under 15 m', said.close, 'kills')] : []),
-          ]
-        }
-      >
-        {said ? (
-          <>
-            {said.lead}
-            {whole}
-          </>
-        ) : held && rounds ? (
-          <>
-            Held in <Share share={rounds} unit="rounds" percent />, too few to say who holds it and
-            where.
-          </>
-        ) : (
-          `Nobody held the ${gun} in this window.`
-        )}
-      </Hero>
-    )
+    return <UnheldWeaponHero g={g} map={map} gun={gun} whole={whole} />
   }
+  return (
+    <HeldWeaponHero
+      o={o}
+      gun={gun}
+      pictured={g.gun}
+      map={map}
+      agent={agent}
+      player={player}
+      line={line}
+      row={row}
+      whole={whole}
+    />
+  )
+}
+
+type UnheldWeaponHeroProps = { g: PickedGun; map?: string; gun: string; whole: ReactNode }
+
+function UnheldWeaponHero({ g, map, gun, whole }: UnheldWeaponHeroProps) {
+  const { o, held, kills, fights } = g
+  const said =
+    map && !held && fights
+      ? gunLine(kills, g.gun === ALL ? undefined : g.gun, map, fights.ranges)
+      : undefined
+  const shown = g.gun === ALL ? (kills[0]?.gun ?? 'vandal') : g.gun
+  const rounds = o && sumShares([o.hold.attacker, o.hold.defender])
+  return (
+    <Hero
+      mark="crosshair"
+      title={said ? `Their gun on ${mapTitle(map!)}` : 'A gun they rarely hold'}
+      name={capitalise(shown)}
+      ground={map && splash(map)}
+      art={<GunArt gun={shown} />}
+      stats={
+        said && [
+          stat('Of their gun kills', said.kills, 'kills'),
+          ...(said.close.total ? [stat('From under 15 m', said.close, 'kills')] : []),
+        ]
+      }
+    >
+      {said ? (
+        <>
+          {said.lead}
+          {whole}
+        </>
+      ) : held && rounds ? (
+        <>
+          Held in <Share share={rounds} unit="rounds" percent />, too few to say who holds it and
+          where.
+        </>
+      ) : (
+        `Nobody held the ${gun} in this window.`
+      )}
+    </Hero>
+  )
+}
+
+type HeldWeaponHeroProps = {
+  o: OperatorOut
+  gun: string
+  pictured: string
+  map?: string
+  agent?: string
+  player?: string
+  line?: Line
+  row: ReturnType<typeof useAccuracyRows>['row']
+  whole: ReactNode
+}
+
+function HeldWeaponHero({
+  o,
+  gun,
+  pictured,
+  map,
+  agent,
+  player,
+  line,
+  row,
+  whole,
+}: HeldWeaponHeroProps) {
   const on = agent ?? o.by_agent?.[0]?.agent
   const who = player ?? (agent ? undefined : o.main_holder)
   const said = line ?? holderLine(o, gun, { agent, player })
@@ -110,7 +156,7 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
       }
       ground={map && splash(map)}
       figure={on && AGENTS.has(agentKey(on)) ? portrait(on) : undefined}
-      art={on ? undefined : <GunArt gun={g.gun} />}
+      art={on ? undefined : <GunArt gun={pictured} />}
       stats={[
         stat('Won with it', o.won_with, 'rounds', o.league_won_with),
         stat('Won without', o.won_without, 'rounds', o.league_won_without),
