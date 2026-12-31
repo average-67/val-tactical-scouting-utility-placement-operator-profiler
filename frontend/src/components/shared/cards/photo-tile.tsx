@@ -13,7 +13,7 @@ type PhotoTileProps = {
   art: ReactNode
   plain?: boolean
   above?: ReactNode
-  name: string
+  name: ReactNode
   note?: ReactNode
   share?: Share
   unit?: string

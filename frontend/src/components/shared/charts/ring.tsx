@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
 import { countText, fraction, isSmall, pct, percentText, solid, unitOf } from '@/lib/stats/shapes'
@@ -48,6 +48,7 @@ const RingNumbers = ({ share, league, unit }: RingNumbersProps) => (
 type RingProps = {
   share: ShareValue
   label: string
+  mark?: ReactNode
   unit: string
   league?: ShareValue | null
   look?: string
@@ -60,6 +61,7 @@ type RingProps = {
 export function Ring({
   share,
   label,
+  mark,
   unit,
   league,
   look = 'fill-bar',
@@ -86,6 +88,7 @@ export function Ring({
       <span className="grid justify-items-center text-center">
         <span className="max-w-[5.5rem] text-label leading-4 text-muted-foreground">
           <GoLink go={go} whole className="block">
+            {mark}
             {label}
           </GoLink>
         </span>

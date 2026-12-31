@@ -169,7 +169,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
               items={s.planters.map((p) => ({
                 key: p.player,
                 name: p.player,
-                icon: <AgentIcon name={capitalise(p.agent)} size={40} />,
+                icon: <AgentIcon name={capitalise(p.agent)} player={p.player} size={40} />,
                 share: { count: p.count, total: s.planted.count },
                 tip: shareCard(
                   p.player,

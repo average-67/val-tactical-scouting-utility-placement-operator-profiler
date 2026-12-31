@@ -3,6 +3,7 @@ import { fought } from '@/components/players/fights/fights-data'
 import { PlayerName } from '@/components/shared/layout/names'
 import { Ring } from '@/components/shared/charts/ring'
 import { Block } from '@/components/shared/layout/block'
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { useLineup } from '@/hooks/data/use-lineup'
 import { ok } from '@/lib/query/api'
@@ -35,6 +36,7 @@ export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
             <Ring
               key={p.name}
               label={p.name}
+              mark={<PlayerFlag handle={p.name} />}
               share={share}
               league={p.league_operator_survival}
               unit="rounds"
@@ -46,7 +48,7 @@ export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
           <ul aria-label="Too few rounds to say" className="flex flex-wrap gap-x-5 gap-y-2">
             {few.map(({ p, share }) => (
               <li key={p.name} className="flex items-center gap-2 text-label text-muted-foreground">
-                {p.agents[0] && <AgentIcon name={p.agents[0].agent} size={24} />}
+                {p.agents[0] && <AgentIcon name={p.agents[0].agent} player={p.name} size={24} />}
                 <PlayerName name={p.name} map={map} />
                 <Share share={share} unit="rounds" percent />
               </li>

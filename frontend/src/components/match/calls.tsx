@@ -107,7 +107,7 @@ function FirstAgents({ matches, match }: FirstAgentsProps) {
       <ul className="flex flex-wrap gap-x-6 gap-y-3">
         {rows.map((f) => (
           <li key={f.map + f.player} className="flex items-center gap-2.5">
-            <AgentIcon name={f.agent} size={32} className="rounded-md" />
+            <AgentIcon name={f.agent} player={f.player} size={32} />
             <span>
               <span className="block font-medium">
                 <PlayerName name={f.player} />, first <AgentName name={f.agent} map={f.map} />

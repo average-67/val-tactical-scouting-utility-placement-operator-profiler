@@ -21,6 +21,7 @@ export type Call = Picture & {
   id: string
   page: CallPage
   title: string
+  mark?: ReactNode
   value: string
   few?: boolean
   league?: string
@@ -241,11 +242,12 @@ function VersusBar({ own, league, percent }: Versus) {
   return <FilledBar width={(100 * own) / full} line={(100 * league) / full} />
 }
 
-const CallText = ({ title, value, league, versus, place, note, sample, test }: Call) => (
+const CallText = ({ title, mark, value, league, versus, place, note, sample, test }: Call) => (
   <div className="relative @container flex flex-col bg-card">
     <div className="flex flex-1 flex-col px-4 py-2.5 text-caption">
       <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 @3xs:grid-cols-[1fr_auto] @3xs:gap-x-3">
         <h3 className="order-3 col-span-2 text-body leading-5 font-semibold @3xs:order-1 @3xs:col-span-1">
+          {mark}
           {title}
           <GoSign />
         </h3>

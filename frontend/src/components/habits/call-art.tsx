@@ -55,7 +55,7 @@ export const gunArt = (side: Side | null, name: string) =>
 const agentArt = (agent: string, map?: string): Picture => {
   const picture = pictured(
     portrait(agent),
-    '-top-8 left-1/2 h-[250%] -translate-x-1/2 @3xs:-top-11',
+    'turn lean -top-4 left-[54%] h-[250%] -translate-x-1/2 [--by:4deg] [--turn:-5deg] @3xs:-top-7',
     'scale-300 brightness-200 saturate-150',
   )
   if (!map || !MAPS.has(map)) return picture

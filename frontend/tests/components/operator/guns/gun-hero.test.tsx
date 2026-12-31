@@ -15,6 +15,7 @@ const row = (weapon: string, buy: string, held: number, total: number) => ({
   league_won: share(50, 100),
 })
 
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@/api/generated', async (original) => ({
   ...(await original<object>()),
   usePlayers: () => ({
