@@ -128,15 +128,16 @@ export function inOneTile(a: Element, b: Element) {
   return !!tile && tile === b.closest('.tile')
 }
 
-const COVER = '.go-whole, .call-link'
+const COVER = '.go-whole, .call-link, .row-pick'
 
 export const isCover = (target: EventTarget | null) =>
   target instanceof Element && target.matches(COVER)
 
-export const underPointer = ({ target, clientX, clientY }: PointerEvent) =>
-  isCover(target)
-    ? (document.elementsFromPoint?.(clientX, clientY).find((el) => !isCover(el)) ?? target)
-    : target
+export function underPointer({ target, clientX, clientY }: PointerEvent) {
+  if (!isCover(target)) return target
+  const under = document.elementsFromPoint?.(clientX, clientY).find((el) => !isCover(el))
+  return under && pickTip(under) ? under : target
+}
 
 export function pickTip(target: EventTarget | null) {
   if (!(target instanceof Element)) return null
