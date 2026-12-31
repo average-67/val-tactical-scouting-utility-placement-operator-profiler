@@ -10,7 +10,6 @@ export const sideColour = (s?: Side) => `var(--${sideTone(s)})`
 export const markLabel = (p: MapPoint, unit: string) =>
   `${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${shareText(p.rate, unit)}` : ''}${p.tag && p.tag !== p.label ? `, ${p.tag}` : ''}`
 
-// `k`: share of the biggest mark
 const markSize = (icon: boolean, k: number) => Math.round(icon ? 22 + 12 * k : 10 + 16 * k)
 
 type Size = { w: number; h: number }

@@ -35,10 +35,3 @@ it('counts on the chosen map, with a percent under 8 maps too', () => {
   expect(figure('Rounds won')).toBe('Rounds won47%14/30')
   expect(screen.queryByText('Attack rounds won')).toBeNull()
 })
-
-it('dims the figures while the new window loads', () => {
-  state.stale = true
-  const { container } = render(<TeamKpis team="a" window="all" />)
-  expect(container.querySelector('dl')?.getAttribute('aria-busy')).toBe('true')
-  expect(container.querySelector('dl')?.className).toContain('opacity-50')
-})

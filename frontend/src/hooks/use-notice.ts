@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 
-/** Clicks anywhere on the page: the winter figures and lights answer to each of them. */
 export const useNotice = create<{ clicks: number }>(() => ({ clicks: 0 }))
 
 export function useNoticing(live: boolean) {

@@ -31,7 +31,6 @@ import { TONE } from '@/lib/game/tones'
 import { MARKS, picture, ROWS, SIDES, UNIT } from './sample'
 import { Spec, useSample } from './spec'
 
-/** Tables, and numbers inside text. */
 export function Tables() {
   const of = useSample()
   return (
@@ -112,7 +111,6 @@ const steps = (marks: (boolean | undefined)[]): Omit<Calls, 'turn'> =>
     calls: marks.map((you) => (you === undefined ? undefined : { name: '', you, us: true })),
   }) as unknown as Omit<Calls, 'turn'>
 
-/** Things to pick from, and what comes after a pick. */
 export function Cards() {
   const of = useSample()
   const [picked, setPicked] = useState<string>(ROWS[0].name)
@@ -165,7 +163,6 @@ export function Cards() {
 
 const VARIANTS = ['default', 'outline', 'ghost'] as const
 
-/** Everything one presses. */
 export function Controls() {
   const [view, setView] = useState('map')
   const [one, setOne] = useState('')
@@ -233,7 +230,6 @@ export function Controls() {
   )
 }
 
-/** What a page shows when there is little, nothing or an error. */
 export const States = () => (
   <Bento page="design-states">
     <Tile id="holds" span={4}>
@@ -266,7 +262,6 @@ export const States = () => (
   </Bento>
 )
 
-/** Our own signs, and the winter. */
 export function Marks() {
   const { on, live } = useWinter()
   return (

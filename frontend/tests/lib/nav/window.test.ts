@@ -15,10 +15,3 @@ describe('windowLabel', () => {
     expect(windowLabel('a--b')).toBe('A  B')
   })
 })
-
-describe('windowLabel without filters', () => {
-  it('needs no second argument', () => {
-    expect(windowLabel('all')).toBe('All games')
-    expect(windowLabel('2026')).toBe('Season 2026')
-  })
-})

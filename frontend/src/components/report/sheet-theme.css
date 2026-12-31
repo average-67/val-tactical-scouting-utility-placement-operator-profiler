@@ -22,5 +22,4 @@ html[data-palette="safe"] [data-sheet="dark"] .paper { --chart-1: #ff9e3d; --cha
 [data-game="val"][data-palette="safe"] [data-sheet="dark"] .paper { --side-1: #ff9e3d; --side-2: #5aa9ff; }
 [data-sheet="dark"] .rp-opmark img { filter: none; }
 
-/* the colour picked for the report: marks, bars and the sign; the two sides keep theirs */
 [data-game] [data-sheet][data-accent] .paper { --brand: var(--pick); --primary: var(--pick); --primary-foreground: var(--on-pick); --bar: var(--pick); --chart-1: var(--pick); }

@@ -11,7 +11,6 @@ export const Route = createFileRoute('/')({
     const rest = searchFor(undefined, renameOpponent(undefined, dropTeam(search)))
     const team = teamOf(search)
     if (team) throw redirect({ ...teamTarget(team, undefined, rest), replace: true })
-    // the first page answers a question at once; without the two teams it is the list
     const teams = await loadTeams(context.queryClient).catch(() => [])
     const known = [CLOUD9, APP.rival].every((slug) => teams.some((t) => t.slug === slug))
     throw redirect({

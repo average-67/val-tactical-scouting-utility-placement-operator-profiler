@@ -13,7 +13,6 @@ export function windowCount(p: PanelProps) {
   }
 }
 
-// what a field has chosen, in words: a whole row goes by the row's name
 export const namesOf = (f: Field) =>
   f.choices.some((c) => c.whole && f.values.includes(c.value))
     ? [f.label]

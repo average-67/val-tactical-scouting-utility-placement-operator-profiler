@@ -20,6 +20,9 @@ const outcomeOf = (won: boolean | null) =>
       ? { word: 'won', tone: 'text-positive' }
       : { word: 'lost', tone: 'text-negative' }
 
+const eventLine = (s: HistorySeries) =>
+  [s.event, s.stage, s.best_of && `best of ${s.best_of}`].filter(Boolean).join(', ')
+
 type ResultProps = { s: HistorySeries; game?: MatchGame; team: string }
 
 export function Result({ s, game, team }: ResultProps) {
@@ -50,7 +53,7 @@ export function Result({ s, game, team }: ResultProps) {
       }
       note={
         <>
-          against <TeamName slug={s.opponent} />, <DateText date={s.date} />, {s.event}
+          against <TeamName slug={s.opponent} />, <DateText date={s.date} />, {eventLine(s)}
         </>
       }
       {...look}

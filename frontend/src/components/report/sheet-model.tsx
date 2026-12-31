@@ -12,10 +12,9 @@ import { LABEL } from '@/lib/stats/habits'
 import type { SheetPicks } from '@/lib/report/sheet-picks'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import type { BoardDef, Entity, MapChoice } from './dnd'
-import type { Tendency } from './report'
+import type { Tendency } from './sheet-tiles'
 import { BIG_MAP } from './sheet-size'
 
-/** A map's picture, with an agent in front of it when the call is about one. */
 export const MapArt = ({ map, agent }: { map: string; agent?: string }) => (
   <>
     <img src={still(map)} alt="" />

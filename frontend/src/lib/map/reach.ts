@@ -3,13 +3,11 @@ import { ABILITY_SIZES } from '@/lib/game/ability-sizes'
 import { cellToUv } from './layer'
 import { type Floor, sightLength, standPoint } from './walls'
 
-export type Point = { x: number; y: number }
+type Point = { x: number; y: number }
 
-// In hundredths of the map: `area` is all it can reach, `core` the part it does, `end` where it ends up.
 export type Reach = {
   id: string
   side: Side
-  // 0..1
   u: number
   v: number
   area?: string
@@ -21,15 +19,14 @@ export type Reach = {
 
 type ReachView = {
   floor?: Floor | null
-  // one metre as a share of the map's width
   metre: number
   grid?: number
 }
 
-const RAY = 2 // degrees
-const THROW = 4 // degrees each side
-const FAR = 40 // metres: a throw with no wall in its way
-const EYES = 1.6 // metres above the floor
+const RAY = 2
+const THROW = 4
+const FAR = 40
+const EYES = 1.6
 
 const at = (u: number, v: number, deg: number, r: number): Point => {
   const a = (deg * Math.PI) / 180
@@ -62,7 +59,6 @@ export function sightReach(id: string, s: SightLine, view: ReachView, gunMetres:
   const cell = cellToUv(s.cell, grid)
   const { u, v } = floor ? standPoint(floor, cell, 1 / grid, s.bearing, s.reach) : cell
   const far = Math.max(s.reach, gunMetres * metre)
-  // the aim is a mean and may cross a wall: use the open line nearest to it
   const kill = Array.from({ length: s.spread + 1 }, (_, i) => [s.bearing + i, s.bearing - i])
     .flat()
     .map((deg) => ({ deg, r: floor ? sightLength(floor, u, v, deg, s.reach) : s.reach }))
@@ -86,7 +82,6 @@ const strip = (u: number, v: number, deg: number, [length, width]: [number, numb
   return path([side(0, 1), side(length, 1), side(length, -1), side(0, -1)])
 }
 
-// The data has the caster's place and aim, never the landing: a throw's distance is a guess (first wall on its line).
 export function castReach(id: string, s: Spot, view: ReachView): Reach {
   const { floor, metre, grid = 20 } = view
   const cell = cellToUv(s.cell, grid)

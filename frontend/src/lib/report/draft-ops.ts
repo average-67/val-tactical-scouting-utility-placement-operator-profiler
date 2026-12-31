@@ -23,7 +23,6 @@ export const resetSection = (d: Draft, id: string): Draft => {
   }
 }
 
-/** The parts of the cover a coach can take off; they are kept in `hidden` next to the sections. */
 export const COVER = {
   sign: { id: 'cover:sign', label: 'Our sign' },
   picture: { id: 'cover:picture', label: 'Picture' },

@@ -9,7 +9,6 @@ const split = (matches: HistorySeries[], key: string) => {
   return at < 0 ? undefined : { now: matches[at], older: matches.slice(at + 1) }
 }
 
-/** A series' agents new to a player with 20+ earlier maps for the team. `matches` is /history, newest first. */
 export function firstAgents(matches: HistorySeries[], key: string): FirstAgent[] {
   const cut = split(matches, key)
   if (!cut) return []
@@ -19,7 +18,6 @@ export function firstAgents(matches: HistorySeries[], key: string): FirstAgent[]
     return g.players.flatMap(({ name: player, agent }) => {
       if (!agent) return []
       const theirs = before.filter((x) => x.players.some((p) => p.name === player)).length
-      // a map without player detail names only the team's agents: one of them may have been theirs
       const known = before.some((x) =>
         x.players.length > 0
           ? x.players.some((p) => p.name === player && (p.agent ?? agent) === agent)

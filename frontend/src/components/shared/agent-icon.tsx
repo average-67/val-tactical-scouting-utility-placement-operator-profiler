@@ -30,7 +30,6 @@ export function AgentIcon({ name, size = 24, className }: AgentIconProps) {
   )
 }
 
-/** An agent as the picture of a tile: head and shoulders on the colour of the role. */
 export const AgentArt = ({ name }: { name: string }) => (
   <span className="absolute inset-0 -z-10 overflow-hidden bg-linear-to-b from-tone/35 to-black in-data-[theme=light]:from-tone">
     {AGENTS.has(agentKey(name)) && (

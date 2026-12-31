@@ -20,7 +20,6 @@ type VetoStepsProps = {
   links?: boolean
 }
 
-/** The seven steps in a row: who, what, and the map that went, or our first name for it. */
 export function VetoSteps({ turns, now, plan, team, opponent, links }: VetoStepsProps) {
   const { name, options } = useTeamList()
   return (

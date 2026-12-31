@@ -109,3 +109,23 @@ it('explains only the marks that are on this map', () => {
 it('draws nothing without rounds', () => {
   expect(show([]).container.innerHTML).toBe('')
 })
+
+it('says what both teams bought and shows more about the pressed round', () => {
+  const bought = (loadout: number | null) => ({ kind: 'full' as const, loadout, guns: ['vandal'] })
+  render(
+    <RoundStrip
+      rounds={upTo(2)}
+      buys={[{ number: 1, team: bought(24500), opponent: bought(null) }]}
+      team="c9"
+      opponent="nrg"
+    >
+      {(n) => <p>more about {n}</p>}
+    </RoundStrip>,
+  )
+  const [first] = screen.getAllByRole('button')
+  expect(first.getAttribute('aria-label')).toContain('C9: Full buy, 24,500 credits')
+  expect(first.getAttribute('aria-label')).not.toContain('NRG:')
+  expect(screen.queryByText('more about 1')).toBeNull()
+  fireEvent.click(first)
+  expect(screen.getByText('more about 1')).toBeTruthy()
+})

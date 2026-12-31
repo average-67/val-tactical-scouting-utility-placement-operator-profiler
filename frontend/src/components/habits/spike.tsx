@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Side, useSpike } from '@/api/generated'
-import type { SpikeMap, SpikeSide } from '@/api/generated'
+import type { OrbSpot, SpikeMap, SpikeSide } from '@/api/generated'
 import { HeatMap } from '@/components/map/heat-map'
+import { at } from '@/components/map/replay'
 import { SiteBadge } from '@/components/players/site-badge'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
@@ -10,7 +11,7 @@ import { Block, Note, Seg, SubHead } from '@/components/shared/layout'
 import { MapThumb } from '@/components/shared/map-image'
 import { PlaceList } from '@/components/shared/place-list'
 import { heatCells } from '@/lib/map/heat'
-import { Plot } from '@/components/shared/plots'
+import { Plot } from '@/components/shared/plot'
 import { WonRate } from '@/components/shared/won-rate'
 import { useLinks } from '@/hooks/use-links'
 import { useLineup } from '@/hooks/use-lineup'
@@ -72,6 +73,9 @@ export function SpikeBlock({ team, window, map }: SpikeBlockProps) {
 const wonText = (s: SpikeSide) =>
   s.side === Side.attacker ? 'Won after planting' : 'Took the site back'
 
+const orbTip = (o: OrbSpot) =>
+  tip(`Ultimate orb, ${o.callout ?? 'on the map'}`, `Taken by them: ${gamesLine(o.taken, 'orbs')}`)
+
 function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   const [hover, setHover] = useState<string>()
   const { player } = useLineup()
@@ -82,7 +86,24 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   )
   return (
     <div className="mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <HeatMap map={map} cells={cells} unit="plants" active={hover} onHover={setHover} />
+      <HeatMap
+        map={map}
+        cells={cells}
+        unit="plants"
+        active={hover}
+        onHover={setHover}
+        marks={s.orbs.map((o) => (
+          <span
+            key={`${o.u}|${o.v}`}
+            data-tip={orbTip(o)}
+            tabIndex={0}
+            className="absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-(--kind-flash) bg-background/85 focus-visible:outline-2 focus-visible:outline-ring"
+            style={at(o)}
+          >
+            <span className="size-2 rotate-45 bg-(--kind-flash)" />
+          </span>
+        ))}
+      />
       <div className="grid min-w-0 gap-6">
         <PlaceList
           unit="plants"
@@ -102,6 +123,13 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
           items={[
             { key: 'planted', label: 'Rounds with a plant', share: s.planted, ref: s.league },
             { key: 'won', label: wonText(s), share: s.won, ref: s.league_won },
+            {
+              key: 'tapped',
+              label: s.side === Side.attacker ? 'Defuse faked on them' : 'Fake the defuse',
+              hint: 'Rounds where a defuse was begun, let go and begun again, out of those with a defuse begun',
+              share: s.tapped,
+              ref: s.league_tapped,
+            },
           ]}
         />
         <div>
@@ -116,6 +144,21 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
             }))}
           />
         </div>
+        {s.orbs.length > 0 && (
+          <div>
+            <SubHead>Ultimate orbs they take</SubHead>
+            <BarList
+              refName="none"
+              unit="orbs"
+              items={s.orbs.map((o) => ({
+                key: `${o.u}|${o.v}`,
+                label: o.callout ?? 'Orb',
+                share: o.taken,
+                fill: 'bg-(--kind-flash)',
+              }))}
+            />
+          </div>
+        )}
         {s.planters.length > 0 && (
           <div>
             <SubHead>Who plants</SubHead>

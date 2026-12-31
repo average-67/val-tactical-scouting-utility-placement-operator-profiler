@@ -44,7 +44,6 @@ const queryClient = new ScoutClient({
   },
 })
 
-// a new build removes the old chunks: reload once, never in a loop
 window.addEventListener('vite:preloadError', () => {
   const last = Number(readStored('chunk-reload', true))
   if (Date.now() - last < 10_000 || !writeStored('chunk-reload', String(Date.now()), true)) return
@@ -84,7 +83,6 @@ const router = createRouter({
 
 keepPlaces(router)
 keepChoices(router)
-// the router's own way in: it calls this around every commit
 const change = viewChanger(() => queryClient.isFetching() > 0)
 router.startViewTransition = change as typeof router.startViewTransition
 

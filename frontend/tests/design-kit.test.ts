@@ -11,9 +11,8 @@ const drawnIn = (what: RegExp) =>
     .map((f) => f.replace('../src/components/', ''))
     .filter((f) => !f.startsWith('design/') && !f.startsWith('ui/'))
 
-const NO_SHARE = ['app/display-menu.tsx', 'map/heat-legend.tsx'] // a switch, and the scale of a heatmap
+const NO_SHARE = ['app/display-menu.tsx', 'map/heat-legend.tsx']
 
-// one part for each job, all of them live on /design: a page takes them from there
 it('draws every table with Table', () => {
   expect(drawnIn(/<table[ >]/)).toEqual([])
 })

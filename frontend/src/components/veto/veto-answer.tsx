@@ -18,7 +18,6 @@ const stat = (label: string, share?: Share | null, unit = 'maps'): HeroStat[] =>
 
 type HabitProps = { team: string; window?: string; veto: VetoOut }
 
-/** What they do in any veto: the map they pick, the one they ban first, the one that is left. */
 export function useVetoTiles({ team, window, veto }: HabitProps) {
   const { name } = useTeamList()
   const links = useLinks()

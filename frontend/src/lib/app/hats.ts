@@ -1,7 +1,6 @@
 import type { Thing } from './things'
 import { light, shade } from './winter-art'
 
-/** Hats and hair for the snowman, on a grid two cells wider than he is on each side: `a` main, `l` its light, `b` its shade, `c` trim, `d` its shade. The last `on` rows lie over his head and leave his face open. */
 export const HATS = {
   beanie: {
     on: 2,
@@ -296,7 +295,6 @@ export const HATS = {
   },
 } as const
 
-/** A hat in its colours: shape, main, trim. */
 export type Hat = readonly [shape: keyof typeof HATS, main: string, trim: string]
 
 export const drawn = ([shape, main, trim]: Hat) => ({
@@ -305,10 +303,8 @@ export const drawn = ([shape, main, trim]: Hat) => ({
   fills: { a: main, l: light(main), b: shade(main), c: trim, d: shade(trim) },
 })
 
-/** What he wears and holds, and why. */
 export type Outfit = {
   hat: Hat
-  /** in his hand when something is picked on the page */
   thing?: Thing
   scarf: string
   tip?: string
@@ -322,7 +318,6 @@ export type Style = readonly [
   hair?: string,
 ]
 
-/** One look in two colours: a hat or a head of hair, a scarf, and what he holds. */
 export const outfit = ([hat, held, main, trim, hair]: Style, tip?: string): Outfit => ({
   hat: [hat, hair ?? main, trim],
   thing: [held, main, trim],
@@ -330,14 +325,12 @@ export const outfit = ([hat, held, main, trim, hair]: Style, tip?: string): Outf
   tip,
 })
 
-/** What he may come in when nothing is picked. */
-export const LOOKS: Outfit[] = [
+const LOOKS: Outfit[] = [
   { hat: ['santa', '#e0384f', '#ffffff'], scarf: '#1fa08c' },
   { hat: ['beanie', '#2f9d94', '#f3e6d0'], scarf: '#e0384f' },
   { hat: ['muffs', '#4a4480', '#ff5fa2'], scarf: '#ffc23e' },
   { hat: ['top', '#33334d', '#e0384f'], scarf: '#e0384f' },
 ]
 const first = Math.floor(Math.random() * LOOKS.length)
-/** One of them for the whole visit, and another for the snowman at the foot of the page, beside a penguin in the first hat. */
 export const DEFAULT = LOOKS[first]
 export const OTHER = LOOKS[1 + ((first + 1) % (LOOKS.length - 1))]

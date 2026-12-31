@@ -13,7 +13,8 @@ import { GoLink } from '@/components/shared/go'
 import { GunArt } from '@/components/shared/icons'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { Mirror, Plot } from '@/components/shared/plots'
+import { Mirror } from '@/components/shared/mirror'
+import { Plot } from '@/components/shared/plot'
 import { Stat, Stats } from '@/components/shared/stat'
 import { MapRates } from '@/components/veto/map-rates'
 import { useLinks } from '@/hooks/use-links'
@@ -31,12 +32,10 @@ type OverviewProps = {
   o: OverviewOut
   team: string
   window: string
-  /** a map or a side is picked, which these numbers do not follow */
   cut?: boolean
 }
 const WHOLE = 'All maps, both sides'
 
-/** The rounds they win by what they bought, each a way into its page; how often they win at all stands in the page head. */
 export function Rounds({ o, team, window, cut }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
   const links = useLinks()
@@ -107,7 +106,6 @@ export const FIGHTS = [
   { name: 'Assists', look: 'bg-(--kind-flash)' },
 ]
 
-/** The five with the most maps, each on their agent: kills, deaths and assists in an average map. */
 export function Players(props: TeamProps) {
   const links = useLinks()
   const players = useFive(props)
@@ -149,7 +147,6 @@ export function Players(props: TeamProps) {
   )
 }
 
-/** Who opens the round: first deaths to the left, first kills to the right. */
 export function Openings(props: TeamProps) {
   const links = useLinks()
   const players = useFive(props).toSorted(
@@ -181,7 +178,6 @@ export function Openings(props: TeamProps) {
   )
 }
 
-/** The rifle they carry most. */
 export function TopRifle({ team, window, map }: TeamProps) {
   const links = useLinks()
   const players = ok(usePlayers(team, { window, map }).data)?.players ?? []
@@ -224,7 +220,6 @@ export function TopRifle({ team, window, map }: TeamProps) {
 
 const MAPS = 6
 
-/** Their maps as pictures, most played first. */
 export function Maps({ maps }: { maps: MapRecord[] }) {
   const links = useLinks()
   return (
@@ -258,7 +253,6 @@ export function Maps({ maps }: { maps: MapRecord[] }) {
   )
 }
 
-/** What they do with each map in the veto, in series. */
 export function MapVeto({ team, window }: TeamProps) {
   const maps = ok(useVeto(team, { window }).data)?.maps ?? []
   if (maps.length === 0) return null

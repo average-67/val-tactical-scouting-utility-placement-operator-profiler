@@ -46,7 +46,6 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
 
 type NotesHeldProps = { maps: MapReadiness[] }
 
-/** How far the notes for a map can be trusted: how many of them came true in the series after. */
 export function NotesHeldBlock({ maps }: NotesHeldProps) {
   const links = useLinks()
   const tried = maps.filter((m) => live(m.lines_held))

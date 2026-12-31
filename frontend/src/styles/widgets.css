@@ -25,7 +25,6 @@
 }
 
 @layer components {
-  /* a gun or an item turns while the pointer is on its tile, row or button */
   .turn {
     rotate: var(--turn, 0deg);
     transition:
@@ -36,7 +35,6 @@
     rotate: calc(var(--turn, 0deg) + var(--by, 9deg));
     scale: 1.06;
   }
-  /* the only thing in a tile takes all of its height */
   [data-few] > .fill:only-child {
     height: 100%;
   }

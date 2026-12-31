@@ -3,11 +3,10 @@ import { ShareFigure } from '@/components/shared/stat'
 import { Skeleton } from '@/components/ui/skeleton'
 import { shareTip } from '@/lib/stats/tip'
 
-export type HeadKpi = { label: string; share: Share; unit: string; league?: Share }
+type HeadKpi = { label: string; share: Share; unit: string; league?: Share }
 
 type HeadKpisProps = { items?: HeadKpi[]; pending?: boolean; stale?: boolean; still?: boolean }
 
-/** The team's record in the window: the same strip in the head of every page about a team. */
 export function HeadKpis({ items = [], pending, stale, still }: HeadKpisProps) {
   if (pending) return <Skeleton className="late-in h-[4.75rem] w-full rounded-md sm:w-96" />
   const shown = items.filter((k) => k.share.total > 0)

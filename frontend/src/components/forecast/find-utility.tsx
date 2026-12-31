@@ -26,7 +26,6 @@ const inside = (x: number) => Math.min(1, Math.max(0, x))
 
 type MarkLayerProps = { map: string; mark?: Mark; onMark?: (m: Mark) => void; onDone: () => void }
 
-/** The map as one big button: a tap puts the mark there, the arrow keys move it. */
 function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
   const move = (e: KeyboardEvent) => {
     const by = ARROWS[e.key]
@@ -43,7 +42,6 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
           aria-label={`Mark a place on ${mapTitle(map)}: press it, or use the arrow keys`}
           onKeyDown={move}
           onClick={(e) => {
-            // a press of Enter or Space has no place on the map
             if (e.detail === 0) return void (mark && onDone())
             const box = e.currentTarget.getBoundingClientRect()
             onMark({
@@ -67,7 +65,6 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
 
 type FindUtilityProps = { found: SpotsOut; map: string; team: string }
 
-/** Their utility on defence, one ability at a time: mark where you expect it, then see their usual spots. */
 export function FindUtility({ found, map, team }: FindUtilityProps) {
   const { row } = useAccuracyRows()
   const links = useLinks()

@@ -6,7 +6,6 @@ import { portrait } from '@/lib/game/val-assets'
 import { MapArt } from '@/components/shared/map-image'
 import { cn } from '@/lib/utils'
 
-/** Examples for `/design`: real agents, made-up numbers. */
 export const UNIT = 'rounds'
 export const MARKS = ['crosshair', 'scope', 'spike', 'credits'] as const satisfies GlyphName[]
 

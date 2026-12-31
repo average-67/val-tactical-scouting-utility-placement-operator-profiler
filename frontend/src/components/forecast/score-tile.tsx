@@ -18,7 +18,6 @@ const verdict = (you: Share, us: Share) =>
 
 type ScoreTileProps = { team: string; mark: GlyphName; anyOrder: string }
 
-/** You against our forecast, one name each, over every series called so far. */
 export function ScoreTile({ team, mark, anyOrder }: ScoreTileProps) {
   const { you, us, any } = scoreOf(
     useTally((s) => s.calls),

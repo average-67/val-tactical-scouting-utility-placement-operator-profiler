@@ -107,7 +107,6 @@ const savedAccess = (): Access => {
   }
 }
 
-// index.html sets these attributes before the first paint; this keeps them in step afterwards
 const applyAccess = (a: Access) => {
   root.dataset.motion = a.still ? 'reduce' : ''
   root.dataset.size = a.size

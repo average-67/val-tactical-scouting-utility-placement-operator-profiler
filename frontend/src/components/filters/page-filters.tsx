@@ -32,7 +32,6 @@ type TeamOption = { slug: string; name: string }
 
 type FilterProps = {
   keys: FilterKey[]
-  /** the map on show, when none is picked yet */
   map?: string
   scope?: Scope
   actions?: ReactNode
@@ -71,7 +70,6 @@ const playerField = (c: Ctx, one: boolean): Field => ({
     c.set(one ? { agent: undefined, player: v.at(-1) } : { player: v.join(',') || undefined }),
 })
 
-// one row of agents a role, with a chip for the whole role
 const agentFields = (c: Ctx, one: boolean): Field[] => {
   const picked = one && c.search.player ? [] : splitCsv(c.search.agent)
   const agents = c.choicesOf('agent')
@@ -151,7 +149,6 @@ const sideField = (c: Ctx): Field => ({
   onChange: (v) => c.set({ side: v[0] }),
 })
 
-// a picked name with no games here stays in the list, so that it can be taken out
 const valueChoices = (
   g: FiltersOut | undefined,
   kind: 'agent' | 'player',
@@ -243,7 +240,6 @@ function useFilterFields({ keys, map, scope }: FilterProps) {
     onClear: (group?: Group) => {
       if (group === 'games') return set({ window: undefined, against: undefined })
       if (group === 'who') return set({ player: undefined, agent: undefined })
-      // the opponent and what the page is about stay: the weapon, the ability
       const { map: _m, side: _s, player: _p, agent: _a, against: _g, window: _w, ...rest } = search
       void navigate({ to: '.', search: rest })
     },

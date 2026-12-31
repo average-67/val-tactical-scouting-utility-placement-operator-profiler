@@ -27,7 +27,6 @@ const Mark = ({ good }: { good: boolean }) =>
     <Minus aria-hidden className="size-4 shrink-0 text-faint" />
   )
 
-/** "Tested on 64,289 bans. Plain guess: the league's five most banned champions." */
 function tested(rows: CallRow[], t: Test) {
   const sizes = rows.map((r) => r.ours?.total ?? r.sample ?? 0).filter((n) => n > 0)
   const [low, high] = [Math.min(...sizes), Math.max(...sizes)]
@@ -106,7 +105,6 @@ function Call({ rows, test }: CallProps) {
   )
 }
 
-// the calls, then the chances; the calls of one family share a row
 function grouped(rows: CallRow[]) {
   const calls = callsOf(rows)
   const out = new Map<string, CallRow[]>()

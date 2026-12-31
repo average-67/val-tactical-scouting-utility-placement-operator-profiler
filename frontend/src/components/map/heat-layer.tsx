@@ -6,7 +6,6 @@ import { HEAT_RAMP } from './heat-legend'
 type HeatPoint = { u: number; v: number; w: number }
 
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
-  // no transition, or the colour read back would be the old one mid-change
   canvas.style.transition = 'none'
   canvas.style.color = css
   const c = document.createElement('canvas')

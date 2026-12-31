@@ -11,7 +11,6 @@ export const setupKey = (d: SheetMap['defaults'][number]) =>
 
 export type MeterRow = { k: string; label: string; share: Share }
 
-/** The three bars under a map, without the ones that have no rounds. */
 export const metersOf = (m: SheetMap): MeterRow[] =>
   [
     {
@@ -70,7 +69,6 @@ export const mapRows = (m: SheetMap): BlockRow[] => [
   })),
 ]
 
-/** The maps come with the ones that have the most to show first. */
 export const layoutsOf = (ids: string[]): ReadyLayout[] => {
   const maps = ids.filter((id) => id.startsWith('map:'))
   return [

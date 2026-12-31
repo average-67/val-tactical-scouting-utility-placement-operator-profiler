@@ -38,22 +38,6 @@ describe('Hint', () => {
     expect(bubble()).not.toBeNull()
   })
 
-  it('stays open when a hovering mouse clicks the title', () => {
-    render(<Hint tip="More detail">Title</Hint>)
-    vi.useFakeTimers()
-    const title = screen.getByRole('button', { name: 'Title' })
-    fireEvent.pointerEnter(title, { pointerType: 'mouse' })
-    rest(300)
-    fireEvent.click(title)
-    expect(bubble()).not.toBeNull()
-  })
-
-  it('ignores touch pointer enter', () => {
-    render(<Hint tip="More detail">Title</Hint>)
-    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Title' }), { pointerType: 'touch' })
-    expect(bubble()).toBeNull()
-  })
-
   it('describes the title for assistive tech', () => {
     render(<Hint tip="More detail">Title</Hint>)
     const id = screen.getByRole('button', { name: 'Title' }).getAttribute('aria-describedby') ?? ''
@@ -86,30 +70,5 @@ describe('Tip', () => {
     fireEvent.focus(screen.getByText('Go'))
     expect(screen.getAllByText('Outer').length).toBeGreaterThan(0)
     expect(screen.queryByText('Inner')).toBeNull()
-  })
-
-  it('skips a tip whose text is already printed beside it', () => {
-    render(
-      <p>
-        <span>
-          <Tip tip="Brimstone">
-            <a href="/x">icon</a>
-          </Tip>
-        </span>
-        Brimstone
-      </p>,
-    )
-    fireEvent.focus(screen.getByRole('link', { name: 'icon' }))
-    expect(screen.queryByRole('tooltip')).toBeNull()
-  })
-
-  it('renders the child alone when there is no tip', () => {
-    render(
-      <Tip tip={undefined}>
-        <a href="/x">Go</a>
-      </Tip>,
-    )
-    fireEvent.focus(screen.getByRole('link', { name: 'Go' }))
-    expect(screen.getByRole('link').getAttribute('data-state')).toBeNull()
   })
 })

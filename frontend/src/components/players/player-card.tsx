@@ -39,7 +39,6 @@ const NONE = { count: 0, total: 0 }
 
 type PlayerHeroProps = { p: Fought; styles: Style[]; map?: string }
 
-/** The player picked, on the agent they play most: what they are known for, and how they fight. */
 export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
   const { row } = useAccuracyRows()
   const links = useLinks()
@@ -135,7 +134,6 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
 
 type AgentTileProps = { p: Fought; a: Fought['agents'][number] }
 
-/** Another agent of theirs; it opens the page on that agent. */
 export function AgentTile({ p, a }: AgentTileProps) {
   const team = useRouteTeam() ?? ''
   const { window, map } = usePageSearch()

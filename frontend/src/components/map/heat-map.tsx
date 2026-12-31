@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { placeAt } from '@/lib/game/callouts'
 import { percentText } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
@@ -18,12 +18,12 @@ type HeatMapProps = {
   unit: string
   active?: string
   onHover: (name?: string) => void
+  marks?: ReactNode
 }
 
-export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
+export function HeatMap({ map, cells, unit, active, onHover, marks }: HeatMapProps) {
   const top = Math.max(1, ...cells.map((c) => c.count))
   const counts = new Map(heatPlaces(map, cells, NAMED).map((p) => [p.name, percentText(p.share)]))
-  // the callers build `cells` on every render: repaint only when a number changed
   const key = JSON.stringify(cells)
   const points = useMemo(
     () => (JSON.parse(key) as HeatSpot[]).map((c) => ({ u: c.u, v: c.v, w: c.count })),
@@ -64,6 +64,7 @@ export function HeatMap({ map, cells, unit, active, onHover }: HeatMapProps) {
                 )
               })}
             </svg>
+            {marks}
           </>
         }
       />

@@ -53,7 +53,6 @@ export const weaponImage = (weapon: string) => `/val/weapon/${weapon}.webp`
 
 export const agentImage = (agent: string) => `/val/agent/${agentKey(agent)}.webp`
 
-// image height at 512 px wide
 export const WEAPON_H = {
   operator: 104,
   outlaw: 109,

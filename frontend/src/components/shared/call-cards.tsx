@@ -11,7 +11,7 @@ import { GoSign } from './go'
 
 export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
 
-export type Versus = { own: number; league: number; percent?: boolean }
+type Versus = { own: number; league: number; percent?: boolean }
 
 export type CallPage = Go
 
@@ -23,7 +23,6 @@ export type Call = Picture & {
   few?: boolean
   league?: string
   versus?: Versus
-  /** for a lead, where the league is 0: its place from the worst (0) to the best (100) */
   place?: number
   note?: ReactNode
   sample: string

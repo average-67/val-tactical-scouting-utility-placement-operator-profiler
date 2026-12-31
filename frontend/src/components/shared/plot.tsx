@@ -1,0 +1,113 @@
+import { type ReactNode } from 'react'
+import type { Go } from '@/lib/nav/go'
+import { useArrival } from '@/hooks/use-arrival'
+import { cn } from '@/lib/utils'
+import { GoLink } from '@/components/shared/go'
+import { Legend, type LegendItem } from '@/components/shared/legend'
+
+type PlotItem = {
+  key: string
+  values: number[]
+  picture?: ReactNode
+  name: ReactNode
+  note?: ReactNode
+  tip: string
+  go?: Go
+  onTop?: number[]
+}
+
+const breakable = (note: ReactNode) =>
+  typeof note === 'string' ? note.replace('/', '/\u200b') : note
+
+type PlotProps = {
+  label: string
+  bars: Pick<LegendItem, 'name' | 'look'>[]
+  items: PlotItem[]
+  note?: ReactNode
+  most?: number
+  chosen?: string
+}
+
+const NUMBER = '1.25rem'
+
+const ROWS = [
+  [3, 'auto-cols-fr grid-flow-col'],
+  [5, 'grid-cols-3 @2xs:grid-flow-col @2xs:auto-cols-fr @2xs:grid-cols-none'],
+  [6, 'grid-cols-3 @md:grid-flow-col @md:auto-cols-fr @md:grid-cols-none'],
+  [
+    Infinity,
+    'grid-cols-3 @2xs:grid-cols-4 @[40rem]:grid-flow-col @[40rem]:auto-cols-fr @[40rem]:grid-cols-none',
+  ],
+] as const
+const rowsFor = (things: number) => ROWS.find(([most]) => things <= most)![1]
+
+export function Plot({ label, bars, items, note, most: beside = 1, chosen }: PlotProps) {
+  const at = useArrival<HTMLDivElement>(chosen)
+  const most = Math.max(beside, ...items.flatMap((it) => it.values))
+  return (
+    <div ref={at} className="flex flex-col only:h-full">
+      <Legend items={bars}>{note && <span className="ml-auto">{note}</span>}</Legend>
+      <ul
+        aria-label={label}
+        className={cn(
+          'grid grow auto-rows-[minmax(9rem,1fr)_auto] gap-x-1 gap-y-5 @md:gap-x-2',
+          rowsFor(items.length),
+        )}
+      >
+        {items.map(({ key, values, picture, name, note: from, tip, go, onTop }) => (
+          <li
+            key={key}
+            data-tip={tip}
+            aria-current={key === chosen || undefined}
+            tabIndex={go ? undefined : 0}
+            className={cn(
+              key === chosen && 'chosen',
+              'relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid justify-items-center gap-y-2 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-ring',
+              go && 'row-live',
+            )}
+          >
+            <span className="flex h-full items-end gap-1 @md:gap-2.5">
+              {values.map((value, bar) => (
+                <span key={bar} className="flex h-full flex-col items-center justify-end gap-1">
+                  <span className="text-caption text-muted-foreground tabular-nums">
+                    {Math.round(value)}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'glide relative w-1 overflow-hidden rounded-t-xs @md:w-1.5',
+                      bars[bar]?.look,
+                    )}
+                    style={{ height: `calc((100% - ${NUMBER}) * ${value / most})` }}
+                  >
+                    {!!onTop?.[bar] && (
+                      <>
+                        <span className="absolute inset-0 bg-black/55" />
+                        <span
+                          className={cn(
+                            'absolute inset-x-0 bottom-0 rounded-t-xs',
+                            bars[bar]?.look,
+                          )}
+                          style={{ height: `${100 - (100 * onTop[bar]) / value}%` }}
+                        />
+                      </>
+                    )}
+                  </span>
+                </span>
+              ))}
+            </span>
+            <span className="grid w-full grid-cols-1 content-start justify-items-center gap-1.5 border-t border-border pt-2.5 text-center">
+              {picture}
+              <span className="max-w-full text-label font-semibold break-words">
+                <GoLink go={go} whole>
+                  {name}
+                </GoLink>
+              </span>
+              {from && <span className="xn">{breakable(from)}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

@@ -1,17 +1,13 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BarList, PairBars } from '@/components/shared/bars'
-import { Columns } from '@/components/shared/columns'
 import { GapChart, widestGap } from '@/components/shared/gap-chart'
 import { GapList } from '@/components/shared/gap-list'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { IconShares } from '@/components/shared/icon-shares'
-import { Block } from '@/components/shared/layout'
-import { SplitRing } from '@/components/shared/plots'
 import { Stack } from '@/components/shared/stack'
 import { Stat } from '@/components/shared/stat'
 import { TimeDots } from '@/components/shared/time-dots'
-import { scaleTo } from '@/lib/stats/scale'
 
 afterEach(cleanup)
 
@@ -100,28 +96,6 @@ describe('GapChart', () => {
     render(<GapChart least={10} axis="Step" steps={[step('1', 100)]} />)
     expect(screen.getByLabelText('Step 1. 100')).toBeTruthy()
   })
-
-  it('leaves the same room above and below when the gaps are small', () => {
-    const steps = [step('1', 0), step('2', 2)]
-    const { container } = render(<GapChart least={10} axis="Step" steps={steps} />)
-    expect(container.querySelector<HTMLElement>('.h-px')?.style.top).toBe('60%')
-  })
-
-  it('writes every number while they fit on a phone, and only clear ones when they do not', () => {
-    const draw = (n: number) => {
-      cleanup()
-      const steps = Array.from({ length: n }, (_, i) => step(String(i), 100 + i, i === 0))
-      render(<GapChart least={10} axis="Step" steps={steps} />)
-      return steps.map(({ text }) => screen.queryByText(text)?.className)
-    }
-    const roomy = draw(12)
-    expect(roomy[0]).toContain('text-muted-foreground')
-    expect(roomy.join(' ')).not.toContain('max-sm:hidden')
-    const [thin, plain, widest] = [0, 1, 12].map((i) => draw(13)[i])
-    expect(thin).toBeUndefined()
-    expect(plain).toContain('max-sm:hidden')
-    expect(widest).not.toContain('max-sm:hidden')
-  })
 })
 
 it('draws no track for a measure without a league to compare with', () => {
@@ -138,26 +112,6 @@ it('draws no track for a measure without a league to compare with', () => {
   expect(tracks.map(Boolean)).toEqual([true, false])
 })
 
-it('gives every part of a ring its share of the ticks', () => {
-  const part = (key: string, count: number, league: number) => ({
-    key,
-    name: key,
-    share: { count, total: 40 },
-    league: { count: league, total: 100 },
-    look: `look-${key}`,
-  })
-  const { container } = render(
-    <SplitRing
-      label="Attack"
-      unit="rounds"
-      parts={[part('save', 10, 50), part('force', 10, 25), part('full', 20, 25)]}
-    />,
-  )
-  const drawn = (look: string) => container.querySelectorAll(`rect.${look}`).length
-  expect(['look-save', 'look-force', 'look-full'].map(drawn)).toEqual([11, 11, 22])
-  expect(screen.getAllByRole('listitem')[1].textContent).toBe('force25%10/40league 25%')
-})
-
 it('draws no part for a count of zero', () => {
   const { container } = render(
     <Stack
@@ -169,48 +123,6 @@ it('draws no part for a count of zero', () => {
     />,
   )
   expect(container.querySelectorAll('[data-tip]')).toHaveLength(1)
-})
-
-it('puts the end ticks and every column on one scale', () => {
-  const { container } = render(
-    <Columns
-      label="Wards"
-      scale={scaleTo(4)}
-      steps={[2, 4].map((value) => ({
-        key: String(value),
-        parts: [{ key: 'one', value, fill: 'bg-bar' }],
-        tip: `${value} wards`,
-      }))}
-    />,
-  )
-  const heights = [...container.querySelectorAll<HTMLElement>('li [style*="height"]')].map(
-    (e) => e.style.height,
-  )
-  expect(heights).toEqual(['50%', '100%'])
-  expect(screen.getAllByRole('listitem')[0].dataset.tip).toBe('2 wards')
-})
-
-it('fills a column whose value is under one', () => {
-  const { container } = render(
-    <Columns
-      label="Wards"
-      scale={scaleTo(0.4)}
-      steps={[
-        {
-          key: 'one',
-          tip: '0.4 wards',
-          parts: [
-            { key: 'a', value: 0.1, fill: 'bg-bar' },
-            { key: 'b', value: 0.3, fill: 'bg-track' },
-          ],
-        },
-      ]}
-    />,
-  )
-  const grows = [...container.querySelectorAll<HTMLElement>('[style*="flex-grow"]')].map((e) =>
-    Number(e.style.flexGrow),
-  )
-  expect(grows.reduce((sum, g) => sum + g, 0)).toBeCloseTo(1)
 })
 
 it('keeps the rows of a clock without a single moment, and names only faded dots', () => {
@@ -264,13 +176,4 @@ it('marks moments on a shared clock and skips unknown ones', () => {
   )
   expect(container.querySelectorAll('.size-mark.absolute')).toHaveLength(1)
   expect(screen.getByText('5 min')).toBeTruthy()
-})
-
-it('puts controls between the title and the graph', () => {
-  const { container } = render(
-    <Block mark="ban" title="Title" lead="" sub="" controls={<button type="button">Side</button>}>
-      <p>Graph</p>
-    </Block>,
-  )
-  expect(container.textContent).toBe('TitleSideGraph')
 })

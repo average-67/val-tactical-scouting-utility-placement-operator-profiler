@@ -50,7 +50,6 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
     if (shown.has(card) || !rising.contains('rv')) card.classList.add('in')
     else io.observe(card)
   }
-  // cards rise only until the page is used: a card that a choice brings in is there at once
   const stopRise = () => {
     rising.remove('rv')
     document.querySelectorAll('.rise').forEach((card) => card.classList.remove('rise'))

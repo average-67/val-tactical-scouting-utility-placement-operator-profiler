@@ -27,7 +27,6 @@ import { stillMotion } from '@/lib/app/motion'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-// of 12 columns; below 1280 px a row holds two tiles, or one from 7 columns up
 const SPAN = {
   3: 'xl:col-span-3',
   4: 'xl:col-span-4',
@@ -45,12 +44,9 @@ const NARROW = { row: 'md:max-xl:col-span-2', tall: 'md:max-xl:row-span-2' } as 
 const spanNow = (span: Span = 6, turned?: boolean): Span => (turned ? (span === 12 ? 6 : 12) : span)
 
 type TileProps = {
-  /** its name in the saved layout: keep it when the title changes */
   id: string
   span?: Span
-  /** two rows high on a wide screen */
   tall?: boolean
-  /** where a row holds two tiles: the whole row, or two rows high */
   narrow?: keyof typeof NARROW
   children: ReactNode
 }
@@ -63,7 +59,6 @@ type Tools = {
 const TileCtx = createContext<Tools | undefined>(undefined)
 const PageCtx = createContext<{ page: string; lone?: string }>({ page: '' })
 
-/** Where a row holds two tiles, the last one without a neighbour. */
 export function loneTile(tiles: Pick<TileProps, 'id' | 'span' | 'narrow'>[], turned?: string[]) {
   const halves = tiles.flatMap(({ id, span, narrow }) =>
     spanNow(span, turned?.includes(id)) > 6 || narrow === 'row'
@@ -81,7 +76,6 @@ const over: CollisionDetection = (args) => {
   return under.length ? under : closestCenter(args)
 }
 
-/** Let the tiles glide to their new places. */
 const glide = (change: () => void) => {
   if (stillMotion() || !document.startViewTransition) return change()
   const root = document.documentElement
@@ -92,14 +86,11 @@ const glide = (change: () => void) => {
 }
 
 type BentoProps = {
-  /** its name in the saved layout */
   page: string
   className?: string
-  /** `Tile`s; the ones that draw nothing take no room */
   children: ReactNode
 }
 
-/** The one layout of every page: tiles in rows of 12 columns, equally high in a row. A coach can move and resize them, and the page remembers it. */
 export function Bento({ page, className, children }: BentoProps) {
   const layout = useBento((s) => s.pages[page])
   const sensors = useSensors(
@@ -144,7 +135,6 @@ export function Bento({ page, className, children }: BentoProps) {
   )
 }
 
-/** One place in a `Bento`. The `Block` in it draws the grip and the size button. */
 export function Tile({ id, span, tall, narrow, children }: TileProps) {
   const { page, lone } = useContext(PageCtx)
   const turned = useBento((s) => s.pages[page]?.turned?.includes(id))
@@ -174,7 +164,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
           '@container relative min-w-0 empty:hidden *:h-full',
           SPAN[now],
           tall && 'xl:row-span-2',
-          tall && narrow === 'row' && 'xl:min-h-[27.5rem]', // the answer: the page does not jump when it comes
+          tall && narrow === 'row' && 'xl:min-h-[27.5rem]',
           (narrow || lone === id) && NARROW[narrow ?? 'row'],
         )}
       >
@@ -187,7 +177,6 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
 const TOOL =
   'grid size-7 place-items-center rounded-sm text-faint hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:size-11'
 
-/** Move it, or give it the whole row. */
 export function TileTools({ title }: { title: string }) {
   const tools = useContext(TileCtx)
   if (!tools) return null

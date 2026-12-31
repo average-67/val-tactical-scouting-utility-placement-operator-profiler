@@ -16,7 +16,7 @@ vi.mock('@/hooks/use-links', () => ({
     player: () => ({ to: '/player' }),
   }),
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
 vi.mock('@/hooks/use-teams', () => ({ useTeamList: () => ({}), useTeamOption: () => ({}) }))
 vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 

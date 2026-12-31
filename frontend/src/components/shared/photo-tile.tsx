@@ -8,7 +8,6 @@ import { GoLink, GoSign } from './go'
 import { withCounts } from './share'
 
 type PhotoTileProps = {
-  /** fills the tile: `absolute inset-0 -z-10 size-full object-cover` */
   art: ReactNode
   plain?: boolean
   above?: ReactNode
@@ -19,7 +18,6 @@ type PhotoTileProps = {
   value?: ReactNode
   sample?: ReactNode
   tip?: string
-  /** the page it opens, or what a press does; with neither it is a picture */
   go?: Go
   onPick?: () => void
   on?: boolean
@@ -32,7 +30,6 @@ const PHOTO =
   'bg-black text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)] [--accent-text:var(--accent-photo)] [--muted-foreground:rgb(255_255_255/0.8)]'
 const SHADE = 'bg-linear-to-t from-black/90 via-black/65 via-[calc(100%-1.5rem)] to-transparent'
 
-/** A thing as its picture, with its one share on it: a map, an agent, a champion. */
 export function PhotoTile(props: PhotoTileProps) {
   const { art, plain, above, name, note, share, bar, tip, go, onPick, on, className } = props
   const value = props.value ?? (share && percentText(share))

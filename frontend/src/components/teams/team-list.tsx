@@ -21,7 +21,6 @@ const STEP = 16
 
 const teamRegion = (t: TeamOption) => regionOf(t.group, t) ?? ''
 
-// the top leagues in their own order, then the leagues with most teams
 const leagueRank = (league: string) => {
   const at = (TOP_LEAGUES as readonly string[]).indexOf(league)
   return at < 0 ? TOP_LEAGUES.length : at

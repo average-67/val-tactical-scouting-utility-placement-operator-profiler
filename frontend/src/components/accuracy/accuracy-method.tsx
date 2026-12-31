@@ -105,7 +105,6 @@ export function GamesTested() {
   )
 }
 
-/** One square per call: filled when it beat the guess. */
 export function Scoreboard({ rows }: { rows: CallRow[] }) {
   const { good, total } = tally(rows)
   return (

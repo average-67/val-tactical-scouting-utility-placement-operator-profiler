@@ -4,9 +4,9 @@ import type { Scale } from '@/lib/stats/scale'
 import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
 
-export type ColumnPart = { key: string; value: number; fill: string }
+type ColumnPart = { key: string; value: number; fill: string }
 
-export type ColumnStep = {
+type ColumnStep = {
   key: string
   parts: ColumnPart[]
   tip: string

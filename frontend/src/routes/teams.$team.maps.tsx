@@ -10,6 +10,7 @@ import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 import { AfterLostMapBlock, banFlags, OpponentBansBlock } from '@/components/veto/veto-extra'
 import { useVetoTiles } from '@/components/veto/veto-answer'
+import { MapSidesBlock } from '@/components/veto/map-sides'
 import { AfterCard, MapsBlock } from '@/components/veto/veto-sections'
 
 export const Route = createFileRoute('/teams/$team/maps')({
@@ -74,6 +75,9 @@ function Body({ v, team, window, chosen, flags, lost }: BodyProps) {
       ))}
       <Tile id="rates" span={12}>
         <MapsBlock maps={v.maps} chosen={chosen} />
+      </Tile>
+      <Tile id="sides" span={12}>
+        <MapSidesBlock sides={v.sides ?? []} />
       </Tile>
       <Tile id="against" span={4}>
         <OpponentBansBlock flags={flags} />

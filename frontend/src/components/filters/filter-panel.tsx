@@ -21,11 +21,9 @@ export type Choice = {
   icon?: ReactNode
   off?: string
   hint?: string
-  // picks every other choice of its row
   whole?: boolean
 }
 
-// the fields that share one button: which games, and who
 export type Group = 'games' | 'who'
 
 type FilterAnswer = { value: string; games: number }
@@ -60,7 +58,6 @@ export type PanelProps = {
 
 type ControlProps = { f: Field }
 
-/** One row inside an open filter: the name, then its choices. */
 export function Control({ f }: ControlProps) {
   const id = `flt-${f.key}`
   return (
@@ -77,9 +74,8 @@ export function Control({ f }: ControlProps) {
   )
 }
 
-export const IDLE = 'All'
+const IDLE = 'All'
 
-/** A filter with one list of choices. */
 export function FieldChip({
   f,
   idle = IDLE,
@@ -113,7 +109,6 @@ const Rows = ({ p, fields }: RowsProps) => (
 
 type GroupChipProps = { label: string; names: string[]; reset: () => void; children: ReactNode }
 
-/** A filter with several rows of choices: which games, or who. */
 const GroupChip = ({ label, names, reset, children }: GroupChipProps) => (
   <FilterChip
     label={label}
@@ -137,7 +132,6 @@ const countOf = (p: PanelProps) =>
   inGroup(p, 'who').flatMap(namesOf).length +
   inGroup(p).flatMap((f) => (f.required ? [] : f.values)).length
 
-/** Always the same order: games, the page's own filters, who. */
 function ChipRow({ p }: { p: PanelProps }) {
   const who = inGroup(p, 'who')
   return (

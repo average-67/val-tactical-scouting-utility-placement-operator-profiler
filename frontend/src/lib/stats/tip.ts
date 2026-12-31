@@ -4,7 +4,6 @@ import { countText, GREY_UNDER, isSmall, pct, type Share, shareText, wholePercen
 
 type Line = string | false | null | undefined
 
-/** The text of a `data-tip`: what the number is, then a line each for its games, the league and what it means. */
 export const tip = (title: string, ...lines: Line[]) => [title, ...lines.filter(Boolean)].join('\n')
 
 export const fewNote = (cases: number) => (cases < GREY_UNDER ? `, fewer than ${GREY_UNDER}` : '')
@@ -21,7 +20,6 @@ export function pointsLine(own: number, other: number, who: string, games = '') 
   return `${than} ${who} (${wholePercent(other)}${games && `, ${games}`})`
 }
 
-/** "9 points more than the league (50%, 200 games)"; under 8 games of their own only "The league: 50% (200 games)". */
 export function againstLine(
   s: Share,
   league?: League,
@@ -37,7 +35,6 @@ export function againstLine(
   return pointsLine(pct(s), other, who, games)
 }
 
-/** "0.3 more than the league (8.8)" for a measure that is not a share of games. */
 export function gapLine(
   value: number,
   league: number | null | undefined,

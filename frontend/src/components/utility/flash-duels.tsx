@@ -1,5 +1,5 @@
 import { useOverview } from '@/api/generated'
-import { Ring } from '@/components/shared/plots'
+import { Ring } from '@/components/shared/ring'
 import { Block } from '@/components/shared/layout'
 import { ok } from '@/lib/query/api'
 

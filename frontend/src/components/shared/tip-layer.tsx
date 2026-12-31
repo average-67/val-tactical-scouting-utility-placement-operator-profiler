@@ -5,15 +5,14 @@ import { bubbleOf, OPEN_DELAY_MS } from './hint'
 
 type Bubble = { text: string; x: number; y: number; below: boolean }
 
-const HALF = 160 // half of the widest bubble
-const ROOM = 96 // under this much space above the row the bubble goes below it
+const HALF = 160
+const ROOM = 96
 const GAP = 8
 const ID = 'tip-bubble'
 
 const textOf = ({ dataset }: HTMLElement | SVGElement) => dataset.tip ?? dataset.count
 
-/** The nearest element with a `data-tip`, unless something in between opens a bubble of its own. */
-export function tipOf(target: EventTarget | null) {
+function tipOf(target: EventTarget | null) {
   if (!(target instanceof Element)) return null
   const row = target.closest<HTMLElement | SVGElement>('[data-tip]')
   const share = target.closest<HTMLElement>('[data-count]')
@@ -34,7 +33,6 @@ function placed(at: Element, x: number): Bubble {
   }
 }
 
-/** One bubble for the whole page: any row, table cell or chart mark with `data-tip` shows its text on hover, touch or focus. */
 export function TipLayer() {
   const [tip, setTip] = useState<Bubble>()
   useEffect(() => {

@@ -1,23 +1,17 @@
 import { aim, type Ledge, type Place, touch } from './snow-land'
 
-/** One sky of slowly falling snow, in px of its canvas. It snows harder while the drifts under it miss snow. */
 type Flake = {
   x: number
   y: number
-  /** 0 far to 1 near: a near flake is bigger, brighter and faster */
   near: number
   size: number
   a: number
   sway: number
-  /** speed the hand gave it */
   px: number
   py: number
-  /** speed at which the wind takes it to its goal */
   pull: number
   goal?: { ledge: Ledge; at: number }
-  /** 1 while it falls, then down to 0 after it landed */
   life: number
-  /** only here while snow is missing */
   extra: boolean
 }
 export type Sky = {
@@ -25,11 +19,9 @@ export type Sky = {
   height: number
   usual: number
   flakes: Flake[]
-  /** how much snow is missing, 0 to 1, slowly followed */
   need: number
   wait: number
 }
-/** The time in ms, the seconds since the last step, where the canvas is in the window, how fast it snows, and the hand in canvas px. */
 export type Weather = {
   t: number
   dt: number
@@ -39,15 +31,15 @@ export type Weather = {
   hand?: { x: number; y: number; vx: number; vy: number }
 }
 
-const MUCH = 90 // cells that count as much missing snow
-const MORE = 1.2 // flakes added then, as a part of the usual ones
-const EVERY = 0.11 // s between two added flakes
-const CALLED = 0.8 // part of the new flakes that go where snow is missing
-const TURNS = 0.5 // chance per second that a flake in the air turns to such a place
-const LONGEST = 13 // s a flake with a goal may take
-const FASTEST = 62 // px per second
-const MELT = 0.8 // s a flake takes to sink into the snow it landed on
-const HAND = 150 // px around the pointer where the air moves with it
+const MUCH = 90
+const MORE = 1.2
+const EVERY = 0.11
+const CALLED = 0.8
+const TURNS = 0.5
+const LONGEST = 13
+const FASTEST = 62
+const MELT = 0.8
+const HAND = 150
 
 const flake = (width: number, y: number, extra = false): Flake => {
   const near = Math.random() ** 1.5
@@ -72,13 +64,11 @@ export function sky(width: number, height: number, room: number): Sky {
   return { width, height, usual, flakes, need: 0, wait: 0 }
 }
 
-/** The wind breathes, and now and then a long soft gust goes through. */
 function windAt(t: number) {
   const gust = Math.max(0, Math.sin(t / 7000)) ** 10 * Math.sign(Math.sin(t / 14000)) * 24
   return Math.sin(t / 9000) * 3 + Math.sin(t / 3700) * 2 + gust
 }
 
-/** A flake from the top, most often over a spot that misses snow. */
 function fresh(s: Sky, places: Place[], w: Weather, extra: boolean): Flake {
   const f = flake(s.width, 0, extra)
   f.y = -f.size
@@ -88,7 +78,6 @@ function fresh(s: Sky, places: Place[], w: Weather, extra: boolean): Flake {
   return f
 }
 
-/** An air current turns a flake to a spot below it, when the way there is not too flat. */
 function turn(f: Flake, places: Place[], w: Weather) {
   const goal = aim(places)
   const box = goal && places.find((p) => p.ledge === goal.ledge)?.box
@@ -97,7 +86,6 @@ function turn(f: Flake, places: Place[], w: Weather) {
   if (down > 30 && Math.abs(box.left + goal.at - w.left - f.x) < down * 0.6) f.goal = goal
 }
 
-/** One step of a flake: it sinks, sways, follows its goal, and gives way to the hand. */
 function drift(f: Flake, places: Place[], w: Weather) {
   const { t, dt } = w
   let fall = (6 + f.near * 20) * (1 + 0.3 * Math.sin(t / 2300 + f.sway * 2)) * w.pace
@@ -124,7 +112,6 @@ function drift(f: Flake, places: Place[], w: Weather) {
   f.y += (fall + f.py) * dt
 }
 
-/** Move the sky on by one step. */
 export function snowOn(s: Sky, places: Place[], w: Weather) {
   const { dt } = w
   const missing = places.reduce((n, p) => n + p.ledge.missing(), 0)

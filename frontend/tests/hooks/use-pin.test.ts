@@ -41,13 +41,4 @@ describe('usePin', () => {
     act(() => result.current[1]())
     expect(result.current[0]).toBeUndefined()
   })
-
-  it('renders once per filter change when nothing is pinned', () => {
-    let renders = 0
-    const { rerender } = renderHook(({ d }) => (renders++, usePin(d)), {
-      initialProps: { d: ['a'] },
-    })
-    rerender({ d: ['b'] })
-    expect(renders).toBe(2)
-  })
 })

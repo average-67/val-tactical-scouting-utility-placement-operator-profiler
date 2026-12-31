@@ -161,7 +161,6 @@ function Motion() {
   )
 }
 
-/** Colours, type, space, corners, shadows and motion, as the current theme has them. */
 export const Tokens = () => (
   <Bento page="design-tokens">
     <Tile id="colours" span={12}>

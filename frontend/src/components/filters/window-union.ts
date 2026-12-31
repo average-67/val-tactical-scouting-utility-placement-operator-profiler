@@ -4,10 +4,6 @@ import type { Choice, PanelProps } from './filter-panel'
 type Served = Pick<PanelProps, 'patches' | 'ranges'>
 type Span = [number, number]
 
-/**
- * Answers are counted ahead of time per window, so several events or seasons are one choice only where a served patch
- * range holds exactly their games: neighbours in time. `cover` names that range; `inside` reads it back.
- */
 export function unions({ patches = [], ranges = [] }: Served, choices: Choice[]) {
   const at = (v?: string) => patches.findIndex((p) => p.value === v)
   const games = ([a, b]: Span) =>

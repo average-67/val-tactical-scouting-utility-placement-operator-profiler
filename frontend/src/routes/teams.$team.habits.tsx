@@ -83,7 +83,6 @@ function Body({ h, team, window, map, chosen }: BodyProps) {
       <Tile id="board" span={12}>
         <HabitBoard
           rows={rows.filter((x) => !said.includes(habitId(x)))}
-          // the ones that stand out are the tiles on top
           chosen={chosen && said.includes(chosen) ? undefined : chosen}
           extra={[
             ...(h.macro

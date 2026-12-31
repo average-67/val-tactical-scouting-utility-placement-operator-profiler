@@ -1,4 +1,5 @@
-import type { Player } from '@/api/generated'
+import { BuyKind, type Player } from '@/api/generated'
+import { playerGuns } from '@/components/operator/guns-data'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { PlayerName } from '@/components/shared/names'
@@ -7,29 +8,35 @@ import { useLinks } from '@/hooks/use-links'
 import { Legend } from '@/components/shared/legend'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share, ShareIcon } from '@/components/shared/share'
+import { Gun } from '@/components/shared/icons'
 import { Card } from '@/components/ui/card'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { portrait } from '@/lib/game/val-assets'
 import { isSmall } from '@/lib/stats/shapes'
+import { unitCount } from '@/lib/text/units'
+import { perMap, totalsTip } from './fights-data'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 const SHOWN = 5
+const GUNS = 3
 
 type AgentPoolsProps = { players: Player[]; asked?: string }
 
-/** Who plays which agent: all that the line-ups of a team with results only can say. */
 export function AgentPools({ players, asked }: AgentPoolsProps) {
   return (
-    <ul
-      aria-label="Agents of each player"
-      className="mt-(--g) grid gap-(--g) @md:grid-cols-2 @[54rem]:grid-cols-3"
-    >
-      {players.map((p) => (
-        <li key={p.name}>
-          <Pool p={p} chosen={p.name === asked} />
-        </li>
-      ))}
-    </ul>
+    <div className="@container mt-(--g)">
+      <ul
+        aria-label="Agents of each player"
+        className="grid gap-(--g) @md:grid-cols-2 @[54rem]:grid-cols-3"
+      >
+        {players.map((p) => (
+          <li key={p.name}>
+            <Pool p={p} chosen={p.name === asked} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -38,6 +45,7 @@ type PoolProps = { p: Player; chosen: boolean }
 function Pool({ p, chosen }: PoolProps) {
   const main = p.agents[0]?.agent
   const links = useLinks()
+  const guns = playerGuns(p, BuyKind.full).slice(0, GUNS)
   const at = useArrival<HTMLDivElement>(chosen)
   return (
     <Card
@@ -59,6 +67,12 @@ function Pool({ p, chosen }: PoolProps) {
       <p className="relative mt-0.5 text-caption text-muted-foreground">
         <ShareIcon share={p.played} />
       </p>
+      {p.totals.maps > 0 && (
+        <p className="relative mt-2 tabular-nums" data-tip={totalsTip(p)} tabIndex={0}>
+          <span className="font-semibold">{perMap(p.totals, p.totals.maps).join(' / ')}</span>{' '}
+          <span className="xn">K / D / A a map, {unitCount(p.totals.maps, 'maps')}</span>
+        </p>
+      )}
       <div className="relative mt-4 pr-24">
         {p.agents.some((a) => isSmall(a.games)) && <Legend items={[]} few="maps" />}
         <BarList
@@ -74,6 +88,24 @@ function Pool({ p, chosen }: PoolProps) {
           }))}
         />
       </div>
+      {guns.length > 0 && (
+        <ul
+          aria-label={`Guns of ${p.name}`}
+          className="relative mt-4 flex flex-wrap gap-x-4 gap-y-2"
+        >
+          {guns.map((g) => (
+            <li
+              key={g.weapon}
+              tabIndex={0}
+              data-tip={tip(capitalise(g.weapon), `Kills: ${gamesLine(g.share, 'kills')}`)}
+              className="grid justify-items-center gap-1"
+            >
+              <Gun weapon={g.weapon} width={64} />
+              <Share share={g.share} unit="kills" percent compact />
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   )
 }

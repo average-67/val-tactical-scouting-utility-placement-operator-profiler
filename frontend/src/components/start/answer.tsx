@@ -30,13 +30,11 @@ import { useUs } from './use-us'
 
 type AnswerProps = { team: string; window: string }
 
-/** The first thing on Start: which map to get ready against this opponent, and what waits there. */
 export function Answer({ team, window }: AnswerProps) {
   const us = useUs(team)
   return us ? <Plan key={`${team}|${us}`} them={team} us={us} window={window} /> : null
 }
 
-/** How they hold the Operator early on defence, and the trap they set most. */
 function useWaiting(team: string, map: string | undefined, window: string) {
   const { row } = useAccuracyRows()
   const query = { enabled: useDetail(team) === true && !!map }
@@ -70,7 +68,6 @@ function useWaiting(team: string, map: string | undefined, window: string) {
   }
 }
 
-/** The map to get ready: their likeliest pick, or the one they play most while too few of their vetoes are known. */
 function useNextMap(them: string, us: string, window: string) {
   const { row } = useAccuracyRows()
   const plan = useVetoPlan(them, { opponent: us, window })
@@ -104,7 +101,6 @@ function useNextMap(them: string, us: string, window: string) {
   return { pending, map, note, test, first: ban && mapTitle(ban.map), pick: !!pick, early }
 }
 
-/** What waits on the map to get ready, up to two calls; undefined while they load. */
 export function useWaits(team: string, window: string) {
   const us = useUs(team)
   const next = useNextMap(team, us ?? '', window)

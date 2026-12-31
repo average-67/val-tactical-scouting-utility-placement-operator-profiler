@@ -6,7 +6,6 @@ const KEY = 'report-sheet-theme'
 export const SheetTheme = { light: 'light', dark: 'dark' } as const
 export type SheetTheme = (typeof SheetTheme)[keyof typeof SheetTheme]
 
-/** The colour of the marks and bars: the app's own, or one that stays readable (4.5 to 1) on both papers. */
 export const ACCENTS = [
   { id: 'app', label: "The app's colour" },
   { id: 'blue', label: 'Blue', light: '#1d4ed8', dark: '#8ab4ff' },
@@ -15,7 +14,7 @@ export const ACCENTS = [
   { id: 'violet', label: 'Violet', light: '#6d28d9', dark: '#c4a5ff' },
   { id: 'ink', label: 'Grey', light: '#334155', dark: '#cbd5e1' },
 ] as const
-export type Accent = (typeof ACCENTS)[number]
+type Accent = (typeof ACCENTS)[number]
 
 const ACCENT_KEY = 'report-sheet-accent'
 const stored = readStored(ACCENT_KEY)

@@ -118,7 +118,7 @@ export const PARTS: MatchParts = {
   timeline: {
     span: 12,
     mark: 'clock',
-    lead: 'One column for each round: who won it and how it ended. Press a round to read it.',
+    lead: 'One column for each round: who won it, how it ended and what each team bought. Press a round to play it back.',
     sub: 'Counted from the recorded rounds. The chances are a record, not a forecast.',
     ofGame: true,
     Body: Timeline,

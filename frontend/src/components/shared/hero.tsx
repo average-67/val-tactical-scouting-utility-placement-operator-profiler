@@ -44,26 +44,18 @@ export type HeroProps = {
   title: string
   lead?: string
   sub?: string
-  /** the answer in one name */
   name: ReactNode
   note?: ReactNode
   test?: ReactNode
-  /** the picture behind it */
   ground?: string
-  /** who stands on it: a cut-out figure, a little taller than the tile */
   figure?: string
-  /** drawn on the right where no figure stands: a gun, a piece of the map */
   art?: ReactNode
   labels?: ReactNode[]
-  /** up to three numbers under a line */
   stats?: HeroStat[]
-  /** where to go from here, the main one first */
   actions?: { label: string; to: ReturnType<typeof teamTarget> }[]
-  /** the whole answer in one sentence */
   children?: ReactNode
 }
 
-/** The answer of a page: one name, one sentence, its numbers, and who or what it is about. The first tile of every page. */
 export const Hero = ({
   mark,
   title,
@@ -232,7 +224,6 @@ type PictureTileProps = {
 const NUMBERS = 'flex w-fit max-w-[8rem] flex-wrap items-baseline gap-x-1.5 @xs:max-w-[12rem]'
 const COUNTED = 'relative rounded-xs focus-visible:outline-2 focus-visible:outline-ring'
 
-/** One more thing beside the answer: the number on the left, its picture on the right. */
 export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
   const beside = isBeside(call.league)
   const count = countOf(call.value, call.sample)

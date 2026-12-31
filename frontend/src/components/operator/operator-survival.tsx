@@ -1,7 +1,7 @@
 import { usePlayers } from '@/api/generated'
 import { fought } from '@/components/players/fights-data'
 import { PlayerName } from '@/components/shared/names'
-import { Ring } from '@/components/shared/plots'
+import { Ring } from '@/components/shared/ring'
 import { Block } from '@/components/shared/layout'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { useLineup } from '@/hooks/use-lineup'
@@ -11,7 +11,6 @@ import { isSmall, live } from '@/lib/stats/shapes'
 
 type OperatorSurvivalProps = { team: string; window?: string; map?: string }
 
-/** Who keeps the most expensive gun alive, of those who held it. */
 export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
   const { player } = useLineup()
   const players = ok(usePlayers(team, { window, map }).data)?.players ?? []

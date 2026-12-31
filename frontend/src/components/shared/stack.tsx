@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 
-export type StackPart = {
+type StackPart = {
   key: string
   count: number
   fill: string

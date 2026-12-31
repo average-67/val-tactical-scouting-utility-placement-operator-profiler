@@ -1,10 +1,9 @@
-const PITCH = 4 // screen pixels from dot to dot
+const PITCH = 4
 const SOFT = 0.55
 const LEAST = 0.12
 
 export type Field = { value: (u: number, v: number) => number; colours: Uint8ClampedArray }
 
-/** Fades the soft field already on the canvas and lays fine halftone over it: a square grows and deepens with the value. */
 export function heatDots(canvas: HTMLCanvasElement, { value, colours }: Field, detail = 1) {
   const box = canvas.parentElement!
   const ctx = canvas.getContext('2d')!

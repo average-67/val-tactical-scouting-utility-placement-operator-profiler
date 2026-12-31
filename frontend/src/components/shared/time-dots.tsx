@@ -5,7 +5,7 @@ import type { Go } from '@/lib/nav/go'
 import { Legend, type LegendItem, Mark } from './legend'
 import { Row, Rows } from './row'
 
-export type TimeDot = { key: string; seconds: number | null; tip?: string }
+type TimeDot = { key: string; seconds: number | null; tip?: string }
 
 export type TimeRow = {
   key: string
@@ -26,7 +26,6 @@ type TimeDotsProps = {
   format: (seconds: number) => string
   label: string
   few?: string
-  /** a thick line from the league to the other dot, in its colour when it comes first */
   joined?: boolean
   titled?: boolean
 }

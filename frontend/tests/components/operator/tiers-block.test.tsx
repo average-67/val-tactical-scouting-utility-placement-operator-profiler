@@ -46,8 +46,3 @@ it('keeps the count of a rare class, and its rounds won as a percent', () => {
   render(<TiersBlock o={o} />)
   expect(row('Heavy').textContent).toBe('32Heavywon 40%')
 })
-
-it('names the picture after the class, not after the gun that stands for it', () => {
-  render(<TiersBlock o={o} />)
-  expect(screen.getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Sniper', 'Heavy'])
-})

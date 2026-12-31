@@ -27,7 +27,7 @@ export const BUY_VERB: Record<string, string> = {
   full: 'full-buy',
 }
 
-export const MIN_GAP = 5 // percentage points
+const MIN_GAP = 5
 
 export function biggestGap(mix: BuyShare[]): BuyShare | undefined {
   const gap = (b: BuyShare) => Math.abs(percentOf(b.rounds) - percentOf(b.league))
@@ -48,7 +48,6 @@ export const sideMix = (mix: BuyShare[], side: BuyShare['side']) =>
 
 export const BUY_GUN = { eco: 'classic', half: 'spectre', full: 'vandal' } as const
 
-// rows: the team's buy, columns: the opponent's; a missing pair is undefined
 export const buyGrid = (vs: BuyVs[]): (BuyVs | undefined)[][] =>
   BUYS.map((buy) => BUYS.map((against) => vs.find((v) => v.buy === buy && v.against === against)))
 

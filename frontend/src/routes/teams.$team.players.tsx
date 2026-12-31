@@ -13,6 +13,7 @@ import { BigRoundsBlock } from '@/components/players/big-rounds'
 import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/players/player-card'
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/players-fights'
 import { TradeGridBlock } from '@/components/players/trade-grid'
+import { AssistGrid } from '@/components/players/assist-grid'
 import { AgentPools } from '@/components/players/agent-pools'
 import { NextFive } from '@/components/players/next-five'
 import { FaceRow, NotListed } from '@/components/players/players-sections'
@@ -73,7 +74,12 @@ function Players() {
           asked={asked}
           five={five}
           last={p.next_last}
+          lineup={p.players}
+          assists={p.assists}
         />
+      )}
+      {p && inside && (
+        <AgentPools players={listed.filter((x) => !roster.some((y) => y.name === x.name))} />
       )}
       {p && !inside && map && five.length > 0 && (
         <Bento page="agent-pools">
@@ -96,9 +102,12 @@ type BodyProps = {
   asked?: string
   five: PlayersOut['next_five'] & {}
   last: PlayersOut['next_last']
+  lineup: Player[]
+  assists: PlayersOut['assists']
 }
 
-function Body({ team, window, roster, players, map, asked, five, last }: BodyProps) {
+function Body(props: BodyProps) {
+  const { team, window, roster, players, map, asked, five, last, lineup, assists } = props
   const style = styles(roster)
   const navigate = Route.useNavigate()
   const setOpen = (player: string) =>
@@ -149,6 +158,9 @@ function Body({ team, window, roster, players, map, asked, five, last }: BodyPro
           </Tile>
           <Tile id="trades" span={12}>
             <TradeGridBlock players={players} roster={roster} />
+          </Tile>
+          <Tile id="assists" span={12}>
+            <AssistGrid players={lineup} pairs={assists} open={open.name} />
           </Tile>
         </Bento>
       )}

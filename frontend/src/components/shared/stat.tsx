@@ -12,7 +12,7 @@ import { Glyph } from './glyph'
 
 type FigureProps = { value: ReactNode; sample?: ReactNode; sm?: boolean; className?: string }
 
-export const Figure = ({ value, sample, sm, className }: FigureProps) => (
+const Figure = ({ value, sample, sm, className }: FigureProps) => (
   <span
     className={cn(
       'flex flex-wrap items-baseline gap-x-2 gap-y-1.5 font-label leading-none tabular-nums',
@@ -66,7 +66,6 @@ export const TONE_FILL: Record<Tone, string> = {
 }
 
 type StatProps = {
-  /** its own subject: the sign in the corner and its colour */
   mark?: GlyphName
   label: ReactNode
   share?: ShareValue

@@ -42,8 +42,6 @@ export const CLS_OPTIONS: readonly (readonly [UtilityClass, string])[] = [
 ]
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
-export const casts = (count: number, total: number) => ({ count, total })
-
 export const castersOf = (rows: AbilityRow[], spots: Spot[] | undefined) => {
   const casters = new Map<string, Set<string>>()
   for (const r of rows) if (r.top_player) casters.set(r.ability, new Set([r.top_player]))

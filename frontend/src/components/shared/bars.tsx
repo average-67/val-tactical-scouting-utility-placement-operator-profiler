@@ -78,7 +78,6 @@ export function ShareBar({
 
 type DashesProps = { part: number; look?: string }
 
-/** How a number stands in its column: ten dashes, all of them lit for the most. */
 export const Dashes = ({ part, look = 'bg-bar' }: DashesProps) => (
   <span
     aria-hidden
@@ -97,14 +96,12 @@ export type BarItem = {
   won?: ShareValue
   ref?: League
   lines?: LineAt[]
-  /** First line of the tooltip when the label is not plain text, then one line on what is counted. */
   name?: string
   hint?: string
   unit?: string
   test?: { row?: TestedCall; unit?: string }
   note?: ReactNode
   more?: ReactNode
-  /** Replaces the share on the right, for a share of something nobody counts by hand. */
   text?: ReactNode
   fill?: string
   group?: string
@@ -189,7 +186,7 @@ export function BarList({
   )
 }
 
-export type PairItem = {
+type PairItem = {
   key: string
   label: ReactNode
   icon?: ReactNode

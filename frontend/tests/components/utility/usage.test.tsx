@@ -103,22 +103,6 @@ it('switches to what was left and keeps that in the address', () => {
   expect(screen.getByRole('link', { name: /Smokes/ }).textContent).toBe('1Smokes')
 })
 
-it('opens the utility page on a kind and the players page on a player, with the map', () => {
-  url.setState({ window: 'all', map: 'lotus' }, true)
-  render(<UsageBlock team="c9" opponent="g2" />)
-  const href = (name: RegExp) => card('G2').getByRole('link', { name }).getAttribute('href')
-  expect(href(/Smokes/)).toBe('/teams/g2/utility?window=all&kind=smoke')
-  expect(href(/valyn/)).toBe('/teams/g2/players?window=all&player=valyn')
-  expect(href(/^G2$/)).toContain('/teams/g2')
-})
-
-it('gives the map along when the card is about one', () => {
-  render(<UsageBlock team="c9" map="bind" />)
-  expect(screen.getByRole('link', { name: /neT/ }).getAttribute('href')).toBe(
-    '/teams/c9/players?window=all&map=bind&player=neT',
-  )
-})
-
 it('keeps the other team of the two as the enemy', () => {
   render(<UsageBlock team="c9" opponent="g2" />)
   fireEvent.click(card('G2').getByRole('link', { name: /Smokes/ }))

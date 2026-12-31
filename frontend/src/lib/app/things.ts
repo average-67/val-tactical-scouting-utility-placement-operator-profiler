@@ -1,17 +1,12 @@
-/** A picture shown in pixels, `cells` wide (a cell is half of his own). He grips it `at` this share of its width and height. */
 export type Picture = {
   src: string
-  /** height over width */
   tall: number
   cells: number
   at: readonly [x: number, y: number]
   use: Use
-  /** the colour of a picture that is only a shape */
   tint?: string
 }
-/** How he uses it when he is clicked. */
 export type Use = 'swing' | 'shoot' | 'lift'
-/** Our own drawing, one unit per cell: its size, where he grips it, and its shapes from back to front, each an ink and a path. */
 export type Drawn = {
   size: readonly [width: number, height: number]
   grip: readonly [x: number, y: number]
@@ -33,7 +28,6 @@ const lift = drawn('lift')
 const dot = (x: number, y: number, r: number) =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
 
-/** `a` main, `h` its light, `b` its shade, `c` trim, `w` and `s` metal, `k` dark, `t` wood, `g` green. */
 export const THINGS = {
   sword: swing(
     9,
@@ -661,10 +655,8 @@ export const THINGS = {
   ),
 } as const satisfies Record<string, Drawn>
 
-/** A thing in its colours. The shape is a drawing here or a real picture. */
 export type Thing = readonly [shape: keyof typeof THINGS | Picture, main: string, trim: string]
 
-/** The drawing as a picture, so that all he holds goes the same way to the page. */
 export function thing([shape, main, trim]: Thing): Picture {
   if (typeof shape !== 'string') return shape
   const { size, grip, use, art }: Drawn = THINGS[shape]

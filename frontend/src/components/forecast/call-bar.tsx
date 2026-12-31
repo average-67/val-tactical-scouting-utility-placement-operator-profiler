@@ -5,13 +5,10 @@ const BIG = 'h-12 w-64 max-w-full justify-center text-lg font-bold'
 
 type CallBarProps = {
   calls: Omit<Calls, 'turn'>
-  /** on the button while nothing is chosen */
   ask: string
-  /** the chosen one as people write it */
   name?: string
 }
 
-/** Under a step: call it, then go on; or see the whole series without a guess. */
 export function CallBar({ calls, ask, name }: CallBarProps) {
   const { said, chosen } = calls
   return (
@@ -40,7 +37,6 @@ export function CallBar({ calls, ask, name }: CallBarProps) {
   )
 }
 
-/** One mark for each step: called right, called wrong, now, still to come. */
 export const StepMarks = ({ calls }: { calls: Omit<Calls, 'turn'> }) => (
   <div className="flex items-center gap-3">
     <ol aria-hidden className="flex h-2 min-w-0 flex-1 gap-1">

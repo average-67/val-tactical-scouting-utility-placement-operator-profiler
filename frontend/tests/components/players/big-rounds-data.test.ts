@@ -17,7 +17,6 @@ const player = (name: string, threeK: number, c12: [number, number] | null) =>
 
 it('gives shares, leaves what never happened empty and keeps lost clutches', () => {
   const rows = bigRoundsGrid([player('a', 10, [4, 11]), player('b', 5, [0, 9])])
-  // columns: 2K 3K 4K 5K | 1v1..1v5 | plants defuses
   expect(rows[0].cells[0]).toBeNull()
   expect(rows[0].cells[1]?.share).toEqual(sh(10, 100))
   expect(rows[0].cells[5]?.share).toEqual(sh(4, 11))

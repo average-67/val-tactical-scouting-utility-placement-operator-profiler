@@ -14,7 +14,7 @@ export type Line = { lead: string; rest: ReactNode }
 
 type TitleTipProps = { tip?: ReactNode; children: ReactNode }
 
-export const TitleTip = ({ tip, children }: TitleTipProps) =>
+const TitleTip = ({ tip, children }: TitleTipProps) =>
   tip ? (
     <Hint side="right" tip={tip} plain>
       {children}
@@ -26,7 +26,6 @@ export const TitleTip = ({ tip, children }: TitleTipProps) =>
 type BlockProps = {
   mark: GlyphName
   title: string
-  /** behind the title, on hover: what the block says, and how it is counted */
   lead?: ReactNode
   sub?: ReactNode
   children: ReactNode
@@ -35,7 +34,6 @@ type BlockProps = {
   aside?: ReactNode
   controls?: ReactNode
   busy?: boolean
-  /** a picture behind all of it */
   art?: ReactNode
   few?: string
 }
@@ -111,7 +109,6 @@ export function Block({
 
 type PartProps = { title: ReactNode; note?: ReactNode; children: ReactNode; className?: string }
 
-/** One of several things in a block, under its own small heading. */
 export const Part = ({ title, note, children, className }: PartProps) => (
   <section className={cn('min-w-0', className)}>
     <h3 className="mb-2 text-label font-medium text-muted-foreground">

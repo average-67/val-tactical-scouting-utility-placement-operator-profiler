@@ -16,7 +16,6 @@ import type { Go } from '@/lib/nav/go'
 import type { BoardRow, Draft, Place, ReportBlockKind } from '@/lib/report/report-store'
 import { moveToken } from '@/lib/report/report-store'
 
-// size: width in sixths of the page
 export type SectionDef = { id: string; title: string; size?: number; render: () => ReactNode }
 export type Entity = { name: string; icon: ReactNode; go?: Go }
 export type MapChoice = { id: string; label: string; node: ReactNode }
@@ -115,7 +114,6 @@ export const collide: CollisionDetection = (args) => {
   const a = spot(args.active)!
   const droppableContainers = args.droppableContainers.filter((c) => fits(a, spot(c)!))
   if (!args.pointerCoordinates) return rectIntersection({ ...args, droppableContainers })
-  // the smallest target under the pointer wins: a token before its row, a section before the sheet
   const under = pointerWithin({ ...args, droppableContainers }).sort(
     (x, y) =>
       Number(/^(row:|sheet)/.test(String(x.id))) - Number(/^(row:|sheet)/.test(String(y.id))),

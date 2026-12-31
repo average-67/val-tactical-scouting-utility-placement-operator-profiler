@@ -99,7 +99,7 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
 
 type DotProps = { className: string }
 
-export const Dot = ({ className }: DotProps) => (
+const Dot = ({ className }: DotProps) => (
   <span
     aria-hidden
     className={cn('absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full', className)}

@@ -1,0 +1,38 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		trusted_proxies static private_ranges 100.64.0.0/10
+		client_ip_headers X-Real-IP
+	}
+}
+
+:{$PORT:8080} {
+	encode zstd gzip
+	header {
+		-Server
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security max-age=31536000
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+	}
+
+	handle /api/* {
+		reverse_proxy {$API_ADDRESS:localhost:8200} {
+			header_up X-Real-IP {client_ip}
+			lb_try_duration 5s
+		}
+	}
+
+	handle {
+		root /srv
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@page not path /assets/*
+		header @page Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

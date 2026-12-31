@@ -1,8 +1,8 @@
 import { stillMotion } from './motion'
 
-const LONGEST_MS = 700 // a slower answer comes in on the new page
+const LONGEST_MS = 700
 const STEP_MS = 16
-const CALM_STEPS = 3 // the queries of a new page start a moment after it is mounted
+const CALM_STEPS = 3
 
 async function settled(busy: () => boolean) {
   const end = performance.now() + LONGEST_MS
@@ -12,10 +12,6 @@ async function settled(busy: () => boolean) {
 
 type Commit = () => Promise<void>
 
-/**
- * The old view stays on the screen until the new one has its answers. Then another page slides in,
- * and after a choice on the same page only what is different fades over (`data-change` in motion.css).
- */
 export function viewChanger(busy: () => boolean) {
   const root = document.documentElement
   let shown: string | undefined
@@ -31,7 +27,7 @@ export function viewChanger(busy: () => boolean) {
       await settled(busy)
     })
     latest = change
-    change.ready.catch(() => {}) // a newer change took over, or the tab is hidden
+    change.ready.catch(() => {})
     return change.finished.finally(() => {
       if (latest === change) delete root.dataset.change
     })

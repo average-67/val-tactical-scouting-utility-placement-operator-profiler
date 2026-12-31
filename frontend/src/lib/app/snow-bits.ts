@@ -1,12 +1,11 @@
-/** Loose snow in front of the page: powder that was knocked off, and snowballs. */
 type Bit = { x: number; y: number; vx: number; vy: number; size: number; life: number }
 type Ball = { x: number; y: number; vx: number; vy: number }
 type Target = { box: () => DOMRect | undefined; hit: () => void }
 
 const GRAVITY = 900
-const POWDER = 130 // powder sinks slowly
+const POWDER = 130
 const FASTEST = 1500
-const REACH = 8 // px around a target that still count as a hit
+const REACH = 8
 
 export const loose = {
   bits: [] as Bit[],
@@ -51,7 +50,6 @@ export function hold(x: number, y: number) {
   wake()
 }
 
-/** The hand moved: the ball follows it and remembers its speed. */
 export function carry(x: number, y: number, seconds: number) {
   const ball = loose.held
   if (!ball) return
@@ -84,7 +82,6 @@ const hitBy = (ball: Ball) =>
     )
   })
 
-/** Move everything on by `dt` seconds in a page of this size; true while something still moves. */
 export function step(dt: number, width: number, height: number): boolean {
   for (const [some, pull] of [
     [loose.bits, POWDER],

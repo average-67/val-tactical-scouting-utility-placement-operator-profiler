@@ -11,7 +11,6 @@ const given = (picked: PageSearch) =>
 export function useLinks(of?: string) {
   const here = useRouteTeam() ?? ''
   const team = of ?? here
-  // a link on a number keeps the games it was counted from
   const search = usePageSearch()
   const tab = useTab()
   const { window } = search

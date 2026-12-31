@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react'
 import type { Picture } from '@/lib/app/things'
 
-const SOLID = 36 // alpha from which a pixel is drawn: no blur at the edge, and a thin barrel stays whole
+const SOLID = 36
 
-/** Draws the picture at one pixel per cell; the browser then shows it larger with hard edges. */
 async function pixels(canvas: HTMLCanvasElement, src: string, tint?: string) {
   const image = new Image()
   image.src = src
@@ -11,7 +10,7 @@ async function pixels(canvas: HTMLCanvasElement, src: string, tint?: string) {
   const at = canvas.getContext('2d')
   if (!at) return
   const { width, height } = canvas
-  at.globalCompositeOperation = 'source-over' // a tint before this one has changed it
+  at.globalCompositeOperation = 'source-over'
   at.clearRect(0, 0, width, height)
   at.imageSmoothingQuality = 'high'
   at.drawImage(image, 0, 0, width, height)
@@ -26,11 +25,9 @@ async function pixels(canvas: HTMLCanvasElement, src: string, tint?: string) {
 
 type Props = { of: Picture; size: { width: number; height: number }; className?: string }
 
-/** What he holds, in pixels like the rest of him. */
 export function RealPicture({ of: { src, cells, tall, tint }, size, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    // without the picture his hand is empty
     if (ref.current) pixels(ref.current, src, tint).catch(() => undefined)
   }, [src, tint])
   return (

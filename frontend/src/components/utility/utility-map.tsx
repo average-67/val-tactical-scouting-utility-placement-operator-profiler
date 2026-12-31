@@ -51,7 +51,6 @@ const READ: Record<Show, string> = {
 }
 const MIN_STACK = 2
 
-// usual time = median live-round cast
 export const inBand = (s: Spot, band: TimeBand) =>
   band === TimeBand.any ||
   (s.median_s !== null &&

@@ -15,7 +15,7 @@ import { GREY_UNDER, live, numberOf, percentOf, percentText, solid, xOfN } from 
 import { mapTitle } from '@/lib/text/format'
 import type { MapPair } from './matchup-data'
 
-const CLOSE = 15 // percentage points of maps won
+const CLOSE = 15
 
 function useLeader(team: string, window?: string) {
   const players = fought(ok(usePlayers(team, { window }).data)?.players ?? [])
@@ -33,7 +33,6 @@ type WinChanceProps = {
   map?: string
 }
 
-/** Who wins more of its maps, with the leading player of each team. */
 export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
   const { name } = useTeamList()
   const { pending, row } = useAccuracyRows()
@@ -79,7 +78,6 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
 
 type EdgeProps = { pairs: MapPair[]; team: string; opponent: string }
 
-/** The map to keep from them and the map to take, by the rounds each team wins there. */
 export function useMapEdges({ pairs, team, opponent }: EdgeProps) {
   const { name } = useTeamList()
   const links = useLinks()

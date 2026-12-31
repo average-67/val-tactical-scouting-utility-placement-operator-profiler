@@ -10,7 +10,7 @@ export type MatchPartProps = { s: HistorySeries; game: MatchGame; team: string }
 
 export type GameLook = Pick<HeroProps, 'ground' | 'figure' | 'art' | 'labels' | 'stats'>
 
-export type MatchPart = {
+type MatchPart = {
   span: Span
   mark: GlyphName
   lead: string

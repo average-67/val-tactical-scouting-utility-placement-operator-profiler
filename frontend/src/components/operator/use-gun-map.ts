@@ -33,7 +33,6 @@ const heldGun = (gun?: string) => Object.values(Weapon).find((w) => w === gun)
 export const layeredGun = (gun?: string) => LAYERED.find((w) => w === gun)
 export const shown = (k: GunUse) => k.kills >= FEW || layeredGun(k.gun) !== undefined
 
-/** The gun the whole page is about: the picked one, or the Operator, or their main gun on a map without one. */
 export function useGun(team: string) {
   const { window, map, against, agent, player, weapon } = usePageSearch()
   const navigate = useNavigate()
@@ -58,7 +57,7 @@ export function useGun(team: string) {
   const thin = !!o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD
   const known =
     weapon === ALL ||
-    heldGun(weapon) !== undefined || // a rare one says so, and is never shown as the Operator
+    heldGun(weapon) !== undefined ||
     (fights ? kills.some((k) => k.gun === weapon && shown(k)) : GUNS[weapon ?? ''])
   const main = kills.find((k) => k.kills >= FEW && !heldGun(k.gun))?.gun
   const gun = map

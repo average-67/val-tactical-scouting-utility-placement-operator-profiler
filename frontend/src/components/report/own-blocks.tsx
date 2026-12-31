@@ -49,7 +49,6 @@ export function Editable({
   label,
   placeholder,
 }: EditableProps) {
-  // names in the data can end with a space; the text on the page never does
   const value = given.trim()
   const ref = useRef<HTMLElement>(null)
   const timer = useRef<number>(undefined)

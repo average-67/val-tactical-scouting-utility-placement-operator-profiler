@@ -8,8 +8,10 @@ import { BuyStyleBlock } from '@/components/economy/buy-style'
 import { BuyVsBlock } from '@/components/economy/buy-vs'
 import { BuySidesBlock } from '@/components/economy/buy-sides'
 import { EconomyHero, useAfterPistols } from '@/components/economy/economy-answer'
+import { GunSourcesBlock } from '@/components/economy/gun-sources'
 import { MoneyBlock } from '@/components/economy/money-block'
 import { RoundByRound } from '@/components/economy/round-by-round'
+import { RoundEndsBlock } from '@/components/economy/round-ends'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
@@ -66,6 +68,12 @@ function Body({ o, team, window }: BodyProps) {
       </Tile>
       <Tile id="sides" span={12}>
         <BuySidesBlock mix={o.buy_mix} />
+      </Tile>
+      <Tile id="ends" span={12}>
+        <RoundEndsBlock endings={o.endings} overtime={o.overtime} />
+      </Tile>
+      <Tile id="sources" span={12}>
+        <GunSourcesBlock guns={o.guns_from} />
       </Tile>
       <Tile id="style" span={12}>
         <BuyStyleBlock style={o.buy_style} />

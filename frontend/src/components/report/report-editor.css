@@ -9,7 +9,6 @@
   border: 1px solid var(--border); border-radius: 6px;
   font-size: 10pt; line-height: 1.4;
 }
-/* on a screen the paper is a soft grey; it prints white */
 @media screen {
   .paper { --background: #dde0e4; --card: #dde0e4; --faint: #475160; --muted-foreground: #343e4c; --border: #bfc5cd; --track: #c9ced5; --secondary: #ced3d9; --raised: #d3d7dd; --accent: #d3d7dd; --accent-tint: #d3d7dd; }
 }
@@ -18,7 +17,6 @@
 .paper * { animation: none !important; }
 .paper { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .paper strong { font-weight: 600; }
-/* the scroll reveal of the app's headings never holds back the sheet */
 .paper :is(h1, h2, h3, h2 + p) { opacity: 1 !important; translate: none !important; text-shadow: none !important; }
 
 .rp-foot { margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--border); font-size: 9pt; line-height: 1.35; color: var(--faint); }
@@ -56,8 +54,7 @@
 .rp-name { max-width: 100%; font-size: 10pt; line-height: 1.25; overflow-wrap: anywhere; }
 .rp-note { font-size: 9pt; line-height: 1.3; color: var(--muted-foreground); }
 .rp-val { display: grid; width: 100%; font-size: 9pt; line-height: 1.3; color: var(--muted-foreground); }
-.rp-val b, .rp-few { font-size: 15pt; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--foreground); }
-.rp-few { font-size: 12pt; }
+.rp-val b { font-size: 15pt; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--foreground); }
 .rp-val .rp-bar { margin-top: 1.2mm; }
 .rp-key { display: none; margin-top: 4mm; font-size: 9pt; line-height: 1.3; color: var(--faint); }
 .paper:has(.opacity-few) .rp-key { display: block; }
@@ -75,7 +72,6 @@
 .rp-art .rp-ico { min-height: 0; color: #fff; }
 .rp-art .rp-bar i { background: #fff; }
 
-/* a block with nothing to draw takes no room on the finished sheet */
 .ed-sec:not(.ed-on):empty { display: none; }
 
 .rp-cardhead { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2mm; min-height: 24mm; padding: 2mm; border-radius: 4px; background: #10161f; color: #fff; }
@@ -94,6 +90,7 @@
 .rp-setupname { display: flex; flex: 1; flex-wrap: wrap; min-width: 0; align-items: center; gap: 0 1.5mm; font-weight: 600; }
 .rp-meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(24mm, 1fr)); gap: 3mm; margin-top: 2mm; }
 .rp-meter { display: flex; flex-direction: column; gap: 1mm; min-width: 0; font-size: 9pt; line-height: 1.3; }
+.rp-meter .whitespace-nowrap { white-space: normal; }
 .rp-bar { display: block; height: 1.6mm; border-radius: 1mm; background: var(--track); }
 .rp-bar i { display: block; height: 100%; border-radius: 1mm; background: var(--chart-1); }
 @container (max-width: 75mm) {
@@ -121,7 +118,6 @@
 
   .ed-panel { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font-size: 13px; line-height: 18px; }
   @media (max-width: 1100px) { .ed-panel { position: static; max-height: none; } }
-  .ed-title-lg { font-size: 15px; line-height: 22px; font-weight: 600; }
   .ed-h { margin-bottom: 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--muted-foreground); }
   .ed-help { color: var(--faint); }
   .ed-row { display: flex; align-items: center; gap: 4px; min-height: 32px; border-top: 1px solid var(--border); }
@@ -257,5 +253,4 @@ button.ed-pin { cursor: grab; touch-action: none; }
   .ed-icon { display: none; }
 }
 
-/* colour-blind colours reach the report sheet too */
 html[data-palette="safe"] .paper { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --primary: #1a5fb4; --bar: #1a5fb4; }

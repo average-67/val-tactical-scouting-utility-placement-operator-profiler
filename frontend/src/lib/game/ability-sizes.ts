@@ -1,8 +1,4 @@
-// Metres, from wiki.playvalorant.com ("game files" values).
 type AbilitySize = {
-  // thrown: flies along the aim, the distance is not recorded. placed: set down within `max` on the
-  // aim. path: runs from the caster along the aim for `length`. map: put on the tactical map, so
-  // the aim says nothing about where it goes. A thrown one with no entry has no known size.
   how: 'thrown' | 'placed' | 'path' | 'map'
   radius?: number
   length?: number
@@ -15,7 +11,7 @@ export const ABILITY_SIZES: Record<string, AbilitySize> = {
   'poison-cloud': { how: 'thrown', radius: 4.5 },
   cloudburst: { how: 'thrown', radius: 3.35 },
   'cyber-cage': { how: 'thrown', radius: 3.72 },
-  'dark-cover': { how: 'map' }, // aimed, but the caster sets the distance, up to 80 m
+  'dark-cover': { how: 'map' },
   cove: { how: 'map' },
   'sky-smoke': { how: 'map' },
   ruse: { how: 'map' },

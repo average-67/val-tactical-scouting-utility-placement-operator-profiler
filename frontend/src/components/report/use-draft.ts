@@ -8,7 +8,6 @@ type Steps = { past: Draft[]; now: Draft; future: Draft[] }
 export function useDraft(key: string, editing: boolean, say: (s: string) => void) {
   const [steps, setSteps] = useState<Steps>(() => ({ past: [], now: loadDraft(key), future: [] }))
   const [saved, keep] = useState(true)
-  // several updates of one event each build on the last one
   const latest = useRef(steps)
   const put = (next: Steps) => {
     latest.current = next
@@ -34,7 +33,6 @@ export function useDraft(key: string, editing: boolean, say: (s: string) => void
   }
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
-    // inside a text the browser undoes the typing itself
     if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return
     e.preventDefault()
     if (e.shiftKey) redo()

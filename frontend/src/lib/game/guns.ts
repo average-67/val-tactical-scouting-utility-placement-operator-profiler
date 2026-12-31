@@ -1,4 +1,3 @@
-// Riot's VALORANT Public Content Catalog, release 13.11.
 type GunClass = 'sniper' | 'heavy' | 'rifle' | 'smg' | 'shotgun' | 'pistol'
 
 type GunFacts = {
@@ -165,7 +164,6 @@ export const GUNS: Record<string, GunFacts> = {
   },
 }
 
-// metres; none: unlimited
 const REACH: Partial<Record<GunClass, number>> = { shotgun: 15, smg: 30, pistol: 30 }
 
 export const gunReach = (gun: string) => REACH[GUNS[gun]?.cls] ?? Infinity

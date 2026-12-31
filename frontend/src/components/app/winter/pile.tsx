@@ -19,31 +19,24 @@ import {
 import { CELL } from '@/lib/app/winter-art'
 import { cn } from '@/lib/utils'
 
-// part of the snow that still has to fall when the app opens; the ground carries trees
 const FIRST = { drift: 0.85, ground: 0.3 }
-const SOFT = 4 // cells per second that fade in after a flake landed
-const SLIDE = 5 // columns the snow of one flake can slide to a side
-const BAND = 7 // rows that can be touched, so the card under the drift stays free
+const SOFT = 4
+const SLIDE = 5
+const BAND = 7
 
-/** The snow lies on while the coach goes from page to page. */
 const kept = new Map<string, Column[]>()
 
 type PileProps = {
-  /** its name in `kept` */
   place: string
-  /** a drift on a corner, or `ground` from side to side */
   shape: Shape | 'ground'
   corner?: 'left' | 'right'
-  /** rows of the drawing, and the row of the edge the snow lies on */
   rows: number
   edge: number
   live: boolean
-  /** filled by the snow of the sidebar */
   boxed?: boolean
   className?: string
 }
 
-/** How much of a cell is snow, 0 to 1, when its column shows `shown` cells of it. */
 function cover(c: Column | undefined, shown: number, row: number) {
   if (!c || !shown) return 0
   const inside = (have: number) => {
@@ -81,7 +74,6 @@ function draw(
   })
 }
 
-/** Puts whoever stands beside the pile on top of the snow under its feet. */
 function stand(canvas: HTMLCanvasElement, pile: Column[]) {
   const box = canvas.parentElement
   for (const el of box?.parentElement?.querySelectorAll<HTMLElement>('[data-stands]') ?? []) {
@@ -120,7 +112,6 @@ export function Pile({
     let frame = 0
     let last = 0
     const paint = () => draw(ctx, pile.current, shown.current, { rows, edge })
-    // new snow fades in; what was brushed off is gone at once
     const tick = (t: number) => {
       const by = sinceFrame(t, last) * SOFT
       last = t

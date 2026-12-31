@@ -2,20 +2,28 @@ import type { Fights, GunPick, MapFights, Player, Share } from '@/api/generated'
 import { Side } from '@/api/generated'
 import type { Pair } from '@/components/shared/pair-counts'
 import { countText, GREY_UNDER, percentOf, solid } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
+
 export type Fought = Player & { fights: Fights }
 
 export const fought = (players: Player[]): Fought[] =>
   players.filter((p): p is Fought => !!p.fights && p.fights.rounds > 0)
 
-/** The player's maps with round detail, the only ones `fights` counts. */
 export const detailMaps = (p: Player) => p.maps.reduce((n, m) => n + m.won.total, 0)
 
-// deaths 0 counts as 1
 export const kd = (f: Fights) => f.kills / Math.max(f.deaths, 1)
 export const kdText = (f: Fights) => kd(f).toFixed(2)
-/** Kills, deaths and assists an average map. */
 export const perMap = (f: Pick<Fights, 'kills' | 'deaths' | 'assists'>, maps: number) =>
   [f.kills, f.deaths, f.assists].map((n) => (n / Math.max(maps, 1)).toFixed(1))
+export const totalsTip = ({ name, totals }: Player) =>
+  tip(
+    `${name}, every map`,
+    `Kills: ${countText(totals.kills)}`,
+    `Deaths: ${countText(totals.deaths)}`,
+    `Assists: ${countText(totals.assists)}`,
+    `Ultimate orbs: ${countText(totals.orbs)}`,
+    `Maps: ${countText(totals.maps)}`,
+  )
 export const perRound = (f: Fights) => Math.round(f.damage / Math.max(f.rounds, 1))
 
 const ofRounds = (s: Share) => `${countText(s.count)}/${countText(s.total)}`
@@ -59,8 +67,8 @@ export const specialPistols = (p: Player) =>
 
 export type Style = { key: string; label: string; why: string }
 
-const SNIPER_SHARE = 10 // % of his rounds with a sniper rifle
-const ALONE_SHARE = 25 // % of attack rounds
+const SNIPER_SHARE = 10
+const ALONE_SHARE = 25
 const CLUTCH_MIN = 10
 
 const sniperRounds = (p: Player) => snipersOf(p)[0]?.rounds.total ?? 0

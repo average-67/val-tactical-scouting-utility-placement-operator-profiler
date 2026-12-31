@@ -6,7 +6,6 @@ const GREY = [128, 128, 128, 255]
 const WHITE = [255, 255, 255, 255]
 const CLEAR = [0, 0, 0, 0]
 
-// open floor with a wall line at x = 60 above y = 50, and nothing right of x = 90
 const floor = floorOf(
   SIZE,
   new Uint8ClampedArray(

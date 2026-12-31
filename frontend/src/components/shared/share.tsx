@@ -74,7 +74,6 @@ export function ShareIcon({ share, unit = APP.unit }: ShareIconProps) {
   )
 }
 
-/** The percent over its count, for a tile with little room. */
 export const ShareStack = ({ share, className }: { share: ShareValue; className?: string }) => (
   <span className={cn('grid justify-items-center tabular-nums', className)}>
     <span className={cn('text-body font-medium', isSmall(share) && 'text-muted-foreground')}>

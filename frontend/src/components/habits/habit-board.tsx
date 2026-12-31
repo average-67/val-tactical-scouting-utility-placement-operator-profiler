@@ -36,7 +36,6 @@ export function HabitMark({ of, tone = toneOf(of) }: HabitMarkProps) {
   )
 }
 
-/** What stands out most, and the next two: the board below leaves them out. */
 export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
   const { habitRow } = useAccuracyRows()
   const [top, ...next] = outstanding(rows).slice(0, 3)

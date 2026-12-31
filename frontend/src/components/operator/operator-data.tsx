@@ -73,7 +73,6 @@ export const TIER_LABEL: Record<WeaponTier, string> = {
   heavy: 'Heavy',
 }
 
-// the share's total is the team's defence rounds
 export const windowLayers = (t: OperatorTimingOut) =>
   t.windows.map((w) => ({
     label: `${w.start_s} → ${w.end_s}\u00a0s`,

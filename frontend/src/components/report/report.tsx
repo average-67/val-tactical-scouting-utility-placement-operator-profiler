@@ -1,20 +1,15 @@
 import { type ReactNode, useContext, useEffect, useRef } from 'react'
-import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
-import type { Go } from '@/lib/nav/go'
-import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
-import { GREY_UNDER, isFaded, percentText, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER } from '@/lib/stats/shapes'
 import { shortDate } from '@/lib/text/history-text'
-import { unitCount } from '@/lib/text/units'
-import { cn } from '@/lib/utils'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { ScopeMark } from '@/components/app/scope-mark'
 import { followMask } from '@/components/page-head/head-mask'
 import { COVER } from '@/lib/report/draft-ops'
 import { EditorCtx } from './dnd'
-import { Ed, KeptTile, SheetTitle, TileList } from './kept'
+import { Ed } from './kept'
 import { EditToggle } from './report-editor'
 import { GoLink } from '@/components/shared/go'
 import { TeamTag } from '@/components/teams/team-tag'
@@ -42,7 +37,6 @@ export function useReportMeta(
 
 export type Meta = ReturnType<typeof useReportMeta>
 
-/** Buttons that need the edited sheet itself are drawn here, next to the others. */
 export const EXTRA_ACTIONS = 'report-extra-actions'
 
 type ReportActionsProps = { ready?: boolean }
@@ -192,112 +186,5 @@ export function Cover({
       <p className="rp-key">Faded: fewer than {GREY_UNDER}</p>
       {children}
     </section>
-  )
-}
-
-type RateProps = { share: ShareValue; unit: string; value?: string }
-
-/** The figure on a tile: the percent (or the measure) large, its games small, and the same share drawn. */
-function Rate({ share, unit, value }: RateProps) {
-  const { count, total } = share
-  const big = value ?? percentText(share)
-  return (
-    <span className="rp-val">
-      <b>{big}</b>
-      <span>{value && count === total ? unitCount(total, unit) : xOfN(share, unit)}</span>
-      {!value && (
-        <span className="rp-bar" aria-hidden>
-          <i
-            className={cn(isFaded(share) && 'opacity-few')}
-            style={{ width: `${(100 * count) / total}%` }}
-          />
-        </span>
-      )}
-    </span>
-  )
-}
-
-export type TileLook = {
-  /** A picture that fills the tile; `icon` then sits on it. */
-  art?: ReactNode
-  icon?: ReactNode
-  ban?: boolean
-  label?: string
-  name: string
-  sub?: ReactNode
-  /** A measure shown in place of the percent. */
-  value?: string
-  rate?: ShareValue
-  unit?: string
-  drag?: { name: string; kind?: SlotKind }
-  link?: Go
-}
-
-export function Tile({
-  k,
-  art,
-  icon,
-  ban,
-  label,
-  name,
-  sub,
-  value,
-  rate,
-  unit = 'rounds',
-  drag,
-  link,
-}: TileLook & { k: string }) {
-  return (
-    <KeptTile
-      k={k}
-      label={name}
-      drag={drag}
-      rate={rate}
-      unit={unit}
-      className={cn('rp-tile', art && 'rp-art', ban && 'rp-ban')}
-    >
-      {art && <span className="rp-pic">{art}</span>}
-      {label && <Ed k={`${k}:label`} text={label} className="rp-lab" />}
-      {icon && <span className="rp-ico">{icon}</span>}
-      <Ed k={`${k}:name`} text={name} as="strong" go={link} className="rp-name" />
-      {typeof sub === 'string' ? (
-        <Ed k={`${k}:sub`} text={sub} className="rp-note" />
-      ) : (
-        sub && <span className="rp-note">{sub}</span>
-      )}
-      {rate && <Rate share={rate} unit={unit} value={value} />}
-    </KeptTile>
-  )
-}
-
-type TilesProps = { children: ReactNode }
-
-export function Tiles({ children }: TilesProps) {
-  return (
-    <ul className="rp-grid">
-      <TileList>{children}</TileList>
-    </ul>
-  )
-}
-
-export type Tendency = TileLook & { label: string; rate: ShareValue }
-
-type TendenciesProps = { items: Tendency[] }
-
-export function Tendencies({ items }: TendenciesProps) {
-  const shown = items.slice(0, 5)
-  return (
-    <div className="rp-block rp-tall">
-      <SheetTitle text="Main calls" />
-      {items.length === 0 ? (
-        <Ed k="none" text="No habit stands out." as="p" className="mt-3 text-muted-foreground" />
-      ) : (
-        <Tiles>
-          {shown.map((t) => (
-            <Tile key={t.label + t.name} k={t.label + t.name} {...t} />
-          ))}
-        </Tiles>
-      )}
-    </div>
   )
 }

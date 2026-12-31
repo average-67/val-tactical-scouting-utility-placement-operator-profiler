@@ -4,21 +4,18 @@ import { FINE, STAR } from '@/lib/app/winter-art'
 import { cn } from '@/lib/utils'
 import { Sprite } from './sprite'
 
-/** A bulb on the grid of what it hangs on. */
 export type Bulb = readonly [x: number, y: number]
 
 const COLOURS = ['#ff4d5e', '#ffd24a', '#35e0c0', '#ff6fb5', '#5fb4ff']
-const STRINGS = 3 // that light up in turn
+const STRINGS = 3
 const PATTERNS = ['twinkle', 'chase', 'steady']
 
 type StringProps = {
   bulbs: readonly Bulb[]
   of: number
-  /** cells wide and high */
   big?: number
 }
 
-/** The bulbs of one string: each a cell of light with its glow around it. */
 const Bulbs = ({ bulbs, of, big = 1 }: StringProps) =>
   bulbs.map(
     ([x, y], i) =>
@@ -33,7 +30,6 @@ const Bulbs = ({ bulbs, of, big = 1 }: StringProps) =>
       ),
   )
 
-/** Every click on the page changes how the lights go; they stand still for who wants no motion. */
 const usePattern = (live: boolean, turn = 0) => {
   const clicks = useNotice((s) => s.clicks)
   return live ? PATTERNS[(clicks + turn) % PATTERNS.length] : 'steady'
@@ -43,7 +39,6 @@ type LightsProps = {
   bulbs: readonly Bulb[]
   size: readonly [width: number, height: number]
   live: boolean
-  /** which pattern it starts with */
   turn?: number
 }
 
@@ -64,7 +59,6 @@ export function Lights({ size: [width, height], live, turn, bulbs }: LightsProps
   ))
 }
 
-/** Gold, on top of a tree `width` cells wide. */
 export const TreeStar = ({ width }: { width: number }) => (
   <span
     className="absolute"
@@ -74,9 +68,9 @@ export const TreeStar = ({ width }: { width: number }) => (
   </span>
 )
 
-const SWAG = 48 // cells from hook to hook
+const SWAG = 48
 const DEEP = 6
-const SWAGS = 15 // until the colours and the strings start again
+const SWAGS = 15
 const hang = (x: number) => Math.round(DEEP * (1 - ((x % SWAG) / (SWAG / 2) - 1) ** 2))
 const WIDE = SWAG * SWAGS
 const WIRE = Array.from({ length: WIDE }, (_, x) => `M${x} ${hang(x)}h1v1h-1z`).join('')
@@ -85,7 +79,6 @@ const HUNG = Array.from({ length: SWAGS * 4 }, (_, i): Bulb => {
   return [x, hang(x) + 1]
 })
 
-/** A string of lights along the top edge of a card. It lights up as a whole under the pointer. */
 export function Garland({ live, className }: { live: boolean; className?: string }) {
   const id = useId()
   const pattern = usePattern(live)

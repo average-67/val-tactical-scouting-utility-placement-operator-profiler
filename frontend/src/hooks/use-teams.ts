@@ -30,12 +30,10 @@ export function useTeamList() {
   return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
 }
 
-/** False for a team with results only: no page about its play inside a game has anything to show. */
 export function useDetail(slug?: string) {
   return useTeamList().list.find((t) => t.slug === slug)?.detail ?? true
 }
 
-/** The open page, also outside of it, as at the foot of the app. */
 export const useTab = () => tabOf(useMatches({ select: (open) => open.at(-1)?.fullPath ?? '' }))
 
 export function useRouteTeam() {

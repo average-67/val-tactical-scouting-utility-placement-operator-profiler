@@ -10,7 +10,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
 vi.mock('@/hooks/use-links', () => ({
   useLinks: () =>
     new Proxy(

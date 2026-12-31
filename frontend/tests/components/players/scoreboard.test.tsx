@@ -6,7 +6,7 @@ vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
 vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ player: () => ({}) }) }))
 
 import type { Fought } from '@/components/players/fights-data'
@@ -19,6 +19,7 @@ const player = (name: string, kills: number) =>
     agents: [],
     guns: [],
     maps: [{ won: share(5, 10) }],
+    totals: { maps: 20, kills: 2 * kills, deaths: 20, assists: 10, orbs: 3 },
     fights: {
       kills,
       deaths: 10,

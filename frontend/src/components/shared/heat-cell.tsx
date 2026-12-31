@@ -16,7 +16,6 @@ const FOCUS = 'focus-visible:outline-2 focus-visible:outline-ring'
 type HeatCellProps = {
   share?: Share | null
   tip?: string
-  /** one of `Heat`, or the colour of a kind */
   heat?: string
   depth?: number
   sm?: boolean

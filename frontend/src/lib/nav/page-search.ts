@@ -13,10 +13,8 @@ export type PageSearch = {
   ability?: string
   gone?: string
   chosen?: string
-  /** who bans first in the veto, when it is not the team itself */
   first?: First
   weapon?: string
-  /** the past series to call */
   series?: string
   show?: string
   when?: string
@@ -29,7 +27,6 @@ export type PageSearch = {
   match?: string
   matchOn?: string
   round?: string
-  /** on Match: what we called instead of what happened */
   tab?: 'calls'
   matchVs?: string
   matchMap?: string

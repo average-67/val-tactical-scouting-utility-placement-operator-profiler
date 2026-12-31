@@ -7,9 +7,8 @@ import { Pile } from './pile'
 const LEFT = { peak: 12, reach: 42, deep: 5, seed: 1 }
 const RIGHT = { peak: 19, reach: 38, deep: 5, seed: 4 }
 const SMALL = { peak: 9, reach: 22, deep: 3.4, seed: 2 }
-const TINY = { peak: 2, reach: 4, deep: 2.2, seed: 1 } // beside the logo of the narrow sidebar
+const TINY = { peak: 2, reach: 4, deep: 2.2, seed: 1 }
 
-/** On the page head: a string of lights, a drift on each corner, the snowman and a penguin. */
 export function HeadWinter() {
   const { on, live } = useWinter()
   if (!on) return null
@@ -43,7 +42,6 @@ export function HeadWinter() {
   )
 }
 
-/** On the team card of the sidebar. The card is one link: only its top edge gives way to the snow. */
 export function CardWinter({ rail = false }: { rail?: boolean }) {
   const { on, live } = useWinter()
   if (!on) return null
@@ -62,7 +60,6 @@ export function CardWinter({ rail = false }: { rail?: boolean }) {
   )
 }
 
-/** The sidebar has its own sky: it covers the snow behind the page. */
 export function SidebarSky() {
   const { live } = useWinter()
   if (!live) return null
@@ -73,7 +70,6 @@ export function SidebarSky() {
   )
 }
 
-/** In the free space at the foot of the sidebar; it goes when the space is too low for a tree. */
 export function SidebarWinter({ rail = false }: { rail?: boolean }) {
   const { on, live } = useWinter()
   if (!on) return null
@@ -105,7 +101,6 @@ export function SidebarWinter({ rail = false }: { rail?: boolean }) {
   )
 }
 
-/** On top of the footer, at the end of every page. The figures stand on the snow, however high it lies. */
 export function FooterWinter() {
   const { on, live } = useWinter()
   if (!on) return null

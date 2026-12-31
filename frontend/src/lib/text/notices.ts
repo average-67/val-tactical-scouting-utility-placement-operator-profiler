@@ -22,7 +22,7 @@ export const CONTACTS = [
   { name: 'Vladyslav Chelyk', email: 'vlad.texus.chelik@gmail.com' },
 ]
 
-export const dataCut = (cut: HealthOut) =>
+export const dataCut = (cut: Pick<HealthOut, 'status' | 'data_cut' | 'played' | 'teams'>) =>
   cut.status === 'ok'
     ? `Data up to ${eventName(cut.data_cut)}: ${cut.played.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`
     : 'No data loaded.'

@@ -33,7 +33,6 @@ export function MapImage({
   )
 }
 
-/** A map as the picture of a small tile. */
 export const MapArt = ({ map }: { map: string }) => (
   <img src={still(map)} alt="" className="absolute inset-0 size-full object-cover" />
 )

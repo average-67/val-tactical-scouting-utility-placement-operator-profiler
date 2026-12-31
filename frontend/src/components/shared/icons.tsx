@@ -147,7 +147,6 @@ export function RoleIcon({ agent, size = 18, className }: RoleIconProps) {
   ) : null
 }
 
-// the pictures of these two are dark, the others are light metal
 const shade = (gun: string) =>
   cn(
     'in-data-[theme=light]:brightness-35',
@@ -156,7 +155,6 @@ const shade = (gun: string) =>
 
 type GunArtProps = { gun: string; className?: string }
 
-/** A gun as a picture. It turns while the pointer is on its tile. */
 export const GunArt = ({
   gun,
   className = 'absolute inset-0 m-auto w-11/12 max-w-[30rem] [--turn:-12deg]',
@@ -190,7 +188,6 @@ export const WeaponImage = ({
 
 type GunProps = { weapon: string; width: number; name?: string }
 
-/** A gun in a row or a tile, shaded like `GunArt`; `WeaponImage` is its shape alone, for a mark on colour. */
 export const Gun = ({ weapon, width, name = capitalise(weapon) }: GunProps) =>
   hasWeaponImage(weapon) ? (
     <Tip tip={name}>

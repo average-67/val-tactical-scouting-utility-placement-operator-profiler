@@ -41,7 +41,6 @@ const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
 
 type PlaceProps = Pick<PhotoTileProps, 'above' | 'value' | 'sample' | 'tip'> & { map: string }
 
-/** A map of theirs, on its own picture. */
 function Place({ map, ...tile }: PlaceProps) {
   const links = useLinks()
   return (

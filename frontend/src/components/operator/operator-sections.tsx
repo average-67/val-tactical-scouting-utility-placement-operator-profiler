@@ -8,7 +8,7 @@ import { Share, withCounts } from '@/components/shared/share'
 import { AgentArt } from '@/components/shared/agent-icon'
 import { AgentName, PlayerName } from '@/components/shared/names'
 import { PhotoTile } from '@/components/shared/photo-tile'
-import { Ring } from '@/components/shared/plots'
+import { Ring } from '@/components/shared/ring'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
@@ -29,7 +29,6 @@ import { useLinks } from '@/hooks/use-links'
 
 type WeaponHeroProps = { g: PickedGun; map?: string; agent?: string; player?: string; line?: Line }
 
-/** The gun of the page: who holds it and what it wins them. */
 export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHeroProps) {
   const { row } = useAccuracyRows()
   const { lineup } = useLineup()
@@ -190,7 +189,6 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
 
 type HoldTimesProps = { o: OperatorOut; gun: string; side?: Side }
 
-/** On which side and after which buy they have it. */
 export function HoldTimes({ o, gun, side }: HoldTimesProps) {
   const onSide = useSideSearch()
   return (

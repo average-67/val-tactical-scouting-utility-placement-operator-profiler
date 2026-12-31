@@ -15,7 +15,6 @@ const patch = (value: string, count: number) => ({ value, label: value, count })
 const event = (value: string, label: string, count: number) =>
   ({ value, label, count, kind: 'event' }) as const
 
-// one season: spring, summer and autumn follow each other; the cup shares its patch with summer
 const props = (window: string): PanelProps => ({
   windows: [
     { value: 'all', label: 'All games', kind: 'all' },

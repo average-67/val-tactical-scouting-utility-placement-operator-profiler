@@ -44,7 +44,6 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
       className={cn(
         'grid gap-2',
         strip && 'max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-2',
-        // a few tiles keep their size, a full row fills the card
         tight
           ? 'grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(10.75rem,1fr))]'
           : beside

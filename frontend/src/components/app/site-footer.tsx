@@ -30,7 +30,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: 'Source code', href: REPO },
       { label: 'MIT licence', href: `${REPO}/blob/main/LICENSE` },
-      { label: 'Report an issue', href: `${REPO}/issues/new/choose` },
+      { label: 'Report an issue', href: `${REPO}/issues/new` },
     ],
   },
   {

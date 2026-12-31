@@ -45,7 +45,6 @@ function Start() {
       ) : (
         <>
           <Status pending={loading} />
-          {/* drawn out of sight until its first rows are known, so that nothing jumps */}
           <Bento page="start" className={cn(loading && 'hidden')}>
             {topTiles({ team, window, waits, matches })}
             {o && (

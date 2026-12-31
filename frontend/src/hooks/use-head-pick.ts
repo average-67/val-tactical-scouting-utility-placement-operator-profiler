@@ -5,7 +5,6 @@ import { agentKey, splitCsv } from '@/lib/text/format'
 import { useMatchPage } from './use-match-page'
 import { useScouting, useTab } from './use-teams'
 
-/** What the page is about: the map, agent, ability and gun picked on it. A picked player stands for the agent they play most. */
 export function useHeadPick() {
   const { slug = '', window, search } = useScouting()
   const player = splitCsv(search.player)[0]

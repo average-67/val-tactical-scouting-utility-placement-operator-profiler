@@ -1,7 +1,7 @@
 import type { VetoMap } from '@/api/generated'
 import { Note } from '@/components/shared/layout'
 import { MapThumb } from '@/components/shared/map-image'
-import { Plot } from '@/components/shared/plots'
+import { Plot } from '@/components/shared/plot'
 import { useArrival } from '@/hooks/use-arrival'
 import { useLinks } from '@/hooks/use-links'
 import type { Share } from '@/lib/stats/shapes'

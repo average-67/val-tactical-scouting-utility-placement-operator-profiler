@@ -14,7 +14,9 @@ import { Block, Note, Seg, SubHead } from '@/components/shared/layout'
 import { MatchRow } from '@/components/history/match-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PhotoTile } from '@/components/shared/photo-tile'
-import { Mirror, Plot, Ring, SplitRing } from '@/components/shared/plots'
+import { Mirror } from '@/components/shared/mirror'
+import { Plot } from '@/components/shared/plot'
+import { Ring, SplitRing } from '@/components/shared/ring'
 import { Stack } from '@/components/shared/stack'
 import { Stat, Stats } from '@/components/shared/stat'
 import { TimeDots } from '@/components/shared/time-dots'
@@ -487,7 +489,6 @@ function Marks() {
   )
 }
 
-/** Every way to draw a number: one look per job, the same in both apps. */
 export const WidgetSamples = () => (
   <div className="mt-(--g) grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
     <Shares />

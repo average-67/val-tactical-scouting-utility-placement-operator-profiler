@@ -1,6 +1,6 @@
 import type { BuyShare } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
-import { SplitRing } from '@/components/shared/plots'
+import { SplitRing } from '@/components/shared/ring'
 import { BUY, SIDE_LABEL } from '@/lib/text/format'
 import { BUY_LIMIT, BUY_LOOK, sideMix } from './economy-data'
 

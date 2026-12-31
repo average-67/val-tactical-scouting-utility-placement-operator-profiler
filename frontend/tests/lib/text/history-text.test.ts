@@ -6,6 +6,8 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
   key: opponent,
   date: '2025-01-01',
   event: 'e',
+  stage: 'Playoffs',
+  best_of: 3,
   opponent,
   score: { count: 1, total: 1 },
   won: true,

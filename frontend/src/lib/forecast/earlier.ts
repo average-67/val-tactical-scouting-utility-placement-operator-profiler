@@ -13,7 +13,6 @@ const DID = {
   [VetoAction.decider]: 'was the decider',
 } as const
 
-/** The maps one series gives an answer with: their first ban, their picks, or the map left over. */
 const mapsOf = ({ veto }: HistorySeries, kind: VetoAction) => {
   const same = veto.filter((v) => v.kind === kind)
   if (kind === VetoAction.decider) return same.map((v) => v.map)
@@ -23,7 +22,6 @@ const mapsOf = ({ veto }: HistorySeries, kind: VetoAction) => {
 
 type Taken = Pick<ReplayStep, 'kind' | 'played'>
 
-/** In how many of their series before this one they did the same with the map. */
 export function timesBefore(
   matches: HistorySeries[],
   key: string,
@@ -39,7 +37,6 @@ export function timesBefore(
   }
 }
 
-/** What their series before this one show for the map a step took, beside the map we named. `matches` is the /history of the team that took it, newest first. */
 export function earlier(
   matches: HistorySeries[],
   key: string,

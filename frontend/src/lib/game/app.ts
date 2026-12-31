@@ -3,15 +3,11 @@ import { Map as MapIcon } from 'lucide-react'
 export const APP = {
   name: 'Vantage',
   letter: 'v',
-  /** The opponent Cloud9 met most: the pair the app opens on. */
   rival: 'g2-esports',
-  /** Words of an event's name written in capitals. */
   capitals: /^(br|na|latam|emea|vct|gc)$/,
-  /** What one played game is called. */
   unit: 'maps',
   unitIcon: MapIcon,
   cases: 'cases',
-  /** A team whose games came without detail. */
   resultsOnly: 'Results and agents only',
   noDetail: 'buys, utility or positions',
   tagline: 'VALORANT scouting for esports coaches.',

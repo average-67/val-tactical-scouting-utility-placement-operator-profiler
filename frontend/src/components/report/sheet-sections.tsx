@@ -18,7 +18,7 @@ import { operatorSpot } from '@/lib/report/sheet-picks'
 import { type MeterRow, metersOf, setupKey } from '@/lib/report/sheet-rows'
 import { isFaded, live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
-import { Tile, Tiles } from './report'
+import { Tile, Tiles } from './sheet-tiles'
 import { EditorCtx } from './dnd'
 import { DragChip, Ed, KeptTile, SheetTitle, TileList } from './kept'
 import { MapArt } from './sheet-model'
@@ -75,7 +75,6 @@ const placed = ({ x, y }: { x: number; y: number }) => ({
 export function MapSection({ m, team, window }: MapSectionProps) {
   const links = useLinks()
   const { player } = useLineup()
-  // only a map with Operator rounds has a timing layer: other maps answer 404
   const timing = useMapsOperator(
     team,
     { map: m.map, window },

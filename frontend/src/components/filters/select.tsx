@@ -122,7 +122,7 @@ const toggled = (f: Field, v: string) => {
   return has && !f.required ? [] : [v]
 }
 
-const SHORT = 6 // choices a list shows without a search field
+const SHORT = 6
 type OptionsProps = { f: Field; done: () => void }
 
 export function Options({ f, done }: OptionsProps) {
@@ -143,7 +143,6 @@ export function Options({ f, done }: OptionsProps) {
     <Command
       shouldFilter={false}
       label={long ? search : f.label}
-      // without the search field the list itself takes the arrow keys
       ref={(el) => void (!long && el?.focus())}
       className="outline-none"
     >
@@ -203,11 +202,9 @@ export type SelectProps = {
   onChange: (v: string) => void
   required?: boolean
   disabled?: boolean
-  /** the text of the button while nothing is picked */
   idle?: string
 }
 
-/** The filter button for a choice inside a block. */
 export const Select = ({
   label,
   value,

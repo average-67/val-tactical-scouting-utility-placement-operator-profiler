@@ -1,10 +1,8 @@
-/** A drift as columns of pixel cells: it can hold `up` over the edge, one on it and `down` below it. `gone` is what it misses. */
 export type Column = { up: number; down: number; gone: number }
 export type Shape = { peak: number; reach: number; deep: number; seed: number }
 
 const NONE: Column = { up: 0, down: -1, gone: 0 }
 
-/** Snow on a corner: deepest at `peak`, thinner to both sides, and gone at the first gap. */
 export function drift(cols: number, { peak, reach, deep, seed }: Shape): Column[] {
   let over = false
   return Array.from({ length: cols }, (_, x) => {
@@ -20,7 +18,6 @@ export function drift(cols: number, { peak, reach, deep, seed }: Shape): Column[
   })
 }
 
-/** Snow on the ground, from one side to the other. */
 export const ground = (cols: number, seed: number): Column[] =>
   Array.from({ length: cols }, (_, x) => ({
     up: Math.round(3 + Math.sin(x / 13 + seed) * 1.4 + Math.sin(x / 5.1 + seed * 2) * 0.7),
@@ -31,13 +28,11 @@ export const ground = (cols: number, seed: number): Column[] =>
 export const room = (c: Column) => c.up + 1 + c.down
 export const left = (c: Column) => room(c) - c.gone
 
-/** How far `have` cells of snow reach over and under the edge; the first cell lies on it. */
 export function reach(c: Column, have: number) {
   const under = Math.round((c.down * have) / Math.max(1, room(c)))
   return { over: have - 1 - under, under }
 }
 
-/** Take away the same share of every column, a little uneven, as after the first snow. */
 export function thin(pile: Column[], share: number) {
   pile.forEach((c, x) => {
     const part = share + Math.sin(x / 4.3) * 0.08
@@ -50,7 +45,6 @@ export const missing = (pile: Column[]) => {
   return all ? pile.reduce((n, c) => n + c.gone, 0) / all : 0
 }
 
-/** Take `layers` off around a column, less at the sides; the columns that lost snow. */
 export function brush(pile: Column[], at: number, radius: number, layers: number): number[] {
   const hit: number[] = []
   for (let x = Math.max(0, at - radius); x <= Math.min(pile.length - 1, at + radius); x++) {
@@ -62,7 +56,6 @@ export function brush(pile: Column[], at: number, radius: number, layers: number
   return hit
 }
 
-/** A flake landed on column `at`: its snow slides to where most is missing close by. */
 export function settle(pile: Column[], at: number, grains: number, radius: number) {
   for (let i = 0; i < grains; i++) {
     let best: Column | undefined

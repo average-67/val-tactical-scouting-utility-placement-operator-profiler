@@ -37,7 +37,6 @@ export function NoAbility({ v, map, remove }: NoAbilityProps) {
   )
 }
 
-/** The spot of the headline, and the ones it was picked from. */
 function firstSpot({ rows, spotsOut, side: asked, agent, player, ability }: UtilityView) {
   const side = asked ?? MapSide.both
   const kept = (spotsOut?.spots ?? []).filter(spotKeep({ side, agent, player, ability }))
@@ -45,7 +44,6 @@ function firstSpot({ rows, spotsOut, side: asked, agent, player, ability }: Util
   return { kept, spot: headlineSpot(rows, theirs) ?? headlineSpot(rows, kept) }
 }
 
-/** The next spots after the headline, on its side, each with its piece of the map. */
 export function useNextSpots(v: UtilityView) {
   const { row } = useAccuracyRows()
   const links = useLinks(v.team)
@@ -72,7 +70,6 @@ export function useNextSpots(v: UtilityView) {
     }))
 }
 
-/** The spot they come back to most, and whose it is. */
 export function UtilityHero({ v }: ViewProps) {
   const { rows, allowed, map } = v
   const { spot } = firstSpot(v)

@@ -59,7 +59,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       a: (
         <>
           Open an issue on{' '}
-          <a href={`${REPO}/issues/new/choose`} target="_blank" rel="noreferrer" className="go">
+          <a href={`${REPO}/issues/new`} target="_blank" rel="noreferrer" className="go">
             GitHub
           </a>{' '}
           and choose a form: bug, data problem, player request or idea. Labels such as data,

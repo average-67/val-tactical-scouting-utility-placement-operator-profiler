@@ -32,14 +32,12 @@ type RowProps = {
   map: string
   taken?: Turn
   now?: Turn
-  /** its place among our names for this step, from 1; 0 for none */
   place: number
   by: (who: VetoWho) => string
   habits: readonly [ShareValue | undefined, ShareValue | undefined]
   onTake: () => void
 }
 
-/** One map as in the game's veto: its picture to press, and beside it what each team did with it at this step. */
 function MapRow({ map, taken, now, place, by, habits, onTake }: RowProps) {
   const ban = taken?.action === VetoAction.ban
   const word = now?.action === VetoAction.ban ? 'Ban' : 'Pick'
@@ -136,7 +134,6 @@ export function BansFirst({ team, opponent, first }: BansFirstProps) {
 
 type VetoRoomProps = { team: string; opponent: string; play: VetoPlay }
 
-/** A best of three, step by step: press a map to ban or pick it, and the next step shows what is likely now. */
 export function VetoRoom({ team, opponent, play }: VetoRoomProps) {
   const navigate = useNavigate()
   const { name, options } = useTeamList()

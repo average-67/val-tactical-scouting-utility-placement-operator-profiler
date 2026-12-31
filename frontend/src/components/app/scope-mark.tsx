@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useAccess } from '@/lib/app/theme'
 import { APP } from '@/lib/game/app'
 
-// 'o' thin ring, '#' outer stripe (ink), 'r' inner stripe (accent)
 const GRID = [
   '................................',
   '...........oo......oo...........',
@@ -125,7 +124,6 @@ const MARKS = {
 }
 const TURN = 3200
 
-// angle from the beam back along the trail, 0..2π
 const behind = (a: number, beam: number) => {
   const d = (beam - a) % (Math.PI * 2)
   return d < 0 ? d + Math.PI * 2 : d
@@ -175,7 +173,7 @@ export function ScopeMark({
     let frame = 0
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw)
-      if (cv.checkVisibility?.() === false) return // the logo of the other layout
+      if (cv.checkVisibility?.() === false) return
       const beam = (((now - t0) % TURN) / TURN) * Math.PI * 2
       ctx.clearRect(0, 0, cv.width, cv.height)
       ctx.fillStyle = getComputedStyle(cv).getPropertyValue(m.accent)

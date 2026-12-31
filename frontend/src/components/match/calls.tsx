@@ -18,7 +18,7 @@ import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note, SubHead } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { AgentName, MapName, PlayerName } from '@/components/shared/names'
-import { Ring } from '@/components/shared/plots'
+import { Ring } from '@/components/shared/ring'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useLinks } from '@/hooks/use-links'
@@ -41,7 +41,6 @@ const TOOK: Record<VetoAction, (who: string) => string> = {
 
 type StepProps = { s: ReplayStep; who: string; why?: string }
 
-/** What was taken, what earlier series said about it, and the three names we gave before it. */
 function Step({ s, who, why }: StepProps) {
   const links = useLinks()
   return (

@@ -59,7 +59,6 @@ export function GunView({ view, map, gun, side, fights, timing, lines }: GunView
   return <Holds key={`${gun}${side}`} map={map} t={timing} gun={gun} side={side} />
 }
 
-// an empty view keeps its map, so the page does not jump
 const Empty = ({ map, children }: { map: string; children: ReactNode }) => (
   <div className={PAIR}>
     <MapView map={map} points={[]} unit="rounds" quiet />

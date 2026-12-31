@@ -3,7 +3,6 @@ import type { Picture } from '@/lib/app/things'
 import { agentKey, capitalise, mapTitle } from '@/lib/text/format'
 import { abilityIcon, hasWeaponImage, type Role, roleOf, WEAPON_H, weaponImage } from './val-assets'
 
-/** What each agent is known by. */
 const AGENT: Record<string, Style> = {
   astra: ['halo', 'star', '#7a4fd0', '#f0c24b'],
   breach: ['mohawk', 'fist', '#8a6a4a', '#e8913a', '#c4562a'],
@@ -34,7 +33,6 @@ const AGENT: Record<string, Style> = {
   yoru: ['mohawk', 'star', '#3558c8', '#8fb0ff'],
 }
 
-// agents newer than this list
 const ROLE: Record<Role, Style> = {
   duelist: ['mohawk', 'pistol', '#b8433a', '#f0c24b'],
   initiator: ['ranger', 'eye', '#4c9a5b', '#f0c24b'],
@@ -58,7 +56,6 @@ const MAP: Record<string, Style> = {
   sunset: ['cap', 'note', '#e8743a', '#8b5cf6'],
 }
 
-/** Whose ability it is: with nobody picked, that agent comes to show it. */
 const OWNS: Record<string, string> = {
   astra: 'gravity-well nebula-dissipate nova-pulse stars',
   breach: 'aftershock fault-line flashpoint rolling-thunder',
@@ -91,7 +88,6 @@ const OWNS: Record<string, string> = {
 const ownerOf = (ability: string) =>
   Object.keys(OWNS).find((agent) => OWNS[agent].split(' ').includes(ability))
 
-/** The ability as it looks in the game, in the agent's colour, over his open hand. */
 const cast = (ability: string, tint: string): Picture => ({
   src: abilityIcon(ability),
   tall: 1,
@@ -101,7 +97,6 @@ const cast = (ability: string, tint: string): Picture => ({
   tint,
 })
 
-/** The real guns: how long each is in his hand, and where the grip is. None is longer than he is wide with his arms. */
 const GUNS: Record<string, [cells: number, x: number, y: number]> = {
   classic: [14, 0.85, 0.6],
   shorty: [18, 0.87, 0.6],
@@ -126,7 +121,7 @@ const GUNS: Record<string, [cells: number, x: number, y: number]> = {
 }
 const gun = (weapon: string): Picture | undefined => {
   if (!hasWeaponImage(weapon)) return undefined
-  const [cells, x, y] = GUNS[weapon] ?? [17, 0.9, 0.35] // the knife
+  const [cells, x, y] = GUNS[weapon] ?? [17, 0.9, 0.35]
   const use = weapon === 'melee' ? 'swing' : 'shoot'
   return { src: weaponImage(weapon), tall: WEAPON_H[weapon] / 512, cells, at: [x, y], use }
 }
@@ -135,7 +130,6 @@ const STEEL: Style = ['headset', 'rifle', '#5f6b80', '#ff5c66']
 
 export type Picked = { map?: string; agent?: string; ability?: string; weapon?: string }
 
-/** He comes as the picked agent, else as the one whose ability is picked, else for the map, with the picked gun or ability in his hand. */
 export function forPick({ map, agent, ability, weapon }: Picked): Outfit | undefined {
   const who = agent ?? (ability && ownerOf(ability))
   const role = who && roleOf(who)

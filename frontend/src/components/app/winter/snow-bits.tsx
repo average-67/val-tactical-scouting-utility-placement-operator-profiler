@@ -4,7 +4,6 @@ import { loose, onWake, step } from '@/lib/app/snow-bits'
 
 const BALL = ['.www.', 'wwwww', 'wwwww', 'wwwws', '.wss.']
 
-/** The loose snow of `lib/app/snow-bits`, drawn over the page. It runs only while something moves. */
 export function SnowBits() {
   const ref = useRef<HTMLCanvasElement>(null)
 

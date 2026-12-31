@@ -27,7 +27,6 @@ function Accuracy() {
 
 function Body({ r }: { r: AccuracyOut }) {
   const rows = [...r.rows, ...habitRows(r.habits)].filter(shown)
-  // braces: in Chrome `scrollIntoView` returns a promise, which React would call as a clean-up
   useEffect(() => {
     document.getElementById(location.hash.slice(1))?.scrollIntoView()
   }, [])

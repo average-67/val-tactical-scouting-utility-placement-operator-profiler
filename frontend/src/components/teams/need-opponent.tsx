@@ -17,7 +17,6 @@ const LIST = 'opponent list'
 export function NeedOpponent({ missing }: NeedOpponentProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
-  // '.' is the page this list is on, also when a link to another page was clicked just before.
   const from = useMatch({ strict: false }).fullPath
   const navigate = useNavigate({ from })
   const teams = useTeamList().options

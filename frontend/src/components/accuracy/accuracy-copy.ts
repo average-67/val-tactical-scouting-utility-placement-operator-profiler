@@ -1,7 +1,6 @@
 import { type AccuracyKind, HabitKey, type HistoryKind } from '@/api/generated'
 import { LABEL } from '@/lib/stats/habits'
 
-/** One test in plain words: what was called, when it counts, on what, and the guess to beat. */
 export type Test = {
   name: string
   right: string
@@ -11,7 +10,6 @@ export type Test = {
   family?: 'habit' | 'operator'
 }
 
-/** The games behind the tests. Round numbers: the count of each test comes with its row. */
 export const GAMES = [
   {
     title: 'Results, vetoes and agents',
@@ -28,7 +26,6 @@ export const GAMES = [
 const ALL_TEAMS = 'what all teams do'
 const RECENT_MIX = 'the favourites of all teams and of the last ten maps'
 
-/** Tests that ask the same question of many numbers share one row. */
 export const FAMILIES: Record<NonNullable<Test['family']>, Test> = {
   habit: {
     name: 'Team habits',
@@ -303,7 +300,6 @@ const TESTS: Record<AccuracyKind, Test> = {
 
 const SIDE = { attacker: ', attack', defender: ', defence' }
 
-/** A kind of /accuracy, or a habit row as `habitRows` names it: `habit.pace.attacker`. */
 export function testOf(kind: string): Test {
   const [, habit, side] = kind.split('.')
   if (!habit) return TESTS[kind as AccuracyKind]

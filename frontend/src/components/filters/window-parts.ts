@@ -104,12 +104,10 @@ export function windowParts(p: PanelProps) {
   }
 }
 
-// the chosen season, events and patches, in words
 export function windowNames(p: PanelProps) {
   const { season, event, cur } = windowParts(p)
   const { from, to } = cur
   const patches = from && to ? [`Patch ${from === to ? from : `${from}–${to}`}`] : []
-  // several seasons are stored as the patches that hold them
   if (cur.scope === 'all' && season.values.length > 0) return namesOf(season)
   return [...(cur.scope === 'all' ? [] : [season, event].flatMap(namesOf)), ...patches]
 }

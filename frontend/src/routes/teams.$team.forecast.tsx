@@ -168,7 +168,6 @@ const NoSeries = ({ series, list, team }: NoSeriesProps) =>
     />
   )
 
-/** Their utility on one map: the one chosen, else the one they played most. */
 function Traps({ team, map: asked }: { team: string; map?: string }) {
   const navigate = useNavigate()
   const { name } = useTeamList()

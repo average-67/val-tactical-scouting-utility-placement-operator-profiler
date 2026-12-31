@@ -20,16 +20,13 @@ const MOST_DOTS = 5
 type LastMatchesProps = {
   matches: HistorySeries[]
   open?: string
-  /** picks a series here; without it each one opens its match page */
   onOpen?: (key: string) => void
   mark: GlyphName
   title?: string
   lead?: string
-  /** what was new for the team, by day */
   news?: Record<string, string>
 }
 
-/** The latest series, newest first; the colour of a score is its result. */
 export function LastMatches({
   matches,
   open,

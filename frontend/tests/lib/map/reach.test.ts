@@ -8,7 +8,7 @@ const walled = { size: 100, open: open.open.map((_, i) => (i % 100 === 70 ? 0 : 
 
 const spot = (ability: string, bearing: number | null, pitch = 0) =>
   ({
-    cell: 210, // u, v = 0.525
+    cell: 210,
     side: 'attacker',
     ability,
     aim: { bearing, pitch },

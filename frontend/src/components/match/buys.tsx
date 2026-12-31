@@ -1,0 +1,43 @@
+import type { Buy, RoundBuys } from '@/api/generated'
+import { Gun } from '@/components/shared/icons'
+import { TeamName } from '@/components/shared/names'
+import { BUY } from '@/lib/text/format'
+
+const credits = (value: number) => `${value.toLocaleString('en-US')} credits`
+
+const wordOf = ({ kind }: Buy) => (kind === 'pistol' ? 'Pistol round' : kind && BUY[kind])
+
+export const boughtText = (name: string, { kind, loadout, guns }: Buy) =>
+  loadout !== null && `${name}: ${wordOf({ kind, loadout, guns }) ?? 'Bought'}, ${credits(loadout)}`
+
+type BuysProps = { buys: RoundBuys; team: string; opponent: string }
+
+export function Buys({ buys, team, opponent }: BuysProps) {
+  const rows = [
+    { slug: team, buy: buys.team },
+    { slug: opponent, buy: buys.opponent },
+  ]
+  return (
+    <dl className="my-4 grid gap-x-10 gap-y-3 @2xl:grid-cols-2">
+      {rows.map(({ slug, buy }) => (
+        <div key={slug} className="grid content-start gap-1.5">
+          <dt className="flex items-baseline gap-2 font-semibold">
+            <TeamName slug={slug} />
+            <span className="text-label font-normal text-muted-foreground tabular-nums">
+              {[wordOf(buy), buy.loadout !== null && credits(buy.loadout)]
+                .filter(Boolean)
+                .join(', ')}
+            </span>
+          </dt>
+          <dd className="flex min-h-7 flex-wrap items-center gap-x-5 gap-y-2">
+            {buy.guns.length > 0 ? (
+              buy.guns.map((gun) => <Gun key={gun} weapon={gun} width={72} />)
+            ) : (
+              <span className="text-label text-muted-foreground">Sidearms only</span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}

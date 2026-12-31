@@ -21,21 +21,18 @@ import { Dressed, Worn } from './dressed'
 import { type Bulb, Lights, TreeStar } from './lights'
 import { Sprite } from './sprite'
 
-const AHEAD = 60 // px beside a figure that it looks straight at
-const FLAKE = 2 // rows of a tree that one flake covers
-const OFTEN = 0.35 // of the clicks on the page that a figure answers
+const AHEAD = 60
+const FLAKE = 2
+const OFTEN = 0.35
 
 type FigureProps = {
   children: ReactNode
   live: boolean
   tip?: string
-  /** clicked, or hit by a snowball */
   onHit?: () => void
   onEnter?: () => void
-  /** what it does when it is hit; without this, any trick */
   jump?: Move
   bits: number
-  /** answers some clicks on the page with a small move */
   lively?: boolean
 }
 
@@ -57,7 +54,6 @@ function Figure({ children, live, tip, onHit, onEnter, jump, bits, lively }: Fig
   useEffect(() => {
     if (seen.current === clicks) return
     seen.current = clicks
-    // a trick goes on to its end
     if (live && lively && Math.random() < OFTEN && !ref.current?.getAnimations?.().length)
       play(anyOf(SMALL))
   }, [clicks, live, lively])
@@ -91,11 +87,9 @@ const USING: Record<Use, Keyframe[]> = {
   shoot: frames(['none', 'translateX(7px)', 'none', 'translateX(4px)', 'none']),
   lift: frames(['none', 'translateY(-14px)', 'translateY(-14px)', 'none']),
 }
-/** The pile beside it lifts it onto the snow. */
 const STANDS = 'motion-safe:transition-[translate] motion-safe:duration-500'
 type LiveProps = { live: boolean; className?: string }
 
-/** Where the pointer is, seen from the figure. */
 function useLook(live: boolean) {
   const box = useRef<HTMLDivElement>(null)
   const [look, setLook] = useState<Look>('left')
@@ -114,11 +108,9 @@ function useLook(live: boolean) {
 }
 
 type SnowmanProps = LiveProps & {
-  /** in a look of his own, whatever is picked */
   own?: boolean
 }
 
-/** He looks at the pointer, holds what is picked on the page, and uses it when he is clicked; with free hands he does a trick. */
 export function Snowman({ live, own = false, className }: SnowmanProps) {
   const picked = useOutfit()
   const wear = own ? OTHER : picked
@@ -147,7 +139,6 @@ const HATS: Record<string, Hat | undefined> = {
 
 type PenguinProps = LiveProps & { as?: 'santa' | 'muffs' | 'cool'; scarf?: string }
 
-/** It turns to the pointer, and does any trick when it is hit. */
 export function Penguin({ as = 'muffs', scarf = '#e0384f', live, className }: PenguinProps) {
   const { box, look } = useLook(live)
   return (
@@ -166,7 +157,6 @@ export function Penguin({ as = 'muffs', scarf = '#e0384f', live, className }: Pe
   )
 }
 
-/** Two presents; they jump when they are touched. */
 export const Gifts = ({ live, className }: LiveProps) => (
   <div data-stands className={cn(STANDS, className)}>
     <Figure live={live} jump={BOUNCE} bits={4}>
@@ -210,16 +200,13 @@ const YOUNG_BULBS: Bulb[] = [
 
 type PineProps = LiveProps & {
   young?: boolean
-  /** stands under the snow of the sidebar */
   boxed?: boolean
-  /** which pattern its lights start with */
   turn?: number
 }
 
-/** In lights, with a star. Its snow falls off when it is touched. The flakes that land on it cover it again, from the top down. */
 export function Pine({ young, live, boxed = false, turn, className }: PineProps) {
   const rows = young ? YOUNG_PINE : PINE
-  const [white, setWhite] = useState(rows.length) // rows from the top that have their snow
+  const [white, setWhite] = useState(rows.length)
   const el = useRef<HTMLDivElement>(null)
   const full = white >= rows.length
   useEffect(() => {

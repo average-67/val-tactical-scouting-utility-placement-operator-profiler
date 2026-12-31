@@ -6,7 +6,8 @@ import { sheetPicks } from '@/lib/report/sheet-picks'
 import { countText } from '@/lib/stats/shapes'
 import { useLinks } from '@/hooks/use-links'
 import { useDetail, useTeamOption } from '@/hooks/use-teams'
-import { type Meta, Cover, Paper, Tendencies } from './report'
+import { type Meta, Cover, Paper } from './report'
+import { Tendencies } from './sheet-tiles'
 import { ReportEditor, Sections } from './report-editor'
 import type { SectionDef } from './dnd'
 import { SheetActions } from './sheet-actions'
@@ -19,7 +20,6 @@ import { mapTitle } from '@/lib/text/format'
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 
-/** A map with no default to mark: its card is the picture and the comp, so three fit in a row. */
 const bare = (m: SheetMap) => m.defaults.length === 0
 
 type SheetProps = {

@@ -13,7 +13,6 @@ import { biggestGap, BUYS, BUY_GUN, BUY_LIMIT, BUY_VERB, moreThanLeague } from '
 
 type EconomyHeroProps = { mix: BuyShare[]; economy: BuyRecord[]; map?: string }
 
-/** The buy that sets them apart from the league. */
 export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
   const gap = biggestGap(mix)
   const buy: BuyKind = gap?.buy ?? 'full'
@@ -84,7 +83,6 @@ const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistol
   )
 }
 
-/** What they buy after a won and after a lost pistol round, as far as it is known. */
 export function useAfterPistols(h?: HabitsOut) {
   const { habitRow } = useAccuracyRows()
   if (!h) return []

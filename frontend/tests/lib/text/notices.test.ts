@@ -1,13 +1,11 @@
 import { expect, it } from 'vitest'
-import type { HealthOut } from '@/api/generated'
 import { dataCut } from '@/lib/text/notices'
 
-const cut = (data_cut: string): HealthOut => ({
+const cut = (data_cut: string): Parameters<typeof dataCut>[0] => ({
   status: 'ok',
   data_cut,
   played: 1861,
   teams: 15,
-  export_version: 'v1',
 })
 
 it('names the event once', () => {

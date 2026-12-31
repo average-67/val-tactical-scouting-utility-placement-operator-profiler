@@ -55,7 +55,6 @@
   html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(2 of :not([aria-hidden])) { --t: 300ms; }
   html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(n+3 of :not([aria-hidden])) { --t: 420ms; }
 }
-/* below this width the menu lies over the page: there a new page fades like a pick */
 @media screen and (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
   html[data-change=page] main { view-transition-name: page; }
   html[data-change=page] main [data-page-head] { view-transition-name: page-head; }

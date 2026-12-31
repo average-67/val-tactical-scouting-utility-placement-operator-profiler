@@ -3,11 +3,9 @@ import type { AccuracyRow } from '@/lib/stats/shapes'
 
 export type CallRow = Omit<AccuracyRow, 'kind'> & { kind: string }
 
-/** What a test counted, after its number: its own tries, else the maps, teams or series read. */
 export const unitOf = (r: CallRow, on?: string) =>
   r.ours ? (on ?? 'tries') : r.sample_unit === SampleUnit.games ? 'maps' : (r.sample_unit ?? '')
 
-/** The habit tests as rows: a result, with no count of their own. */
 export const habitRows = (habits: AccuracyHabit[]): CallRow[] =>
   habits.map((h) => ({
     kind: ['habit', h.habit, h.side].filter(Boolean).join('.'),
@@ -65,7 +63,6 @@ export const tabOfKind = (kind: string): TabKey =>
       ? 'weapons'
       : 'utility')
 
-// a chance in percent is no call: it is neither right nor wrong
 const CHANCES: string[] = ['round_chance']
 const isChance = (r: CallRow) => CHANCES.includes(r.kind)
 
@@ -79,7 +76,6 @@ export function verdictOf(r: CallRow): { text: string; good: boolean } {
   return { text, good: false }
 }
 
-/** The calls of a tab, the ones that beat the guess first. */
 export const callsOf = (rows: CallRow[]) =>
   rows.filter((r) => !isChance(r)).toSorted((a, b) => Number(b.better) - Number(a.better))
 

@@ -19,7 +19,6 @@ const FEW = 5
 
 export const useSampleState = () => useContext(StateCtx)
 
-/** An example share in the chosen state: as given, out of five games, or out of none. */
 export function useSample() {
   const state = useSampleState()
   return ([count, total]: readonly [count: number, total: number]): Share =>
@@ -32,18 +31,13 @@ export function useSample() {
 
 type SpecProps = {
   mark: GlyphName
-  /** the question it answers on a page */
   title: string
-  /** the part in the code */
   part: string
-  /** when to take it */
   use: string
-  /** the pages leave it out when there are no games */
   needs?: boolean
   children: ReactNode
 }
 
-/** One part of the kit, live, with its name in the code and when to use it. */
 export function Spec({ mark, title, part, use, needs, children }: SpecProps) {
   const state = useContext(StateCtx)
   return (

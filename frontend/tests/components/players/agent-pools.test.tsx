@@ -7,7 +7,7 @@ import { AgentPools } from '@/components/players/agent-pools'
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: { to: string; children?: ReactNode }) => <a href={to}>{children}</a>,
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
 vi.mock('@/hooks/use-links', () => ({
   useLinks: () =>
     new Proxy(
@@ -30,6 +30,7 @@ const player = (name: string, agents: [string, number][]): Player => ({
     won: null,
     fights: null,
   })),
+  totals: { maps: 121, kills: 2057, deaths: 1815, assists: 605, orbs: 90 },
   rounds: 0,
   opening: { count: 0, total: 0 },
   operator_survival: null,
@@ -39,7 +40,10 @@ const player = (name: string, agents: [string, number][]): Player => ({
   sides: [],
   maps: [],
   guns: [],
-  weapon_kills: [],
+  weapon_kills: [
+    { weapon: 'vandal', kills: { count: 1234, total: 2057 } },
+    { weapon: 'ability', kills: { count: 100, total: 2057 } },
+  ],
   trades: [],
   big_rounds: null,
   utility: null,
@@ -64,4 +68,11 @@ it('shows how often each player played each agent, with the maps behind it', () 
   expect(screen.getByRole('link', { name: 'Brimstone' }).getAttribute('href')).toBe(
     'agent/brimstone',
   )
+})
+
+it('shows the kills, deaths and assists of every map, and the guns they kill with', () => {
+  render(<AgentPools players={[player('Texture', [['jett', 80]])]} />)
+  expect(screen.getByText('17.0 / 15.0 / 5.0')).toBeTruthy()
+  const guns = screen.getByRole('list', { name: 'Guns of Texture' })
+  expect(guns.textContent).toBe('60% (1,234/2,057 kills)')
 })

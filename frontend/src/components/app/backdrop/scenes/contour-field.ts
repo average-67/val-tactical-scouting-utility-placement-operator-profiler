@@ -112,7 +112,6 @@ export function addRises(g: Grid, rises: Rise[], now: number, area: Area) {
 
 export type Ring = { x: number; y: number; far: number }
 
-/** Light the dots under the ring; it fades on its way out. */
 export function lightRing(g: Grid, { x, y, far }: Ring) {
   const glow = 1 - far / RING.reach
   const from = (at: number) => Math.max(0, Math.floor((at - far - RING.width) / CELL))

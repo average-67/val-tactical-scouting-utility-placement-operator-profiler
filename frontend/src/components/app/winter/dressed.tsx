@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils'
 import { RealPicture } from './real-picture'
 import { Sprite } from './sprite'
 
-const HAND = { x: -1, y: 9 } // held away from his face
-const HAT_X = -2 // a hat is drawn wider than he is
-const IN_HAND = 0.6 // of the size it is drawn at: he is small
+const HAND = { x: -1, y: 9 }
+const HAT_X = -2
+const IN_HAND = 0.6
 const LIFTS =
   'motion-safe:transition-[translate] motion-safe:duration-500 motion-safe:ease-out group-hover:-translate-y-1'
 
@@ -19,7 +19,6 @@ function Held({ held, ref }: HeldProps) {
   const picture = { ...full, cells: Math.round(full.cells * IN_HAND) }
   const { cells, tall, at } = picture
   const size = { width: cells * FINE, height: Math.round(cells * tall) * FINE }
-  // from its corner to where he grips it
   const x = at[0] * size.width
   const y = at[1] * size.height
   return (
@@ -37,17 +36,15 @@ function Held({ held, ref }: HeldProps) {
   )
 }
 
-export const scarfOf = (of: string): Fills => ({ b: of, y: light(of), z: shade(of) })
+const scarfOf = (of: string): Fills => ({ b: of, y: light(of), z: shade(of) })
 
 type WornProps = {
   hat?: Hat
   scarf: string
   rows: readonly string[]
-  /** cells from the top of the figure to the top of its head */
   low?: number
 }
 
-/** A figure in a hat and a scarf, with one line around it. */
 export function Worn({ hat, scarf, rows, low = 0 }: WornProps) {
   const top = hat && drawn(hat)
   return (

@@ -6,11 +6,10 @@ import { sky, snowOn, type Weather } from '@/lib/app/snowfall'
 import { cn } from '@/lib/utils'
 
 const FPS = 30
-const REST = 120 // ms without a move before the air is still again
+const REST = 120
 
 type SnowProps = { boxed?: boolean }
 
-/** Falling snow behind the page, or `boxed` in the element around it. It fills the drifts of `components/app/winter`. */
 export function Snow({ boxed = false }: SnowProps) {
   const ref = useRef<HTMLCanvasElement>(null)
 

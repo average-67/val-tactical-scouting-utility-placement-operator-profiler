@@ -23,7 +23,7 @@ import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-import { detailMaps, kd, kdText, mapRows, perMap, perRound } from './fights-data'
+import { detailMaps, kd, kdText, mapRows, perMap, perRound, totalsTip } from './fights-data'
 import type { Fought } from './fights-data'
 import { SiteBadge, siteOf } from './site-badge'
 
@@ -65,11 +65,22 @@ type Col = {
   label: string
   tip: string
   dashes?: string
-  sort: (f: Fights, maps: number) => number
-  cell: (f: Fights, maps: number, name: string) => ReactNode
+  sort: (f: Fights, maps: number, p: Fought) => number
+  cell: (f: Fights, maps: number, p: Fought) => ReactNode
 }
 
 const COLS: Col[] = [
+  {
+    key: 'all',
+    label: 'Every map',
+    tip: 'Kills, deaths and assists as the game counts them, average a map, over every map of the window. The other columns count the maps with round detail.',
+    sort: (_, __, { totals }) => totals.kills / Math.max(totals.maps, 1),
+    cell: (_, __, p) => (
+      <span tabIndex={0} data-tip={totalsTip(p)}>
+        {perMap(p.totals, p.totals.maps).join(' / ')}
+      </span>
+    ),
+  },
   {
     key: 'maps',
     label: 'Maps',
@@ -82,7 +93,7 @@ const COLS: Col[] = [
     label: 'K / D / A',
     tip: 'Kills, deaths and damage assists (hit a player a teammate then killed), average a map',
     sort: (f, maps) => f.kills / Math.max(maps, 1),
-    cell: (f, maps, name) => <Average name={name} fights={f} maps={maps} />,
+    cell: (f, maps, { name }) => <Average name={name} fights={f} maps={maps} />,
   },
   {
     key: 'kd',
@@ -106,7 +117,7 @@ const COLS: Col[] = [
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, survived, or traded within 5 s',
     sort: (f) => rankOf(f.kast),
-    cell: (f, _, name) => <Pct name={name} label="KAST" share={f.kast} />,
+    cell: (f, _, { name }) => <Pct name={name} label="KAST" share={f.kast} />,
   },
   {
     key: 'head',
@@ -114,7 +125,7 @@ const COLS: Col[] = [
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
     sort: (f) => rankOf(f.head),
-    cell: (f, _, name) => <Pct name={name} label="Headshots" share={f.head} unit="hits" />,
+    cell: (f, _, { name }) => <Pct name={name} label="Headshots" share={f.head} unit="hits" />,
   },
   {
     key: 'fk',
@@ -122,7 +133,7 @@ const COLS: Col[] = [
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
     sort: (f) => rankOf(f.first_kills),
-    cell: (f, _, name) => <Pct name={name} label="First kills" share={f.first_kills} />,
+    cell: (f, _, { name }) => <Pct name={name} label="First kills" share={f.first_kills} />,
   },
   {
     key: 'fd',
@@ -130,13 +141,13 @@ const COLS: Col[] = [
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
     sort: (f) => rankOf(f.first_deaths),
-    cell: (f, _, name) => <Pct name={name} label="First deaths" share={f.first_deaths} />,
+    cell: (f, _, { name }) => <Pct name={name} label="First deaths" share={f.first_deaths} />,
   },
 ]
 
 const partOf = ({ sort }: Col, p: Fought, all: Fought[]) =>
-  Math.max(0, sort(p.fights, detailMaps(p))) /
-  Math.max(0.01, ...all.map((x) => sort(x.fights, detailMaps(x))))
+  Math.max(0, sort(p.fights, detailMaps(p), p)) /
+  Math.max(0.01, ...all.map((x) => sort(x.fights, detailMaps(x), x)))
 
 export function ScoreboardBlock({ players }: { players: Fought[] }) {
   const [by, setBy] = useKept('player stats by', 'kd')
@@ -145,7 +156,7 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
   const col = COLS.find((c) => c.key === by)!
   const rows = [...players].sort(
     (a, b) =>
-      (up ? -1 : 1) * (col.sort(b.fights, detailMaps(b)) - col.sort(a.fights, detailMaps(a))),
+      (up ? -1 : 1) * (col.sort(b.fights, detailMaps(b), b) - col.sort(a.fights, detailMaps(a), a)),
   )
   return (
     <Block
@@ -154,7 +165,7 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
       sub="Every round of the window."
       lead="Press a column to sort, again to turn it round, or a name to open that player. Point at a percent or an average to see its count."
     >
-      <Table label="Player stats" className="min-w-[860px]">
+      <Table label="Player stats" className="min-w-[960px]">
         <TableHeader>
           <TableRow>
             <TableHead>Player</TableHead>
@@ -209,11 +220,11 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
                 <TableCell key={c.key} className={num}>
                   {c.dashes ? (
                     <span className="inline-block w-14">
-                      {c.cell(p.fights, detailMaps(p), p.name)}
+                      {c.cell(p.fights, detailMaps(p), p)}
                       <Dashes part={partOf(c, p, rows)} look={c.dashes} />
                     </span>
                   ) : (
-                    c.cell(p.fights, detailMaps(p), p.name)
+                    c.cell(p.fights, detailMaps(p), p)
                   )}
                 </TableCell>
               ))}

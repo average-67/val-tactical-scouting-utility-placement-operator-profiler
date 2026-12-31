@@ -32,7 +32,6 @@ const PLACES = [
 ] as const
 const BUYS = ['Pistol', 'Force', 'Full'] as const
 
-/** The parts only this game has. */
 export function GameKit() {
   const of = useSample()
   const [lit, setLit] = useState<string>()

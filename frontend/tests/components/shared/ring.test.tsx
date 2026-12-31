@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Ring } from '@/components/shared/plots'
+import { Ring } from '@/components/shared/ring'
 
 afterEach(cleanup)
 

@@ -5,7 +5,6 @@ import { HERO, MARKS, ROWS, UNIT } from './sample'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSample, useSampleState } from './spec'
 
-/** How every page opens: the answer, and one or two things beside it. */
 export function Answers() {
   const of = useSample()
   const [own, other, third] = ROWS.map((r) => of(r.own))
