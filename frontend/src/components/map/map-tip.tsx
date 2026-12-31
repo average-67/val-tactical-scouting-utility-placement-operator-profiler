@@ -19,7 +19,7 @@ export function MapTip({ fx, fy, card, onClose }: MapTipProps) {
   }, [fx, fy, card])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
       e.preventDefault()
       e.stopImmediatePropagation()
       onClose()
@@ -31,7 +31,7 @@ export function MapTip({ fx, fy, card, onClose }: MapTipProps) {
     <div
       ref={ref}
       role="status"
-      className="pointer-events-none absolute z-20 w-max max-w-[min(20rem,calc(100%-8px))] [&_.tip-surface]:max-w-full"
+      className="pointer-events-none absolute z-20 w-max max-w-[min(calc(20rem*var(--fs,1)),calc(100%-8px))] [&_.tip-surface]:max-w-full"
       style={{ left: 0, top: 0, ...at, visibility: at ? 'visible' : 'hidden' }}
     >
       <TipBody tip={card} />

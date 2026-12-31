@@ -266,6 +266,22 @@ it('closes when a key presses its button, so a drag hears the first Escape', () 
   expect(shown()).toBe('Nothing to undo')
 })
 
+it('comes back on the next focus after a key has pressed the link around it', () => {
+  layered(
+    <a href="/x" className="go-picture">
+      <span data-tip="Paranoia">icon</span>
+    </a>,
+  )
+  const link = screen.getByRole('link')
+  focus(link)
+  expect(shown()).toBe('Paranoia')
+  act(() => void fireEvent.keyDown(link, { key: 'Enter' }))
+  expect(shown()).toBeUndefined()
+  act(() => void fireEvent.focusOut(link))
+  act(() => void fireEvent.focusIn(link))
+  expect(shown()).toBe('Paranoia')
+})
+
 it('takes Escape once for the bubble, and leaves the next one to what is below', () => {
   layered(two)
   const below = vi.fn()

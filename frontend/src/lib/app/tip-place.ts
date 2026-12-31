@@ -40,6 +40,10 @@ function topOf({ target, bubble, view, point }: Placing) {
 
 function leftOf({ target, bubble, view, point, beside }: Placing, top: number) {
   const most = view.width - EDGE - bubble.width
+  const next = target.right + GAP
+  const before = target.left - GAP - bubble.width
+  const hides = top < target.bottom && target.top < top + bubble.height
+  if (!point && hides && (next <= most || before >= EDGE)) return next <= most ? next : before
   if (!point || !beside) {
     const [from, to] = near(target.left, target.right, point?.x)
     return clamp((from + to - bubble.width) / 2, EDGE, most)

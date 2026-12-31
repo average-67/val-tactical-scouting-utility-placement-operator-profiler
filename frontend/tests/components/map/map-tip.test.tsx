@@ -27,3 +27,12 @@ it('leaves an Escape alone that a menu has used', () => {
   document.removeEventListener('keydown', menu, true)
   expect(first).not.toHaveBeenCalled()
 })
+
+it('leaves an Escape alone while the filter dialog is open', () => {
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('open', '')
+  document.body.append(dialog)
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  dialog.remove()
+  expect(first).not.toHaveBeenCalled()
+})

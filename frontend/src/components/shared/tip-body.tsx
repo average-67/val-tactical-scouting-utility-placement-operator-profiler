@@ -15,7 +15,7 @@ import { LeagueSign } from './marks'
 import { TipChartView } from './tip-chart'
 
 export const TIP_SURFACE =
-  'tip-surface w-max max-w-[min(20rem,calc(100vw-24px))] border border-line-strong bg-popover text-left font-sans text-label font-normal text-popover-foreground normal-case shadow-3'
+  'tip-surface w-max max-w-[min(calc(20rem*var(--fs,1)),calc(100vw-24px))] border border-line-strong bg-popover text-left font-sans text-label font-normal text-popover-foreground normal-case shadow-3'
 
 type LabelProps = { card: TipCard }
 

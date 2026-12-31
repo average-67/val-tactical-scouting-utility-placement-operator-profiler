@@ -64,3 +64,10 @@ it('keeps near the mouse on a high target and on a wide one', () => {
   expect(placeTip({ target: row, bubble, view, point: { x: 600, y: 310 } }).left).toBe(500)
   expect(placeTip({ target: row, bubble, view }).left).toBe(300)
 })
+
+it('stands beside what the keyboard is on where a high card would cover it', () => {
+  const tall = { width: 200, height: 560 }
+  const left = (x: number, width?: number) =>
+    placeTip({ target: at(x, 300, width), bubble: tall, view }).left
+  expect([left(100), left(700), left(20, 760)]).toEqual([148, 492, 300])
+})

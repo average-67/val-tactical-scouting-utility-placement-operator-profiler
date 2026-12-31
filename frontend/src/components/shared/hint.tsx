@@ -32,7 +32,7 @@ type HintProps = {
 }
 
 export function Hint({ tip, children, side = 'top', wide, plain }: HintProps) {
-  const narrow = !!globalThis.matchMedia?.('(max-width: 639px)').matches
+  const narrow = !!globalThis.matchMedia?.('(max-width: 1023px)').matches
   const [open, setOpen] = useState(false)
   const tipId = useId()
   const hovered = useRef(false)

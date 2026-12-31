@@ -303,6 +303,8 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 @media print { .pin { position: static; } }
+main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
+@media (max-width: 1023px) { main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 145px; } }
 [data-theme="light"] .logo-light { display: inline; }
 
 @layer base {

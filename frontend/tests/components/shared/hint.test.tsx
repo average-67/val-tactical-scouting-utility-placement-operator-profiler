@@ -7,6 +7,7 @@ import { TipLayer } from '@/components/shared/tip-layer'
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 const rest = (ms: number) => act(() => vi.advanceTimersByTime(ms))
@@ -48,6 +49,21 @@ describe('Hint', () => {
     rest(300)
     fireEvent.click(title)
     expect(bubble()).not.toBeNull()
+  })
+
+  it.each([
+    [800, 'top'],
+    [1280, 'right'],
+  ])('in a window of %i px stands %s of a title', (width, side) => {
+    const matchMedia = (query: string) => ({ matches: width <= Number(/\d+/.exec(query)![0]) })
+    vi.stubGlobal('matchMedia', matchMedia)
+    render(
+      <Hint tip="More detail" side="right">
+        Title
+      </Hint>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Title' }))
+    expect(bubble()!.dataset.side).toBe(side)
   })
 
   it('ignores touch pointer enter', () => {
