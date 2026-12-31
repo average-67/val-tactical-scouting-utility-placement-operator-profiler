@@ -77,3 +77,14 @@ it('one page holds the main calls and the two fullest maps', () => {
   expect(page.sections).toEqual(['tendencies', 'map:a', 'map:b'])
   expect(veto.sections).toEqual(['veto', 'map:a', 'map:b', 'map:c'])
 })
+
+it('lists the tiles as the coach dragged them, each list on its own', () => {
+  const order = { 'map:haven': ['plant', 'operator'] }
+  const lines = sheetCsv({ ...emptyDraft(), order }, ['map:haven'], known).split('\r\n')
+  expect(lines.slice(1, -1).map((l) => l.split(',')[1])).toEqual([
+    'Agents',
+    'B Site',
+    'Won after planting',
+    '"Operator',
+  ])
+})

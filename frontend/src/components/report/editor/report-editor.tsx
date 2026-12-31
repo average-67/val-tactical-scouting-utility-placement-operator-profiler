@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Board } from './board'
 import { MapDrop } from './map-drop'
 import {
-  collide,
   EditorCtx,
   keyboardSlots,
   OrderCtx,
@@ -122,7 +121,7 @@ function Inner({
   board,
   children,
 }: Props & { storeKey: string }) {
-  const { api, order, defs, said, moving, setMoving, add, onDragEnd } = useEditor({
+  const { api, order, defs, said, moving, setMoving, add, onDragEnd, collision } = useEditor({
     storeKey,
     sections,
     pool,
@@ -139,7 +138,7 @@ function Inner({
       <OrderCtx.Provider value={{ order, defs }}>
         <DndContext
           sensors={sensors}
-          collisionDetection={collide}
+          collisionDetection={collision}
           onDragStart={({ active }) => setMoving(spot(active) ?? null)}
           onDragCancel={() => setMoving(null)}
           onDragEnd={onDragEnd}

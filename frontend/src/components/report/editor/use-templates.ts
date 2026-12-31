@@ -16,6 +16,13 @@ type Params = {
   order: string[]
 }
 
+function freeName(templates: Template[]) {
+  const taken = new Set(templates.map((t) => t.name))
+  let n = 1
+  while (taken.has(`Template ${n}`)) n++
+  return `Template ${n}`
+}
+
 export function useTemplates({ game, draft, update, say, keep, order }: Params) {
   const [templates, setTemplates] = useState(() => loadTemplates(game))
   const [name, setName] = useState('')
@@ -28,7 +35,7 @@ export function useTemplates({ game, draft, update, say, keep, order }: Params) 
     say(`Template ${t.name} applied. Undo puts your report back.`)
   }
   const save = () => {
-    const n = name.trim() || `Template ${templates.length + 1}`
+    const n = name.trim() || freeName(templates)
     const layout = withoutBadges({
       sections: order,
       size: draft.size,

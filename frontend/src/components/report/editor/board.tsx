@@ -139,7 +139,7 @@ export function Board({ id, rows, setRows, editing }: BoardProps) {
               listId={`dl-${id}-${r.id}`}
               label={r.label}
               options={choices(r).filter((e) => !r.items.includes(e.name))}
-              onAdd={(n) => setRows(addToken(rows, r.id, n))}
+              onAdd={(n) => setRows(addToken(rows, { row: r.id, name: n }))}
             />
           )}
         </div>

@@ -1,9 +1,9 @@
-import type { DragEndEvent } from '@dnd-kit/core'
-import { getEventCoordinates } from '@dnd-kit/utilities'
-import { useLayoutEffect, useState } from 'react'
+import type { CollisionDetection, DragEndEvent } from '@dnd-kit/core'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { type OwnBlock, reconcile, insertAfter, useEditMode } from '@/lib/report/report-store'
 import { addOwnBlock, newBlockTitle, toggleHidden } from '@/lib/report/draft-ops'
 import {
+  collide,
   focusToken,
   spot,
   type Api,
@@ -42,6 +42,11 @@ export function useEditor({ storeKey, sections, pool, poolLabel, maps, board }: 
   const { draft, update, ...history } = useDraft(storeKey, editing, say)
   const [moving, setMoving] = useState<Spot | null>(null)
   const [picked, pick] = useState('')
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+  const collision: CollisionDetection = (args) => {
+    pointer.current = args.pointerCoordinates
+    return collide(args)
+  }
   useLayoutEffect(() => () => useEditMode.getState().set(false), [])
 
   const defs = Object.fromEntries(sections.map((s) => [s.id, s]))
@@ -79,12 +84,11 @@ export function useEditor({ storeKey, sections, pool, poolLabel, maps, board }: 
   const patchOwn = (id: string, p: Partial<OwnBlock>) =>
     update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
 
-  const onDragEnd = ({ active, over, activatorEvent, delta }: DragEndEvent) => {
+  const onDragEnd = ({ active, over, activatorEvent }: DragEndEvent) => {
     setMoving(null)
     const a = spot(active)
     if (!a) return
-    const start = getEventCoordinates(activatorEvent)
-    const point = start && { x: start.x + delta.x, y: start.y + delta.y }
+    const point = pointer.current
     const result = planDrop(a, spot(over), {
       state: { ...draft, sections: order },
       byKeys: activatorEvent instanceof KeyboardEvent,
@@ -129,5 +133,5 @@ export function useEditor({ storeKey, sections, pool, poolLabel, maps, board }: 
         }
       }),
   }
-  return { api, order, defs, said, moving, setMoving, add, onDragEnd }
+  return { api, order, defs, said, moving, setMoving, add, onDragEnd, collision }
 }

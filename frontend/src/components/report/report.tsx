@@ -1,4 +1,4 @@
-import { type ReactNode, useContext, useEffect, useRef } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { windowLabel } from '@/lib/nav/window'
 import { GREY_UNDER } from '@/lib/stats/shapes'
@@ -17,16 +17,18 @@ import { Button } from '@/components/ui/button'
 
 type WindowList = { window?: { key: string } }
 
-export function useReportMeta(
-  team: string,
-  opponent: string | undefined,
-  window: string | undefined,
-  f: WindowList | undefined,
-  used?: string,
-) {
+type ReportMetaInput = {
+  team: string
+  opponent?: string
+  window?: string
+  filters?: WindowList
+  used?: string
+}
+
+export function useReportMeta({ team, opponent, window, filters, used }: ReportMetaInput) {
   const { name } = useTeamList()
-  const win = used ?? window ?? f?.window?.key
-  const date = shortDate(new Date().toLocaleDateString('en-CA'))
+  const win = used ?? window ?? filters?.window?.key
+  const [date] = useState(() => shortDate(new Date().toLocaleDateString('en-CA')))
   return {
     team: name(team),
     opponent: opponent ? name(opponent) : undefined,
@@ -132,11 +134,12 @@ export function Cover({
   const editing = useContext(EditorCtx)?.editing
   const links = useLinks()
   const art = useRef<HTMLDivElement>(null)
-  useEffect(() => (art.current ? followMask(art.current) : undefined), [picture])
+  const drawn = !!hero && picture
+  useEffect(() => (drawn && art.current ? followMask(art.current) : undefined), [drawn])
   return (
     <section className="rp-cover">
       <header className="rp-head">
-        {hero && picture && (
+        {drawn && (
           <div ref={art} className="rp-hero" aria-hidden>
             {hero}
           </div>

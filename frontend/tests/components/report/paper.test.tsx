@@ -1,12 +1,16 @@
 /// <reference types="node" />
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { type Api, EditorCtx } from '@/components/report/editor/dnd'
-import { Paper } from '@/components/report/report'
+import { followMask } from '@/components/page-head/head-mask'
+import { Cover, Paper } from '@/components/report/report'
 import { Tile } from '@/components/report/sheet/sheet-tiles'
 import { COVER, toggleHidden } from '@/lib/report/draft-ops'
 import { emptyDraft } from '@/lib/report/report-store'
 import { GRID_LINE } from '@/lib/text/notices'
+
+vi.mock('@/components/page-head/head-mask', () => ({ followMask: vi.fn() }))
+vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({}) }))
 
 afterEach(cleanup)
 
@@ -51,4 +55,16 @@ it('fades a bar built on fewer than 8 and names the unit in the singular', () =>
   const bars = container.querySelectorAll('.rp-bar i')
   expect([...bars].map((b) => b.className)).toEqual(['opacity-few', ''])
   expect(container.textContent).toContain('1/1 round')
+})
+
+it('masks the cover picture that arrives after the first draw', () => {
+  const cover = (hero?: string) => (
+    <Cover team="A" facts={[]} hero={hero}>
+      x
+    </Cover>
+  )
+  const { rerender } = render(cover())
+  expect(followMask).not.toHaveBeenCalled()
+  rerender(cover('art'))
+  expect(followMask).toHaveBeenCalledOnce()
 })

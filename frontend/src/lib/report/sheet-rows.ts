@@ -60,6 +60,7 @@ export const mapRows = (m: SheetMap): BlockRow[] => [
   })),
   ...metersOf(m).map((x) => ({
     keys: [x.k],
+    list: 'meters',
     item: x.label,
     itemKey: `label:${x.k}`,
     share: x.share,

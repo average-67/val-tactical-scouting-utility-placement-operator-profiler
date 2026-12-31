@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { Block, Part } from '@/components/shared/layout/block'
 import { Button } from '@/components/ui/button'
@@ -63,12 +63,9 @@ const MOTION = [
 ] as const
 
 function useToken(name: string) {
-  const theme = useTheme((s) => s.theme)
-  const [value, setValue] = useState('')
-  useEffect(() => {
-    setValue(getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim())
-  }, [name, theme])
-  return value
+  return useSyncExternalStore(useTheme.subscribe, () =>
+    getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim(),
+  )
 }
 
 type SwatchProps = { name: string; role?: string; copied: boolean; onCopy: () => void }

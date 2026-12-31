@@ -167,7 +167,7 @@ export function KeptTile({ k, label, drag, rate, unit, tone, className, children
           data-kind={drag && (drag.kind ?? 'entity')}
           {...s.attributes}
           {...s.listeners}
-          onClick={() => ed && list && earlier(ed, section, list.keys, k, label)}
+          onClick={() => ed && list && earlier(ed, { section, keys: list.keys, k, label })}
         >
           <GripVertical className="size-3.5" aria-hidden />
         </button>
@@ -178,7 +178,9 @@ export function KeptTile({ k, label, drag, rate, unit, tone, className, children
   )
 }
 
-function earlier(ed: Api, section: string, keys: string[], k: string, label: string) {
+type Moved = { section: string; keys: string[]; k: string; label: string }
+
+function earlier(ed: Api, { section, keys, k, label }: Moved) {
   const now = ordered(keys, ed.draft.order?.[section])
   const i = now.indexOf(k)
   if (now.length < 2) return
