@@ -197,6 +197,7 @@ One colour, one meaning: `chart-1` is the scouted team or the first of two parts
 
 ## Tooltips
 
+- What opens on hover says so: a title or label with a note ends with an "i" in a circle (`Hint` adds it), a word or a number with a tooltip has a dotted line under it.
 - One layer (`TipLayer`) draws every tooltip. An element gets one with `tipOn(tip)`, or by a `Tip` around it. No `data-tip` by hand and no native `title`: a test fails on both. A `Hint` is a note and may hold a link; a tooltip never holds anything to click.
 - Three kinds. A **label** is one line. An **info** card is for something with an identity: its name and two to four values. A **chart** card is for a number with a history or parts: the value and one small chart. The cards are made in `lib/stats/tip-cards.ts`.
 - A tooltip says what the place does not say. Hand over the full card: the layer leaves out what already stands beside it, and opens nothing when nothing is left. A bar of your own drawing needs `data-bar=""`, so that the layer can see it.

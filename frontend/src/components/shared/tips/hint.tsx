@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react'
 import { Popover, Slot } from 'radix-ui'
 import {
   type PointerEvent,
@@ -73,6 +74,10 @@ export function Hint({ tip, children, side = 'top', wide, plain }: HintProps) {
           )}
         >
           {children}
+          <Info
+            aria-hidden
+            className="ml-1 inline size-3.5 shrink-0 align-[-0.125em] text-faint in-[[role=button]:hover]:text-foreground print:hidden"
+          />
         </span>
       </Popover.Trigger>
       <span id={tipId} hidden>

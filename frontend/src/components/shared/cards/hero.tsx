@@ -95,7 +95,7 @@ export const Hero = ({
               alt=""
               fetchPriority="high"
               className={cn(
-                'absolute inset-y-0 right-0 h-full w-3/4 [mask-image:linear-gradient(to_right,transparent_20%,black_65%)] object-cover object-[50%_25%] max-sm:opacity-20',
+                'turn drift absolute inset-y-0 right-0 h-full w-3/4 [--by:0deg] [mask-image:linear-gradient(to_right,transparent_20%,black_65%)] object-cover object-[50%_25%] max-sm:opacity-20',
                 figure || art ? 'opacity-45' : 'opacity-85',
               )}
             />
@@ -113,7 +113,7 @@ export const Hero = ({
               src={figure}
               alt=""
               fetchPriority="high"
-              className="stand absolute -right-40 bottom-0 h-[calc((100%-3rem)*1.08)] max-h-[31rem] max-w-none max-sm:opacity-20 md:max-xl:right-6 @2xl:-right-14"
+              className="stand turn lean absolute -right-40 origin-bottom [--by:2deg] [--lean:-14deg] bottom-0 h-[calc((100%-3rem)*1.08)] max-h-[31rem] max-w-none max-sm:opacity-20 md:max-xl:right-6 @2xl:-right-14"
             />
           </div>
         )}
