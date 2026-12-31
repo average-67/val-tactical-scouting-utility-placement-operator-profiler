@@ -3,7 +3,7 @@ GET {{host}}/api/teams/{{team}}/overview
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.maps_played > 0));
+  client.test("value", () => client.assert(response.body.games > 0));
 %}
 
 ### Players
