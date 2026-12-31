@@ -70,7 +70,7 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
   return (
     <Block
       mark="crosshair"
-      title={player ? `Guns ${player.name} uses` : 'Guns they use'}
+      title={player ? `Guns of ${player.name}` : 'Guns'}
       {...TEXT[player ? (buy === BuyKind.pistol ? 'pistol' : 'full') : 'team']}
       controls={
         <Seg

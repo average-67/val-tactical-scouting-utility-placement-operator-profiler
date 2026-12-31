@@ -119,9 +119,9 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
         </div>
         {s.planters.length > 0 && (
           <div>
-            <SubHead>Who plants</SubHead>
+            <SubHead>Plants by player</SubHead>
             <IconShares
-              label="Who plants"
+              label="Plants by player"
               items={s.planters.map((p) => ({
                 key: p.player,
                 name: p.player,

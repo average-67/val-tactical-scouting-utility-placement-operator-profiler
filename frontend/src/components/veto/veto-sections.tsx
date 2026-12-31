@@ -17,7 +17,7 @@ type MapsBlockProps = { maps: VetoMap[]; chosen?: string }
 export const MapsBlock = ({ maps, chosen }: MapsBlockProps) => (
   <Block
     mark="ban"
-    title="Which maps do they ban and pick?"
+    title="Map bans and picks"
     sub="Out of the series where the map was in the veto. The dark part of a ban: not the first one. Point at a map for the counts."
     lead="Bans show maps they avoid, picks maps they want. Most often banned, picked or decider first."
   >
@@ -34,7 +34,7 @@ export function OrderBlock({ team, opponent, play }: OrderBlockProps) {
   return (
     <Block
       mark="pin"
-      title="How will the veto go?"
+      title="Likely veto"
       sub={
         <>
           The percentages are what each team did in its series before. Likely: the map their history
@@ -71,7 +71,7 @@ export function AfterCard({ rows }: AfterCardProps) {
     <Block
       className="overflow-x-auto"
       mark="pin"
-      title="What do they pick when a map is gone?"
+      title="Backup picks"
       lead="Left: the map that left the pool. Right: their next choice."
       sub="Series with that choice, out of the series where the map on the left was gone."
       few="series"

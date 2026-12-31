@@ -68,7 +68,7 @@ export function TimeBlock({ layer, rows, map }: LayerProps) {
   return (
     <Block
       mark="smoke"
-      title="When do they use utility?"
+      title="Utility timing"
       sub="Seconds after the buy phase. Each number: rounds with a cast of the kind at that time. Point at it to see out of how many rounds."
       lead="Stronger colour: they cast it at that time in more rounds."
     >
@@ -190,7 +190,7 @@ export function CombosBlock({ layer, rows, map }: LayerProps) {
   return (
     <Block
       mark="flash"
-      title="Which utility do they combine?"
+      title="Utility combos"
       lead="Longer bar: they do it in more rounds."
       sub="Rounds with the pair of casts, out of their rounds with any utility cast."
       few="rounds"

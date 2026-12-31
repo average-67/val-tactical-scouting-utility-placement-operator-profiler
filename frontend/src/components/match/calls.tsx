@@ -150,7 +150,7 @@ function Calls({ r, team, opponent }: CallsProps) {
       <Tile id="called" span={4}>
         <Block
           mark="crosshair"
-          title="How many did we call?"
+          title="Correct calls"
           lead="First bans, picks, the map left for last, and the agent of each player."
           sub="Each call was made from earlier series and what was already taken. The marks below open its test on series it never saw."
         >
@@ -179,7 +179,7 @@ function Calls({ r, team, opponent }: CallsProps) {
             </div>
             {reasons.length > 0 && (
               <section>
-                <SubHead>Why did we miss the others?</SubHead>
+                <SubHead>Misses</SubHead>
                 <BarList items={reasons} unit="misses" stacked />
               </section>
             )}
@@ -202,7 +202,7 @@ function Calls({ r, team, opponent }: CallsProps) {
         <Tile id="steps" span={8}>
           <Block
             mark="ban"
-            title="What did we say before each step?"
+            title="Veto calls"
             lead="What was taken, and the three maps we named before it."
             sub="A frame marks the map that was taken, a green one that it was our first name."
           >
@@ -224,7 +224,7 @@ function Calls({ r, team, opponent }: CallsProps) {
         <Tile id="agents" span={r.steps.length > 0 ? 12 : 8}>
           <Block
             mark="crosshair"
-            title="Which agents did we call?"
+            title="Agent calls"
             lead="What each player took, and what we had said."
             sub="Our call is the five of their last time on the map, less what the players before had already taken. Maps they had not played before are left out."
           >

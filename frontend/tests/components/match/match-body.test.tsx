@@ -88,13 +88,7 @@ afterEach(() => {
 it('shows the result and the three parts in one order', () => {
   page.now = { match: 'k', q: ok, s, game: games[0] }
   render(<MatchBody />)
-  expect(heads()).toEqual([
-    'How did it end?',
-    'Choose a ' + ONE,
-    'Picks and bans',
-    'Players',
-    'Timeline',
-  ])
+  expect(heads()).toEqual(['Result', 'Choose a ' + ONE, 'Picks and bans', 'Players', 'Timeline'])
   expect(screen.getByText('2:1').closest('p')!.textContent).toBe('C9 won 2:1')
   expect(screen.getByText('C9 won 1.')).toBeTruthy()
   expect(screen.getByText('NRG won 2.')).toBeTruthy()
@@ -127,7 +121,7 @@ it('marks the chosen tile and asks for another one', () => {
 it('says when the chosen game is not in the match, and shows no parts', () => {
   page.now = { match: 'k', q: ok, s }
   render(<MatchBody />)
-  expect(heads()).toEqual(['How did it end?', 'Choose a ' + ONE])
+  expect(heads()).toEqual(['Result', 'Choose a ' + ONE])
   expect(screen.queryByText(/^Look/)).toBeNull()
   expect(screen.getByText(/^The chosen .* is not in the data for this match\.$/)).toBeTruthy()
 })

@@ -50,7 +50,7 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
   return (
     <Hero
       mark="crosshair"
-      title="Who wins more of their maps?"
+      title="Map win rate"
       lead="Over all games, whatever the filter says."
       name={!ready ? 'Too few maps' : close ? 'Even' : <TeamName slug={a > b ? team : opponent} />}
       ground={map && splash(map)}

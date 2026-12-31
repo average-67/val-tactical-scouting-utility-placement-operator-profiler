@@ -17,7 +17,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
   return (
     <Block
       mark="credits"
-      title="What do they buy?"
+      title="Gun classes"
       lead="Rounds where at least one player had a gun of this class after the buy."
       sub="The green percent: how many of those rounds they won, both sides together. Point at a bar for its rounds."
     >
@@ -74,7 +74,7 @@ export function LastHoldersBlock({ o, gun, map }: LastHoldersProps) {
   return (
     <Block
       mark="scope"
-      title={`Who had the ${gun} last on each agent?`}
+      title={`Last ${gun} by agent`}
       sub="Maps where a player on that agent had it, out of all their maps. Agents with only one such map are left out."
     >
       <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4">

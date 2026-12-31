@@ -63,7 +63,7 @@ export function HowWeCheck() {
   return (
     <Block
       mark="crosshair"
-      title="How do we check a call?"
+      title="How we check"
       lead="Four steps. One square is one game."
       sub="The same steps for every call, in time order, so a call never sees the games it is checked on."
     >
@@ -88,7 +88,7 @@ export function GamesTested() {
   return (
     <Block
       mark="pin"
-      title="Which games did we use?"
+      title="Games used"
       lead="Pro games from GRID, since January 2025."
       sub="Results and line-ups for all of them, round by round detail for a part."
     >

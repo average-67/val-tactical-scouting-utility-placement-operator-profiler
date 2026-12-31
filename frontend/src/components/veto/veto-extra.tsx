@@ -23,7 +23,7 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
   return (
     <Block
       mark="pin"
-      title="Which map do they pick after losing one?"
+      title="Picks after a loss"
       lead="Longer bar: picked more often after a loss."
       sub="Their own pick in the next game of a series after a lost map."
       few="lost maps"
@@ -54,7 +54,7 @@ export function NotesHeldBlock({ maps }: NotesHeldProps) {
   return (
     <Block
       mark="pin"
-      title="Do our notes hold?"
+      title="Notes that held"
       lead="Longer bar: more of what we noted came true."
       sub="The notes of past match reports on the map, checked in the series that followed."
       few="notes"
@@ -91,7 +91,7 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
   return (
     <Block
       mark="ban"
-      title="Best maps banned?"
+      title="Best maps banned"
       sub="Series where the opponent's first ban took the map."
       lead="Past the league line: opponents take the map away on purpose."
       few="series"

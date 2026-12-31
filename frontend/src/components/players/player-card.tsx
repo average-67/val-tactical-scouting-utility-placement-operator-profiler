@@ -237,7 +237,7 @@ export function PlayerGuns({ p, styles, map }: PlayerGunsProps) {
 }
 
 export const PlayerPlaces = ({ p, map }: { p: Fought; map?: string }) => (
-  <Block mark="pin" title={`Where ${p.name} fights best`}>
+  <Block mark="pin" title={`Best spots of ${p.name}`}>
     <div className="flex h-full flex-col gap-4">
       <Places p={p} oneMap={!!map} />
       <SidesLine p={p} />

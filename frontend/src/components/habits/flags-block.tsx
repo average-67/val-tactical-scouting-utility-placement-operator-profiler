@@ -71,7 +71,7 @@ export function FlagsBlock({ team, window, bothSides }: FlagsBlockProps) {
   return (
     <Block
       mark="scope"
-      title="Where do they differ from the league?"
+      title="Key habits"
       lead={`Only what kept coming back in later games.${bothSides ? ' Both sides.' : ''}`}
       sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
     >

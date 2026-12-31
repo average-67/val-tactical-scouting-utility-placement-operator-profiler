@@ -8,7 +8,7 @@ desktopDark()
 test('Start loads for Cloud9', async ({ page }) => {
   const errors = await smoke(page, APP.teamPath, 'Scouting Cloud9')
   await expect(page.getByText('Maps won').first()).toBeVisible()
-  await expect(page.getByText('Where do they differ from the league?')).toBeVisible()
+  await expect(page.getByText('Key habits')).toBeVisible()
   expect(errors).toEqual([])
 })
 

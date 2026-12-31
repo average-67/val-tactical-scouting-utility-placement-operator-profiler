@@ -51,12 +51,12 @@ export function GunHero({ team, gun, window, player }: GunHeroProps) {
   const data = ok(q.data)
   const one = data?.players.find((p) => p.name === player)
   const use = one ? ownUse(one, gun) : teamUse(data?.gun_wins ?? [], gun)
-  const [who, uses, holds] = one ? [one.name, 'uses', 'holds'] : ['they', 'use', 'hold']
+  const who = one?.name
   const name = capitalise(gun)
   return (
     <Hero
       mark="crosshair"
-      title={use ? `A gun ${who} ${uses}` : `A gun ${who} rarely ${holds}`}
+      title={!use ? 'Rare gun' : who ? `Gun of ${who}` : 'Team gun'}
       name={name}
       art={<GunArt gun={gun} />}
       stats={use?.stats}
