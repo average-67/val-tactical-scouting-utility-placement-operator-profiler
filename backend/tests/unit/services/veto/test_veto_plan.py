@@ -41,11 +41,11 @@ def form(ban: str, pick: str) -> VetoForm:
         series=3,
         maps={
             m: MapForm(
-                first_ban=0.7 if m == ban else 0.05,
-                last_ban=m == ban,
-                pick=0.8 if m == pick else 0.05,
-                play=1 / 7,
-                margin=0.0,
+                first_ban=1.0 if m == ban else 0.0,
+                pick=1.0 if m == pick else 0.0,
+                league_first_ban=0,
+                league_pick=0,
+                played=1,
             )
             for m in POOL
         },

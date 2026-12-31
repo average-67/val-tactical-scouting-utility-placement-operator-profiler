@@ -234,8 +234,6 @@ class AccuracyKind(StrEnum):
     spots_player = "spots_player"
     spots_player_placeable = "spots_player_placeable"
     spots_concentration = "spots_concentration"
-    spots_own_across_events = "spots_own_across_events"
-    spots_standard_across_events = "spots_standard_across_events"
     counter_still_holds = "counter_still_holds"
     aim_direction = "aim_direction"
     operator_kill_angle = "operator_kill_angle"
@@ -256,8 +254,7 @@ class AccuracyKind(StrEnum):
     win_estimate = "win_estimate"
     win_estimate_under_ready = "win_estimate_under_ready"
     habit_light_buy_recent = "habit_light_buy_recent"
-    habit_pace_attacker_across_events = "habit_pace_attacker_across_events"
-    overview_economy_across_events = "overview_economy_across_events"
+    overview_economy = "overview_economy"
     operator_holder_at_agent_select = "operator_holder_at_agent_select"
     operator_hold_by_buy = "operator_hold_by_buy"
     operator_setup_cell = "operator_setup_cell"
@@ -267,6 +264,16 @@ class AccuracyKind(StrEnum):
     wall_flash_combo = "wall_flash_combo"
     flash_combos = "flash_combos"
     flash_chain = "flash_chain"
+    spots_seen = "spots_seen"
+    overview_record = "overview_record"
+    overview_duels = "overview_duels"
+    maps_utility = "maps_utility"
+    match_history = "match_history"
+    replay = "replay"
+    operator_hold_by_map = "operator_hold_by_map"
+    operator_win = "operator_win"
+    operator_opening_duel = "operator_opening_duel"
+    operator_late_buys = "operator_late_buys"
 
 
 class AccuracyResult(StrEnum):
@@ -287,16 +294,10 @@ class FightKind(StrEnum):
     death = "death"
 
 
-class HistoryKind(StrEnum):
-    overview_record = "overview_record"
-    overview_economy = "overview_economy"
-    match_history = "match_history"
-    replay = "replay"
-    maps_utility = "maps_utility"
-    players_agents = "players_agents"
-    operator_counts = "operator_counts"
-    spots_seen = "spots_seen"
-    overview_duels = "overview_duels"
+class AccuracyUse(StrEnum):
+    call = "call"
+    history = "history"
+    check = "check"
 
 
 class ComboKind(StrEnum):

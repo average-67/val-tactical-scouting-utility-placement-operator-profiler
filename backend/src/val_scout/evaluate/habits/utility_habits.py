@@ -2,13 +2,13 @@ from itertools import groupby
 from operator import attrgetter
 from typing import TYPE_CHECKING
 
+from val_scout.core.numbers.evidence import Evidence
 from val_scout.core.rules import SMOKE_BY
 from val_scout.dao.reads.evaluation import units
 from val_scout.dao.reads.events import casts
 from val_scout.dao.reads.rounds import round_facts
-from val_scout.evaluate.base.event_holdout import holdout, row_of
+from val_scout.evaluate.base.direction import chance, compare, rounds_of, verdict
 from val_scout.evaluate.base.family import settle
-from val_scout.evaluate.base.notes import feature_note
 from val_scout.evaluate.base.study import Study
 from val_scout.schemas.checks.evaluation import FeatureNote
 from val_scout.schemas.enums import AccuracyKind, ComboKind, Side
@@ -22,10 +22,9 @@ if TYPE_CHECKING:
     from val_scout.dao.store import Store
 
 PRIOR = 100
-LEAST = 20
 FORECAST = (
-    ", the team's rate on the map and side shrunk with 100 rounds against the league's, forecast "
-    f"event by event, Brier skill over rounds ({LEAST}+ earlier rounds)"
+    ": teams above or below all teams on the same maps and sides stayed so in their next series, "
+    "and the team's rate on the map and side shrunk with 100 rounds forecasts the rounds"
 )
 LABELS = {
     AccuracyKind.stacked_placeables: "rounds with three or more traps and turrets in one area",
@@ -87,11 +86,26 @@ class UtilityHabits(Study[list[FeatureNote]]):
 
     def run(self, store: Store) -> list[FeatureNote]:
         counted = list(_counted(store))
-        notes = []
-        for key, label in LABELS.items():
-            rows = [
-                row_of(u, f"{u.team}/{u.map}/{side}", f"{u.map}/{side}", found[key])
-                for u, side, found in counted
-            ]
-            notes.append(feature_note(holdout(rows, PRIOR, LEAST), key, label + FORECAST))
-        return settle(notes)
+        rounds = rounds_of(store)
+        compared = {
+            key: compare(
+                (
+                    chance(
+                        u,
+                        f"{u.team}/{side}",
+                        f"{u.team}/{u.map}/{side}",
+                        f"{u.map}/{side}",
+                        found[key],
+                    )
+                    for u, side, found in counted
+                ),
+                PRIOR,
+                rounds,
+            )
+            for key in LABELS
+        }
+        notes = [verdict(compared[key], key, label + FORECAST) for key, label in LABELS.items()]
+        return [
+            s if n.evidence == Evidence.repeats else s.model_copy(update={"evidence": n.evidence})
+            for n, s in zip(notes, settle(notes), strict=True)
+        ]

@@ -44,7 +44,7 @@ def test_the_newest_event_is_forecast_from_maps_before_its_start(store: Open) ->
         world.game(Side("t"), Side("o"), event=event, when=START + timedelta(days=day))
         for day, event in ((1, "A"), (5, "B"), (20, "B"), (30, "A"))
     )
-    earlier, later = spots_team.by_event(store(world, detail_only=True))
+    earlier, later = spots_team.by_event(store(world, detail_only=True))[1]
     assert {game for game, team in earlier if team == "t"} == {first}
     assert {game for game, team in later if team == "t"} == {start, last}
     assert late not in {start, last}
@@ -63,13 +63,14 @@ def test_a_later_map_without_a_cast_is_a_miss() -> None:
     found = [*MINE, _spot("o", 9)]
     later = Base("cypher", 5, 1, "t", "attacker")
     place = Place([c for c, _ in found], [*(b for _, b in found), later])
-    assert spots_team.seen_again(place, SPLIT) == ({"t": [0, 1, 1, 1]}, {})
+    earlier = SPLIT[0] | {(9, "o")}
+    assert spots_team.seen_again(place, (earlier, SPLIT[1]))["own"] == {"t": [0, 1, 1.0, 1]}
 
 
-def test_a_spot_whose_agent_is_not_played_later_adds_no_baseline() -> None:
+def test_a_spot_whose_agent_is_not_played_later_is_not_scored() -> None:
     found = [*MINE, _spot("o", 9)]
     place = Place([c for c, _ in found], [b for _, b in found])
-    assert spots_team.seen_again(place, SPLIT) == ({}, {})
+    assert spots_team.seen_again(place, SPLIT) == {"own": {}, "seen": {}, "standard": {}}
 
 
 def test_the_operator_agent_share_is_of_the_rounds_held(store: Open) -> None:
@@ -93,7 +94,7 @@ def whole(save: Save) -> Evaluation:
 
 def test_the_whole_evaluation_scores_every_habit_and_prints(whole: Evaluation) -> None:
     assert Evaluation.model_validate_json(whole.model_dump_json()) == whole
-    assert {n.key for n in whole.habit_notes} == {*HabitKey} - {HabitKey.utility_5}
+    assert {n.key for n in whole.habit_notes} == {*HabitKey}
     assert "| pace | attacker |" in to_markdown(whole)
 
 
@@ -105,18 +106,22 @@ def test_results_without_round_detail_reach_the_counts_and_nothing_learned(
         when = START + timedelta(days=3 * day)
         mixed.game(Side("beta"), Side("gamma"), when=when, detail=False)
     found = evaluation.run(save(mixed), 2)
-    learned = {"win_bands", "veto_holdout", "replay", "spots_own", "operator_curve"}
+    learned = {"win_bands", "round_bands", "spots_own", "operator_curve"}
     assert found.model_dump(include=learned) == whole.model_dump(include=learned)
     assert len(found.agents) > len(whole.agents)
 
 
-def test_only_the_calls_with_learned_weights_or_a_timeline_skip_other_maps() -> None:
+def test_only_the_calls_with_tuned_settings_or_a_timeline_skip_other_maps() -> None:
     assert {name for name, study in evaluation.STUDIES.items() if study.hackathon_only} == {
         "win_chance",
-        "vetoes",
+        "round_chance",
         "habits",
         "games",
         "utility_habits",
+        "utility_places",
+        "first_duels",
+        "economy",
+        "match_history",
         "leftovers",
         "aim",
     }

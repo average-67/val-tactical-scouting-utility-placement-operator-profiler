@@ -13,7 +13,7 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Question | Page | Endpoint | Behind it |
 | -- | -- | -- | -- |
 | What should we do about this opponent? | Start | `veto/plan`, `operator`, `spots` | as the answers it joins |
-| Which map will they ban first, which will they pick, which is left? | Head to head | `veto/plan` | first ban: call (`veto_first_ban`); picks and decider: record |
+| Which map will they ban first, which will they pick, which is left? | Head to head | `veto/plan` | first ban and picks: call (`veto_first_ban`, `veto_pick`); decider: history (`veto_decider`) |
 | Which map do they ban first within one event? | Maps | `counters` | call (first map ban within one event) |
 | Which of our maps do opponents ban first? | Maps | `counters` | call (`protect_…`) |
 | What did they ban and pick, and how did they do there? | Maps | `veto`, `overview` | record |

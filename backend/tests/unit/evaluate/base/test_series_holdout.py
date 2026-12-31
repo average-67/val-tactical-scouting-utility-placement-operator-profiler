@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from val_scout.evaluate.base.event_holdout import Row, holdout
+from val_scout.evaluate.base.series_holdout import Row, holdout
 
 
 def _at(day: int) -> datetime:
@@ -25,15 +25,16 @@ def test_a_team_that_keeps_its_habit_beats_the_league_rate() -> None:
     assert note.low is not None
     assert note.low > 0
     assert note.hit is not None
-    assert (note.teams, note.maps, note.hit.count, note.hit.total) == (8, 40, 80, 160)
+    assert (note.teams, note.maps, note.hit.count, note.hit.total) == (8, 72, 144, 288)
 
 
-def test_a_habit_that_flips_between_events_gains_nothing() -> None:
-    note = holdout(_league(steady=False), 10, 4)
-    assert note.value is not None
-    assert note.value < 0
+def test_a_habit_that_flips_gains_less() -> None:
+    flipped, steady = (holdout(_league(steady=s), 10, 4).value for s in (False, True))
+    assert flipped is not None
+    assert steady is not None
+    assert flipped < steady
 
 
-def test_the_first_event_has_no_history_to_forecast_from() -> None:
-    only_a = [r for r in _league(steady=True) if r.event == "a"]
-    assert holdout(only_a, 10, 4).value is None
+def test_series_starting_together_have_no_history() -> None:
+    first = [r for r in _league(steady=True) if r.at == _at(1)]
+    assert holdout(first, 10, 4).value is None

@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.core.numbers.evidence import Share
@@ -14,7 +14,7 @@ from val_scout.dao.reads.rounds import deaths, early_casts, round_facts
 from val_scout.dao.store import kept
 from val_scout.schemas.enums import BuyKind, HabitKey, Side, Weapon
 from val_scout.schemas.rounds.habits import Bonus, Habit, HabitsOut, Macro
-from val_scout.services.matches.slices import LINEUP, league, own
+from val_scout.services.matches.slices import LINEUP, games_in, league, own
 from val_scout.services.rounds import money
 
 if TYPE_CHECKING:
@@ -101,13 +101,13 @@ def _habit(
     key: HabitKey,
     side: Side | None,
     mine: Counter[HabitCount],
-    others: Counter[HabitCount] | None,
+    others: Counter[HabitCount],
 ) -> Habit:
     return Habit(
         key=key,
         side=side,
         rate=_rate(mine, key, side),
-        league=None if others is None else _rate(others, key, side),
+        league=_rate(others, key, side),
         comp=None,
     )
 
@@ -138,18 +138,34 @@ def gap(h: Habit) -> float:
     return abs(h.rate.count / h.rate.total - h.league.count / h.league.total)
 
 
+def _as_played(store: Store, s: Slice) -> Counter[HabitCount]:
+    if s.map:
+        return league(store, counts, s)
+    found: dict[HabitCount, float] = defaultdict(float)
+    for map_name in sorted({g.map for g in games_in(store, s)}):
+        mine = own(store, counts, s.on(map_name))
+        others = league(store, counts, s.on(map_name))
+        for (side, name, did), n in mine.items():
+            if not did and others[side, name, False]:
+                rate = others[side, name, True] / others[side, name, False]
+                found[side, name, True] += n * rate
+                found[side, name, False] += n
+    return Counter({key: round(value) for key, value in found.items()})
+
+
 def build(store: Store, s: Slice) -> HabitsOut:
     mine, others = own(store, counts, s), league(store, counts, s)
+    usual = _as_played(store, s)
     habits = [
         *(
-            _habit(key, side, mine, others)
+            _habit(key, side, mine, usual)
             for side in Side
             for key in (HabitKey.pace, HabitKey.trade)
         ),
-        _habit(HabitKey.post_plant, Side.attacker, mine, others),
-        _habit(HabitKey.spacing, Side.attacker, mine, others),
-        _habit(HabitKey.pistol, None, mine, others),
-        _habit(HabitKey.light_buy, None, mine, None),
+        _habit(HabitKey.post_plant, Side.attacker, mine, usual),
+        _habit(HabitKey.spacing, Side.attacker, mine, usual),
+        _habit(HabitKey.pistol, None, mine, usual),
+        _habit(HabitKey.light_buy, None, mine, usual),
     ]
     if s.map:
         habits.append(_comp(own(store, comp_counts, s), league(store, comp_counts, s)))

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from val_scout.dao.store import Store
 
 LABEL = (
-    "a thrower's flash, smoke, recon or stall casts in the next event are aimed within 25 degrees "
+    "a thrower's flash, smoke, recon or stall casts in his next series are aimed within 25 degrees "
     "of the direction of his earlier casts from the same 5 m cell (4+ casts from 3+ series, mean "
     "direction length 0.9+), against other teams' earlier casts from that cell aimed the same way "
     "(casts, teams)"

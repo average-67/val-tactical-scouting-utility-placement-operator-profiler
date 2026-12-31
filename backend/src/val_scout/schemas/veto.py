@@ -101,16 +101,18 @@ class VetoOut(Windowed):
 
 
 class MapForm(Out):
-    """What a team's earlier series say about one map. Recent ones weigh more."""
+    """What a team's last series and maps say about one map of the pool."""
 
-    first_ban: float = Field(description="Share of the vetoes with the map open it first banned.")
-    last_ban: bool = Field(description="True when it was the first ban of its latest veto.")
-    pick: float = Field(description="Share of its picks with the map open that took it.")
-    play: float = Field(description="Share of its maps played on it.")
-    margin: float = Field(
-        description="Rounds won minus lost on it, as a share of the rounds, against the team's "
-        "usual margin."
+    first_ban: float = Field(
+        description="Over its last 10 vetoed series, the sum of 1 for the newest, 1/2 for the "
+        "one before, 1/3 and so on, of those where this was its first ban."
     )
+    pick: float = Field(description="The same sum over the series where it picked the map.")
+    league_first_ban: int = Field(
+        description="First bans of the map by all teams in the last 10 vetoed series: breaks ties."
+    )
+    league_pick: int = Field(description="The same for picks.")
+    played: int = Field(description="Maps of its last 30 played on it.")
 
 
 class VetoForm(Out):
@@ -130,8 +132,10 @@ class VetoStep(Out):
         description="The most likely map, not named in an earlier step: the first of `shown`."
     )
     shown: list[str] = Field(
-        description="Up to three maps for the step, most likely first, from both teams' earlier "
-        "series and maps. The test of the first name and of all three is in /api/accuracy."
+        description="Up to three maps for the step, most likely first. A ban or pick: the map "
+        "the team banned first or picked most often, the newest series counting most. The decider: "
+        "the maps both teams played most. The test of the first name and of all three is in "
+        "/api/accuracy."
     )
     rate: Share | None = Field(
         default=None,
