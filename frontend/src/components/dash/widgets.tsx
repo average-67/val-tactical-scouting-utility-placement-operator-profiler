@@ -64,6 +64,7 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
   const links = useLinks()
   const economy = teamTarget(team, 'economy', { window })
   const full = o.economy.find((e) => e.buy === 'full')?.won ?? NONE
+  const league = o.buy_style.find((b) => b.buy === 'full')?.league_won
   const tiles = [
     { mark: 'crosshair' as const, label: 'Pistol rounds won', share: o.pistol.pistol, go: economy },
     {
@@ -77,11 +78,8 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
       mark: 'shield' as const,
       label: 'Full buys won',
       share: full,
+      league,
       go: economy,
-      tip: shareCard('Full buys won', full, {
-        unit: 'rounds',
-        league: o.buy_style.find((b) => b.buy === 'full')?.league_won,
-      }),
     },
     ...(held && live(held.won_with)
       ? [
