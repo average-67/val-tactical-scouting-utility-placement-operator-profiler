@@ -547,6 +547,16 @@ export interface BuyVs {
 }
 
 /**
+ * Where the caster looked.
+ */
+export interface CastAim {
+  /** Degrees on the minimap image, 0 = right, 90 = down. */
+  bearing: number;
+  /** Degrees above (+) or below (-) the horizon. */
+  pitch: number;
+}
+
+/**
  * One minimap cell and side where either team casts utility on the map, both shares.
  */
 export interface CellDiff {
@@ -1274,6 +1284,8 @@ export interface HistoryMap {
   agents: string[];
   /** Date of the map, YYYY-MM-DD; empty when unknown. */
   date: string;
+  /** Whether the map has round detail, so its rounds can be played back. */
+  detail: boolean;
   /** Each pair of the team's and the other team's players with a kill or damage between them, by player then most kills; empty without round detail. */
   duels: MapDuel[];
   /** Place in the series, 1-5; 0 when the data has none. */
@@ -1662,12 +1674,16 @@ export const StepWho = {
 export interface RoundCast {
   /** The ability. */
   ability: string;
+  /** Where the caster looked; null when not known. */
+  aim: CastAim | null;
   /** Who cast it. */
   name: string;
   /** Seconds since the round began; 0 for the buy phase. */
   t: number;
   /** Cell centre across the image, 0 at the left edge. */
   u: number;
+  /** Whether it is the agent's ultimate. */
+  ultimate: boolean;
   /** Cell centre down the image, 0 at the top edge. */
   v: number;
   /** team or opponent. */
@@ -1675,11 +1691,27 @@ export interface RoundCast {
 }
 
 /**
+ * Where a killer stood.
+ */
+export interface Origin {
+  /** Cell centre across the image, 0 at the left edge. */
+  u: number;
+  /** Cell centre down the image, 0 at the top edge. */
+  v: number;
+}
+
+/**
  * One kill of the round, at the place the victim stood.
  */
 export interface RoundKill {
+  /** With which ability; null for a gun or unknown. */
+  ability: string | null;
+  /** Who helped. */
+  assists: string[];
   /** Who got it. */
   killer: string;
+  /** Where the killer stood; null when not known. */
+  origin: Origin | null;
   /** Seconds since the round began. */
   t: number;
   /** Cell centre across the image, 0 at the left edge. */
@@ -1688,7 +1720,7 @@ export interface RoundKill {
   v: number;
   /** Who died. */
   victim: string;
-  /** With what; null when unknown. */
+  /** With which gun; null for an ability or unknown. */
   weapon: string | null;
   /** Whose kill it is: team or opponent. */
   who: StepWho;
@@ -1712,8 +1744,18 @@ export interface Step {
 export interface Path {
   /** The agent he played; null when unknown. */
   agent: string | null;
+  /** Assists on the map in the rounds before this one. */
+  assists: number;
+  /** Deaths on the map in the rounds before this one. */
+  deaths: number;
+  /** The gun of the round; null without one or unknown. */
+  gun: string | null;
+  /** Kills on the map in the rounds before this one. */
+  kills: number;
   /** Player handle. */
   name: string;
+  /** The sidearm of the round; null when unknown. */
+  sidearm: string | null;
   /** The places in time order. */
   steps: Step[];
   /** team or opponent. */
@@ -1765,6 +1807,8 @@ export interface OneRoundOut {
   length_s: number;
   /** Map name. */
   map: string;
+  /** One metre as a part of the minimap width. */
+  metre: number;
   /** Round number on the map, from 1. */
   number: number;
   /** The opponent's team slug. */

@@ -59,8 +59,8 @@ const ONE = unitOf(1, APP.unit)
 
 const ok = { isPending: false, data: { status: 200 } }
 const games = [
-  { id: '1', won: true },
-  { id: '2', won: false },
+  { id: '1', won: true, detail: true },
+  { id: '2', won: false, detail: true },
 ]
 const s = {
   key: 'k',
@@ -92,8 +92,8 @@ it('shows the result and the three parts in one order', () => {
     'How did it end?',
     'Choose a ' + ONE,
     'Picks and bans',
+    'Replay',
     'Players',
-    'Timeline',
   ])
   expect(screen.getByText('2:1').closest('p')!.textContent).toBe('C9 won 2:1')
   expect(screen.getByText('C9 won 1.')).toBeTruthy()

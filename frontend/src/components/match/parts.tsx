@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { VetoWho } from '@/api/generated'
+import { ReplayMark } from '@/components/history/replay-mark'
 import { type Face, facing } from '@/components/shared/pictures/faces'
 import { MapImage } from '@/components/shared/pictures/map-image'
 import { MapName } from '@/components/shared/layout/names'
@@ -30,6 +31,7 @@ export const tileOf = (m: MatchGame): PickTile => ({
   name: mapTitle(m.map),
   image: <MapImage map={m.map} width={96} height={36} />,
   note: `${outcomeOf(m.won).word} ${scoreOf(m)}`,
+  mark: m.detail && <ReplayMark />,
 })
 
 export const RESULT = {
@@ -125,8 +127,8 @@ export const PARTS: MatchParts = {
   timeline: {
     span: 12,
     mark: 'clock',
-    lead: 'One column for each round: who won it, how it ended and what each team bought. Press a round to play it back.',
-    sub: 'Counted from the recorded rounds. The chances are a record, not a forecast.',
+    lead: 'One column for each round. Press a round, then press a mark on the time bar or a player.',
+    sub: 'A place every 4 seconds, on a coarse grid. A picture stands where an ability was used from; a shape shows its reach along the look, dashed where the landing place is a guess. It stays 6 seconds: the data has no end of an ability. The chances are a record, not a forecast.',
     ofGame: true,
     Body: Timeline,
   },

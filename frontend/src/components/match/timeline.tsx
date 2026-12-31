@@ -16,12 +16,12 @@ export function Timeline({ s, game, team }: MatchPartProps) {
       team={team}
       opponent={s.opponent}
     >
-      {(round) => {
+      {(round, next) => {
         const buys = one?.rounds.find((r) => r.number === round)
         return (
           <>
+            {one?.detail && <RoundMap s={s} game={game} team={team} number={round} onNext={next} />}
             {buys && <Buys buys={buys} team={team} opponent={s.opponent} />}
-            {one?.detail && <RoundMap s={s} game={game} team={team} number={round} />}
           </>
         )
       }}

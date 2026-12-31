@@ -221,7 +221,7 @@ type RoundStripProps = {
   team: string
   opponent: string
   buys?: RoundBuys[]
-  children?: (round: number) => ReactNode
+  children?: (round: number, next?: () => void) => ReactNode
 }
 
 export function RoundStrip({ rounds, team, opponent, buys = [], children }: RoundStripProps) {
@@ -239,7 +239,12 @@ export function RoundStrip({ rounds, team, opponent, buys = [], children }: Roun
   }))
   const about = (r: HistoryRound) =>
     roundCard(r, { rounds, points, names, buys: bought.get(r.number) })
-  const open = rounds.find((r) => String(r.number) === pick)
+  const open = pick
+    ? rounds.find((r) => String(r.number) === pick)
+    : children
+      ? rounds[0]
+      : undefined
+  const after = open && rounds[rounds.indexOf(open) + 1]
   const parts = PARTS.map(({ from, to, ...part }) => ({
     ...part,
     rounds: rounds.filter((r) => r.number >= from && r.number <= to),
@@ -295,7 +300,7 @@ export function RoundStrip({ rounds, team, opponent, buys = [], children }: Roun
           {factsOf(open, rounds, names).join('. ')}.
         </p>
       )}
-      {open && children?.(open.number)}
+      {open && children?.(open.number, after && (() => toggle(String(after.number))))}
       {pick && !open && (
         <p className="mt-2 text-muted-foreground">Round {pick} is not in the data for this map.</p>
       )}

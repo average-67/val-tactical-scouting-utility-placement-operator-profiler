@@ -1,10 +1,11 @@
 import { Status } from '@/components/page-head/page-head'
 import { GoLink } from '@/components/shared/layout/go'
 import { Bento, Tile } from '@/components/shared/layout/bento'
-import { Block, Seg } from '@/components/shared/layout/block'
+import { Block, Note, Seg } from '@/components/shared/layout/block'
 import { EmptyState } from '@/components/shared/layout/section'
 import { useLinks } from '@/hooks/address/use-links'
 import { useMatchPage } from '@/hooks/address/use-match-page'
+import type { Go } from '@/lib/nav/go'
 import { OurCalls } from './calls'
 import type { MatchParts } from './part'
 import { PARTS, tileOf } from './parts'
@@ -12,14 +13,20 @@ import { ChooseGame, Result } from './result'
 
 const ORDER: readonly (readonly [keyof MatchParts, string])[] = [
   ['draft', 'Picks and bans'],
+  ['timeline', 'Replay'],
   ['players', 'Players'],
-  ['timeline', 'Timeline'],
 ]
 
 const TABS = [
   ['match', 'What happened'],
   ['calls', 'What we called'],
 ] as const
+
+const NoReplay = ({ to }: { to?: Go }) => (
+  <Note>
+    No replay for this map. {to && <GoLink go={to}>Open the newest match with one</GoLink>}
+  </Note>
+)
 
 export function MatchBody() {
   const { team, match, q, s, game, show, tab, open } = useMatchPage()
@@ -37,6 +44,8 @@ export function MatchBody() {
         }
       />
     )
+  const newest =
+    q.data?.status === 200 ? q.data.data.matches.find((m) => m.games.some((g) => g.detail)) : null
   return (
     <>
       <Bento page="match-result">
@@ -61,11 +70,14 @@ export function MatchBody() {
               <Tile key={id} id={id} span={span}>
                 <Block
                   mark={mark}
-                  title={title}
+                  title={id === 'timeline' && !game.detail ? 'Rounds' : title}
                   lead={lead}
                   sub={sub}
                   aside={ofGame && tileOf(game).name}
                 >
+                  {id === 'timeline' && !game.detail && (
+                    <NoReplay to={newest ? links.match(newest.key) : undefined} />
+                  )}
                   <Body s={s} game={game} team={team} />
                 </Block>
               </Tile>
