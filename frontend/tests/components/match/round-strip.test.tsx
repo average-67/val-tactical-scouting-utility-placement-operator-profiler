@@ -87,10 +87,12 @@ it('gives a turning round the chance of its winner', () => {
     round(3, { chance_before: 80 }),
   ])
   expect(
-    screen.getByRole('button', { name: /^Round 1.* Chance for C9 before it: 22%/ }),
+    screen.getByRole('button', { name: /^Round 1, Chance for C9 before it, 22%,/ }),
   ).toBeTruthy()
   expect(
-    screen.getByRole('button', { name: /^Round 2.* Chance for NRG before it: 22%/ }),
+    screen.getByRole('button', {
+      name: /^Round 2, Chance for C9 before it, 80%,.* Chance for NRG before it: 22%/,
+    }),
   ).toBeTruthy()
   expect(screen.getByText('Least expected wins')).toBeTruthy()
   expect(screen.getAllByRole('button', { name: /One of the least expected wins$/ })).toHaveLength(2)

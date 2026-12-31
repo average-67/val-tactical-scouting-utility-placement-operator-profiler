@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
+import { tipOn } from '@/lib/app/tips'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
@@ -57,8 +58,8 @@ export function Block({
   const tip =
     lead && sub ? (
       <>
-        <span className="block pb-1">{lead}</span>
-        {sub}
+        <span className="block">{lead}</span>
+        <span className="mt-2 block border-t border-border pt-2 text-muted-foreground">{sub}</span>
       </>
     ) : (
       lead || sub
@@ -133,7 +134,7 @@ export const SubHead = ({ children }: NoteProps) => (
 type SegProps<T extends string> = {
   label: string
   value: T
-  options: readonly (readonly [T, ReactNode])[]
+  options: readonly (readonly [T, ReactNode, string?])[]
   onChange: (v: T) => void
 }
 
@@ -172,10 +173,12 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
           aria-hidden
           className="seg-pill absolute top-0 left-0 rounded-sm bg-secondary shadow-[0_1px_2px_rgb(var(--shadow-ink)/0.4)]"
         />
-        {options.map(([v, text]) => (
+        {options.map(([v, text, name]) => (
           <ToggleGroupItem
             key={v}
             value={v}
+            aria-label={name}
+            {...tipOn(name)}
             onClick={() => onChange(v)}
             className={cn(
               'tap relative h-7 rounded-sm px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',

@@ -3,6 +3,7 @@ import type { Calls } from '@/hooks/use-calls'
 import { Garland } from '@/components/app/winter/lights'
 import { Gifts, Penguin, Pine, Snowman } from '@/components/app/winter/figures'
 import { ErrorNotice } from '@/components/errors/error-notice'
+import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
 import { StepMarks } from '@/components/forecast/call-bar'
 import { Outcome } from '@/components/forecast/outcome'
@@ -11,99 +12,21 @@ import { Bento, Tile } from '@/components/shared/bento'
 import { Glyph } from '@/components/shared/glyph'
 import { Hint } from '@/components/shared/hint'
 import { HoldsUp } from '@/components/shared/holds-up'
-import { Block, Note, Part, Seg } from '@/components/shared/layout'
+import { Note, Part, Seg } from '@/components/shared/layout'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { EmptyState } from '@/components/shared/section'
-import { Share, ShareStack } from '@/components/shared/share'
+import { TIP_SURFACE } from '@/components/shared/tip-body'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { useWinter } from '@/hooks/use-winter'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
-import { MARKS, picture, ROWS, SIDES, UNIT } from './sample'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { cn } from '@/lib/utils'
+import { MARKS, picture, ROWS, UNIT } from './sample'
 import { Spec, useSample } from './spec'
 
-/** Tables, and numbers inside text. */
-export function Tables() {
-  const of = useSample()
-  return (
-    <Bento page="design-tables">
-      <Tile id="table" span={8}>
-        <Spec
-          mark={MARKS[3]}
-          title="How does it change by side?"
-          part="Table"
-          use="Three columns or more of the same measure. The first one stays when it scrolls."
-        >
-          <Table label="Example by side">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Pick</TableHead>
-                {SIDES.map((s) => (
-                  <TableHead key={s}>{s}</TableHead>
-                ))}
-                <TableHead>All</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {ROWS.slice(0, 4).map((r) => (
-                <TableRow key={r.name}>
-                  <TableCell>
-                    <span className="flex items-center gap-2">
-                      {picture(r.name, 28)}
-                      {r.name}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Share share={of(r.own)} unit={UNIT} percent compact />
-                  </TableCell>
-                  <TableCell>
-                    <Share share={of(r.other)} unit={UNIT} percent compact />
-                  </TableCell>
-                  <TableCell>
-                    <Share
-                      share={of([r.own[0] + r.other[0], r.own[1] + r.other[1]])}
-                      unit={UNIT}
-                      percent
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Spec>
-      </Tile>
-      <Tile id="share" span={4}>
-        <Spec
-          mark={MARKS[1]}
-          title="How is a number written?"
-          part="Share, ShareStack, ShareBar"
-          use="Percent first, its count beside it. Under 8 only the count, and a faded bar."
-        >
-          <div className="grid gap-3">
-            <Share share={of([29, 48])} unit={UNIT} percent className="text-section" />
-            <Share share={of([29, 48])} unit={UNIT} percent compact />
-            <ShareBar share={of([29, 48])} league={50} />
-            <Share share={{ count: 4, total: 6 }} unit={UNIT} percent />
-            <ShareBar share={{ count: 4, total: 6 }} />
-            <span className="w-fit rounded-sm bg-raised px-4 py-2">
-              <ShareStack share={of([29, 48])} />
-            </span>
-          </div>
-        </Spec>
-      </Tile>
-    </Bento>
-  )
-}
+const NOTE = 'The words behind it, for the pointer, a finger and the keyboard.'
 
 const steps = (marks: (boolean | undefined)[]): Omit<Calls, 'turn'> =>
   ({
@@ -116,32 +39,51 @@ const steps = (marks: (boolean | undefined)[]): Omit<Calls, 'turn'> =>
 export function Cards() {
   const of = useSample()
   const [picked, setPicked] = useState<string>(ROWS[0].name)
+  const [side, setSide] = useState('both')
+  const tile = (r: (typeof ROWS)[number], size: number) => ({
+    key: r.name,
+    name: r.name,
+    image: picture(r.name, size),
+    share: of(r.own),
+    tip: shareCard(r.name, of(r.own), { unit: UNIT }),
+  })
   return (
     <Bento page="design-cards">
-      <Tile id="tiles" span={7}>
+      <Tile id="tiles" span={12}>
         <Spec
           mark={MARKS[0]}
           title="Which one do you want to see?"
-          part="PickTiles"
+          part="PickTiles, beside, tight"
           use="Choose one of up to eight. The rest of the page follows."
         >
-          <PickTiles
-            label="Example picks"
-            value={picked}
-            onPick={setPicked}
-            tiles={ROWS.map((r) => ({
-              key: r.name,
-              name: r.name,
-              image: picture(r.name, 36),
-              share: of(r.own),
-            }))}
-          />
+          <div className="grid gap-4">
+            <PickTiles
+              label="Example picks"
+              value={picked}
+              onPick={setPicked}
+              tiles={ROWS.map((r) => tile(r, 36))}
+            />
+            <PickTiles
+              beside
+              label="Picks with the picture beside"
+              value={picked}
+              onPick={setPicked}
+              tiles={ROWS.slice(0, 4).map((r) => tile(r, 48))}
+            />
+            <PickTiles
+              beside="tight"
+              label="Picks in a tight row"
+              value={picked}
+              onPick={setPicked}
+              tiles={ROWS.slice(0, 4).map((r) => tile(r, 56))}
+            />
+          </div>
           <p className="mt-3 text-muted-foreground">
             Chosen: <b className="text-foreground">{picked}</b>
           </p>
         </Spec>
       </Tile>
-      <Tile id="outcome" span={5}>
+      <Tile id="outcome" span={6}>
         <Spec
           mark={MARKS[1]}
           title="Were you right?"
@@ -157,6 +99,30 @@ export function Cards() {
               { who: 'Forecast', name: ROWS[0].name, art: picture(ROWS[0].name, 36), right: false },
             ]}
           />
+        </Spec>
+      </Tile>
+      <Tile id="block" span={6}>
+        <Spec
+          mark={MARKS[2]}
+          title="What does a card hold?"
+          part="Block"
+          use="A mark, the question, the controls, the picture."
+          more="The question holds the longer words. A test badge stands after it, a short word in the corner."
+          test={<HoldsUp row={{ kind: 'win_estimate', result: 'holds_up' }} />}
+          few="games"
+          controls={
+            <Seg
+              label="Side"
+              value={side}
+              options={[
+                ['both', 'Both'],
+                ['one', 'One'],
+              ]}
+              onChange={setSide}
+            />
+          }
+        >
+          <ShareBar share={of([29, 48])} league={50} />
         </Spec>
       </Tile>
     </Bento>
@@ -224,9 +190,11 @@ export function Controls() {
           part="Hint"
           use="Never the only place for a number."
         >
-          <Hint tip="The words behind it, for the pointer, a finger and the keyboard.">
-            Point at me
-          </Hint>
+          <div className="grid grid-cols-[minmax(0,1fr)] justify-items-start gap-2">
+            <Hint tip={NOTE}>Press this word</Hint>
+            <p className="text-label text-muted-foreground">It opens a note like this one:</p>
+            <p className={cn(TIP_SURFACE, 'max-w-full rounded-md p-3')}>{NOTE}</p>
+          </div>
         </Spec>
       </Tile>
     </Bento>
@@ -237,16 +205,26 @@ export function Controls() {
 export const States = () => (
   <Bento page="design-states">
     <Tile id="holds" span={4}>
-      <Block mark={MARKS[1]} title="Did it hold up?" lead="Beside every call we tested.">
+      <Spec
+        mark={MARKS[1]}
+        title="Did it hold up?"
+        part="HoldsUp"
+        use="Beside every call we tested."
+      >
         <div className="grid justify-items-start gap-3">
           <HoldsUp label="Tested" row={{ kind: 'win_estimate', result: 'holds_up' }} />
           <HoldsUp label="A record" row={{ kind: 'win_estimate', result: 'record_only' }} />
           <HoldsUp label="Too few" row={{ kind: 'win_estimate', result: 'too_few_games' }} />
         </div>
-      </Block>
+      </Spec>
     </Tile>
     <Tile id="empty" span={4}>
-      <Block mark={MARKS[2]} title="Nothing to show" lead="What is missing, and the way out.">
+      <Spec
+        mark={MARKS[2]}
+        title="Nothing to show"
+        part="EmptyState"
+        use="What is missing, and the way out."
+      >
         <div className="*:mt-0">
           <EmptyState
             what="No games on this side"
@@ -254,14 +232,20 @@ export const States = () => (
             remove={[{ label: 'Show all games', run: () => {} }]}
           />
         </div>
-      </Block>
+      </Spec>
     </Tile>
     <Tile id="error" span={4}>
-      <Block mark={MARKS[3]} title="It failed" lead="What happened, and one button that helps.">
-        <div className="*:mt-0">
+      <Spec
+        mark={MARKS[3]}
+        title="It failed"
+        part="ErrorNotice, FailedNote"
+        use="What happened, and one button that helps."
+      >
+        <div className="grid gap-3 *:mt-0">
           <ErrorNotice />
+          <FailedNote />
         </div>
-      </Block>
+      </Spec>
     </Tile>
   </Bento>
 )
@@ -272,7 +256,7 @@ export function Marks() {
   return (
     <Bento page="design-marks">
       <Tile id="glyphs" span={7}>
-        <Block mark={MARKS[0]} title="Marks" lead="One in front of every title.">
+        <Spec title="Marks" part="Glyph" use="One in front of every title.">
           <ul className="grid grid-cols-3 gap-2 @md:grid-cols-5 @2xl:grid-cols-7">
             {(Object.keys(GLYPHS) as GlyphName[]).map((g) => (
               <li
@@ -285,10 +269,15 @@ export function Marks() {
               </li>
             ))}
           </ul>
-        </Block>
+        </Spec>
       </Tile>
       <Tile id="winter" span={5}>
-        <Block mark={MARKS[3]} title="Winter" lead="December to February. Touch one of them.">
+        <Spec
+          mark={MARKS[3]}
+          title="Winter"
+          part="winter, TeamBadge"
+          use="December to February. Touch one of them."
+        >
           {on ? (
             <div className="relative h-36 overflow-hidden rounded-md bg-background">
               <Garland live={live} className="absolute inset-x-1 top-1" />
@@ -310,10 +299,10 @@ export function Marks() {
           <Part title="Teams" className="mt-5">
             <span className="flex gap-3">
               <TeamBadge slug="cloud9" tag="C9" className="size-10" />
-              <TeamBadge slug="design-sample" tag="AT" className="size-10" />
+              <TeamBadge slug="Atlas" tag="AT" className="size-10" />
             </span>
           </Part>
-        </Block>
+        </Spec>
       </Tile>
     </Bento>
   )

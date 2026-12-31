@@ -1,3 +1,5 @@
+import type { TipData } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { type CSSProperties, type ReactNode, useId } from 'react'
 import { useArrival } from '@/hooks/use-arrival'
 import type { Go } from '@/lib/nav/go'
@@ -137,7 +139,7 @@ const LIVE = 'row-live min-h-11 sm:min-h-0'
 const PANEL = 'mx-1.5 w-auto rounded-md bg-raised px-3 py-2.5 hover:bg-accent-tint @md:py-2.5'
 
 type RowProps = CellsProps & {
-  tip?: string
+  tip?: TipData
   on?: boolean
   pressed?: boolean
   onHover?: (on: boolean) => void
@@ -163,9 +165,8 @@ export function Row({
   const leave = onHover && (() => onHover(false))
   return (
     <li
-      ref={at}
       aria-current={chosen || undefined}
-      data-tip={onPick ? undefined : tip}
+      {...tipOn(onPick ? undefined : tip, at)}
       tabIndex={tip && !onPick && !link ? 0 : undefined}
       onMouseEnter={enter}
       onMouseLeave={leave}
@@ -184,7 +185,7 @@ export function Row({
         <button
           type="button"
           aria-labelledby={id}
-          data-tip={tip}
+          {...tipOn(tip)}
           aria-pressed={pressed}
           onClick={onPick}
           onFocus={enter}

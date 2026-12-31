@@ -28,8 +28,10 @@ vi.mock('@/api/generated', async (real) => ({
 }))
 
 import { useHeadArt } from '@/hooks/use-head-art'
+import { tipText } from '@/lib/stats/tip'
 
 const art = () => renderHook(useHeadArt).result.current!
+const tips = () => art().slices?.map((s) => tipText(s.tip!))
 
 beforeEach(() => {
   at.page = 'utility'
@@ -38,15 +40,12 @@ beforeEach(() => {
 })
 
 it('cuts the banner into the maps of the team, the most played on the right', () => {
-  expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Bind\nWon: 50% (5/10 maps)',
-    'Lotus\nWon: 50% (15/30 maps)',
-  ])
+  expect(tips()).toEqual(['Bind\nMaps won\n50%, 5/10 maps', 'Lotus\nMaps won\n50%, 15/30 maps'])
 })
 
 it('shows the agent of each player on Players', () => {
   at.page = 'players'
-  expect(art().slices?.map((s) => s.tip)).toEqual(['Jett\nP: won 50% (6/12 maps)'])
+  expect(tips()).toEqual(['Jett\nP, maps won\n50%, 6/12 maps'])
 })
 
 it('a picked map fills the banner', () => {
@@ -57,8 +56,8 @@ it('a picked map fills the banner', () => {
 it('tells the record of both teams where a page is about both', () => {
   at.page = 'matchup'
   at.vs = 'b'
-  expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Bind\nA: won 50% (5/10 maps)\nB: won 50% (4/8 maps)',
-    'Lotus\nA: won 50% (15/30 maps)\nB: has not played it',
+  expect(tips()).toEqual([
+    'Bind\nMaps won\nA: 50%, 5/10 maps\nB: 50%, 4/8 maps',
+    'Lotus\nMaps won\nA: 50%, 15/30 maps\nB: no maps',
   ])
 })

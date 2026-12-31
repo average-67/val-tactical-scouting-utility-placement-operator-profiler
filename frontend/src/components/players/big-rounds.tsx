@@ -4,7 +4,7 @@ import { Block } from '@/components/shared/layout'
 import { PlayerName } from '@/components/shared/names'
 import { NAME_CELL, NameTag } from '@/components/shared/pair-table'
 import { Table } from '@/components/ui/table'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { BIG_COLUMNS, bigRoundsGrid, CLUTCHES, COLUMN_HEAT, MULTIKILLS } from './big-rounds-data'
 
@@ -48,9 +48,10 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
               {r.cells.map((c, i) => (
                 <td key={BIG_COLUMNS[i]} className={cn('h-14 px-2', split(i))}>
                   <HeatCell
-                    sm
                     share={c?.share}
-                    tip={c ? tip(`${r.name}: ${c.what}`, gamesLine(c.share, 'rounds')) : undefined}
+                    tip={
+                      c ? shareCard(r.name, c.share, { sub: c.what, unit: 'rounds' }) : undefined
+                    }
                     heat={COLUMN_HEAT[i]?.heat}
                     depth={c?.share.count ? COLUMN_HEAT[i]?.depth : 0}
                   />

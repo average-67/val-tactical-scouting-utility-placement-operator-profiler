@@ -37,7 +37,7 @@ hooks = [
   { id = "ruff-format", name = "ruff format", language = "system", entry = "uv run --frozen ruff format --check", types = ["python"] },
   { id = "ruff-check", name = "ruff check", language = "system", entry = "uv run --frozen ruff check", types = ["python"] },
   { id = "ty", name = "ty", language = "system", entry = "uv run --frozen ty check", types = ["python"], pass_filenames = false },
-  { id = "pytest", name = "pytest", language = "system", entry = "uv run --frozen pytest -q", stages = ["pre-push"], always_run = true, pass_filenames = false },
+  { id = "pytest", name = "pytest", language = "system", entry = "uv run --frozen pytest -q", stages = ["pre-push"], files = '^(backend|contract)/|(^|/)pyproject\.toml$|^uv\.lock$', pass_filenames = false },
   { id = "uv-sync", name = "uv sync", language = "system", entry = "uv sync", stages = ["post-merge"], always_run = true, pass_filenames = false },
   # frontend
   { id = "oxfmt", name = "oxfmt", language = "system", entry = "npm --prefix frontend run format:check", files = '^frontend/', pass_filenames = false },

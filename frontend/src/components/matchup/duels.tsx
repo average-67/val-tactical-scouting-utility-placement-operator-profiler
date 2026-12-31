@@ -9,7 +9,7 @@ import { useLineup } from '@/hooks/use-lineup'
 import { useChoice } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { unitCount } from '@/lib/text/units'
 import { busiest, DuelMode, duelPair, DuelSide } from './duels-data'
 
@@ -27,6 +27,14 @@ const KIND: Record<DuelMode, string> = {
   trade: 'trade kills',
   damage: 'damage',
   operator: 'kills with an Operator',
+}
+
+const COUNTED: Record<DuelMode, string> = {
+  all: 'kills',
+  first: 'first kills',
+  trade: 'trade kills',
+  damage: 'damage',
+  operator: 'Operator kills',
 }
 
 const SIDE_SIZE = 5
@@ -90,7 +98,13 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
         pairOf={(row, col) => {
           const pair = duelPair(duels, row, col, mode)
           return (
-            pair && { ...pair, tip: tip(`${row} against ${col}`, gamesLine(pair.left, KIND[mode])) }
+            pair && {
+              ...pair,
+              tips: [
+                shareCard(`${row} against ${col}`, pair.left, { unit: COUNTED[mode] }),
+                shareCard(`${col} against ${row}`, pair.right, { unit: COUNTED[mode] }),
+              ],
+            }
           )
         }}
       />

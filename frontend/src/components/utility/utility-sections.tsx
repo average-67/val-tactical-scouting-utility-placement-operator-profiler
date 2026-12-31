@@ -12,8 +12,8 @@ import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
-import { GREY_UNDER, numberOf, percentText, solid, shareText } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { GREY_UNDER, numberOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { headlineSpot, noCellWhy, utilityLines } from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
 
@@ -107,11 +107,10 @@ export function UtilityHero({ v }: ViewProps) {
             label: 'Rounds there',
             ...numberOf(spot.rounds, 'rounds'),
             league: solid(spot.league) ? `league ${percentText(spot.league)}` : undefined,
-            tip: tip(
-              'Rounds there',
-              gamesLine(spot.rounds, 'rounds'),
-              againstLine(spot.rounds, spot.league, undefined, 'rounds'),
-            ),
+            tip: shareCard('Rounds there', spot.rounds, {
+              unit: 'rounds',
+              league: spot.league,
+            }),
           },
           ...(spot.median_s === null || spot.timed.count < GREY_UNDER
             ? []
@@ -119,7 +118,7 @@ export function UtilityHero({ v }: ViewProps) {
                 {
                   label: 'Usually at',
                   value: `${Math.round(spot.median_s)} s`,
-                  tip: `Casts timed: ${shareText(spot.timed, 'casts')}`,
+                  tip: `After the buy phase, ${xOfN(spot.timed, 'casts')}`,
                 },
               ]),
         ]

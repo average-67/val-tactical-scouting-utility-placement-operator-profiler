@@ -35,38 +35,39 @@ export const SideName = ({ side }: SideNameProps) => (
   </span>
 )
 
-type GlyphProps = {
-  src: string
-  w: number
-  h: number
-  label: string
-  className?: string
-}
+type MaskProps = { src: string; w: number; h: number; className?: string; label?: string }
 
-function Glyph({ src, w, h, label, className }: GlyphProps) {
+function Mask({ src, w, h, className, label, ...props }: MaskProps) {
   const m = `url("${src}")`
   return (
-    <Tip tip={label}>
-      <span
-        role="img"
-        aria-label={label}
-        className={cn('inline-block shrink-0 bg-foreground', className)}
-        style={{
-          width: w,
-          height: h,
-          maskImage: m,
-          WebkitMaskImage: m,
-          maskSize: 'contain',
-          WebkitMaskSize: 'contain',
-          maskRepeat: 'no-repeat',
-          WebkitMaskRepeat: 'no-repeat',
-          maskPosition: 'center',
-          WebkitMaskPosition: 'center',
-        }}
-      />
-    </Tip>
+    <span
+      {...props}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      className={cn('inline-block shrink-0 bg-foreground', className)}
+      style={{
+        width: w,
+        height: h,
+        maskImage: m,
+        WebkitMaskImage: m,
+        maskSize: 'contain',
+        WebkitMaskSize: 'contain',
+        maskRepeat: 'no-repeat',
+        WebkitMaskRepeat: 'no-repeat',
+        maskPosition: 'center',
+        WebkitMaskPosition: 'center',
+      }}
+    />
   )
 }
+
+type GlyphProps = MaskProps & { label: string; sub?: string }
+
+const Glyph = ({ sub, ...mask }: GlyphProps) => (
+  <Tip tip={{ title: mask.label, sub, quiet: true }}>
+    <Mask {...mask} />
+  </Tip>
+)
 
 type AbilityIconProps = {
   ability: string
@@ -85,7 +86,7 @@ export function AbilityIcon({ ability, size = 22, className }: AbilityIconProps)
       className={cn('bg-muted-foreground', className)}
     />
   ) : (
-    <Tip tip={name}>
+    <Tip tip={{ title: name, quiet: true }}>
       <span
         className="inline-grid shrink-0 place-items-center rounded-sm bg-secondary text-caption text-muted-foreground"
         style={{ width: size, height: size }}
@@ -142,6 +143,7 @@ export function RoleIcon({ agent, size = 18, className }: RoleIconProps) {
       w={size}
       h={size}
       label={ROLE_NAME[r]}
+      sub="Role"
       className={cn('bg-muted-foreground', className)}
     />
   ) : null
@@ -193,7 +195,7 @@ type GunProps = { weapon: string; width: number; name?: string }
 /** A gun in a row or a tile, shaded like `GunArt`; `WeaponImage` is its shape alone, for a mark on colour. */
 export const Gun = ({ weapon, width, name = capitalise(weapon) }: GunProps) =>
   hasWeaponImage(weapon) ? (
-    <Tip tip={name}>
+    <Tip tip={{ title: name, quiet: true }}>
       <img
         src={weaponImage(weapon)}
         alt={name}

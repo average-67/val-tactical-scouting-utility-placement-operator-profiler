@@ -3,9 +3,11 @@ import { type ReactNode, useState } from 'react'
 import { ThemeToggle } from '@/components/app/theme-toggle'
 import { Answers } from '@/components/design/answers'
 import { GameKit } from '@/components/design/game-kit'
-import { Cards, Controls, Marks, States, Tables } from '@/components/design/kit'
+import { Cards, Controls, Marks, States } from '@/components/design/kit'
 import { type SampleState, SampleStates, STATES } from '@/components/design/spec'
+import { Tables } from '@/components/design/table-samples'
 import { Tokens } from '@/components/design/tokens'
+import { Tooltips } from '@/components/design/tooltips'
 import { WidgetSamples } from '@/components/design/widget-samples'
 import { Seg } from '@/components/shared/layout'
 import { Button } from '@/components/ui/button'
@@ -23,6 +25,7 @@ const PARTS = [
   ['controls', 'Controls', Controls],
   ['states', 'States', States],
   ['marks', 'Marks', Marks],
+  ['tooltips', 'Tooltips', Tooltips],
   ['basics', 'Basics', Tokens],
 ] as const satisfies readonly (readonly [string, string, () => ReactNode])[]
 

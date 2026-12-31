@@ -1,6 +1,6 @@
 import { useSettling } from '@/hooks/use-settling'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
-import { ChevronsUpDown, Menu, X, type LucideIcon } from 'lucide-react'
+import { Menu, X, type LucideIcon } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/use-active-mark'
@@ -32,6 +32,7 @@ import { DisplayMenu } from './display-menu'
 import { RAIL, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
 import { LateFooter } from './late-footer'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { SideTeam } from './side-team'
 import { SidebarContext } from './sidebar-context'
 import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
 import { APP } from '@/lib/game/app'
@@ -65,8 +66,6 @@ function Brand() {
   )
 }
 
-const LONG_NAME = 13
-
 type TeamCardProps = { team: string; rail?: boolean }
 
 function TeamCard({ team, rail = false }: TeamCardProps) {
@@ -75,47 +74,28 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const current = options.find((t) => t.slug === team)
   const place = current && teamPlace(current)
-  const name = current?.name ?? team
   return (
     <SidebarGroup className="relative">
       <CardWinter rail={rail} />
-      <Link
-        {...chooseTarget(page)}
-        className={cn(
-          'tap group flex w-full items-center gap-3 rounded-lg bg-raised text-left shadow-(--shadow-float) ring-1 ring-transparent hover:ring-brand',
-          'overflow-hidden transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
-          rail ? 'p-0' : 'p-3',
-        )}
+      <SideTeam
+        go={chooseTarget(page)}
+        label="Change team, scouting"
+        art={<TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />}
+        name={current?.name ?? team}
+        rail={rail}
+        big
       >
-        <span className="sr-only">Change team, scouting </span>
-        <TeamBadge slug={team} tag={current?.tag ?? team} className="size-10" />
-        <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
-          <span
-            className={cn(
-              'text-section font-semibold group-hover:text-brand-2',
-              name.length > LONG_NAME ? 'line-clamp-2 whitespace-normal' : 'block truncate',
-            )}
-          >
-            {name}
+        {place && (
+          <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+            {place.flag && <Flag src={place.flag} />}
+            <span className="truncate">{place.label}</span>
           </span>
-          {place && (
-            <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-              {place.flag && <Flag src={place.flag} />}
-              <span className="truncate">{place.label}</span>
-            </span>
-          )}
-          {current && <TeamCounts team={current} />}
-          {!detail && (
-            <span className="block text-caption whitespace-nowrap text-faint">
-              {APP.resultsOnly}
-            </span>
-          )}
-        </span>
-        <ChevronsUpDown
-          aria-hidden
-          className="rail-fade size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-        />
-      </Link>
+        )}
+        {current && <TeamCounts team={current} />}
+        {!detail && (
+          <span className="block text-caption whitespace-nowrap text-faint">{APP.resultsOnly}</span>
+        )}
+      </SideTeam>
     </SidebarGroup>
   )
 }
@@ -245,7 +225,10 @@ function PhoneNav() {
       </SheetTrigger>
       <SheetContent onClick={closeOnLink}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
-        <Sidebar className="relative isolate h-full overflow-y-auto px-4 py-5">
+        <Sidebar
+          data-tip-theme="neutral"
+          className="relative isolate h-full overflow-y-auto px-4 py-5"
+        >
           <SidebarSky />
           <SidebarHeader className="justify-between">
             <Brand />
@@ -269,6 +252,7 @@ export function AppShell() {
   const team = useNavTeam()
   const { rail, width } = useRail()
   const settling = useSettling()
+  const path = useLocation({ select: (l) => l.pathname })
   return (
     <>
       <div data-app className="flex min-h-svh">
@@ -279,8 +263,9 @@ export function AppShell() {
           Skip to the page
         </a>
         <Intro name={APP.name} />
-        <TipLayer />
+        <TipLayer key={path} />
         <Sidebar
+          data-tip-theme="neutral"
           data-rail={rail || undefined}
           className={cn(
             'sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
@@ -303,7 +288,10 @@ export function AppShell() {
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
+          <header
+            data-tip-theme="neutral"
+            className="sticky top-0 z-35 border-b border-border bg-card lg:hidden print:hidden"
+          >
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
               <div className="flex items-center gap-1">
                 <PhoneNav />

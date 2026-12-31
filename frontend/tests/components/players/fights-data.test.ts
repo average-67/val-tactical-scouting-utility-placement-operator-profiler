@@ -4,12 +4,14 @@ import {
   bestWorst,
   kdText,
   perRound,
+  sideCard,
   snipersFirst,
   styles,
   tradeNames,
   tradePair,
 } from '@/components/players/fights-data'
 import type { Fought } from '@/components/players/fights-data'
+import { tipText } from '@/lib/stats/tip'
 
 const s = (count: number, total: number) => ({ count, total })
 const fights = (kills: number, deaths: number, first: number, clutch = s(0, 0)): Fights => ({
@@ -55,6 +57,19 @@ describe('fights data', () => {
     const order = snipersFirst([gun('a', 9), gun('b', 5, 10), gun('c', 10), gun('d', 0)])
     expect(order.map((p) => p.name)).toEqual(['c', 'b', 'a', 'd'])
   })
+})
+
+it('puts a share of a player beside its attack and defence parts', () => {
+  const p = {
+    fights: { kast: s(30, 40) },
+    sides: [
+      { side: 'attacker', fights: { kast: s(18, 20) } },
+      { side: 'defender', fights: { kast: s(12, 20) } },
+    ],
+  } as unknown as Fought
+  expect(tipText(sideCard('OXY', (f) => f.kast, p, { sub: 'KAST' }))).toBe(
+    'OXY\nKAST\n75%, 30/40 rounds\nAttack: 90%, 18/20 rounds\nDefence: 60%, 12/20 rounds',
+  )
 })
 
 describe('trades', () => {

@@ -1,8 +1,10 @@
+import type { TipCard } from '@/lib/stats/tip'
+
 /** One picture laid over the whole banner. */
 export type Picture = { image: string; size?: string; at?: string }
 
 /** One of the slices the banner is cut into while nothing is picked. */
-export type Slice = Picture & { id: string; tip?: string }
+export type Slice = Picture & { id: string; tip?: TipCard }
 
 export type HeadPicture = {
   id: string

@@ -68,7 +68,7 @@ it('opens a gun from its card, on the map of the page', () => {
 it('opens the holder and the agent from the block of holders', () => {
   const o = {
     by_player: [{ player: 'OXY', held: share, won_with: share, opening_duels: share }],
-    by_agent: [{ agent: 'jett', held: share }],
+    by_agent: [{ agent: 'jett', held: share, won_with: share, opening_duels: share }],
     by_buy: {},
     by_map: [],
     won_with: share,

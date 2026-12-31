@@ -51,6 +51,14 @@ export function MapDrop({ block, pins, setPins, editing, children }: MapDropProp
   )
 }
 
+const pinTip = (name: string) => ({
+  title: `Drag ${name}`,
+  rows: [
+    { name: 'Move', value: 'Arrow keys' },
+    { name: 'Remove', value: 'Delete' },
+  ],
+})
+
 type PinIconProps = {
   block: string
   pin: Pin
@@ -78,7 +86,7 @@ function PinIcon({ block, pin, index, pins, setPins, editing }: PinIconProps) {
     )
   const { onKeyDown: _skip, ...pointer } = d.listeners ?? {}
   return (
-    <Tip tip="Drag it, or use the arrow keys; Delete removes it">
+    <Tip tip={pinTip(pin.name)}>
       <button
         type="button"
         ref={d.setNodeRef}

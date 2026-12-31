@@ -20,7 +20,6 @@ export function saveTeam(team: string) {
   writeStored(SCOUTED, team)
 }
 
-export const NOT_IN_DATA = 'none'
 const MINE = 'my-team'
 let kept: string | undefined
 const listeners = new Set<() => void>()
@@ -31,7 +30,7 @@ const readMine = () => {
 
 export function rememberMyTeam(slug: string) {
   kept = slug
-  carryOpponent(slug && slug !== NOT_IN_DATA ? slug : undefined)
+  carryOpponent(slug || undefined)
   writeStored(MINE, slug)
   listeners.forEach((l) => l())
 }

@@ -5,9 +5,10 @@ import { PairBars } from '@/components/shared/bars'
 import { Note } from '@/components/shared/layout'
 import type { MapPoint } from '@/components/map/map-view'
 import { MapView } from '@/components/map/map-view'
-import { Share } from '@/components/shared/share'
 import { cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
+import { isFaded, pct, percentText, type Share, xOfN } from '@/lib/stats/shapes'
+import { ChartKind, type TipBar } from '@/lib/stats/tip'
 import { tellApart } from '@/lib/text/format'
 import type { SIDES } from './matchup-data'
 
@@ -22,24 +23,27 @@ type DifferenceMapProps = {
 
 const SHOWN = 8
 
+const sideBar = (name: string, share: Share, look: string): TipBar => ({
+  name,
+  look,
+  part: pct(share),
+  value: share.total ? percentText(share) : undefined,
+  note: xOfN(share, 'rounds'),
+  few: isFaded(share),
+})
+
 const gapPoint = (r: CellDiff, names: [string, string]): MapPoint => {
-  const [t, o] = [
-    r.team.total ? r.team.count / r.team.total : 0,
-    r.opponent.total ? r.opponent.count / r.opponent.total : 0,
-  ]
+  const [t, o] = [pct(r.team), pct(r.opponent)]
   return {
     id: String(r.cell),
     ...cellToUv(r.cell),
-    weight: Math.abs(t - o),
+    weight: Math.abs(t - o) / 100,
     colour: t >= o ? 'var(--chart-1)' : 'var(--chart-2)',
     label: r.callout,
-    value: (
-      <>
-        {names[0]}: <Share share={r.team} unit="rounds" percent />
-        <br />
-        {names[1]}: <Share share={r.opponent} unit="rounds" percent />
-      </>
-    ),
+    chart: {
+      kind: ChartKind.bars,
+      bars: [sideBar(names[0], r.team, 'bg-chart-1'), sideBar(names[1], r.opponent, 'bg-chart-2')],
+    },
   }
 }
 

@@ -6,7 +6,6 @@
   --spacing-cell: 44px;
   --spacing-cell-sm: 28px;
   --spacing-plot: 208px;
-  --spacing-plot-sm: 80px;
   --text-mark: 12px;
   --text-mark--line-height: 16px;
   --opacity-few: 0.5;
@@ -100,6 +99,7 @@
   }
   .go-whole:focus-visible::after {
     outline: 2px solid var(--ring);
+    outline-offset: -2px;
   }
 }
 
@@ -156,7 +156,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   :is(.bg-raised, .turns).rounded-md:has(.go-whole):not(:has(.row-live)),
-  .tile.turns:has(> a) {
+  .tile.turns:has(> a),
+  .tile.lift {
     transition-property: translate, box-shadow, border-color, background-color;
     transition-duration: var(--dur-fast);
     transition-timing-function: var(--ease);

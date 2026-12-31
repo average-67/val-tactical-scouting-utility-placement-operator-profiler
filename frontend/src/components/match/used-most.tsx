@@ -6,7 +6,8 @@ import { MapName, TeamName } from '@/components/shared/names'
 import { Share } from '@/components/shared/share'
 import { useLinks } from '@/hooks/use-links'
 import { abilityTitle } from '@/lib/map/layer'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
@@ -23,14 +24,19 @@ export function UsedMost({ m, team, opponent }: UsedMostProps) {
       <ul className="grid gap-2 @lg:grid-cols-3 @[52rem]:grid-cols-5">
         {m.utility.map(({ ability, agent, casts, rounds }) => {
           const caster = m.players.find((p) => p.agent === agent)?.name
+          const about = shareCard(
+            `${capitalise(agent)}'s ${abilityTitle(ability).toLowerCase()}`,
+            rounds,
+            {
+              unit: 'rounds',
+              sub: 'Rounds with a cast',
+              rows: caster ? [{ name: 'Cast by', value: caster }] : [],
+            },
+          )
           return (
             <li
               key={ability}
-              data-tip={tip(
-                `${capitalise(agent)}'s ${abilityTitle(ability).toLowerCase()}`,
-                `${unitCount(casts, 'casts')}${caster ? ` by ${caster}` : ''}`,
-                gamesLine(rounds, 'rounds'),
-              )}
+              {...tipOn(about)}
               className="relative flex items-center gap-3 rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)"
             >
               <CastIcon agent={agent} ability={ability} size={32} />

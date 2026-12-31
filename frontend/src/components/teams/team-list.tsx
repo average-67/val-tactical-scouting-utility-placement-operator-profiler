@@ -3,8 +3,8 @@ import { Search } from 'lucide-react'
 import { type ComponentProps, useEffect, useRef } from 'react'
 import { useKept } from '@/hooks/use-kept'
 import type { Go } from '@/lib/nav/go'
+import { tipOn } from '@/lib/app/tips'
 import { cn } from '@/lib/utils'
-import { GoSign } from '@/components/shared/go'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { searchTeams } from '@/lib/teams/team-search'
@@ -159,15 +159,16 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
               asChild
               className={cn(
                 'flex h-full w-full min-w-0 items-center gap-4 p-4 text-left sm:px-6 sm:py-3',
-                t.off ? 'text-muted-foreground [&_img]:opacity-45 [&_img]:grayscale' : 'lift',
+                t.off
+                  ? 'text-muted-foreground [&_img]:opacity-45 [&_img]:grayscale'
+                  : 'group/team tile lift hover:bg-(--lift-bg) hover:shadow-(--shadow-2)!',
               )}
             >
-              <Tile go={t.off ? undefined : linkOf(t.slug)}>
+              <Tile go={t.off ? undefined : linkOf(t.slug)} met={t.met}>
                 <TeamBadge slug={t.slug} tag={t.tag} />
                 <span className="min-w-0">
-                  <span className="block font-semibold break-words">
+                  <span className="block font-semibold break-words group-hover/team:text-(--accent-text)">
                     {t.name}
-                    {!t.off && <GoSign />}
                   </span>
                   <TeamPlace team={t} />
                   <TeamCounts team={t} />
@@ -186,11 +187,11 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
   )
 }
 
-type TileProps = ComponentProps<'div'> & { go?: Go }
+type TileProps = ComponentProps<'div'> & { go?: Go; met?: string }
 
-const Tile = ({ go, children, className }: TileProps) =>
+const Tile = ({ go, met, children, className }: TileProps) =>
   go ? (
-    <Link {...go} className={className}>
+    <Link {...go} {...tipOn(met)} className={className}>
       {children}
     </Link>
   ) : (
