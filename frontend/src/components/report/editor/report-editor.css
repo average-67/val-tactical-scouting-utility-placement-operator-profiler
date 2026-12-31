@@ -238,6 +238,7 @@ button.ed-pin { cursor: grab; touch-action: none; }
 
 @media screen {
   .rp-tile :is(.rp-name, .rp-note):has(.go) { margin-block: -4px; padding-block: 4px; }
+  .rp-tile .rp-name:has(.go) + .rp-note:has(.go) { margin-top: 5px; }
 }
 @media screen and (max-width: 767px), screen and (pointer: coarse) {
   :is(.ed-btn, .ed-field, .ed-block, .ed-reset, .ed-icon:not(.ed-tx)) { min-height: 44px; }
