@@ -1,6 +1,7 @@
 import { useAccess, useBackgroundEffects } from '@/lib/app/theme'
 import { Backdrop } from './backdrop/backdrop'
 import { Snow } from '@/components/app/winter/snow'
+import { SnowBits } from '@/components/app/winter/snow-bits'
 import { useNoticing } from '@/hooks/screen/use-notice'
 import { useWinter } from '@/hooks/screen/use-winter'
 
@@ -13,6 +14,7 @@ export function Background() {
     <>
       <Backdrop />
       {snow && !still && <Snow />}
+      {live && <SnowBits />}
     </>
   )
 }

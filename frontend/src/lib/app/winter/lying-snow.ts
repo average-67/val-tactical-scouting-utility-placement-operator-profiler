@@ -27,7 +27,7 @@ export function lyingSnow(long: number, seed: number) {
   })
 }
 
-const DOTS = 3
+const DOTS = 4
 
 export function snowGround(long: number, high: number) {
   const turn = (x: number, times: number) => Math.sin((2 * Math.PI * x * times) / long)
@@ -40,8 +40,8 @@ export function snowGround(long: number, high: number) {
       .map((up, x) => {
         const deep = up - 1 - y
         if (deep < 0) return '.'
-        if (deep < 2) return 'c'
-        return (x + y) % 2 || (deep > DOTS && y % 2) ? '.' : 's'
+        if (deep < 3) return deep < 2 ? 'c' : 's'
+        return (x + y) % 2 || (deep > DOTS && y % 2) ? '.' : 'p'
       })
       .join('')
   })

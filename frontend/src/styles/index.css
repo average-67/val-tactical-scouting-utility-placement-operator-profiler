@@ -100,12 +100,19 @@
 
 :root, .stage {
   --snow: var(--ink-9);
-  --snow-cap: var(--ink-12);
-  --snow-body: var(--ink-11);
-  --snow-shade: var(--ink-9);
-  --snow-ink: var(--ink-1);
-  --snow-pine: var(--ink-8);
-  --real-edge: var(--ink-1);
+  --snow-cap: #f5f8fc;
+  --snow-body: #eaf0f7;
+  --snow-shade: #a9bbd0;
+  --snow-dots: #6b7f99;
+  --snow-ink: #151c28;
+  --snow-coat: #3b4d6b;
+  --snow-chick: #8193ab;
+  --snow-beak: #ff9b3d;
+  --snow-twig: #96694a;
+  --snow-star: #ffd24a;
+  --snow-pine: #2f9e6b;
+  --snow-pine-dark: #1f7350;
+  --real-edge: #05070a;
 
   --badge-1: #e0558f;
   --badge-2: #14a585;
@@ -233,11 +240,13 @@ html[data-game="val"][data-theme="light"] {
   --bevel: rgb(18 23 29 / 0.08);
   --snow: var(--ink-7);
   --snow-cap: #ffffff;
-  --snow-body: var(--ink-2);
-  --snow-shade: var(--ink-7);
-  --snow-ink: var(--ink-12);
-  --snow-pine: var(--ink-9);
-  --real-edge: var(--ink-8);
+  --snow-body: #ffffff;
+  --snow-shade: #b3c2d4;
+  --snow-dots: #a3b1c2;
+  --snow-coat: #2c3a52;
+  --snow-pine: #2b8f61;
+  --snow-pine-dark: #1b6446;
+  --real-edge: #46556a;
   --primary: #a82636;
   --primary-foreground: #ffffff;
   --accent-text: #871a28;
