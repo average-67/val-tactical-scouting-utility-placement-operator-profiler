@@ -13,7 +13,7 @@ FITS = {
     String: {"text"},
     Boolean: {"bool"},
     DateTime: {"timestamptz"},
-    ARRAY: {"_text", "_float4"},
+    ARRAY: {"_text", "_float4", "_int4"},
     JSONB: {"jsonb"},
 }
 COLUMNS = """
