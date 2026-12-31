@@ -97,7 +97,8 @@ class _Walk:
         self.teams.add(c.team)
         self.games.add(c.game)
 
-    def _forecast(self, into: dict[int, list[float]], c: Chance, p: float, base: float) -> None:
+    @staticmethod
+    def _forecast(into: dict[int, list[float]], c: Chance, p: float, base: float) -> None:
         own, ref = into[c.series]
         into[c.series] = [own + brier(p, c.x, c.n), ref + brier(base, c.x, c.n)]
 
@@ -123,8 +124,8 @@ def compare(chances: Iterable[Chance], prior: int, rounds: Rounds) -> Compared:
     for c in found:
         starts[c.series] = min(starts.get(c.series, c.at), c.at)
     walk = _Walk(prior, rounds)
-    ordered = sorted(found, key=lambda c: (starts[c.series], c.series, c.at, c.game, c.unit))
-    for _, group in groupby(ordered, key=lambda c: starts[c.series]):
+    ordered = sorted(found, key=lambda f: (starts[f.series], f.series, f.at, f.game, f.unit))
+    for _, group in groupby(ordered, key=lambda f: starts[f.series]):
         together = list(group)
         for c in together:
             walk.score(c)

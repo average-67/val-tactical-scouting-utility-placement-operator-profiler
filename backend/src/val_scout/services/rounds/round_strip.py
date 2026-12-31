@@ -101,10 +101,10 @@ def _percent(p: float | None) -> float | None:
 
 def strip(store: Store, g: Game, team: str) -> list[HistoryRound]:
     mine, chance = round_results(store).get((g.game, team), []), chances(store)
-    called = {
+    given = {
         r.round: chance.get((g.game, r.round, team if r.won else g.opponent(team))) for r in mine
     }
-    against = sorted((p, number) for number, p in called.items() if p is not None and p < EVEN)
+    against = sorted((p, number) for number, p in given.items() if p is not None and p < EVEN)
     turning = {number: p for p, number in against[:TURNING_ROUNDS]}
     return [
         HistoryRound(

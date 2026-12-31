@@ -129,9 +129,9 @@ def _game(
     group: str,
     rounds: int,
     parts: Mapping[str, int],
-    worn: Mapping[str, tuple[int, int]] = MappingProxyType({}),
+    shares: Mapping[str, tuple[int, int]] = MappingProxyType({}),
 ) -> Game:
-    return Game(u.game, u.series, u.event, u.at, u.team, group, rounds, parts, worn)
+    return Game(u.game, u.series, u.event, u.at, u.team, group, rounds, parts, shares)
 
 
 class Flags(Study[list[FeatureNote]]):

@@ -63,8 +63,8 @@ def walk(thrown: Iterable[Thrown], size: int) -> dict[int, list[int]]:
     league: dict[tuple[str, str, str], Tally] = defaultdict(Tally)
     teams: dict[tuple[str, tuple[str, str, str]], Tally] = defaultdict(Tally)
     out: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
-    ordered = sorted(found, key=lambda r: (starts[r.series], r.series))
-    for _, group in groupby(ordered, key=lambda r: starts[r.series]):
+    ordered = sorted(found, key=lambda t: (starts[t.series], t.series))
+    for _, group in groupby(ordered, key=lambda t: starts[t.series]):
         together = list(group)
         for r in together:
             mine, everyone = teams[r.team, r.spot], league[r.spot]
