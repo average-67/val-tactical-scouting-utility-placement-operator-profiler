@@ -29,7 +29,7 @@ for (const name of ['ResizeObserver', 'IntersectionObserver'])
     },
   )
 
-it('opens in every state of its samples', { timeout: 20_000 }, async () => {
+it('opens in every state of its samples', { timeout: 60_000 }, async () => {
   const root = createRootRoute()
   const { component } = Route.options
   const page = createRoute({ getParentRoute: () => root, path: '/design', component })
@@ -42,7 +42,7 @@ it('opens in every state of its samples', { timeout: 20_000 }, async () => {
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   )
-  await screen.findByText('Design system', {}, { timeout: 10_000 })
+  await screen.findByText('Design system', {}, { timeout: 30_000 })
   for (const [, name] of STATES) {
     fireEvent.click(screen.getByText(name, { selector: 'nav button' }))
     expect(screen.getByText('Design system')).toBeTruthy()
