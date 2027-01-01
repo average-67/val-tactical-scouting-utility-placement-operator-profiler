@@ -165,7 +165,6 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
               <span aria-hidden>Animation speed</span>
               <Slider
                 label="Animation speed"
-                className="max-md:data-[orientation=horizontal]:h-11"
                 min={LEVEL.min}
                 max={LEVEL.max}
                 step={LEVEL.step}
