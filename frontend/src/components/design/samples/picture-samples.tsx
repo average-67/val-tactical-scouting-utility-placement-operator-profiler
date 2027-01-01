@@ -206,6 +206,7 @@ const MATCHES = [...'wwlwwlwl'].map((r, i) => ({
   won: r === 'w',
   date: `2026-08-${String(17 - i).padStart(2, '0')}`,
   event: 'Example event',
+  games: [],
 })) as unknown as HistorySeries[]
 
 function Past() {
