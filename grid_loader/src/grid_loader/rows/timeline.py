@@ -30,7 +30,10 @@ BODY_PARTS = {"general": "other"}
 
 
 class Timeline:
-    def __init__(self, game: Game, feed: Feed, view: MapView, ids: Ids) -> None:
+    def __init__(
+        self, game: Game, feed: Feed, view: MapView, ids: Ids, setups: frozenset[str]
+    ) -> None:
+        self.setups = setups
         self.feed, self.view, self.ids = feed, view, ids
         self.grid_id, self.id = game.grid_id, ids.games[game.grid_id]
         self.players = {p.grid_id: ids.players[p.grid_id] for p in game.players}
@@ -105,11 +108,13 @@ class Timeline:
                 cast.game != self.grid_id
                 or not before
                 or cast.event in self.feed.taken_back
+                or cast.event in rounds[before - 1].returned
                 or any(v.start <= cast.at <= v.end for v in voids)
             ):
                 continue
             now = rounds[before - 1]
-            if now.sides and cast.player in self.players:
+            is_thrown = at_buy(cast.at, now) and cast.ability not in self.setups
+            if now.sides and cast.player in self.players and not is_thrown:
                 look = [round(axis, 3) for axis in cast.look] if cast.look else [None] * 3
                 yield (
                     now.number,
@@ -178,6 +183,10 @@ class Timeline:
     def _picture_place(self, at: Point | None) -> tuple[float | None, float | None]:
         x, y = self.view.on_picture(at and (round(at[0]), round(at[1])))
         return (None, None) if x is None or y is None else (_four_digits(x), _four_digits(y))
+
+
+def at_buy(at: float, now: RoundFeed) -> bool:
+    return now.live_at is not None and at < now.live_at
 
 
 def clock(at: float, now: RoundFeed) -> float:

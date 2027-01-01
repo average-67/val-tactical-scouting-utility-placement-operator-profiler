@@ -313,14 +313,20 @@ class FakeFeed:
         self.lines.append({"occurredAt": _iso(at), "events": [event]})
 
 
+SOLD, SET_UP, THROWN, RESET = (5, "updraft"), (20, "trapwire"), (33, "updraft"), (99, "updraft")
+
+
 def casts(match: FakeMatch) -> list[Json]:
     return [
         {
-            "grid_event_id": f"cast-{number}-{i}",
+            "grid_event_id": None if after > ENDED else f"cast-{number}-{i}-{after}",
+            "in_grid": after <= ENDED,
             "game_id": match.game_id(number),
-            "occurred_at": _iso(match.started_at(number) + timedelta(seconds=10 + i * LONG + 33)),
+            "occurred_at": _iso(
+                match.started_at(number) + timedelta(seconds=10 + after + i * LONG)
+            ),
             "player_id": f"{match.blue.grid_id}-{ORB_TAKER}",
-            "ability": "updraft",
+            "ability": ability,
             "quality": "interpolated",
             "interpolated": {
                 "position": _place(match.sides()[0], ORB_TAKER),
@@ -329,6 +335,7 @@ def casts(match: FakeMatch) -> list[Json]:
         }
         for number, _ in enumerate(match.winners, 1)
         for i in range(ROUNDS)
+        for after, ability in (SOLD, SET_UP, THROWN, RESET)
     ]
 
 

@@ -37,13 +37,15 @@ class Job(NamedTuple):
 
 
 def read(job: Job) -> tuple[list[Game], list[Rows]]:
-    feed = feeds.read(job.feed, frozenset(profiles("abilities")["ultimates"]))
+    abilities = profiles("abilities")
+    feed = feeds.read(job.feed, frozenset(abilities["ultimates"]))
     finals = {game["id"]: game for game in feed.last_state.get("games") or []}
     thrown = casts.read(job.casts) if job.casts else []
+    setups = frozenset(abilities["setups"])
     maps, kinds = profiles("maps")["maps"], weapon_kinds()
     rows = [veto_rows(job.match_id, feed.veto_steps, job.ids)]
     for game in job.games:
-        timeline = Timeline(game, feed, MapView.of(maps[game.map]), job.ids)
+        timeline = Timeline(game, feed, MapView.of(maps[game.map]), job.ids, setups)
         game.best_of = final_state.best_of(feed.last_state.get("format"))
         _fill(game, timeline.rounds, finals.get(game.grid_id) or {})
         rows += [round_rows(game, job.ids, kinds), timeline.rows(thrown)]

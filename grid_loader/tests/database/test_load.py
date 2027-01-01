@@ -77,12 +77,12 @@ def test_the_numbers_of_a_hackathon_game(world: World, db: psycopg.Connection) -
         f"where p.name = 'Blue0' and game_id = {game} and round_number = 1",
     )
     assert loadout == ("vandal", "heavy", 4000, 100, 4400, True)
-    cast = one(
-        db,
+    used = db.execute(
         "select a.slug, happened_at, look_x, look_y from events.casts "
-        f"join abilities a on a.id = ability_id where game_id = {game} and round_number = 2",
-    )
-    assert cast == ("updraft", 3, 1, 0)
+        f"join abilities a on a.id = ability_id where game_id = {game} and round_number = 2 "
+        "order by happened_at"
+    ).fetchall()
+    assert used == [("trapwire", -10, 1, 0), ("updraft", 3, 1, 0)]
     assert one(db, f"select duration_seconds from games where id = {game}") == (3 * 97,)
     vetoes = db.execute(
         "select action::text, m.slug from veto_steps v join maps m on m.id = map_id "

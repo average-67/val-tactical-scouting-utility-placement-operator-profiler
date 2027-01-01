@@ -35,7 +35,7 @@ def _cast(sent: Json) -> Cast | None:
     if sent.get("quality") == "gap_exceeded":
         near = [f for f in (sent.get("frame_before"), sent.get("frame_after")) if f]
         frame = min(near, key=lambda f: abs(f["offset_ms"]))
-    if not frame or not sent.get("ability"):
+    if not frame or not sent.get("ability") or not sent["in_grid"]:
         return None
     return Cast(
         sent.get("grid_event_id"),

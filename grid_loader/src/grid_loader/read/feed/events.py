@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from grid_loader.read.feed.buy_phase import Placed, Purse, returned
 from grid_loader.read.feed.damage import DamageMeter
 from grid_loader.read.feed.movement import Track
 from grid_loader.read.models import Loadout, VetoStep
@@ -129,6 +130,8 @@ class RoundFeed:
     orbs: list[Act] = field(default_factory=list)
     falls: list[Fall] = field(default_factory=list)
     timeouts: list[Timeout] = field(default_factory=list)
+    placed: dict[str, list[Placed]] = field(default_factory=dict)
+    returned: set[str] = field(default_factory=set)
 
     def leave_out(self, taken_back: set[str]) -> None:
         if self.win and self.win.event in taken_back:
@@ -164,6 +167,7 @@ class Feed:
             "game-ended-round": self._round_end,
             "freezetime-started-timeout": self._timeout_start,
             "freezetime-ended-timeout": self._timeout_end,
+            "player-used-ability": self._place,
             "player-killed-player": self._kill,
             "player-damaged-player": self._damage,
             "player-completed-captureUltimateOrb": self._orb,
@@ -246,6 +250,21 @@ class Feed:
                     worth=player.get("loadoutValue", 0),
                 )
                 self.points[player["id"]] = player.get("ultimatePoints") or 0
+                placed = now.placed.pop(player["id"], [])
+                now.returned |= returned(placed, _purse(player))
+
+    def _place(self, event: Json, _: float) -> None:
+        now = self.current
+        if now is None or now.live_at is not None:
+            return
+        actor, ability = event["actor"], event["target"]["id"]
+        state = actor["state"].get("game") or {}
+        change = (actor.get("stateDelta") or {}).get("game") or {}
+        left = {a["id"]: a.get("charges") or 0 for a in state.get("abilities") or []}
+        price = -(change.get("loadoutValue") or 0)
+        now.placed.setdefault(actor["id"], []).append(
+            Placed(event["id"], ability, price, left.get(ability, 0), _purse(state))
+        )
 
     def _won(self, event: Json, at: float) -> None:
         number = event["target"]["state"]["sequenceNumber"]
@@ -411,6 +430,10 @@ def _items(player: Json) -> list[str]:
 def _point(state: Json) -> Point | None:
     at = state.get("position")
     return (at["x"], at["y"]) if at else None
+
+
+def _purse(player: Json) -> Purse:
+    return Purse(player.get("money") or 0, player.get("loadoutValue") or 0)
 
 
 def _place(actor: Json) -> Point | None:

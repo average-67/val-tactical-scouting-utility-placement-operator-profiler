@@ -31,6 +31,26 @@
     "tour-de-force",
     "viper's-pit"
   ],
+  "setups": [
+    "alarmbot",
+    "chokehold",
+    "crosscut",
+    "cyber-cage",
+    "gatecrash",
+    "interceptor",
+    "nanoswarm",
+    "poison-cloud",
+    "razorvine",
+    "rendezvous",
+    "shear",
+    "sonic-sensor",
+    "spycam",
+    "stars",
+    "toxic-screen",
+    "trademark",
+    "trapwire",
+    "turret"
+  ],
   "abilities": {
     "aftershock": {
       "name": "Aftershock",

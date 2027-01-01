@@ -79,7 +79,8 @@ A night that fails leaves the last good data in place, and the next one starts f
 - Only games with `session_valid = True` count. Positions are in centimetres.
 - What a player holds is reliable in the full state at `round-ended-freezetime`. The full state at `game-ended-round` tells the charges each player had left.
 - Some ultimates hardly ever show as a cast. A used one is read from `ultimatePoints`, which falls when it is used. One in the last round of a half can stay unseen.
-- `val-ability-supplements/` has the exact position and aim of each cast, joined by the ID of the event.
+- `val-ability-supplements/` has the exact position and aim of each cast, joined by the ID of the event. It gives where the player stood, not where the ability landed.
+- Not every entry there is a use. When a round is over, the game gives all players their abilities back, and the file lists that too: those entries have no event in GRID (`in_grid` is false), so we leave them out. In the buy phase an ability that is sold back, or a trap that is picked up again, looks like a use as well. So of the buy phase we keep only what stays on the map, such as traps, turrets and walls: `setups` in [abilities.json](../grid_loader/src/grid_loader/data/abilities.json). Of those, [buy_phase.py](../grid_loader/src/grid_loader/read/feed/buy_phase.py) leaves out what came back: the player's credits and equipment are worth more again by its price, or a free one has its charge again.
 - Positions come five times per second, in VCT Americas 2025 once per second.
 
 ## GRID Open Access
