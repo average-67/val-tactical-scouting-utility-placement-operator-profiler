@@ -136,12 +136,13 @@ export const SubHead = ({ children }: NoteProps) => (
 
 type SegProps<T extends string> = {
   label: string
+  quiet?: boolean
   value: T
   options: readonly (readonly [T, ReactNode, string?])[]
   onChange: (v: T) => void
 }
 
-export function Seg<T extends string>({ label, value, options, onChange }: SegProps<T>) {
+export function Seg<T extends string>({ label, quiet, value, options, onChange }: SegProps<T>) {
   const box = useRef<HTMLDivElement>(null)
   const pill = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
@@ -162,9 +163,11 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
   }, [value, options.length])
   return (
     <span className="inline-flex min-h-8 w-fit max-w-full flex-wrap items-center rounded-md border border-border bg-card p-px">
-      <span aria-hidden className="pr-1 pl-2.5 text-label text-faint">
-        {label}
-      </span>
+      {!quiet && (
+        <span aria-hidden className="pr-1 pl-2.5 text-label text-faint">
+          {label}
+        </span>
+      )}
       <ToggleGroup
         ref={box}
         value={[value]}

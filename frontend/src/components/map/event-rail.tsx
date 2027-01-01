@@ -86,7 +86,7 @@ export function EventRail({ t, length, step, events, rows, onSeek, onPick }: Rai
     />
   )
   return (
-    <div className="grid gap-1.5">
+    <div>
       {row(0)}
       <Slider
         label={`Time, ${clock(t)}`}
