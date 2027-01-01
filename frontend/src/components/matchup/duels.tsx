@@ -2,6 +2,7 @@ import { useHistory } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
 import { Block, Note } from '@/components/shared/layout/block'
+import { NoDetail } from '@/components/players/no-detail'
 import { type PairPlayer, PairTable } from '@/components/shared/charts/pair-table'
 import { TeamPicture } from '@/components/teams/team-picture'
 import { useLineup } from '@/hooks/data/use-lineup'
@@ -71,6 +72,8 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const five = (side: DuelSide) =>
     busiest(duels, side).filter(faces[side].plays).slice(0, SIDE_SIZE).map(faces[side].of)
   const [rows, cols] = [five(DuelSide.ours), five(DuelSide.theirs)]
+  const met = new Set([...rows, ...cols].map((p) => p.name))
+  const without = [...faces.player.names, ...faces.against.names].filter((n) => !met.has(n))
   return (
     <Block
       mark="skull"
@@ -106,6 +109,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
           )
         }}
       />
+      <NoDetail names={without} />
     </Block>
   )
 }
@@ -114,6 +118,7 @@ function useFaces(team: string) {
   const { lineup, player } = useLineup(team)
   const one = (name: string) => lineup.find((p) => p.name === name)
   return {
+    names: lineup.map((p) => p.name),
     plays: (name: string) => lineup.length === 0 || !!one(name),
     of: (name: string): PairPlayer => ({
       name,

@@ -29,19 +29,9 @@ type PageHeadProps = {
   title?: string
   sub?: ReactNode
   map?: string
-  scrim?: boolean
 }
 
-export function PageHead({
-  scope,
-  detail,
-  children,
-  filters,
-  title,
-  sub,
-  map,
-  scrim,
-}: PageHeadProps) {
+export function PageHead({ scope, detail, children, filters, title, sub, map }: PageHeadProps) {
   const { slug, team, window } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
@@ -65,13 +55,7 @@ export function PageHead({
           className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) py-5 lg:min-h-34`}
         >
           <HeadArt />
-          <div
-            className={
-              scrim
-                ? 'relative w-fit max-w-full self-start rounded-md bg-card/85 p-3 -m-3'
-                : 'pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto'
-            }
-          >
+          <div className="pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto">
             <div className="min-w-0 flex-[1_1_22rem] self-start">
               {scouted && (
                 <p
@@ -103,7 +87,7 @@ export function PageHead({
                 </p>
               )}
             </div>
-            {slug && !scrim && start && (
+            {slug && start && (
               <TeamKpis team={slug} window={scope?.window ?? window} map={map} still={sameTeam} />
             )}
           </div>

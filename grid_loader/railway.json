@@ -1,0 +1,28 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "grid_loader/Dockerfile",
+    "watchPatterns": [
+      "grid_loader/**",
+      "database/**",
+      "pyproject.toml",
+      "uv.lock"
+    ]
+  },
+  "deploy": {
+    "cronSchedule": "30 8 * * *",
+    "restartPolicyType": "NEVER",
+    "multiRegionConfig": {
+      "us-west2": {
+        "numReplicas": 1
+      }
+    },
+    "limitOverride": {
+      "containers": {
+        "cpu": 2,
+        "memoryBytes": 2000000000
+      }
+    }
+  }
+}

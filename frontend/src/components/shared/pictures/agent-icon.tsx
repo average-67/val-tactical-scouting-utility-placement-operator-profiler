@@ -19,6 +19,7 @@ export function AgentIcon({ name, player, size = 24, className }: AgentIconProps
     <Flagged player={player} size={size}>
       <Tip tip={tip}>
         <span
+          data-face
           className={cn(
             'relative inline-grid shrink-0 place-items-center overflow-hidden rounded-sm bg-secondary text-caption text-muted-foreground',
             player && 'rounded-full',

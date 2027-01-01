@@ -4,6 +4,7 @@ import { numbers } from '@/components/habits/call-art'
 import type { Call, CallPage } from '@/components/shared/cards/call-cards'
 import { HoldsUp, type TestedCall } from '@/components/shared/cards/holds-up'
 import { sideArt, spotArt, windowArt } from '@/components/start/answer-art'
+import { SPAWN } from '@/lib/forecast/hunts'
 import { MIN_HELD } from '@/lib/game/weapons/weapons'
 import { abilityTitle } from '@/lib/map/layer'
 import { live, rankOf, solid } from '@/lib/stats/shapes'
@@ -27,7 +28,7 @@ export function utilityCalls(
   page: (ability: string) => CallPage,
 ): Call[] {
   const calls = found.spots
-    .filter((s) => !side || s.side === side)
+    .filter((s) => s.callout !== SPAWN && (!side || s.side === side))
     .map((s) => ({
       id: s.ability,
       page: page(s.ability),

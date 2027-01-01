@@ -9,6 +9,7 @@ import { Stack } from '@/components/shared/charts/stack'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useChoice } from '@/hooks/address/use-pick'
 import { usePageSearch, useTab, useTeamList } from '@/hooks/data/use-teams'
+import { NoDetail } from '@/components/players/no-detail'
 import { kindLabel } from '@/hooks/data/utility-view'
 import { carryOpponent } from '@/lib/nav/carry'
 import { staysInTab } from '@/lib/nav/go'
@@ -26,6 +27,7 @@ import { cn } from '@/lib/utils'
 import {
   amountText,
   KIND_FILL,
+  namesWithout,
   playersUsage,
   type PlayerUsage,
   type Usage,
@@ -61,7 +63,14 @@ export function UsageBlock({ team, opponent, window, map, aside }: UsageBlockPro
     ...(opponent ? [{ slug: opponent, vs: team, out: ok(theirs.data) }] : []),
   ].flatMap(({ out, ...side }) =>
     out?.utility
-      ? [{ ...side, whole: usageOf(out.utility, use), players: playersUsage(out.players, use) }]
+      ? [
+          {
+            ...side,
+            whole: usageOf(out.utility, use),
+            players: playersUsage(out.players, use),
+            without: namesWithout(out.players),
+          },
+        ]
       : [],
   )
   if (sides.length < (opponent ? 2 : 1)) return null
@@ -99,11 +108,12 @@ type TeamUsageProps = {
   map?: string
   whole: Usage
   players: PlayerUsage[]
+  without: string[]
   use: Use
   scale: Scale
 }
 
-function TeamUsage({ slug, vs, map, whole, players, use, scale }: TeamUsageProps) {
+function TeamUsage({ slug, vs, map, whole, players, without, use, scale }: TeamUsageProps) {
   const { options } = useTeamList()
   const open = useOpen(slug, vs, map)
   const tag = options.find((t) => t.slug === slug)?.tag ?? slug
@@ -129,6 +139,7 @@ function TeamUsage({ slug, vs, map, whole, players, use, scale }: TeamUsageProps
       </div>
       <Kinds open={open} whole={whole} players={players} use={use} />
       <Bars open={open} players={players} use={use} scale={scale} />
+      <NoDetail names={without} />
     </section>
   )
 }

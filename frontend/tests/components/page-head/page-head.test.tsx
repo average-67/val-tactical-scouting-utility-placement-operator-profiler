@@ -43,8 +43,6 @@ it('shows the team figures after the text on Start, for the window that answered
   expect(screen.getByText('figures of all')).toBeTruthy()
   rerender(<PageHead scope={{ window: '2025' }} sub="Start here" />)
   expect(container.querySelector('[data-head]')?.textContent).toBe('{ A }Start herefigures of 2025')
-  rerender(<PageHead scrim />)
-  expect(screen.queryByText(/figures of/)).toBeNull()
 })
 
 it('says how many of the played maps have round detail, on a page that counts only those', () => {

@@ -28,5 +28,5 @@ it('gives shares, leaves what never happened empty and keeps lost clutches', () 
 it('keeps a player without clutches, whose matches have no round detail', () => {
   const [row] = bigRoundsGrid([player('x', 7, null)])
   expect(row.cells[1]?.share).toEqual(sh(7, 100))
-  expect(row.cells.slice(4, 9)).toEqual([null, null, null, null, null])
+  expect(row.cells.slice(4, 9)).toEqual(Array(5).fill(undefined))
 })

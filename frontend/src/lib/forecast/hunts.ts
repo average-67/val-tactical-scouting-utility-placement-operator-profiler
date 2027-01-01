@@ -8,7 +8,7 @@ const HUNTS = 5
 const USUAL = 3
 const TRAP = 'placeable'
 const KINDS = [TRAP, 'wall', 'stall', 'recon', 'flash']
-const SPAWN = 'Defender spawn'
+export const SPAWN = 'Defender spawn'
 
 export type Hunt = {
   id: string

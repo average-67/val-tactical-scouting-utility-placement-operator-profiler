@@ -33,7 +33,7 @@ export function useHeadArt(): HeadPicture | undefined {
     { window, map: search.map },
     { query: { enabled: !!slug && byPlayer } },
   )
-  if (map || agent) return { id: `${map ?? ''}|${agent ?? ''}`, pictures: picturesOf(map, agent) }
+  if (map) return { id: `${map ?? ''}|${agent ?? ''}`, pictures: picturesOf(map, agent) }
   if (!slug || page === 'match') return PLAIN
   if ((byPlayer ? roster : overview).isPending || (rival && theirs.isPending)) return undefined
   const them = ok(theirs.data)

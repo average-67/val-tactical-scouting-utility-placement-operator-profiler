@@ -38,7 +38,6 @@ function ChooseOpponent() {
   return (
     <div className="mx-auto max-w-[1300px]">
       <PageHead
-        scrim
         title="Choose the next opponent"
         sub={`The team ${name(team)} plays next. Head to head and the match report then set both teams side by side.`}
       >

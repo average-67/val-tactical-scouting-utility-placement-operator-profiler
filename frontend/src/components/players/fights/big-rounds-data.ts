@@ -2,7 +2,7 @@ import type { Player, Share } from '@/api/generated'
 import { live } from '@/lib/stats/shapes'
 
 type BigCell = { share: Share; what: string }
-type BigRow = { name: string; agent?: string; cells: (BigCell | null)[] }
+type BigRow = { name: string; agent?: string; cells: (BigCell | null | undefined)[] }
 
 export const MULTIKILLS = [2, 3, 4, 5] as const
 export const CLUTCHES = [1, 2, 3, 4, 5] as const
@@ -38,7 +38,9 @@ export function bigRoundsGrid(players: Player[]): BigRow[] {
           cell(totals.multikills.find((m) => m.kills === k)?.rounds, `${k} kills in a round`),
         ),
         ...CLUTCHES.map((a) =>
-          cell(clutches.find((c) => c.against === a)?.won, `Won as the last alive against ${a}`),
+          clutches.length
+            ? cell(clutches.find((c) => c.against === a)?.won, `Won as the last alive against ${a}`)
+            : undefined,
         ),
         cell(totals.plants, 'Planted the spike on attack'),
         cell(totals.defuses, 'Defused the spike on defence'),

@@ -75,6 +75,7 @@ One Railway project holds both apps. Each app has three services beside a shared
 
 |  | frontend | backend | grid loader |
 | -- | -- | -- | -- |
+| Settings file | `/frontend/railway.json` | `/backend/railway.json` | `/grid_loader/railway.json` |
 | Dockerfile | `frontend/Dockerfile` | `backend/Dockerfile` | `grid_loader/Dockerfile` |
 | Built when these change | `frontend/**` | `backend/**`, `database/**` | `grid_loader/**`, `database/**` |
 | Address | public | private | none |
@@ -83,6 +84,16 @@ One Railway project holds both apps. Each app has three services beside a shared
 | Runs | always | always | 08:30 UTC, then stops |
 
 `pyproject.toml` and `uv.lock` rebuild the two Python services as well. 08:30 UTC is 00:30 in California in winter and 01:30 in summer.
+
+Everything in this table is in the settings file of the service, so a new service needs only three things: this repository, the path of its settings file, and its variables.
+
+| Service | Variables |
+| -- | -- |
+| frontend | `API_ADDRESS`: the private address of the backend, with its port |
+| backend | `PORT=8200`, `DATABASE_URL`, `LOGOS_URL` |
+| grid loader | `DATABASE_URL`, `GRID_KEY` (sealed) |
+
+Only the frontend gets a public address. The database has none: turn its public TCP proxy off once the data is copied.
 
 - A push builds and releases only the services whose files changed. A release that fails its health check never replaces the running one.
 - A migration runs before the new API starts. If it fails, the old API keeps running on the old tables.

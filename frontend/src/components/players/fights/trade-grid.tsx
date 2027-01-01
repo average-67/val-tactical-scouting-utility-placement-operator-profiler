@@ -1,12 +1,13 @@
 import { Block } from '@/components/shared/layout/block'
 import { PairTable } from '@/components/shared/charts/pair-table'
+import { NoDetail } from '@/components/players/no-detail'
 import { useLinks } from '@/hooks/address/use-links'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { type Fought, tradeNames, tradePair } from './fights-data'
 
-type TradeGridBlockProps = { players: Fought[]; roster: Fought[] }
+type TradeGridBlockProps = { players: Fought[]; roster: Fought[]; without: string[] }
 
-export function TradeGridBlock({ players, roster }: TradeGridBlockProps) {
+export function TradeGridBlock({ players, roster, without }: TradeGridBlockProps) {
   const links = useLinks()
   const cols = tradeNames(players, roster)
   if (!players.some((p) => cols.some((mate) => tradePair(roster, p.name, mate)))) return null
@@ -40,6 +41,7 @@ export function TradeGridBlock({ players, roster }: TradeGridBlockProps) {
           )
         }}
       />
+      <NoDetail names={without} />
     </Block>
   )
 }

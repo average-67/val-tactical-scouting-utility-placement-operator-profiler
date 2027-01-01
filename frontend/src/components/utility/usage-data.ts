@@ -40,6 +40,9 @@ export const playersUsage = (players: Player[], use: Use): PlayerUsage[] =>
     .toSorted((a, b) => b.maps - a.maps)
     .slice(0, SHOWN_PLAYERS)
 
+export const namesWithout = (players: Player[]): string[] =>
+  players.filter((p) => !p.utility).map((p) => p.name)
+
 export const KIND_FILL: Record<string, string> = {
   smoke: 'bg-(--kind-smoke)',
   flash: 'bg-(--kind-flash)',

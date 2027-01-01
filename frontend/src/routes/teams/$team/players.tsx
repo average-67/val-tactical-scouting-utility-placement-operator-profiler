@@ -146,7 +146,11 @@ function Body(props: BodyProps) {
             <BigRoundsBlock players={players} />
           </Tile>
           <Tile id="trades" span={12}>
-            <TradeGridBlock players={fought(players)} roster={roster} />
+            <TradeGridBlock
+              players={fought(players)}
+              roster={roster}
+              without={players.filter((p) => !p.fights).map((p) => p.name)}
+            />
           </Tile>
           <Tile id="assists" span={12}>
             <AssistGrid players={lineup} pairs={assists} open={open.name} />

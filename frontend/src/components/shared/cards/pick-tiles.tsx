@@ -82,7 +82,11 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
               <span
                 className={cn(
                   'pointer-events-none flex shrink-0 items-center',
-                  tight ? 'max-sm:*:size-14!' : beside ? !wide && 'max-sm:*:size-10!' : 'h-9',
+                  tight
+                    ? 'max-sm:*:size-14!'
+                    : beside
+                      ? !wide && 'max-sm:*:size-10! max-sm:**:data-face:size-10!'
+                      : 'h-9',
                 )}
               >
                 {t.image}

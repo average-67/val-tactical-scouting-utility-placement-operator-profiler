@@ -54,6 +54,8 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
   )
 }
 
+const BESIDE = 'absolute right-3 bottom-4 w-3/5 [--turn:-12deg]'
+
 type AfterPistolProps = {
   name: string
   buy: string
@@ -77,7 +79,7 @@ const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistol
         sample: [sample, other].filter(Boolean).join(', '),
         league: solid(league) ? `league ${percentOf(league)}%` : undefined,
         leagueCount: sampleOf(league, 'rounds'),
-        art: <GunArt gun={gun} />,
+        art: <GunArt gun={gun} className={BESIDE} />,
         test,
       }}
     />

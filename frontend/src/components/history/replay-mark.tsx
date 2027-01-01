@@ -7,10 +7,13 @@ export const ReplayMark = ({ labelled }: { labelled?: boolean }) => (
     {...tipOn(labelled ? undefined : 'Has a replay')}
     className={cn(
       'relative z-2 inline-flex shrink-0 items-center gap-1',
-      labelled && 'rounded-sm bg-accent-tint px-1.5 font-medium text-(--accent-text)',
+      labelled &&
+        '@max-[6rem]:sr-only rounded-sm bg-accent-tint px-1.5 font-medium text-(--accent-text)',
     )}
   >
     <CirclePlay aria-hidden className="size-4" />
-    <span className={cn(!labelled && 'sr-only')}>{labelled ? 'Replay' : 'Has a replay'}</span>
+    <span className={labelled ? '@max-[9.5rem]:sr-only' : 'sr-only'}>
+      {labelled ? 'Replay' : 'Has a replay'}
+    </span>
   </span>
 )

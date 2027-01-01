@@ -48,14 +48,18 @@ export function BigRoundsBlock({ players }: BigRoundsBlockProps) {
               </th>
               {r.cells.map((c, i) => (
                 <td key={BIG_COLUMNS[i]} className={cn('h-14 px-2', split(i))}>
-                  <HeatCell
-                    share={c?.share}
-                    tip={
-                      c ? shareCard(r.name, c.share, { sub: c.what, unit: 'rounds' }) : undefined
-                    }
-                    heat={COLUMN_HEAT[i]?.heat}
-                    depth={c?.share.count ? COLUMN_HEAT[i]?.depth : 0}
-                  />
+                  {c === undefined ? (
+                    <span className="block text-center text-muted-foreground">—</span>
+                  ) : (
+                    <HeatCell
+                      share={c?.share}
+                      tip={
+                        c ? shareCard(r.name, c.share, { sub: c.what, unit: 'rounds' }) : undefined
+                      }
+                      heat={COLUMN_HEAT[i]?.heat}
+                      depth={c?.share.count ? COLUMN_HEAT[i]?.depth : 0}
+                    />
+                  )}
                 </td>
               ))}
             </tr>

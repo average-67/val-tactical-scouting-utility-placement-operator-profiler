@@ -57,7 +57,7 @@ export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
             {name(s.opponent)}
           </GoLink>
         </span>
-        <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
+        <span className="@container flex items-center gap-1.5 text-caption text-muted-foreground">
           <DateText date={s.date} news={news} />
           {s.games.some((g) => g.detail) && <ReplayMark labelled />}
         </span>
