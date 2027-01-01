@@ -20,7 +20,7 @@ export function Transport(props: TransportProps) {
   const { playing, onPlay, before, after, next, clock, layers } = props
   const { speed, setSpeed, off, toggle } = useReplayStore()
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 max-md:gap-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
       <div className="flex gap-0.5">
         <Button size="icon" aria-label={playing ? 'Pause' : 'Play'} onClick={onPlay}>
           {playing ? <Pause className="size-4" /> : <Play className="size-4" />}

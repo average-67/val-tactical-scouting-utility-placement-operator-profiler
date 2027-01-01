@@ -9,7 +9,7 @@ function Slider({ className, label, ...props }: SliderProps) {
     <SliderPrimitive.Root
       data-slot="slider"
       className={cn(
-        'relative flex touch-none items-center select-none data-disabled:opacity-50 data-[orientation=horizontal]:h-5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-4 data-[orientation=vertical]:flex-col',
+        'relative flex touch-none items-center select-none data-disabled:opacity-50 data-[orientation=horizontal]:h-6 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-4 data-[orientation=vertical]:flex-col',
         className,
       )}
       {...props}
