@@ -1,31 +1,31 @@
 import { Fragment, useState } from 'react'
 import type { AbilityRow, Spot, StackedRow, UtilityLayer } from '@/api/generated'
-import { Block, Note, Seg } from '@/components/shared/layout'
-import { GoLink } from '@/components/shared/go'
-import { CastIcon } from '@/components/shared/icons'
-import { fewKey } from '@/components/shared/legend'
-import { PlaceList } from '@/components/shared/place-list'
-import { HeatMap } from '@/components/map/heat-map'
+import { IDLE } from '@/components/filters/filter-panel'
+import { Block, Note, Seg } from '@/components/shared/layout/block'
+import { GoLink } from '@/components/shared/layout/go'
+import { CastIcon } from '@/components/shared/pictures/icons'
+import { PlaceList } from '@/components/shared/cards/place-list'
+import { HeatMap } from '@/components/map/heat/heat-map'
 import { MapView } from '@/components/map/map-view'
 import { ReachLayer } from '@/components/map/reach-layer'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotId, spotShare } from '@/components/spots/spots-data'
-import { useFloor } from '@/hooks/use-floor'
-import { useLinks } from '@/hooks/use-links'
+import { useFloor } from '@/hooks/data/use-floor'
+import { useLinks } from '@/hooks/address/use-links'
 import { heatCells, heatPlaces, type HeatSpot } from '@/lib/map/heat'
-import { kindLabel } from '@/hooks/utility-view'
+import { kindLabel } from '@/hooks/data/utility-view'
 import { abilityTitle, cells, cellToUv } from '@/lib/map/layer'
 import { castReach } from '@/lib/map/reach'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { calloutUv } from '@/lib/game/callouts'
 import type { UtilityView } from './utility-data'
-import { AbilityPicker } from './utility-tiles'
+import { AbilityPicker, KindSelect, useAbilities } from './utility-tiles'
 
 export const TimeBand = { any: 'any', early: 'early', mid: 'mid', late: 'late' } as const
 export type TimeBand = (typeof TimeBand)[keyof typeof TimeBand]
 
 export const BANDS: readonly (readonly [TimeBand, string])[] = [
-  [TimeBand.any, 'Any time'],
+  [TimeBand.any, IDLE],
   [TimeBand.early, '0 → 20\u00a0s'],
   [TimeBand.mid, '20 → 40\u00a0s'],
   [TimeBand.late, '40\u00a0s+'],
@@ -51,7 +51,6 @@ const READ: Record<Show, string> = {
 }
 const MIN_STACK = 2
 
-// usual time = median live-round cast
 export const inBand = (s: Spot, band: TimeBand) =>
   band === TimeBand.any ||
   (s.median_s !== null &&
@@ -112,31 +111,29 @@ type Props = {
   aside?: string
 }
 
-const countedIn = (show: Show) =>
-  show === Show.hits ? 'hits' : show === Show.spots || show === Show.stacks ? 'rounds' : 'casts'
-
 export function UtilityMapBlock(props: Props) {
   const { v, map, show, onShow, band, onBand, missing, aside } = props
+  const top = useAbilities(v)
   return (
     <div data-attn="utility-map" className="min-w-0">
       <Block
         mark="smoke"
         title={`Utility on ${mapTitle(map)}`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate: the first wall on its line. Smokes placed on the tactical map have no drawing: their landing is not recorded."
-        lead="Choose what to show and an ability."
+        lead={READ[show]}
         aside={aside}
         controls={
-          !missing && (
-            <>
-              <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />
-              {show === Show.spots && (
-                <Seg label="When" value={band} options={BANDS} onChange={onBand} />
-              )}
-            </>
-          )
+          <>
+            {!missing && <Seg label="Show" value={show} options={SHOWS} onChange={onShow} />}
+            {!missing && show === Show.spots && (
+              <Seg label="When" value={band} options={BANDS} onChange={onBand} />
+            )}
+            <KindSelect v={v} none={missing} />
+            <span className="*:h-9 *:min-h-0">{top.button}</span>
+          </>
         }
       >
-        <AbilityPicker v={v} none={missing} />
+        <AbilityPicker v={v} shown={top.rows} />
         {!missing && <Shown {...props} />}
       </Block>
     </div>
@@ -145,23 +142,12 @@ export function UtilityMapBlock(props: Props) {
 
 function Shown(props: Props) {
   const { show } = props
-  return (
-    <>
-      <p className="mt-3 text-muted-foreground">{READ[show]}</p>
-      <div data-few={fewKey(countedIn(show))} className="few-said mt-3">
-        {show === Show.spots ? (
-          <Spots {...props} />
-        ) : show === Show.stacks ? (
-          <Stacks {...props} />
-        ) : (
-          <Heat key={show} {...props} hits={show === Show.hits} />
-        )}
-      </div>
-    </>
-  )
+  if (show === Show.spots) return <Spots {...props} />
+  if (show === Show.stacks) return <Stacks {...props} />
+  return <Heat key={show} {...props} hits={show === Show.hits} />
 }
 
-const PAIR = 'mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+const PAIR = 'mt-4 map-pair'
 
 function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }: Props) {
   const links = useLinks()
@@ -217,7 +203,7 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
           side: s.side,
           share: s.rounds,
           league: s.league,
-          icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={36} />,
+          icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={40} />,
           player: s.owner ?? s.players[0],
           what: (
             <>
@@ -315,7 +301,7 @@ function Stacks({ v, map, layer, abilities, hover, onHover }: Props) {
           icon: (
             <span className="flex w-20 shrink-0 gap-2">
               {s.abilities.slice(0, 2).map((a) => (
-                <CastIcon key={a} agent={agentOf(abilities, a)} ability={a} size={34} />
+                <CastIcon key={a} agent={agentOf(abilities, a)} ability={a} size={32} />
               ))}
             </span>
           ),

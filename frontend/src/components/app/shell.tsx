@@ -1,11 +1,11 @@
-import { useSettling } from '@/hooks/use-settling'
+import { useSettling } from '@/hooks/screen/use-settling'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { Menu, X, type LucideIcon } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/utils'
-import { useActiveMark } from '@/hooks/use-active-mark'
+import { useActiveMark } from '@/hooks/screen/use-active-mark'
 import { chooseTarget, NAV, navOf, pageOf, tabOf, UNSCOUTED, USES } from '@/lib/nav/nav'
-import { NavMarks } from './nav-marks'
+import { NavMarks } from '@/components/app/sidebar/nav-marks'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { ApiDownBanner } from '@/components/errors/api-down'
 import { Button } from '@/components/ui/button'
@@ -22,22 +22,22 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { Intro } from './intro'
-import { ScopeMark } from './scope-mark'
+import { ScopeMark } from '@/components/app/sidebar/scope-mark'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { TeamCounts } from '@/components/teams/team-counts'
-import { Flag } from '@/components/shared/player-flag'
-import { TipLayer } from '@/components/shared/tip-layer'
+import { Flag } from '@/components/shared/pictures/player-flag'
+import { TipLayer } from '@/components/shared/tips/tip-layer'
 import { teamPlace } from '@/lib/teams/team-info'
 import { DisplayMenu } from './display-menu'
-import { RAIL, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
-import { LateFooter } from './late-footer'
-import { useCarriedSearch } from '@/hooks/use-carried-search'
-import { SideTeam } from './side-team'
-import { SidebarContext } from './sidebar-context'
-import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
+import { RAIL, RailToggle, ResizeEdge, useRail } from '@/components/app/sidebar/sidebar-rail'
+import { LateFooter } from '@/components/app/footer/late-footer'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
+import { SideTeam } from '@/components/app/sidebar/side-team'
+import { SidebarContext } from '@/components/app/sidebar/sidebar-context'
+import { SidebarSky } from './winter/scenes'
+import { useCarryOpponent } from '@/hooks/address/use-carry-opponent'
+import { useDetail, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 import { APP } from '@/lib/game/app'
-import { useCarryOpponent } from '@/hooks/use-carry-opponent'
-import { useDetail, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 function useNavTeam() {
   return useRouteTeam() ?? getSavedTeam() ?? undefined
@@ -51,7 +51,7 @@ function Brand() {
   )
   const mark = (
     <>
-      <ScopeMark size={36} live />
+      <ScopeMark size={40} live />
       <span className="rail-fade whitespace-nowrap">{APP.name}</span>
     </>
   )
@@ -76,7 +76,6 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
   const place = current && teamPlace(current)
   return (
     <SidebarGroup className="relative">
-      <CardWinter rail={rail} />
       <SideTeam
         go={chooseTarget(page)}
         label="Change team, scouting"
@@ -160,7 +159,7 @@ function NavItem({ to, label, icon: Icon, brief, team, vs }: NavItemProps) {
 
 const missing = (to: string, vs?: string) => {
   const tab = tabOf(to)
-  return tab && USES[tab].vs === 'needs' && !vs ? 'choose one' : undefined
+  return tab && USES[tab]?.vs === 'needs' && !vs ? 'choose one' : undefined
 }
 
 function GroupLabel({ children, note }: { children: string; note?: string }) {
@@ -282,8 +281,7 @@ export function AppShell() {
           {team && <TeamCard team={team} rail={rail} />}
           {team && <SidebarContext team={team} rail={rail} />}
           <NavLinks rail={rail} />
-          <SidebarWinter rail={rail} />
-          <SidebarFooter>
+          <SidebarFooter className="mt-auto">
             <DisplayMenu rail={rail} />
           </SidebarFooter>
         </Sidebar>

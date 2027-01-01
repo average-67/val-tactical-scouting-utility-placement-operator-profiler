@@ -1,13 +1,13 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { Glyph } from '@/components/shared/glyph'
-import { Hero, PictureTile } from '@/components/shared/hero'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { Block, Note } from '@/components/shared/layout'
-import { TONE_FILL } from '@/components/shared/stat'
+import { BarList } from '@/components/shared/charts/bars'
+import { Glyph } from '@/components/shared/pictures/glyph'
+import { Hero, PictureTile } from '@/components/shared/cards/hero'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { Block, Note } from '@/components/shared/layout/block'
+import { TONE_FILL } from '@/components/shared/cards/stat'
 import { splash } from '@/lib/game/head-art'
 import { habitFill, habitPicture, markOf, numbers, toneOf } from './call-art'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import type { Tone } from '@/lib/game/tones'
 import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
 import { live, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
@@ -34,7 +34,6 @@ export function HabitMark({ of, tone = toneOf(of) }: HabitMarkProps) {
   )
 }
 
-/** What stands out most, and the next two: the board below leaves them out. */
 export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
   const { habitRow } = useAccuracyRows()
   const [top, ...next] = outstanding(rows).slice(0, 3)

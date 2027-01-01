@@ -1,15 +1,15 @@
 import { countText, isSmall, percentText, unitOf, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { SIDE_LABEL } from '@/lib/text/format'
-import { AbilityIcon, CastIcon } from '@/components/shared/icons'
-import { AgentIcon } from '@/components/shared/agent-icon'
+import { AbilityIcon, CastIcon } from '@/components/shared/pictures/icons'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { MapTip } from './map-tip'
 import type { MapPoint } from './use-map-view'
 
 function pictureOf({ agent, ability }: MapPoint) {
-  if (agent && ability) return <CastIcon agent={agent} ability={ability} size={36} />
-  if (agent) return <AgentIcon name={agent} size={36} />
-  return ability ? <AbilityIcon ability={ability} size={28} /> : undefined
+  if (agent && ability) return <CastIcon agent={agent} ability={ability} size={40} />
+  if (agent) return <AgentIcon name={agent} size={40} />
+  return ability ? <AbilityIcon ability={ability} size={32} /> : undefined
 }
 
 function headline({ rate, rows, chart, weight, of }: MapPoint, unit: string) {

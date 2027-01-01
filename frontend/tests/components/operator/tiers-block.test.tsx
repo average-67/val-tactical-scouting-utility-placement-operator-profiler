@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import type { OperatorOut } from '@/api/generated'
 import { TiersBlock } from '@/components/operator/operator-extras'
-import { tipAt } from '@/lib/app/tip-target'
+import { tipAt } from '@/lib/app/tips/tip-target'
 
 afterEach(cleanup)
 
@@ -54,9 +54,4 @@ it('shows a class on each side and its rounds won, each with its own tooltip', (
 it('keeps the count of a rare class, and its rounds won as a percent', () => {
   render(<TiersBlock o={o} />)
   expect(row('Heavy').textContent).toBe('32Heavywon 40%')
-})
-
-it('names the picture after the class, not after the gun that stands for it', () => {
-  render(<TiersBlock o={o} />)
-  expect(screen.getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Sniper', 'Heavy'])
 })

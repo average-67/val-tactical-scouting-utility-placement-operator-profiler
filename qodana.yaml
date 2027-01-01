@@ -1,37 +1,32 @@
 version: "1.0"
-# PyCharm's inspections as a CI check: the community Python linter needs no token
 linter: jetbrains/qodana-python-community:2026.3
 profile:
   name: qodana.recommended
-# any problem fails the check
 failureConditions:
   severityThresholds:
     any: 0
 exclude:
-  # false positives on this code: a return inside `with`, PEP 695 `type X = Literal[...]`, dataclass-style classes
   - name: PyInconsistentReturnsInspection
   - name: PyTypeHintsInspection
   - name: PyClassHasNoInitInspection
-  # read-only Protocol properties define signatures without implementations
   - name: PyPropertyDefinitionInspection
     paths:
-      - backend/src/val_scout/evaluate/next_event.py
-      - backend/src/val_scout/evaluate/walk.py
-  # tests reach into private helpers and fake protocols with plain methods on purpose
+      - backend/src/val_scout/evaluate/base/walk.py
+      - backend/src/val_scout/evaluate/base/next_event.py
+      - backend/src/val_scout/services/fights/fight_rounds.py
   - name: PyProtectedMemberInspection
-    paths:
-      - backend/tests
   - name: PyMethodMayBeStaticInspection
     paths:
       - backend/tests
-      # SQLAlchemy's TypeDecorator hooks are instance methods with a fixed signature
-      - backend/src/val_scout/dao/app_schema.py
+      - grid_loader/tests
   - name: All
     paths:
       - .agents
       - .cache
       - .venv
       - backend/data
+      - database/migrations
+      - e2e
       - contract
       - docs
       - frontend

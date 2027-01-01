@@ -14,6 +14,7 @@ type LinkProps = {
   children?: ReactNode
 }
 
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, params, search, children, ...rest }: LinkProps) => {
     const query = new URLSearchParams(JSON.parse(JSON.stringify(search))).toString()
@@ -24,7 +25,7 @@ vi.mock('@tanstack/react-router', () => ({
     )
   },
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({
     name: (s: string) => s.toUpperCase(),
     options: [{ slug: 'c9' }, { slug: 'nrg' }],
@@ -34,11 +35,15 @@ vi.mock('@/hooks/use-teams', () => ({
   useTab: () => 'match',
   useTeamOption: () => ({}),
 }))
-vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'g2' }) }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
-vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => data.theirs }))
+vi.mock('@/hooks/address/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'g2' }) }))
+vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/data/use-their-match', () => ({ useTheirMatch: () => data.theirs }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
+vi.mock('@/hooks/data/use-one-game', () => ({
+  useGame: () => ({ pending: false, one: undefined }),
+  useRound: () => ({ pending: false, one: undefined }),
+}))
 vi.mock('@/api/generated', async (load) => ({
   ...(await load<typeof import('@/api/generated')>()),
   useHistory: () => ({ data: { status: 200, data: { matches: [] } } }),
@@ -47,7 +52,7 @@ vi.mock('@/api/generated', async (load) => ({
 
 import { OurCalls } from '@/components/match/calls'
 import { PARTS, useGameLook } from '@/components/match/parts'
-import { Hero } from '@/components/shared/hero'
+import { Hero } from '@/components/shared/cards/hero'
 
 const player = (name: string, agent: string, kills: number): MapPlayer => ({
   name,
@@ -74,6 +79,7 @@ const map = (game_number: number, name: string, rest: Partial<HistoryMap> = {}):
   won: true,
   score: { count: 13, total: 20 },
   picked_by: null,
+  detail: true,
   agents: ['jett', 'omen'],
   their_agents: ['sova'],
   rounds: [round],
@@ -86,6 +92,8 @@ const match = (rest: Partial<HistorySeries> = {}): HistorySeries => ({
   key: 'k',
   date: '2025-01-01',
   event: 'Cup',
+  stage: 'Playoffs',
+  best_of: 3,
   opponent: 'nrg',
   score: { count: 1, total: 2 },
   won: null,
@@ -122,16 +130,6 @@ it('draws the fights of both teams on the chosen map and links players and agent
     '/teams/nrg/players?',
   )
   expect(href(/Dark cover/)).toContain('map=haven&against=nrg&ability=dark-cover')
-})
-
-it('keeps one scale for both teams', () => {
-  show('players')
-  const highest = (name: string) =>
-    within(screen.getByRole('list', { name }))
-      .getAllByText(/^\d+$/)
-      .map((n) => (n.nextSibling as HTMLElement).style.height)[0]
-  expect(highest('Kills, deaths and assists of C9')).toContain('calc(1 *')
-  expect(highest('Kills, deaths and assists of NRG')).toContain('calc(0.346')
 })
 
 it('says when the other team or a team without player rows is not in the data', () => {

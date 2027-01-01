@@ -1,10 +1,9 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { Check, Minus } from 'lucide-react'
-import type { HistoryKind } from '@/api/generated'
-import { Pair } from '@/components/shared/bars'
-import { Block } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { Share } from '@/components/shared/share'
+import { CallBars } from '@/components/accuracy/call-bars'
+import { Block } from '@/components/shared/layout/block'
+import { Legend } from '@/components/shared/charts/legend'
+import { Share } from '@/components/shared/charts/share'
 import {
   type CallRow,
   callsOf,
@@ -13,9 +12,9 @@ import {
   unitOf,
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
-import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
-import { countText, isFaded } from '@/lib/stats/shapes'
-import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { type Test, testOf } from '@/components/accuracy/accuracy-copy'
+import { countText } from '@/lib/stats/shapes'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
 import { cn } from '@/lib/utils'
@@ -27,94 +26,51 @@ const Mark = ({ good }: { good: boolean }) =>
     <Minus aria-hidden className="size-4 shrink-0 text-faint" />
   )
 
-/** "Tested on 64,289 bans. Plain guess: the league's five most banned champions." */
-function tested(rows: CallRow[], t: Test) {
-  const sizes = rows.map((r) => r.ours?.total ?? r.sample ?? 0).filter((n) => n > 0)
-  const [low, high] = [Math.min(...sizes), Math.max(...sizes)]
-  const size = low === high ? countText(high) : `${countText(low)} to ${countText(high)}`
-  return [
-    sizes.length > 0 && `Tested on ${size} ${unitOf(rows[0], t.on)}.`,
-    t.guess && `Plain guess: ${t.guess}.`,
-    t.note,
-  ]
+function tested(r: CallRow, t: Test) {
+  const size = r.ours?.total ?? r.sample ?? 0
+  return [size > 0 && `${countText(size)} ${unitOf(r, t.on)}.`, t.guess && `Guess: ${t.guess}.`]
     .filter(Boolean)
     .join(' ')
 }
 
+const inShort = (verdict: string) => verdict.replace(' than a guess', '')
+
 const useAsked = () => useLocation({ select: (at) => at.hash })
 
-type CallProps = { rows: CallRow[]; test: Test }
-
-function Call({ rows, test }: CallProps) {
-  const [r] = rows
-  const many = rows.length > 1
-  const asked = useAsked()
-  const chosen = !many && asked === r.kind
+function Call({ r }: { r: CallRow }) {
+  const test = testOf(r.kind)
+  const chosen = useAsked() === r.kind
   const v = verdictOf(r)
-  const passed = rows.filter((x) => x.better).length
   return (
     <li
-      id={many ? undefined : r.kind}
+      id={r.kind}
       aria-current={chosen || undefined}
       className={cn(
-        'grid scroll-mt-20 lg:scroll-mt-6 gap-x-8 gap-y-2 py-4 lg:grid-cols-2',
-        chosen ? 'chosen -mx-3 rounded-md px-3' : 'first:pt-0 last:pb-0',
+        'grid scroll-mt-20 content-start gap-2 border-t border-border py-4 lg:scroll-mt-6',
+        chosen && 'chosen rounded-md px-3',
       )}
     >
-      <div>
+      <div className="flex items-baseline justify-between gap-4">
         <h3 className="text-section font-semibold">{test.name}</h3>
-        <p>{test.right}</p>
-        <p className="mt-1 text-label text-muted-foreground">{tested(rows, test)}</p>
-      </div>
-      <div className="grid content-start gap-2">
-        <p className="flex items-center gap-1.5 font-medium">
-          <Mark good={many ? passed > 0 : v.good} />
-          {many ? `${passed}/${rows.length} better than a guess` : v.text}
+        <p className="flex shrink-0 items-center gap-1.5 font-medium">
+          <Mark good={v.good} />
+          {inShort(v.text)}
         </p>
-        {many && (
-          <ul className="flex flex-wrap gap-x-2 gap-y-1">
-            {rows.map((x) => (
-              <li
-                key={x.kind}
-                id={x.kind}
-                aria-current={asked === x.kind || undefined}
-                className={cn(
-                  'flex scroll-mt-20 lg:scroll-mt-6 items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-label',
-                  asked === x.kind && 'chosen',
-                )}
-              >
-                <Mark good={x.better} />
-                {testOf(x.kind).name}
-                <span className="sr-only">{verdictOf(x).text}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {r.ours && r.guess && (
-          <div className="text-label">
-            <span className="sr-only">We, then the plain guess:</span>
-            <Pair a={r.ours} b={r.guess} unit={unitOf(r, test.on)} />
-          </div>
-        )}
-        {r.in_three && (
-          <p className="text-label">
-            One of our three names was right in <Share share={r.in_three} unit="" percent compact />
-          </p>
-        )}
       </div>
+      <p>{test.right}</p>
+      {r.ours && r.guess && <CallBars ours={r.ours} guess={r.guess} unit={unitOf(r, test.on)} />}
+      {r.in_three && r.guess_in_three && (
+        <p className="text-label">
+          One of our three names was right in <Share share={r.in_three} unit="" percent compact />,
+          one of the guess’s three in <Share share={r.guess_in_three} unit="" percent compact />
+        </p>
+      )}
+      <p className="text-label text-muted-foreground">{tested(r, test)}</p>
+      {r.strong_teams && (
+        <p className="text-label text-muted-foreground">Mostly because strong teams do it.</p>
+      )}
     </li>
   )
-}
-
-// the calls, then the chances; the calls of one family share a row
-function grouped(rows: CallRow[]) {
-  const calls = callsOf(rows)
-  const out = new Map<string, CallRow[]>()
-  for (const r of [...calls, ...rows.filter((x) => !calls.includes(x))]) {
-    const key = testOf(r.kind).family ?? r.kind
-    out.set(key, [...(out.get(key) ?? []), r])
-  }
-  return [...out.values()]
 }
 
 type TabGroupProps = {
@@ -122,18 +78,35 @@ type TabGroupProps = {
   rows: CallRow[]
 }
 
+function Calls({ rows }: { rows: CallRow[] }) {
+  return (
+    <>
+      {rows.some((r) => r.ours && r.guess) && (
+        <Legend
+          items={[
+            { name: 'We', look: 'bg-chart-1' },
+            { name: 'Guess', look: 'bg-chart-2' },
+          ]}
+        />
+      )}
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-(--g) lg:grid-cols-2">
+        {callsOf(rows).map((r) => (
+          <Call key={r.kind} r={r} />
+        ))}
+      </ul>
+    </>
+  )
+}
 export function TabGroup({ tab, rows }: TabGroupProps) {
   const saved = getSavedTeam() ?? CLOUD9
   const search = useCarriedSearch(saved, true)
   const { good, total } = tally(rows)
-  const groups = grouped(rows)
-  const paired = groups.flatMap(([r]) => (r.ours && r.guess ? [r.ours, r.guess] : []))
   return (
     <div id={tab.key} className="scroll-mt-20 lg:scroll-mt-6">
       <Block
         mark={tab.mark}
         title={tab.label}
-        lead="Each call beside a plain guess on the same later games."
+        lead="Each call beside a plain guess on the same question."
         sub="Every call was made from earlier games and checked on later ones it had not seen."
         aside={
           <>
@@ -144,45 +117,53 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
           </>
         }
       >
-        {paired.length > 0 && (
-          <Legend
-            items={[
-              { name: 'We', look: 'bg-chart-1' },
-              { name: 'Guess', look: 'bg-chart-2' },
-            ]}
-            few={paired.some(isFaded) && 'cases'}
-          />
-        )}
-        <ul className="divide-y divide-border">
-          {groups.map((found) => {
-            const test = testOf(found[0].kind)
-            return (
-              <Call
-                key={found[0].kind}
-                rows={found}
-                test={found.length > 1 && test.family ? FAMILIES[test.family] : test}
-              />
-            )
-          })}
-        </ul>
+        <Calls rows={rows} />
       </Block>
     </div>
   )
 }
 
-export function RecordCard({ kinds }: { kinds: HistoryKind[] }) {
-  if (kinds.length === 0) return null
+export function HistoryCard({ rows }: { rows: CallRow[] }) {
+  if (rows.length === 0) return null
   return (
     <Block
       mark="scope"
-      title="Not tested"
-      lead="These only show what happened, so there is no call to check."
+      title="Shown as history"
+      lead="Each was tested the same way. It does not tell the next game."
       sub="The app marks them as History only."
     >
-      <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-        {kinds.map((k) => (
-          <li key={k}>{HISTORY[k]}</li>
-        ))}
+      <Calls rows={rows} />
+    </Block>
+  )
+}
+
+export function CheckCard({ rows }: { rows: CallRow[] }) {
+  if (rows.length === 0) return null
+  return (
+    <Block
+      mark="shield"
+      title="Records against GRID"
+      lead="What the app counts from each game, beside GRID's own totals."
+    >
+      <ul className="divide-y divide-border">
+        {rows.map((r) => {
+          const test = testOf(r.kind)
+          return (
+            <li
+              key={r.kind}
+              id={r.kind}
+              className="scroll-mt-20 lg:scroll-mt-6 py-4 first:pt-0 last:pb-0"
+            >
+              <h3 className="text-section font-semibold">{test.name}</h3>
+              <p>{test.right}</p>
+              {r.ours && (
+                <p className="mt-1 text-label text-muted-foreground">
+                  <Share share={r.ours} unit={test.on ?? 'games'} percent /> equal
+                </p>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </Block>
   )

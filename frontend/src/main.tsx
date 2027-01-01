@@ -14,15 +14,15 @@ import { NotFound, RouteError } from './components/errors/not-found'
 import { Background } from './components/app/background'
 import { PageScrollbar } from './components/app/page-scrollbar'
 import { ScrollCues } from './components/app/scroll-cues'
-import { startReveal } from './lib/app/reveal'
-import { viewChanger } from './lib/app/view-change'
-import { followEdge } from './lib/app/edge-light'
-import { keepPlaces } from './lib/app/hold-place'
-import { keepChoices } from './lib/app/kept'
-import { hideFocusAfterPointer } from './lib/app/pointer-focus'
+import { startReveal } from './lib/app/motion/reveal'
+import { viewChanger } from './lib/app/motion/view-change'
+import { followEdge } from './lib/app/motion/edge-light'
+import { keepPlaces } from './lib/app/motion/hold-place'
+import { keepChoices } from './lib/app/kept/kept'
+import { hideFocusAfterPointer } from './lib/app/motion/pointer-focus'
 import { isApi, ScoutClient, staleUnlessOk } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
-import { readStored, writeStored } from './lib/app/storage'
+import { readStored, writeStored } from './lib/app/kept/storage'
 import { FEATURED } from './lib/nav/nav'
 
 const queryClient = new ScoutClient({
@@ -44,7 +44,6 @@ const queryClient = new ScoutClient({
   },
 })
 
-// a new build removes the old chunks: reload once, never in a loop
 window.addEventListener('vite:preloadError', () => {
   const last = Number(readStored('chunk-reload', true))
   if (Date.now() - last < 10_000 || !writeStored('chunk-reload', String(Date.now()), true)) return
@@ -84,7 +83,6 @@ const router = createRouter({
 
 keepPlaces(router)
 keepChoices(router)
-// the router's own way in: it calls this around every commit
 const change = viewChanger(() => queryClient.isFetching() > 0)
 router.startViewTransition = change as typeof router.startViewTransition
 

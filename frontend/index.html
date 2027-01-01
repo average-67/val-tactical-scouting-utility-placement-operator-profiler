@@ -8,22 +8,7 @@
       content="VALORANT scouting for esports coaches: maps, Operator holds, utility and buys of a team, each with the rounds behind it."
     />
     <title>Vantage</title>
-    <script>
-      let saved = null
-      try {
-        saved = localStorage.getItem('theme')
-      } catch {}
-      document.documentElement.dataset.theme =
-        saved ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-      try {
-        const access = JSON.parse(localStorage.getItem('access') ?? '{}') ?? {}
-        const root = document.documentElement.dataset
-        root.motion = access.still ? 'reduce' : ''
-        root.size = access.size ?? 'normal'
-        root.contrast = access.contrast ? 'more' : ''
-        root.palette = access.safe ? 'safe' : ''
-      } catch {}
-    </script>
+    <script src="/display.js"></script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.png" sizes="32x32" />
     <link rel="manifest" href="/manifest.webmanifest" />

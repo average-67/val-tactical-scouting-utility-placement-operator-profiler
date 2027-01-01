@@ -1,6 +1,5 @@
 import type { Draft } from './report-store'
 
-/** A ready sheet: the blocks it shows (absent: all of them), and their widths where they differ from the usual ones. */
 export type ReadyLayout = {
   id: string
   label: string
@@ -11,7 +10,6 @@ export type ReadyLayout = {
 const offOf = (l: ReadyLayout, known: string[]) =>
   l.sections ? known.filter((id) => !l.sections!.includes(id)) : []
 
-/** The coach's own blocks, texts and order stay; undo brings the old sheet back. */
 export const applyLayout = (d: Draft, l: ReadyLayout, known: string[]): Draft => ({
   ...d,
   size: {

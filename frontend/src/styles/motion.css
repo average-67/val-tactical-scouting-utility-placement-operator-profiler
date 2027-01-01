@@ -2,7 +2,7 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   [data-lights=twinkle] { animation: light calc(2.6s + var(--of, 0) * 0.9s) ease-in-out infinite alternate; }
   [data-lights=chase] { animation: light-turn 2.7s steps(1) calc(var(--of, 0) * -0.9s) infinite; }
-  :is([data-garland], button):hover > [data-lights], button:hover [data-lights] { animation: none; }
+  button:hover [data-lights] { animation: none; }
 }
 [data-string="1"] { --of: 1; }
 [data-string="2"] { --of: 2; }
@@ -27,6 +27,8 @@
   .word-in { animation: word-up 900ms var(--ease) calc(220ms + var(--w, 0) * 70ms) backwards; }
   .head-sub { animation: sub-up 800ms var(--ease) var(--hd, 520ms) backwards; }
   [data-head=still] :is(.word-in, .head-sub) { animation: none; }
+  .drift { animation: drift 8s ease-in-out infinite alternate paused; }
+  .turns:is(:hover, :focus-within) .drift { animation-play-state: running; }
   .stage-in { animation: soft-in 700ms ease-out; }
   .pop-in { animation: pop-in var(--dur) var(--ease); }
   .pop-in[data-state=closed] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
@@ -55,7 +57,6 @@
   html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(2 of :not([aria-hidden])) { --t: 300ms; }
   html.rv :is(.bg-card.rounded-lg, .reveal) > :nth-child(n+3 of :not([aria-hidden])) { --t: 420ms; }
 }
-/* below this width the menu lies over the page: there a new page fades like a pick */
 @media screen and (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
   html[data-change=page] main { view-transition-name: page; }
   html[data-change=page] main [data-page-head] { view-transition-name: page-head; }
@@ -99,3 +100,4 @@
 }
 @keyframes t67-paint { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes t67-blink { 0%, 100% { opacity: 1; scale: 1; } 40% { opacity: 0.15; scale: 0.8; } 60% { opacity: 1; scale: 1.15; } }
+@keyframes drift { to { transform: translateX(-1.5%) scale(1.07); } }

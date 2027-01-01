@@ -25,10 +25,6 @@ const partOf = (key: QueryKey) => String(key[0]).split('/')[4]
 
 export const isApi = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/api/')
 
-/**
- * A new filter keeps the last answer in place until the next one is in, so nothing jumps. If that takes over 400 ms, the
- * figures fade out until then (`data-settling` in motion.css): a number does not stay under a filter it does not belong to.
- */
 export class ScoutClient extends QueryClient {
   defaultQueryOptions<
     TQueryFnData = unknown,
@@ -65,5 +61,4 @@ export const staleUnlessOk = (ms: number) => (q: { state: { data: unknown } }) =
   return typeof status === 'number' && status !== 200 ? 0 : ms
 }
 
-/** For answers that never change while the page is open. A failed one is asked again. */
 export const once = { query: { staleTime: staleUnlessOk(Infinity) } }

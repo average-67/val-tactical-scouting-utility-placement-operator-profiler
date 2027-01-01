@@ -3,9 +3,9 @@ import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 
 const SHAPES = {
-  circle: <circle cx="24" cy="24" r="21" />,
+  circle: <circle cx="24" cy="24" r="22.75" />,
   shield: <path d="M24 3 43 9v14c0 11-8 19-19 23C13 42 5 34 5 23V9Z" />,
-  square: <rect x="4" y="4" width="40" height="40" rx="6" />,
+  square: <rect x="1.25" y="1.25" width="45.5" height="45.5" rx="7" />,
   hexagon: <path d="M24 2 43 13v22L24 46 5 35V13Z" />,
   diamond: <path d="M24 1 47 24 24 47 1 24Z" />,
 }

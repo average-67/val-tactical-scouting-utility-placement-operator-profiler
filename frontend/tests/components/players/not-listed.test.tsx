@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { Player } from '@/api/generated'
 import { NotListed } from '@/components/players/players-sections'
 
-vi.mock('@/hooks/use-teams', () => ({ useTeamList: () => ({ name: () => 'Cloud9' }) }))
+vi.mock('@/hooks/data/use-teams', () => ({ useTeamList: () => ({ name: () => 'Cloud9' }) }))
 
 afterEach(cleanup)
 

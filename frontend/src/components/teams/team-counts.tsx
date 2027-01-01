@@ -1,5 +1,5 @@
 import { Swords } from 'lucide-react'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { APP } from '@/lib/game/app'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { capitalise } from '@/lib/text/format'

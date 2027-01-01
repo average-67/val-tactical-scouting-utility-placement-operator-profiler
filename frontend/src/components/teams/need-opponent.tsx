@@ -1,20 +1,19 @@
 import { useMatch, useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { keep, keptHere } from '@/lib/app/kept'
+import { keep, keptHere } from '@/lib/app/kept/kept'
 import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
-import { useOpponentMaps } from '@/hooks/page-scope'
+import { useOpponentMaps } from '@/hooks/address/page-scope'
 import { type Go, staysInTab } from '@/lib/nav/go'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { CLOUD9 } from '@/lib/teams/team-option'
 import { TeamList } from './team-list'
-import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 
 const LIST = 'opponent list'
 
 export function NeedOpponent() {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
-  // '.' is the page this list is on, also when a link to another page was clicked just before.
   const from = useMatch({ strict: false }).fullPath
   const navigate = useNavigate({ from })
   const teams = useTeamList().options

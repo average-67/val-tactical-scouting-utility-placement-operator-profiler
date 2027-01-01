@@ -1,10 +1,10 @@
 import { ArrowRight } from 'lucide-react'
 import type { VetoFollow } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { GoLink } from '@/components/shared/go'
-import { MapImage } from '@/components/shared/map-image'
-import { Share } from '@/components/shared/share'
-import { useLinks } from '@/hooks/use-links'
+import { BarList } from '@/components/shared/charts/bars'
+import { GoLink } from '@/components/shared/layout/go'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { Share } from '@/components/shared/charts/share'
+import { useLinks } from '@/hooks/address/use-links'
 import type { Go } from '@/lib/nav/go'
 import { mapTitle } from '@/lib/text/format'
 
@@ -12,7 +12,7 @@ type MapNameProps = { map: string; go: Go }
 
 const MapName = ({ map, go }: MapNameProps) => (
   <span className="flex min-w-0 items-center gap-2">
-    <MapImage map={map} width={44} height={22} />
+    <MapImage map={map} width={48} height={24} />
     <GoLink go={go}>{mapTitle(map)}</GoLink>
   </span>
 )

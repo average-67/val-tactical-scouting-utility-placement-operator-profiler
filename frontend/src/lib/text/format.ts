@@ -36,3 +36,6 @@ export const capitalise = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 export const sideTone = (side?: string) =>
   side === Side.attacker ? 'side-1' : side === Side.defender ? 'side-2' : 'chart-1'
+
+export const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`

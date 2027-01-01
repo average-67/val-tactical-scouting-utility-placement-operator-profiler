@@ -3,10 +3,10 @@ import { useMatch, useNavigate } from '@tanstack/react-router'
 import { capitalise } from '@/lib/text/format'
 import { CODES, CUTS, ErrorFix, REASONS } from './error-copy'
 import { StartLink } from './not-found'
-import { usePageSearch, useTeamList } from '@/hooks/use-teams'
+import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 
 export type ErrorNoticeProps = {
   code?: string
@@ -33,7 +33,8 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
           const value = params?.[c.param]
           return value === undefined ? [] : [{ ...c, value: String(value) }]
         })
-  const cuts = named.flatMap((c) => {
+  const windowAtFault = code === 'no_round_detail' && !!search.window && search.window !== ALL_GAMES
+  const cuts = (windowAtFault ? [] : named).flatMap((c) => {
     const key =
       c.key.find((k) => String(search[k]) === c.value) ?? c.key.find((k) => search[k] !== undefined)
     return key ? [{ ...c, key }] : []
@@ -62,7 +63,7 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
           </Button>
         ))}
         {fix === ErrorFix.wider && generic && (
-          <Button size="touch" onClick={() => go({ ...search, window: WindowKind.all })}>
+          <Button size="touch" onClick={() => go({ ...search, window: ALL_GAMES })}>
             Show all games
           </Button>
         )}

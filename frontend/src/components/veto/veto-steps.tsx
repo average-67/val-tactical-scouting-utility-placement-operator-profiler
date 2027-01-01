@@ -1,10 +1,10 @@
 import { VetoAction, VetoWho } from '@/api/generated'
 import type { VetoStep } from '@/api/generated'
-import { MapImage } from '@/components/shared/map-image'
-import { MapName } from '@/components/shared/names'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { MapName } from '@/components/shared/layout/names'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { useTeamList } from '@/hooks/use-teams'
-import { tipOn } from '@/lib/app/tips'
+import { useTeamList } from '@/hooks/data/use-teams'
+import { tipOn } from '@/lib/app/tips/tips'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { mapsAt, type Turn } from '@/lib/veto/room'
@@ -22,7 +22,6 @@ type VetoStepsProps = {
   links?: boolean
 }
 
-/** The seven steps in a row: who, what, and the map that went, or our first name for it. */
 export function VetoSteps({ turns, now, plan, team, opponent, links }: VetoStepsProps) {
   const { name, options } = useTeamList()
   return (

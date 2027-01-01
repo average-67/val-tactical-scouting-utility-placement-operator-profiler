@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="HTTP, team" type="HttpClient.HttpRequestRunConfigurationType" factoryName="HTTP Request" folderName="HTTP requests" path="$PROJECT_DIR$/backend/http/team.http">
+    <method v="2" />
+  </configuration>
+</component>

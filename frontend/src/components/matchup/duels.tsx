@@ -1,13 +1,12 @@
 import { useHistory } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
-import { Block, Note } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { type PairPlayer, PairTable } from '@/components/shared/pair-table'
+import { Block, Note } from '@/components/shared/layout/block'
+import { type PairPlayer, PairTable } from '@/components/shared/charts/pair-table'
 import { TeamPicture } from '@/components/teams/team-picture'
-import { useLineup } from '@/hooks/use-lineup'
-import { useChoice } from '@/hooks/use-pick'
-import { useTeamList } from '@/hooks/use-teams'
+import { useLineup } from '@/hooks/data/use-lineup'
+import { useChoice } from '@/hooks/address/use-pick'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { ok } from '@/lib/query/api'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { unitCount } from '@/lib/text/units'
@@ -70,7 +69,10 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
     )
   const badge = (slug: string) => <TeamPicture slug={slug} className="size-7 @md:size-10" />
   const five = (side: DuelSide) =>
-    busiest(duels, side).filter(faces[side].plays).slice(0, SIDE_SIZE).map(faces[side].of)
+    busiest(duels, side)
+      .toSorted((a, b) => Number(faces[side].left(a)) - Number(faces[side].left(b)))
+      .slice(0, SIDE_SIZE)
+      .map(faces[side].of)
   const [rows, cols] = [five(DuelSide.ours), five(DuelSide.theirs)]
   return (
     <Block
@@ -78,7 +80,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
       busy={q.isPlaceholderData}
       title={title}
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
-      sub={`The current five of each side, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
+      sub={`Five of each side, the current players first, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
       controls={
         <Select
           label="Show"
@@ -89,7 +91,6 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
         />
       }
     >
-      <Legend items={[]} few={mode === DuelMode.damage ? 'damage' : 'kills'} />
       <PairTable
         caption={`${KIND[mode]} between the players of ${name(team)} and ${name(opponent)}`}
         corner={[badge(team), badge(opponent)]}
@@ -113,14 +114,19 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
 }
 
 function useFaces(team: string) {
-  const { lineup, player } = useLineup(team)
-  const one = (name: string) => lineup.find((p) => p.name === name)
+  const { lineup, detailFive, player } = useLineup(team)
+  const agents = new Map([
+    ...detailFive.map((p) => [p.name, p.agent ?? undefined] as const),
+    ...lineup.map((p) => [p.name, p.agents[0]?.agent] as const),
+  ])
+  const left = (name: string) => lineup.length > 0 && !lineup.some((p) => p.name === name)
   return {
-    plays: (name: string) => lineup.length === 0 || !!one(name),
+    left,
     of: (name: string): PairPlayer => ({
       name,
       link: player(name),
-      agent: one(name)?.agents[0]?.agent,
+      agent: agents.get(name),
+      former: left(name),
     }),
   }
 }

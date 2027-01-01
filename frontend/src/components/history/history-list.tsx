@@ -5,10 +5,11 @@ import { ErrorNotice } from '@/components/errors/error-notice'
 import { FailedNote } from '@/components/errors/failed-note'
 import { ClearAll } from '@/components/filters/filter-panel-parts'
 import { Select } from '@/components/filters/select'
-import { Block, Note } from '@/components/shared/layout'
-import { useTop } from '@/components/shared/use-top'
-import { useLinks } from '@/hooks/use-links'
-import { usePageSearch, useTeamList } from '@/hooks/use-teams'
+import { Block, Note } from '@/components/shared/layout/block'
+import { useTop } from '@/components/shared/layout/use-top'
+import { ALL_GAMES } from '@/lib/nav/window'
+import { useLinks } from '@/hooks/address/use-links'
+import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { errorOf, ok } from '@/lib/query/api'
 import {
@@ -38,8 +39,19 @@ type HistoryListProps = {
   record?: boolean
 }
 
+type EmptyLine = { filtered: boolean; team: string; opponent?: string; ever: boolean }
+
+const emptyLine = ({ filtered, team, opponent, ever }: EmptyLine) => {
+  if (filtered) return 'No series match this filter in this window.'
+  if (!opponent) return 'No series in this window.'
+  return ever
+    ? `${team} and ${opponent} have not met.`
+    : `No series against ${opponent} in this window.`
+}
+
 const cutOf = ({ matchVs, matchMap, matchAgent }: Cut, options?: HistoryOptions): Cut => {
-  const known = (v?: string, list?: string[]) => (!list || (v && list.includes(v)) ? v : undefined)
+  const known = (v?: string, list?: { value: string }[]) =>
+    !list || list.some((x) => x.value === v) ? v : undefined
   return {
     matchVs: known(matchVs, options?.opponents),
     matchMap: known(matchMap, options?.maps),
@@ -117,11 +129,12 @@ export function HistoryList({
       {!h && !err && !q.isPending && <FailedNote res={q.data} />}
       {h && matches.length === 0 && (
         <Note>
-          {cuts || map
-            ? 'No series match this filter in this window.'
-            : opponent
-              ? `${name(team)} and ${name(opponent)} have not met in this window.`
-              : 'No series in this window.'}
+          {emptyLine({
+            filtered: cuts || !!map,
+            team: name(team),
+            opponent: opponent && name(opponent),
+            ever: !window || window === ALL_GAMES,
+          })}
         </Note>
       )}
       <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">
@@ -149,7 +162,7 @@ function HistoryFilters({ cut, options }: HistoryFiltersProps) {
         <Select
           label="Opponent"
           value={cut.matchVs ?? ''}
-          options={options.opponents.map((o) => ({ value: o, label: name(o) }))}
+          options={options.opponents.map((o) => ({ ...o, label: name(o.value) }))}
           onChange={(v) => setCut({ matchVs: v || undefined })}
         />
       )}
@@ -157,7 +170,7 @@ function HistoryFilters({ cut, options }: HistoryFiltersProps) {
         <Select
           label="Map"
           value={cut.matchMap ?? ''}
-          options={options.maps.map((m) => ({ value: m, label: mapTitle(m) }))}
+          options={options.maps.map((m) => ({ ...m, label: mapTitle(m.value) }))}
           onChange={(v) => setCut({ matchMap: v || undefined })}
         />
       )}
@@ -165,7 +178,7 @@ function HistoryFilters({ cut, options }: HistoryFiltersProps) {
         <Select
           label="Agent"
           value={cut.matchAgent ?? ''}
-          options={options.agents.map((a) => ({ value: a, label: capitalise(a) }))}
+          options={options.agents.map((a) => ({ ...a, label: capitalise(a.value) }))}
           onChange={(v) => setCut({ matchAgent: v || undefined })}
         />
       )}

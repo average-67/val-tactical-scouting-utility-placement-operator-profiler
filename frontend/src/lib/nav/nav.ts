@@ -33,7 +33,6 @@ export type PageName = (typeof PAGES)[number]
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
 
-// left out: the page has no use for the opponent the sidebar holds
 export type Use = 'needs' | 'uses'
 export const USES: Record<PageName | 'start', { vs?: Use }> = {
   start: {},
@@ -115,7 +114,6 @@ export const NAV = [
     ],
   },
 ] as const
-// nothing to show for a team with results only
 const DETAIL_PAGES: readonly (PageName | 'start' | undefined)[] = [
   'operator',
   'utility',
@@ -125,7 +123,6 @@ const DETAIL_PAGES: readonly (PageName | 'start' | undefined)[] = [
 ]
 export const needsDetail = (to: string) => DETAIL_PAGES.includes(tabOf(to))
 
-/** The pages of a team, without those that need detail it does not have. */
 export const navOf = (detail: boolean) =>
   detail
     ? NAV
@@ -165,7 +162,6 @@ export const vetoTarget = (team: string, search: Record<string, unknown> = {}) =
   hash: 'veto',
 })
 
-/** Another team on the same page: the opponent stays, the filters go. A match belongs to one team. */
 export const pickTarget = (team: string, page: PageName | undefined, { vs }: { vs?: string }) =>
   teamTarget(team, page === 'match' ? undefined : page, vs === team ? {} : { vs })
 

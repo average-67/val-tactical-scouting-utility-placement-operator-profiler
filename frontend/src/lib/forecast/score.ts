@@ -1,20 +1,17 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Share } from '@/api/generated'
-import { thisVisit } from '@/lib/app/storage'
+import { thisVisit } from '@/lib/app/kept/storage'
 
-/** One step of a past series: what was taken, and our names for it from earlier series only. */
 export type Turn = { id: string; taken: string[]; list: string[]; group?: string }
 
-/** Your name for a step, and whether you and our first name were right. */
-export type Called = {
+type Called = {
   name: string
   you: boolean
   us: boolean
   turn: Pick<Turn, 'taken' | 'group'> & { first: string }
 }
 
-/** Over fewer calls than this a lead is luck, so no winner is named. */
 export const ENOUGH = 20
 
 const right = (t: Turn, name?: string) => !!name && t.taken.includes(name)
@@ -28,14 +25,11 @@ export const calledOf = (t: Turn, name: string): Called => ({
 
 type Calls = Record<string, Called>
 type Tally = {
-  /** by `team|series|step` */
   calls: Calls
   add: (id: string, call: Called) => void
-  /** forget every call whose id starts with this */
   drop: (start: string) => void
 }
 
-/** Every call since the app was opened, so a score grows from series to series. */
 export const useTally = create<Tally>()(
   persist(
     (set) => ({
@@ -61,7 +55,6 @@ const inAnyOrder = (group: Called[], nameOf: (c: Called) => string) => {
 
 type Score = { you: Share; us: Share }
 
-/** You and us over the calls whose id starts with `start`; `any` once two steps of one group are called: a right name then counts at any of them. */
 export function scoreOf(calls: Calls, start: string): Score & { any?: Score } {
   const made = Object.entries(calls).flatMap(([id, c]) => (id.startsWith(start) ? [c] : []))
   const share = (who: 'you' | 'us') => ({

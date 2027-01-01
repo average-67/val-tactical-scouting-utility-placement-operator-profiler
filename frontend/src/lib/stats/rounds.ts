@@ -2,7 +2,6 @@ import { type HistoryMap, RoundWinner, type Share } from '@/api/generated'
 
 export const HALF = 12
 
-/** Rounds won by round number, 1 to 24, over these maps. */
 export function roundShares(maps: Pick<HistoryMap, 'rounds'>[]): Share[] {
   const out = Array.from({ length: 2 * HALF }, () => ({ count: 0, total: 0 }))
   for (const r of maps.flatMap((m) => m.rounds)) {

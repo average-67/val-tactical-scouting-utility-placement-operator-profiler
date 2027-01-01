@@ -1,9 +1,8 @@
 import raw from './callouts.json'
 
-// u, v: 0..1 on the minimap from the top left. A copy of the backend's data/callouts.json.
 type Callout = [string, string, number, number]
 
-export const callouts = (map: string) => (raw as unknown as Record<string, Callout[]>)[map] ?? []
+const callouts = (map: string) => (raw as unknown as Record<string, Callout[]>)[map] ?? []
 
 export const calloutUv = (map: string, name: string) => {
   const found = callouts(map).find(([n]) => n === name)
@@ -19,7 +18,6 @@ export type MapLabel = {
   text: string
   u: number
   v: number
-  /** The place itself: the name stands just under or over it. */
   at: { u: number; v: number }
   site: boolean
   count?: string
@@ -27,7 +25,6 @@ export type MapLabel = {
   box: Taken
 }
 
-// middle and half width and height, 0..1
 export type Taken = { u: number; v: number; w: number; h: number }
 
 type Point = { u: number; v: number }
@@ -139,7 +136,6 @@ export function mapLabels(
   width = USUAL_WIDTH,
 ): MapLabel[] {
   const all = callouts(map)
-  // a wide site has two points: one letter, at the first
   const once = all.filter(([name], i) => all.findIndex(([n]) => n === name) === i)
   const labels: Placing[] = once.map(([name, , u, v]) => {
     const site = name.endsWith(' Site')

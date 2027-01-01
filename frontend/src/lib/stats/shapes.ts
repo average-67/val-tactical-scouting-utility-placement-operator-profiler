@@ -21,6 +21,10 @@ export const pct = (s: Share) => (s.total > 0 ? (100 * s.count) / s.total : 0)
 
 export const percent = (s: Share) => Math.round(pct(s))
 
+export const RARE_UNDER = 3
+
+export const isRare = (s: Share) => percent(s) < RARE_UNDER
+
 export const countText = (n: number) => n.toLocaleString('en-US')
 
 export const fraction = (s: Share) =>

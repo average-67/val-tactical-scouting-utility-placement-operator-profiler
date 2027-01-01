@@ -1,10 +1,10 @@
 import type { HistorySeries, ReplayMap, ReplayOut } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { MapName, PlayerName } from '@/components/shared/names'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useCalls } from '@/hooks/use-calls'
-import { useLinks } from '@/hooks/use-links'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { MapName, PlayerName } from '@/components/shared/layout/names'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useCalls } from '@/hooks/data/use-calls'
+import { useLinks } from '@/hooks/address/use-links'
 import { type AgentTurn, agentTurns, lastTime, playedBefore } from '@/lib/forecast/agent-turns'
 import { APP } from '@/lib/game/app'
 import { splash } from '@/lib/game/head-art'
@@ -13,6 +13,7 @@ import { teamTarget } from '@/lib/nav/nav'
 import { agentKey, capitalise, mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { CallBar, StepMarks } from './call-bar'
+import { Flagged } from '@/components/shared/pictures/player-flag'
 import { Mark, Outcome } from './outcome'
 import { SeriesEnd } from './series-end'
 
@@ -34,11 +35,13 @@ const Slots = ({ turn, shown }: SlotsProps) => (
           className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 rounded-lg border border-border bg-card/85 px-1 py-2 text-center aria-current:border-brand aria-current:ring-2 aria-current:ring-brand"
         >
           {agent ? (
-            <AgentIcon name={agent} size={40} className="rounded-md" />
+            <AgentIcon name={agent} player={player} size={40} />
           ) : (
-            <span className="grid size-10 place-items-center rounded-md bg-secondary text-section font-bold text-muted-foreground">
-              {now ? '?' : ''}
-            </span>
+            <Flagged player={player} size={40}>
+              <span className="grid size-10 place-items-center rounded-full bg-secondary text-section font-bold text-muted-foreground">
+                {now ? '?' : ''}
+              </span>
+            </Flagged>
           )}
           <span className={cn('w-full truncate text-label', now && 'font-semibold')}>{player}</span>
         </li>
@@ -69,7 +72,7 @@ const AgentGrid = ({ agents, gone, chosen, onPick }: AgentGridProps) => (
           onClick={() => onPick(agent)}
           className="press grid w-full justify-items-center gap-1 rounded-lg p-1.5 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-30 disabled:grayscale aria-pressed:bg-accent-tint"
         >
-          <AgentIcon name={agent} size={52} className="rounded-md" />
+          <AgentIcon name={agent} size={48} className="rounded-md" />
           <span className="text-caption">{capitalise(agent)}</span>
         </button>
       </li>
@@ -94,7 +97,7 @@ export const AgentCalls = ({ maps, calls = {} }: AgentCallsProps) => (
         />
         <span className="absolute inset-0 -z-10 bg-black/65" />
         <p className="flex items-baseline justify-between gap-3">
-          <strong className="font-heading text-xl leading-7">
+          <strong className="font-heading text-kpi-sm">
             <MapName map={m.map} />
           </strong>
           <span className="text-right text-label">
@@ -107,7 +110,7 @@ export const AgentCalls = ({ maps, calls = {} }: AgentCallsProps) => (
             const you = calls[`${i} ${a.player}`]
             return (
               <li key={a.player} className="flex min-w-0 items-start gap-2">
-                <AgentIcon name={a.played} size={44} className="rounded-md" />
+                <AgentIcon name={a.played} player={a.player} size={40} />
                 <span className="min-w-0 text-caption">
                   <span className="block truncate text-label font-semibold">
                     <PlayerName name={a.player} map={m.map} />
@@ -171,7 +174,7 @@ export function CallAgents({ replay, series, matches, team, vs }: CallAgentsProp
             alt=""
             className="stage-in absolute inset-0 -z-20 size-full object-cover opacity-25 [mask-image:linear-gradient(black,transparent)]"
           />
-          <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
+          <h3 aria-live="polite" className="text-kpi font-bold">
             Who does {turn.player} play on {mapTitle(turn.map.map)}?
           </h3>
           <Slots turn={turn} shown={said ? turn.taken[0] : chosen} />

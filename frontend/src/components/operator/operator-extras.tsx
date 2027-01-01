@@ -1,11 +1,12 @@
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import type { OperatorOut, TierHold } from '@/api/generated'
-import { AgentArt } from '@/components/shared/agent-icon'
-import { Gun } from '@/components/shared/icons'
-import { PhotoTile } from '@/components/shared/photo-tile'
-import { Plot } from '@/components/shared/plots'
-import { WonRate } from '@/components/shared/won-rate'
-import { Block } from '@/components/shared/layout'
-import { useLineup } from '@/hooks/use-lineup'
+import { AgentArt } from '@/components/shared/pictures/agent-icon'
+import { Gun } from '@/components/shared/pictures/icons'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { Plot } from '@/components/shared/charts/plot'
+import { WonRate } from '@/components/shared/charts/won-rate'
+import { Block } from '@/components/shared/layout/block'
+import { useLineup } from '@/hooks/data/use-lineup'
 import { shareText } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { SIDE_LABEL, capitalise } from '@/lib/text/format'
@@ -93,7 +94,7 @@ export function LastHoldersBlock({ o, gun, map }: LastHoldersProps) {
               )}
               art={<AgentArt name={h.agent} />}
               above={`${capitalise(h.agent)}${h.last_map_holder ? ', latest' : ''}`}
-              name={h.player ?? 'No handle'}
+              name={h.player ? <PlayerLabel name={h.player} /> : 'No handle'}
               note={`${shareText(h.maps, 'maps')} of maps`}
               className="min-h-36"
             />

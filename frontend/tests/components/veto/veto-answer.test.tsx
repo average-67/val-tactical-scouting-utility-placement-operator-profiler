@@ -6,8 +6,8 @@ vi.mock('@/api/generated', async (original) => ({
   ...(await original<object>()),
   useOverview: () => ({ data: undefined }),
 }))
-vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({}) }))
-vi.mock('@/hooks/use-teams', () => ({ useTeamList: () => ({ name: (s: string) => s }) }))
+vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({}) }))
+vi.mock('@/hooks/data/use-teams', () => ({ useTeamList: () => ({ name: (s: string) => s }) }))
 
 import { useVetoTiles } from '@/components/veto/veto-answer'
 

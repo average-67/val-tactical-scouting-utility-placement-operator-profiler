@@ -1,36 +1,29 @@
-from typing import TYPE_CHECKING
-
-from fastapi import APIRouter, Response
+from fastapi import APIRouter
 
 from val_scout.api.deps import (
-    Answers,
     Applicable,
-    CatalogDep,
+    Data,
     MatchupFilters,
+    Policy,
     SheetFilters,
     VetoPairFilters,
 )
 from val_scout.api.params import GoneQuery
-from val_scout.api.policy import Filters, Matchup
-from val_scout.api.responses import NOT_FOUND, problem, reply, scoped
+from val_scout.api.responses import NOT_FOUND, problem
 from val_scout.core.errors import NotFound
-from val_scout.core.windows import ALL
-from val_scout.schemas.enums import ErrorCode, Feature
-from val_scout.schemas.flags import FlagCountersOut
-from val_scout.schemas.matchup import Counter, CountersOut, MatchupOut
-from val_scout.schemas.overview import OverviewOut
-from val_scout.schemas.rating import WinEstimate
-from val_scout.schemas.review import StoredReview
-from val_scout.schemas.sheet import SheetOut
-from val_scout.schemas.veto import VetoForm, VetoOut, VetoPlanOut
-from val_scout.services import counters as counters_service
-from val_scout.services import matchup as matchup_service
-from val_scout.services import rating as rating_service
-from val_scout.services import sheet as sheet_service
+from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.matchup.flags import FlagCountersOut, FlagsOut
+from val_scout.schemas.matchup.matchup import MatchupOut
+from val_scout.schemas.matchup.sheet import SheetOut
+from val_scout.schemas.veto import VetoPlanOut
+from val_scout.schemas.window import Windowed
+from val_scout.services.live.answers import OVERVIEW
+from val_scout.services.live.dataset import Dataset
+from val_scout.services.matches.slices import Slice
+from val_scout.services.matchup import counters as counters_service
+from val_scout.services.matchup import matchup as matchup_service
+from val_scout.services.matchup import sheet as sheet_service
 from val_scout.services.veto import plan as veto_plan_service
-
-if TYPE_CHECKING:
-    from val_scout.api.policy import VetoPair
 
 PAIR_ERRORS = NOT_FOUND | problem(
     422,
@@ -50,65 +43,16 @@ SHEET_ERRORS = NOT_FOUND | problem(
 )
 
 
-def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
-    def window(team: str) -> str:
-        return f.opponent_window if team == f.opponent else f.window
-
-    def get(feature: Feature, team: str, opponent: str | None) -> object:
-        return answers.get(feature, team=team, window=window(team), opponent=opponent)
-
-    def on_map(feature: Feature, team: str) -> object:
-        return answers.get(feature, team=team, window=window(team), map=f.map)
-
-    found = matchup_service.from_answers(get, f.team, f.opponent, on_map if f.map else None, f.map)
-    if found is None:
-        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-    return found.model_copy(update={"win": _win(answers, f.team, f.opponent)})
-
-
-def _win(answers: Answers, team: str, opponent: str) -> WinEstimate | None:
-    return rating_service.from_answers(
-        lambda key: answers.get(Feature.rating, team=key), team, opponent
+def labelled[T: Windowed](data: Dataset, found: T, s: Slice) -> T:
+    window = data.catalog.window(s.team, s.window)
+    return found.model_copy(
+        update={"window": window, "games": OVERVIEW.games(data.answers.store, s)}
     )
 
 
-# no stored veto for a team leaves its counts out of the plan, not a 404
-def _veto_plan(answers: Answers, f: VetoPair, gone: tuple[str, ...]) -> VetoPlanOut:
-    def read(team: str, window: str) -> VetoOut | None:
-        found = answers.get(Feature.veto, team=team, window=window, map=None)
-        return VetoOut.model_validate(found) if found else None
-
-    mine, theirs = (answers.get(Feature.veto_form, team=t) for t in (f.team, f.opponent))
-    stored = answers.get(Feature.review, team=f.team, window=ALL)
-    return veto_plan_service.compose(
-        (VetoForm.model_validate(mine), VetoForm.model_validate(theirs))
-        if mine and theirs
-        else None,
-        read(f.team, f.team_window),
-        read(f.opponent, f.opponent_window),
-        team_window=f.team_window,
-        opponent_window=f.opponent_window,
-        gone=gone,
-        review=StoredReview.model_validate(stored) if stored else None,
-    )
-
-
-def _spots(answers: Answers, f: Filters | Matchup) -> list[Counter]:
-    if isinstance(f, Matchup):
-        return _matchup(answers, f).counters
-    stored = answers.get(Feature.counters, team=f.team, window=f.window)
-    return matchup_service.with_near(CountersOut.model_validate(stored) if stored else None, None)
-
-
-# without an opponent the sheet leaves out the counters, the one part aimed at it
-def _sheet(answers: Answers, f: Filters | Matchup) -> SheetOut:
-    counters = _matchup(answers, f).counters if isinstance(f, Matchup) else []
-    overview = OverviewOut.model_validate(answers.read(f.key(Feature.overview)))
-    page = answers.page(sheet_service.READS, f.team, f.window)
-    review = answers.get(Feature.review, team=f.team, window=ALL)
-    return sheet_service.from_answers(
-        page.get, overview, counters, StoredReview.model_validate(review) if review else None
-    )
+def flags_of(data: Dataset, s: Slice) -> FlagsOut:
+    event = data.catalog.is_event(s.team, s.window)
+    return labelled(data, counters_service.build(data.answers, s, data.claims, event=event), s)
 
 
 def router() -> APIRouter:
@@ -116,55 +60,50 @@ def router() -> APIRouter:
 
     @api.get(
         "/veto/plan",
-        response_model=VetoPlanOut,
         summary="Suggest a veto order against one opponent",
         description="Decision: whom to ban and pick first, which map is left as the decider.\n\n"
         "The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, "
-        "each with up to three maps, most likely first. The names come from all earlier series "
-        "of both teams, recent ones first: the maps they ban, pick and play and the rounds they "
-        "win there. The window does not change them; it sets `rate`, what the team did with the "
-        "map before (count/total series): unset, each team's own meta window, else its latest "
-        "season (`team_window`, `opponent_window` say which). How often the names were right is "
-        "in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). "
+        "each with up to three maps, most likely first. A ban or pick is the map the team banned "
+        "first or picked most often over its last 10 vetoed series, the newest counting most; "
+        "the decider is the maps both teams played most. The window does not change them; it "
+        "sets `rate`, what the team did with the map before (count/total series). How "
+        "often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, "
+        "`veto_decider`). "
         "`readiness` is the team's sheet lines per map that held (count of total lines, /review). "
         "Opponent required; the team banning first is `team`. `gone` (repeated) names the "
         "maps taken so far: the plan starts after them (the what-if of /veto `after`).",
         responses=PAIR_ERRORS,
     )
     def veto_plan(
-        f: VetoPairFilters, answers: Answers, catalog: CatalogDep, gone: GoneQuery = None
-    ) -> Response:
-        for name in gone or []:
-            if name not in catalog.maps():
-                raise NotFound(ErrorCode.map_not_found, map=name)
-        return reply(_veto_plan(answers, f, tuple(gone or [])))
+        f: VetoPairFilters, data: Data, policy: Policy, gone: GoneQuery = None
+    ) -> VetoPlanOut:
+        taken = tuple(name for m in gone or [] if (name := policy.map(m)))
+        return veto_plan_service.build(data.answers, f.team, f.opponent, taken)
 
     @api.get(
         "/counters",
-        response_model=FlagCountersOut,
         summary="Suggest counters from the team's strongest habits",
         description="Decision: what to prepare against them.\n\n"
-        "The same flags as /flags, composed from the stored answers of the window (the meta "
-        "window when unset): only calls that held up, so the list can be empty. "
+        "The same flags as /flags, for the window: only calls that "
+        "held up, so the list can be empty. "
         "`counters` are the spot counters of /matchup (the same rows): with `opponent`, the "
         "abilities it cast near each of the team's defense spots; without, the spots alone.",
         responses=SHEET_ERRORS,
     )
-    def counters(f: SheetFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        page = answers.page(counters_service.READS, f.team, f.window)
-        found = counters_service.from_answers(
-            page.get,
-            counters_service.claims_of(answers.get(Feature.accuracy)),
-            event=catalog.is_event(f.team, f.window),
+    def counters(f: SheetFilters, data: Data) -> FlagCountersOut:
+        scope, opponent = f
+        found = flags_of(data, scope)
+        return FlagCountersOut(
+            flags=found.flags,
+            window=found.window,
+            games=found.games,
+            counters=matchup_service.counters(
+                data.answers.store, scope.window, scope.team, opponent
+            ),
         )
-        if found is None:
-            raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-        both = FlagCountersOut(flags=found.flags, counters=_spots(answers, f))
-        return scoped(FlagCountersOut, both, catalog, f)
 
     @api.get(
         "/matchup",
-        response_model=MatchupOut,
         summary="Compare a team with its next opponent before the series",
         description="Decision: where the two teams differ and which of their defense spots our "
         "attack already plays into.\n\n"
@@ -177,23 +116,29 @@ def router() -> APIRouter:
         "there, side by side. Opponent required; it must have the window too.",
         responses=PAIR_ERRORS,
     )
-    def matchup(f: MatchupFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(MatchupOut, _matchup(answers, f), catalog, f)
+    def matchup(f: MatchupFilters, data: Data) -> MatchupOut:
+        found = matchup_service.build(data.answers, *f)
+        if found is None:
+            raise NotFound(ErrorCode.no_games_in_window, team=f.team.team, window=f.team.window)
+        return labelled(data, found, f.team.on(None))
 
     @api.get(
         "/sheet",
-        response_model=SheetOut,
         summary="Print the one-page sheet on a team",
         description="Decision: what to keep on the desk for each map of the series.\n\n"
         "Per map of the active pool (`pool` of /veto) the team played in the window, most played "
         "first: its veto shares, pistol and post-plant "
         "rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before "
-        "20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, "
-        "spots and matchup answers on one page, nothing counted anew. Without `opponent` the "
-        "counters are left out (empty lists), the rest is the same.",
+        "20 s) and the 3 counters of /matchup. The same numbers as on the other pages. "
+        "Without `opponent` the counters are left out (empty lists), the rest is the same.",
         responses=SHEET_ERRORS,
     )
-    def sheet(f: SheetFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(SheetOut, _sheet(answers, f), catalog, f)
+    def sheet(f: SheetFilters, data: Data) -> SheetOut:
+        scope, opponent = f
+        store = data.answers.store
+        spots = (
+            matchup_service.counters(store, scope.window, scope.team, opponent) if opponent else []
+        )
+        return labelled(data, sheet_service.build(data.answers, scope, spots), scope)
 
     return api

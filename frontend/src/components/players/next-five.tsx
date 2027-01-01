@@ -1,12 +1,13 @@
 import { type LastTime, type NextAgent, useAccuracy } from '@/api/generated'
-import { AgentArt, AgentIcon } from '@/components/shared/agent-icon'
-import { ShareBar } from '@/components/shared/bars'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { Block } from '@/components/shared/layout'
-import { PhotoTile } from '@/components/shared/photo-tile'
-import { Share } from '@/components/shared/share'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useLinks } from '@/hooks/use-links'
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
+import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { ShareBar } from '@/components/shared/charts/bars'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { Block } from '@/components/shared/layout/block'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { Share } from '@/components/shared/charts/share'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useLinks } from '@/hooks/address/use-links'
 import { lastTime } from '@/lib/forecast/agent-turns'
 import { ok } from '@/lib/query/api'
 import { once } from '@/lib/query/query'
@@ -67,7 +68,7 @@ export function NextFive({ five, map, last }: NextFiveProps) {
           <li key={player} className="h-52">
             <PhotoTile
               art={<AgentArt name={agent} />}
-              above={player}
+              above={<PlayerLabel name={player} />}
               name={capitalise(agent)}
               note={
                 <>

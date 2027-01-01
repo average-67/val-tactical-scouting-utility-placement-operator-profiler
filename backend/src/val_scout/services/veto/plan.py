@@ -1,15 +1,19 @@
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.veto import MapReadiness, VetoOut, VetoPlanOut, VetoStep
+from val_scout.services.live.answers import VETO
+from val_scout.services.matches.review import lines_held
+from val_scout.services.veto import form
 from val_scout.services.veto.form import NAMED, ranked
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Mapping
 
-    from val_scout.schemas.review import StoredReview
     from val_scout.schemas.veto import VetoForm
+    from val_scout.services.live.answers import Answers
+    from val_scout.services.matches.slices import Slice
 
 ORDER = (
     (VetoWho.team, VetoAction.ban),
@@ -20,7 +24,6 @@ ORDER = (
 )
 
 
-# up to three maps for one step, most likely first, once the maps taken before it are known
 def call(
     who: VetoWho,
     action: VetoAction,
@@ -32,7 +35,6 @@ def call(
     return ranked(action, mine, theirs, gone)[:NAMED]
 
 
-# the names of each step from `done` on, as if the first name of every step before it came true
 def names(
     team: VetoForm, opponent: VetoForm, gone: Collection[str] = (), done: int = 0
 ) -> list[list[str]]:
@@ -56,9 +58,6 @@ def _rate(veto: VetoOut | None, action: VetoAction, name: str) -> Share | None:
     return found or Share(count=0, total=veto.maps[0].bans.total)
 
 
-# shortcut: the stored answers carry no series ids, so the two teams' deciders cannot be merged
-# without counting their series against each other twice; the team with the most series gives its
-# own x/n. Merge by series id when the answers hold them.
 def _record(
     who: VetoWho, action: VetoAction, team: VetoOut | None, opponent: VetoOut | None, name: str
 ) -> Share | None:
@@ -68,40 +67,25 @@ def _record(
     return max(found, key=lambda r: r.count, default=None)
 
 
-# the team's stored sheet lines per map: held and all, for the pool maps (else every reviewed map)
-def readiness(review: StoredReview | None, pool: Collection[str] | None) -> list[MapReadiness]:
-    held: dict[str, list[int]] = {} if pool is None else {m: [0, 0] for m in pool}
-    for series in review.series if review else []:
-        for line in series.lines:
-            if pool is None or line.map in pool:
-                found = held.setdefault(line.map, [0, 0])
-                found[0] += line.held
-                found[1] += 1
+def readiness(held: Mapping[str, Share], pool: Collection[str]) -> list[MapReadiness]:
+    found = {name: held.get(name, Share(count=0, total=0)) for name in pool}
     return [
-        MapReadiness(map=m, lines_held=Share(count=x, total=n))
-        for m, (x, n) in sorted(held.items(), key=lambda p: (-p[1][1], p[0]))
+        MapReadiness(map=name, lines_held=share)
+        for name, share in sorted(found.items(), key=lambda p: (-p[1].total, p[0]))
     ]
 
 
-# `gone`: the maps taken in the veto so far, in order; their steps are over. The names come from the
-# two forms; the stored vetoes of the windows give the counts beside them.
-def compose(  # noqa: PLR0913 (two teams with a form, a record and a window each)
-    forms: tuple[VetoForm, VetoForm] | None,
-    team: VetoOut | None,
-    opponent: VetoOut | None,
-    *,
-    team_window: str,
-    opponent_window: str,
-    gone: tuple[str, ...] = (),
-    review: StoredReview | None = None,
+def build(
+    answers: Answers, team: Slice, opponent: Slice, gone: tuple[str, ...] = ()
 ) -> VetoPlanOut:
-    pool = forms[0].maps.keys() if forms else None
-    done = min(len({*gone} & pool), len(ORDER) - 1) if pool else 0
-    found = names(*forms, gone, done) if forms else []
+    store = answers.store
+    forms = form.build(store, team.team), form.build(store, opponent.team)
+    vetoes = answers.find(VETO, team), answers.find(VETO, opponent)
+    pool = sorted(forms[0].maps) if forms[0] else []
+    done = min(len({*gone} & {*pool}), len(ORDER) - 1)
+    found = names(forms[0], forms[1], gone, done) if forms[0] and forms[1] else []
     return VetoPlanOut(
-        team_window=team_window,
-        opponent_window=opponent_window,
-        pool=sorted(pool or ()),
+        pool=pool,
         gone=list(dict.fromkeys(gone)),
         order=[
             VetoStep(
@@ -110,11 +94,11 @@ def compose(  # noqa: PLR0913 (two teams with a form, a record and a window each
                 action=action,
                 map=shown[0],
                 shown=shown,
-                rate=_record(who, action, team, opponent, shown[0]),
+                rate=_record(who, action, *vetoes, shown[0]),
             )
             for step, (who, action), shown in zip(
                 range(done + 1, len(ORDER) + 1), ORDER[done:], found, strict=False
             )
         ],
-        readiness=readiness(review, pool),
+        readiness=readiness(lines_held(store, team.team), pool),
     )

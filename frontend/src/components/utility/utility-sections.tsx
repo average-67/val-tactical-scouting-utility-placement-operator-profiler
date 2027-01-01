@@ -1,13 +1,13 @@
 import { AccuracyKind, Side, type Spot } from '@/api/generated'
-import { HoldsUp } from '@/components/shared/holds-up'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { utilityCalls } from '@/components/start/answer-calls'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useLinks } from '@/hooks/use-links'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useLinks } from '@/hooks/address/use-links'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotKeep } from '@/components/spots/spots-data'
-import { Hero } from '@/components/shared/hero'
-import { AgentName, PlayerName } from '@/components/shared/names'
-import { EmptyState } from '@/components/shared/section'
+import { Hero } from '@/components/shared/cards/hero'
+import { AgentName, PlayerName } from '@/components/shared/layout/names'
+import { EmptyState } from '@/components/shared/layout/section'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { splash } from '@/lib/game/head-art'
 import { portrait } from '@/lib/game/val-assets'
@@ -37,7 +37,6 @@ export function NoAbility({ v, map, remove }: NoAbilityProps) {
   )
 }
 
-/** The spot of the headline, and the ones it was picked from. */
 function firstSpot({ rows, spotsOut, side: asked, agent, player, ability }: UtilityView) {
   const side = asked ?? MapSide.both
   const kept = (spotsOut?.spots ?? []).filter(spotKeep({ side, agent, player, ability }))
@@ -45,7 +44,6 @@ function firstSpot({ rows, spotsOut, side: asked, agent, player, ability }: Util
   return { kept, spot: headlineSpot(rows, theirs) ?? headlineSpot(rows, kept) }
 }
 
-/** The next spots after the headline, on its side, each with its piece of the map. */
 export function useNextSpots(v: UtilityView) {
   const { row } = useAccuracyRows()
   const links = useLinks(v.team)
@@ -72,7 +70,6 @@ export function useNextSpots(v: UtilityView) {
     }))
 }
 
-/** The spot they come back to most, and whose it is. */
 export function UtilityHero({ v }: ViewProps) {
   const { rows, allowed, map } = v
   const { spot } = firstSpot(v)

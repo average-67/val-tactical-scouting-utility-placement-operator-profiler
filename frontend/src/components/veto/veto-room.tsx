@@ -1,13 +1,13 @@
 import { useNavigate } from '@tanstack/react-router'
 import { VetoAction, VetoWho } from '@/api/generated'
 import type { Share as ShareValue, VetoMap } from '@/api/generated'
-import { Seg } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
-import { MapImage } from '@/components/shared/map-image'
+import { Seg } from '@/components/shared/layout/block'
+import { Share } from '@/components/shared/charts/share'
+import { MapImage } from '@/components/shared/pictures/map-image'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
-import { useTeamList } from '@/hooks/use-teams'
-import type { VetoPlay } from '@/hooks/use-veto-play'
+import { useTeamList } from '@/hooks/data/use-teams'
+import type { VetoPlay } from '@/hooks/data/use-veto-play'
 import { GREY_UNDER } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -32,14 +32,12 @@ type RowProps = {
   map: string
   taken?: Turn
   now?: Turn
-  /** its place among our names for this step, from 1; 0 for none */
   place: number
   by: (who: VetoWho) => string
   habits: readonly [ShareValue | undefined, ShareValue | undefined]
   onTake: () => void
 }
 
-/** One map as in the game's veto: its picture to press, and beside it what each team did with it at this step. */
 function MapRow({ map, taken, now, place, by, habits, onTake }: RowProps) {
   const ban = taken?.action === VetoAction.ban
   const word = now?.action === VetoAction.ban ? 'Ban' : 'Pick'
@@ -74,7 +72,7 @@ function MapRow({ map, taken, now, place, by, habits, onTake }: RowProps) {
         }
         onClick={taken ? undefined : onTake}
         className={cn(
-          'group relative h-14 overflow-hidden rounded-md text-left @max-md:order-first @max-md:col-span-2',
+          'group relative h-[clamp(2.5rem,calc((100dvh-33rem)/7),3.5rem)] overflow-hidden rounded-md text-left @max-md:order-first @max-md:col-span-2',
           'focus-visible:outline-2 focus-visible:outline-ring',
           place === 1 && 'ring-2 ring-brand',
           taken && !ban && 'ring-1 ring-line-strong',
@@ -136,7 +134,6 @@ export function BansFirst({ team, opponent, first }: BansFirstProps) {
 
 type VetoRoomProps = { team: string; opponent: string; play: VetoPlay }
 
-/** A best of three, step by step: press a map to ban or pick it, and the next step shows what is likely now. */
 export function VetoRoom({ team, opponent, play }: VetoRoomProps) {
   const navigate = useNavigate()
   const { name, options } = useTeamList()

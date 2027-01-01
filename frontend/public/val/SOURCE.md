@@ -17,6 +17,6 @@ Astra's `stars` has no icon in the catalog: `ability/stars.webp` is our own draw
 
 Riot's legal notice is shown in the app footer. These images are Riot Games' property.
 
-Gun facts (`src/lib/game/guns.ts`: magazine, fire rate, wall penetration, zoom, damage by distance) are the `weapons[].stats` of the same catalog.
+Gun facts (`src/lib/game/weapons/guns.ts`: magazine, fire rate, wall penetration, zoom, damage by distance) are the `weapons[].stats` of the same catalog.
 
 Place names (`src/lib/game/callouts.json`): the names are the catalog's, with "Attacker side" and "Defender side" dropped from five of them ("Water", not "Defender side Water"); its points are often the corner of a zone (all of Pearl and Sunset, some on other maps), so those were moved by hand to the middle of the place on the minimap. The sites stand at the middle of the recorded plants, with a second point for a wide one. Icebox "B Fence" was dropped: its point is off the floor and the place could not be confirmed.

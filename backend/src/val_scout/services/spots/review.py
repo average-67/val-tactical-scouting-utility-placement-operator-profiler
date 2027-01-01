@@ -1,8 +1,8 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Share
-from val_scout.core.review import (
+from val_scout.core.numbers.evidence import Share
+from val_scout.core.numbers.review import (
     CARD_GAMES,
     CARD_NEW_ROUNDS,
     CARD_OLD_ROUNDS,
@@ -12,48 +12,37 @@ from val_scout.core.review import (
     holds,
     passes_gate,
 )
-from val_scout.schemas.spots import Check, Concentration
-from val_scout.services.ledger import by_newest_event
+from val_scout.dao.reads.games import games_by_id
+from val_scout.schemas.map.spots import Check, Concentration
+from val_scout.services.matches.ledger import by_newest_event
 
 if TYPE_CHECKING:
-    from val_scout.services.ledger import GameInfo
-    from val_scout.services.spots.cluster import RoundKey
-    from val_scout.services.spots.shares import TeamRounds
+    from val_scout.dao.store import Store
+    from val_scout.services.spots.find import Found
 
 
-def _rounds(x: int, n: int) -> Share:
-    return Share(count=x, total=n)
-
-
-def _concentration(hit: list[RoundKey], info: GameInfo) -> Concentration | None:
-    by_series = Counter(info.series[g] for g, _, _ in hit if g in info.series)
-    if len(hit) < LINE_ROUNDS or len(by_series) < LINE_SERIES:
+def concentration(store: Store, found: Found) -> Concentration | None:
+    by_series = Counter(games_by_id(store)[game].series for game, _, _ in found.hits)
+    if len(found.hits) < LINE_ROUNDS or len(by_series) < LINE_SERIES:
         return None
     return Concentration(
-        top=_rounds(max(by_series.values()), sum(by_series.values())),
+        top=Share(count=max(by_series.values()), total=by_series.total()),
         warn=not passes_gate(by_series),
     )
 
 
-def _check(hit: list[RoundKey], played: TeamRounds, info: GameInfo) -> Check | None:
-    games = Counter(g for g, _, _ in played.found.by_team.get(played.team, {}) if g in info.event)
-    older, newer = by_newest_event(games, info)
-    n_old = sum(games[g] for g in older)
-    n_new = sum(games[g] for g in newer)
+def check(store: Store, found: Found) -> Check | None:
+    rounds = found.played.per_game()
+    older, newer = by_newest_event(store, rounds.keys())
+    n_old, n_new = sum(rounds[g] for g in older), sum(rounds[g] for g in newer)
     if len(older) < CARD_GAMES or n_old < CARD_OLD_ROUNDS or n_new < CARD_NEW_ROUNDS:
         return None
-    x_old = sum(g in older for g, _, _ in hit)
-    x_new = sum(g in newer for g, _, _ in hit)
+    x_old = sum(game in older for game, _, _ in found.hits)
+    x_new = sum(game in newer for game, _, _ in found.hits)
     if x_old < LINE_ROUNDS or x_old / n_old < CARD_SHARE:
         return None
     return Check(
-        older=_rounds(x_old, n_old),
-        newer=_rounds(x_new, n_new),
+        older=Share(count=x_old, total=n_old),
+        newer=Share(count=x_new, total=n_new),
         holds=holds(x_old / n_old, x_new / n_new),
     )
-
-
-def annotate(
-    hit: list[RoundKey], played: TeamRounds, info: GameInfo
-) -> tuple[Concentration | None, Check | None]:
-    return _concentration(hit, info), _check(hit, played, info)

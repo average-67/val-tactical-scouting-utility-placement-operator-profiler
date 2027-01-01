@@ -2,8 +2,8 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { mapTitle } from '@/lib/text/format'
 import { hasWeaponImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
-import { AbilityIcon, CastIcon, GunFace, WeaponImage } from '@/components/shared/icons'
-import { AgentIcon } from '@/components/shared/agent-icon'
+import { AbilityIcon, CastIcon, GunFace, WeaponImage } from '@/components/shared/pictures/icons'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { MapFloor, MapNames, MAP_PANEL, PLATE } from './map-floor'
 import { ActiveTip } from './map-overlay'
 import { markBox, markLabel, nextIndex, sideColour } from './mark-logic'
@@ -60,7 +60,7 @@ export function MapView({
     onSelect?.(undefined)
   }
   return (
-    <div className={cn('w-full max-w-[640px]', className)}>
+    <div className={cn('w-full max-w-(--map)', className)}>
       <div
         ref={view.box}
         role="group"

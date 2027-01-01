@@ -1,7 +1,6 @@
 import type { HistorySeries, ReplayStep } from '@/api/generated'
 import { timesBefore } from './earlier'
 
-/** How a call that was not our first name went. */
 export const MISS = {
   named: 'Our 2nd or 3rd name',
   new: 'First time they did this',
@@ -11,7 +10,6 @@ export const MISS = {
 export type Miss = keyof typeof MISS
 export const missReasons = Object.keys(MISS) as Miss[]
 
-/** `matches` is the /history of the team that took the step, newest first. */
 export function missOf(
   step: Pick<ReplayStep, 'hit' | 'kind' | 'played' | 'shown'>,
   matches: HistorySeries[],

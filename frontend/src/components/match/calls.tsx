@@ -10,25 +10,26 @@ import {
 import { FailedNote } from '@/components/errors/failed-note'
 import { AgentCalls } from '@/components/forecast/call-agents'
 import { Mark } from '@/components/forecast/outcome'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { BarList } from '@/components/shared/bars'
-import { Bento, Tile } from '@/components/shared/bento'
-import { GoPicture } from '@/components/shared/go'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { Block, Note, SubHead } from '@/components/shared/layout'
-import { MapImage } from '@/components/shared/map-image'
-import { AgentName, MapName, PlayerName } from '@/components/shared/names'
-import { Ring } from '@/components/shared/plots'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { BarList } from '@/components/shared/charts/bars'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { GoPicture } from '@/components/shared/layout/go'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { Block, Note, SubHead } from '@/components/shared/layout/block'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { AgentName, MapName, PlayerName } from '@/components/shared/layout/names'
+import { Ring } from '@/components/shared/charts/ring'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useLinks } from '@/hooks/address/use-links'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { earlier } from '@/lib/forecast/earlier'
 import { MISS, missOf, missReasons } from '@/lib/forecast/miss'
 import { ok } from '@/lib/query/api'
 import { firstAgents } from '@/lib/stats/first-times'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import type { ReactNode } from 'react'
 import type { MatchPartProps } from './part'
 
 const UNIT = 'steps of the veto'
@@ -41,15 +42,14 @@ const TOOK: Record<VetoAction, (who: string) => string> = {
 
 type StepProps = { s: ReplayStep; who: string; why?: string }
 
-/** What was taken, what earlier series said about it, and the three names we gave before it. */
 function Step({ s, who, why }: StepProps) {
   const links = useLinks()
   return (
     <li className="grid items-center gap-x-6 gap-y-3 py-3 @lg:grid-cols-[minmax(0,1fr)_auto]">
-      <span className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-3">
+      <span className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3">
         <MapImage
           map={s.played[0]}
-          width={80}
+          width={72}
           height={48}
           className={cn('rounded-md', s.kind === VetoAction.ban && 'grayscale')}
         />
@@ -73,7 +73,7 @@ function Step({ s, who, why }: StepProps) {
                 <GoPicture go={taken ? undefined : links.map(m)} label={mapTitle(m)}>
                   <MapImage
                     map={m}
-                    width={80}
+                    width={72}
                     height={36}
                     className={cn(
                       'rounded-md',
@@ -107,7 +107,7 @@ function FirstAgents({ matches, match }: FirstAgentsProps) {
       <ul className="flex flex-wrap gap-x-6 gap-y-3">
         {rows.map((f) => (
           <li key={f.map + f.player} className="flex items-center gap-2.5">
-            <AgentIcon name={f.agent} size={34} className="rounded-md" />
+            <AgentIcon name={f.agent} player={f.player} size={32} />
             <span>
               <span className="block font-medium">
                 <PlayerName name={f.player} />, first <AgentName name={f.agent} map={f.map} />
@@ -122,6 +122,23 @@ function FirstAgents({ matches, match }: FirstAgentsProps) {
     </section>
   )
 }
+
+type CalledProps = { rings: ReactNode; more?: ReactNode; tests: ReactNode; children: ReactNode }
+
+const Called = ({ rings, more, tests, children }: CalledProps) => (
+  <div className="@container">
+    <div className="grid items-start gap-x-10 gap-y-6 @4xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="grid gap-5">
+        <div className="grid grid-cols-2 justify-items-center gap-3 [&>:only-child]:col-span-2">
+          {rings}
+        </div>
+        {more}
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">{tests}</p>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  </div>
+)
 
 type CallsProps = { r: ReplayOut; team: string; opponent: string }
 
@@ -147,90 +164,90 @@ function Calls({ r, team, opponent }: CallsProps) {
     .filter((x) => x.share.count > 0)
   return (
     <Bento page="match-calls">
-      <Tile id="called" span={4}>
-        <Block
-          mark="crosshair"
-          title="Correct calls"
-          lead="First bans, picks, the map left for last, and the agent of each player."
-          sub="Each call was made from earlier series and what was already taken. The marks below open its test on series it never saw."
-        >
-          <div className="grid content-start gap-5">
-            <div className="grid grid-cols-2 justify-items-center gap-3">
-              {named.length > 0 && (
-                <>
-                  <Ring share={r.hit} label="First name" unit={UNIT} />
-                  <Ring
-                    share={{
-                      count: named.filter((s) => s.shown.some((m) => s.played.includes(m))).length,
-                      total: named.length,
-                    }}
-                    label="Three names"
-                    unit={UNIT}
-                  />
-                </>
-              )}
-              {agents.length > 0 && (
-                <Ring
-                  share={{ count: agents.filter((a) => a.hit).length, total: agents.length }}
-                  label="Agents"
-                  unit="agents"
-                />
-              )}
-            </div>
-            {reasons.length > 0 && (
-              <section>
-                <SubHead>Misses</SubHead>
-                <BarList items={reasons} unit="misses" stacked />
-              </section>
-            )}
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-              {named.length > 0 && (
-                <>
-                  <HoldsUp row={row('veto_first_ban')} unit="first bans" label="First bans" />
-                  <HoldsUp row={row('veto_pick')} unit="picks" label="Picks" />
-                  <HoldsUp row={row('veto_decider')} unit="deciders" label="Decider" />
-                </>
-              )}
-              {agents.length > 0 && (
-                <HoldsUp row={row('next_agent')} unit="agents" label="Agents" />
-              )}
-            </p>
-          </div>
-        </Block>
-      </Tile>
       {r.steps.length > 0 && (
-        <Tile id="steps" span={8}>
+        <Tile id="steps" span={12}>
           <Block
             mark="ban"
             title="Veto calls"
             lead="What was taken, and the three maps we named before it."
-            sub="A frame marks the map that was taken, a green one that it was our first name."
+            sub="A frame marks the map that was taken, a green one that it was our first name. Each call was made from earlier series and what was already taken. The marks open its test on series it never saw."
           >
-            <ol data-testid="replay-steps" className="@container divide-y divide-border">
-              {r.steps.map((s) => (
-                <Step
-                  key={s.step}
-                  s={s}
-                  who={nameOf(s.who)}
-                  why={earlier(of(s), r.key, s, nameOf(s.who))}
-                />
-              ))}
-            </ol>
+            <Called
+              rings={
+                named.length > 0 && (
+                  <>
+                    <Ring share={r.hit} label="First name" unit={UNIT} />
+                    <Ring
+                      share={{
+                        count: named.filter((s) => s.shown.some((m) => s.played.includes(m)))
+                          .length,
+                        total: named.length,
+                      }}
+                      label="Three names"
+                      unit={UNIT}
+                    />
+                  </>
+                )
+              }
+              more={
+                reasons.length > 0 && (
+                  <section>
+                    <SubHead>Why did we miss the others?</SubHead>
+                    <BarList items={reasons} unit="misses" stacked />
+                  </section>
+                )
+              }
+              tests={
+                named.length > 0 && (
+                  <>
+                    <HoldsUp row={row('veto_first_ban')} unit="first bans" label="First bans" />
+                    <HoldsUp row={row('veto_pick')} unit="picks" label="Picks" />
+                    <HoldsUp row={row('veto_decider')} unit="deciders" label="Decider" />
+                  </>
+                )
+              }
+            >
+              <ol data-testid="replay-steps" className="@container divide-y divide-border">
+                {r.steps.map((s) => (
+                  <Step
+                    key={s.step}
+                    s={s}
+                    who={nameOf(s.who)}
+                    why={earlier(of(s), r.key, s, nameOf(s.who))}
+                  />
+                ))}
+              </ol>
+            </Called>
             {maps.length === 0 && <FirstAgents matches={mine} match={r.key} />}
           </Block>
         </Tile>
       )}
       {maps.length > 0 && (
-        <Tile id="agents" span={r.steps.length > 0 ? 12 : 8}>
+        <Tile id="agents" span={12}>
           <Block
             mark="crosshair"
             title="Agent calls"
             lead="What each player took, and what we had said."
             sub="Our call is the five of their last time on the map, less what the players before had already taken. Maps they had not played before are left out."
           >
-            <div>
+            <Called
+              rings={
+                agents.length > 0 && (
+                  <Ring
+                    share={{ count: agents.filter((a) => a.hit).length, total: agents.length }}
+                    label="Agents"
+                    unit="agents"
+                  />
+                )
+              }
+              tests={
+                agents.length > 0 && (
+                  <HoldsUp row={row('next_agent')} unit="agents" label="Agents" />
+                )
+              }
+            >
               <AgentCalls maps={maps} />
-            </div>
+            </Called>
             <FirstAgents matches={mine} match={r.key} />
           </Block>
         </Tile>

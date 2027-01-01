@@ -1,10 +1,10 @@
 import type { HistorySeries } from '@/api/generated'
-import { DateText } from '@/components/shared/date-text'
-import { Hero } from '@/components/shared/hero'
-import { Block, Note } from '@/components/shared/layout'
-import { TeamName } from '@/components/shared/names'
-import { PickTiles } from '@/components/shared/pick-tiles'
-import { useTeamList } from '@/hooks/use-teams'
+import { DateText } from '@/components/shared/layout/date-text'
+import { Hero } from '@/components/shared/cards/hero'
+import { Block, Note } from '@/components/shared/layout/block'
+import { TeamName } from '@/components/shared/layout/names'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { APP } from '@/lib/game/app'
 import { unitOf } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
@@ -19,6 +19,9 @@ const outcomeOf = (won: boolean | null) =>
     : won
       ? { word: 'won', tone: 'text-positive' }
       : { word: 'lost', tone: 'text-negative' }
+
+const eventLine = (s: HistorySeries) =>
+  [s.event, s.stage, s.best_of && `best of ${s.best_of}`].filter(Boolean).join(', ')
 
 type ResultProps = { s: HistorySeries; game?: MatchGame; team: string }
 
@@ -50,7 +53,7 @@ export function Result({ s, game, team }: ResultProps) {
       }
       note={
         <>
-          against <TeamName slug={s.opponent} />, <DateText date={s.date} />, {s.event}
+          against <TeamName slug={s.opponent} />, <DateText date={s.date} />, {eventLine(s)}
         </>
       }
       {...look}
@@ -72,8 +75,9 @@ export const ChooseGame = ({ s, game, onPick }: ChooseGameProps) => (
     title={`Choose a ${ONE}`}
     lead={`Press a ${ONE}: the cards below show that one.`}
   >
-    <div className="grid gap-3">
+    <div className="fill grid gap-3">
       <PickTiles
+        beside="wide"
         label={capitalise(APP.unit)}
         tiles={s.games.map(tileOf)}
         value={game && tileOf(game).key}

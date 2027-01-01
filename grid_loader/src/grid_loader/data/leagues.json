@@ -1,0 +1,269 @@
+{
+  "source": "Liquipedia (CC BY-SA 3.0)",
+  "leagues": {
+    "Champions": {
+      "name": "Champions",
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "VALORANT Masters": {
+      "name": "Masters",
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "VCT LOCK//IN": {
+      "name": "LOCK//IN",
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "Game Changers Championship": {
+      "name": "Game Changers Championship",
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "VCT Americas": {
+      "name": "VCT Americas",
+      "tier": "S",
+      "region": null,
+      "is_international": false
+    },
+    "VCT EMEA": {
+      "name": "VCT EMEA",
+      "tier": "S",
+      "region": "Europe",
+      "is_international": false
+    },
+    "VCT Pacific": {
+      "name": "VCT Pacific",
+      "tier": "S",
+      "region": "Asia-Pacific",
+      "is_international": false
+    },
+    "VCT CN": {
+      "name": "VCT China",
+      "tier": "S",
+      "region": "China",
+      "is_international": false
+    },
+    "Challengers NA": {
+      "name": "Challengers North America",
+      "tier": "B",
+      "region": "North America",
+      "is_international": false
+    },
+    "Challengers BR": {
+      "name": "Challengers Brazil",
+      "tier": "B",
+      "region": "Brazil",
+      "is_international": false
+    },
+    "Challengers LATAM S": {
+      "name": "Challengers Latin America South",
+      "tier": "B",
+      "region": "Latin America",
+      "is_international": false
+    },
+    "Challengers Türkiye": {
+      "name": "Challengers Türkiye",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Challengers EMEA": {
+      "name": "Challengers EMEA",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Challengers DACH": {
+      "name": "Challengers DACH",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Challengers France": {
+      "name": "Challengers France",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Challengers Spain": {
+      "name": "Challengers Spain",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Challengers North//East": {
+      "name": "Challengers North//East",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Challengers SEA": {
+      "name": "Challengers Southeast Asia",
+      "tier": "B",
+      "region": "Southeast Asia",
+      "is_international": false
+    },
+    "Challengers KR": {
+      "name": "Challengers Korea",
+      "tier": "B",
+      "region": "Korea",
+      "is_international": false
+    },
+    "Challengers LATAM N": {
+      "name": "Challengers Latin America North",
+      "tier": "B",
+      "region": "Latin America",
+      "is_international": false
+    },
+    "Challengers LATAM": {
+      "name": "Challengers Latin America",
+      "tier": "B",
+      "region": "Latin America",
+      "is_international": false
+    },
+    "Challengers Ascension Pacific": {
+      "name": "Ascension Pacific",
+      "tier": "A",
+      "region": "Asia-Pacific",
+      "is_international": false
+    },
+    "Challengers Ascension Americas": {
+      "name": "Ascension Americas",
+      "tier": "A",
+      "region": null,
+      "is_international": false
+    },
+    "Challengers Ascension EMEA": {
+      "name": "Ascension EMEA",
+      "tier": "A",
+      "region": "Europe",
+      "is_international": false
+    },
+    "EMEA Clash": {
+      "name": "EMEA Clash",
+      "tier": "A",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Last Chance Qualifier EMEA": {
+      "name": "Last Chance Qualifier EMEA",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Last Chance Qualifier Americas": {
+      "name": "Last Chance Qualifier Americas",
+      "tier": "B",
+      "region": null,
+      "is_international": false
+    },
+    "Europe": {
+      "name": "Europe Qualifiers",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Türkiye": {
+      "name": "Türkiye Qualifiers",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Korea": {
+      "name": "Korea Qualifiers",
+      "tier": "B",
+      "region": "Korea",
+      "is_international": false
+    },
+    "Japan": {
+      "name": "Japan Qualifiers",
+      "tier": "B",
+      "region": "Japan",
+      "is_international": false
+    },
+    "All SEA": {
+      "name": "Southeast Asia Qualifiers",
+      "tier": "B",
+      "region": "Southeast Asia",
+      "is_international": false
+    },
+    "Pacific": {
+      "name": "Pacific Qualifiers",
+      "tier": "B",
+      "region": "Asia-Pacific",
+      "is_international": false
+    },
+    "Americas": {
+      "name": "Americas Qualifiers",
+      "tier": "B",
+      "region": null,
+      "is_international": false
+    },
+    "Latin America": {
+      "name": "Latin America Qualifiers",
+      "tier": "B",
+      "region": "Latin America",
+      "is_international": false
+    },
+    "Game Changers NA": {
+      "name": "Game Changers North America",
+      "tier": "B",
+      "region": "North America",
+      "is_international": false
+    },
+    "Game Changers BR": {
+      "name": "Game Changers Brazil",
+      "tier": "B",
+      "region": "Brazil",
+      "is_international": false
+    },
+    "Game Changers LATAM": {
+      "name": "Game Changers Latin America",
+      "tier": "B",
+      "region": "Latin America",
+      "is_international": false
+    },
+    "Game Changers EMEA": {
+      "name": "Game Changers EMEA",
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Game Changers JPN": {
+      "name": "Game Changers Japan",
+      "tier": "B",
+      "region": "Japan",
+      "is_international": false
+    },
+    "Game Changers KR": {
+      "name": "Game Changers Korea",
+      "tier": "B",
+      "region": "Korea",
+      "is_international": false
+    },
+    "Game Changers SEA": {
+      "name": "Game Changers Southeast Asia",
+      "tier": "B",
+      "region": "Southeast Asia",
+      "is_international": false
+    },
+    "Game Changers Pacific": {
+      "name": "Game Changers Pacific",
+      "tier": "B",
+      "region": "Asia-Pacific",
+      "is_international": false
+    },
+    "Game Changers Oceania": {
+      "name": "Game Changers Oceania",
+      "tier": "B",
+      "region": "Oceania",
+      "is_international": false
+    }
+  }
+}

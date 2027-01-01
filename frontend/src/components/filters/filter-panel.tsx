@@ -1,15 +1,14 @@
 import { type ReactNode, useRef, useState } from 'react'
-import { useMedia } from '@/hooks/use-media'
-import { useStuck } from '@/hooks/use-stuck'
-import { FOLD, leave } from '@/lib/app/leave'
+import { useMedia } from '@/hooks/screen/use-media'
+import { useStuck } from '@/hooks/screen/use-stuck'
+import { FOLD, leave } from '@/lib/app/motion/leave'
 import { unitCount } from '@/lib/text/units'
-import type { WindowKind } from '@/lib/nav/window'
+import { windowNames } from '@/lib/nav/window'
 import { FilterChip } from './filter-chip'
 import { AllFilters, ClearAll, FilterDialog } from './filter-panel-parts'
 import { chip } from './filter-portal'
 import { listed, namesOf, windowCount } from './filter-split'
-import { WindowControls } from './window-fields'
-import { windowNames } from './window-parts'
+import { windowFields } from './window-fields'
 import { Options, Segmented as SelectSegmented } from './select'
 
 export type Choice = {
@@ -21,22 +20,19 @@ export type Choice = {
   icon?: ReactNode
   off?: string
   hint?: string
-  // picks every other choice of its row
   whole?: boolean
 }
 
-// the fields that share one button: which games, and who
 export type Group = 'games' | 'who'
 
 type FilterAnswer = { value: string; games: number }
-export type WindowChoice = Choice & { kind: WindowKind }
 export type Field = {
   key: string
   label: string
   choices: Choice[]
   values: string[]
   onChange: (values: string[]) => void
-  any: string
+  partial?: boolean
   multi?: boolean
   segmented?: boolean
   required?: boolean
@@ -44,10 +40,10 @@ export type Field = {
   group?: Group
 }
 export type PanelProps = {
-  windows: WindowChoice[]
   window: string
+  seasons?: Choice[]
+  events?: Choice[]
   patches?: Choice[]
-  ranges?: string[]
   onWindow: (value: string) => void
   fields: Field[]
   answer?: FilterAnswer | null
@@ -60,7 +56,6 @@ export type PanelProps = {
 
 type ControlProps = { f: Field }
 
-/** One row inside an open filter: the name, then its choices. */
 export function Control({ f }: ControlProps) {
   const id = `flt-${f.key}`
   return (
@@ -79,7 +74,6 @@ export function Control({ f }: ControlProps) {
 
 export const IDLE = 'All'
 
-/** A filter with one list of choices. */
 export function FieldChip({
   f,
   idle = IDLE,
@@ -103,9 +97,8 @@ export function FieldChip({
 type RowsProps = { p?: PanelProps; fields: Field[] }
 
 const Rows = ({ p, fields }: RowsProps) => (
-  <div className="grid max-w-[42rem] grid-cols-[auto_1fr] items-center justify-items-start gap-3 [&>div]:contents">
-    {p && <WindowControls p={p} />}
-    {fields.map((f) => (
+  <div className="grid max-w-[42rem] grid-cols-[auto_1fr] items-center justify-items-start gap-3 max-sm:grid-cols-[fit-content(4.75rem)_1fr] [&>div]:contents">
+    {[...(p ? windowFields(p) : []), ...fields].map((f) => (
       <Control key={f.key} f={f} />
     ))}
   </div>
@@ -113,7 +106,6 @@ const Rows = ({ p, fields }: RowsProps) => (
 
 type GroupChipProps = { label: string; names: string[]; reset: () => void; children: ReactNode }
 
-/** A filter with several rows of choices: which games, or who. */
 const GroupChip = ({ label, names, reset, children }: GroupChipProps) => (
   <FilterChip
     label={label}
@@ -128,7 +120,7 @@ const GroupChip = ({ label, names, reset, children }: GroupChipProps) => (
 const inGroup = (p: PanelProps, group?: Group) => p.fields.filter((f) => f.group === group)
 
 const gameNames = (p: PanelProps) => [
-  ...(p.window ? windowNames(p) : []),
+  ...(p.window ? windowNames(p.window) : []),
   ...inGroup(p, 'games').flatMap(namesOf),
 ]
 
@@ -137,7 +129,6 @@ const countOf = (p: PanelProps) =>
   inGroup(p, 'who').flatMap(namesOf).length +
   inGroup(p).flatMap((f) => (f.required ? [] : f.values)).length
 
-/** Always the same order: games, the page's own filters, who. */
 function ChipRow({ p }: { p: PanelProps }) {
   const who = inGroup(p, 'who')
   return (

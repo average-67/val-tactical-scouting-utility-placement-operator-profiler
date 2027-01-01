@@ -1,13 +1,15 @@
 # Review guidelines
 
-Check every change against the `AGENTS.md` files. Flag:
+Check every change against `AGENTS.md` and the `AGENTS.md` of the folder it touches. Flag:
 
-- GRID data, data extracts, notebook output or `.cache/` files in the change.
-- SQL outside `backend/src/val_scout/dao/`, or a DAO opening its own database connection.
-- API responses that state a tendency without its sample size (`x/n rounds`).
-- Tests that read the real data repo instead of synthetic data.
-- Changed API models or routes without a regenerated `contract/openapi.json`.
-- Riot assets outside Data Dragon and the VALORANT Public Content Catalog; Riot, game, league or team logos; Riot fonts; client chrome or sounds; more than one splash image per screen; branding that implies official affiliation.
-- Text that is not in English.
+- GRID data in the change: files, raw events, positions, GRID IDs, database dumps.
+- SQL in `backend/` outside `backend/src/val_scout/dao/`.
+- A table or view the API reads that is not in `database/`, or a changed table without a migration.
+- A number shown to coaches without its sample size (`x/n rounds`).
+- A number counted in two places.
+- A test that reads real data, or a test that could not fail.
+- A changed API model or route without a new `contract/openapi.json`.
+- Riot images from anywhere but the VALORANT content catalog and Data Dragon, and any Riot, game or league logo.
+- Comments and docstrings in code.
 
-List real problems first, each with the file, the line and a suggested fix. Report every real problem you find: keep each point tight, but never leave one out to keep the review short.
+List real problems first, each with the file, the line and a suggested fix. Report every real problem you find, and keep each point short.

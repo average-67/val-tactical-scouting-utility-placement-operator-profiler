@@ -1,9 +1,9 @@
 import { ArrowUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { scrollCues, type ScrollCues as Cues } from '@/lib/app/scroll-cues'
+import { scrollCues, type ScrollCues as Cues } from '@/lib/app/motion/scroll-cues'
 import { cn } from '@/lib/utils'
-import { stillMotion } from '@/lib/app/motion'
+import { stillMotion } from '@/lib/app/motion/motion'
 
 const CUE =
   'fixed z-20 inline-flex h-11 items-center gap-2 overflow-hidden rounded-md border border-border bg-card px-3 font-mono text-caption text-muted-foreground shadow-(--shadow-float) transition-[opacity,translate,visibility] duration-200 ease-out hover:border-brand hover:text-foreground focus-visible:visible focus-visible:translate-y-0 focus-visible:opacity-100 motion-reduce:transition-none lg:h-9 print:hidden'

@@ -3,10 +3,14 @@ import { afterAll, expect, it, vi } from 'vitest'
 import type { UtilityLayer } from '@/api/generated'
 import type { UtilityView } from '@/components/utility/utility-data'
 
-vi.mock('@/hooks/utility-view', () => ({ kindLabel: (k: string) => k }))
-vi.mock('@/components/map/heat-map', () => ({ HeatMap: () => null }))
+vi.mock('@/hooks/data/utility-view', () => ({ kindLabel: (k: string) => k }))
+vi.mock('@/components/map/heat/heat-map', () => ({ HeatMap: () => null }))
 vi.mock('@/components/map/map-view', () => ({ MapView: () => null }))
-vi.mock('@/components/utility/utility-tiles', () => ({ AbilityPicker: () => null }))
+vi.mock('@/components/utility/utility-tiles', () => ({
+  AbilityPicker: () => null,
+  KindSelect: () => null,
+  useAbilities: () => ({ rows: [] }),
+}))
 
 import { Show, TimeBand, UtilityMapBlock } from '@/components/utility/utility-map'
 

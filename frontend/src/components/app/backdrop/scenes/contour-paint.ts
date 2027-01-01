@@ -1,4 +1,4 @@
-import type { Rgb, SceneContext } from '../scene'
+import type { Rgb, SceneContext } from '@/components/app/backdrop/scene'
 import { CELL, DOT, GAP, INK, LIT, SHADE } from './contour-const'
 import type { Grid } from './contour-field'
 
@@ -37,8 +37,6 @@ function paint(ctx: CanvasRenderingContext2D, s: Surface, boost: number, d: Dots
   )
 }
 
-// One square dot per grid cell: a cell a contour crosses is a line dot, a lit cell under the pointer is a fill dot.
-// Above each line the dots shrink away as halftone, which shades the hill.
 export function pixels(c: SceneContext, s: Surface, boost: number) {
   const { w, h, field, heat } = s.grid
   const { glyphs, dpr } = s

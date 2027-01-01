@@ -82,7 +82,6 @@ const Place = ({ l }: { l: MapLabel }) => (
 
 const at = ({ u, v }: { u: number; v: number }) => ({ left: `${u * 100}%`, top: `${v * 100}%` })
 
-/** Place names as on the game's own map: a dot at the place with its name, a big letter on a site. */
 export const MapNames = ({ map, taken, counts, width, shows }: MapNamesProps) => (
   <div aria-hidden className="pointer-events-none absolute inset-0 @container select-none">
     {mapLabels(map, taken, counts, width)

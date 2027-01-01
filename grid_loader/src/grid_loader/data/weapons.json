@@ -1,0 +1,110 @@
+{
+  "source": "Riot content catalog",
+  "weapons": {
+    "ares": {
+      "name": "Ares",
+      "kind": "heavy",
+      "price": 1600
+    },
+    "bandit": {
+      "name": "Bandit",
+      "kind": "sidearm",
+      "price": 600
+    },
+    "bucky": {
+      "name": "Bucky",
+      "kind": "shotgun",
+      "price": 850
+    },
+    "bulldog": {
+      "name": "Bulldog",
+      "kind": "rifle",
+      "price": 2050
+    },
+    "classic": {
+      "name": "Classic",
+      "kind": "sidearm",
+      "price": 0
+    },
+    "frenzy": {
+      "name": "Frenzy",
+      "kind": "sidearm",
+      "price": 450
+    },
+    "ghost": {
+      "name": "Ghost",
+      "kind": "sidearm",
+      "price": 500
+    },
+    "guardian": {
+      "name": "Guardian",
+      "kind": "rifle",
+      "price": 2250
+    },
+    "judge": {
+      "name": "Judge",
+      "kind": "shotgun",
+      "price": 1850
+    },
+    "marshal": {
+      "name": "Marshal",
+      "kind": "sniper",
+      "price": 950
+    },
+    "melee": {
+      "name": "Melee",
+      "kind": "melee",
+      "price": 0
+    },
+    "odin": {
+      "name": "Odin",
+      "kind": "heavy",
+      "price": 3200
+    },
+    "operator": {
+      "name": "Operator",
+      "kind": "sniper",
+      "price": 4700
+    },
+    "outlaw": {
+      "name": "Outlaw",
+      "kind": "sniper",
+      "price": 2400
+    },
+    "phantom": {
+      "name": "Phantom",
+      "kind": "rifle",
+      "price": 2900
+    },
+    "sheriff": {
+      "name": "Sheriff",
+      "kind": "sidearm",
+      "price": 800
+    },
+    "shorty": {
+      "name": "Shorty",
+      "kind": "sidearm",
+      "price": 300
+    },
+    "spectre": {
+      "name": "Spectre",
+      "kind": "smg",
+      "price": 1600
+    },
+    "stinger": {
+      "name": "Stinger",
+      "kind": "smg",
+      "price": 1100
+    },
+    "vandal": {
+      "name": "Vandal",
+      "kind": "rifle",
+      "price": 2900
+    },
+    "warden": {
+      "name": "Warden",
+      "kind": "rifle",
+      "price": 2900
+    }
+  }
+}

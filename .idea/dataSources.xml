@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourceManagerImpl" format="xml" multifile-model="true">
-    <data-source source="LOCAL" name="app.duckdb (aggregates, read-only)" read-only="true" uuid="f85830db-abf2-480d-a399-24b55163c76e">
-      <driver-ref>duckdb</driver-ref>
+    <data-source source="LOCAL" name="vantage-db (local, read-only)" read-only="true" uuid="a433f42d-2b1c-4642-a6d6-982510156cec">
+      <driver-ref>postgresql</driver-ref>
       <synchronize>true</synchronize>
-      <jdbc-driver>org.duckdb.DuckDBDriver</jdbc-driver>
-      <jdbc-url>jdbc:duckdb:$PROJECT_DIR$/backend/data/app.duckdb</jdbc-url>
+      <jdbc-driver>org.postgresql.Driver</jdbc-driver>
+      <jdbc-url>jdbc:postgresql://127.0.0.1:5434/vantage-db?user=vantage</jdbc-url>
       <working-dir>$ProjectFileDir$</working-dir>
-      <driver-properties>
-        <property name="duckdb.read_only" value="true" />
-      </driver-properties>
     </data-source>
   </component>
 </project>

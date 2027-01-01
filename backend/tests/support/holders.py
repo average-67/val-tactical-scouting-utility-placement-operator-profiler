@@ -1,8 +1,8 @@
 from typing import Any
 
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.enums import BuyKind
-from val_scout.schemas.operator import BySide
+from val_scout.schemas.operator.holds import BySide
 
 
 def block(x: int, n: int, held: Share | None = None) -> dict[str, Any]:

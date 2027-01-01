@@ -9,7 +9,6 @@ function record(o: OverviewOut, map?: string) {
   const on = (side: Side) => o.sides.find((s) => s.side === side)?.rounds ?? { count: 0, total: 0 }
   return [
     { label: 'Maps won', share: maps, unit: 'maps' },
-    // the answer has no sides for one map
     ...(map
       ? [{ label: 'Rounds won', share: rounds, unit: 'rounds' }]
       : [

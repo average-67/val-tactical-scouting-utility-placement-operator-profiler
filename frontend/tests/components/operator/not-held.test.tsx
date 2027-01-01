@@ -2,12 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 const at = vi.hoisted(() => ({ lineup: [{ name: 'OXY' }, { name: 'Xeppaa' }], gone: '' }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useRouteTeam: () => 'cloud9',
   useTeamList: () => ({ name: () => 'Cloud9' }),
 }))
-vi.mock('@/hooks/use-lineup', () => ({ useLineup: () => ({ lineup: at.lineup }) }))
-vi.mock('@/hooks/use-pick', () => ({
+vi.mock('@/hooks/data/use-lineup', () => ({ useLineup: () => ({ lineup: at.lineup }) }))
+vi.mock('@/hooks/address/use-pick', () => ({
   usePick: (key: string) => ({ setPick: () => (at.gone = key) }),
 }))
 

@@ -12,7 +12,6 @@ export type SpotFilters = {
 const idBase = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.count}`
 const ids = new WeakMap<Spot, string>()
 
-// Two spots can share agent, ability, side and rounds: the later one in the answer's fixed order gets a counter, so the first keeps its old pin.
 export function numberSpots(spots: Spot[]) {
   const seen = new Map<string, number>()
   for (const s of spots) {

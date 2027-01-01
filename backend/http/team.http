@@ -3,7 +3,7 @@ GET {{host}}/api/teams/{{team}}/overview
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.maps_played > 0));
+  client.test("value", () => client.assert(response.body.games > 0));
 %}
 
 ### Players
@@ -44,4 +44,44 @@ GET {{host}}/api/teams/{{team}}/sheet?opponent={{opponent}}
 > {%
   client.test("status", () => client.assert(response.status === 200));
   client.test("value", () => client.assert(response.body.maps.length > 0));
+%}
+
+### Calls about the team that held up
+GET {{host}}/api/teams/{{team}}/flags
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.games > 0));
+%}
+
+### Counters to their strongest habits
+GET {{host}}/api/teams/{{team}}/counters?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.counters.length > 0));
+%}
+
+### Where they kill and die on a map
+GET {{host}}/api/teams/{{team}}/maps/fights?map={{map}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.cells.length > 0));
+%}
+
+### Where and when the spike goes down
+GET {{host}}/api/teams/{{team}}/spike
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.maps.length > 0));
+%}
+
+### A veto order against the opponent
+GET {{host}}/api/teams/{{team}}/veto/plan?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.order.length > 0));
 %}

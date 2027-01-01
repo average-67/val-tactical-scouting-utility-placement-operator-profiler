@@ -1,14 +1,14 @@
 import type { HistoryMap, MapPlayer } from '@/api/generated'
 import { FIGHTS } from '@/components/dash/widgets'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { GoLink, GoPicture } from '@/components/shared/go'
-import { Note, SubHead } from '@/components/shared/layout'
-import { TeamName } from '@/components/shared/names'
-import { Plot } from '@/components/shared/plots'
-import { useLineup } from '@/hooks/use-lineup'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
-import { useTheirMatch } from '@/hooks/use-their-match'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { GoLink, GoPicture } from '@/components/shared/layout/go'
+import { Note, SubHead } from '@/components/shared/layout/block'
+import { TeamName } from '@/components/shared/layout/names'
+import { Plot } from '@/components/shared/charts/plot'
+import { useLineup } from '@/hooks/data/use-lineup'
+import { useLinks } from '@/hooks/address/use-links'
+import { useTeamList } from '@/hooks/data/use-teams'
+import { useTheirMatch } from '@/hooks/data/use-their-match'
 import type { TipCard } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -42,7 +42,7 @@ function Fights({ players, team, map, most }: FightsProps) {
         go: player(p.name),
         tip: playerCard(p),
         barTips: FIGHTS.map((f, i) => ({ title: f.name, value: String(fightsOf(p)[i]) })),
-        picture: p.agent && <AgentIcon name={p.agent} size={40} className="rounded-full" />,
+        picture: p.agent && <AgentIcon name={p.agent} player={p.name} size={40} />,
         name: p.name,
         note: p.agent && (
           <GoLink go={links.agent(p.agent, map)} className="z-2">

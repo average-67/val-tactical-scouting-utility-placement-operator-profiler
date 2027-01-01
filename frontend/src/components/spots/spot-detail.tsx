@@ -1,11 +1,11 @@
 import type { AbilityRow, Spot } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { GoLink } from '@/components/shared/go'
-import { useLinks } from '@/hooks/use-links'
-import { Block } from '@/components/shared/layout'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { Share } from '@/components/shared/share'
+import { BarList } from '@/components/shared/charts/bars'
+import { GoLink } from '@/components/shared/layout/go'
+import { useLinks } from '@/hooks/address/use-links'
+import { Block } from '@/components/shared/layout/block'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { Share } from '@/components/shared/charts/share'
 import { abilityTitle } from '@/lib/map/layer'
 import { BUY, capitalise, sideWord } from '@/lib/text/format'
 
@@ -27,7 +27,7 @@ export function SpotDetail({ s, ability, map }: SpotDetailProps) {
       lead="When they cast it: longer bar, more of the rounds with that buy."
       sub="Rounds of each buy type with a cast at this spot, of the team's rounds of that type."
     >
-      <div className="grid gap-4 text-sm">
+      <div className="grid gap-4 text-body">
         <div>
           Rounds with this cast: <Share share={s.rounds} unit="rounds" percent />. Maps:{' '}
           <Share share={s.maps} unit="maps" percent />

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { addLedge, aim, inView, touch } from '@/lib/app/snow-land'
+import { addLedge, aim, inView, touch } from '@/lib/app/winter/snow-land'
 
 const off: (() => void)[] = []
 const ledge = (top: number, over: Partial<Parameters<typeof addLedge>[0]> = {}) => {

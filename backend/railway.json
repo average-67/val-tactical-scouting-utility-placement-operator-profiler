@@ -1,0 +1,32 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "backend/Dockerfile",
+    "watchPatterns": [
+      "backend/**",
+      "database/**",
+      "pyproject.toml",
+      "uv.lock"
+    ]
+  },
+  "deploy": {
+    "preDeployCommand": [
+      "python -m vantage_database"
+    ],
+    "healthcheckPath": "/api/health",
+    "healthcheckTimeout": 600,
+    "restartPolicyType": "ALWAYS",
+    "multiRegionConfig": {
+      "us-west2": {
+        "numReplicas": 1
+      }
+    },
+    "limitOverride": {
+      "containers": {
+        "cpu": 4,
+        "memoryBytes": 4000000000
+      }
+    }
+  }
+}

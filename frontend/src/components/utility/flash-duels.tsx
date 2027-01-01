@@ -1,6 +1,6 @@
 import { useOverview } from '@/api/generated'
-import { Ring } from '@/components/shared/plots'
-import { Block } from '@/components/shared/layout'
+import { Ring } from '@/components/shared/charts/ring'
+import { Block } from '@/components/shared/layout/block'
 import { ok } from '@/lib/query/api'
 
 type FlashDuelsProps = { team: string; window?: string; aside?: string }

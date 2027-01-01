@@ -1,15 +1,17 @@
-import { type HistoryRound, RoundEnd, RoundWinner, Side } from '@/api/generated'
-import { Glyph } from '@/components/shared/glyph'
-import { SideDot } from '@/components/shared/icons'
-import { SubHead } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { TeamName } from '@/components/shared/names'
+import type { ReactNode } from 'react'
+import { type HistoryRound, type RoundBuys, RoundEnd, RoundWinner, Side } from '@/api/generated'
+import { Glyph } from '@/components/shared/pictures/glyph'
+import { SideDot } from '@/components/shared/pictures/icons'
+import { SubHead } from '@/components/shared/layout/block'
+import { Legend } from '@/components/shared/charts/legend'
+import { TeamName } from '@/components/shared/layout/names'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { usePick } from '@/hooks/use-pick'
-import { useTeamList } from '@/hooks/use-teams'
+import { boughtRow } from './buys'
+import { usePick } from '@/hooks/address/use-pick'
+import { useTeamList } from '@/hooks/data/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { wholePercent } from '@/lib/stats/shapes'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { seriesCard } from '@/lib/stats/tip-cards'
 import { type TipCard, type TipPoint, type TipRow, tipText } from '@/lib/stats/tip'
 import { capitalise, SIDE_LABEL, sideWord } from '@/lib/text/format'
@@ -54,7 +56,17 @@ const factsOf = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]) 
   ].filter((fact) => typeof fact === 'string')
 }
 
-const rowsOfRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string[]): TipRow[] => {
+type RoundAbout = {
+  rounds: HistoryRound[]
+  points: TipPoint[]
+  names: string[]
+  buys?: RoundBuys
+}
+
+const rowsOfRound = (
+  r: HistoryRound,
+  { rounds, names: [us, them], buys }: RoundAbout,
+): TipRow[] => {
   const theirs = r.turning && !isWon(r) ? r.winner_chance_before : null
   return [
     { name: us!, value: capitalise(resultOf(r)) },
@@ -63,14 +75,14 @@ const rowsOfRound = (r: HistoryRound, rounds: HistoryRound[], [us, them]: string
     ...(theirs === null
       ? []
       : [{ name: `Chance for ${them} before it`, value: wholePercent(theirs) }]),
+    ...(buys ? [boughtRow(us!, buys.team), boughtRow(them!, buys.opponent)].flat() : []),
   ]
 }
 
-type RoundAbout = { rounds: HistoryRound[]; points: TipPoint[]; names: string[] }
-
-function roundCard(r: HistoryRound, { rounds, points, names }: RoundAbout): TipCard {
+function roundCard(r: HistoryRound, about: RoundAbout): TipCard {
+  const { rounds, points, names } = about
   const title = `Round ${r.number}`
-  const rows = rowsOfRound(r, rounds, names)
+  const rows = rowsOfRound(r, about)
   const foot = r.turning ? ['One of the least expected wins'] : []
   if (r.chance_before === null) return { title, rows, foot }
   const line = seriesCard(title, points, rounds.indexOf(r), {
@@ -82,9 +94,35 @@ function roundCard(r: HistoryRound, { rounds, points, names }: RoundAbout): TipC
   return { ...line, rows, foot }
 }
 
-type RoundCellProps = { r: HistoryRound; about: TipCard; open: boolean; onOpen: () => void }
+const SIDE_LOOK = { [Side.attacker]: 'bg-side-1', [Side.defender]: 'bg-side-2' }
 
-function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
+type MoneyProps = { r: HistoryRound; buys: RoundBuys; most: number }
+
+function Money({ r, buys, most }: MoneyProps) {
+  const other = r.side === Side.attacker ? Side.defender : Side.attacker
+  const looks = r.side ? [SIDE_LOOK[r.side], SIDE_LOOK[other]] : ['bg-foreground', 'bg-track']
+  return (
+    <span aria-hidden className="grid h-6 grid-cols-2 items-end gap-px px-0.5">
+      {[buys.team, buys.opponent].map(({ loadout }, i) => (
+        <span
+          key={looks[i]}
+          className={cn('rounded-t-xs opacity-70', looks[i])}
+          style={{ height: `${(100 * (loadout ?? 0)) / most}%` }}
+        />
+      ))}
+    </span>
+  )
+}
+
+type RoundCellProps = {
+  r: HistoryRound
+  about: TipCard
+  open: boolean
+  onOpen: () => void
+  children?: ReactNode
+}
+
+function RoundCell({ r, about, open, onOpen, children }: RoundCellProps) {
   const won = isWon(r)
   const tone =
     r.side === null
@@ -117,6 +155,7 @@ function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
       >
         {lane(won)}
         {lane(!won)}
+        {children}
         <span aria-hidden className="text-center text-caption text-faint tabular-nums">
           {r.number}
         </span>
@@ -125,12 +164,12 @@ function RoundCell({ r, about, open, onOpen }: RoundCellProps) {
   )
 }
 
-type StripLegendProps = { rounds: HistoryRound[] }
+type StripLegendProps = { rounds: HistoryRound[]; money: boolean }
 
-function StripLegend({ rounds }: StripLegendProps) {
+function StripLegend({ rounds, money }: StripLegendProps) {
   const ends = Object.values(RoundEnd).filter((end) => rounds.some((r) => r.ended === end))
   const turned = rounds.some((r) => r.turning)
-  if (!ends.length && !turned) return null
+  if (!ends.length && !turned && !money) return null
   return (
     <Legend items={[]}>
       <ul className="contents">
@@ -144,6 +183,12 @@ function StripLegend({ rounds }: StripLegendProps) {
           <li className="flex items-center gap-2 pl-0.5">
             <span aria-hidden className="size-mark rounded-xs ring-2 ring-foreground" />
             Least expected wins
+          </li>
+        )}
+        {money && (
+          <li className="flex items-center gap-1.5">
+            <Glyph name="credits" className="size-[13.5px]" />
+            Value of what each team bought
           </li>
         )}
       </ul>
@@ -171,29 +216,42 @@ function Lanes({ slugs, className }: LanesProps) {
   )
 }
 
-type RoundStripProps = { rounds: HistoryRound[]; team: string; opponent: string }
+type RoundStripProps = {
+  rounds: HistoryRound[]
+  team: string
+  opponent: string
+  buys?: RoundBuys[]
+  children?: (round: number, next?: () => void) => ReactNode
+}
 
-export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
+export function RoundStrip({ rounds, team, opponent, buys = [], children }: RoundStripProps) {
   const { name } = useTeamList()
   const { pick, toggle } = usePick('round')
   if (rounds.length === 0) return null
   const slugs = [team, opponent]
   const names = slugs.map(name)
-  const facts = (r: HistoryRound) => factsOf(r, rounds, names)
+  const bought = new Map(buys.map((b) => [b.number, b]))
+  const most = Math.max(1, ...buys.flatMap((b) => [b.team.loadout ?? 0, b.opponent.loadout ?? 0]))
   const points = rounds.map((r) => ({
     name: `Round ${r.number}`,
     value: r.chance_before,
     text: r.chance_before === null ? '' : wholePercent(r.chance_before),
   }))
-  const about = (r: HistoryRound) => roundCard(r, { rounds, points, names })
-  const open = rounds.find((r) => String(r.number) === pick)
+  const about = (r: HistoryRound) =>
+    roundCard(r, { rounds, points, names, buys: bought.get(r.number) })
+  const open = pick
+    ? rounds.find((r) => String(r.number) === pick)
+    : children
+      ? rounds[0]
+      : undefined
+  const after = open && rounds[rounds.indexOf(open) + 1]
   const parts = PARTS.map(({ from, to, ...part }) => ({
     ...part,
     rounds: rounds.filter((r) => r.number >= from && r.number <= to),
   })).filter((part) => part.rounds.length > 0)
   return (
-    <div className="@container">
-      <StripLegend rounds={rounds} />
+    <div className="@container [--around:30.25rem]">
+      <StripLegend rounds={rounds} money={most > 1} />
       <div className="flex flex-col gap-x-5 gap-y-4 @2xl:flex-row">
         {parts.map((part, i) => {
           const side = i < 2 ? part.rounds[0].side : null
@@ -216,15 +274,20 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
                   {part.rounds.length > LINE && <Lanes slugs={slugs} className="@md:hidden" />}
                 </div>
                 <ol className="grid grow grid-cols-6 gap-x-0.5 gap-y-2 @md:grid-cols-12 @2xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]">
-                  {part.rounds.map((r) => (
-                    <RoundCell
-                      key={r.number}
-                      r={r}
-                      about={about(r)}
-                      open={r === open}
-                      onOpen={() => toggle(String(r.number))}
-                    />
-                  ))}
+                  {part.rounds.map((r) => {
+                    const now = bought.get(r.number)
+                    return (
+                      <RoundCell
+                        key={r.number}
+                        r={r}
+                        about={about(r)}
+                        open={r === open}
+                        onOpen={() => toggle(String(r.number))}
+                      >
+                        {now && <Money r={r} buys={now} most={most} />}
+                      </RoundCell>
+                    )
+                  })}
                 </ol>
               </div>
             </section>
@@ -233,9 +296,11 @@ export function RoundStrip({ rounds, team, opponent }: RoundStripProps) {
       </div>
       {open && (
         <p className="mt-2 text-label" role="status">
-          Round {open.number}: <TeamName slug={team} /> {resultOf(open)}. {facts(open).join('. ')}.
+          Round {open.number}: <TeamName slug={team} /> {resultOf(open)}.{' '}
+          {factsOf(open, rounds, names).join('. ')}.
         </p>
       )}
+      {open && children?.(open.number, after && (() => toggle(String(after.number))))}
       {pick && !open && (
         <p className="mt-2 text-muted-foreground">Round {pick} is not in the data for this map.</p>
       )}

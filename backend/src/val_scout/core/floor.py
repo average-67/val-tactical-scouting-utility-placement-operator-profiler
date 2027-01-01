@@ -1,6 +1,0 @@
-# What the hosted app database may hold (docs/decisions.md, "Data rules"): results and
-# statistics, never GRID files or events. The writer and the leak scan share these values.
-
-GRID_CM = 500  # hosted map cells: every published coordinate is the centre of a 500 cm cell
-GRID = 20  # map layer cells per side of the outline box: 560 cm or more on every map
-FORBIDDEN_COLUMNS = frozenset({"game_id", "series_id", "player_id", "team_id"})

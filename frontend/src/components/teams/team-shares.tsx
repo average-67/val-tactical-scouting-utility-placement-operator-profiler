@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { useTeamList } from '@/hooks/use-teams'
+import { useTeamList } from '@/hooks/data/use-teams'
 import type { Go } from '@/lib/nav/go'
 import { live, percentText, type Share, xOfN } from '@/lib/stats/shapes'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
 
 type TeamSharesProps = {
@@ -28,7 +28,7 @@ export function TeamShares({ rows, unit, go }: TeamSharesProps) {
               {...go}
               {...tipOn(xOfN(share, unit))}
               className={cn(
-                'relative flex items-center gap-2 rounded-xs font-label font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
+                'relative flex min-h-6 items-center gap-2 rounded-xs font-label font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
                 first ? 'text-kpi' : 'text-section text-muted-foreground',
               )}
             >

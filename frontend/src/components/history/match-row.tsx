@@ -1,10 +1,11 @@
 import { ChevronRight } from 'lucide-react'
 import type { HistorySeries } from '@/api/generated'
-import { DateText } from '@/components/shared/date-text'
-import { GoLink } from '@/components/shared/go'
+import { DateText } from '@/components/shared/layout/date-text'
+import { GoLink } from '@/components/shared/layout/go'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
+import { ReplayMark } from './replay-mark'
+import { useLinks } from '@/hooks/address/use-links'
+import { useTeamList } from '@/hooks/data/use-teams'
 import type { Go } from '@/lib/nav/go'
 import { dateTip } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
@@ -56,8 +57,9 @@ export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
             {name(s.opponent)}
           </GoLink>
         </span>
-        <span className="block text-caption text-muted-foreground">
+        <span className="@container flex items-center gap-1.5 text-caption text-muted-foreground">
           <DateText date={s.date} news={news} />
+          {s.games.some((g) => g.detail) && <ReplayMark labelled />}
         </span>
       </span>
       <GoLink

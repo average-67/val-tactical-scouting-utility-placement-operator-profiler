@@ -8,7 +8,7 @@ How we used JetBrains tools, with evidence. The story for judges is [AI_SHOWCASE
 | -- | -- | -- |
 | Junie (CLI, Air) | coding agent: branch rebuild, merge, test-first fixes, comment cut | `7679d78` to `eb3c8ff`, `28ad786` to `96c85c3`, `dda0203`, `6d5e8ff` |
 | JetBrains Air | agentic code review of `feat/backend` | [review](img/2026-12-09-air-review.png); findings and fixes below |
-| DataGrip | read-only queries over the app database `backend/data/app.duckdb` | [feature coverage](img/2026-12-09-datagrip-feature-coverage.png), `backend/sql/` |
+| DataGrip | read-only queries over the app database of the time, a DuckDB file | [feature coverage](img/2026-12-09-datagrip-feature-coverage.png) |
 | PyCharm | run configurations, HTTP client, debugger | [HTTP client](img/2026-12-09-pycharm-http-client.png), [debugger](img/2026-12-09-pycharm-debugger.png), `backend/http/` |
 | WebStorm | inspections over the frontend, through its MCP server | `lint_files` on 8 files of the map pages, `get_file_problems` |
 | Qodana | PyCharm's inspections over the backend and on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
@@ -23,20 +23,19 @@ Pull requests are squash-merged, so a hash below is a commit inside its pull req
 
 | Where | What it shows |
 | -- | -- |
-| `.idea/inspectionProfiles/` | shared project inspection profile |
+| `.idea/` | inspection profile with the same three inspections off as in Qodana, `#123` in a commit opens the pull request, the plugins the IDE offers to install, a scope for the generated files, a dictionary of our words |
+| `.run/` | run configurations for PyCharm and WebStorm: the app, the data, every check, Qodana and the HTTP requests |
+| `.junie/commands/check.md`, `.junie/skills/` | `/check` runs every CI check in order; a skill says how to judge a change to the forecasts |
 | `.air/review/review-prompt.md` | the checklist for Air code review |
-| `.agents/skills/` | twenty-six review, TDD, debugging, verification, code-style, performance, SQL, API, accessibility and AI-debt skills (Python, TypeScript, React) Junie loads (MIT, sources pinned) |
-| `.junie/commands/check.md` | `/check`: every CI check in order |
+| `.agents/skills/` | nine public skills that Junie and Air load, all MIT, each with its licence and source: `accessibility` and `performance` by Addy Osmani; `api-design-principles`, `python-testing-patterns` and `sql-optimization-patterns` by Seth Hobson; `code-review`, `diagnosing-bugs` and `tdd` by Matt Pocock; `verification-before-completion` by Jesse Vincent |
 | `qodana.yaml` | PyCharm's inspections as a Qodana run (community Python linter) |
-| `.run/` | Python run configurations for the CLI: debuggable, startable from PyCharm's MCP server |
-| `.idea/dataSources.xml`, `.idea/sqldialects.xml`, `backend/sql/` | the read-only DataGrip connection to the aggregate app database and the queries that cross-check the API |
+| `.idea/dataSources.xml`, `.idea/sqldialects.xml` | the read-only DataGrip connection to the local PostgreSQL |
 | `.junie/rules/project.md` | Junie rules: commit and pull request attribution, tasks, this Log |
 | `.aiassistant/rules/` | AI Assistant project rules |
 | `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md` | guidelines that Junie and Air agents follow |
 | The plan and task list | the spec-driven workflow JetBrains recommends for Junie; kept in the research archive outside the repo |
 | Commits | `git log --grep "Co-authored-by: Junie"` and `git log --grep "Assisted-by:"` |
 | Pull requests | the JetBrains tools ticked in each description |
-| `CHANGELOG.md` | every change, generated from the commits |
 | `docs/img/` | screenshots, named `YYYY-MM-DD-tool-topic.png` |
 
 ## Log
@@ -82,7 +81,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-12 | bury7 | Junie CLI (Junie Lite, writes) | Test the opponent windows in the remainder code, test-first | Wrote a tree test (opponent windows group under their base window) and a parametrised test that a slice is hidden only when one round is left (9 against 8 hides it, 10 against 8 does not); committed with its trailer | Kept after Claude Code read the diff | `e504806` |
 | 2026-12-12 | bury7 | Junie CLI (Junie Lite, writes) | Write the failing tests for the Operator holder agents, test-first | Wrote the service test (jett 3/6, omen 2/6 rounds, sova held on one map left out, Oscar empty), the `by_agent` remainder relation test and the one-round hiding test, ran them red, committed with its trailer. Its test fixed the tie rule: with equal samples the smaller x is hidden | Kept; Claude Code then wrote the service and the relation | `4ed0d2b` |
 | 2026-12-12 | bury7 | Junie CLI (Junie Lite, read-only) | Review `feat/operator-agents` for the floor and remainders | Read the diff and ran 52 tests; reported 0 findings. It did not see that three loadout rows have no team-round row, which made an agent's rounds exceed the rounds held; the real export failed on it (`Rate` x above n) | Fixed by joining the team-round table, with a red-green test (`test_operator_orphan_rounds.py`) | `backend/src/val_scout/services/operator.py` |
-| 2026-12-12 | bury7 | Junie CLI (Junie Lite, writes) | Write the counter thresholds and rules with their tests, test-first | Wrote `core/counters.py` (the thresholds in one place), the five pure rules and `compose` in `services/counters.py` and 293 lines of unit tests (just under, at, hidden and thin cases per rule, ordering), red then green; committed with its trailer | Kept after Claude Code read the diff; Claude Code wrote `from_answers`, the route and the contract | `3d29440` |
+| 2026-12-12 | bury7 | Junie CLI (Junie Lite, writes) | Write the counter thresholds and rules with their tests, test-first | Wrote `core/agents/counters.py` (the thresholds in one place), the five pure rules and `compose` in `services/matchup/counters.py` and 293 lines of unit tests (just under, at, hidden and thin cases per rule, ordering), red then green; committed with its trailer | Kept after Claude Code read the diff; Claude Code wrote `from_answers`, the route and the contract | `3d29440` |
 | 2026-12-12 | bury7 | Junie CLI (Junie Lite, read-only) | Review `feat/anti-strat` (route, `from_answers`, thresholds) | No defect found in the stored-answer composition, hidden or floor gating or the 404 handling. Two test gaps: no direct `from_answers` tests (missing overview, missing optional answers, reads), and the threshold values and `MIN_SERIES` not pinned | Fixed both with tests | `backend/tests/unit/services/test_counters.py`, `backend/tests/unit/core/test_counters.py` |
 | 2026-12-12 | bury7 | Junie CLI (Junie Lite, writes) | Patches by scope, test-first | Wrote `tests/unit/export/test_answers_patches.py` (two seasons and events, a patch spanning two events, a patch under the floor), ran it red, then rewrote `_patches` so each entry carries `seasons` and `events`; committed with its trailer | Kept after Claude Code read the diff | `e129acd` |
 | 2026-12-12 | bury7 | Junie CLI (Junie Lite, read-only) | Review `feat/filters-aliases` for the floor and the aliases | No defect found; 39 focused tests passed. One test gap: no end-to-end check that every alias answers as its window and no unavailable key does | Added `test_every_alias_answers_as_its_window_and_no_unavailable_key_does`; running it against the real export also showed that equal windows can differ in a cell the remainder rule hides, so the check compares the maps and rounds | `backend/tests/integration/api/test_patch_windows.py` |
@@ -192,7 +191,12 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shared widgets, the links and the match page | Two findings: the decider's count comes from the team with more hits, while a comment says more series (true), and rings name their unit only in the tooltip (as meant). Wrote no files | Nothing yet: a test wants the first as it is, so its author decides | `style/consistent-widgets` |
 | 2026-12-30 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the percents and the redrawn cards | No findings. Wrote no files | Nothing to change | `style/percents-and-cards` |
 | 2026-12-30 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the maps on Head to head and the light on every widget | No findings. Wrote no files | Nothing to fix | `fix/gun-hover` |
+| 2026-12-31 | bury7 | Junie CLI (Junie Lite) | Take 21 answer fields out of the API that no page reads | Deleted 20 with the code that only counted them: 64 lines in, 553 out, 6 minutes. Kept `cells_any`, because Head to head counts from it, and named the one frontend test outside its folder that had to follow | Kept as is; Claude Code read the diff, changed that test and ran every check | `railway` |
+| 2026-12-31 | bury7 | Junie CLI (Junie Lite) | Split the five largest components of the frontend until lint is quiet | All five under the limit in 6 minutes, every test green. Four only moved their lines: 20 values handed from one function to the next, and `!` where the types had proved a value before | Kept one: the card of a gun they hold and the card of a gun they do not hold are two components now. The other four stay as they were: a limit is a hint, not a goal | `railway` |
 | 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the new tooltips | One finding, not true: placing a tooltip would never end when it covers the element in focus, but the second try leaves that element out. Wrote no files | Nothing to change, tried with 2,700 positions | `feat/tooltips` |
+| 2026-12-31 | bury7 | WebStorm (MCP, driven by Claude Code) | Check 14 files of the pages and browser tests after they moved into groups, and load the shared run configurations | Every import was found and every configuration listed. Two notes: a deprecated name, and a link target that is in another file | Kept as is | `railway` |
+| 2026-12-31 | bury7 | DataGrip (MCP, driven by Claude Code) | Connect to the local database and count its matches | 3,322 matches in `vantage-db`, over the shared read-only connection | Kept | `railway` |
+| 2026-12-31 | bury7 | Qodana (community Python linter) | Bring the check back after the Qodana Cloud trial ended, and clear what it had missed since | 64 findings: hidden outer names, names set inside a condition, extra parentheses, a missing `super().__init__()`. No bug among them; Claude Code fixed them. Switched off: the protected member check, because it flags the public `_replace` and `_fields` of named tuples and ruff checks the same | 0 findings, without a token; every number of the evaluation stayed the same | `qodana.yaml`, `code_quality.yml` |
 | 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the new widget names | Three findings: two titles that did not fit when no spot or only an agent is chosen, and an old title in a Junie command. Wrote no files | Fixed the two titles; the command is an old task and stays | `feat/widget-names` |
 | 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the fixes of the style review | No findings. Wrote no files | Nothing to change | `fix/heavy-style-findings` |
 
@@ -242,3 +246,5 @@ The Air review of `feat/backend` (2026-12-09, [screenshot](img/2026-12-09-air-re
 | Map slices of the Operator answer: the league opening duels were not subtracted across maps (one duel could be left) | Fixed: `across_slices` includes the league cells; test in `tests/unit/export/test_remainder.py` |
 | One scope (Junie Lite, 2026-12-12): `/filters` `opponent_maps` counts were published without settling against the window's maps, so a window minus its listed opponents could leave one map | Fixed: `6a84990` (`settle_counts`, leak scan `one_game_remainder`, `tests/unit/export/test_opponent_counts.py`) |
 | One scope (Junie Lite): the utility layer's `casts_total`/`casts_drawn` are bare counts, not `x/n` | Accepted: the pair is one sample (drawn of total casts), named as the brief asked; the page prints "73 of 110 casts drawn" |
+| 2026-12-31 | zdtexus |
+| 2026-12-31 | bury7 |

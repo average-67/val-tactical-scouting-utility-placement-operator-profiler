@@ -1,5 +1,5 @@
 import type { MapLayer, SheetMap, Share } from '@/api/generated'
-import { MIN_HELD } from '@/lib/game/weapons'
+import { MIN_HELD } from '@/lib/game/weapons/weapons'
 import { cellToUv } from '@/lib/map/layer'
 import { percentOf, solid, sumShares } from '@/lib/stats/shapes'
 

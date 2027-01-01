@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useMatchup } from '@/api/generated'
 import type { CellDiff } from '@/api/generated'
-import { PairBars } from '@/components/shared/bars'
-import { Note } from '@/components/shared/layout'
+import { PairBars } from '@/components/shared/charts/bars'
+import { Note } from '@/components/shared/layout/block'
 import type { MapPoint } from '@/components/map/map-view'
 import { MapView } from '@/components/map/map-view'
 import { cellToUv } from '@/lib/map/layer'
@@ -64,7 +64,7 @@ export function DifferenceMap({ team, opponent, map, window, names, side }: Diff
         <Note>No spot where both teams cast on this map and side.</Note>
       )}
       {rows.length > 0 && (
-        <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="map-pair">
           <MapView
             map={map}
             unit="rounds"

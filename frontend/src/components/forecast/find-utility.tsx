@@ -1,14 +1,14 @@
 import { type KeyboardEvent, useState } from 'react'
 import { AccuracyKind, type SpotsOut } from '@/api/generated'
 import { MapView } from '@/components/map/map-view'
-import { GoLink } from '@/components/shared/go'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { CastIcon } from '@/components/shared/icons'
-import { PlaceList } from '@/components/shared/place-list'
+import { GoLink } from '@/components/shared/layout/go'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { CastIcon } from '@/components/shared/pictures/icons'
+import { PlaceList } from '@/components/shared/cards/place-list'
 import { Button } from '@/components/ui/button'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useKept } from '@/hooks/use-kept'
-import { useLinks } from '@/hooks/use-links'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useKept } from '@/hooks/screen/use-kept'
+import { useLinks } from '@/hooks/address/use-links'
 import { hunts, type Mark, spotNear, WITHIN_M } from '@/lib/forecast/hunts'
 import { placeAt } from '@/lib/game/callouts'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
@@ -28,7 +28,6 @@ const inside = (x: number) => Math.min(1, Math.max(0, x))
 
 type MarkLayerProps = { map: string; mark?: Mark; onMark?: (m: Mark) => void; onDone: () => void }
 
-/** The map as one big button: a tap puts the mark there, the arrow keys move it. */
 function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
   const move = (e: KeyboardEvent) => {
     const by = ARROWS[e.key]
@@ -45,7 +44,6 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
           aria-label={`Mark a place on ${mapTitle(map)}: press it, or use the arrow keys`}
           onKeyDown={move}
           onClick={(e) => {
-            // a press of Enter or Space has no place on the map
             if (e.detail === 0) return void (mark && onDone())
             const box = e.currentTarget.getBoundingClientRect()
             onMark({
@@ -75,7 +73,6 @@ const stepsOf = (right: boolean[], of: number, open: boolean) => ({
 
 type FindUtilityProps = { found: SpotsOut; map: string; team: string }
 
-/** Their utility on defence, one ability at a time: mark where you expect it, then see their usual spots. */
 export function FindUtility({ found, map, team }: FindUtilityProps) {
   const { row } = useAccuracyRows()
   const links = useLinks()
@@ -110,7 +107,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
   return (
     <div className="grid gap-4">
       <StepMarks calls={stepsOf(right, all.length, open)} />
-      <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="map-pair">
         <MapView
           map={map}
           unit="rounds"
@@ -139,7 +136,7 @@ export function FindUtility({ found, map, team }: FindUtilityProps) {
           <div className="flex items-center gap-3">
             <CastIcon agent={capitalise(hunt.agent)} ability={hunt.ability} size={48} />
             <div>
-              <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
+              <h3 aria-live="polite" className="text-kpi font-bold">
                 {hunt.trap ? `Where does ${team} set ` : `From where does ${team} use `}
                 {named}?
               </h3>

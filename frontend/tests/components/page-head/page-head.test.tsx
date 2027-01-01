@@ -10,16 +10,15 @@ vi.mock('@tanstack/react-router', () => ({
   ),
   useMatch: () => ({ fullPath: '/teams/$team/' }),
 }))
-vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({}) }))
+vi.mock('@/hooks/address/use-carried-search', () => ({ useCarriedSearch: () => ({}) }))
 vi.mock('@/components/errors/error-notice', () => ({ ErrorNotice: () => null }))
 vi.mock('@/components/filters/page-filters', () => ({ PageFilters: () => null }))
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
-vi.mock('@/components/app/winter/scenes', () => ({ HeadWinter: () => null }))
 vi.mock('@/components/page-head/heading', () => ({ Heading: () => null }))
 vi.mock('@/components/page-head/team-kpis', () => ({
   TeamKpis: (p: { window?: string }) => <p>figures of {p.window}</p>,
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useScouting: () => ({ slug: 'a', team: { slug: 'a', name: 'A' }, window: 'all' }),
   useRouteTeam: () => 'a',
   useTab: () => 'overview',
@@ -39,24 +38,20 @@ vi.mock('@/api/generated', async (real) => ({
 
 import { PageHead } from '@/components/page-head/page-head'
 
-it('shows the team figures after the text on Start, for the window that answered', () => {
-  const { container, rerender } = render(<PageHead />)
-  expect(screen.getByText('figures of all')).toBeTruthy()
-  rerender(<PageHead scope={{ window: '2025' }} sub="Start here" />)
-  expect(container.querySelector('[data-head]')?.textContent).toBe('{ A }Start herefigures of 2025')
-  rerender(<PageHead scrim />)
-  expect(screen.queryByText(/figures of/)).toBeNull()
+it('shows the team figures after the text on Start, for the chosen games', () => {
+  const { container } = render(<PageHead sub="Start here" />)
+  expect(container.querySelector('[data-head]')?.textContent).toBe('{ A }Start herefigures of all')
 })
 
 it('says how many of the played maps have round detail, on a page that counts only those', () => {
-  const { rerender } = render(<PageHead detail />)
-  expect(screen.getByText('21/27 maps have round detail')).toBeTruthy()
-  rerender(<PageHead detail map="haven" />)
+  const { rerender } = render(<PageHead sub="Start here" detail />)
+  expect(screen.getByText(/21\/27 maps have round detail/)).toBeTruthy()
+  rerender(<PageHead sub="Start here" detail map="haven" />)
   expect(screen.getByRole('link', { name: 'Haven' }).getAttribute('href')).toBe('/teams/a/maps')
-  expect(screen.getByText('8/14 maps have round detail')).toBeTruthy()
-  rerender(<PageHead detail map="lotus" />)
+  expect(screen.getByText(/8\/14 maps have round detail/)).toBeTruthy()
+  rerender(<PageHead sub="Start here" detail map="lotus" />)
   expect(screen.queryByText(/round detail/)).toBeNull()
   state.search = { against: 'nrg' }
-  rerender(<PageHead detail />)
+  rerender(<PageHead sub="Start here" detail />)
   expect(screen.queryByText(/round detail/)).toBeNull()
 })

@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { useKonami } from '@/hooks/use-konami'
+import { useKonami } from '@/hooks/screen/use-konami'
 import { useAccess, useBackgroundEffects, useTheme } from '@/lib/app/theme'
 import { createEngine } from './engine'
 import { contour } from './scenes/contour'
 import { numbers } from './scenes/numbers'
 import { useBackdrop } from './store'
-import { stillMotion } from '@/lib/app/motion'
+import { stillMotion } from '@/lib/app/motion/motion'
 
 const FADE = 300
 

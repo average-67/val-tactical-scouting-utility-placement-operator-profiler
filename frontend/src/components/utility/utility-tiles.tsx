@@ -1,11 +1,12 @@
 import type { AbilityRow } from '@/api/generated'
-import { CastIcon } from '@/components/shared/icons'
+import { CastIcon } from '@/components/shared/pictures/icons'
 import { Select } from '@/components/filters/select'
-import { PickTiles } from '@/components/shared/pick-tiles'
-import { usePick } from '@/hooks/use-pick'
-import { CLS_OPTIONS, UtilityClass } from '@/hooks/utility-view'
+import { useTop } from '@/components/shared/layout/use-top'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
+import { usePick } from '@/hooks/address/use-pick'
+import { CLS_OPTIONS, UtilityClass } from '@/hooks/data/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
-import { xOfN } from '@/lib/stats/shapes'
+import { rankOf, xOfN } from '@/lib/stats/shapes'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import type { UtilityView } from './utility-data'
@@ -29,38 +30,53 @@ const about = (r: AbilityRow) =>
     ],
   })
 
-type AbilityPickerProps = { v: UtilityView; none?: boolean }
+type KindSelectProps = { v: UtilityView; none?: boolean }
 
-export function AbilityPicker({ v, none }: AbilityPickerProps) {
-  const { toggle } = usePick('ability')
+export function KindSelect({ v, none }: KindSelectProps) {
   const kinds = CLS_OPTIONS.filter(
     ([k]) => k === UtilityClass.all || v.rowsAll.some((r) => r.cls === k),
   )
   return (
-    <>
-      <Select
-        label="Kind"
-        value={none ? '' : v.shown}
-        options={kinds.map(([value, label]) => ({ value, label }))}
-        onChange={(k) => v.pickKind(k as UtilityClass)}
-        idle="None"
-        required
-      />
-      <div className="mt-3">
-        <PickTiles
-          label="Abilities"
-          value={v.ability}
-          onPick={toggle}
-          onHover={v.setHover}
-          tiles={v.visible.map((r) => ({
-            key: r.ability,
-            name: abilityTitle(r.ability),
-            image: <CastIcon agent={capitalise(r.agent)} ability={r.ability} size={32} />,
-            share: r.rounds,
-            tip: about(r),
-          }))}
-        />
-      </div>
-    </>
+    <Select
+      label="Kind"
+      value={none ? '' : v.shown}
+      options={kinds.map(([value, label]) => ({ value, label }))}
+      onChange={(k) => v.pickKind(k as UtilityClass)}
+      idle="None"
+      required
+    />
+  )
+}
+
+const SHOWN = 10
+
+export const useAbilities = (v: UtilityView) =>
+  useTop(
+    'abilities',
+    v.visible.toSorted((a, b) => rankOf(b.rounds) - rankOf(a.rounds)),
+    SHOWN,
+  )
+
+type AbilityPickerProps = { v: UtilityView; shown: AbilityRow[] }
+
+export function AbilityPicker({ v, shown }: AbilityPickerProps) {
+  const { toggle } = usePick('ability')
+  const chosen = v.visible.find((r) => r.ability === v.ability)
+  const rows = chosen && !shown.includes(chosen) ? [...shown.slice(1), chosen] : shown
+  return (
+    <PickTiles
+      label="Abilities"
+      beside
+      value={v.ability}
+      onPick={toggle}
+      onHover={v.setHover}
+      tiles={rows.map((r) => ({
+        key: r.ability,
+        name: abilityTitle(r.ability),
+        image: <CastIcon agent={capitalise(r.agent)} ability={r.ability} size={32} />,
+        share: r.rounds,
+        tip: about(r),
+      }))}
+    />
   )
 }

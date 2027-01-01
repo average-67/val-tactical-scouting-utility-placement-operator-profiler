@@ -1,7 +1,7 @@
-import { EmptyState } from '@/components/shared/section'
-import { useLineup } from '@/hooks/use-lineup'
-import { usePick } from '@/hooks/use-pick'
-import { useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { EmptyState } from '@/components/shared/layout/section'
+import { useLineup } from '@/hooks/data/use-lineup'
+import { usePick } from '@/hooks/address/use-pick'
+import { useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 import { capitalise } from '@/lib/text/format'
 
 type NotHeldProps = { player?: string; agent?: string; gun: string }

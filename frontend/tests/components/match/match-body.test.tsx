@@ -12,13 +12,13 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/hooks/use-match-page', () => ({
+vi.mock('@/hooks/address/use-match-page', () => ({
   useMatchPage: () => ({ team: 'c9', q: {}, show, open, tab: 'match', ...page.now }),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ team: (slug: string) => ({ to: `/teams/${slug}` }) }),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
   useTeamOption: (slug: string) =>
     slug === 'gone' ? undefined : { name: slug.toUpperCase(), tag: slug },
@@ -59,8 +59,8 @@ const ONE = unitOf(1, APP.unit)
 
 const ok = { isPending: false, data: { status: 200 } }
 const games = [
-  { id: '1', won: true },
-  { id: '2', won: false },
+  { id: '1', won: true, detail: true },
+  { id: '2', won: false, detail: true },
 ]
 const s = {
   key: 'k',
@@ -88,7 +88,7 @@ afterEach(() => {
 it('shows the result and the three parts in one order', () => {
   page.now = { match: 'k', q: ok, s, game: games[0] }
   render(<MatchBody />)
-  expect(heads()).toEqual(['Result', 'Choose a ' + ONE, 'Picks and bans', 'Players', 'Timeline'])
+  expect(heads()).toEqual(['Result', 'Choose a ' + ONE, 'Picks and bans', 'Replay', 'Players'])
   expect(screen.getByText('2:1').closest('p')!.textContent).toBe('C9 won 2:1')
   expect(screen.getByText('C9 won 1.')).toBeTruthy()
   expect(screen.getByText('NRG won 2.')).toBeTruthy()

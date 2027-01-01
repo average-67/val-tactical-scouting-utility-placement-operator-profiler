@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { useState } from 'react'
-import { Tip } from '@/components/shared/hint'
+import { Tip } from '@/components/shared/tips/hint'
 import {
   Command,
   CommandEmpty,
@@ -11,7 +11,7 @@ import {
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
-import { type Choice, type Field, FieldChip } from './filter-panel'
+import { type Choice, type Field, FieldChip, IDLE } from './filter-panel'
 
 const count = (c: Choice) =>
   c.note ? (
@@ -27,7 +27,7 @@ type PickProps = {
   describedBy?: string
   solo?: boolean
 }
-type SelectOption = Pick<Choice, 'value' | 'label' | 'note'>
+type SelectOption = Pick<Choice, 'value' | 'label' | 'note' | 'count'>
 
 type ReasonsProps = { id: string; choices: Choice[] }
 
@@ -93,9 +93,9 @@ export function Segmented({ f, id, labelledBy, chipStyle }: SegmentedProps) {
       aria-labelledby={labelledBy}
       className="flex flex-wrap items-center gap-2"
     >
-      {!f.required && !f.multi && (
+      {!f.required && !f.partial && (
         <Pick
-          c={{ value: '', label: f.any }}
+          c={{ value: '', label: IDLE }}
           on={f.values.length === 0}
           onPick={() => f.onChange([])}
           chipStyle={chipStyle}
@@ -122,7 +122,7 @@ const toggled = (f: Field, v: string) => {
   return has && !f.required ? [] : [v]
 }
 
-const SHORT = 6 // choices a list shows without a search field
+const SHORT = 6
 type OptionsProps = { f: Field; done: () => void }
 
 export function Options({ f, done }: OptionsProps) {
@@ -143,7 +143,6 @@ export function Options({ f, done }: OptionsProps) {
     <Command
       shouldFilter={false}
       label={long ? search : f.label}
-      // without the search field the list itself takes the arrow keys
       ref={(el) => void (!long && el?.focus())}
       className="outline-none"
     >
@@ -168,7 +167,7 @@ export function Options({ f, done }: OptionsProps) {
             className="text-muted-foreground"
           >
             <span className="w-4">{f.values.length === 0 && <Check className="size-3.5" />}</span>
-            {f.any}
+            {IDLE}
           </CommandItem>
         )}
         {shown.map((c) => (
@@ -185,7 +184,9 @@ export function Options({ f, done }: OptionsProps) {
             {c.icon}
             <span className="min-w-0 flex-1">
               <span className="block truncate">{c.label}</span>
-              {c.off && <span className="block text-caption text-faint">{c.off}</span>}
+              {(c.off ?? c.hint) && (
+                <span className="block text-caption text-faint">{c.off ?? c.hint}</span>
+              )}
             </span>
             {count(c)}
           </CommandItem>
@@ -203,11 +204,9 @@ export type SelectProps = {
   onChange: (v: string) => void
   required?: boolean
   disabled?: boolean
-  /** the text of the button while nothing is picked */
   idle?: string
 }
 
-/** The filter button for a choice inside a block. */
 export const Select = ({
   label,
   value,
@@ -221,8 +220,7 @@ export const Select = ({
     f={{
       key: label,
       label,
-      any: idle ?? 'All',
-      required,
+      required: required ?? idle !== undefined,
       disabled,
       choices: options,
       values: value ? [value] : [],

@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Api } from '@/components/report/dnd'
-import { EditorCtx } from '@/components/report/dnd'
-import { OwnView } from '@/components/report/own-blocks'
+import type { Api } from '@/components/report/editor/dnd'
+import { EditorCtx } from '@/components/report/editor/dnd'
+import { OwnView } from '@/components/report/editor/own-blocks'
 import { type Draft, emptyDraft } from '@/lib/report/report-store'
 
 beforeEach(() => vi.useFakeTimers())

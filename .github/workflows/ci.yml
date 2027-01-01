@@ -26,11 +26,11 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - name: prek hooks on all files
+      - name: Hooks on all files
         env:
           SKIP: no-commit-to-branch,oxfmt
         run: uv run prek run --all-files
-      - name: PR title is a conventional commit
+      - name: The title is a conventional commit
         if: github.event_name == 'pull_request'
         env:
           TITLE: ${{ github.event.pull_request.title }}
@@ -38,21 +38,32 @@ jobs:
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
           uv run prek run --stage commit-msg --commit-msg-filename "$RUNNER_TEMP/title"
 
-  # Light by design: e2e runs locally (`uv run pytest -m e2e`).
   backend-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --tmpfs /var/lib/postgresql
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uv sync --locked
-      - name: Unit and integration tests
-        run: uv run pytest -m "not e2e"
-      - name: Contract is up to date
+      - run: uv run pytest -n auto --dist loadfile
+      - name: The contract is up to date
         run: uv run val-scout openapi --check
 
-  # frontend
   frontend-test:
     runs-on: ubuntu-latest
     defaults:
@@ -66,7 +77,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run format:check
       - run: npm run lint
+      - run: npm run format:check
       - run: npm run build
       - run: npm test

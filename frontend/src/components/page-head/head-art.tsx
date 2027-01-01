@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { tipOn } from '@/lib/app/tips'
-import { useHeadArt } from '@/hooks/use-head-art'
+import { tipOn } from '@/lib/app/tips/tips'
+import { useHeadArt } from '@/hooks/data/use-head-art'
 import { type HeadPicture, loaded } from '@/lib/app/head-picture'
 import { followMask } from './head-mask'
 
@@ -9,7 +9,7 @@ const FADE_MS = 650
 const EDGE = 'inset 0 0 48px 12px color-mix(in oklab, var(--card) 80%, transparent)'
 const SEAM = 'inset 14px 0 18px -10px var(--card), inset -14px 0 18px -10px var(--card)'
 const SLICE_STAGGER_MS = 70
-const DONE_MS = FADE_MS + 7 * SLICE_STAGGER_MS // the last slice is in: the picture below can go
+const DONE_MS = FADE_MS + 7 * SLICE_STAGGER_MS
 const EASE = 'motion-safe:duration-650 motion-safe:ease-out'
 
 type Layer = { key: number; art: HeadPicture; fresh: boolean }
@@ -81,7 +81,6 @@ export function HeadArt() {
     return () => {
       live = false
     }
-    // the same picture comes as a new object on every render
   }, [art?.id, shown])
   useEffect(() => {
     if (layers.length < 2) return

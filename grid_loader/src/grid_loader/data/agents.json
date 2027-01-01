@@ -1,0 +1,125 @@
+{
+  "source": "Riot content catalog",
+  "agents": {
+    "astra": {
+      "name": "Astra",
+      "role": "controller"
+    },
+    "breach": {
+      "name": "Breach",
+      "role": "initiator"
+    },
+    "brimstone": {
+      "name": "Brimstone",
+      "role": "controller"
+    },
+    "chamber": {
+      "name": "Chamber",
+      "role": "sentinel"
+    },
+    "clove": {
+      "name": "Clove",
+      "role": "controller"
+    },
+    "cypher": {
+      "name": "Cypher",
+      "role": "sentinel"
+    },
+    "deadlock": {
+      "name": "Deadlock",
+      "role": "sentinel"
+    },
+    "fade": {
+      "name": "Fade",
+      "role": "initiator"
+    },
+    "gekko": {
+      "name": "Gekko",
+      "role": "initiator"
+    },
+    "harbor": {
+      "name": "Harbor",
+      "role": "controller"
+    },
+    "hush": {
+      "name": "Hush",
+      "role": "duelist"
+    },
+    "iso": {
+      "name": "Iso",
+      "role": "duelist"
+    },
+    "jett": {
+      "name": "Jett",
+      "role": "duelist"
+    },
+    "kayo": {
+      "name": "KAY/O",
+      "role": "initiator"
+    },
+    "killjoy": {
+      "name": "Killjoy",
+      "role": "sentinel"
+    },
+    "miks": {
+      "name": "Miks",
+      "role": "controller"
+    },
+    "neon": {
+      "name": "Neon",
+      "role": "duelist"
+    },
+    "omen": {
+      "name": "Omen",
+      "role": "controller"
+    },
+    "phoenix": {
+      "name": "Phoenix",
+      "role": "duelist"
+    },
+    "raze": {
+      "name": "Raze",
+      "role": "duelist"
+    },
+    "reyna": {
+      "name": "Reyna",
+      "role": "duelist"
+    },
+    "sage": {
+      "name": "Sage",
+      "role": "sentinel"
+    },
+    "skye": {
+      "name": "Skye",
+      "role": "initiator"
+    },
+    "sova": {
+      "name": "Sova",
+      "role": "initiator"
+    },
+    "tejo": {
+      "name": "Tejo",
+      "role": "initiator"
+    },
+    "veto": {
+      "name": "Veto",
+      "role": "sentinel"
+    },
+    "viper": {
+      "name": "Viper",
+      "role": "controller"
+    },
+    "vyse": {
+      "name": "Vyse",
+      "role": "sentinel"
+    },
+    "waylay": {
+      "name": "Waylay",
+      "role": "duelist"
+    },
+    "yoru": {
+      "name": "Yoru",
+      "role": "duelist"
+    }
+  }
+}

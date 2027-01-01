@@ -1,24 +1,23 @@
 import { useState } from 'react'
-import type { Calls } from '@/hooks/use-calls'
-import { Garland } from '@/components/app/winter/lights'
-import { Gifts, Penguin, Pine, Snowman } from '@/components/app/winter/figures'
+import type { Calls } from '@/hooks/data/use-calls'
+import { WinterScene } from '@/components/app/winter/scenes'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
 import { StepMarks } from '@/components/forecast/call-bar'
 import { Outcome } from '@/components/forecast/outcome'
-import { ShareBar } from '@/components/shared/bars'
-import { Bento, Tile } from '@/components/shared/bento'
-import { Glyph } from '@/components/shared/glyph'
-import { Hint } from '@/components/shared/hint'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { Note, Part, Seg } from '@/components/shared/layout'
-import { PickTiles } from '@/components/shared/pick-tiles'
-import { EmptyState } from '@/components/shared/section'
-import { TIP_SURFACE } from '@/components/shared/tip-body'
+import { ShareBar } from '@/components/shared/charts/bars'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { Glyph } from '@/components/shared/pictures/glyph'
+import { Hint } from '@/components/shared/tips/hint'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { Note, Part, Seg } from '@/components/shared/layout/block'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
+import { EmptyState } from '@/components/shared/layout/section'
+import { TIP_SURFACE } from '@/components/shared/tips/tip-body'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
-import { useWinter } from '@/hooks/use-winter'
+import { useWinter } from '@/hooks/screen/use-winter'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import { shareCard } from '@/lib/stats/tip-cards'
@@ -35,7 +34,6 @@ const steps = (marks: (boolean | undefined)[]): Omit<Calls, 'turn'> =>
     calls: marks.map((you) => (you === undefined ? undefined : { name: '', you, us: true })),
   }) as unknown as Omit<Calls, 'turn'>
 
-/** Things to pick from, and what comes after a pick. */
 export function Cards() {
   const of = useSample()
   const [picked, setPicked] = useState<string>(ROWS[0].name)
@@ -131,7 +129,6 @@ export function Cards() {
 
 const VARIANTS = ['default', 'outline', 'ghost'] as const
 
-/** Everything one presses. */
 export function Controls() {
   const [view, setView] = useState('map')
   const [one, setOne] = useState('')
@@ -201,7 +198,6 @@ export function Controls() {
   )
 }
 
-/** What a page shows when there is little, nothing or an error. */
 export const States = () => (
   <Bento page="design-states">
     <Tile id="holds" span={4}>
@@ -250,7 +246,6 @@ export const States = () => (
   </Bento>
 )
 
-/** Our own signs, and the winter. */
 export function Marks() {
   const { on, live } = useWinter()
   return (
@@ -279,19 +274,8 @@ export function Marks() {
           use="December to February. Touch one of them."
         >
           {on ? (
-            <div className="relative h-36 overflow-hidden rounded-md bg-background">
-              <Garland live={live} className="absolute inset-x-1 top-1" />
-              <Pine live={live} className="absolute bottom-1 left-[6%]" />
-              <Gifts live={live} className="absolute bottom-1 left-[22%]" />
-              <Penguin live={live} className="absolute bottom-1 left-[36%]" />
-              <Penguin as="santa" live={live} className="absolute bottom-1 left-[52%]" />
-              <Penguin as="cool" live={live} className="absolute bottom-1 left-[68%]" />
-              <Snowman live={live} className="absolute right-[5%] bottom-1" />
-              <span
-                aria-hidden
-                className="absolute inset-x-0 bottom-0 h-1"
-                style={{ background: 'var(--snow)' }}
-              />
+            <div className="relative h-24 overflow-hidden rounded-md bg-background">
+              <WinterScene place="design" live={live} />
             </div>
           ) : (
             <Note>It comes back in December.</Note>

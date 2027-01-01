@@ -1,0 +1,113 @@
+type Bit = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  size: number
+  life: number
+}
+type Ball = { x: number; y: number; vx: number; vy: number }
+type Target = { box: () => DOMRect | undefined; hit: () => void }
+
+const GRAVITY = 900
+const POWDER = 130
+const FASTEST = 1500
+const REACH = 8
+
+export const loose = {
+  bits: [] as Bit[],
+  flying: [] as Ball[],
+  held: undefined as Ball | undefined,
+}
+const targets = new Set<Target>()
+let wake = () => {}
+
+export const onWake = (run: () => void) => {
+  wake = run
+  return () => {
+    wake = () => {}
+    loose.bits = []
+    loose.flying = []
+    loose.held = undefined
+  }
+}
+
+export const addTarget = (target: Target) => {
+  targets.add(target)
+  return () => void targets.delete(target)
+}
+
+const spread = (by: number) => (Math.random() - 0.5) * 2 * by
+
+export function toss(x: number, y: number, count: number, push = 0) {
+  for (let i = 0; i < count; i++)
+    loose.bits.push({
+      x: x + spread(6),
+      y: y + spread(4),
+      vx: push + spread(26),
+      vy: -12 - Math.random() * 34,
+      size: 2 + Math.floor(Math.random() * 3),
+      life: 1 + Math.random() * 0.9,
+    })
+  wake()
+}
+
+export function hold(x: number, y: number) {
+  loose.held = { x, y, vx: 0, vy: 0 }
+  wake()
+}
+
+export function carry(x: number, y: number, seconds: number) {
+  const ball = loose.held
+  if (!ball) return
+  const t = Math.max(seconds, 0.004)
+  ball.vx = ball.vx * 0.6 + ((x - ball.x) / t) * 0.4
+  ball.vy = ball.vy * 0.6 + ((y - ball.y) / t) * 0.4
+  ball.x = x
+  ball.y = y
+}
+
+export function release() {
+  const ball = loose.held
+  if (!ball) return
+  loose.held = undefined
+  const speed = Math.hypot(ball.vx, ball.vy)
+  const slow = speed > FASTEST ? FASTEST / speed : 1
+  loose.flying.push({ ...ball, vx: ball.vx * slow, vy: ball.vy * slow })
+  wake()
+}
+
+const hitBy = (ball: Ball) =>
+  [...targets].find((t) => {
+    const b = t.box()
+    if (!b?.width) return false
+    return (
+      ball.x > b.left - REACH &&
+      ball.x < b.right + REACH &&
+      ball.y > b.top - REACH &&
+      ball.y < b.bottom + REACH
+    )
+  })
+
+export function step(dt: number, width: number, height: number): boolean {
+  for (const [some, pull] of [
+    [loose.bits, POWDER],
+    [loose.flying, GRAVITY],
+  ] as const)
+    for (const b of some) {
+      b.vy += pull * dt
+      b.x += b.vx * dt
+      b.y += b.vy * dt
+    }
+  for (const b of loose.bits) b.life -= dt
+  loose.bits = loose.bits.filter((b) => b.life > 0)
+  loose.flying = loose.flying.filter((ball) => {
+    const target = hitBy(ball)
+    const down = ball.y > height - 6 || ball.x < 0 || ball.x > width
+    if (!target && !down) return true
+    toss(ball.x, Math.min(ball.y, height - 6), 12, ball.vx * 0.15)
+    target?.hit()
+    return false
+  })
+  return !!(loose.bits.length || loose.flying.length || loose.held)
+}

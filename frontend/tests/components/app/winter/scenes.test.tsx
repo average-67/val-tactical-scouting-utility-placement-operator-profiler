@@ -1,14 +1,9 @@
-import { act, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-
-const now = vi.hoisted(() => ({ outfit: {} as object }))
-vi.mock('@/hooks/use-outfit', () => ({ useOutfit: () => now.outfit }))
-
-import { FooterWinter, HeadWinter } from '@/components/app/winter/scenes'
-import { useNotice } from '@/hooks/use-notice'
-import { outfit } from '@/lib/app/hats'
-import { loose, onWake } from '@/lib/app/snow-bits'
+import { Pile } from '@/components/app/winter/pile'
+import { FooterWinter } from '@/components/app/winter/scenes'
 import { useAccess, useBackgroundEffects } from '@/lib/app/theme'
+import { loose, onWake } from '@/lib/app/winter/snow-bits'
 
 const show = (day: string, reduced = false) => {
   vi.setSystemTime(new Date(day))
@@ -17,22 +12,29 @@ const show = (day: string, reduced = false) => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }))
-  return render(<HeadWinter />).container
+  return render(<FooterWinter />).container
 }
 const shown = (day: string) => show(day).querySelector('[data-winter]') !== null
 
 beforeEach(() => {
-  now.outfit = outfit(['wizard', 'staff', '#111111', '#222222'])
   vi.useFakeTimers()
+  for (const name of ['ResizeObserver', 'IntersectionObserver'])
+    vi.stubGlobal(
+      name,
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
 })
 
 afterEach(() => {
+  cleanup()
   onWake(() => {})()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   useBackgroundEffects.setState({ snow: true })
   useAccess.setState({ still: false })
-  useNotice.setState({ clicks: 0 })
 })
 
 it('is there from December to February only', () => {
@@ -50,7 +52,7 @@ it('goes away with the Snow switch and with motion off', () => {
   expect(shown('2026-12-25T12:00')).toBe(false)
 })
 
-it('a click on the snowman shakes snow loose, but not under reduced motion', () => {
+it('a click on a figure shakes snow loose, but not under reduced motion', () => {
   fireEvent.click(show('2026-12-25T12:00', true).querySelector('button')!)
   expect(loose.bits).toHaveLength(0)
   fireEvent.click(show('2026-12-25T12:00').querySelector('button')!)
@@ -59,51 +61,28 @@ it('a click on the snowman shakes snow loose, but not under reduced motion', () 
 
 it('stays out of the way of the keyboard and of screen readers', () => {
   const buttons = show('2026-12-25T12:00').querySelectorAll('button')
+  expect(buttons.length).toBeGreaterThan(3)
   for (const b of buttons) {
     expect(b.tabIndex).toBe(-1)
     expect(b.getAttribute('aria-hidden')).toBe('true')
   }
 })
 
-const wearing = (container: HTMLElement) => (colour: string) =>
-  container.querySelector(`path[fill="${colour}"]`) !== null
-
-it('no click changes his clothes, and the one at the foot keeps his own', () => {
-  now.outfit = outfit(['wizard', 'staff', '#555555', '#222222'])
-  show('2026-12-25T12:00')
-  const head = render(<HeadWinter />).container
-  const foot = render(<FooterWinter />).container
-  const before = head.querySelector('button')!.innerHTML
-  fireEvent.click(head.querySelector('button')!)
-  act(() => useNotice.setState({ clicks: 1 }))
-  expect(head.querySelector('button')!.innerHTML).toBe(before)
-  expect([wearing(head)('#555555'), wearing(foot)('#555555')]).toEqual([true, false])
-})
-
-it('a click on the page makes a figure move now and then, and changes the lights', () => {
-  vi.spyOn(Math, 'random').mockReturnValue(0.1)
-  vi.setSystemTime(new Date('2026-12-25T12:00'))
-  show('2026-12-25T12:00')
-  const { container } = render(<HeadWinter />)
-  const lights = () => container.querySelector<HTMLElement>('[data-lights]')!.dataset.lights
-  const [man] = container.querySelectorAll('button')
-  man.animate = vi.fn()
-  const before = lights()
-  act(() => useNotice.setState((s) => ({ clicks: s.clicks + 1 })))
-  expect(man.animate).toHaveBeenCalledOnce()
-  expect(lights()).not.toBe(before)
-  vi.mocked(Math.random).mockReturnValue(0.9)
-  act(() => useNotice.setState((s) => ({ clicks: s.clicks + 1 })))
-  expect(man.animate).toHaveBeenCalledOnce()
-  vi.mocked(Math.random).mockRestore()
-})
-
-it('the lights stand still under reduced motion', () => {
-  const lit = [...show('2026-12-25T12:00', true).querySelectorAll<HTMLElement>('[data-lights]')]
-  expect(new Set(lit.map((l) => l.dataset.lights))).toEqual(new Set(['steady']))
-})
-
-it('dressed for a pick he says so', () => {
-  now.outfit = outfit(['wizard', 'staff', '#111111', '#222222'], 'Dressed as Lulu')
-  expect(show('2026-12-25T12:00').querySelector('button')!.dataset.tip).toBe('Dressed as Lulu')
+it('only the ground carries the figures, a drift on a widget leaves them alone', () => {
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+  canvas.mockImplementation(function (this: HTMLCanvasElement) {
+    return new Proxy({}, { get: (_, key) => (key === 'canvas' ? this : vi.fn()) }) as never
+  })
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 60, 9))
+  const lifted = (shape: 'ground' | { peak: number; reach: number; deep: number; seed: number }) =>
+    render(
+      <div>
+        <i data-stands />
+        <Pile place={JSON.stringify(shape)} shape={shape} rows={8} edge={7} live />
+      </div>,
+    ).container.querySelector('i')!.style.translate
+  expect(lifted('ground')).toMatch(/^0px -\d+px$/)
+  expect(lifted({ peak: 9, reach: 22, deep: 3, seed: 2 })).toBe('')
+  vi.restoreAllMocks()
 })

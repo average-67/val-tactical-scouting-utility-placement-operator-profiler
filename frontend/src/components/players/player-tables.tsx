@@ -1,19 +1,18 @@
 import type { ComponentProps } from 'react'
 import { Shield, Sword } from 'lucide-react'
-import { type MapFights, Side, type SideFights } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { Tip } from '@/components/shared/hint'
-import { PhotoTile } from '@/components/shared/photo-tile'
-import { Share } from '@/components/shared/share'
-import { useLinks } from '@/hooks/use-links'
+import { type MapFights, type Player, Side, type SideFights } from '@/api/generated'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { Tip } from '@/components/shared/tips/hint'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { Share } from '@/components/shared/charts/share'
+import { useLinks } from '@/hooks/address/use-links'
 import { still } from '@/lib/game/head-art'
 import { countText, isSmall, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle, SIDE_LABEL, sideWord } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { bestWorst, kdText, strongSide } from './fights-data'
-import type { Fought } from './fights-data'
+import { bestWorst, kdText, strongSide } from '@/components/players/fights/fights-data'
 import { siteOf } from './site-badge'
 
 type PhotoTileProps = ComponentProps<typeof PhotoTile>
@@ -48,7 +47,6 @@ const SideKd = ({ s: { side, fights } }: { s: SideFights }) => (
 
 type PlaceProps = Pick<PhotoTileProps, 'above' | 'value' | 'sample' | 'tip'> & { map: string }
 
-/** A map of theirs, on its own picture. */
 function Place({ map, ...tile }: PlaceProps) {
   const links = useLinks()
   return (
@@ -91,7 +89,7 @@ const mapPlace = (above: string, m: MapFights) => (
   <Place
     above={above}
     map={m.map}
-    value={`K/D ${kdText(m.fights)}`}
+    value={`K/D ${kdText(m)}`}
     sample={
       <>
         won <Share share={m.won} unit="maps" percent compact />
@@ -101,7 +99,7 @@ const mapPlace = (above: string, m: MapFights) => (
   />
 )
 
-export function SidesLine({ p }: { p: Fought }) {
+export function SidesLine({ p }: { p: Player }) {
   const side = strongSide(p)
   if (!side) return null
   const sides = p.sides.toSorted((a, b) => Number(b.side === side) - Number(a.side === side))
@@ -121,7 +119,7 @@ export function SidesLine({ p }: { p: Fought }) {
   )
 }
 
-type PlacesProps = { p: Fought; oneMap: boolean }
+type PlacesProps = { p: Player; oneMap: boolean }
 
 export function Places({ p, oneMap }: PlacesProps) {
   const { best, worst } = bestWorst(p.maps)

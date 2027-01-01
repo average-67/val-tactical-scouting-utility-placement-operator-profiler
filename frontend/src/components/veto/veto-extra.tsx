@@ -1,10 +1,10 @@
 import { AccuracyKind } from '@/api/generated'
 import type { Flag, MapReadiness, NextMap } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { Block } from '@/components/shared/layout'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useLinks } from '@/hooks/use-links'
-import { MapImage } from '@/components/shared/map-image'
+import { BarList } from '@/components/shared/charts/bars'
+import { Block } from '@/components/shared/layout/block'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useLinks } from '@/hooks/address/use-links'
+import { MapImage } from '@/components/shared/pictures/map-image'
 import { live } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 
@@ -46,7 +46,6 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
 
 type NotesHeldProps = { maps: MapReadiness[] }
 
-/** How far the notes for a map can be trusted: how many of them came true in the series after. */
 export function NotesHeldBlock({ maps }: NotesHeldProps) {
   const links = useLinks()
   const tried = maps.filter((m) => live(m.lines_held))
@@ -65,7 +64,7 @@ export function NotesHeldBlock({ maps }: NotesHeldProps) {
         items={tried.map((m) => ({
           key: m.map,
           label: mapTitle(m.map),
-          icon: <MapImage map={m.map} width={44} height={22} />,
+          icon: <MapImage map={m.map} width={48} height={24} />,
           share: m.lines_held,
           link: links.map(m.map),
         }))}

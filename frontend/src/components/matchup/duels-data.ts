@@ -1,5 +1,5 @@
 import type { MapDuel } from '@/api/generated'
-import type { Pair } from '@/components/shared/pair-counts'
+import type { Pair } from '@/components/shared/charts/pair-counts'
 
 export const DuelMode = {
   all: 'all',

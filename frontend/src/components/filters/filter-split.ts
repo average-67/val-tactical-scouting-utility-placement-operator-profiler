@@ -3,8 +3,8 @@ import { windowLabel } from '@/lib/nav/window'
 
 export function windowCount(p: PanelProps) {
   const used = p.answer?.value ?? p.window
-  const name = p.windows.find((w) => w.value === used)?.label ?? windowLabel(used)
-  const winCount = p.answer?.games ?? p.windows.find((w) => w.value === p.window)?.count
+  const name = windowLabel(used)
+  const winCount = p.answer?.games
   if (winCount === undefined) return { winCount, winText: name }
   const cut = p.total !== undefined && p.total !== winCount
   return {
@@ -13,7 +13,6 @@ export function windowCount(p: PanelProps) {
   }
 }
 
-// what a field has chosen, in words: a whole row goes by the row's name
 export const namesOf = (f: Field) =>
   f.choices.some((c) => c.whole && f.values.includes(c.value))
     ? [f.label]

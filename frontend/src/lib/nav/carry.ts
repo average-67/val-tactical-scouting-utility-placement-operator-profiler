@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { readStored, thisVisit, writeStored } from '@/lib/app/storage'
+import { readStored, thisVisit, writeStored } from '@/lib/app/kept/storage'
 
-/** What goes along from page to page: the next opponent, and nothing else. */
 type Carry = { vs?: string }
 
 export const useCarry = create<Carry>()(

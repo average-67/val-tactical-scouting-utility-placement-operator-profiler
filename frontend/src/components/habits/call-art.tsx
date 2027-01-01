@@ -7,10 +7,10 @@ import {
   type Share as ShareValue,
   Side,
 } from '@/api/generated'
-import { type Picture, pictured } from '@/components/shared/call-cards'
-import { Glyph, MarkArt } from '@/components/shared/glyph'
-import { GunArt } from '@/components/shared/icons'
-import { TONE_FILL } from '@/components/shared/stat'
+import { type Picture, pictured } from '@/components/shared/cards/call-cards'
+import { Glyph, MarkArt, PIXEL_ART } from '@/components/shared/pictures/glyph'
+import { GunArt } from '@/components/shared/pictures/icons'
+import { TONE_FILL } from '@/components/shared/cards/stat'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splash, still } from '@/lib/game/head-art'
 import { TONE } from '@/lib/game/tones'
@@ -55,7 +55,7 @@ export const gunArt = (side: Side | null, name: string) =>
 const agentArt = (agent: string, map?: string): Picture => {
   const picture = pictured(
     portrait(agent),
-    '-top-8 left-1/2 h-[250%] -translate-x-1/2 @3xs:-top-11',
+    'turn lean -top-4 left-[54%] h-[250%] -translate-x-1/2 [--by:4deg] [--turn:-5deg] @3xs:-top-7',
     'scale-300 brightness-200 saturate-150',
   )
   if (!map || !MAPS.has(map)) return picture
@@ -103,7 +103,7 @@ export const habitArt = ({ key, side }: Habit) =>
         side,
         <Glyph
           name={markOf(key)}
-          className="absolute inset-0 m-auto size-36 text-white/85 drop-shadow-[6px_6px_0_rgb(0_0_0/0.35)]"
+          className={cn(PIXEL_ART, 'absolute inset-0 m-auto size-36 text-white/85')}
         />,
       )
 

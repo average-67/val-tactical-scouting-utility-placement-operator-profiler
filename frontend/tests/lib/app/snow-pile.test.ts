@@ -1,5 +1,15 @@
 import { expect, it } from 'vitest'
-import { brush, drift, ground, left, missing, reach, room, settle, thin } from '@/lib/app/snow-pile'
+import {
+  brush,
+  drift,
+  ground,
+  left,
+  missing,
+  reach,
+  room,
+  settle,
+  thin,
+} from '@/lib/app/winter/snow-pile'
 
 const total = (pile: ReturnType<typeof ground>) => pile.reduce((n, c) => n + left(c), 0)
 

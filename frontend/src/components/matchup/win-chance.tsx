@@ -1,29 +1,29 @@
 import { AccuracyKind, usePlayers, type WinEstimate } from '@/api/generated'
-import { detailMaps, fought, kd, kdText } from '@/components/players/fights-data'
-import { facing } from '@/components/shared/faces'
-import { Hero, PictureTile } from '@/components/shared/hero'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { MapArt } from '@/components/shared/map-image'
-import { TeamName } from '@/components/shared/names'
+import { kd, kdText } from '@/components/players/fights/fights-data'
+import { facing } from '@/components/shared/pictures/faces'
+import { Hero, PictureTile } from '@/components/shared/cards/hero'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { MapArt } from '@/components/shared/pictures/map-image'
+import { TeamName } from '@/components/shared/layout/names'
 import { TeamShares } from '@/components/teams/team-shares'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useLinks } from '@/hooks/use-links'
-import { usePageSearch, useTeamList } from '@/hooks/use-teams'
-import { splash } from '@/lib/game/head-art'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useLinks } from '@/hooks/address/use-links'
+import { useTeamList, usePageSearch } from '@/hooks/data/use-teams'
 import { teamTarget, vetoTarget } from '@/lib/nav/nav'
-import { WindowKind } from '@/lib/nav/window'
+import { splash } from '@/lib/game/head-art'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { GREY_UNDER, live, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import type { MapPair } from './matchup-data'
 
-const CLOSE = 15 // percentage points of maps won
+const CLOSE = 15
 
 function useLeader(team: string, window?: string) {
-  const players = fought(ok(usePlayers(team, { window }).data)?.players ?? [])
+  const players = ok(usePlayers(team, { window }).data)?.players ?? []
   const [best] = players
-    .filter((p) => detailMaps(p) >= GREY_UNDER && p.agents[0])
-    .toSorted((a, b) => kd(b.fights) - kd(a.fights))
+    .filter((p) => p.totals.maps >= GREY_UNDER && p.agents[0])
+    .toSorted((a, b) => kd(b.totals) - kd(a.totals))
   return best && { ...best, team }
 }
 
@@ -35,7 +35,6 @@ type WinChanceProps = {
   map?: string
 }
 
-/** Who wins more of its maps, with the leading player of each team. */
 export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
   const { name } = useTeamList()
   const search = usePageSearch()
@@ -55,7 +54,7 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
       mark="crosshair"
       title="Map win rate"
       lead="Over all games, whatever the filter says."
-      aside={window && window !== WindowKind.all ? 'All games' : undefined}
+      aside={window && window !== ALL_GAMES ? 'All games' : undefined}
       name={!ready ? 'Too few maps' : close ? 'Even' : <TeamName slug={a > b ? team : opponent} />}
       ground={map && splash(map)}
       {...facing(
@@ -63,7 +62,7 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
           player: best.name,
           of: best.team,
           agent: best.agents[0]!.agent,
-          number: `K/D ${kdText(best.fights)}`,
+          number: `K/D ${kdText(best.totals)}`,
         })),
       )}
       stats={records.map(({ slug, r }) => ({
@@ -87,7 +86,6 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
 
 type EdgeProps = { pairs: MapPair[]; team: string; opponent: string }
 
-/** The map to keep from them and the map to take, by the rounds each team wins there. */
 export function useMapEdges({ pairs, team, opponent }: EdgeProps) {
   const { name } = useTeamList()
   const links = useLinks()

@@ -1,12 +1,11 @@
 import { useLocation } from '@tanstack/react-router'
-import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { PageHead } from '@/components/page-head/page-head'
-import { EmptyState } from '@/components/shared/section'
-import { useTeamList } from '@/hooks/use-teams'
+import { EmptyState } from '@/components/shared/layout/section'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { APP } from '@/lib/game/app'
 import { TABS, tabOf, teamTarget } from '@/lib/nav/nav'
 
-/** A page about the play inside a game, opened for a team with results only. */
 export function NoDetail({ team }: { team: string }) {
   const { name } = useTeamList()
   const search = useCarriedSearch(team, true)

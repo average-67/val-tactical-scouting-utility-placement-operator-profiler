@@ -1,4 +1,4 @@
-import { stillMotion } from '@/lib/app/motion'
+import { stillMotion } from '@/lib/app/motion/motion'
 import type { Scene, SceneContext } from './scene'
 
 const FPS = 30

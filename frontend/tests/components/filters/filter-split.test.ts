@@ -8,15 +8,11 @@ const field = (key: string, more: Partial<Field> = {}): Field => ({
   choices: [],
   values: [],
   onChange: vi.fn(),
-  any: 'Any',
   ...more,
 })
 
 const props = (more: Partial<PanelProps> = {}): PanelProps => ({
-  windows: [
-    { value: 'all', label: 'All games', kind: 'all', count: 40 },
-    { value: 'patches-1-2', label: 'Patch 1', kind: 'event', count: 10 },
-  ],
+  answer: { value: 'all', games: 40 },
   window: 'all',
   onWindow: vi.fn(),
   fields: [],
@@ -31,12 +27,12 @@ it('windowCount names the window and the cut when the total differs', () => {
     winCount: 40,
     winText: 'All games, 12/40 maps',
   })
-  expect(windowCount(props({ window: 'x', windows: [] }))).toEqual({
+  expect(windowCount(props({ window: 'x', answer: undefined }))).toEqual({
     winCount: undefined,
     winText: 'X',
   })
   expect(windowCount(props({ answer: { value: 'patches-1-2', games: 7 } })).winText).toBe(
-    'Patch 1, 7 maps',
+    'Patches 1–2, 7 maps',
   )
 })
 

@@ -2,22 +2,29 @@ import {
   type MapRecord,
   type OperatorOut,
   type OverviewOut,
+  type Player,
   type Share,
   useOperator,
   usePlayers,
   useVeto,
 } from '@/api/generated'
-import { detailMaps, type Fought, fought, perMap } from '@/components/players/fights-data'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { Block } from '@/components/shared/layout'
-import { GoLink } from '@/components/shared/go'
-import { GunArt } from '@/components/shared/icons'
-import { PhotoTile } from '@/components/shared/photo-tile'
-import { PlayerFlag } from '@/components/shared/player-flag'
-import { Mirror, Plot } from '@/components/shared/plots'
-import { Stat, Stats } from '@/components/shared/stat'
+import {
+  bigRounds,
+  isFought,
+  perMap,
+  totalsCard,
+  type Fought,
+} from '@/components/players/fights/fights-data'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { Block } from '@/components/shared/layout/block'
+import { GoLink } from '@/components/shared/layout/go'
+import { GunArt } from '@/components/shared/pictures/icons'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { Mirror } from '@/components/shared/charts/mirror'
+import { Plot } from '@/components/shared/charts/plot'
+import { Stat, Stats } from '@/components/shared/cards/stat'
 import { MapRates } from '@/components/veto/map-rates'
-import { useLinks } from '@/hooks/use-links'
+import { useLinks } from '@/hooks/address/use-links'
 import { mapImage, MapImageKind } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
@@ -33,7 +40,6 @@ type OverviewProps = {
   o: OverviewOut
   team: string
   window: string
-  /** a map is picked, which these numbers do not follow */
   cut?: boolean
 }
 const WHOLE = 'All maps'
@@ -58,7 +64,6 @@ const operatorCard = (held: OperatorOut) =>
     ],
   })
 
-/** The rounds they win by what they bought, each a way into its page; how often they win at all stands in the page head. */
 export function Rounds({ o, team, window, cut }: OverviewProps) {
   const held = ok(useOperator(team, { window }).data)
   const links = useLinks()
@@ -124,9 +129,7 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
 type TeamProps = { team: string; window: string; map?: string }
 
 const useFive = ({ team, window, map }: TeamProps) =>
-  fought(ok(usePlayers(team, { window, map }).data)?.players ?? [])
-    .toSorted((a, b) => detailMaps(b) - detailMaps(a))
-    .slice(0, 5)
+  (ok(usePlayers(team, { window, map }).data)?.players ?? []).filter((p) => p.totals.maps > 0)
 
 export const FIGHTS = [
   { name: 'Kills', look: 'bg-chart-1' },
@@ -134,15 +137,18 @@ export const FIGHTS = [
   { name: 'Assists', look: 'bg-(--kind-flash)' },
 ]
 
-const fightCard = (p: Fought): TipCard => ({
-  title: p.name,
-  rows: [
-    shareRow('KAST', p.fights.kast, { unit: 'rounds' }),
-    shareRow('Survived', p.fights.survived, { unit: 'rounds' }),
-  ],
-})
+const fightCard = (p: Player): TipCard => {
+  const card = totalsCard(p)
+  return {
+    ...card,
+    rows: [
+      ...(card.rows ?? []),
+      shareRow('Survived', p.totals.survived, { unit: 'rounds' }),
+      ...(p.fights ? [shareRow('KAST', p.fights.kast, { unit: 'rounds' })] : []),
+    ],
+  }
+}
 
-/** The five with the most maps, each on their agent: kills, deaths and assists in an average map. */
 export function Players(props: TeamProps) {
   const links = useLinks()
   const players = useFive(props)
@@ -152,14 +158,14 @@ export function Players(props: TeamProps) {
       mark="skull"
       title="Fights per map"
       lead="Press a player to see how they play."
-      sub="Averages over their maps with round detail."
+      sub="Averages over every map they played."
     >
       <Plot
         label="Kills, deaths and assists in an average map"
         bars={FIGHTS}
         items={players.map((p) => {
-          const maps = detailMaps(p)
-          const each = perMap(p.fights, maps)
+          const { maps } = p.totals
+          const each = perMap(p.totals, maps)
           const agent = p.agents[0]?.agent
           return {
             key: p.name,
@@ -171,13 +177,8 @@ export function Players(props: TeamProps) {
               value: each[i],
               count: unitCount(maps),
             })),
-            picture: agent && <AgentIcon name={agent} size={40} className="rounded-full" />,
-            name: (
-              <>
-                <PlayerFlag handle={p.name} />
-                {p.name}
-              </>
-            ),
+            picture: agent && <AgentIcon name={agent} player={p.name} size={40} />,
+            name: p.name,
           }
         })}
       />
@@ -185,31 +186,41 @@ export function Players(props: TeamProps) {
   )
 }
 
-/** Who opens the round: first deaths to the left, first kills to the right. */
+const DUELS = {
+  title: 'Opening duels',
+  lead: 'How often each player makes the first kill, and how often they die first.',
+  names: ['First death', 'First kill'],
+  of: ({ fights }: Fought) => [fights.first_deaths, fights.first_kills],
+} as const
+
+const ROUNDS = {
+  title: 'Kills and survival',
+  lead: 'How often each player stays alive in a round, and how often they get two or more kills.',
+  names: ['Survived', '2+ kills'],
+  of: ({ totals }: Player) => [totals.survived, bigRounds(totals)],
+} as const
+
 export function Openings(props: TeamProps) {
   const links = useLinks()
-  const players = useFive(props).toSorted(
-    (a, b) => rankOf(b.fights.first_kills) - rankOf(a.fights.first_kills),
-  )
-  if (players.length === 0) return null
+  const five = useFive(props)
+  if (five.length === 0) return null
+  const all = five.every(isFought)
+  const { title, lead, names } = all ? DUELS : ROUNDS
+  const rows = five
+    .map((p) => ({ p, shares: all && isFought(p) ? DUELS.of(p) : ROUNDS.of(p) }))
+    .toSorted((a, b) => rankOf(b.shares[1]) - rankOf(a.shares[1]))
   return (
-    <Block
-      mark="crosshair"
-      title="Opening duels"
-      lead="How often each player makes the first kill, and how often they die first."
-    >
+    <Block mark="crosshair" title={title} lead={lead}>
       <Mirror
-        label="First deaths and first kills"
-        names={['First death', 'First kill']}
+        label={names.join(' and ')}
+        names={[...names]}
         unit="rounds"
-        rows={players.map((p) => ({
+        rows={rows.map(({ p, shares: [left, right] }) => ({
           key: p.name,
           label: p.name,
-          icon: p.agents[0] && (
-            <AgentIcon name={p.agents[0].agent} size={32} className="rounded-full" />
-          ),
-          left: p.fights.first_deaths,
-          right: p.fights.first_kills,
+          icon: p.agents[0] && <AgentIcon name={p.agents[0].agent} player={p.name} size={32} />,
+          left: left!,
+          right: right!,
           go: links.player(p.name),
         }))}
       />
@@ -217,44 +228,39 @@ export function Openings(props: TeamProps) {
   )
 }
 
-const rifleCard = (rifles: { weapon: string; count: number }[], total: number) =>
-  sumCard(
-    'Rounds with a rifle',
-    rifles.map(({ weapon, count }) => ({ name: capitalise(weapon), value: countText(count) })),
+const RIFLES = ['vandal', 'phantom']
+
+export function TopRifle(props: TeamProps) {
+  const links = useLinks()
+  const kills = useFive(props).flatMap((p) => p.weapon_kills)
+  const ranked = RIFLES.map((weapon) => ({
+    weapon,
+    count: kills.reduce((n, k) => n + (k.weapon === weapon ? k.kills.count : 0), 0),
+  })).toSorted((a, b) => b.count - a.count)
+  const total = ranked.reduce((n, r) => n + r.count, 0)
+  if (!total) return null
+  const [top, next] = ranked as [(typeof ranked)[0], (typeof ranked)[0]]
+  const tip = sumCard(
+    'Kills with a rifle',
+    ranked.map(({ weapon, count }) => ({ name: capitalise(weapon), value: countText(count) })),
     { value: countText(total) },
   )
-
-/** The rifle they carry most. */
-export function TopRifle({ team, window, map }: TeamProps) {
-  const links = useLinks()
-  const players = ok(usePlayers(team, { window, map }).data)?.players ?? []
-  const rifles = players.map((p) => p.guns.filter((g) => g.kind === 'rifle'))
-  const total = rifles.reduce((n, own) => n + Math.max(0, ...own.map((g) => g.rounds.total)), 0)
-  const all = [...new Set(rifles.flat().map((g) => g.weapon))].map((weapon) => ({
-    weapon,
-    count: rifles.flat().reduce((n, g) => n + (g.weapon === weapon ? g.rounds.count : 0), 0),
-  }))
-  if (!total) return null
-  const ranked = all.toSorted((a, b) => b.count - a.count)
-  const [top, next] = ranked
-  const share = { count: top.count, total }
-  const gun = capitalise(top.weapon)
   return (
-    <Block mark="crosshair" title="Top rifle" lead="Out of the rounds they had a rifle.">
+    <Block mark="crosshair" title="Top rifle" lead="Out of their kills with a Vandal or a Phantom.">
       <PhotoTile
         plain
-        go={links.gun(top.weapon, map)}
-        tip={rifleCard(ranked, total)}
+        go={links.gun(top.weapon, props.map)}
+        tip={tip}
         art={
           <GunArt
             gun={top.weapon}
             className="absolute inset-x-0 top-0 bottom-20 -z-10 m-auto w-full max-w-60 p-3 [--turn:-6deg]"
           />
         }
-        name={gun}
-        note={next && `then ${capitalise(next.weapon)}`}
-        share={share}
-        unit="rounds"
+        name={capitalise(top.weapon)}
+        note={next.count > 0 && `then ${capitalise(next.weapon)}`}
+        share={{ count: top.count, total }}
+        unit="kills"
         bar
         className="min-h-48"
       />
@@ -264,7 +270,6 @@ export function TopRifle({ team, window, map }: TeamProps) {
 
 const MAPS = 6
 
-/** Their maps as pictures, most played first. */
 export function Maps({ maps }: { maps: MapRecord[] }) {
   const links = useLinks()
   return (
@@ -299,7 +304,6 @@ export function Maps({ maps }: { maps: MapRecord[] }) {
   )
 }
 
-/** What they do with each map in the veto, in series. */
 export function MapVeto({ team, window }: TeamProps) {
   const maps = ok(useVeto(team, { window }).data)?.maps ?? []
   if (maps.length === 0) return null

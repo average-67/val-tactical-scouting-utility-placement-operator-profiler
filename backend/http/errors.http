@@ -14,16 +14,16 @@ GET {{host}}/api/teams/{{team}}/overview?window=no-such-window
   client.test("code", () => client.assert(response.body.code === "window_not_found"));
 %}
 
-### A team against itself: 422 invalid_opponent
+### A team against itself: 422 same_team
 GET {{host}}/api/teams/{{team}}/matchup?opponent={{team}}
 
 > {%
   client.test("status", () => client.assert(response.status === 422));
-  client.test("code", () => client.assert(response.body.code === "invalid_opponent"));
+  client.test("code", () => client.assert(response.body.code === "same_team"));
 %}
 
 ### Unknown map: 404 map_not_found
-GET {{host}}/api/maps/no-such-map/outline
+GET {{host}}/api/teams/{{team}}/spots?map=no-such-map
 
 > {%
   client.test("status", () => client.assert(response.status === 404));

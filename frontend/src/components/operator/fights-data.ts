@@ -60,7 +60,6 @@ export function gunLine(
   }
 }
 
-// The API lists only each gun's 8 busiest places, so a gun can be missing here: never say "mostly" unless one has half or more.
 export const gunsAt = (cells: FightCell[], at: FightCell) =>
   cells
     .filter((c) => c.weapon && c.callout === at.callout && c.side === at.side && c.kind === at.kind)

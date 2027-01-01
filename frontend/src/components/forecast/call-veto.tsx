@@ -5,11 +5,11 @@ import {
   VetoAction,
   VetoWho,
 } from '@/api/generated'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { MapImage } from '@/components/shared/map-image'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useCalls } from '@/hooks/use-calls'
-import { useLinks } from '@/hooks/use-links'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useCalls } from '@/hooks/data/use-calls'
+import { useLinks } from '@/hooks/address/use-links'
 import { earlier } from '@/lib/forecast/earlier'
 import { APP } from '@/lib/game/app'
 import { splash } from '@/lib/game/head-art'
@@ -83,15 +83,12 @@ const MapTile = ({ map, gone, chosen, onClick }: TileProps) => (
 type CallVetoProps = {
   replay: ReplayOut
   series: HistorySeries
-  /** every series of the team, newest first */
   matches: HistorySeries[]
   team: string
   teams: readonly [string, string]
-  /** the opponent to plan against, once the series is called */
   vs?: string
 }
 
-/** The veto of a past series, one step at a time: name the map, then see it beside ours and why. */
 export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoProps) {
   const { row } = useAccuracyRows()
   const links = useLinks()
@@ -157,7 +154,7 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
             </Outcome>
           ) : (
             <>
-              <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
+              <h3 aria-live="polite" className="text-kpi font-bold">
                 {ASKS[turn.step.kind](nameOf(turn.step.who))}
               </h3>
               <ul
@@ -167,7 +164,6 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
                 {poolOf(series).map((map, i, { length }) => (
                   <li
                     key={map}
-                    // a pool of seven fills two rows: four, then three
                     className={length === 7 && i > 3 ? '@lg:col-span-4' : '@lg:col-span-3'}
                   >
                     <MapTile
@@ -205,7 +201,6 @@ type StepsProps = {
   why: (turn: VetoTurn) => string | undefined
 }
 
-/** Every step of the series as a picture: what was taken, who had named it, and why where we had not. */
 const Steps = ({ turns, calls, nameOf, why }: StepsProps) => (
   <ol className="grid h-full gap-3 @lg:grid-cols-6">
     {turns.map((turn, i) => {
@@ -217,7 +212,6 @@ const Steps = ({ turns, calls, nameOf, why }: StepsProps) => (
           key={turn.id}
           className={cn(
             'relative isolate flex min-h-48 flex-col overflow-hidden rounded-lg bg-black p-3 text-white [--negative:var(--color-white)] [--positive:var(--color-white)] @lg:col-span-2',
-            // two wide pictures end the last row of five
             turns.length % 3 === 2 && i >= turns.length - 2 && '@lg:col-span-3',
           )}
         >
@@ -230,7 +224,7 @@ const Steps = ({ turns, calls, nameOf, why }: StepsProps) => (
           <span className="text-label font-medium text-shadow-sm">
             {TOOK[step.kind](nameOf(step.who))}
           </span>
-          <strong className="mt-auto font-heading text-xl leading-7">
+          <strong className="mt-auto font-heading text-kpi-sm">
             {taken.map(mapTitle).join(' and ')}
           </strong>
           <span className="flex flex-wrap gap-x-4 text-label">

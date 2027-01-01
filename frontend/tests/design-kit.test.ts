@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { NOT_DRAWN } from '../src/components/design/game-lists'
+import { NOT_DRAWN } from '@/components/design/game-lists'
 
 const FILES = import.meta.glob<string>('../src/{components,routes}/**/*.tsx', {
   query: '?raw',
@@ -12,9 +12,8 @@ const drawnIn = (what: RegExp) =>
     .map((f) => f.replace('../src/components/', ''))
     .filter((f) => !f.startsWith('design/') && !f.startsWith('ui/'))
 
-const NO_SHARE = ['app/display-menu.tsx', 'map/heat-legend.tsx'] // a switch, and the scale of a heatmap
+const NO_SHARE = ['app/display-menu.tsx', 'map/heat/heat-legend.tsx']
 
-// one part for each job, all of them live on /design: a page takes them from there
 it('draws every table with Table', () => {
   expect(drawnIn(/<table[ >]/)).toEqual([])
 })
@@ -32,13 +31,26 @@ it('writes nothing in a tooltip larger than its title', () => {
   expect(large.filter((f) => /\/(?:tip-[a-z]+|map-tip|hint)\.tsx$/.test(f))).toEqual([])
 })
 
+const PICTURE = [16, 20, 24, 32, 40, 48, 64, 72, 96]
+
+it('draws every picture in one of the sizes of the scale', () => {
+  const sizes = Object.entries(FILES).flatMap(([file, code]) =>
+    [...code.matchAll(/\bsize=\{(\d+)\}/g)].map(([, size]) => `${size} ${file}`),
+  )
+  expect(sizes.filter((s) => !PICTURE.includes(parseInt(s)))).toEqual([])
+})
+
+it('writes every text in a size with a name', () => {
+  expect(drawnIn(/\btext-(?:xs|sm|base|xl|\dxl|\[\d)/)).toEqual([])
+})
+
 const NO_PICTURE = ['faces', 'marks', 'names', 'pair-counts', 'tip-chart', 'tip-layer']
 
 const sharedIn = (keep: (file: string) => boolean) =>
   new Set(
     Object.entries(FILES)
       .filter(([file]) => keep(file))
-      .flatMap(([, code]) => [...code.matchAll(/'@\/components\/shared\/([\w-]+)'/g)])
+      .flatMap(([, code]) => [...code.matchAll(/'@\/components\/shared\/(?:[\w-]+\/)?([\w-]+)'/g)])
       .map(([, part]) => part),
   )
 

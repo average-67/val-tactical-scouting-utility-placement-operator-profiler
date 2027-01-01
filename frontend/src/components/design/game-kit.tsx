@@ -2,16 +2,23 @@ import { useState } from 'react'
 import { HabitKey, Side } from '@/api/generated'
 import { habitFill } from '@/components/habits/call-art'
 import { HabitMark } from '@/components/habits/habit-board'
-import { HeatMap } from '@/components/map/heat-map'
+import { HeatMap } from '@/components/map/heat/heat-map'
 import { MapCrop } from '@/components/map/map-crop'
 import { MapView } from '@/components/map/map-view'
-import { PairBars } from '@/components/shared/bars'
-import { Bento, Tile } from '@/components/shared/bento'
-import { HeatCell } from '@/components/shared/heat-cell'
-import { AbilityIcon, CastIcon, Gun, GunFace, RoleIcon, SideDot } from '@/components/shared/icons'
-import { MapImage } from '@/components/shared/map-image'
-import { PairTable } from '@/components/shared/pair-table'
-import { PlaceList } from '@/components/shared/place-list'
+import { PairBars } from '@/components/shared/charts/bars'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { HeatCell } from '@/components/shared/charts/heat-cell'
+import {
+  AbilityIcon,
+  CastIcon,
+  Gun,
+  GunFace,
+  RoleIcon,
+  SideDot,
+} from '@/components/shared/pictures/icons'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { PairTable } from '@/components/shared/charts/pair-table'
+import { PlaceList } from '@/components/shared/cards/place-list'
 import { TeamBadge } from '@/components/teams/team-badge'
 import {
   Table,
@@ -101,7 +108,7 @@ function Marks({ lit, setLit }: Lit) {
             name: p.name,
             share: p.share,
             side: Side.defender,
-            icon: <CastIcon {...CASTS[i]!} size={28} />,
+            icon: <CastIcon {...CASTS[i]!} size={32} />,
             league: { count: 90 - i * 20, total: 420 },
             ...(p.share.total > 0 && { player: WHO.player, what: 'usually at 12 s' }),
           }))}
@@ -310,7 +317,7 @@ const Pictures = () => (
           <li key={r.name} className="flex items-center gap-3">
             {picture(r.name, 44)}
             <span className="w-16">{r.name}</span>
-            <RoleIcon agent={r.name.toLowerCase()} size={22} />
+            <RoleIcon agent={r.name.toLowerCase()} size={24} />
           </li>
         ))}
       </ul>
@@ -321,8 +328,8 @@ const Pictures = () => (
           ))}
         </span>
         <span className="flex items-center gap-6">
-          <Gun weapon="operator" width={120} />
-          <Gun weapon="vandal" width={90} />
+          <Gun weapon="operator" width={96} />
+          <Gun weapon="vandal" width={96} />
         </span>
         <span className="flex gap-6">
           <span className="flex items-center gap-2">
@@ -345,7 +352,6 @@ const Pictures = () => (
   </Spec>
 )
 
-/** The parts only this game has. */
 export function GameKit() {
   const [lit, setLit] = useState<string>()
   return (

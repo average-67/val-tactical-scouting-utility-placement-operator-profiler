@@ -1,11 +1,12 @@
 import { Fragment } from 'react'
 import { VetoWho } from '@/api/generated'
-import { type Face, facing } from '@/components/shared/faces'
-import { MapImage } from '@/components/shared/map-image'
-import { MapName } from '@/components/shared/names'
-import type { PickTile } from '@/components/shared/pick-tiles'
-import { useTeamList } from '@/hooks/use-teams'
-import { useTheirMatch } from '@/hooks/use-their-match'
+import { ReplayMark } from '@/components/history/replay-mark'
+import { type Face, facing } from '@/components/shared/pictures/faces'
+import { MapImage } from '@/components/shared/pictures/map-image'
+import { MapName } from '@/components/shared/layout/names'
+import type { PickTile } from '@/components/shared/cards/pick-tiles'
+import { useTeamList } from '@/hooks/data/use-teams'
+import { useTheirMatch } from '@/hooks/data/use-their-match'
 import { splash } from '@/lib/game/head-art'
 import { live, numberOf, sumShares } from '@/lib/stats/shapes'
 import { pairCard } from '@/lib/stats/tip-cards'
@@ -30,6 +31,7 @@ export const tileOf = (m: MatchGame): PickTile => ({
   name: mapTitle(m.map),
   image: <MapImage map={m.map} width={96} height={36} />,
   note: `${outcomeOf(m.won).word} ${scoreOf(m)}`,
+  mark: m.detail && <ReplayMark />,
 })
 
 export const RESULT = {
@@ -125,8 +127,8 @@ export const PARTS: MatchParts = {
   timeline: {
     span: 12,
     mark: 'clock',
-    lead: 'One column for each round: who won it and how it ended. Press a round to read it.',
-    sub: 'Counted from the recorded rounds. The chances are a record, not a forecast.',
+    lead: 'One column for each round: who won it and what each team bought. Press a round to play it back.',
+    sub: 'Places every 4 seconds, on a coarse grid. A picture shows where an ability was used from, for 6 seconds; a dashed shape is a guess of where it landed. The Accuracy page shows how often the chances came true.',
     ofGame: true,
     Body: Timeline,
   },

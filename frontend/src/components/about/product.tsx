@@ -1,6 +1,6 @@
-import { GoLink, GoSign } from '@/components/shared/go'
+import { GoLink, GoSign } from '@/components/shared/layout/go'
 import { Card } from '@/components/ui/card'
-import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { APP } from '@/lib/game/app'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { FEATURED } from '@/lib/nav/nav'

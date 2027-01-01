@@ -1,14 +1,13 @@
 import type { Share } from '@/api/generated'
-import { ShareFigure } from '@/components/shared/stat'
+import { ShareFigure } from '@/components/shared/cards/stat'
 import { Skeleton } from '@/components/ui/skeleton'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
 
-export type HeadKpi = { label: string; share: Share; unit: string; league?: Share }
+type HeadKpi = { label: string; share: Share; unit: string; league?: Share }
 
 type HeadKpisProps = { items?: HeadKpi[]; pending?: boolean; stale?: boolean; still?: boolean }
 
-/** The team's record in the window: the same strip in the head of every page about a team. */
 export function HeadKpis({ items = [], pending, stale, still }: HeadKpisProps) {
   if (pending) return <Skeleton className="late-in h-[4.75rem] w-full rounded-md sm:w-96" />
   const shown = items.filter((k) => k.share.total > 0)

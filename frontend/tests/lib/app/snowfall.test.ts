@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest'
-import { addLedge, inView } from '@/lib/app/snow-land'
-import { sky, snowOn } from '@/lib/app/snowfall'
+import { addLedge, inView } from '@/lib/app/winter/snow-land'
+import { sky, snowOn } from '@/lib/app/winter/snowfall'
 
 const off: (() => void)[] = []
 afterEach(() => off.splice(0).forEach((run) => run()))
@@ -13,7 +13,6 @@ const run = (s: ReturnType<typeof sky>, seconds: number, until = () => false) =>
   }
   return seconds
 }
-/** A drift 200 px wide that misses `cells`, `top` px under the top of the window. */
 const drift = (top: number, cells: number) => {
   const pile = { missing: cells }
   off.push(

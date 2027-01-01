@@ -1,5 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { addTarget, carry, hold, loose, onWake, release, step, toss } from '@/lib/app/snow-bits'
+import {
+  addTarget,
+  carry,
+  hold,
+  loose,
+  onWake,
+  release,
+  step,
+  toss,
+} from '@/lib/app/winter/snow-bits'
 
 const W = 1000
 const H = 800

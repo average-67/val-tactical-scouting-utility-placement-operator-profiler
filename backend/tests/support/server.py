@@ -4,17 +4,18 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
-from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import httpx2 as httpx
 import pytest
 
+from support.urls import GETS
+
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-CONTRACT = Path(__file__).parents[3] / "contract" / "openapi.json"
 STARTUP_S = 60
+OURS = {"CLIENT_IP_HEADER", "ASSETS_URL", "RATE_LIMIT"}
 
 
 def _free_port() -> int:
@@ -24,15 +25,12 @@ def _free_port() -> int:
 
 
 @contextmanager
-def server(app_db: Path, seed: str, password: str | None = None) -> Generator[str]:
+def server(database_url: str, seed: str) -> Generator[str]:
     port = _free_port()
-    env = {**os.environ, "PYTHONHASHSEED": seed}
-    for name in ("VAL_SCOUT_PASSWORD", "VAL_SCOUT_APP_DB", "VAL_SCOUT_RATE_LIMIT"):
-        env.pop(name, None)
-    if password:
-        env["VAL_SCOUT_PASSWORD"] = password
+    env = {k: v for k, v in os.environ.items() if k not in OURS}
+    env |= {"PYTHONHASHSEED": seed, "DATABASE_URL": database_url}
     command = [sys.executable, "-c", "from val_scout.cli import main; main()"]
-    args = ["serve", "--data", str(app_db), "--port", str(port)]
+    args = ["serve", "--port", str(port)]
     process = subprocess.Popen([*command, *args], env=env)  # noqa: S603
     url = f"http://127.0.0.1:{port}"
     try:
@@ -49,3 +47,13 @@ def server(app_db: Path, seed: str, password: str | None = None) -> Generator[st
     finally:
         process.terminate()
         process.wait(timeout=10)
+
+
+def answers(url: str, gets: list[str] = GETS) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    with httpx.Client(base_url=url, timeout=30) as client:
+        for path in gets:
+            r = client.get(path)
+            assert r.status_code == 200, (path, r.text)
+            out[path] = r.json()
+    return out

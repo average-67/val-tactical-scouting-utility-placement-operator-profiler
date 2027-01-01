@@ -15,23 +15,25 @@ export const seriesRecord = (matches: HistorySeries[]): Share => ({
   total: matches.filter((s) => s.won !== null).length,
 })
 
-export type HistoryOptions = { opponents: string[]; maps: string[]; agents: string[] }
+type Counted = { value: string; count: number }[]
 
-const sorted = (set: Set<string>) => [...set].sort((a, b) => a.localeCompare(b))
+const mostFirst = (names: string[]): Counted => {
+  const found = new Map<string, number>()
+  names.forEach((name) => found.set(name, (found.get(name) ?? 0) + 1))
+  return [...found]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
+}
+
+export type HistoryOptions = { opponents: Counted; maps: Counted; agents: Counted }
 
 export const historyOptions = (matches: HistorySeries[]): HistoryOptions => {
-  const opponents = new Set<string>()
-  const maps = new Set<string>()
-  const agents = new Set<string>()
-  for (const s of matches) {
-    opponents.add(s.opponent)
-    for (const m of s.games) {
-      maps.add(m.map)
-      m.agents.forEach((a) => agents.add(a))
-      m.their_agents.forEach((a) => agents.add(a))
-    }
+  const games = matches.flatMap((s) => s.games)
+  return {
+    opponents: mostFirst(matches.map((s) => s.opponent)),
+    maps: mostFirst(games.map((g) => g.map)),
+    agents: mostFirst(games.flatMap((g) => [...new Set([...g.agents, ...g.their_agents])])),
   }
-  return { opponents: sorted(opponents), maps: sorted(maps), agents: sorted(agents) }
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

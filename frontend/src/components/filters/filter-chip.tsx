@@ -5,21 +5,16 @@ import { cn } from '@/lib/utils'
 import { Portal } from './filter-portal'
 
 type FilterChipProps = {
-  /** what it filters: "Map" */
   label: string
-  /** what is picked, "All" when nothing is */
   text: string
   icon?: ReactNode
   remove?: () => void
-  /** the choices; `done` closes them */
   children: (done: () => void) => ReactNode
   wide?: boolean
   disabled?: boolean
-  /** the name stands beside the button already */
   bare?: boolean
 }
 
-/** The one filter button of the app: name, value, and a cross once something is picked. */
 export function FilterChip({
   label,
   text,

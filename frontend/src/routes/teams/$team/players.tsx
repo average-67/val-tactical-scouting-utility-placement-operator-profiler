@@ -1,0 +1,155 @@
+import { MapChoice } from '@/components/filters/map-choice'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { createFileRoute } from '@tanstack/react-router'
+import { type Player, type PlayersOut, usePlayers } from '@/api/generated'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { splitCsv } from '@/lib/text/format'
+import { ok } from '@/lib/query/api'
+import { matchesAgent } from '@/lib/game/agents'
+import { snipersFirst, styles } from '@/components/players/fights/fights-data'
+import { useArrival } from '@/hooks/screen/use-arrival'
+import { BigRoundsBlock } from '@/components/players/fights/big-rounds'
+import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/players/player-card'
+import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/fights/players-fights'
+import { TradeGridBlock } from '@/components/players/fights/trade-grid'
+import { AssistGrid } from '@/components/players/fights/assist-grid'
+import { NextFive } from '@/components/players/next-five'
+import { FaceRow, NotListed } from '@/components/players/players-sections'
+import { UsageBlock } from '@/components/utility/usage'
+
+export const Route = createFileRoute('/teams/$team/players')({
+  validateSearch: pageSearch(...PAGE_KEYS.players),
+  component: Players,
+})
+
+function Players() {
+  const { team } = Route.useParams()
+  const { window, map, player, agent: agentParam } = Route.useSearch()
+  const agent = splitCsv(agentParam)
+  const q = usePlayers(team, { window, map })
+  const p = ok(q.data)
+  const matching = <T extends Player>(players: T[]) =>
+    players
+      .map((pl) => ({ ...pl, agents: pl.agents.filter((x) => matchesAgent(x.agent, agent)) }))
+      .filter((pl) => !agent.length || pl.agents.length > 0)
+  const asked = splitCsv(player)[0]
+  const listed = matching(p?.players ?? [])
+  const navigate = Route.useNavigate()
+  const five = p?.next_five ?? []
+  return (
+    <>
+      <PageHead
+        filters={['map', 'agent']}
+        map={map}
+        detail
+        sub="Choose a player: how they fight, and what they play."
+      />
+      <Status pending={q.isPending} res={q.data} />
+      {p && (
+        <NotListed
+          team={team}
+          lineup={p.players}
+          listed={listed}
+          asked={asked}
+          agents={agent}
+          onAnyAgent={() => navigate({ search: (s) => ({ ...s, agent: undefined }) })}
+        />
+      )}
+      {p && (
+        <Body
+          team={team}
+          window={window}
+          detailFive={p.detail_five}
+          players={snipersFirst(listed)}
+          map={map}
+          asked={asked}
+          five={five}
+          last={p.next_last}
+          lineup={p.players}
+          assists={p.assists}
+        />
+      )}
+    </>
+  )
+}
+
+type BodyProps = {
+  team: string
+  window?: string
+  detailFive: PlayersOut['detail_five']
+  players: Player[]
+  map?: string
+  asked?: string
+  five: PlayersOut['next_five'] & {}
+  last: PlayersOut['next_last']
+  lineup: Player[]
+  assists: PlayersOut['assists']
+}
+
+function Body(props: BodyProps) {
+  const { team, window, detailFive, players, map, asked, five, last, lineup, assists } = props
+  const style = styles(lineup)
+  const navigate = Route.useNavigate()
+  const setOpen = (player: string) =>
+    navigate({ search: (s) => ({ ...s, player }), replace: true, resetScroll: false })
+  const open = asked ? players.find((x) => x.name === asked) : players[0]
+  const at = useArrival<HTMLDivElement>(open && asked, 'start')
+  const known = style.get(open?.name ?? '') ?? []
+  const also = open?.agents.slice(1, 3) ?? []
+  return (
+    <>
+      {players.length > 0 && (
+        <div ref={at} className="mt-(--g) scroll-mt-36">
+          <FaceRow players={players} open={open?.name ?? ''} onOpen={setOpen} />
+        </div>
+      )}
+      {open && (
+        <Bento page="players">
+          <Tile id="player" span={also.length ? 8 : 12} tall narrow="row">
+            <PlayerHero key={open.name} p={open} styles={known} map={map} />
+          </Tile>
+          {also.map((a, i) => (
+            <Tile key={a.agent} id={`agent-${i + 2}`} span={4} tall={also.length === 1}>
+              <AgentTile p={open} a={a} />
+            </Tile>
+          ))}
+          {map && five.length > 0 && (
+            <Tile id="next" span={12}>
+              <NextFive five={five} map={map} last={last} />
+            </Tile>
+          )}
+          {!map && (
+            <Tile id="next" span={12}>
+              <MapChoice team={team} window={window} title="Likely agents" />
+            </Tile>
+          )}
+          <Tile id="guns" span={6}>
+            <PlayerGuns p={open} styles={known} map={map} />
+          </Tile>
+          <Tile id="places" span={6}>
+            <PlayerPlaces p={open} map={map} />
+          </Tile>
+          <Tile id="stats" span={12}>
+            <ScoreboardBlock players={players} />
+          </Tile>
+          <Tile id="usage" span={12}>
+            <UsageBlock team={team} window={window} map={map} />
+          </Tile>
+          <Tile id="agents" span={12}>
+            <MapAgentsBlock players={players} />
+          </Tile>
+          <Tile id="rounds" span={12}>
+            <BigRoundsBlock players={players} />
+          </Tile>
+          <Tile id="trades" span={12}>
+            <TradeGridBlock lineup={lineup} five={detailFive} />
+          </Tile>
+          <Tile id="assists" span={12}>
+            <AssistGrid players={lineup} pairs={assists} open={open.name} />
+          </Tile>
+        </Bento>
+      )}
+    </>
+  )
+}

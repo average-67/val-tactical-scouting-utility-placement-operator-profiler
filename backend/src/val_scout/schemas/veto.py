@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Share
+from val_scout.core.numbers.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Suggestion
 from val_scout.schemas.enums import VetoAction, VetoWho
@@ -54,6 +54,20 @@ class VetoUsual(Suggestion):
     first ban) or pick (its most common pick other than that map)."""
 
 
+class VetoSide(Out):
+    """The starting side of one map, chosen by the team that did not pick it."""
+
+    map: str = Field(description="Map name.")
+    chosen: Share = Field(
+        description="count = times the team chose attack on the opponent's pick; total = the "
+        "opponent's picks of the map it chose the side of."
+    )
+    given: Share = Field(
+        description="count = times the team started on attack on its own pick, as the opponent "
+        "chose; total = its own picks of the map."
+    )
+
+
 class VetoOut(Windowed):
     """The team's map bans and picks in the window, from the recorded veto steps."""
 
@@ -74,6 +88,11 @@ class VetoOut(Windowed):
         description="From the shares above only: the first ban it made most often, then the pick "
         "it made most often other than that map; most series first, ties by map name: a record."
     )
+    sides: list[VetoSide] = Field(
+        default_factory=list,
+        description="Per map picked in the team's series, which side it started on: a record. "
+        "Most picks first, by name.",
+    )
     pool: list[str] = Field(
         default_factory=list,
         description="The maps of the team's latest vetoed series in the window: the active map "
@@ -82,16 +101,18 @@ class VetoOut(Windowed):
 
 
 class MapForm(Out):
-    """What a team's earlier series say about one map. Recent ones weigh more."""
+    """What a team's last series and maps say about one map of the pool."""
 
-    first_ban: float = Field(description="Share of the vetoes with the map open it first banned.")
-    last_ban: bool = Field(description="True when it was the first ban of its latest veto.")
-    pick: float = Field(description="Share of its picks with the map open that took it.")
-    play: float = Field(description="Share of its maps played on it.")
-    margin: float = Field(
-        description="Rounds won minus lost on it, as a share of the rounds, against the team's "
-        "usual margin."
+    first_ban: float = Field(
+        description="Over its last 10 vetoed series, the sum of 1 for the newest, 1/2 for the "
+        "one before, 1/3 and so on, of those where this was its first ban."
     )
+    pick: float = Field(description="The same sum over the series where it picked the map.")
+    league_first_ban: int = Field(
+        description="First bans of the map by all teams in the last 10 vetoed series: breaks ties."
+    )
+    league_pick: int = Field(description="The same for picks.")
+    played: int = Field(description="Maps of its last 30 played on it.")
 
 
 class VetoForm(Out):
@@ -111,8 +132,10 @@ class VetoStep(Out):
         description="The most likely map, not named in an earlier step: the first of `shown`."
     )
     shown: list[str] = Field(
-        description="Up to three maps for the step, most likely first, from both teams' earlier "
-        "series and maps. The test of the first name and of all three is in /api/accuracy."
+        description="Up to three maps for the step, most likely first. A ban or pick: the map "
+        "the team banned first or picked most often, the newest series counting most. The decider: "
+        "the maps both teams played most. The test of the first name and of all three is in "
+        "/api/accuracy."
     )
     rate: Share | None = Field(
         default=None,
@@ -124,7 +147,7 @@ class VetoStep(Out):
 
 
 class MapReadiness(Out):
-    """How often the team's stored sheet lines on one map held in later series."""
+    """How often the team's sheet lines on one map held in later series."""
 
     map: str = Field(description="Map name, one of the plan's pool.")
     lines_held: Share = Field(
@@ -136,11 +159,6 @@ class MapReadiness(Out):
 class VetoPlanOut(Out):
     """A suggested veto order for the team against the opponent, from what the teams did before."""
 
-    team_window: str = Field(
-        description="The window the team's veto was read in: its own meta window, else its latest "
-        "season, or the `window` asked for. Every count/total of its steps is of that window."
-    )
-    opponent_window: str = Field(description="As `team_window`, for the opponent.")
     pool: list[str] = Field(
         default=[],
         description="The maps in rotation, by name: those of the league's latest veto. The steps "
@@ -161,7 +179,7 @@ class VetoPlanOut(Out):
     readiness: list[MapReadiness] = Field(
         default=[],
         description="The team's sheet lines per map of the plan's pool (else per reviewed map), "
-        "most lines first (ties by name): history, no claim. Empty without a stored review.",
+        "most lines first (ties by name): history, no claim. Empty without a review.",
     )
 
 

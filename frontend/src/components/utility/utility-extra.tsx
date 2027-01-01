@@ -1,22 +1,22 @@
 import { Plus } from 'lucide-react'
 import { type CSSProperties, Fragment } from 'react'
 import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
-import { GoLink, GoPicture } from '@/components/shared/go'
-import { AbilityIcon } from '@/components/shared/icons'
-import { useLinks } from '@/hooks/use-links'
+import { GoLink, GoPicture } from '@/components/shared/layout/go'
+import { AbilityIcon } from '@/components/shared/pictures/icons'
+import { useLinks } from '@/hooks/address/use-links'
 import { chainOf, kindAbility } from './utility-data'
-import { ShareBar } from '@/components/shared/bars'
-import { Block, Note } from '@/components/shared/layout'
-import { HeatCell } from '@/components/shared/heat-cell'
+import { ShareBar } from '@/components/shared/charts/bars'
+import { Block, Note } from '@/components/shared/layout/block'
+import { HeatCell } from '@/components/shared/charts/heat-cell'
 import { Table } from '@/components/ui/table'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { Share } from '@/components/shared/share'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { ShareFigure } from '@/components/shared/stat'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { Share } from '@/components/shared/charts/share'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { ShareFigure } from '@/components/shared/cards/stat'
 import { percentOf, solid } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
-import { tipOn } from '@/lib/app/tips'
-import { kindLabel } from '@/hooks/utility-view'
+import { tipOn } from '@/lib/app/tips/tips'
+import { kindLabel } from '@/hooks/data/utility-view'
 import { abilityTitle } from '@/lib/map/layer'
 
 type LayerProps = { layer: UtilityLayer; rows: AbilityRow[]; map?: string; aside?: string }
@@ -26,7 +26,7 @@ const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
   flash_combo: { text: 'Flash with a wall or a smoke', test: 'flash_combos' },
   flash_smoke: { text: 'Flash and smoke' },
   wall_smoke: { text: 'Wall and smoke' },
-  flash_chain: { text: 'Two flashes' },
+  flash_chain: { text: 'Two flashes', test: 'flash_chain' },
 }
 
 type Combo = NonNullable<UtilityLayer['combos']>[number]
@@ -98,7 +98,7 @@ export function TimeBlock({ layer, rows, map, aside }: LayerProps) {
                     {kindAbility(rows, r.kind) && (
                       <AbilityIcon
                         ability={kindAbility(rows, r.kind)!}
-                        size={22}
+                        size={24}
                         className="bg-(--kind)"
                       />
                     )}

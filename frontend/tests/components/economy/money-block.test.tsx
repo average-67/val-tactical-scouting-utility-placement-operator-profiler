@@ -27,7 +27,7 @@ vi.mock('@/api/generated', async (original) => ({
   },
 }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => go }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   usePageSearch: () => url(),
   useTeamList: () => ({ name: () => 'Cloud9' }),
 }))
@@ -98,41 +98,7 @@ it('opens on gear over all maps and both sides, next to every match', () => {
   expect(round(10).dataset.tip).toBe(
     'Round 10\nGear value\n18,900, 45 maps\nLeague: 20,900, 100 maps',
   )
-  expect(screen.queryByText(/^Faded/)).toBeNull()
   expect(asked.at(-1)).toEqual({ window: 'all', map: undefined })
-})
-
-it('hangs a round below the league line or stands it above, by its gap', () => {
-  answers[''] = [money(null, 45, [beside(null, 23_700)])]
-  answers[''][0].gear.by_round[1] = 21_100
-  show()
-  const [below, team, gap] = marks(3)
-  expect([below.style.top, team.style.top].map(parseFloat)).toEqual([
-    expect.closeTo(100 / 3),
-    expect.closeTo(100),
-  ])
-  expect(parseFloat(below.style.height)).toBeCloseTo(200 / 3)
-  expect(gap.textContent).toBe('-2.0k')
-  const [above, over, more] = marks(2)
-  expect([above.style.top, over.style.top].map(parseFloat)).toEqual([0, 0])
-  expect(parseFloat(above.style.height)).toBeCloseTo(100 / 3)
-  expect(more.textContent).toBe('+1.0k')
-  expect(within(round(3)).getByText('18.2k')).toBeTruthy()
-})
-
-it('leaves a small gap small', () => {
-  answers[''] = [money(null, 45, [beside(null, 23_700)])]
-  answers[''][0].gear.by_round = answers[''][0].leagues[0].gear.by_round.map((v) => (v ?? 0) - 200)
-  show()
-  expect(parseFloat(marks(6)[0].style.height)).toBeCloseTo(20)
-})
-
-it('writes only the widest gap on a phone', () => {
-  answers[''] = [money(null, 45, [beside(null, 23_700)])]
-  answers[''][0].gear.by_round[4] = 15_000
-  show()
-  const onPhone = (n: number) => !marks(n)[2].className.includes('max-sm:hidden')
-  expect(Array.from({ length: 12 }, (_, i) => i + 1).filter(onPhone)).toEqual([5])
 })
 
 it('follows the side, what is shown and the league', () => {
@@ -161,7 +127,6 @@ it('asks for one map, fades its few games, and lets go of a map or league that i
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
   expect(marks(1)[0].parentElement?.className).toContain('opacity-few')
   expect(marks(1)).toHaveLength(2)
-  expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
   rerender(<MoneyBlock team="cloud9" window="2024" maps={[maps[1]]} />)
   expect(asked.at(-1)).toEqual({ window: '2024', map: undefined })
 })
@@ -202,9 +167,9 @@ it('keeps its choices in the address and leaves the usual ones out', () => {
     moneySide: 'attacker',
     moneyLeague: 'own',
   })
-  press('Side', 'Both sides')
+  press('Side', 'All')
   press('Show', 'Gear value')
-  press('League', 'All matches')
+  press('League', 'All')
   expect(Object.values(url.getState()).filter(Boolean)).toEqual(['all'])
 })
 

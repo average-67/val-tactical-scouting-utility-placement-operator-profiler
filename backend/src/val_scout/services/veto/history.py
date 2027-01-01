@@ -1,38 +1,28 @@
-# Vetoes use recorded steps, never assumptions; top bans repeat within events but not across them.
-
-from collections import Counter, defaultdict
-from functools import cache
+from collections import Counter
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Share
-from val_scout.core.stats import shrink_mean
-from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import SuggestionAction, VetoAction
-from val_scout.schemas.veto import VetoBoard, VetoFollow, VetoMap, VetoOut, VetoUsual
-from val_scout.services import rows
+from val_scout.core.numbers.evidence import Share
+from val_scout.core.numbers.stats import shrink_mean
+from val_scout.dao.reads.rounds import veto_steps
+from val_scout.dao.reads.totals import side_choices
+from val_scout.schemas.enums import Side, SuggestionAction, VetoAction
+from val_scout.schemas.veto import VetoBoard, VetoFollow, VetoMap, VetoOut, VetoSide, VetoUsual
+from val_scout.services.matches.slices import games_in
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from val_scout.dao.reads.totals import SideChoice
+    from val_scout.dao.store import Store
+    from val_scout.services.matches.slices import Slice
 
-FOLLOW_PRIOR = 4  # series: weight of the team's overall pick share when ranking the rules
+FOLLOW_PRIOR = 4
 FOLLOWS = 5
-# (team ID or None, action, map) per step, in veto order
 type Steps = list[tuple[str | None, str, str]]
 
 
-@per_run
-@cache
-def series(conn: Connection) -> dict[tuple[str, str], list[Steps]]:
-    found = veto_reads.window_series(conn, rows.kept(conn))
-    steps: dict[str, Steps] = defaultdict(list)
-    for sid, team, action, m in veto_reads.steps(conn):
-        steps[sid].append((team, action, m))
-    out: dict[tuple[str, str], list[Steps]] = defaultdict(list)
-    for team, window, sid, _ in found:
-        if steps.get(sid):
-            out[team, window].append(steps[sid])
-    return out
+def series(store: Store, s: Slice) -> list[Steps]:
+    newest = dict.fromkeys(g.series for g in reversed(games_in(store, s)))
+    steps = veto_steps(store)
+    return [steps[number] for number in newest if number in steps]
 
 
 def maps(team: str, vetoed: list[Steps]) -> list[VetoMap]:
@@ -59,7 +49,6 @@ def maps(team: str, vetoed: list[Steps]) -> list[VetoMap]:
     ]
 
 
-# Series run to the end (a decider step); the board counts what was picked and what was left.
 def board(vetoed: list[Steps]) -> list[VetoBoard]:
     done = [steps for steps in vetoed if any(a == VetoAction.decider for _, a, _ in steps)]
     picked, left = Counter(), Counter()
@@ -77,9 +66,8 @@ def board(vetoed: list[Steps]) -> list[VetoBoard]:
     ]
 
 
-# These veto pairs have not been tested for repeat and are history only.
 def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> list[VetoFollow]:
-    gone_n, pair_n, picks = Counter(), Counter(), Counter()  # picks: the first pick only
+    gone_n, pair_n, picks = Counter(), Counter(), Counter()
     for steps in vetoed:
         out: set[str] = set()
         for t, a, m in steps:
@@ -100,7 +88,6 @@ def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> li
         if k >= least and gone_n[g] >= base and k / gone_n[g] > picks[p] / picked_n
     ]
 
-    # a small series count is shrunk towards the team's overall share of that pick before ranking
     def shrunk(f: VetoFollow) -> float:
         return shrink_mean(
             f.rate.count / f.rate.total, f.rate.total, picks[f.then] / picked_n, FOLLOW_PRIOR
@@ -133,17 +120,36 @@ def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
     return out
 
 
+def sides(team: str, choices: list[SideChoice]) -> list[VetoSide]:
+    chosen, attacks = Counter(), Counter()
+    for map_name, by, side in choices:
+        by_us = by == team
+        chosen[map_name, by_us] += 1
+        attacks[map_name, by_us] += (side == Side.attacker) == by_us
+
+    def share(name: str, *, ours: bool) -> Share:
+        return Share(count=attacks[name, ours], total=chosen[name, ours])
+
+    found = [
+        VetoSide(map=name, chosen=share(name, ours=True), given=share(name, ours=False))
+        for name in {name for name, _ in chosen}
+    ]
+    return sorted(found, key=lambda v: (-v.chosen.total - v.given.total, v.map))
+
+
 def summarise(team: str, vetoed: list[Steps]) -> VetoOut | None:
     if not vetoed:
         return None
     shown = maps(team, vetoed)
     found = usual(shown)
-    # the newest series comes first: its maps are the active pool
     pool = sorted({m for _, _, m in vetoed[0]})
     return VetoOut(
         maps=shown, board=board(vetoed), after=follows(team, vetoed), usual=found, pool=pool
     )
 
 
-def build(conn: Connection, team: str, window: str) -> VetoOut | None:
-    return summarise(team, series(conn).get((team, window), []))
+def build(store: Store, s: Slice) -> VetoOut | None:
+    found = summarise(s.team, series(store, s))
+    played = {g.series for g in games_in(store, s)}
+    choices = [c for number in played for c in side_choices(store).get(number, ())]
+    return found and found.model_copy(update={"sides": sides(s.team, choices)})

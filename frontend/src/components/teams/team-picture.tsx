@@ -1,6 +1,6 @@
-import { GoPicture } from '@/components/shared/go'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList, useTeamOption } from '@/hooks/use-teams'
+import { GoPicture } from '@/components/shared/layout/go'
+import { useLinks } from '@/hooks/address/use-links'
+import { useTeamList, useTeamOption } from '@/hooks/data/use-teams'
 import { TeamBadge } from './team-badge'
 
 type TeamPictureProps = { slug: string; className: string }

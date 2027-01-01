@@ -11,14 +11,11 @@ export const setupKey = (d: SheetMap['defaults'][number]) =>
 
 export type MeterRow = { k: string; label: string; share: Share }
 
-/** The three bars under a map, without the ones that have no rounds. */
 export const metersOf = (m: SheetMap): MeterRow[] =>
   [
     {
       k: 'operator',
-      label: m.operator.main_holder
-        ? `Rounds with the Operator, ${m.operator.main_holder}`
-        : 'Rounds with the Operator',
+      label: m.operator.main_holder ? `Operator, ${m.operator.main_holder}` : 'With the Operator',
       share: m.operator.hold,
     },
     { k: 'pistol', label: LABEL.pistol, share: m.pistol.rate },
@@ -70,7 +67,6 @@ export const mapRows = (m: SheetMap): BlockRow[] => [
   })),
 ]
 
-/** The maps come with the ones that have the most to show first. */
 export const layoutsOf = (ids: string[]): ReadyLayout[] => {
   const maps = ids.filter((id) => id.startsWith('map:'))
   return [

@@ -1,10 +1,9 @@
-import { useCarriedSearch } from '@/hooks/use-carried-search'
-import { useTeamList } from '@/hooks/use-teams'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { APP } from '@/lib/game/app'
 import { useMyTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
 
-/** The team we prepare: the one chosen, else Cloud9; for Cloud9 itself, the opponent it met most. */
 export function useUs(them: string) {
   const vs = useCarriedSearch(them).vs
   const mine = useMyTeam()

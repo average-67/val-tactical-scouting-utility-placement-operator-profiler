@@ -1,12 +1,9 @@
-import { VetoWho } from '@/api/generated'
-import type { VetoFollow, VetoMap, VetoPlanOut } from '@/api/generated'
-import { Block, Note } from '@/components/shared/layout'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useTeamList } from '@/hooks/use-teams'
-import type { VetoPlay } from '@/hooks/use-veto-play'
-import { useTop } from '@/components/shared/use-top'
-import { windowLabel } from '@/lib/nav/window'
+import type { VetoFollow, VetoMap } from '@/api/generated'
+import { Block, Note } from '@/components/shared/layout/block'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import type { VetoPlay } from '@/hooks/data/use-veto-play'
+import { useTop } from '@/components/shared/layout/use-top'
 import { POOL } from '@/lib/veto/room'
 import { MapRates } from './map-rates'
 import { BansFirst, VetoRoom } from './veto-room'
@@ -35,18 +32,7 @@ export function OrderBlock({ team, opponent, play }: OrderBlockProps) {
     <Block
       mark="pin"
       title="Likely veto"
-      sub={
-        <>
-          The percentages are what each team did in its series before. Likely: the map their history
-          points to among those left.
-          {plan && (
-            <Windows
-              p={plan}
-              teams={first === VetoWho.team ? [team, opponent] : [opponent, team]}
-            />
-          )}
-        </>
-      }
+      sub="The percentages are what each team did in its series before. Likely: the map their history points to among those left."
       lead="Press a map to ban or pick it, step by step, as on the day."
       test={
         plan?.order[0]?.map && <HoldsUp row={row('veto_first_ban')} unit="bans" label="First ban" />
@@ -83,18 +69,5 @@ export function AfterCard({ rows }: AfterCardProps) {
       )}
       {after.toggle}
     </Block>
-  )
-}
-
-type WindowsProps = { p: VetoPlanOut; teams: string[] }
-
-function Windows({ p, teams: [first, second] }: WindowsProps) {
-  const { name } = useTeamList()
-  return (
-    <span data-testid="veto-windows">
-      {' '}
-      Read in each team's own window: {name(first)}, {windowLabel(p.team_window)}; {name(second)},{' '}
-      {windowLabel(p.opponent_window)}.
-    </span>
   )
 }

@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react'
 import type { Share } from '@/api/generated'
-import { Block, Note } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout/block'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MARKS } from './sample'
 import type { GlyphName } from '@/lib/game/glyphs'
@@ -20,7 +20,6 @@ const FEW = 5
 
 export const useSampleState = () => useContext(StateCtx)
 
-/** An example share in the chosen state: as given, out of five games, or out of none. */
 export function useSample() {
   const state = useSampleState()
   return ([count, total]: readonly [count: number, total: number]): Share =>
@@ -33,14 +32,10 @@ export function useSample() {
 
 type SpecProps = {
   mark?: GlyphName
-  /** the question it answers on a page */
   title: string
-  /** the part in the code */
   part: string
-  /** when to take it */
   use: string
   more?: string
-  /** the pages leave it out when there are no games */
   needs?: boolean
   controls?: ReactNode
   test?: ReactNode

@@ -1,16 +1,17 @@
 import { ChevronRight } from 'lucide-react'
 import type { HistorySeries } from '@/api/generated'
 import type { MatchGame } from '@/components/match/part'
-import { DateText } from '@/components/shared/date-text'
-import { GoLink } from '@/components/shared/go'
-import { useTeamList } from '@/hooks/use-teams'
-import { tipOn } from '@/lib/app/tips'
+import { DateText } from '@/components/shared/layout/date-text'
+import { GoLink } from '@/components/shared/layout/go'
+import { useTeamList } from '@/hooks/data/use-teams'
+import { tipOn } from '@/lib/app/tips/tips'
 import { APP } from '@/lib/game/app'
 import type { Go } from '@/lib/nav/go'
 import type { TipCard } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { dateTip } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
+import { ReplayMark } from './replay-mark'
 import { gameCard, meetingArt } from './meeting-parts'
 
 export type GameCard = (game: MatchGame, names: Record<'team' | 'opponent', string>) => TipCard
@@ -42,17 +43,14 @@ export function MeetingCard({ s, go, team }: MeetingCardProps) {
           {art}
         </span>
       )}
-      <p className="text-label text-muted-foreground">
+      <p className="flex items-center gap-2 text-label text-muted-foreground">
         <DateText date={s.date} />
+        {s.games.some((g) => g.detail) && <ReplayMark labelled />}
       </p>
-      <GoLink
-        go={go}
-        whole
-        label={`${word} ${score}, ${dateTip(s.date)}, ${s.event}`}
-        className="mt-1 flex w-fit items-center gap-2"
-      >
+      <GoLink go={go} whole className="mt-1 flex w-fit items-center gap-2">
         <span className={cn('font-label text-kpi font-bold tabular-nums', look)}>{score}</span>
         <span className="text-label font-medium">{word}</span>
+        <span className="sr-only">{`, ${dateTip(s.date)}, ${s.event}`}</span>
         {go && <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
       </GoLink>
       <ul aria-label={capitalise(APP.unit)} className="mt-3 flex gap-1">

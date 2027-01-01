@@ -3,9 +3,10 @@ import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import { AccuracyKind } from '@/api/generated'
 import { WinChance } from '@/components/matchup/win-chance'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (real) => ({
+  ...(await real<object>()),
   Link: ({ children, search }: { children?: ReactNode; search?: object }) => (
     <a data-search={JSON.stringify(search)}>{children}</a>
   ),
@@ -14,12 +15,14 @@ vi.mock('@/api/generated', async (real) => ({
   ...(await real<object>()),
   usePlayers: () => ({}),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s }),
   usePageSearch: () => ({ vs: 'b', gone: 'bind' }),
 }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ pending: true }) }))
-vi.mock('@/components/shared/names', () => ({ TeamName: ({ slug }: { slug: string }) => slug }))
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ pending: true }) }))
+vi.mock('@/components/shared/layout/names', () => ({
+  TeamName: ({ slug }: { slug: string }) => slug,
+}))
 
 it('shows both records, and says so when there are too few maps for a chance', () => {
   const records = { a: { count: 12, total: 20 }, b: { count: 5, total: 20 } }
@@ -52,7 +55,7 @@ it('says it keeps to all games only while a window is chosen', () => {
   const text = (window?: string) =>
     render(<WinChance w={w} team="a" opponent="b" window={window} />).container.textContent
   expect(text('2026')).toContain('All games')
-  expect(text(WindowKind.all)).not.toContain('All games')
+  expect(text(ALL_GAMES)).not.toContain('All games')
 })
 
 it('keeps the veto steps in the address on the way to the veto', () => {

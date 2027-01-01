@@ -9,10 +9,10 @@ type LinkProps = { to: string; children: ReactNode }
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: LinkProps) => <a href={to}>{children}</a>,
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ map: (map: string) => ({ to: `/maps/${map}` }) }),
 }))
-vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 
 describe('veto extra blocks', () => {
   it('keeps only the opponent-ban flags, prints x of n series and opens the map', () => {

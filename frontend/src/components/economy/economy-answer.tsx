@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import type { BuyKind, BuyRecord, BuyShare, HabitsOut, Share } from '@/api/generated'
 import { HabitKey } from '@/api/generated'
-import { Hero, PictureTile } from '@/components/shared/hero'
-import { GunArt } from '@/components/shared/icons'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { Hero, PictureTile } from '@/components/shared/cards/hero'
+import { GunArt } from '@/components/shared/pictures/icons'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { splash } from '@/lib/game/head-art'
 import { live, numberOf, pct, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { sampleOf, shareCard } from '@/lib/stats/tip-cards'
@@ -13,7 +13,6 @@ import { biggestGap, BUYS, BUY_GUN, BUY_LIMIT, BUY_VERB, moreThanLeague } from '
 
 type EconomyHeroProps = { mix: BuyShare[]; economy: BuyRecord[]; map?: string }
 
-/** The buy that sets them apart from the league. */
 export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
   const gap = biggestGap(mix)
   const buy: BuyKind = gap?.buy ?? 'full'
@@ -55,6 +54,8 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
   )
 }
 
+const BESIDE = 'absolute right-3 bottom-4 w-3/5 [--turn:-12deg]'
+
 type AfterPistolProps = {
   name: string
   buy: string
@@ -78,14 +79,13 @@ const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistol
         sample: [sample, other].filter(Boolean).join(', '),
         league: solid(league) ? `league ${percentOf(league)}%` : undefined,
         leagueCount: sampleOf(league, 'rounds'),
-        art: <GunArt gun={gun} />,
+        art: <GunArt gun={gun} className={BESIDE} />,
         test,
       }}
     />
   )
 }
 
-/** What they buy after a won and after a lost pistol round, as far as it is known. */
 export function useAfterPistols(h?: HabitsOut) {
   const { habitRow } = useAccuracyRows()
   if (!h) return []

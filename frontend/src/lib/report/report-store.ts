@@ -1,4 +1,4 @@
-import { readStored, writeStored } from '@/lib/app/storage'
+import { readStored, writeStored } from '@/lib/app/kept/storage'
 import { create } from 'zustand'
 
 export const SlotKind = { entity: 'entity', map: 'map' } as const
@@ -32,7 +32,6 @@ export type OwnBlock = {
 }
 export type Layout = {
   sections: string[]
-  // in sixths of the page; absent: the section's default
   size: Record<string, number>
   hidden: string[]
   off: Record<string, string[]>
@@ -123,7 +122,6 @@ const entries = <T>(v: unknown, keep: (x: unknown) => T | undefined) =>
 export function cleanDraft(v: unknown): Draft {
   const d = isObj(v) ? v : {}
   return {
-    // drafts saved before 2026-12-22 kept two lists, the cover page and the later ones
     sections: 'sections' in d ? strings(d.sections) : [...strings(d.cover), ...strings(d.later)],
     size: entries(d.size, (x) => (typeof x === 'number' && x > 0 ? clampSize(x) : undefined)),
     hidden: strings(d.hidden),

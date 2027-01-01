@@ -99,23 +99,20 @@
 }
 
 :root, .stage {
-  --snow: var(--ink-12);
-  --snow-cap: #fbfaff;
-  --snow-shade: #b9bfec;
-  --snow-ink: #2a1f5c;
-  --snow-iris: #5a49b8;
-  --snow-shine: #6fe3ff;
-  --snow-blush: #ff9cc0;
-  --snow-nose: #ff8a3c;
-  --snow-twig: #8a5f6e;
-  --snow-wire: #2b5560;
-  --snow-pine: #1fa08c;
-  --snow-pine-dark: #1c6a83;
-  --snow-navy: #2f3580;
-  --snow-navy-light: #6672d8;
-  --snow-down: #c3c6ea;
-  --snow-line: transparent;
-  --real-edge: #7d78c8;
+  --snow: var(--ink-9);
+  --snow-cap: #f5f8fc;
+  --snow-body: #eaf0f7;
+  --snow-shade: #a9bbd0;
+  --snow-line: rgb(5 7 10 / 0.45);
+  --snow-ink: #151c28;
+  --snow-coat: #3b4d6b;
+  --snow-chick: #8193ab;
+  --snow-beak: #ff9b3d;
+  --snow-twig: #96694a;
+  --snow-star: #ffd24a;
+  --snow-pine: #2f9e6b;
+  --snow-pine-dark: #1f7350;
+  --real-edge: #05070a;
 
   --badge-1: #e0558f;
   --badge-2: #14a585;
@@ -180,7 +177,6 @@
   color-scheme: dark;
 }
 
-/* Ink palette (docs/design.md): red = accent and attack, ice-blue = defence */
 [data-game="val"], .stage {
   --ink-1: #000000;
   --ink-2: #0b0b0d;
@@ -190,11 +186,11 @@
   --ink-6: #2e333b;
   --ink-7: #3a3f48;
   --ink-8: #50565f;
-  --ink-9: #808894;
-  --ink-10: #808894;
-  --ink-11: #a3aab4;
+  --ink-9: #868e99;
+  --ink-10: #868e99;
+  --ink-11: #b4bac2;
   --ink-12: #eef0f3;
-  --stripe: #101012;
+  --stripe: #16161a;
   --hard: #000000;
   --primary: #ff5a66;
   --primary-foreground: #000000;
@@ -203,7 +199,6 @@
   --accent-tint: rgb(255 90 102 / 0.12);
   --brand: #ff5a66;
   --brand-2: #eef0f3;
-  --brand-3: #c7303f;
   --side-1: #ff5a66;
   --side-2: #7fc8d6;
   --gold: var(--ink-12);
@@ -225,7 +220,6 @@
   --kind-ultimate: #cc60bc;
   --kind-other: var(--ink-11);
 }
-/* The light theme is a soft grey, never white; pictures keep their own colours. */
 html[data-game="val"][data-theme="light"] {
   --shadow-ink: 18 23 29;
   --ink-1: #d2d6db;
@@ -244,16 +238,21 @@ html[data-game="val"][data-theme="light"] {
   --hard: #a3abb5;
   --rim: rgb(255 255 255 / 0.7);
   --bevel: rgb(18 23 29 / 0.08);
-  --snow: #ffffff;
-  --snow-line: #8b98a6;
-  --real-edge: #2a1f5c;
+  --snow: var(--ink-7);
+  --snow-cap: #ffffff;
+  --snow-body: #ffffff;
+  --snow-shade: #b3c2d4;
+  --snow-line: #9fb0c4;
+  --snow-coat: #2c3a52;
+  --snow-pine: #2b8f61;
+  --snow-pine-dark: #1b6446;
+  --real-edge: #46556a;
   --primary: #a82636;
   --primary-foreground: #ffffff;
   --accent-text: #871a28;
   --accent-tint: rgb(168 38 54 / 0.09);
   --brand: #a82636;
   --brand-2: #11161c;
-  --brand-3: #cf5a67;
   --side-1: #a82636;
   --side-2: #155f6d;
   --chart-1: #a82636;
@@ -299,7 +298,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .pin::before { content: ""; position: absolute; inset: -12px 0; z-index: -1; pointer-events: none; opacity: 0; translate: 0 -10px; scale: 0.98; transform-origin: top; transition: opacity 200ms ease-out, translate 200ms ease-out, scale 200ms ease-out; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); box-shadow: var(--shadow-float); }
 @media (min-width: 1024px) { .pin::before { inset-inline: -12px; } }
 @media (max-width: 1023px) { .pin { --pin-top: 57px; } .pin::before { inset-inline: -24px; } }
-@media (max-width: 639px) { .pin::before { inset-inline: -16px; } }  /* the page padding on a phone: the panel meets the screen edges, no sideways scroll */
+@media (max-width: 639px) { .pin::before { inset-inline: -16px; } }
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 @media (max-width: 639px) { .pin:has(#report-extra-actions) { position: relative; top: auto; } .pin:has(#report-extra-actions)::before { content: none; } }
@@ -312,6 +311,7 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
   @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
+  :is(a, button, summary, [tabindex='0']):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   [data-slot='table'] :is(th, td) { padding: 0.5rem 0.75rem; }
   [data-slot='table'] thead { background: var(--raised); }
   [data-slot='table'] thead :is(th, td) { padding-block: 0.875rem; font-weight: 600; }
@@ -335,7 +335,6 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
   .glide { transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease), fill-opacity var(--dur-slow) var(--ease), opacity var(--dur) var(--ease); }
   .seg-pill { transition: translate var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }
   .tinted { background-image: linear-gradient(var(--accent-tint), var(--accent-tint)); }
-  /* the draft and the calls on a big picture stay dark in both themes */
   .stage { color: var(--foreground); background-color: var(--background); }
   .row-live { transition: background-color var(--dur-fast); }
   .row-live:hover { background: var(--accent-tint); }
@@ -348,7 +347,6 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
 .press:hover { border-color: var(--brand); }
 .press[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); background-color: var(--accent-tint); }
 
-/* one colour per subject (lib/game/tones.ts): the mark of a tile, the light at its edge and a soft wash in its corner */
 :root { --tone: var(--brand); }
 [data-tone="gold"] { --tone: var(--tone-gold); }
 [data-tone="orange"] { --tone: var(--tone-orange); }
@@ -358,11 +356,9 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
 [data-tone="cyan"] { --tone: var(--tone-cyan); }
 [data-tone="green"] { --tone: var(--tone-green); }
 
-/* tiles a coach can move */
 .tile { position: relative; transition: border-color var(--dur-fast) var(--ease); }
 @media (hover: hover) { .tile:hover:not([aria-current]) { border-color: var(--line-strong); } }
 .tile[data-tone] { background-image: radial-gradient(90% 120% at 100% 0, color-mix(in oklab, var(--tone) var(--wash), transparent), transparent 70%); }
-/* follows the pointer (`followEdge`) */
 @property --mx { syntax: "<length-percentage>"; inherits: false; initial-value: 50%; }
 @property --my { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
 @property --edge { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -387,7 +383,6 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }
 [data-over]::after { content: ""; position: absolute; inset: -5px; height: auto; border: 2px dashed var(--brand); border-radius: 16px; pointer-events: none; }
-/* a tile has its own name only while the tiles change places: another page fades as one */
 [data-glide] [data-tile] { view-transition-name: var(--tile); }
 ::view-transition-group(*) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
@@ -427,21 +422,18 @@ html[data-game="val"][data-contrast="more"], html[data-contrast="more"] .stage {
 html[data-game="val"][data-palette="safe"], html[data-palette="safe"] .stage { --side-1: #ff9e3d; --side-2: #5aa9ff; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
 html[data-game="val"][data-theme="light"][data-palette="safe"] { --side-1: #9a4a00; --side-2: #1a5fb4; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
 
-/* last in the file so they win over the theme blocks */
 .nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
 .nav-item[aria-current="page"] > svg, .nav-item:hover > svg { color: var(--brand-2); }
 .nav-item[aria-current="page"] .nav-tile { background: var(--brand); border-color: var(--brand); color: var(--primary-foreground); }
 .nav-item:not([aria-current="page"]):hover .nav-tile { border-color: var(--brand); color: var(--foreground); }
 .nav-item:not([aria-current="page"]):hover { background: var(--accent-tint); }
 
-/* colour-blind colours: grey to white, so the orange and blue side marks never blend into the heat */
 :root {
   --heat-1: var(--chart-3);
   --heat-2: var(--chart-1);
   --heat-3: color-mix(in oklab, var(--brand-2) 30%, var(--chart-1));
   --heat-4: color-mix(in oklab, var(--foreground) 40%, var(--chart-1));
 }
-/* light: clear colours, so walls and place names show through the heat */
 html[data-theme="light"]:not([data-palette="safe"]) { --heat-1: #ffc2c5; --heat-2: #ff8d94; --heat-3: #f4606b; --heat-4: #dd3b4b; }
 html[data-palette="safe"] { --heat-1: #262a31; --heat-2: #4f5661; --heat-3: #8b929c; --heat-4: #c9ced5; }
 html[data-theme="light"][data-palette="safe"] { --heat-1: #d3d6da; --heat-2: #9aa0a8; --heat-3: #565d67; --heat-4: #0b0c0e; }
@@ -454,7 +446,6 @@ html[data-theme="light"][data-palette="safe"] { --heat-1: #d3d6da; --heat-2: #9a
 .rail-line { opacity: 0; transition: opacity 120ms ease-out; }
 [data-rail] .rail-line { opacity: 1; transition: opacity 260ms var(--rail-ease) 180ms; }
 
-/* colour-blind: blue, since red on a dark track reads dim for red-weak eyes */
 :root, .stage { --bar: var(--primary); }
 html[data-palette="safe"], html[data-palette="safe"] .stage { --bar: #5aa9ff; }
 html[data-theme="light"][data-palette="safe"] { --bar: #1a5fb4; }

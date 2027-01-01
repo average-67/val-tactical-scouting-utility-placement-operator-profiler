@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { type ComponentProps, useEffect, useRef } from 'react'
-import { useKept } from '@/hooks/use-kept'
+import { useKept } from '@/hooks/screen/use-kept'
 import type { Go } from '@/lib/nav/go'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
-import { Flag } from '@/components/shared/player-flag'
+import { Flag } from '@/components/shared/pictures/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { searchTeams } from '@/lib/teams/team-search'
 import { REGIONS, regionOf, TOP_LEAGUES } from '@/lib/teams/team-region'
@@ -14,14 +14,13 @@ import { TeamBadge } from './team-badge'
 import { TeamCounts } from './team-counts'
 import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
 import { Card } from '@/components/ui/card'
-import { useTop } from '@/components/shared/use-top'
+import { useTop } from '@/components/shared/layout/use-top'
 import { unitCount } from '@/lib/text/units'
 
 const STEP = 16
 
 const teamRegion = (t: TeamOption) => regionOf(t.group, t) ?? ''
 
-// the top leagues in their own order, then the leagues with most teams
 const leagueRank = (league: string) => {
   const at = (TOP_LEAGUES as readonly string[]).indexOf(league)
   return at < 0 ? TOP_LEAGUES.length : at
@@ -35,7 +34,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   const region: Field = {
     key: 'region',
     label: 'Region',
-    any: 'All regions',
     multi: true,
     values: regions,
     choices: REGIONS.filter((r) => teams.some((t) => teamRegion(t) === r)).map((r) => ({
@@ -57,7 +55,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   const league: Field = {
     key: 'league',
     label: 'League',
-    any: 'All leagues',
     multi: true,
     values: leagues,
     choices: [...perLeague]
@@ -77,7 +74,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   const from: Field = {
     key: 'country',
     label: 'Country',
-    any: 'All countries',
     multi: true,
     values: listed,
     choices: [...perPlace]
@@ -129,7 +125,6 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
   return (
     <>
       <FilterPanel
-        windows={[]}
         window=""
         onWindow={() => {}}
         fields={fields}

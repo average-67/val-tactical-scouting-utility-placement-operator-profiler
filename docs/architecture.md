@@ -1,81 +1,61 @@
 # Architecture
 
-How the app gets from GRID files to a coach's screen. Endpoints and fields are in `contract/openapi.json` (also at `/docs` on the running API), what each feature answers is in [features.md](features.md), and code layout is in [backend/AGENTS.md](../backend/AGENTS.md) and [frontend/AGENTS.md](../frontend/AGENTS.md).
+Four small services around one PostgreSQL database. A match GRID publishes today is on a coach's screen tomorrow morning, without a build and without anyone's computer.
 
 ```mermaid
 flowchart LR
-  G["GRID files<br/>outside the repo"] -->|ingest| B[("build.duckdb<br/>stays on this machine")]
-  B -->|evaluate| E["docs/evaluation.md"]
-  B -->|"export + leak scan"| A[("app.duckdb<br/>results only")]
-  A --> S["API and MCP server"]
-  S --> R["React app"]
+  GRID(["GRID<br/>matches, vetoes, events"])
+  coach(["Coach's browser"])
+
+  subgraph app [Vantage]
+    loader["grid_loader<br/>every night"]
+    db[("PostgreSQL<br/>vantage-db")]
+    backend["backend<br/>FastAPI"]
+    frontend["frontend<br/>React behind Caddy"]
+  end
+
+  assets["Assets server<br/>logos, flags"]
+
+
+  GRID -->|what changed| loader
+  loader -->|one transaction| db
+  db -->|views of schema api| backend
+  backend -->|JSON| frontend
+  frontend --> coach
+  assets --> coach
+
 ```
 
-## One data path
+| Service | Folder | What it does | Open to the internet |
+| -- | -- | -- | -- |
+| Pages | [frontend/](../frontend) | Caddy serves the built React app and passes `/api` on | yes, the only one |
+| API | [backend/](../backend) | reads the database, counts, answers in JSON | no |
+| Loader | [grid_loader/](../grid_loader) | asks GRID what changed, checks it, writes it, stops | no address at all |
+| Database | [database/](../database) | tables, views and their history | no |
 
-1. `ingest` reads the GRID feeds into the build database, `.cache/build.duckdb`. It holds licensed detail and never leaves the machine.
-1. `evaluate` tests which habits hold on later maps and writes [evaluation.md](evaluation.md).
-1. `export` computes every answer ahead of time and writes the app database, `backend/data/app.duckdb`. Its last step is a leak scan: one finding fails the run and the previous file stays.
-1. `serve` reads only the app database, the same on a laptop and on the server. It refuses to start without the file, or with one written by older code (`EXPORT_VERSION`).
+[Lookout](https://github.com/average-67/lookout), the sister app for League of Legends, has the same layout and a database of its own.
 
-Most answers are looked up by feature, team, window, opponent and map. The matchup, the sheet, the counters and the veto plan are put together from stored rows when asked.
+## The path of one match
 
-## Numbers
+1. **Load.** The loader compares each match with its fingerprint from the last load. Only new, changed and removed matches are written, in one transaction. More in [data-pipeline.md](data-pipeline.md).
+1. **Check.** Before the transaction ends, a list of checks runs over the whole database. One wrong row, and nothing is saved.
+1. **Notice.** The API looks for a new load every five minutes. It reads the new data beside the old, then swaps. Nobody waits, and nobody sees half a load.
+1. **Answer.** A question is counted once and kept until the next load. More in [api.md](api.md).
+1. **Show.** The page turns values into sentences and pictures. More in [frontend.md](frontend.md).
 
-- A share is `Share {count, total}`, shown as "12 of 20 rounds"; the field name gives the unit. The app greys a `total` under 8 and gives no verdict on it.
-- A **record** says what happened. A **flag** is a call whose test held up on later maps. `/api/accuracy` lists the result of every test, and only flags read like advice.
-- The API sends values and codes; the frontend writes the sentences.
+A bad night is safe: the last good data stays, and the log in the database says what went wrong.
 
-## Windows
+## Three ideas that shape it
 
-`window` says which maps count:
+- **A table holds what GRID sends, once. Everything we count from it is a view or a function.** Two pages cannot show two numbers for the same thing, and a new number needs no new load. More in [database.md](database.md).
+- **A call is shown as a call only if it held up on maps it had not seen.** Everything else is shown as a record of what happened. More in [forecasts.md](forecasts.md).
+- **As few moving parts as possible.** One database, one API process that keeps its answers in memory. There is no second store and no queue, so there is nothing to keep in step.
 
-| Key | Maps |
-| -- | -- |
-| `all` | every map in scope |
-| `2026` | a season |
-| an event slug | an event |
-| `patches-11.04-11.09` | a patch range |
-| `2026~patches-<a>-<b>` | a patch range inside a season or an event |
+## Add a number to a page
 
-`GET /api/teams/{team}/filters` lists the windows a team has. With no `window`, comps, habits and vetoes use the team's latest patches, back to 5 maps. Operator, utility and spots use `all`, because recent patches are mostly result-only games.
+1. Write it as a column or a view in [views.sql](../database/sql/views.sql). A field of GRID that has no column yet is already saved in the schema `raw`.
+1. Give the API what it needs in [api.sql](../database/sql/api.sql) and [tables.py](../backend/src/val_scout/dao/tables.py). A test compares the two.
+1. Count it in the service of its page, and add a field to the answer in `schemas/`.
+1. Run `uv run val-scout openapi`, then `npm run api` in `frontend/`. The page now has the new field with its type.
 
-A team whose games all came with results only has no buys, utility, weapons and positions. `/api/teams` says so per team (`detail: false`, read from the stored answers); the app then leaves out its economy, habits, weapons and utility instead of showing empty blocks.
-
-## Errors
-
-Every error is `{"code": "...", "params": {...}}`.
-
-| Status | Codes to expect |
-| -- | -- |
-| 404 | `window_not_found`, `map_not_found`, `team_not_found`; `no_games_in_window` (nothing for these filters); `no_round_detail` (maps there, but results only); `not_recorded` (the data never recorded it: most series have no veto) |
-| 422 | `invalid_request` (a filter the route does not take is refused, never ignored); `invalid_opponent`, `same_team`, `map_required` |
-| 401, 429 | wrong password; too many requests |
-
-## Links in the app
-
-- The team is in the path, `/teams/<team>/<page>`. Filters are search parameters, and each page declares the ones it reads.
-- Only the map and the next opponent go along from page to page (`useCarriedSearch`). Every other filter, a block's own switches (`useChoice`) and the open match stay in the address of their page, so a copied link opens the same view. A card still links with the filters behind its own number. Economy, Maps and Match report count every map, so their address never holds one (`withoutMap`).
-- `vs` is the opponent on a page about two teams. `against` narrows a page about one team to its maps against one opponent.
-- An old `/veto` address opens Maps, or Head to head when it holds a played veto.
-- Report edits stay in the browser (local storage). A shared link carries the selection, not the notes.
-
-## Maps
-
-Every layer is counted in cells of a 20 by 20 grid over Riot's minimap image: `cell = row * 20 + col`, row 0 at the top. A utility cell is where the caster stood, not where the ability landed.
-
-## GRID data, what to know
-
-- Start from `val/series.csv` and `meta/*.csv`; open a feed only for in-game detail. A feed is one `.jsonl.zst` per series, up to about 1 GB unpacked: stream it with `compression.zstd.open(path, "rt")`.
-- `seriesState` is complete only when `includesFullState` is true. Merge partial states into the last full one by ID; a missing field is not a deletion.
-- An event type reads `actor-action-target`. A `!` before the action reverses an earlier event, as in `series-!started-game`.
-- Count only games with `session_valid = True`. IDs are strings; positions are in centimetres.
-- Loadouts (`inventory.items`) are reliable in the full state at `round-ended-freezetime`.
-- The full state at `game-ended-round` tells the charges each player had left (`loadouts.unused`).
-- Seven ultimates never or hardly ever show as a cast (Astra, Chamber, Jett, Neon, Phoenix, Reyna, Veto). A used ultimate (`loadouts.ult`) is read from `ultimatePoints`, which falls when one is used. One that is still up when the round ends (half of all Viper's Pits, some of the ultimates without a cast) costs its points only at the next round start, where the supplement logs such a Pit too. It stays unseen in the last round of a map, and at half time and in overtime, where everyone's points start again.
-- `val-ability-supplements/` has the exact position and aim of each cast; join `grid_event_id` to the event `id`.
-- VCT Americas 2025 positions come once per second, not five times.
-
-## MCP server
-
-`uv run val-scout mcp` gives an AI assistant one read-only tool per read endpoint, over a running `serve`. Each tool states the type of its answer, taken from the contract, and answers data beside the text, so a client in code mode can call it from typed code. It speaks the current MCP version (2026-07-28) and the older ones that open with a handshake. The password goes only to this machine or over https. `.mcp.json` (Claude Code) and `.junie/mcp/mcp.json` (Junie) start it. `VAL_SCOUT_API` sets the address and `VAL_SCOUT_PASSWORD` the password.
+No data has to be loaded again.

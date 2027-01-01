@@ -16,24 +16,24 @@ import { Route as AccuracyRouteImport } from './routes/accuracy'
 import { Route as DesignRouteImport } from './routes/design'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as TeamsIndexRouteImport } from './routes/teams.index'
-import { Route as TeamsTeamRouteImport } from './routes/teams.$team'
-import { Route as TeamsTeamIndexRouteImport } from './routes/teams.$team.index'
-import { Route as TeamsTeamCountersRouteImport } from './routes/teams.$team.counters'
-import { Route as TeamsTeamEconomyRouteImport } from './routes/teams.$team.economy'
-import { Route as TeamsTeamForecastRouteImport } from './routes/teams.$team.forecast'
-import { Route as TeamsTeamHabitsRouteImport } from './routes/teams.$team.habits'
-import { Route as TeamsTeamMapsRouteImport } from './routes/teams.$team.maps'
-import { Route as TeamsTeamMatchRouteImport } from './routes/teams.$team.match'
-import { Route as TeamsTeamMatchupRouteImport } from './routes/teams.$team.matchup'
-import { Route as TeamsTeamOperatorRouteImport } from './routes/teams.$team.operator'
-import { Route as TeamsTeamOpponentRouteImport } from './routes/teams.$team.opponent'
-import { Route as TeamsTeamOverviewRouteImport } from './routes/teams.$team.overview'
-import { Route as TeamsTeamPlayersRouteImport } from './routes/teams.$team.players'
-import { Route as TeamsTeamReportRouteImport } from './routes/teams.$team.report'
-import { Route as TeamsTeamSpotsRouteImport } from './routes/teams.$team.spots'
-import { Route as TeamsTeamUtilityRouteImport } from './routes/teams.$team.utility'
-import { Route as TeamsTeamVetoRouteImport } from './routes/teams.$team.veto'
+import { Route as TeamsIndexRouteImport } from './routes/teams/index'
+import { Route as TeamsTeamRouteRouteImport } from './routes/teams/$team/route'
+import { Route as TeamsTeamIndexRouteImport } from './routes/teams/$team/index'
+import { Route as TeamsTeamCountersRouteImport } from './routes/teams/$team/counters'
+import { Route as TeamsTeamEconomyRouteImport } from './routes/teams/$team/economy'
+import { Route as TeamsTeamForecastRouteImport } from './routes/teams/$team/forecast'
+import { Route as TeamsTeamHabitsRouteImport } from './routes/teams/$team/habits'
+import { Route as TeamsTeamMapsRouteImport } from './routes/teams/$team/maps'
+import { Route as TeamsTeamMatchRouteImport } from './routes/teams/$team/match'
+import { Route as TeamsTeamMatchupRouteImport } from './routes/teams/$team/matchup'
+import { Route as TeamsTeamOperatorRouteImport } from './routes/teams/$team/operator'
+import { Route as TeamsTeamOpponentRouteImport } from './routes/teams/$team/opponent'
+import { Route as TeamsTeamOverviewRouteImport } from './routes/teams/$team/overview'
+import { Route as TeamsTeamPlayersRouteImport } from './routes/teams/$team/players'
+import { Route as TeamsTeamReportRouteImport } from './routes/teams/$team/report'
+import { Route as TeamsTeamSpotsRouteImport } from './routes/teams/$team/spots'
+import { Route as TeamsTeamUtilityRouteImport } from './routes/teams/$team/utility'
+import { Route as TeamsTeamVetoRouteImport } from './routes/teams/$team/veto'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -75,7 +75,7 @@ const TeamsIndexRoute = TeamsIndexRouteImport.update({
   path: '/teams/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TeamsTeamRoute = TeamsTeamRouteImport.update({
+const TeamsTeamRouteRoute = TeamsTeamRouteRouteImport.update({
   id: '/teams/$team',
   path: '/teams/$team',
   getParentRoute: () => rootRouteImport,
@@ -83,82 +83,82 @@ const TeamsTeamRoute = TeamsTeamRouteImport.update({
 const TeamsTeamIndexRoute = TeamsTeamIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamCountersRoute = TeamsTeamCountersRouteImport.update({
   id: '/counters',
   path: '/counters',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamEconomyRoute = TeamsTeamEconomyRouteImport.update({
   id: '/economy',
   path: '/economy',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamForecastRoute = TeamsTeamForecastRouteImport.update({
   id: '/forecast',
   path: '/forecast',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamHabitsRoute = TeamsTeamHabitsRouteImport.update({
   id: '/habits',
   path: '/habits',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamMapsRoute = TeamsTeamMapsRouteImport.update({
   id: '/maps',
   path: '/maps',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamMatchRoute = TeamsTeamMatchRouteImport.update({
   id: '/match',
   path: '/match',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamMatchupRoute = TeamsTeamMatchupRouteImport.update({
   id: '/matchup',
   path: '/matchup',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamOperatorRoute = TeamsTeamOperatorRouteImport.update({
   id: '/operator',
   path: '/operator',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamOpponentRoute = TeamsTeamOpponentRouteImport.update({
   id: '/opponent',
   path: '/opponent',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamOverviewRoute = TeamsTeamOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamPlayersRoute = TeamsTeamPlayersRouteImport.update({
   id: '/players',
   path: '/players',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamReportRoute = TeamsTeamReportRouteImport.update({
   id: '/report',
   path: '/report',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamSpotsRoute = TeamsTeamSpotsRouteImport.update({
   id: '/spots',
   path: '/spots',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamUtilityRoute = TeamsTeamUtilityRouteImport.update({
   id: '/utility',
   path: '/utility',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 const TeamsTeamVetoRoute = TeamsTeamVetoRouteImport.update({
   id: '/veto',
   path: '/veto',
-  getParentRoute: () => TeamsTeamRoute,
+  getParentRoute: () => TeamsTeamRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -169,7 +169,7 @@ export interface FileRoutesByFullPath {
   '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
-  '/teams/$team': typeof TeamsTeamRouteWithChildren
+  '/teams/$team': typeof TeamsTeamRouteRouteWithChildren
   '/teams/': typeof TeamsIndexRoute
   '/teams/$team/counters': typeof TeamsTeamCountersRoute
   '/teams/$team/economy': typeof TeamsTeamEconomyRoute
@@ -223,7 +223,7 @@ export interface FileRoutesById {
   '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
-  '/teams/$team': typeof TeamsTeamRouteWithChildren
+  '/teams/$team': typeof TeamsTeamRouteRouteWithChildren
   '/teams/': typeof TeamsIndexRoute
   '/teams/$team/counters': typeof TeamsTeamCountersRoute
   '/teams/$team/economy': typeof TeamsTeamEconomyRoute
@@ -333,7 +333,7 @@ export interface RootRouteChildren {
   DesignRoute: typeof DesignRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
-  TeamsTeamRoute: typeof TeamsTeamRouteWithChildren
+  TeamsTeamRouteRoute: typeof TeamsTeamRouteRouteWithChildren
   TeamsIndexRoute: typeof TeamsIndexRoute
 }
 
@@ -399,7 +399,7 @@ declare module '@tanstack/react-router' {
       id: '/teams/$team'
       path: '/teams/$team'
       fullPath: '/teams/$team'
-      preLoaderRoute: typeof TeamsTeamRouteImport
+      preLoaderRoute: typeof TeamsTeamRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/$team/': {
@@ -407,117 +407,117 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/teams/$team/'
       preLoaderRoute: typeof TeamsTeamIndexRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/counters': {
       id: '/teams/$team/counters'
       path: '/counters'
       fullPath: '/teams/$team/counters'
       preLoaderRoute: typeof TeamsTeamCountersRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/economy': {
       id: '/teams/$team/economy'
       path: '/economy'
       fullPath: '/teams/$team/economy'
       preLoaderRoute: typeof TeamsTeamEconomyRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/forecast': {
       id: '/teams/$team/forecast'
       path: '/forecast'
       fullPath: '/teams/$team/forecast'
       preLoaderRoute: typeof TeamsTeamForecastRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/habits': {
       id: '/teams/$team/habits'
       path: '/habits'
       fullPath: '/teams/$team/habits'
       preLoaderRoute: typeof TeamsTeamHabitsRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/maps': {
       id: '/teams/$team/maps'
       path: '/maps'
       fullPath: '/teams/$team/maps'
       preLoaderRoute: typeof TeamsTeamMapsRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/match': {
       id: '/teams/$team/match'
       path: '/match'
       fullPath: '/teams/$team/match'
       preLoaderRoute: typeof TeamsTeamMatchRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/matchup': {
       id: '/teams/$team/matchup'
       path: '/matchup'
       fullPath: '/teams/$team/matchup'
       preLoaderRoute: typeof TeamsTeamMatchupRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/operator': {
       id: '/teams/$team/operator'
       path: '/operator'
       fullPath: '/teams/$team/operator'
       preLoaderRoute: typeof TeamsTeamOperatorRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/opponent': {
       id: '/teams/$team/opponent'
       path: '/opponent'
       fullPath: '/teams/$team/opponent'
       preLoaderRoute: typeof TeamsTeamOpponentRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/overview': {
       id: '/teams/$team/overview'
       path: '/overview'
       fullPath: '/teams/$team/overview'
       preLoaderRoute: typeof TeamsTeamOverviewRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/players': {
       id: '/teams/$team/players'
       path: '/players'
       fullPath: '/teams/$team/players'
       preLoaderRoute: typeof TeamsTeamPlayersRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/report': {
       id: '/teams/$team/report'
       path: '/report'
       fullPath: '/teams/$team/report'
       preLoaderRoute: typeof TeamsTeamReportRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/spots': {
       id: '/teams/$team/spots'
       path: '/spots'
       fullPath: '/teams/$team/spots'
       preLoaderRoute: typeof TeamsTeamSpotsRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/utility': {
       id: '/teams/$team/utility'
       path: '/utility'
       fullPath: '/teams/$team/utility'
       preLoaderRoute: typeof TeamsTeamUtilityRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
     '/teams/$team/veto': {
       id: '/teams/$team/veto'
       path: '/veto'
       fullPath: '/teams/$team/veto'
       preLoaderRoute: typeof TeamsTeamVetoRouteImport
-      parentRoute: typeof TeamsTeamRoute
+      parentRoute: typeof TeamsTeamRouteRoute
     }
   }
 }
 
-interface TeamsTeamRouteChildren {
+interface TeamsTeamRouteRouteChildren {
   TeamsTeamCountersRoute: typeof TeamsTeamCountersRoute
   TeamsTeamEconomyRoute: typeof TeamsTeamEconomyRoute
   TeamsTeamForecastRoute: typeof TeamsTeamForecastRoute
@@ -536,7 +536,7 @@ interface TeamsTeamRouteChildren {
   TeamsTeamIndexRoute: typeof TeamsTeamIndexRoute
 }
 
-const TeamsTeamRouteChildren: TeamsTeamRouteChildren = {
+const TeamsTeamRouteRouteChildren: TeamsTeamRouteRouteChildren = {
   TeamsTeamCountersRoute: TeamsTeamCountersRoute,
   TeamsTeamEconomyRoute: TeamsTeamEconomyRoute,
   TeamsTeamForecastRoute: TeamsTeamForecastRoute,
@@ -555,8 +555,8 @@ const TeamsTeamRouteChildren: TeamsTeamRouteChildren = {
   TeamsTeamIndexRoute: TeamsTeamIndexRoute,
 }
 
-const TeamsTeamRouteWithChildren = TeamsTeamRoute._addFileChildren(
-  TeamsTeamRouteChildren,
+const TeamsTeamRouteRouteWithChildren = TeamsTeamRouteRoute._addFileChildren(
+  TeamsTeamRouteRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {
@@ -567,7 +567,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignRoute: DesignRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
-  TeamsTeamRoute: TeamsTeamRouteWithChildren,
+  TeamsTeamRouteRoute: TeamsTeamRouteRouteWithChildren,
   TeamsIndexRoute: TeamsIndexRoute,
 }
 export const routeTree = rootRouteImport

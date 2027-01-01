@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { MapView } from '@/components/map/map-view'
-import { GoLink } from '@/components/shared/go'
-import { AbilityIcon } from '@/components/shared/icons'
-import { Note } from '@/components/shared/layout'
-import { PlaceList } from '@/components/shared/place-list'
-import { Share } from '@/components/shared/share'
-import { useLinks } from '@/hooks/use-links'
+import { GoLink } from '@/components/shared/layout/go'
+import { AbilityIcon } from '@/components/shared/pictures/icons'
+import { Note } from '@/components/shared/layout/block'
+import { PlaceList } from '@/components/shared/cards/place-list'
+import { Share } from '@/components/shared/charts/share'
+import { useLinks } from '@/hooks/address/use-links'
 import { placeAt } from '@/lib/game/callouts'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { counterId, counterPoints } from './matchup-data'
@@ -18,7 +18,7 @@ export function Meetings({ team, opponent, map, hits }: MeetingsProps) {
   const theirs = useLinks(team)
   const ours = useLinks(opponent)
   return (
-    <div className="grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="map-pair">
       <MapView
         map={map}
         points={counterPoints(hits)}
@@ -48,7 +48,7 @@ export function Meetings({ team, opponent, map, hits }: MeetingsProps) {
                       side: 'defender',
                       share: c.hit,
                       link: theirs.ability(c.ability, map),
-                      icon: <AbilityIcon ability={c.ability} size={26} />,
+                      icon: <AbilityIcon ability={c.ability} size={24} />,
                     },
                   ]}
                 />

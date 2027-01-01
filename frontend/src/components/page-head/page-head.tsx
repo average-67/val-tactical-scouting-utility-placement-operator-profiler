@@ -1,10 +1,9 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { Scope } from '@/lib/nav/scope'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
-import { useCarriedSearch } from '@/hooks/use-carried-search'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
+import { useLinks } from '@/hooks/address/use-links'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { PageFilters } from '@/components/filters/page-filters'
@@ -14,35 +13,23 @@ import { HeadArt } from './head-art'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
 import { ScopeLines } from './scope-lines'
 import { TeamKpis } from './team-kpis'
-import { useScouting } from '@/hooks/use-teams'
+import { useScouting } from '@/hooks/data/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
-import { GoLink } from '@/components/shared/go'
+import { GoLink } from '@/components/shared/layout/go'
 import { Card } from '@/components/ui/card'
-import { HeadWinter } from '@/components/app/winter/scenes'
+import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
-  scope?: Scope
-  /** The page counts only maps with round detail: say how many of the played ones have it. */
   detail?: boolean
   children?: ReactNode
   filters?: FilterKey[]
   title?: string
   sub?: ReactNode
   map?: string
-  scrim?: boolean
 }
 
-export function PageHead({
-  scope,
-  detail,
-  children,
-  filters,
-  title,
-  sub,
-  map,
-  scrim,
-}: PageHeadProps) {
+export function PageHead({ detail, children, filters, title, sub, map }: PageHeadProps) {
   const { slug, team, window } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
@@ -63,16 +50,10 @@ export function PageHead({
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) ${start ? 'py-(--g) lg:min-h-[188px]' : 'py-5'}`}
+          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) py-5 lg:min-h-34`}
         >
           <HeadArt />
-          <div
-            className={
-              scrim
-                ? 'relative w-fit max-w-full self-start rounded-md bg-card/85 p-3 -m-3'
-                : 'pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto'
-            }
-          >
+          <div className="pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto">
             <div className="min-w-0 flex-[1_1_22rem] self-start">
               {scouted && (
                 <p
@@ -96,22 +77,21 @@ export function PageHead({
                 <Heading key={heading} text={heading} />
               </h1>
               {sub && (
-                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
+                <p className="head-sub mt-2.5 text-foreground/90">
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     {sub}
+                    {detail && <ScopeLines window={window} map={map} />}
                   </span>
                 </p>
               )}
-              {detail && <ScopeLines window={scope?.window ?? window} map={map} />}
             </div>
-            {slug && !scrim && start && (
-              <TeamKpis team={slug} window={scope?.window ?? window} map={map} still={sameTeam} />
-            )}
+            {slug && start && <TeamKpis team={slug} window={window} map={map} still={sameTeam} />}
           </div>
         </Card>
-        <HeadWinter />
+        <LyingSnow place="head-left" size="big" corner="left" />
+        <LyingSnow place="head-right" size="big" corner="right" />
       </div>
-      {filters && <PageFilters keys={filters} map={map} scope={scope} actions={children} />}
+      {filters && <PageFilters keys={filters} map={map} actions={children} />}
       {children && !filters && (
         <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
       )}
@@ -127,7 +107,6 @@ type StatusProps = {
 export function Status({ pending, res }: StatusProps) {
   if (pending)
     return (
-      // the shape of the page to come: its answer, and two tiles beside it
       <div
         role="status"
         aria-label="Loading"

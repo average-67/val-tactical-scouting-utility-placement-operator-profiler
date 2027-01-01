@@ -22,20 +22,12 @@ GET {{host}}/api/maps
   client.test("value", () => client.assert(response.body.length > 0));
 %}
 
-### Map outline
-GET {{host}}/api/maps/{{map}}/outline
+### Accuracy: every call and how often it came true
+GET {{host}}/api/accuracy
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.bins > 0));
-%}
-
-### Reference
-GET {{host}}/api/reference
-
-> {%
-  client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.outline_labels.length === 3));
+  client.test("value", () => client.assert(response.body.rows.length > 0));
 %}
 
 ### Filters for a team and map
@@ -43,5 +35,13 @@ GET {{host}}/api/teams/{{team}}/filters?map={{map}}
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.windows.length > 0));
+  client.test("value", () => client.assert(response.body.seasons.length > 0));
+%}
+
+### Players' countries and regions
+GET {{host}}/api/players
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(Object.keys(response.body.players).length > 0));
 %}

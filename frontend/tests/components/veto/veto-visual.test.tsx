@@ -8,7 +8,7 @@ type LinkProps = { to: string; children: ReactNode }
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: LinkProps) => <a href={to}>{children}</a>,
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ map: (map: string) => ({ to: `/maps/${map}` }) }),
 }))
 

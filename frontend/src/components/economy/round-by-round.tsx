@@ -1,27 +1,29 @@
 import { ChevronRight } from 'lucide-react'
 import { type HistorySeries, RoundWinner, useHistory } from '@/api/generated'
-import { GapChart } from '@/components/shared/gap-chart'
-import { GoLink } from '@/components/shared/go'
-import { Block, Seg, SubHead } from '@/components/shared/layout'
-import { MapArt } from '@/components/shared/map-image'
+import { GapChart } from '@/components/shared/charts/gap-chart'
+import { GoLink } from '@/components/shared/layout/go'
+import { IDLE } from '@/components/filters/filter-panel'
+import { Block, Seg, SubHead } from '@/components/shared/layout/block'
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { useLinks } from '@/hooks/use-links'
-import { useChoice } from '@/hooks/use-pick'
-import { useTeamList } from '@/hooks/use-teams'
+import { useLinks } from '@/hooks/address/use-links'
+import { unitCount } from '@/lib/text/units'
+import { useChoice } from '@/hooks/address/use-pick'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { ok } from '@/lib/query/api'
 import { HALF, roundShares } from '@/lib/stats/rounds'
 import { isSmall, live, percentOf } from '@/lib/stats/shapes'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { mapTitle } from '@/lib/text/format'
 import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
-const LATEST = 5
+const LATEST = [5, 10, 20]
+const CARDS = 5
 const EVEN = 50
 const LEAST_GAP = 20
 const PISTOLS = [1, HALF + 1]
-const Maps = { all: 'all', latest: 'latest' } as const
 
 const AFTER_PISTOL = [2, HALF + 2]
 
@@ -107,14 +109,13 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
       s.games.toReversed().map((g) => ({ ...g, key: s.key, day: s.date, against: s.opponent })),
     )
     .filter((g) => g.rounds.length > 0)
-  const latest = maps.slice(0, LATEST)
   const choices = [
-    [Maps.all, `${maps.length} maps`],
-    [Maps.latest, `Last ${latest.length}`],
+    ['all', IDLE],
+    ...LATEST.filter((n) => n < maps.length).map((n) => [String(n), `Last ${n}`] as const),
   ] as const
   const [counted, setCounted] = useChoice('rounds', choices)
   if (maps.length === 0) return null
-  const shares = roundShares(counted === Maps.all ? maps : latest)
+  const shares = roundShares(counted === 'all' ? maps : maps.slice(0, Number(counted)))
   const chart = {
     beside: 'half',
     least: LEAST_GAP,
@@ -146,7 +147,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
       mark="crosshair"
       title="Wins by round"
       lead="The line is half of the maps. Above it: a round they win more often than not. Under the graph: their latest maps, one mark a round, the first half on top."
-      sub="Round 1 and 13 are pistol rounds. Overtime is left out."
+      sub={`Counted from ${unitCount(maps.length)} with round detail. Round 1 and 13 are pistol rounds. Overtime is left out.`}
       controls={<Seg label="Show" value={counted} options={choices} onChange={setCounted} />}
     >
       <div className="hidden @2xl:block">
@@ -158,7 +159,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
       <div className="mt-5">
         <SubHead>Latest maps</SubHead>
         <ul aria-label="Latest maps" className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-5">
-          {latest.map((m) => (
+          {maps.slice(0, CARDS).map((m) => (
             <MapCard key={`${m.key}${m.map}`} m={m} />
           ))}
         </ul>

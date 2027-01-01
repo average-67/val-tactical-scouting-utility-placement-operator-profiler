@@ -3,12 +3,12 @@ import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
 import { type ComponentProps, useState } from 'react'
 import type { HistorySeries } from '@/api/generated'
 import { MatchRow } from '@/components/history/match-row'
-import { Block } from '@/components/shared/layout'
+import { Block } from '@/components/shared/layout/block'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
-import { tipOn } from '@/lib/app/tips'
+import { useLinks } from '@/hooks/address/use-links'
+import { useTeamList } from '@/hooks/data/use-teams'
+import { tipOn } from '@/lib/app/tips/tips'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { Go } from '@/lib/nav/go'
 import { percentText, xOfN } from '@/lib/stats/shapes'
@@ -23,16 +23,13 @@ const MOST_DOTS = 5
 type LastMatchesProps = {
   matches: HistorySeries[]
   open?: string
-  /** picks a series here; without it each one opens its match page */
   onOpen?: (key: string) => void
   mark: GlyphName
   title?: string
   lead?: string
-  /** what was new for the team, by day */
   news?: Record<string, string>
 }
 
-/** The latest series, newest first; the colour of a score is its result. */
 export function LastMatches({
   matches,
   open,

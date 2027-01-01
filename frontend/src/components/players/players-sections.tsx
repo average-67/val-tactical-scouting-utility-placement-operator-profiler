@@ -1,13 +1,12 @@
 import type { Player } from '@/api/generated'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { PickTiles } from '@/components/shared/pick-tiles'
-import { EmptyState } from '@/components/shared/section'
-import { useTeamList } from '@/hooks/use-teams'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
+import { EmptyState } from '@/components/shared/layout/section'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { capitalise } from '@/lib/text/format'
-import { kdText } from './fights-data'
-import type { Fought } from './fights-data'
+import { kdText } from '@/components/players/fights/fights-data'
 
-type FaceRowProps = { players: Fought[]; open: string; onOpen: (name: string) => void }
+type FaceRowProps = { players: Player[]; open: string; onOpen: (name: string) => void }
 
 export const FaceRow = ({ players, open, onOpen }: FaceRowProps) => (
   <PickTiles
@@ -18,8 +17,8 @@ export const FaceRow = ({ players, open, onOpen }: FaceRowProps) => (
     tiles={players.map((p) => ({
       key: p.name,
       name: p.name,
-      image: p.agents[0] && <AgentIcon name={p.agents[0].agent} size={72} />,
-      note: `K/D ${kdText(p.fights)}`,
+      image: p.agents[0] && <AgentIcon name={p.agents[0].agent} player={p.name} size={72} />,
+      note: `K/D ${kdText(p.totals)}`,
     }))}
   />
 )

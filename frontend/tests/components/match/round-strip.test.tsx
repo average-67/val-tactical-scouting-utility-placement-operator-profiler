@@ -3,14 +3,14 @@ import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { HistoryRound } from '@/api/generated'
 
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
   useTeamOption: () => ({}),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
-vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))
+vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({ team: () => undefined }) }))
 const url = vi.hoisted(() => ({ round: undefined as string | undefined }))
-vi.mock('@/hooks/use-pick', () => ({
+vi.mock('@/hooks/address/use-pick', () => ({
   usePick: (key: string) => {
     const [pick, setPick] = useState(url.round)
     expect(key).toBe('round')
@@ -110,4 +110,24 @@ it('explains only the marks that are on this map', () => {
 
 it('draws nothing without rounds', () => {
   expect(show([]).container.innerHTML).toBe('')
+})
+
+it('says what both teams bought and shows more about the pressed round', () => {
+  const bought = (loadout: number | null) => ({ kind: 'full' as const, loadout, guns: ['vandal'] })
+  render(
+    <RoundStrip
+      rounds={upTo(2)}
+      buys={[{ number: 1, team: bought(24500), opponent: bought(null) }]}
+      team="c9"
+      opponent="nrg"
+    >
+      {(n) => <p>more about {n}</p>}
+    </RoundStrip>,
+  )
+  const [first] = screen.getAllByRole('button')
+  expect(first.getAttribute('aria-label')).toContain('C9 bought: 24,500 credits, Full buy')
+  expect(first.getAttribute('aria-label')).not.toContain('NRG bought')
+  expect(screen.getByText('more about 1')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^Round 2/ }))
+  expect(screen.getByText('more about 2')).toBeTruthy()
 })

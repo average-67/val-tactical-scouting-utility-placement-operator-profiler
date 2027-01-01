@@ -1,10 +1,11 @@
 import { Side } from '@/api/generated'
 import type { OperatorOut, OperatorTimingOut, Share, SpotsOut } from '@/api/generated'
 import { numbers } from '@/components/habits/call-art'
-import type { Call, CallPage } from '@/components/shared/call-cards'
-import { HoldsUp, type TestedCall } from '@/components/shared/holds-up'
+import type { Call, CallPage } from '@/components/shared/cards/call-cards'
+import { HoldsUp, type TestedCall } from '@/components/shared/cards/holds-up'
 import { sideArt, spotArt, windowArt } from '@/components/start/answer-art'
-import { MIN_HELD } from '@/lib/game/weapons'
+import { SPAWN } from '@/lib/forecast/hunts'
+import { MIN_HELD } from '@/lib/game/weapons/weapons'
 import { abilityTitle } from '@/lib/map/layer'
 import { live, rankOf, solid } from '@/lib/stats/shapes'
 import { capitalise, sideWord } from '@/lib/text/format'
@@ -27,7 +28,7 @@ export function utilityCalls(
   page: (ability: string) => CallPage,
 ): Call[] {
   const calls = found.spots
-    .filter((s) => !side || s.side === side)
+    .filter((s) => s.callout !== SPAWN && (!side || s.side === side))
     .map((s) => ({
       id: s.ability,
       page: page(s.ability),

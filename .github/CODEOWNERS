@@ -1,9 +1,3 @@
-/backend/    @bury7
-/contract/   @bury7 @zdtexus
+*            @bury7
 /frontend/   @zdtexus
-# what runs with rights: CI, the image, the deploy, the agents' tools
-/.github/    @bury7
-/.mcp.json   @bury7
-/.railway/   @bury7
-/Dockerfile  @bury7
-/deploy/     @bury7
+/contract/   @bury7 @zdtexus

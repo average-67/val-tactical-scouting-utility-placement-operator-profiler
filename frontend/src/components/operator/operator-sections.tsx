@@ -1,39 +1,39 @@
 import { Side } from '@/api/generated'
 import type { OperatorOut, Share as ShareValue } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { Hero } from '@/components/shared/hero'
-import { Block } from '@/components/shared/layout'
-import type { Line } from '@/components/shared/layout'
-import { Share, withCounts } from '@/components/shared/share'
-import { AgentArt } from '@/components/shared/agent-icon'
-import { AgentName, PlayerName } from '@/components/shared/names'
-import { PhotoTile } from '@/components/shared/photo-tile'
-import { Ring } from '@/components/shared/plots'
-import { PlayerFlag } from '@/components/shared/player-flag'
+import { BarList } from '@/components/shared/charts/bars'
+import { Hero } from '@/components/shared/cards/hero'
+import { Block } from '@/components/shared/layout/block'
+import type { Line } from '@/components/shared/layout/block'
+import { Share, withCounts } from '@/components/shared/charts/share'
+import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { AgentName, PlayerName } from '@/components/shared/layout/names'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { Ring } from '@/components/shared/charts/ring'
+import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
-import { usePick } from '@/hooks/use-pick'
+import { usePick } from '@/hooks/address/use-pick'
 import { splash } from '@/lib/game/head-art'
 import { AGENTS, portrait } from '@/lib/game/val-assets'
 import { sumShares } from '@/lib/stats/shapes'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { gunLine } from './fights-data'
-import { ALL, layeredGun, type PickedGun } from './use-gun-map'
+import { ALL, layeredGun, type PickedGun } from '@/components/operator/guns/use-gun-map'
 import { buyRows, handsChanged, holderLine, stat } from './operator-data'
-import { GunArt } from '@/components/shared/icons'
-import { HoldsUp } from '@/components/shared/holds-up'
-import { useAccuracyRows } from '@/hooks/use-accuracy'
-import { useLineup } from '@/hooks/use-lineup'
-import { useLinks } from '@/hooks/use-links'
+import { GunArt } from '@/components/shared/pictures/icons'
+import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useLineup } from '@/hooks/data/use-lineup'
+import { useLinks } from '@/hooks/address/use-links'
+import type { ReactNode } from 'react'
 
 type WeaponHeroProps = { g: PickedGun; map?: string; agent?: string; player?: string; line?: Line }
 
-/** The gun of the page: who holds it and what it wins them. */
 export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHeroProps) {
   const { row } = useAccuracyRows()
   const { lineup } = useLineup()
-  const { o, held, thin, kills, fights } = g
+  const { o, held, thin } = g
   const splits = !!layeredGun(g.gun)
   const agent = splits ? role : undefined
   const player = splits ? one : undefined
@@ -45,42 +45,87 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
   )
   const gun = capitalise(g.gun)
   if (!o || !held || thin) {
-    const said =
-      map && !held && fights
-        ? gunLine(kills, g.gun === ALL ? undefined : g.gun, map, fights.ranges)
-        : undefined
-    const shown = g.gun === ALL ? (kills[0]?.gun ?? 'vandal') : g.gun
-    const rounds = o && sumShares([o.hold.attacker, o.hold.defender])
-    return (
-      <Hero
-        mark="crosshair"
-        title={said ? `Top gun on ${mapTitle(map!)}` : 'Rare gun'}
-        name={capitalise(shown)}
-        ground={map && splash(map)}
-        art={<GunArt gun={shown} />}
-        stats={
-          said && [
-            stat('Of their gun kills', said.kills, 'kills'),
-            ...(said.close.total ? [stat('From under 15 m', said.close, 'kills')] : []),
-          ]
-        }
-      >
-        {said ? (
-          <>
-            {said.lead}
-            {whole}
-          </>
-        ) : held && rounds ? (
-          <>
-            Held in <Share share={rounds} unit="rounds" percent compact /> of rounds, too few to say
-            who holds it and where.
-          </>
-        ) : (
-          `Nobody held the ${gun} in this window.`
-        )}
-      </Hero>
-    )
+    return <UnheldWeaponHero g={g} map={map} gun={gun} whole={whole} />
   }
+  return (
+    <HeldWeaponHero
+      o={o}
+      gun={gun}
+      pictured={g.gun}
+      map={map}
+      agent={agent}
+      player={player}
+      line={line}
+      row={row}
+      whole={whole}
+    />
+  )
+}
+
+type UnheldWeaponHeroProps = { g: PickedGun; map?: string; gun: string; whole: ReactNode }
+
+function UnheldWeaponHero({ g, map, gun, whole }: UnheldWeaponHeroProps) {
+  const { o, held, kills, fights } = g
+  const said =
+    map && !held && fights
+      ? gunLine(kills, g.gun === ALL ? undefined : g.gun, map, fights.ranges)
+      : undefined
+  const shown = g.gun === ALL ? (kills[0]?.gun ?? 'vandal') : g.gun
+  const rounds = o && sumShares([o.hold.attacker, o.hold.defender])
+  return (
+    <Hero
+      mark="crosshair"
+      title={said ? `Top gun on ${mapTitle(map!)}` : 'Rare gun'}
+      name={capitalise(shown)}
+      ground={map && splash(map)}
+      art={<GunArt gun={shown} />}
+      stats={
+        said && [
+          stat('Of their gun kills', said.kills, 'kills'),
+          ...(said.close.total ? [stat('From under 15 m', said.close, 'kills')] : []),
+        ]
+      }
+    >
+      {said ? (
+        <>
+          {said.lead}
+          {whole}
+        </>
+      ) : held && rounds ? (
+        <>
+          Held in <Share share={rounds} unit="rounds" percent compact /> of rounds, too few to say
+          who holds it and where.
+        </>
+      ) : (
+        `Nobody held the ${gun} in this window.`
+      )}
+    </Hero>
+  )
+}
+
+type HeldWeaponHeroProps = {
+  o: OperatorOut
+  gun: string
+  pictured: string
+  map?: string
+  agent?: string
+  player?: string
+  line?: Line
+  row: ReturnType<typeof useAccuracyRows>['row']
+  whole: ReactNode
+}
+
+function HeldWeaponHero({
+  o,
+  gun,
+  pictured,
+  map,
+  agent,
+  player,
+  line,
+  row,
+  whole,
+}: HeldWeaponHeroProps) {
   const on = agent ?? o.by_agent?.[0]?.agent
   const who = player ?? (agent ? undefined : o.main_holder)
   const said = line ?? holderLine(o, gun, { agent, player })
@@ -91,7 +136,12 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
       sub="Rounds held at the end of the buy phase."
       name={
         who ? (
-          <PlayerName name={who} map={map} />
+          <span className="flex items-center gap-x-3">
+            <PlayerFlag handle={who} className={HEAD_FLAG} />
+            <span className="min-w-0">
+              <PlayerName name={who} map={map} />
+            </span>
+          </span>
         ) : agent ? (
           <AgentName name={agent} map={map} />
         ) : (
@@ -111,7 +161,7 @@ export function WeaponHero({ g, map, agent: role, player: one, line }: WeaponHer
       }
       ground={map && splash(map)}
       figure={on && AGENTS.has(agentKey(on)) ? portrait(on) : undefined}
-      art={on ? undefined : <GunArt gun={g.gun} />}
+      art={on ? undefined : <GunArt gun={pictured} />}
       stats={[
         stat('Won with it', o.won_with, 'rounds', o.league_won_with),
         stat('Won without', o.won_without, 'rounds', o.league_won_without),
@@ -138,7 +188,8 @@ type HolderBlockProps = { o: OperatorOut; gun: string; map?: string }
 
 export function HolderBlock({ o, gun, map }: HolderBlockProps) {
   const links = useLinks()
-  const { player } = useLineup()
+  const { player, lineup } = useLineup()
+  const mainOf = (name: string) => lineup.find((p) => p.name === name)?.agents[0]?.agent
   const { pick } = usePick('agent')
   const players = o.by_player ?? []
   const agents = (o.by_agent ?? []).slice(0, TOP_AGENTS)
@@ -179,7 +230,7 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
           items={players.map((r) => ({
             key: r.player,
             label: r.player,
-            icon: <PlayerFlag handle={r.player} className="mr-0" />,
+            icon: <AgentIcon name={mainOf(r.player) ?? r.player} player={r.player} size={32} />,
             share: r.held,
             won: r.won_with,
             link: player(r.player, map),
@@ -198,7 +249,6 @@ export function HolderBlock({ o, gun, map }: HolderBlockProps) {
 
 type HoldTimesProps = { o: OperatorOut; gun: string; side?: Side; pickable: boolean }
 
-/** On which side and after which buy they have it. */
 export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
   const onSide = useSideSearch()
   return (
@@ -213,6 +263,7 @@ export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
         <div className="grid h-auto! grow grid-cols-2 content-stretch! place-items-center gap-4">
           {[Side.attacker, Side.defender].map((s) => (
             <Ring
+              big
               key={s}
               label={SIDE_LABEL[s]}
               share={o.hold[s]}

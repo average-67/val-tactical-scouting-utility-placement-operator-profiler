@@ -1,6 +1,6 @@
 import type { Share } from '@/api/generated'
-import { ShareBar } from '@/components/shared/bars'
-import { Block } from '@/components/shared/layout'
+import { ShareBar } from '@/components/shared/charts/bars'
+import { Block } from '@/components/shared/layout/block'
 import { APP } from '@/lib/game/app'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { ENOUGH, scoreOf, useTally } from '@/lib/forecast/score'
@@ -18,7 +18,6 @@ const verdict = (you: Share, us: Share) =>
 
 type ScoreTileProps = { team: string; mark: GlyphName; anyOrder: string }
 
-/** You against our forecast, one name each, over every series called so far. */
 export function ScoreTile({ team, mark, anyOrder }: ScoreTileProps) {
   const { you, us, any } = scoreOf(
     useTally((s) => s.calls),
@@ -41,7 +40,7 @@ export function ScoreTile({ team, mark, anyOrder }: ScoreTileProps) {
           <div key={who}>
             <p className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">{who}</span>
-              <span className="font-label text-2xl leading-7 font-bold tabular-nums">
+              <span className="font-label text-kpi font-bold tabular-nums">
                 {share.total ? `${share.count}/${share.total}` : '—'}
               </span>
             </p>

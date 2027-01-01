@@ -2,27 +2,22 @@ import { Side, type Spot, type SpotsOut } from '@/api/generated'
 import { cellToUv } from '@/lib/map/layer'
 import { solid } from '@/lib/stats/shapes'
 
-/** How close a mark must be to a spot to count, in metres: the size of a small site. */
 export const WITHIN_M = 10
 
 const HUNTS = 5
 const USUAL = 3
 const TRAP = 'placeable'
-/** What stays where it lands. Smokes are out: they reach the map from anywhere. */
 const KINDS = [TRAP, 'wall', 'stall', 'recon', 'flash']
-const SPAWN = 'Defender spawn'
+export const SPAWN = 'Defender spawn'
 
 export type Hunt = {
   id: string
   agent: string
   ability: string
-  /** set down where the player stands; the others fly from there */
   trap: boolean
-  /** their most used spots, most rounds first */
   spots: Spot[]
 }
 
-/** What to look for on their defence: traps first, then what else they use from the same spots. */
 export function hunts({ spots, abilities }: Pick<SpotsOut, 'spots' | 'abilities'>): Hunt[] {
   const kindOf = (ability: string) => abilities.find((a) => a.ability === ability)?.cls ?? ''
   const theirs = spots
@@ -47,7 +42,6 @@ export function hunts({ spots, abilities }: Pick<SpotsOut, 'spots' | 'abilities'
 
 export type Mark = { u: number; v: number }
 
-/** The spot nearest to a mark, if one is close enough. */
 export function spotNear(
   mark: Mark,
   spots: Spot[],

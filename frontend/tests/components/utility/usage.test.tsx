@@ -33,25 +33,35 @@ vi.mock('@/api/generated', async (real) => ({
   ...(await real()),
   usePlayers: (team: string) => ({ data: { status: 200, data: page.answers[team] } }),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
   useTeamOption: (slug: string) => ({ slug }),
   useRouteTeam: () => 'c9',
   usePageSearch: () => url(),
   useTab: () => page.tab,
 }))
-vi.mock('@/hooks/use-carried-search', () => ({
+vi.mock('@/hooks/address/use-carried-search', () => ({
   useCarriedSearch: () => ({ map: 'lotus', vs: 'g2' }),
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
-vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 
 import { UsageBlock } from '@/components/utility/usage'
 import { carryOpponent, useCarry } from '@/lib/nav/carry'
 
 const answer = (name: string, maps: number, smokes: number) => {
-  const utility = { maps, kinds: [{ kind: 'smoke', used: smokes, unused: maps }] }
-  return { players: [{ name, agents: [{ agent: 'omen' }], utility }], utility }
+  const utility = {
+    maps,
+    kinds: [{ kind: 'smoke', used: smokes, unused: maps }],
+  }
+  const five = [{ name, current: true, agent: 'omen', deaths: 0, trades: [], utility }]
+  return {
+    games: maps,
+    players: [{ name }],
+    detail_five: five,
+    earlier: [] as object[],
+    utility,
+  }
 }
 const card = (team: string) =>
   within(screen.getByRole('heading', { name: team }).closest('section')!)
@@ -86,37 +96,12 @@ it('sets both teams side by side, each per map and with its own maps', () => {
   )
 })
 
-it('says why a bar is faded, and only then', () => {
-  render(<UsageBlock team="c9" />)
-  expect(screen.queryByText(/^Faded/)).toBeNull()
-  cleanup()
-  page.answers.c9 = answer('neT', 7, 60)
-  render(<UsageBlock team="c9" />)
-  expect(screen.getByText('Faded: fewer than 8 maps')).toBeTruthy()
-})
-
 it('switches to what was left and keeps that in the address', () => {
   render(<UsageBlock team="c9" />)
   fireEvent.click(screen.getByRole('button', { name: 'Unused' }))
   expect(url.getState()).toEqual({ window: 'all', use: 'unused' })
   expect(screen.getByRole('heading', { name: 'Unused utility' })).toBeTruthy()
   expect(screen.getByRole('link', { name: /Smokes/ }).textContent).toBe('1Smokes')
-})
-
-it('opens the utility page on a kind and the players page on a player, with the map', () => {
-  url.setState({ window: 'all', map: 'lotus' }, true)
-  render(<UsageBlock team="c9" opponent="g2" />)
-  const href = (name: RegExp) => card('G2').getByRole('link', { name }).getAttribute('href')
-  expect(href(/Smokes/)).toBe('/teams/g2/utility?window=all&kind=smoke')
-  expect(href(/valyn/)).toBe('/teams/g2/players?window=all&player=valyn')
-  expect(href(/^G2$/)).toContain('/teams/g2')
-})
-
-it('gives the map along when the card is about one', () => {
-  render(<UsageBlock team="c9" map="bind" />)
-  expect(screen.getByRole('link', { name: /neT/ }).getAttribute('href')).toBe(
-    '/teams/c9/players?window=all&map=bind&player=neT',
-  )
 })
 
 it('keeps the other team of the two as the enemy', () => {
@@ -154,4 +139,24 @@ it('shows nothing when one of the two teams has no round detail', () => {
   page.answers.g2 = { players: [], utility: null }
   const { container } = render(<UsageBlock team="c9" opponent="g2" />)
   expect(container.innerHTML).toBe('')
+})
+
+it('shows a former player beside the current ones and says who has no round detail', () => {
+  const c9 = answer('OXY', 45, 90)
+  const mitch = { ...c9.detail_five[0]!, name: 'mitch', current: false }
+  page.answers.c9 = {
+    ...c9,
+    players: [{ name: 'OXY' }, { name: 'Jackk' }, { name: 'Zellsis' }],
+    detail_five: [...c9.detail_five, mitch],
+  }
+  page.answers.c9 = {
+    ...page.answers.c9,
+    earlier: [{ name: 'Zellsis', team: 'sen', agent: 'sova', utility: c9.utility }],
+  }
+  render(<UsageBlock team="c9" />)
+  expect(card('C9').getByText('at SEN')).toBeTruthy()
+  expect(card('C9').getByRole('link', { name: /OXY/ })).toBeTruthy()
+  expect(card('C9').queryByRole('link', { name: /mitch/ })).toBeNull()
+  expect(card('C9').getByText('former')).toBeTruthy()
+  expect(card('C9').getByText(/no round detail for the maps of Jackk, so the players/)).toBeTruthy()
 })

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useDataCut } from '@/hooks/use-data-cut'
+import { useDataCut } from '@/hooks/data/use-data-cut'
 import { APP } from '@/lib/game/app'
 import { REPO } from '@/lib/text/notices'
 import { SECTION } from './product'
@@ -59,7 +59,7 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       a: (
         <>
           Open an issue on{' '}
-          <a href={`${REPO}/issues/new/choose`} target="_blank" rel="noreferrer" className="go">
+          <a href={`${REPO}/issues/new`} target="_blank" rel="noreferrer" className="go">
             GitHub
           </a>{' '}
           and choose a form: bug, data problem, player request or idea. Labels such as data,
@@ -71,9 +71,13 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       q: 'Is there one for League of Legends?',
       a: (
         <>
-          Yes. {APP.sibling.about} Its code is on{' '}
+          Yes. {APP.sibling.about} Open{' '}
+          <a href={APP.sibling.site} target="_blank" rel="noreferrer" className="go">
+            {APP.sibling.name}
+          </a>{' '}
+          or see its{' '}
           <a href={APP.sibling.repo} target="_blank" rel="noreferrer" className="go">
-            GitHub
+            code on GitHub
           </a>
           .
         </>

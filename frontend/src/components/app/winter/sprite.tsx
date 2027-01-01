@@ -1,4 +1,4 @@
-import { FINE, type Fills, parts, SNOW } from '@/lib/app/winter-art'
+import { FINE, type Fills, parts, SNOW } from '@/lib/app/winter/winter-art'
 
 type SpriteProps = { rows: readonly string[]; fills?: Fills; className?: string }
 

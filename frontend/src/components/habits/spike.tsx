@@ -1,23 +1,25 @@
 import { useState } from 'react'
 import { Side, useSpike } from '@/api/generated'
-import type { SpikeMap, SpikeSide } from '@/api/generated'
-import { HeatMap } from '@/components/map/heat-map'
+import type { OrbSpot, SpikeMap, SpikeSide } from '@/api/generated'
+import { HeatMap } from '@/components/map/heat/heat-map'
+import { at } from '@/components/map/replay'
 import { SiteBadge } from '@/components/players/site-badge'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { BarList } from '@/components/shared/bars'
-import { IconShares } from '@/components/shared/icon-shares'
-import { Block, Note, Seg, SubHead } from '@/components/shared/layout'
-import { MapThumb } from '@/components/shared/map-image'
-import { PlaceList } from '@/components/shared/place-list'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { BarList } from '@/components/shared/charts/bars'
+import { IconShares } from '@/components/shared/charts/icon-shares'
+import { Block, Note, Seg, SubHead } from '@/components/shared/layout/block'
+import { MapThumb } from '@/components/shared/pictures/map-image'
+import { PlaceList } from '@/components/shared/cards/place-list'
 import { heatCells } from '@/lib/map/heat'
-import { Plot } from '@/components/shared/plots'
-import { WonRate } from '@/components/shared/won-rate'
-import { useLinks } from '@/hooks/use-links'
-import { useLineup } from '@/hooks/use-lineup'
-import { useChoice } from '@/hooks/use-pick'
+import { Plot } from '@/components/shared/charts/plot'
+import { WonRate } from '@/components/shared/charts/won-rate'
+import { useLinks } from '@/hooks/address/use-links'
+import { useLineup } from '@/hooks/data/use-lineup'
+import { useChoice } from '@/hooks/address/use-pick'
 import { ok } from '@/lib/query/api'
 import { isSmall, live, pct, shareText, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
@@ -73,6 +75,9 @@ export function SpikeBlock({ team, window, map }: SpikeBlockProps) {
 const wonText = (s: SpikeSide) =>
   s.side === Side.attacker ? 'Won after planting' : 'Took the site back'
 
+const orbTip = (o: OrbSpot) =>
+  shareCard('Ultimate orb', o.taken, { sub: o.callout ?? 'On the map', unit: 'orbs' })
+
 function OneMap({ map, s }: { map: string; s: SpikeSide }) {
   const [hover, setHover] = useState<string>()
   const { player } = useLineup()
@@ -82,8 +87,25 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
     ),
   )
   return (
-    <div className="mt-4 grid items-start gap-(--g) @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <HeatMap map={map} cells={cells} unit="plants" active={hover} onHover={setHover} />
+    <div className="mt-4 map-pair">
+      <HeatMap
+        map={map}
+        cells={cells}
+        unit="plants"
+        active={hover}
+        onHover={setHover}
+        marks={s.orbs.map((o) => (
+          <span
+            key={`${o.u}|${o.v}`}
+            {...tipOn(orbTip(o))}
+            tabIndex={0}
+            className="absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-(--kind-flash) bg-background/85 focus-visible:outline-2 focus-visible:outline-ring"
+            style={at(o)}
+          >
+            <span className="size-2 rotate-45 bg-(--kind-flash)" />
+          </span>
+        ))}
+      />
       <div className="grid min-w-0 gap-6">
         <PlaceList
           unit="plants"
@@ -103,6 +125,13 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
           items={[
             { key: 'planted', label: 'Rounds with a plant', share: s.planted, ref: s.league },
             { key: 'won', label: wonText(s), share: s.won, ref: s.league_won },
+            {
+              key: 'tapped',
+              label: s.side === Side.attacker ? 'Defuse faked on them' : 'Fake the defuse',
+              hint: 'Rounds where a defuse was begun, let go and begun again, out of those with a defuse begun',
+              share: s.tapped,
+              ref: s.league_tapped,
+            },
           ]}
         />
         <div>
@@ -117,6 +146,21 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
             }))}
           />
         </div>
+        {s.orbs.length > 0 && (
+          <div>
+            <SubHead>Ultimate orbs they take</SubHead>
+            <BarList
+              refName="none"
+              unit="orbs"
+              items={s.orbs.map((o) => ({
+                key: `${o.u}|${o.v}`,
+                label: o.callout ?? 'Orb',
+                share: o.taken,
+                fill: 'bg-(--kind-flash)',
+              }))}
+            />
+          </div>
+        )}
         {s.planters.length > 0 && (
           <div>
             <SubHead>Plants by player</SubHead>
@@ -125,7 +169,7 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
               items={s.planters.map((p) => ({
                 key: p.player,
                 name: p.player,
-                icon: <AgentIcon name={capitalise(p.agent)} size={40} />,
+                icon: <AgentIcon name={capitalise(p.agent)} player={p.player} size={40} />,
                 share: { count: p.count, total: s.planted.count },
                 tip: shareCard(
                   p.player,

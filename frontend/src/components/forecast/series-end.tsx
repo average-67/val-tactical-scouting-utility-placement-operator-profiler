@@ -4,17 +4,14 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import type { Go } from '@/lib/nav/go'
 
 type SeriesEndProps = {
-  /** where to plan with what you saw */
   to: Go
   plan: string
-  /** the page of this match */
   match: Go
   called: boolean
   again: () => void
   children: ReactNode
 }
 
-/** After the last step: the whole series at once, then where to use it. */
 export const SeriesEnd = ({ to, plan, match, called, again, children }: SeriesEndProps) => (
   <>
     <div className="grow">{children}</div>

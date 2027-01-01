@@ -6,7 +6,6 @@ import { layOut } from './mark-logic'
 export const MapSide = { both: 'both', ...Side } as const
 export type MapSide = (typeof MapSide)[keyof typeof MapSide]
 
-// u, v: 0..1 on the minimap
 export type MapPoint = {
   id: string
   u: number
