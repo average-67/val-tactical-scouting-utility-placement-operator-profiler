@@ -71,9 +71,13 @@ function useQuestions(): { q: string; a: ReactNode }[] {
       q: 'Is there one for League of Legends?',
       a: (
         <>
-          Yes. {APP.sibling.about} Its code is on{' '}
+          Yes. {APP.sibling.about} Open{' '}
+          <a href={APP.sibling.site} target="_blank" rel="noreferrer" className="go">
+            {APP.sibling.name}
+          </a>{' '}
+          or see its{' '}
           <a href={APP.sibling.repo} target="_blank" rel="noreferrer" className="go">
-            GitHub
+            code on GitHub
           </a>
           .
         </>

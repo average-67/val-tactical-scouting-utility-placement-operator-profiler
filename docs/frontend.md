@@ -24,7 +24,7 @@ A team page is `/teams/$team/<page>`. The chosen team, opponent, filters, map, a
 - Each page reads only its own keys. They are listed once, in [page-search.ts](../frontend/src/lib/nav/page-search.ts).
 - Filters stay on their page. Only the opponent goes along to the next one.
 - A link on a number keeps the filters that number was counted with.
-- `/` opens on Cloud9 and the opponent it met most. Any other team is one click away.
+- `/` opens the list of teams. Nothing is chosen for the visitor.
 - What only matters on this device, such as the theme or a report in progress, is in the browser's storage.
 
 ## Pages

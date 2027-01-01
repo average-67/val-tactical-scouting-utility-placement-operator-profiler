@@ -42,7 +42,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
   {
     title: 'Also by us',
-    links: [{ label: APP.sibling.label, href: APP.sibling.repo, mark: true }],
+    links: [{ label: APP.sibling.label, href: APP.sibling.site, mark: true }],
   },
 ]
 

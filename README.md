@@ -2,7 +2,7 @@
 
 **Know where the trap is before you walk into it.** Vantage forecasts what the next VALORANT team will do, from that team's own earlier maps: which maps it bans and picks, where it sets its utility, and how it plays the Operator.
 
-- **It opens on the answer.** Cloud9 against G2 Esports: one sentence, three calls, and the rounds behind each of them.
+- **It starts with the answer.** Choose a team, for example G2 Esports: one sentence, three calls, and the rounds behind each of them.
 - **You can try to beat it.** Take a past series, call each map ban and pick before you see it, and compare your score with ours.
 - **You can look for their traps.** Mark the map where you expect one, then see the three spots they use most.
 
@@ -10,7 +10,9 @@ On maps a team had played before, we named the agent each player took in 75% of 
 
 ![Look for their traps: your mark, then the spots they use](docs/img/2026-12-31-vantage-forecast.png)
 
-Built for the Cloud9 x JetBrains Hackathon 2026, Category 1. Its sister app for League of Legends is [Lookout](https://github.com/average-67/lookout).
+**Open it: [vantage67.up.railway.app](https://vantage67.up.railway.app)**
+
+Built for the Cloud9 x JetBrains Hackathon 2026, Category 1. Its sister app for League of Legends is [Lookout](https://lookout67.up.railway.app).
 
 ## What it answers
 
