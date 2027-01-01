@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { totalsOf } from '../../../helpers/totals'
 import type { Player } from '@/api/generated'
 import { bigRoundsGrid } from '@/components/players/fights/big-rounds-data'
 
@@ -7,12 +8,12 @@ const player = (name: string, threeK: number, c12: [number, number] | null) =>
   ({
     name,
     agents: [{ agent: 'jett' }],
-    big_rounds: {
+    totals: totalsOf({
       multikills: [{ kills: 3, rounds: sh(threeK, 100) }],
-      clutches: c12 ? [{ against: 2, won: sh(...c12) }] : [],
       plants: sh(0, 150),
       defuses: sh(5, 150),
-    },
+    }),
+    clutches: c12 ? [{ against: 2, won: sh(...c12) }] : [],
   }) as unknown as Player
 
 it('gives shares, leaves what never happened empty and keeps lost clutches', () => {
@@ -24,8 +25,8 @@ it('gives shares, leaves what never happened empty and keeps lost clutches', () 
   expect(rows[0].cells[9]).toBeNull()
 })
 
-it('skips players without big rounds', () => {
-  expect(bigRoundsGrid([{ name: 'x', agents: [], big_rounds: null } as unknown as Player])).toEqual(
-    [],
-  )
+it('keeps a player without clutches, whose matches have no round detail', () => {
+  const [row] = bigRoundsGrid([player('x', 7, null)])
+  expect(row.cells[1]?.share).toEqual(sh(7, 100))
+  expect(row.cells.slice(4, 9)).toEqual([null, null, null, null, null])
 })

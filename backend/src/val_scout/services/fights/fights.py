@@ -13,19 +13,15 @@ from val_scout.dao.store import kept
 from val_scout.schemas.enums import BuyKind, Side, Weapon
 from val_scout.schemas.matches.history import MapDuel, MapPlayer
 from val_scout.schemas.players import (
-    BigRounds,
     ClutchKind,
     Fights,
     GunPick,
     GunWin,
-    MapFights,
-    Multikill,
     SideFights,
     Trade,
 )
 from val_scout.services.fights.fight_rounds import (
     MOST,
-    MULTI_MIN,
     Tally,
     avenges,
     by_round,
@@ -45,19 +41,12 @@ class Line:
     def __init__(self) -> None:
         self.total = Tally()
         self.sides: dict[str, Tally] = defaultdict(Tally)
-        self.maps: dict[str, Tally] = defaultdict(Tally)
-        self.map_won: dict[str, Counter[bool]] = defaultdict(Counter)
-        self.map_agents: dict[str, Counter[str]] = defaultdict(Counter)
         self.guns: Counter[tuple[str, str]] = Counter()
 
-    def add(self, m: str, pg: PlayerGame, *, won: bool) -> None:
+    def add(self, pg: PlayerGame) -> None:
         self.total.add(pg.total)
         for side, tally in pg.sides.items():
             self.sides[side].add(tally)
-        if pg.agent:
-            self.map_agents[m][pg.agent] += 1
-        self.maps[m].add(pg.total)
-        self.map_won[m][won] += 1
         self.guns.update(pg.guns)
 
 
@@ -65,12 +54,8 @@ def _line(store: Store, s: Slice, player: int) -> Line:
     line = Line()
     for g in detail_games(store, s):
         if found := player_games(store, g.game).get((s.team, player)):
-            line.add(g.map, found, won=g.winner == s.team)
+            line.add(found)
     return line
-
-
-def _share(c: Counter[bool]) -> Share:
-    return Share(count=c[True], total=c[True] + c[False])
 
 
 def _guns_out(c: Counter[tuple[str, str]], rounds: int) -> list[GunPick]:
@@ -85,32 +70,20 @@ def _guns_out(c: Counter[tuple[str, str]], rounds: int) -> list[GunPick]:
     return out
 
 
-def _big_rounds(line: Line) -> BigRounds:
-    c, n = line.total.c, line.total.c["rounds"]
-    side = {s: line.sides[s].c["rounds"] for s in Side}
-    return BigRounds(
-        multikills=[
-            Multikill(kills=k, rounds=Share(count=c[f"multi:{k}"], total=n))
-            for k in range(MULTI_MIN, MOST + 1)
-            if c[f"multi:{k}"]
-        ],
-        clutches=[
-            ClutchKind(against=a, won=Share(count=c[f"clutch_won:{a}"], total=c[f"clutch:{a}"]))
-            for a in range(1, MOST + 1)
-            if c[f"clutch:{a}"]
-        ],
-        plants=Share(count=c["plants"], total=side[Side.attacker]),
-        defuses=Share(count=c["defuses"], total=side[Side.defender]),
-    )
+def _clutches(c: Counter[str]) -> list[ClutchKind]:
+    return [
+        ClutchKind(against=a, won=Share(count=c[f"clutch_won:{a}"], total=c[f"clutch:{a}"]))
+        for a in range(1, MOST + 1)
+        if c[f"clutch:{a}"]
+    ]
 
 
 class PlayerFights(NamedTuple):
     fights: Fights
     sides: list[SideFights]
-    maps: list[MapFights]
     guns: list[GunPick]
     trades: list[Trade]
-    big_rounds: BigRounds
+    clutches: list[ClutchKind]
 
 
 def _by_prefix(c: Counter[str], prefix: str) -> list[tuple[str, int]]:
@@ -141,38 +114,24 @@ def sites(store: Store) -> Counted[tuple[int, str]]:
     return out
 
 
-def _top(c: Counter[str]) -> tuple[str, int] | None:
-    return min(c.items(), key=lambda kv: (-kv[1], kv[0])) if c else None
-
-
-def _map_line(store: Store, s: Slice, player: int, line: Line) -> MapFights:
-    m = s.map or ""
-    agent = _top(line.map_agents[m])
-    stood = Counter({at: n for (p, at), n in own(store, sites, s).items() if p == player})
-    site = _top(stood)
-    return MapFights(
-        map=m,
-        won=_share(line.map_won[m]),
-        agent=agent[0] if agent else None,
-        agent_maps=agent[1] if agent else 0,
-        fights=line.maps[m].out(),
-        site=site[0] if site else None,
-        site_rounds=Share(count=site[1], total=stood.total()) if site else None,
-    )
+def site_held(store: Store, s: Slice, player: int) -> tuple[str, Share] | None:
+    stood = {at: n for (p, at), n in own(store, sites, s).items() if p == player}
+    if not stood:
+        return None
+    site = min(stood, key=lambda at: (-stood[at], at))
+    return site, Share(count=stood[site], total=sum(stood.values()))
 
 
 def build(store: Store, s: Slice, player: int) -> PlayerFights | None:
     line = _line(store, s, player)
     if not line.total.c["rounds"]:
         return None
-    order = sorted(line.maps, key=lambda m: (-line.map_won[m].total(), m))
     return PlayerFights(
         fights=line.total.out(),
         sides=[SideFights(side=sd, fights=line.sides[sd].out()) for sd in Side if sd in line.sides],
-        maps=[_map_line(store, s.on(m), player, line) for m in order],
         guns=_guns_out(line.guns, line.total.c["rounds"]),
         trades=_trades_out(lineup(store, s), line.total.c),
-        big_rounds=_big_rounds(line),
+        clutches=_clutches(line.total.c),
     )
 
 

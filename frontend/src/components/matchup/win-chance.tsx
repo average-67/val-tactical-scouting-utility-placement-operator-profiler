@@ -1,5 +1,5 @@
 import { AccuracyKind, usePlayers, type WinEstimate } from '@/api/generated'
-import { detailMaps, fought, kd, kdText } from '@/components/players/fights/fights-data'
+import { kd, kdText } from '@/components/players/fights/fights-data'
 import { facing } from '@/components/shared/pictures/faces'
 import { Hero, PictureTile } from '@/components/shared/cards/hero'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
@@ -20,10 +20,10 @@ import type { MapPair } from './matchup-data'
 const CLOSE = 15
 
 function useLeader(team: string, window?: string) {
-  const players = fought(ok(usePlayers(team, { window }).data)?.players ?? [])
+  const players = ok(usePlayers(team, { window }).data)?.players ?? []
   const [best] = players
-    .filter((p) => detailMaps(p) >= GREY_UNDER && p.agents[0])
-    .toSorted((a, b) => kd(b.fights) - kd(a.fights))
+    .filter((p) => p.totals.maps >= GREY_UNDER && p.agents[0])
+    .toSorted((a, b) => kd(b.totals) - kd(a.totals))
   return best && { ...best, team }
 }
 
@@ -62,7 +62,7 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
           player: best.name,
           of: best.team,
           agent: best.agents[0]!.agent,
-          number: `K/D ${kdText(best.fights)}`,
+          number: `K/D ${kdText(best.totals)}`,
         })),
       )}
       stats={records.map(({ slug, r }) => ({

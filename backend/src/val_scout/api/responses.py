@@ -34,10 +34,6 @@ def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | s
 
 
 GATES = problem(
-    401,
-    "APP_PASSWORD is set and HTTP Basic is missing or wrong",
-    ErrorCode.unauthorized,
-) | problem(
     429,
     "more than the rate limit (1200 requests a minute by default) from one client",
     ErrorCode.rate_limited,

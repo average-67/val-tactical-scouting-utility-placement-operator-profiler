@@ -24,12 +24,12 @@
  * **Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place
  * of utility is where its caster stood. Times are seconds after the buy phase.
  *
- * **Errors.** Every 401, 404, 422 and 429 is `{"code", "params"}`; the client words it.
+ * **Errors.** Every 404, 422 and 429 is `{"code", "params"}`; the client words it.
  * `no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but
  * only with their results, `not_recorded` that nobody wrote it down (map vetoes of some events).
  *
- * **Access.** With a password set, every route but `/api/health` asks for it: HTTP Basic, any user
- * name. Each client may send a limited number of requests a minute.
+ * **Access.** Open to read, without a key. Each client may send a limited number of requests a
+ * minute, and far fewer for single matches.
  *
  * **Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The
  * API serves results, statistics and single matches, never the files, events or IDs of GRID.
@@ -333,11 +333,11 @@ export interface AgentOperatorRank {
 export interface AgentRate {
   /** Agent name. */
   agent: string;
-  /** His deaths on it. */
+  /** Their deaths on it. */
   deaths: number;
   /** count = the player's maps on it; total = the player's maps. */
   games: Share;
-  /** His kills on it, over the same maps. */
+  /** Their kills on it, over the same maps. */
   kills: number;
   /** count = those maps won; total = the player's maps on it. */
   won: Share;
@@ -413,40 +413,6 @@ export interface BetweenMaps {
   after_lost_map_pick: NextMap[];
   /** count = maps won; total = maps where the team led after 12 rounds. */
   half_lead_held: Share;
-}
-
-/**
- * Clutches against a number of enemies.
- */
-export interface ClutchKind {
-  /** Enemies alive when he became his team's last player: 1 to 5. */
-  against: number;
-  /** count = those rounds won; total = those rounds. */
-  won: Share;
-}
-
-/**
- * Rounds in which the player made this many kills.
- */
-export interface Multikill {
-  /** Kills in the round: 2 to 5. */
-  kills: number;
-  /** count = rounds with exactly that many kills; total = his rounds. */
-  rounds: Share;
-}
-
-/**
- * Multikills, clutches by kind, plants and defuses.
- */
-export interface BigRounds {
-  /** 1v1 to 1v5, only those he played. */
-  clutches: ClutchKind[];
-  /** count = spikes he defused; total = his defense rounds. */
-  defuses: Share;
-  /** 2 to 5 kills, only those he made. */
-  multikills: Multikill[];
-  /** count = spikes he planted; total = his attack rounds. */
-  plants: Share;
 }
 
 export type BuyKind = typeof BuyKind[keyof typeof BuyKind];
@@ -597,6 +563,16 @@ export interface Check {
   older: Share;
 }
 
+/**
+ * Clutches against a number of enemies.
+ */
+export interface ClutchKind {
+  /** Enemies alive when they became their team's last player: 1 to 5. */
+  against: number;
+  /** count = those rounds won; total = those rounds. */
+  won: Share;
+}
+
 export type ComboKind = typeof ComboKind[keyof typeof ComboKind];
 
 
@@ -693,7 +669,6 @@ export const ErrorCode = {
   not_found: 'not_found',
   method_not_allowed: 'method_not_allowed',
   rate_limited: 'rate_limited',
-  unauthorized: 'unauthorized',
 } as const;
 
 /**
@@ -759,27 +734,27 @@ export interface FightCell {
  * A player's fights over some rounds. A record, not a forecast.
  */
 export interface Fights {
-  /** Players of the other team he hit in the round before a teammate killed them (damage only: the data has no flash or ability assists). */
+  /** Players of the other team they hit in the round before a teammate killed them (damage only: the data has no flash or ability assists). */
   assists: number;
-  /** count = rounds won after he was the last of his team alive against one or more players; total = such rounds. */
+  /** count = rounds won after they were the last of their team alive against one or more players; total = such rounds. */
   clutches: Share;
-  /** Damage he dealt to the other team. */
+  /** Damage they dealt to the other team. */
   damage: number;
-  /** Times he was killed. */
+  /** Times they were killed. */
   deaths: number;
-  /** count = rounds he was the round's first death; total = `rounds`. */
+  /** count = rounds they were the round's first death; total = `rounds`. */
   first_deaths: Share;
-  /** count = rounds he made the round's first kill (after the buy phase); total = `rounds`. */
+  /** count = rounds they made the round's first kill (after the buy phase); total = `rounds`. */
   first_kills: Share;
-  /** count = his hits on the head; total = his hits on head, body or legs. */
+  /** count = their hits on the head; total = their hits on head, body or legs. */
   head: Share;
-  /** count = rounds he killed, assisted, survived or was traded in (a teammate killed his killer within 5 s); total = `rounds`. */
+  /** count = rounds they killed, assisted, survived or were traded in (a teammate killed their killer within 5 s); total = `rounds`. */
   kast: Share;
-  /** Players of the other team he killed. */
+  /** Players of the other team they killed. */
   kills: number;
   /** Rounds played. */
   rounds: number;
-  /** count = rounds he was not killed in; total = `rounds`. */
+  /** count = rounds they were not killed in; total = `rounds`. */
   survived: Share;
 }
 
@@ -1018,9 +993,9 @@ export interface GunFrom {
  * How often a player buys one gun of a kind.
  */
 export interface GunPick {
-  /** `rifle`: Vandal or Phantom, over rounds he held either; `pistol`: the best pistol he held in pistol rounds; `sniper`: a sniper rifle, over all his rounds. */
+  /** `rifle`: Vandal or Phantom, over rounds they held either; `pistol`: the best pistol they held in pistol rounds; `sniper`: a sniper rifle, over all their rounds. */
   kind: string;
-  /** count = rounds he held it; total = his rounds with a gun of that kind. */
+  /** count = rounds they held it; total = their rounds with a gun of that kind. */
   rounds: Share;
   /** Weapon name. */
   weapon: string;
@@ -1469,11 +1444,11 @@ export interface LastTime {
  * How often a player stands far from the rest of the attack, and where.
  */
 export interface Lurk {
-  /** Game place name nearest where he most often first stood that far out, with `map`; null when he never lurked or the place is off the map. */
+  /** Game place name nearest where they most often first stood that far out, with `map`; null when they never lurked or the place is off the map. */
   callout: string | null;
-  /** Map of the top place; null when he never lurked. */
+  /** Map of the top place; null when they never lurked. */
   map: string | null;
-  /** count = attack rounds he stood 30 m or more from the mean of the other attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = his attack rounds with such a sample. A record, not a forecast. */
+  /** count = attack rounds they stood 30 m or more from the mean of the other attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = their attack rounds with such a sample. A record, not a forecast. */
   rounds: Share;
 }
 
@@ -1481,19 +1456,21 @@ export interface Lurk {
  * A player's record on one map.
  */
 export interface MapFights {
-  /** His most played agent on it (ties by name). */
+  /** Their most played agent on it (ties by name). */
   agent: string | null;
-  /** His maps on it on `agent`. */
+  /** Their maps on it on `agent`. */
   agent_maps: number;
-  /** His fights on it. */
-  fights: Fights;
+  /** Their deaths on it. */
+  deaths: number;
+  /** Their kills on it. */
+  kills: number;
   /** Map name. */
   map: string;
-  /** The site he stood nearest 20 s into his defence rounds most often; null without a position sample. */
+  /** The site they stood nearest 20 s into their defence rounds most often; null without a position sample. */
   site: string | null;
-  /** count = defence rounds he stood nearest `site`; total = his defence rounds with a position sample. */
+  /** count = defence rounds they stood nearest `site`; total = their defence rounds with a position sample. */
   site_rounds: Share | null;
-  /** count = his maps on it won; total = his maps on it. */
+  /** count = their maps on it won; total = their maps on it. */
   won: Share;
 }
 
@@ -1630,10 +1607,20 @@ export interface MatchupOut {
 }
 
 /**
+ * Rounds in which the player made this many kills.
+ */
+export interface Multikill {
+  /** Kills in the round: 2 to 5. */
+  kills: number;
+  /** count = rounds with exactly that many kills; total = their rounds. */
+  rounds: Share;
+}
+
+/**
  * The agent we expect one player of the team's latest five to take on the map next.
  */
 export interface NextAgent {
-  /** The agent called: his own of the team's last time on the map; a player who was not there takes the one left over. */
+  /** The agent called: their own of the team's last time on the map; a player who was not there takes the one left over. */
   agent: string;
   /** count = the player's earlier maps here on `agent`, for any team; total = the player's earlier maps here. Every map of the data, whatever the window. */
   before: Share;
@@ -2096,7 +2083,7 @@ export interface OverviewOut {
  * A player's fights on one side.
  */
 export interface SideFights {
-  /** His fights on that side. */
+  /** Their fights on that side. */
   fights: Fights;
   /** The side. */
   side: Side;
@@ -2106,16 +2093,26 @@ export interface SideFights {
  * What a player did over every map of the slice, with round detail or not.
  */
 export interface Totals {
-  /** His assists, as the game counts them. */
+  /** Their assists, as the game counts them. */
   assists: number;
-  /** His deaths. */
+  /** Their deaths. */
   deaths: number;
-  /** His kills in them. */
+  /** count = spikes they defused; total = their defense rounds. */
+  defuses: Share;
+  /** Their kills in them. */
   kills: number;
-  /** His maps for the team. */
+  /** Their maps for the team. */
   maps: number;
-  /** Ultimate orbs he took. */
+  /** Rounds with 2, 3, 4 and 5 kills, always the four. */
+  multikills: Multikill[];
+  /** Ultimate orbs they took. */
   orbs: number;
+  /** count = spikes they planted; total = their attack rounds. */
+  plants: Share;
+  /** Rounds they played. */
+  rounds: number;
+  /** count = rounds they were not killed in; total = `rounds`. */
+  survived: Share;
 }
 
 /**
@@ -2124,7 +2121,7 @@ export interface Totals {
 export interface Trade {
   /** The teammate's handle. */
   teammate: string;
-  /** count = his deaths this teammate traded (killed his killer within 5 s); total = his deaths. */
+  /** count = their deaths this teammate traded (killed their killer within 5 s); total = their deaths. */
   traded: Share;
 }
 
@@ -2142,7 +2139,7 @@ export interface UtilityUse {
  * The kills a player made with one weapon.
  */
 export interface WeaponKills {
-  /** count = his kills with it; total = all his kills. */
+  /** count = their kills with it; total = all their kills. */
   kills: Share;
   /** Weapon name; `ability` for kills by an ability. */
   weapon: string;
@@ -2154,35 +2151,33 @@ export interface WeaponKills {
 export interface Player {
   /** Without `map`: most maps first (ties by name). With `map`: ranked by the player's last 20 maps (of any map, in the window) played on it, then most maps on it (ties by name); count and total are the maps on that map in the window, not the last 20. */
   agents: AgentRate[];
-  /** Null without round detail. */
-  big_rounds: BigRounds | null;
-  /** His fights in the slice; null without round detail. */
+  /** 1v1 to 1v5, only those they played; empty without round detail. */
+  clutches: ClutchKind[];
+  /** Their fights in the maps with round detail; null without one. */
   fights: Fights | null;
   /** Rifle, pistol, then sniper picks, most rounds first. */
   guns: GunPick[];
   /** The same over the players of the window's games the team did not play; null without any round. */
   league_operator_survival: Share | null;
-  /** Null when no attack round of his has a position sample. */
+  /** Null when no attack round of theirs has a position sample. */
   lurks: Lurk | null;
-  /** Per map, most maps first (ties by name); with `map` that map alone. */
+  /** Per map, most maps first (ties by name), with round detail or not; with `map` that map alone. */
   maps: MapFights[];
   /** Player handle, the `player` filter value. */
   name: string;
-  /** Over every map of the window; null with `map` or when he never held the Operator: count = rounds he was not killed in; total = rounds he held the Operator at the end of the buy phase. */
+  /** Over every map of the window; null with `map` or when they never held the Operator: count = rounds they were not killed in; total = rounds they held the Operator at the end of the buy phase. */
   operator_survival: Share | null;
   /** count = the player's maps for the team; total = the team's maps. */
   played: Share;
-  /** Rounds the player played for the team in the slice; 0 without round detail. */
-  rounds: number;
-  /** His fights per side, attack first. */
+  /** Their fights per side, attack first. */
   sides: SideFights[];
-  /** His numbers over every map of the slice. */
+  /** Their numbers over every map of the slice. */
   totals: Totals;
-  /** The teammates who traded his deaths, most first (ties by name). */
+  /** The teammates who traded their deaths, most first (ties by name). */
   trades: Trade[];
   /** Null without round detail. */
   utility: UtilityUse | null;
-  /** His kills by weapon over every map of the slice, with round detail or not, most first (ties by name). */
+  /** Their kills by weapon over every map of the slice, with round detail or not, most first (ties by name). */
   weapon_kills: WeaponKills[];
 }
 
@@ -3014,11 +3009,6 @@ export type accuracyResponse200 = {
   status: 200
 }
 
-export type accuracyResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type accuracyResponse404 = {
   data: ErrorOut
   status: 404
@@ -3037,7 +3027,7 @@ export type accuracyResponse429 = {
 export type accuracyResponseSuccess = (accuracyResponse200) & {
   headers: Headers;
 };
-export type accuracyResponseError = (accuracyResponse401 | accuracyResponse404 | accuracyResponse422 | accuracyResponse429) & {
+export type accuracyResponseError = (accuracyResponse404 | accuracyResponse422 | accuracyResponse429) & {
   headers: Headers;
 };
 
@@ -3179,11 +3169,6 @@ export type healthResponse200 = {
   status: 200
 }
 
-export type healthResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type healthResponse404 = {
   data: ErrorOut
   status: 404
@@ -3202,7 +3187,7 @@ export type healthResponse429 = {
 export type healthResponseSuccess = (healthResponse200) & {
   headers: Headers;
 };
-export type healthResponseError = (healthResponse401 | healthResponse404 | healthResponse422 | healthResponse429) & {
+export type healthResponseError = (healthResponse404 | healthResponse422 | healthResponse429) & {
   headers: Headers;
 };
 
@@ -3334,11 +3319,6 @@ export type mapsResponse200 = {
   status: 200
 }
 
-export type mapsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type mapsResponse404 = {
   data: ErrorOut
   status: 404
@@ -3357,7 +3337,7 @@ export type mapsResponse429 = {
 export type mapsResponseSuccess = (mapsResponse200) & {
   headers: Headers;
 };
-export type mapsResponseError = (mapsResponse401 | mapsResponse404 | mapsResponse422 | mapsResponse429) & {
+export type mapsResponseError = (mapsResponse404 | mapsResponse422 | mapsResponse429) & {
   headers: Headers;
 };
 
@@ -3489,11 +3469,6 @@ export type playerPlacesResponse200 = {
   status: 200
 }
 
-export type playerPlacesResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type playerPlacesResponse404 = {
   data: ErrorOut
   status: 404
@@ -3512,7 +3487,7 @@ export type playerPlacesResponse429 = {
 export type playerPlacesResponseSuccess = (playerPlacesResponse200) & {
   headers: Headers;
 };
-export type playerPlacesResponseError = (playerPlacesResponse401 | playerPlacesResponse404 | playerPlacesResponse422 | playerPlacesResponse429) & {
+export type playerPlacesResponseError = (playerPlacesResponse404 | playerPlacesResponse422 | playerPlacesResponse429) & {
   headers: Headers;
 };
 
@@ -3644,11 +3619,6 @@ export type teamsResponse200 = {
   status: 200
 }
 
-export type teamsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type teamsResponse404 = {
   data: ErrorOut
   status: 404
@@ -3667,7 +3637,7 @@ export type teamsResponse429 = {
 export type teamsResponseSuccess = (teamsResponse200) & {
   headers: Headers;
 };
-export type teamsResponseError = (teamsResponse401 | teamsResponse404 | teamsResponse422 | teamsResponse429) & {
+export type teamsResponseError = (teamsResponse404 | teamsResponse422 | teamsResponse429) & {
   headers: Headers;
 };
 
@@ -3809,11 +3779,6 @@ export type countersResponse200 = {
   status: 200
 }
 
-export type countersResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type countersResponse404 = {
   data: ErrorOut
   status: 404
@@ -3832,7 +3797,7 @@ export type countersResponse429 = {
 export type countersResponseSuccess = (countersResponse200) & {
   headers: Headers;
 };
-export type countersResponseError = (countersResponse401 | countersResponse404 | countersResponse422 | countersResponse429) & {
+export type countersResponseError = (countersResponse404 | countersResponse422 | countersResponse429) & {
   headers: Headers;
 };
 
@@ -3989,11 +3954,6 @@ export type filterValuesResponse200 = {
   status: 200
 }
 
-export type filterValuesResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type filterValuesResponse404 = {
   data: ErrorOut
   status: 404
@@ -4012,7 +3972,7 @@ export type filterValuesResponse429 = {
 export type filterValuesResponseSuccess = (filterValuesResponse200) & {
   headers: Headers;
 };
-export type filterValuesResponseError = (filterValuesResponse401 | filterValuesResponse404 | filterValuesResponse422 | filterValuesResponse429) & {
+export type filterValuesResponseError = (filterValuesResponse404 | filterValuesResponse422 | filterValuesResponse429) & {
   headers: Headers;
 };
 
@@ -4179,11 +4139,6 @@ export type flagsResponse200 = {
   status: 200
 }
 
-export type flagsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type flagsResponse404 = {
   data: ErrorOut
   status: 404
@@ -4202,7 +4157,7 @@ export type flagsResponse429 = {
 export type flagsResponseSuccess = (flagsResponse200) & {
   headers: Headers;
 };
-export type flagsResponseError = (flagsResponse401 | flagsResponse404 | flagsResponse422 | flagsResponse429) & {
+export type flagsResponseError = (flagsResponse404 | flagsResponse422 | flagsResponse429) & {
   headers: Headers;
 };
 
@@ -4359,11 +4314,6 @@ export type habitsResponse200 = {
   status: 200
 }
 
-export type habitsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type habitsResponse404 = {
   data: ErrorOut
   status: 404
@@ -4382,7 +4332,7 @@ export type habitsResponse429 = {
 export type habitsResponseSuccess = (habitsResponse200) & {
   headers: Headers;
 };
-export type habitsResponseError = (habitsResponse401 | habitsResponse404 | habitsResponse422 | habitsResponse429) & {
+export type habitsResponseError = (habitsResponse404 | habitsResponse422 | habitsResponse429) & {
   headers: Headers;
 };
 
@@ -4539,11 +4489,6 @@ export type historyResponse200 = {
   status: 200
 }
 
-export type historyResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type historyResponse404 = {
   data: ErrorOut
   status: 404
@@ -4562,7 +4507,7 @@ export type historyResponse429 = {
 export type historyResponseSuccess = (historyResponse200) & {
   headers: Headers;
 };
-export type historyResponseError = (historyResponse401 | historyResponse404 | historyResponse422 | historyResponse429) & {
+export type historyResponseError = (historyResponse404 | historyResponse422 | historyResponse429) & {
   headers: Headers;
 };
 
@@ -4719,11 +4664,6 @@ export type mapsFightsResponse200 = {
   status: 200
 }
 
-export type mapsFightsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type mapsFightsResponse404 = {
   data: ErrorOut
   status: 404
@@ -4742,7 +4682,7 @@ export type mapsFightsResponse429 = {
 export type mapsFightsResponseSuccess = (mapsFightsResponse200) & {
   headers: Headers;
 };
-export type mapsFightsResponseError = (mapsFightsResponse401 | mapsFightsResponse404 | mapsFightsResponse422 | mapsFightsResponse429) & {
+export type mapsFightsResponseError = (mapsFightsResponse404 | mapsFightsResponse422 | mapsFightsResponse429) & {
   headers: Headers;
 };
 
@@ -4899,11 +4839,6 @@ export type mapsOperatorResponse200 = {
   status: 200
 }
 
-export type mapsOperatorResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type mapsOperatorResponse404 = {
   data: ErrorOut
   status: 404
@@ -4922,7 +4857,7 @@ export type mapsOperatorResponse429 = {
 export type mapsOperatorResponseSuccess = (mapsOperatorResponse200) & {
   headers: Headers;
 };
-export type mapsOperatorResponseError = (mapsOperatorResponse401 | mapsOperatorResponse404 | mapsOperatorResponse422 | mapsOperatorResponse429) & {
+export type mapsOperatorResponseError = (mapsOperatorResponse404 | mapsOperatorResponse422 | mapsOperatorResponse429) & {
   headers: Headers;
 };
 
@@ -5079,11 +5014,6 @@ export type mapsUtilityResponse200 = {
   status: 200
 }
 
-export type mapsUtilityResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type mapsUtilityResponse404 = {
   data: ErrorOut
   status: 404
@@ -5102,7 +5032,7 @@ export type mapsUtilityResponse429 = {
 export type mapsUtilityResponseSuccess = (mapsUtilityResponse200) & {
   headers: Headers;
 };
-export type mapsUtilityResponseError = (mapsUtilityResponse401 | mapsUtilityResponse404 | mapsUtilityResponse422 | mapsUtilityResponse429) & {
+export type mapsUtilityResponseError = (mapsUtilityResponse404 | mapsUtilityResponse422 | mapsUtilityResponse429) & {
   headers: Headers;
 };
 
@@ -5259,11 +5189,6 @@ export type oneGameResponse200 = {
   status: 200
 }
 
-export type oneGameResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type oneGameResponse404 = {
   data: ErrorOut
   status: 404
@@ -5282,7 +5207,7 @@ export type oneGameResponse429 = {
 export type oneGameResponseSuccess = (oneGameResponse200) & {
   headers: Headers;
 };
-export type oneGameResponseError = (oneGameResponse401 | oneGameResponse404 | oneGameResponse422 | oneGameResponse429) & {
+export type oneGameResponseError = (oneGameResponse404 | oneGameResponse422 | oneGameResponse429) & {
   headers: Headers;
 };
 
@@ -5440,11 +5365,6 @@ export type oneRoundResponse200 = {
   status: 200
 }
 
-export type oneRoundResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type oneRoundResponse404 = {
   data: ErrorOut
   status: 404
@@ -5463,7 +5383,7 @@ export type oneRoundResponse429 = {
 export type oneRoundResponseSuccess = (oneRoundResponse200) & {
   headers: Headers;
 };
-export type oneRoundResponseError = (oneRoundResponse401 | oneRoundResponse404 | oneRoundResponse422 | oneRoundResponse429) & {
+export type oneRoundResponseError = (oneRoundResponse404 | oneRoundResponse422 | oneRoundResponse429) & {
   headers: Headers;
 };
 
@@ -5629,11 +5549,6 @@ export type matchupResponse200 = {
   status: 200
 }
 
-export type matchupResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type matchupResponse404 = {
   data: ErrorOut
   status: 404
@@ -5652,7 +5567,7 @@ export type matchupResponse429 = {
 export type matchupResponseSuccess = (matchupResponse200) & {
   headers: Headers;
 };
-export type matchupResponseError = (matchupResponse401 | matchupResponse404 | matchupResponse422 | matchupResponse429) & {
+export type matchupResponseError = (matchupResponse404 | matchupResponse422 | matchupResponse429) & {
   headers: Headers;
 };
 
@@ -5809,11 +5724,6 @@ export type operatorResponse200 = {
   status: 200
 }
 
-export type operatorResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type operatorResponse404 = {
   data: ErrorOut
   status: 404
@@ -5832,7 +5742,7 @@ export type operatorResponse429 = {
 export type operatorResponseSuccess = (operatorResponse200) & {
   headers: Headers;
 };
-export type operatorResponseError = (operatorResponse401 | operatorResponse404 | operatorResponse422 | operatorResponse429) & {
+export type operatorResponseError = (operatorResponse404 | operatorResponse422 | operatorResponse429) & {
   headers: Headers;
 };
 
@@ -5989,11 +5899,6 @@ export type overviewResponse200 = {
   status: 200
 }
 
-export type overviewResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type overviewResponse404 = {
   data: ErrorOut
   status: 404
@@ -6012,7 +5917,7 @@ export type overviewResponse429 = {
 export type overviewResponseSuccess = (overviewResponse200) & {
   headers: Headers;
 };
-export type overviewResponseError = (overviewResponse401 | overviewResponse404 | overviewResponse422 | overviewResponse429) & {
+export type overviewResponseError = (overviewResponse404 | overviewResponse422 | overviewResponse429) & {
   headers: Headers;
 };
 
@@ -6169,11 +6074,6 @@ export type playersResponse200 = {
   status: 200
 }
 
-export type playersResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type playersResponse404 = {
   data: ErrorOut
   status: 404
@@ -6192,7 +6092,7 @@ export type playersResponse429 = {
 export type playersResponseSuccess = (playersResponse200) & {
   headers: Headers;
 };
-export type playersResponseError = (playersResponse401 | playersResponse404 | playersResponse422 | playersResponse429) & {
+export type playersResponseError = (playersResponse404 | playersResponse422 | playersResponse429) & {
   headers: Headers;
 };
 
@@ -6349,11 +6249,6 @@ export type replayResponse200 = {
   status: 200
 }
 
-export type replayResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type replayResponse404 = {
   data: ErrorOut
   status: 404
@@ -6372,7 +6267,7 @@ export type replayResponse429 = {
 export type replayResponseSuccess = (replayResponse200) & {
   headers: Headers;
 };
-export type replayResponseError = (replayResponse401 | replayResponse404 | replayResponse422 | replayResponse429) & {
+export type replayResponseError = (replayResponse404 | replayResponse422 | replayResponse429) & {
   headers: Headers;
 };
 
@@ -6522,11 +6417,6 @@ export type reviewResponse200 = {
   status: 200
 }
 
-export type reviewResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type reviewResponse404 = {
   data: ErrorOut
   status: 404
@@ -6545,7 +6435,7 @@ export type reviewResponse429 = {
 export type reviewResponseSuccess = (reviewResponse200) & {
   headers: Headers;
 };
-export type reviewResponseError = (reviewResponse401 | reviewResponse404 | reviewResponse422 | reviewResponse429) & {
+export type reviewResponseError = (reviewResponse404 | reviewResponse422 | reviewResponse429) & {
   headers: Headers;
 };
 
@@ -6695,11 +6585,6 @@ export type sheetResponse200 = {
   status: 200
 }
 
-export type sheetResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type sheetResponse404 = {
   data: ErrorOut
   status: 404
@@ -6718,7 +6603,7 @@ export type sheetResponse429 = {
 export type sheetResponseSuccess = (sheetResponse200) & {
   headers: Headers;
 };
-export type sheetResponseError = (sheetResponse401 | sheetResponse404 | sheetResponse422 | sheetResponse429) & {
+export type sheetResponseError = (sheetResponse404 | sheetResponse422 | sheetResponse429) & {
   headers: Headers;
 };
 
@@ -6875,11 +6760,6 @@ export type spikeResponse200 = {
   status: 200
 }
 
-export type spikeResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type spikeResponse404 = {
   data: ErrorOut
   status: 404
@@ -6898,7 +6778,7 @@ export type spikeResponse429 = {
 export type spikeResponseSuccess = (spikeResponse200) & {
   headers: Headers;
 };
-export type spikeResponseError = (spikeResponse401 | spikeResponse404 | spikeResponse422 | spikeResponse429) & {
+export type spikeResponseError = (spikeResponse404 | spikeResponse422 | spikeResponse429) & {
   headers: Headers;
 };
 
@@ -7055,11 +6935,6 @@ export type spotsResponse200 = {
   status: 200
 }
 
-export type spotsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type spotsResponse404 = {
   data: ErrorOut
   status: 404
@@ -7078,7 +6953,7 @@ export type spotsResponse429 = {
 export type spotsResponseSuccess = (spotsResponse200) & {
   headers: Headers;
 };
-export type spotsResponseError = (spotsResponse401 | spotsResponse404 | spotsResponse422 | spotsResponse429) & {
+export type spotsResponseError = (spotsResponse404 | spotsResponse422 | spotsResponse429) & {
   headers: Headers;
 };
 
@@ -7235,11 +7110,6 @@ export type vetoResponse200 = {
   status: 200
 }
 
-export type vetoResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type vetoResponse404 = {
   data: ErrorOut
   status: 404
@@ -7258,7 +7128,7 @@ export type vetoResponse429 = {
 export type vetoResponseSuccess = (vetoResponse200) & {
   headers: Headers;
 };
-export type vetoResponseError = (vetoResponse401 | vetoResponse404 | vetoResponse422 | vetoResponse429) & {
+export type vetoResponseError = (vetoResponse404 | vetoResponse422 | vetoResponse429) & {
   headers: Headers;
 };
 
@@ -7415,11 +7285,6 @@ export type vetoPlanResponse200 = {
   status: 200
 }
 
-export type vetoPlanResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type vetoPlanResponse404 = {
   data: ErrorOut
   status: 404
@@ -7438,7 +7303,7 @@ export type vetoPlanResponse429 = {
 export type vetoPlanResponseSuccess = (vetoPlanResponse200) & {
   headers: Headers;
 };
-export type vetoPlanResponseError = (vetoPlanResponse401 | vetoPlanResponse404 | vetoPlanResponse422 | vetoPlanResponse429) & {
+export type vetoPlanResponseError = (vetoPlanResponse404 | vetoPlanResponse422 | vetoPlanResponse429) & {
   headers: Headers;
 };
 

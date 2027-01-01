@@ -1,16 +1,17 @@
-import base64
 from dataclasses import replace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from val_scout.api.middleware import guard
-from val_scout.api.middleware.guard import HEADERS, WRONG_PASSWORDS, Guard
+from val_scout.api.middleware.guard import HEADERS, Guard
+from val_scout.core.game import REPLAYS
 from val_scout.core.settings import Settings
 
-GATE = "sky"
+if TYPE_CHECKING:
+    import pytest
+
 ASK = "/api/teams"
 
 
@@ -21,16 +22,13 @@ def client_of(**changes: Any) -> TestClient:
     def page(path: str) -> str:
         return path
 
-    base = replace(Settings.from_env(), password=None, client_ip_header="x-real-ip")
+    base = replace(Settings.from_env(), client_ip_header="x-real-ip")
     Guard(replace(base, **changes)).install(app)
     return TestClient(app)
 
 
-def ask(client: TestClient, path: str = ASK, given: str | None = None, ip: str = "1") -> int:
-    headers = {"x-real-ip": ip}
-    if given is not None:
-        headers["Authorization"] = "Basic " + base64.b64encode(f"any:{given}".encode()).decode()
-    return client.get(path, headers=headers).status_code
+def ask(client: TestClient, path: str = ASK, ip: str = "1") -> int:
+    return client.get(path, headers={"x-real-ip": ip}).status_code
 
 
 def test_only_the_api_counts_toward_the_rate_limit() -> None:
@@ -40,33 +38,17 @@ def test_only_the_api_counts_toward_the_rate_limit() -> None:
     assert ask(client, "/") == 200
 
 
-def test_ten_wrong_passwords_block_one_client_for_a_minute(monkeypatch: pytest.MonkeyPatch) -> None:
-    now = 0.0
-    monkeypatch.setattr(guard.time, "monotonic", lambda: now)
-    client = client_of(password=GATE)
-    assert {ask(client, given="no") for _ in range(WRONG_PASSWORDS)} == {401}
-    assert ask(client, given=GATE) == 429
-    assert ask(client, "/api/health") == 200
-    assert ask(client, given=GATE, ip="2") == 200
-    now = guard.WINDOW_S + 1
-    assert ask(client, given=GATE) == 200
-
-
-def test_a_browser_that_has_not_asked_yet_is_not_a_wrong_password() -> None:
-    client = client_of(password=GATE)
-    assert {ask(client) for _ in range(WRONG_PASSWORDS + 1)} == {401}
-    assert ask(client, given=GATE) == 200
-
-
-@pytest.mark.parametrize("header", ["Basic", "Basic %%%", "Bearer sky", "Basic c2t5"])
-def test_a_header_without_the_password_is_refused(header: str) -> None:
-    assert client_of(password=GATE).get(ASK, headers={"Authorization": header}).status_code == 401
+def test_replays_have_a_lower_limit_of_their_own() -> None:
+    client = client_of()
+    replay = "/api/teams/a/matches/one/1"
+    assert {ask(client, replay) for _ in range(REPLAYS)} == {200}
+    assert [ask(client, replay), ask(client, replay, ip="2"), ask(client)] == [429, 200, 200]
 
 
 def test_every_answer_carries_the_security_headers() -> None:
-    client = client_of(password=GATE, rate_limit=1)
-    answers = [client.get(ASK), client.get(ASK), client.get("/", auth=("any", GATE))]
-    assert [a.status_code for a in answers] == [401, 429, 200]
+    client = client_of(rate_limit=1)
+    answers = [client.get(ASK), client.get(ASK), client.get("/")]
+    assert [a.status_code for a in answers] == [200, 429, 200]
     for answer in answers:
         assert {name: answer.headers[name] for name in HEADERS} == HEADERS
 

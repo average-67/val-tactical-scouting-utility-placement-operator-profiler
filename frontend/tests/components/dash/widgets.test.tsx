@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
+import { totalsOf } from '../../helpers/totals'
 import type { OverviewOut, Player } from '@/api/generated'
-import { Players, Rounds } from '@/components/dash/widgets'
+import { Openings, Players, Rounds } from '@/components/dash/widgets'
 
 const share = { count: 9, total: 18 }
 
@@ -22,7 +23,7 @@ const player = (name: string, kills: number) =>
     fights: null,
     agents: [],
     maps: [],
-    totals: { maps: 10, kills, deaths: 100, assists: 50, orbs: 0 },
+    totals: totalsOf({ kills, multikills: [{ kills: 2, rounds: { count: 15, total: 100 } }] }),
   }) as unknown as Player
 
 vi.mock('@/api/generated', async (original) => ({
@@ -56,4 +57,12 @@ it('prints the league beside the full buys', () => {
   render(<Rounds o={o} team="c9" window="2025" />)
   const tile = screen.getByText('Full buys won').closest('dt')?.parentElement
   expect(tile?.textContent).toContain('56%')
+})
+
+it('compares all five on what every match has when one has no round detail', () => {
+  render(<Openings team="c9" window="all" />)
+  expect(screen.getByRole('heading', { name: /Kills and survival/ })).toBeTruthy()
+  expect(screen.getByText('OXY')).toBeTruthy()
+  expect(screen.getByText('Jackk')).toBeTruthy()
+  expect(screen.getAllByText('30%')).toHaveLength(2)
 })

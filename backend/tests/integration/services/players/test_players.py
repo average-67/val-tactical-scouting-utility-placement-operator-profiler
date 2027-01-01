@@ -68,9 +68,9 @@ def test_the_line_up_is_the_five_of_the_newest_map(ours: PlayersOut) -> None:
 
 def test_rounds_and_totals_count_every_map(ours: PlayersOut) -> None:
     ace = _player(ours, "a-0")
-    assert ace.rounds == 38
-    assert ace.totals is not None
     assert (ace.totals.maps, ace.totals.kills, ace.totals.deaths) == (3, 3, 2)
+    assert (ace.totals.rounds, ace.totals.survived) == (57, share(55, 57))
+    assert [m.rounds.count for m in ace.totals.multikills] == [1, 0, 0, 0]
     assert {(w.weapon, w.kills) for w in ace.weapon_kills} == {
         ("classic", share(1, 3)),
         ("operator", share(1, 3)),
@@ -85,6 +85,10 @@ def test_an_agent_counts_every_map_with_or_without_round_detail(ours: PlayersOut
         assert sum(a.kills for a in player.agents) == player.totals.kills
     late = _player(ours, "a-5")
     assert late.fights is None
+    assert (late.totals.rounds, late.totals.survived) == (19, share(19, 19))
+    assert [(m.map, m.won.total, m.agent, m.site) for m in late.maps] == [
+        ("ascent", 1, "viper", None)
+    ]
     assert [(a.games, a.won.total) for a in late.agents] == [(share(1, 1), 1)]
 
 
@@ -102,8 +106,10 @@ def test_a_player_has_fights_guns_and_trades(ours: PlayersOut) -> None:
         ("pistol", "classic", share(4, 4)),
         ("sniper", "operator", share(2, 38)),
     ]
-    assert ace.big_rounds is not None
-    assert [(m.kills, m.rounds) for m in ace.big_rounds.multikills] == [(2, share(1, 38))]
+    assert [(m.map, m.won.total, m.kills, m.deaths) for m in ace.maps] == [
+        ("ascent", 2, 3, 2),
+        ("bind", 1, 0, 0),
+    ]
 
 
 def test_utility_counts_what_was_used_and_what_was_left(ours: PlayersOut) -> None:

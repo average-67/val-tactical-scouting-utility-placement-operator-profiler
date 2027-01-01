@@ -52,12 +52,8 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.retry,
   },
   rate_limited: {
-    text: 'Too many requests at once. Wait a few seconds, then try again.',
+    text: 'Too many requests at once. Wait a minute, then try again.',
     fix: ErrorFix.retry,
-  },
-  unauthorized: {
-    text: 'The data server refused access. Check that you opened the right address.',
-    fix: ErrorFix.none,
   },
 }
 

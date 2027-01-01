@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 from val_scout.core.numbers.evidence import Share
 from val_scout.core.rules import TRADE_WINDOW
-from val_scout.dao.reads.events import hits, kills, loadouts, spike_acts
+from val_scout.dao.reads.events import hits, kills, loadouts
 from val_scout.dao.reads.games import games_by_id
 from val_scout.dao.reads.rounds import round_facts
 from val_scout.dao.store import kept
@@ -25,7 +25,6 @@ class Played(NamedTuple):
 
 RIFLES = ("vandal", "phantom")
 SNIPERS = ("operator", "outlaw", "marshal")
-MULTI_MIN = 2
 PISTOLS = (
     "sheriff",
     "ghost",
@@ -34,7 +33,6 @@ PISTOLS = (
     "shorty",
     "classic",
 )
-ACTIONS = {"planted": "plants", "defused": "defuses"}
 MOST = 5
 
 
@@ -128,10 +126,8 @@ class Round:
         for player, team in self.team_of.items():
             alive[team].add(player)
         clutch: dict[str, tuple[int, int]] = {}
-        made: Counter[int] = Counter()
         for kill in self.kills:
             if kill.killer_team != kill.victim_team:
-                made[kill.killer] += 1
                 self._add(kill.killer, "kills")
             self._add(kill.victim, "deaths")
             if kill.victim not in self.killed:
@@ -146,13 +142,7 @@ class Round:
                 others = sum(len(v) for x, v in alive.items() if x != team)
                 if len(left) == 1 and others and team not in clutch:
                     clutch[team] = (next(iter(left)), min(others, MOST))
-        self._multi(made)
         self._clutches(clutch)
-
-    def _multi(self, made: Counter[int]) -> None:
-        for player, n in made.items():
-            if n >= MULTI_MIN:
-                self._add(player, f"multi:{min(n, MOST)}")
 
     def _clutches(self, clutch: dict[str, tuple[int, int]]) -> None:
         for team, (player, against) in clutch.items():
@@ -211,13 +201,9 @@ def player_games(store: Store, game: int) -> dict[tuple[str, int], PlayerGame]:
         for hit in hits(store).get((game, team), ()):
             dealt[hit.round].append(hit)
     killed = by_round(kills(store).get(game, ()))
-    acts = by_round(spike_acts(store).get(game, ()))
     out: dict[tuple[str, int], PlayerGame] = {}
     for number, played in players.items():
         lines = Round(played, killed.get(number, []), dealt.get(number, [])).lines()
-        for act in acts.get(number, ()):
-            if act.player in lines and act.action in ACTIONS:
-                lines[act.player][ACTIONS[act.action]] += 1
         for p in played:
             key = (p.team, p.held.player)
             if key not in out:

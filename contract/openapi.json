@@ -452,7 +452,7 @@
             "type": "string"
           },
           "deaths": {
-            "description": "His deaths on it.",
+            "description": "Their deaths on it.",
             "title": "Deaths",
             "type": "integer"
           },
@@ -461,7 +461,7 @@
             "description": "count = the player's maps on it; total = the player's maps."
           },
           "kills": {
-            "description": "His kills on it, over the same maps.",
+            "description": "Their kills on it, over the same maps.",
             "title": "Kills",
             "type": "integer"
           },
@@ -657,43 +657,6 @@
           "half_lead_held"
         ],
         "title": "BetweenMaps",
-        "type": "object"
-      },
-      "BigRounds": {
-        "description": "Multikills, clutches by kind, plants and defuses.",
-        "properties": {
-          "clutches": {
-            "description": "1v1 to 1v5, only those he played.",
-            "items": {
-              "$ref": "#/components/schemas/ClutchKind"
-            },
-            "title": "Clutches",
-            "type": "array"
-          },
-          "defuses": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = spikes he defused; total = his defense rounds."
-          },
-          "multikills": {
-            "description": "2 to 5 kills, only those he made.",
-            "items": {
-              "$ref": "#/components/schemas/Multikill"
-            },
-            "title": "Multikills",
-            "type": "array"
-          },
-          "plants": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = spikes he planted; total = his attack rounds."
-          }
-        },
-        "required": [
-          "multikills",
-          "clutches",
-          "plants",
-          "defuses"
-        ],
-        "title": "BigRounds",
         "type": "object"
       },
       "Bonus": {
@@ -1052,7 +1015,7 @@
         "description": "Clutches against a number of enemies.",
         "properties": {
           "against": {
-            "description": "Enemies alive when he became his team's last player: 1 to 5.",
+            "description": "Enemies alive when they became their team's last player: 1 to 5.",
             "title": "Against",
             "type": "integer"
           },
@@ -1231,8 +1194,7 @@
           "map_required",
           "not_found",
           "method_not_allowed",
-          "rate_limited",
-          "unauthorized"
+          "rate_limited"
         ],
         "title": "ErrorCode",
         "type": "string"
@@ -1383,42 +1345,42 @@
         "description": "A player's fights over some rounds. A record, not a forecast.",
         "properties": {
           "assists": {
-            "description": "Players of the other team he hit in the round before a teammate killed them (damage only: the data has no flash or ability assists).",
+            "description": "Players of the other team they hit in the round before a teammate killed them (damage only: the data has no flash or ability assists).",
             "title": "Assists",
             "type": "integer"
           },
           "clutches": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = rounds won after he was the last of his team alive against one or more players; total = such rounds."
+            "description": "count = rounds won after they were the last of their team alive against one or more players; total = such rounds."
           },
           "damage": {
-            "description": "Damage he dealt to the other team.",
+            "description": "Damage they dealt to the other team.",
             "title": "Damage",
             "type": "integer"
           },
           "deaths": {
-            "description": "Times he was killed.",
+            "description": "Times they were killed.",
             "title": "Deaths",
             "type": "integer"
           },
           "first_deaths": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = rounds he was the round's first death; total = `rounds`."
+            "description": "count = rounds they were the round's first death; total = `rounds`."
           },
           "first_kills": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = rounds he made the round's first kill (after the buy phase); total = `rounds`."
+            "description": "count = rounds they made the round's first kill (after the buy phase); total = `rounds`."
           },
           "head": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = his hits on the head; total = his hits on head, body or legs."
+            "description": "count = their hits on the head; total = their hits on head, body or legs."
           },
           "kast": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = rounds he killed, assisted, survived or was traded in (a teammate killed his killer within 5 s); total = `rounds`."
+            "description": "count = rounds they killed, assisted, survived or were traded in (a teammate killed their killer within 5 s); total = `rounds`."
           },
           "kills": {
-            "description": "Players of the other team he killed.",
+            "description": "Players of the other team they killed.",
             "title": "Kills",
             "type": "integer"
           },
@@ -1429,7 +1391,7 @@
           },
           "survived": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = rounds he was not killed in; total = `rounds`."
+            "description": "count = rounds they were not killed in; total = `rounds`."
           }
         },
         "required": [
@@ -1837,13 +1799,13 @@
         "description": "How often a player buys one gun of a kind.",
         "properties": {
           "kind": {
-            "description": "`rifle`: Vandal or Phantom, over rounds he held either; `pistol`: the best pistol he held in pistol rounds; `sniper`: a sniper rifle, over all his rounds.",
+            "description": "`rifle`: Vandal or Phantom, over rounds they held either; `pistol`: the best pistol they held in pistol rounds; `sniper`: a sniper rifle, over all their rounds.",
             "title": "Kind",
             "type": "string"
           },
           "rounds": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = rounds he held it; total = his rounds with a gun of that kind."
+            "description": "count = rounds they held it; total = their rounds with a gun of that kind."
           },
           "weapon": {
             "description": "Weapon name.",
@@ -2750,7 +2712,7 @@
                 "type": "null"
               }
             ],
-            "description": "Game place name nearest where he most often first stood that far out, with `map`; null when he never lurked or the place is off the map.",
+            "description": "Game place name nearest where they most often first stood that far out, with `map`; null when they never lurked or the place is off the map.",
             "title": "Callout"
           },
           "map": {
@@ -2762,12 +2724,12 @@
                 "type": "null"
               }
             ],
-            "description": "Map of the top place; null when he never lurked.",
+            "description": "Map of the top place; null when they never lurked.",
             "title": "Map"
           },
           "rounds": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = attack rounds he stood 30 m or more from the mean of the other attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = his attack rounds with such a sample. A record, not a forecast."
+            "description": "count = attack rounds they stood 30 m or more from the mean of the other attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = their attack rounds with such a sample. A record, not a forecast."
           }
         },
         "required": [
@@ -2890,17 +2852,23 @@
                 "type": "null"
               }
             ],
-            "description": "His most played agent on it (ties by name).",
+            "description": "Their most played agent on it (ties by name).",
             "title": "Agent"
           },
           "agent_maps": {
-            "description": "His maps on it on `agent`.",
+            "description": "Their maps on it on `agent`.",
             "title": "Agent Maps",
             "type": "integer"
           },
-          "fights": {
-            "$ref": "#/components/schemas/Fights",
-            "description": "His fights on it."
+          "deaths": {
+            "description": "Their deaths on it.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "kills": {
+            "description": "Their kills on it.",
+            "title": "Kills",
+            "type": "integer"
           },
           "map": {
             "description": "Map name.",
@@ -2916,7 +2884,7 @@
                 "type": "null"
               }
             ],
-            "description": "The site he stood nearest 20 s into his defence rounds most often; null without a position sample.",
+            "description": "The site they stood nearest 20 s into their defence rounds most often; null without a position sample.",
             "title": "Site"
           },
           "site_rounds": {
@@ -2928,11 +2896,11 @@
                 "type": "null"
               }
             ],
-            "description": "count = defence rounds he stood nearest `site`; total = his defence rounds with a position sample."
+            "description": "count = defence rounds they stood nearest `site`; total = their defence rounds with a position sample."
           },
           "won": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = his maps on it won; total = his maps on it."
+            "description": "count = their maps on it won; total = their maps on it."
           }
         },
         "required": [
@@ -2940,7 +2908,8 @@
           "won",
           "agent",
           "agent_maps",
-          "fights",
+          "kills",
+          "deaths",
           "site",
           "site_rounds"
         ],
@@ -3406,7 +3375,7 @@
           },
           "rounds": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = rounds with exactly that many kills; total = his rounds."
+            "description": "count = rounds with exactly that many kills; total = their rounds."
           }
         },
         "required": [
@@ -3440,7 +3409,7 @@
         "description": "The agent we expect one player of the team's latest five to take on the map next.",
         "properties": {
           "agent": {
-            "description": "The agent called: his own of the team's last time on the map; a player who was not there takes the one left over.",
+            "description": "The agent called: their own of the team's last time on the map; a player who was not there takes the one left over.",
             "title": "Agent",
             "type": "string"
           },
@@ -4230,16 +4199,13 @@
             "title": "Agents",
             "type": "array"
           },
-          "big_rounds": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/BigRounds"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null without round detail."
+          "clutches": {
+            "description": "1v1 to 1v5, only those they played; empty without round detail.",
+            "items": {
+              "$ref": "#/components/schemas/ClutchKind"
+            },
+            "title": "Clutches",
+            "type": "array"
           },
           "fights": {
             "anyOf": [
@@ -4250,7 +4216,7 @@
                 "type": "null"
               }
             ],
-            "description": "His fights in the slice; null without round detail."
+            "description": "Their fights in the maps with round detail; null without one."
           },
           "guns": {
             "description": "Rifle, pistol, then sniper picks, most rounds first.",
@@ -4280,10 +4246,10 @@
                 "type": "null"
               }
             ],
-            "description": "Null when no attack round of his has a position sample."
+            "description": "Null when no attack round of theirs has a position sample."
           },
           "maps": {
-            "description": "Per map, most maps first (ties by name); with `map` that map alone.",
+            "description": "Per map, most maps first (ties by name), with round detail or not; with `map` that map alone.",
             "items": {
               "$ref": "#/components/schemas/MapFights"
             },
@@ -4304,19 +4270,14 @@
                 "type": "null"
               }
             ],
-            "description": "Over every map of the window; null with `map` or when he never held the Operator: count = rounds he was not killed in; total = rounds he held the Operator at the end of the buy phase."
+            "description": "Over every map of the window; null with `map` or when they never held the Operator: count = rounds they were not killed in; total = rounds they held the Operator at the end of the buy phase."
           },
           "played": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's maps for the team; total = the team's maps."
           },
-          "rounds": {
-            "description": "Rounds the player played for the team in the slice; 0 without round detail.",
-            "title": "Rounds",
-            "type": "integer"
-          },
           "sides": {
-            "description": "His fights per side, attack first.",
+            "description": "Their fights per side, attack first.",
             "items": {
               "$ref": "#/components/schemas/SideFights"
             },
@@ -4325,10 +4286,10 @@
           },
           "totals": {
             "$ref": "#/components/schemas/Totals",
-            "description": "His numbers over every map of the slice."
+            "description": "Their numbers over every map of the slice."
           },
           "trades": {
-            "description": "The teammates who traded his deaths, most first (ties by name).",
+            "description": "The teammates who traded their deaths, most first (ties by name).",
             "items": {
               "$ref": "#/components/schemas/Trade"
             },
@@ -4347,7 +4308,7 @@
             "description": "Null without round detail."
           },
           "weapon_kills": {
-            "description": "His kills by weapon over every map of the slice, with round detail or not, most first (ties by name).",
+            "description": "Their kills by weapon over every map of the slice, with round detail or not, most first (ties by name).",
             "items": {
               "$ref": "#/components/schemas/WeaponKills"
             },
@@ -4360,7 +4321,6 @@
           "played",
           "agents",
           "totals",
-          "rounds",
           "operator_survival",
           "lurks",
           "league_operator_survival",
@@ -4370,7 +4330,7 @@
           "weapon_kills",
           "trades",
           "guns",
-          "big_rounds",
+          "clutches",
           "utility"
         ],
         "title": "Player",
@@ -5276,7 +5236,7 @@
         "properties": {
           "fights": {
             "$ref": "#/components/schemas/Fights",
-            "description": "His fights on that side."
+            "description": "Their fights on that side."
           },
           "side": {
             "$ref": "#/components/schemas/Side",
@@ -6269,29 +6229,54 @@
         "description": "What a player did over every map of the slice, with round detail or not.",
         "properties": {
           "assists": {
-            "description": "His assists, as the game counts them.",
+            "description": "Their assists, as the game counts them.",
             "title": "Assists",
             "type": "integer"
           },
           "deaths": {
-            "description": "His deaths.",
+            "description": "Their deaths.",
             "title": "Deaths",
             "type": "integer"
           },
+          "defuses": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = spikes they defused; total = their defense rounds."
+          },
           "kills": {
-            "description": "His kills in them.",
+            "description": "Their kills in them.",
             "title": "Kills",
             "type": "integer"
           },
           "maps": {
-            "description": "His maps for the team.",
+            "description": "Their maps for the team.",
             "title": "Maps",
             "type": "integer"
           },
+          "multikills": {
+            "description": "Rounds with 2, 3, 4 and 5 kills, always the four.",
+            "items": {
+              "$ref": "#/components/schemas/Multikill"
+            },
+            "title": "Multikills",
+            "type": "array"
+          },
           "orbs": {
-            "description": "Ultimate orbs he took.",
+            "description": "Ultimate orbs they took.",
             "title": "Orbs",
             "type": "integer"
+          },
+          "plants": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = spikes they planted; total = their attack rounds."
+          },
+          "rounds": {
+            "description": "Rounds they played.",
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "survived": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds they were not killed in; total = `rounds`."
           }
         },
         "required": [
@@ -6299,7 +6284,12 @@
           "kills",
           "deaths",
           "assists",
-          "orbs"
+          "orbs",
+          "rounds",
+          "survived",
+          "multikills",
+          "plants",
+          "defuses"
         ],
         "title": "Totals",
         "type": "object"
@@ -6314,7 +6304,7 @@
           },
           "traded": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = his deaths this teammate traded (killed his killer within 5 s); total = his deaths."
+            "description": "count = their deaths this teammate traded (killed their killer within 5 s); total = their deaths."
           }
         },
         "required": [
@@ -6945,7 +6935,7 @@
         "properties": {
           "kills": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = his kills with it; total = all his kills."
+            "description": "count = their kills with it; total = all their kills."
           },
           "weapon": {
             "description": "Weapon name; `ability` for kills by an ability.",
@@ -7096,7 +7086,7 @@
     }
   },
   "info": {
-    "description": "\nVALORANT match preparation for coaches: scouting reports, map play, single matches and a veto plan\nagainst the next opponent, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by handle, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 rounds); the client divides it and greys a\nsmall `total`. A record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", a season, an event or a range of patches;\n`/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the games an answer\ncounts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A filter the route\ncannot apply is 422.\n\n**Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place\nof utility is where its caster stood. Times are seconds after the buy phase.\n\n**Errors.** Every 401, 404, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results, `not_recorded` that nobody wrote it down (map vetoes of some events).\n\n**Access.** With a password set, every route but `/api/health` asks for it: HTTP Basic, any user\nname. Each client may send a limited number of requests a minute.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc.\nGame images come from Riot's VALORANT content catalog; no Riot logos are used.\n",
+    "description": "\nVALORANT match preparation for coaches: scouting reports, map play, single matches and a veto plan\nagainst the next opponent, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by handle, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 rounds); the client divides it and greys a\nsmall `total`. A record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", a season, an event or a range of patches;\n`/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the games an answer\ncounts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A filter the route\ncannot apply is 422.\n\n**Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place\nof utility is where its caster stood. Times are seconds after the buy phase.\n\n**Errors.** Every 404, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results, `not_recorded` that nobody wrote it down (map vetoes of some events).\n\n**Access.** Open to read, without a key. Each client may send a limited number of requests a\nminute, and far fewer for single matches.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc.\nGame images come from Riot's VALORANT content catalog; no Riot logos are used.\n",
     "title": "val-scout",
     "version": "0.1.0"
   },
@@ -7116,24 +7106,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7194,24 +7166,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7277,24 +7231,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -7354,24 +7290,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7436,24 +7354,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7575,24 +7475,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7792,24 +7674,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -7934,24 +7798,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8150,24 +7996,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8462,24 +8290,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -8681,24 +8491,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8952,24 +8744,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9287,24 +9061,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -9491,24 +9247,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -9685,24 +9423,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9898,24 +9618,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10186,24 +9888,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -10377,24 +10061,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10576,24 +10242,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -10742,24 +10390,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10911,24 +10541,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -11110,24 +10722,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -11303,24 +10897,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -11599,24 +11175,6 @@
             },
             "description": "Successful Response"
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -11796,24 +11354,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -12014,24 +11554,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {

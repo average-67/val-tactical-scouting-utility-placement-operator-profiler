@@ -31,7 +31,7 @@ def test_a_round_counts_kills_trades_clutches_assists_and_kast() -> None:
     assert (bee["traded"], bee[f"traded_by:{ACE}"]) == (1, 1)
     assert (bee["assists"], bee["damage"], bee["head"], bee["hits"]) == (1, 60, 1, 2)
     assert (ace["clutches"], ace["clutches_won"]) == (1, 1)
-    assert (ace["clutch:2"], ace["clutch_won:2"], ace["multi:2"]) == (1, 1, 1)
+    assert (ace["clutch:2"], ace["clutch_won:2"]) == (1, 1)
     assert (ace["kast"], bee["kast"], xan["kast"], yul["kast"]) == (1, 1, 1, 0)
 
 

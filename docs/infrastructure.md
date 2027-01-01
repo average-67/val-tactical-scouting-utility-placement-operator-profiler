@@ -64,10 +64,8 @@ A laptop needs none of these. In the cloud they are variables of the service.
 | -- | -- | -- | -- |
 | all but frontend | `DATABASE_URL` | the database of `compose.yaml` | address of PostgreSQL |
 | backend | `LOGOS_URL` | unset: badges | where the team logos are |
-| backend | `APP_PASSWORD` | unset: open | password for the whole app except `/api/health`, with any user name |
 | backend | `RATE_LIMIT` | `1200` | API requests per minute per client |
 | backend | `CLIENT_IP_HEADER` | unset; `x-real-ip` in the image | proxy header that names the client |
-| backend | `CORS_ORIGINS` | unset | other browser origins that may call the API |
 | frontend | `API_ADDRESS` | `localhost:8200` | where Caddy sends `/api` |
 | grid_loader | `GRID_KEY` | unset | the GRID Open Access key |
 

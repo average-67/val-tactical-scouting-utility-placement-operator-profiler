@@ -3,13 +3,13 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.numbers.evidence import Share
 from val_scout.core.numbers.order import ranked
-from val_scout.dao.reads.events import loadouts
 from val_scout.dao.reads.games import seats
-from val_scout.dao.reads.totals import assists, weapon_kills
-from val_scout.dao.store import kept
+from val_scout.dao.reads.totals import RoundCounts, assists, round_counts, weapon_kills
 from val_scout.schemas.players import (
     AgentRate,
     AssistPair,
+    MapFights,
+    Multikill,
     Player,
     PlayersOut,
     Totals,
@@ -23,7 +23,7 @@ from val_scout.services.utility import uses as utility_use
 if TYPE_CHECKING:
     from val_scout.dao.reads.games import Seat
     from val_scout.dao.store import Store
-    from val_scout.services.matches.slices import Counted, Pair, Slice
+    from val_scout.services.matches.slices import Slice
 
 LAST_MAPS = 20
 ABILITY = "ability"
@@ -31,20 +31,15 @@ ABILITY = "ability"
 
 class Played(NamedTuple):
     seat: Seat
+    counts: RoundCounts
+    map: str
     won: bool
+    detail: bool
 
 
 class Mapped(NamedTuple):
     map: str
     agent: str | None
-
-
-@kept
-def player_rounds(store: Store) -> Counted[int]:
-    out: dict[Pair, Counter[int]] = {}
-    for pair, found in loadouts(store).items():
-        out[pair] = Counter(r.player for r in found)
-    return out
 
 
 def rank_on_map(
@@ -75,9 +70,11 @@ def _agents(played: list[Mapped], map_name: str | None) -> list[tuple[str, int]]
 
 def _seats(store: Store, s: Slice) -> dict[int, list[Played]]:
     found: dict[int, list[Played]] = defaultdict(list)
+    counted = round_counts(store)
     for g in games_in(store, s):
         for seat in seats(store).get((g.game, s.team), ()):
-            found[seat.player].append(Played(seat, g.winner == s.team))
+            counts = counted.get((g.game, s.team), {}).get(seat.player, RoundCounts())
+            found[seat.player].append(Played(seat, counts, g.map, g.winner == s.team, g.detail))
     return found
 
 
@@ -95,17 +92,23 @@ def _rates(played: list[Played], agents: list[tuple[str, int]], maps: int) -> li
     ]
 
 
-def _totals(found: dict[int, list[Played]]) -> dict[int, Totals]:
-    return {
-        player: Totals(
-            maps=len(played),
-            kills=sum(p.seat.kills for p in played),
-            deaths=sum(p.seat.deaths for p in played),
-            assists=sum(p.seat.assists for p in played),
-            orbs=sum(p.seat.orbs for p in played),
-        )
-        for player, played in found.items()
-    }
+def _totals(played: list[Played]) -> Totals:
+    c = RoundCounts(*map(sum, zip(*(p.counts for p in played), strict=True)))
+    return Totals(
+        maps=len(played),
+        kills=sum(p.seat.kills for p in played),
+        deaths=sum(p.seat.deaths for p in played),
+        assists=sum(p.seat.assists for p in played),
+        orbs=sum(p.seat.orbs for p in played),
+        rounds=c.rounds,
+        survived=Share(count=c.survived, total=c.rounds),
+        multikills=[
+            Multikill(kills=kills, rounds=Share(count=n, total=c.rounds))
+            for kills, n in enumerate((c.kills_2, c.kills_3, c.kills_4, c.kills_5), 2)
+        ],
+        plants=Share(count=c.plants, total=c.attack_rounds),
+        defuses=Share(count=c.defuses, total=c.defense_rounds),
+    )
 
 
 class Squad:
@@ -113,9 +116,8 @@ class Squad:
         self.store, self.s = store, s
         self.names = lineup(store, s)
         self.team_maps = len(games_in(store, s))
-        self.rounds = own(store, player_rounds, s)
         self.seats = _seats(store, s)
-        self.totals = _totals(self.seats)
+        self.totals = {player: _totals(played) for player, played in self.seats.items()}
         self.guns = own(store, weapon_kills, s)
 
     def weapon_kills(self, player: int) -> list[WeaponKills]:
@@ -127,6 +129,30 @@ class Squad:
             for gun, n in ranked(found)
             if n > 0
         ]
+
+    def maps(self, player: int) -> list[MapFights]:
+        by_map: dict[str, list[Played]] = defaultdict(list)
+        for p in self.seats[player]:
+            by_map[p.map].append(p)
+        return [
+            self._on_map(player, name, by_map[name])
+            for name in sorted(by_map, key=lambda m: (-len(by_map[m]), m))
+        ]
+
+    def _on_map(self, player: int, name: str, played: list[Played]) -> MapFights:
+        agents = ranked(Counter(p.seat.agent for p in played if p.seat.agent))
+        agent, maps = agents[0] if agents else (None, 0)
+        held = fights.site_held(self.store, self.s.on(name), player)
+        return MapFights(
+            map=name,
+            won=Share(count=sum(p.won for p in played), total=len(played)),
+            agent=agent,
+            agent_maps=maps,
+            kills=sum(p.seat.kills for p in played),
+            deaths=sum(p.seat.deaths for p in played),
+            site=held[0] if held else None,
+            site_rounds=held[1] if held else None,
+        )
 
     def assists(self) -> list[AssistPair]:
         names = self.names
@@ -145,26 +171,24 @@ class Squad:
         n = sum(s.map in {None, m.map} for m in played)
         if not n:
             return None
-        rounds = self.rounds[player]
         stood = None if s.map else traits.operator_survival(self.store, s, player)
         f = fights.build(self.store, s, player)
-        maps = sum(m.won.total for m in f.maps) if f else 0
+        maps = sum(p.detail for p in self.seats[player])
         return Player(
             name=self.names[player],
             played=Share(count=n, total=self.team_maps),
             agents=_rates(self.seats[player], _agents(played, s.map), n),
             totals=self.totals[player],
-            rounds=rounds,
             lurks=lurk.build(self.store, s, player),
             operator_survival=stood[0] if stood else None,
             league_operator_survival=stood[1] if stood else None,
             fights=f.fights if f else None,
             sides=f.sides if f else [],
-            maps=f.maps if f else [],
+            maps=self.maps(player),
             guns=f.guns if f else [],
             weapon_kills=self.weapon_kills(player),
             trades=f.trades if f else [],
-            big_rounds=f.big_rounds if f else None,
+            clutches=f.clutches if f else [],
             utility=utility_use.of_player(self.store, s, player, maps),
         )
 

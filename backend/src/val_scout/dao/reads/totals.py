@@ -34,6 +34,32 @@ def assists(store: Store) -> dict[Pair, dict[tuple[int, int], int]]:
     return dict(found)
 
 
+class RoundCounts(NamedTuple):
+    attack_rounds: int = 0
+    defense_rounds: int = 0
+    survived: int = 0
+    plants: int = 0
+    defuses: int = 0
+    kills_2: int = 0
+    kills_3: int = 0
+    kills_4: int = 0
+    kills_5: int = 0
+
+    @property
+    def rounds(self) -> int:
+        return self.attack_rounds + self.defense_rounds
+
+
+@kept
+def round_counts(store: Store) -> dict[Pair, dict[int, RoundCounts]]:
+    c = t.round_counts.c
+    query = select(c.game, c.team, c.player, *(c[name] for name in RoundCounts._fields))
+    found: dict[Pair, dict[int, RoundCounts]] = defaultdict(dict)
+    for game, team, player, *row in store.rows(query.where(store.in_scope(t.round_counts))):
+        found[game, team][player] = RoundCounts(*row)
+    return dict(found)
+
+
 class SideChoice(NamedTuple):
     map: str
     by: str

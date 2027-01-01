@@ -1,15 +1,13 @@
-from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from fastapi.testclient import TestClient
 
 from support.client import client_of
 from support.world import three_team_league
-from val_scout.api.app import create_app
-from val_scout.core.settings import Settings
 
 if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
     from conftest import Save
 
 T = "/api/teams/alpha-esports"
@@ -92,13 +90,6 @@ def test_a_wrong_method_on_a_known_path_is_405(client: TestClient, method: str) 
         405,
         {"code": "method_not_allowed", "params": {"method": method, "path": "/api/health"}},
     )
-
-
-def test_the_password_gate_is_a_code(url: str) -> None:
-    gated = create_app(replace(Settings.from_env(), database_url=url, password="sky"))  # noqa: S106
-    found = TestClient(gated).get("/api/teams")
-    assert (found.status_code, found.json()) == (401, {"code": "unauthorized", "params": {}})
-    assert "WWW-Authenticate" in found.headers
 
 
 def test_the_contract_names_only_our_error_shape(client: TestClient) -> None:

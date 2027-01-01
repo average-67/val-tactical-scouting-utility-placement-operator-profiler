@@ -9,7 +9,7 @@ The API: FastAPI over the PostgreSQL database in [database/](../database). How i
 | Folder | Holds |
 | -- | -- |
 | `cli.py` | the commands `serve`, `evaluate`, `openapi` |
-| `api/` | `app.py` (`create_app`), `routes/` (one module per area), `middleware/` (password and rate limit, error answers, the cache of answers), `policy.py` (which filters make sense) |
+| `api/` | `app.py` (`create_app`), `routes/` (one module per area), `middleware/` (the rate limit, error answers, the cache of answers), `policy.py` (which filters make sense) |
 | [`evaluate/`](src/val_scout/evaluate/README.md) | one class per test, a `Study`, in a folder per subject; `evaluation.py` runs them, `markdown.py` writes `docs/evaluation.md`, `base/walk.py` says which games are history for which |
 | [`services/`](src/val_scout/services/README.md) | what each page shows: `build(store, team, window, ...)`, in a folder per subject. `live/dataset.py` holds the data of the current load, `live/answers.py` the list of questions |
 | `dao/` | all SQL: `tables.py` (the views of schema `api`), `store.py` (a reader that keeps what it read), `reads/` |
@@ -36,7 +36,7 @@ The API: FastAPI over the PostgreSQL database in [database/](../database). How i
 ## API
 
 - Resources first, plural, in the path (`/api/teams/{team}/players`). Window, map and opponent are query parameters. Kebab-case paths, snake_case JSON, no version: the contract is the version.
-- 404 for something unknown or no games, 422 for wrong parameters, 401 and 429 from the guard. Every error is `ErrorOut {code, params}`.
+- 404 for something unknown or no games, 422 for wrong parameters, 429 from the guard. Every error is `ErrorOut {code, params}`.
 - After a change of a model or a route: `uv run val-scout openapi`, then `npm run api` in `frontend/`.
 
 ## Tests

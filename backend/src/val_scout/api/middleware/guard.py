@@ -1,5 +1,3 @@
-import base64
-import secrets
 import time
 from collections import OrderedDict, deque
 from typing import TYPE_CHECKING
@@ -7,7 +5,7 @@ from typing import TYPE_CHECKING
 from starlette import status
 
 from val_scout.api.middleware.errors import error_response
-from val_scout.core.game import NAME
+from val_scout.core.game import REPLAYS
 from val_scout.schemas.enums import ErrorCode
 
 if TYPE_CHECKING:
@@ -18,7 +16,7 @@ if TYPE_CHECKING:
 
 WINDOW_S = 60.0
 MAX_CLIENTS = 10_000
-WRONG_PASSWORDS = 10
+REPLAY = "/matches/"
 HEADERS = {
     "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
     "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -54,10 +52,9 @@ class Recent:
 
 class Guard:
     def __init__(self, settings: Settings) -> None:
-        self.password = settings.password.encode() if settings.password else None
         self.header = settings.client_ip_header
         self.requests = Recent(settings.rate_limit)
-        self.wrong = Recent(WRONG_PASSWORDS)
+        self.replays = Recent(REPLAYS)
 
     def install(self, app: FastAPI) -> None:
         app.middleware("http")(self)
@@ -68,38 +65,16 @@ class Guard:
         return response
 
     def _refusal(self, request: Request) -> Response | None:
+        path = request.url.path
+        if not path.startswith("/api/"):
+            return None
+        counted = [self.requests, self.replays] if REPLAY in path else [self.requests]
         client = self._client(request)
-        if request.url.path.startswith("/api/"):
-            if self.requests.full(client):
-                return self._too_many()
-            self.requests.add(client)
-        if self.password is None or request.url.path == "/api/health":
-            return None
-        if self.wrong.full(client):
-            return self._too_many()
-        given = self._given(request)
-        if given is not None and secrets.compare_digest(given, self.password):
-            return None
-        if given is not None:
-            self.wrong.add(client)
-        challenge = {"WWW-Authenticate": f'Basic realm="{NAME}"'}
-        return error_response(
-            ErrorCode.unauthorized, status.HTTP_401_UNAUTHORIZED, headers=challenge
-        )
-
-    @staticmethod
-    def _too_many() -> Response:
-        return error_response(ErrorCode.rate_limited, status.HTTP_429_TOO_MANY_REQUESTS)
-
-    @staticmethod
-    def _given(request: Request) -> bytes | None:
-        scheme, _, value = request.headers.get("authorization", "").partition(" ")
-        if not scheme:
-            return None
-        try:
-            return base64.b64decode(value).partition(b":")[2] if scheme.lower() == "basic" else b""
-        except ValueError:
-            return b""
+        if any(recent.full(client) for recent in counted):
+            return error_response(ErrorCode.rate_limited, status.HTTP_429_TOO_MANY_REQUESTS)
+        for recent in counted:
+            recent.add(client)
+        return None
 
     def _client(self, request: Request) -> str:
         named = request.headers.get(self.header, "").strip() if self.header else ""

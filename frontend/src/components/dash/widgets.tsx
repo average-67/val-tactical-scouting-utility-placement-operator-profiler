@@ -8,7 +8,13 @@ import {
   usePlayers,
   useVeto,
 } from '@/api/generated'
-import { detailMaps, fought, perMap, totalsCard } from '@/components/players/fights/fights-data'
+import {
+  bigRounds,
+  isFought,
+  perMap,
+  totalsCard,
+  type Fought,
+} from '@/components/players/fights/fights-data'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Block } from '@/components/shared/layout/block'
 import { GoLink } from '@/components/shared/layout/go'
@@ -123,9 +129,7 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
 type TeamProps = { team: string; window: string; map?: string }
 
 const useFive = ({ team, window, map }: TeamProps) =>
-  fought(ok(usePlayers(team, { window, map }).data)?.players ?? [])
-    .toSorted((a, b) => detailMaps(b) - detailMaps(a))
-    .slice(0, 5)
+  (ok(usePlayers(team, { window, map }).data)?.players ?? []).filter((p) => p.totals.maps > 0)
 
 export const FIGHTS = [
   { name: 'Kills', look: 'bg-chart-1' },
@@ -135,23 +139,19 @@ export const FIGHTS = [
 
 const fightCard = (p: Player): TipCard => {
   const card = totalsCard(p)
-  if (!p.fights) return card
-  const { kast, survived } = p.fights
   return {
     ...card,
     rows: [
       ...(card.rows ?? []),
-      shareRow('KAST', kast, { unit: 'rounds' }),
-      shareRow('Survived', survived, { unit: 'rounds' }),
+      shareRow('Survived', p.totals.survived, { unit: 'rounds' }),
+      ...(p.fights ? [shareRow('KAST', p.fights.kast, { unit: 'rounds' })] : []),
     ],
   }
 }
 
-export function Players({ team, window, map }: TeamProps) {
+export function Players(props: TeamProps) {
   const links = useLinks()
-  const players = (ok(usePlayers(team, { window, map }).data)?.players ?? [])
-    .filter((p) => p.totals.maps > 0)
-    .slice(0, 5)
+  const players = useFive(props)
   if (players.length === 0) return null
   return (
     <Block
@@ -186,28 +186,41 @@ export function Players({ team, window, map }: TeamProps) {
   )
 }
 
+const DUELS = {
+  title: 'Opening duels',
+  lead: 'How often each player makes the first kill, and how often they die first.',
+  names: ['First death', 'First kill'],
+  of: ({ fights }: Fought) => [fights.first_deaths, fights.first_kills],
+} as const
+
+const ROUNDS = {
+  title: 'Kills and survival',
+  lead: 'How often each player stays alive in a round, and how often they get two or more kills.',
+  names: ['Survived', '2+ kills'],
+  of: ({ totals }: Player) => [totals.survived, bigRounds(totals)],
+} as const
+
 export function Openings(props: TeamProps) {
   const links = useLinks()
-  const players = useFive(props).toSorted(
-    (a, b) => rankOf(b.fights.first_kills) - rankOf(a.fights.first_kills),
-  )
-  if (players.length === 0) return null
+  const five = useFive(props)
+  if (five.length === 0) return null
+  const all = five.every(isFought)
+  const { title, lead, names } = all ? DUELS : ROUNDS
+  const rows = five
+    .map((p) => ({ p, shares: all && isFought(p) ? DUELS.of(p) : ROUNDS.of(p) }))
+    .toSorted((a, b) => rankOf(b.shares[1]) - rankOf(a.shares[1]))
   return (
-    <Block
-      mark="crosshair"
-      title="Opening duels"
-      lead="How often each player makes the first kill, and how often they die first."
-    >
+    <Block mark="crosshair" title={title} lead={lead}>
       <Mirror
-        label="First deaths and first kills"
-        names={['First death', 'First kill']}
+        label={names.join(' and ')}
+        names={[...names]}
         unit="rounds"
-        rows={players.map((p) => ({
+        rows={rows.map(({ p, shares: [left, right] }) => ({
           key: p.name,
           label: p.name,
           icon: p.agents[0] && <AgentIcon name={p.agents[0].agent} player={p.name} size={32} />,
-          left: p.fights.first_deaths,
-          right: p.fights.first_kills,
+          left: left!,
+          right: right!,
           go: links.player(p.name),
         }))}
       />
@@ -215,43 +228,39 @@ export function Openings(props: TeamProps) {
   )
 }
 
-const rifleCard = (rifles: { weapon: string; count: number }[], total: number) =>
-  sumCard(
-    'Rounds with a rifle',
-    rifles.map(({ weapon, count }) => ({ name: capitalise(weapon), value: countText(count) })),
+const RIFLES = ['vandal', 'phantom']
+
+export function TopRifle(props: TeamProps) {
+  const links = useLinks()
+  const kills = useFive(props).flatMap((p) => p.weapon_kills)
+  const ranked = RIFLES.map((weapon) => ({
+    weapon,
+    count: kills.reduce((n, k) => n + (k.weapon === weapon ? k.kills.count : 0), 0),
+  })).toSorted((a, b) => b.count - a.count)
+  const total = ranked.reduce((n, r) => n + r.count, 0)
+  if (!total) return null
+  const [top, next] = ranked as [(typeof ranked)[0], (typeof ranked)[0]]
+  const tip = sumCard(
+    'Kills with a rifle',
+    ranked.map(({ weapon, count }) => ({ name: capitalise(weapon), value: countText(count) })),
     { value: countText(total) },
   )
-
-export function TopRifle({ team, window, map }: TeamProps) {
-  const links = useLinks()
-  const players = ok(usePlayers(team, { window, map }).data)?.players ?? []
-  const rifles = players.map((p) => p.guns.filter((g) => g.kind === 'rifle'))
-  const total = rifles.reduce((n, own) => n + Math.max(0, ...own.map((g) => g.rounds.total)), 0)
-  const all = [...new Set(rifles.flat().map((g) => g.weapon))].map((weapon) => ({
-    weapon,
-    count: rifles.flat().reduce((n, g) => n + (g.weapon === weapon ? g.rounds.count : 0), 0),
-  }))
-  if (!total) return null
-  const ranked = all.toSorted((a, b) => b.count - a.count)
-  const [top, next] = ranked
-  const share = { count: top.count, total }
-  const gun = capitalise(top.weapon)
   return (
-    <Block mark="crosshair" title="Top rifle" lead="Out of the rounds they had a rifle.">
+    <Block mark="crosshair" title="Top rifle" lead="Out of their kills with a Vandal or a Phantom.">
       <PhotoTile
         plain
-        go={links.gun(top.weapon, map)}
-        tip={rifleCard(ranked, total)}
+        go={links.gun(top.weapon, props.map)}
+        tip={tip}
         art={
           <GunArt
             gun={top.weapon}
             className="absolute inset-x-0 top-0 bottom-20 -z-10 m-auto w-full max-w-60 p-3 [--turn:-6deg]"
           />
         }
-        name={gun}
-        note={next && `then ${capitalise(next.weapon)}`}
-        share={share}
-        unit="rounds"
+        name={capitalise(top.weapon)}
+        note={next.count > 0 && `then ${capitalise(next.weapon)}`}
+        share={{ count: top.count, total }}
+        unit="kills"
         bar
         className="min-h-48"
       />

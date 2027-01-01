@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import type { AgentRate, GunPick, Player } from '@/api/generated'
+import { type AgentRate, BuyKind, type Player, type Share as ShareValue } from '@/api/generated'
+import { playerGuns } from '@/components/operator/guns/guns-data'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { GoPicture } from '@/components/shared/layout/go'
 import { Hero, PictureTile } from '@/components/shared/cards/hero'
@@ -188,16 +189,20 @@ export function AgentTile({ p, a }: AgentTileProps) {
   )
 }
 
-type GunProps = { g: GunPick; p: Fought; map?: string }
+type GunProps = {
+  g: { weapon: string; rounds: ShareValue; kind?: string }
+  p: Player
+  map?: string
+}
 
 function GunRow({ g, p, map }: GunProps) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
-  const unit = KIND_WORD[g.kind] ?? 'rounds'
+  const unit = g.kind ? (KIND_WORD[g.kind] ?? 'rounds') : 'kills'
   const kills = p.weapon_kills?.find((k) => k.weapon === g.weapon)?.kills
   const card = shareCard(capitalise(g.weapon), g.rounds, {
     unit,
-    rows: kills && [shareRow('Kills with it', kills, { unit: 'kills' })],
+    rows: g.kind && kills ? [shareRow('Kills with it', kills, { unit: 'kills' })] : [],
   })
   return (
     <li>
@@ -219,21 +224,26 @@ function GunRow({ g, p, map }: GunProps) {
   )
 }
 
-type PlayerGunsProps = { p: Fought; styles: Style[]; map?: string }
+type PlayerGunsProps = { p: Player; styles: Style[]; map?: string }
 
 export function PlayerGuns({ p, styles, map }: PlayerGunsProps) {
-  const guns = [
+  const held = [
     ...gunsOf(p, 'rifle').slice(0, 1),
     ...(styles.some((s) => s.key === 'sniper') ? snipersOf(p) : []),
     ...specialPistols(p),
   ]
+  const guns: GunProps['g'][] = held.length
+    ? held
+    : playerGuns(p, BuyKind.full)
+        .slice(0, MOST)
+        .map(({ weapon, share }) => ({ weapon, rounds: share }))
   if (guns.length === 0) return null
   return (
     <Block
       mark="crosshair"
       title={`Guns of ${p.name}`}
       lead="Press one to see where they use it."
-      sub="Out of their rounds with a gun of that kind."
+      sub={held.length ? 'Out of their rounds with a gun of that kind.' : 'Out of all their kills.'}
     >
       <ul className="grid gap-2">
         {guns.map((g) => (
@@ -244,7 +254,7 @@ export function PlayerGuns({ p, styles, map }: PlayerGunsProps) {
   )
 }
 
-export const PlayerPlaces = ({ p, map }: { p: Fought; map?: string }) => (
+export const PlayerPlaces = ({ p, map }: { p: Player; map?: string }) => (
   <Block mark="pin" title={`Best spots of ${p.name}`}>
     <div className="flex h-full flex-col gap-4">
       <Places p={p} oneMap={!!map} />

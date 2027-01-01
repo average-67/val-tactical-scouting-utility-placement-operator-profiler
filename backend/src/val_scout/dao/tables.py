@@ -52,6 +52,24 @@ weapon_kills = Table(
     Column("detail", Boolean),
 )
 
+round_counts = Table(
+    "round_counts",
+    metadata,
+    Column("game", Integer),
+    Column("team", String),
+    Column("player", Integer),
+    Column("attack_rounds", Integer),
+    Column("defense_rounds", Integer),
+    Column("survived", Integer),
+    Column("plants", Integer),
+    Column("defuses", Integer),
+    Column("kills_2", Integer),
+    Column("kills_3", Integer),
+    Column("kills_4", Integer),
+    Column("kills_5", Integer),
+    Column("detail", Boolean),
+)
+
 assists = Table(
     "assists",
     metadata,

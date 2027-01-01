@@ -1,7 +1,6 @@
 from typing import Any
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 
 from val_scout.api.about import DESCRIPTION, TAGS
 from val_scout.api.middleware.cache import AnswerCache
@@ -42,17 +41,6 @@ def contract() -> dict[str, Any]:
     return _base().openapi()
 
 
-def _cors(app: FastAPI, origins: tuple[str, ...], *, local_pages: bool) -> None:
-    local = r"^(null|https?://(localhost|127\.0\.0\.1)(:\d+)?)$"
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=list(origins),
-        allow_origin_regex=local if local_pages and not origins else None,
-        allow_methods=["GET"],
-        allow_headers=["Authorization"],
-    )
-
-
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     live = LiveData(connect(settings.database_url), Logos(settings.logos_url))
@@ -60,7 +48,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.live = live
     app.middleware("http")(AnswerCache(CACHED))
     Guard(settings).install(app)
-    _cors(app, settings.cors_origins, local_pages=settings.password is None)
     install_handlers(app)
     live.watch()
     return app

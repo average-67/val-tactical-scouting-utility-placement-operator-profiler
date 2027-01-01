@@ -64,7 +64,7 @@ def test_players_count_maps_without_round_detail_too(store: Store) -> None:
     found = players.build(store, US)
     assert found is not None
     ace = next(p for p in found.players if p.name == "a-0")
-    assert ace.totals.model_dump() == {
+    assert ace.totals.model_dump(include={"maps", "kills", "deaths", "assists", "orbs"}) == {
         "maps": 2,
         "kills": 20,
         "deaths": 8,

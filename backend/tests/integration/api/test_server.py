@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
 
-import httpx2 as httpx
 import pytest
 
 from support.server import answers, server
@@ -23,10 +22,3 @@ def test_the_real_server_gives_the_same_answers_after_every_start(url: str) -> N
         with server(url, seed) as base:
             runs.append(answers(base))
     assert runs[0] == runs[1]
-
-
-def test_the_password_guards_every_path_of_the_real_server(url: str) -> None:
-    with server(url, "0", password="sky") as base:  # noqa: S106
-        for path in ("/api/teams", "/api/openapi.json", "/api/docs"):
-            assert httpx.get(base + path).status_code == 401
-        assert httpx.get(base + "/api/teams", auth=("coach", "sky")).status_code == 200

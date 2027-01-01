@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Fights, MapFights } from '@/api/generated'
+import { totalsOf } from '../../../helpers/totals'
 import {
   bestWorst,
   kdText,
@@ -28,9 +29,16 @@ const fights = (kills: number, deaths: number, first: number, clutch = s(0, 0)):
   clutches: clutch,
 })
 const player = (name: string, f: Fights) =>
-  ({ name, fights: f, guns: [], maps: [], lurks: null }) as unknown as Fought
+  ({
+    name,
+    fights: f,
+    totals: totalsOf({ kills: f.kills, deaths: f.deaths, maps: 5, survived: f.survived }),
+    guns: [],
+    maps: [],
+    lurks: null,
+  }) as unknown as Fought
 const map = (name: string, kills: number, deaths: number, maps = 3) =>
-  ({ map: name, won: s(1, maps), fights: fights(kills, deaths, 0) }) as MapFights
+  ({ map: name, won: s(1, maps), kills, deaths }) as MapFights
 
 describe('fights data', () => {
   it('reads kills per death and damage a round', () => {

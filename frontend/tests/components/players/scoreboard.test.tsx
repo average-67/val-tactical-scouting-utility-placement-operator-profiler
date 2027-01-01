@@ -9,6 +9,8 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
 vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({ player: () => ({}) }) }))
 
+import type { Player } from '@/api/generated'
+import { totalsOf } from '../../helpers/totals'
 import type { Fought } from '@/components/players/fights/fights-data'
 import { ScoreboardBlock } from '@/components/players/fights/players-fights'
 
@@ -18,8 +20,8 @@ const player = (name: string, kills: number) =>
     name,
     agents: [],
     guns: [],
-    maps: [{ won: share(5, 10) }],
-    totals: { maps: 20, kills: 2 * kills, deaths: 20, assists: 10, orbs: 3 },
+    maps: [],
+    totals: totalsOf({ kills, deaths: 10 }),
     sides: [],
     fights: {
       kills,
@@ -46,4 +48,15 @@ it('sorts by a column, and turns round on a second press', () => {
   expect(screen.getByRole('columnheader', { name: /^K\/D/ }).getAttribute('aria-sort')).toBe(
     'ascending',
   )
+})
+
+it('keeps a player without round detail, last in the columns they have no number for', () => {
+  const plain = { ...player('plain', 50), fights: null } as Player
+  render(<ScoreboardBlock players={[player('low', 5), plain, player('high', 30)]} />)
+  const adr = screen.getByRole('button', { name: /^ADR/ })
+  fireEvent.click(adr)
+  expect(names().at(-1)).toBe('plain')
+  fireEvent.click(adr)
+  expect(names().at(-1)).toBe('plain')
+  expect(screen.getAllByText('—')).toHaveLength(5)
 })

@@ -1,4 +1,4 @@
-import type { Fights, GunPick, MapFights, Player, Share } from '@/api/generated'
+import type { Fights, GunPick, MapFights, Player, Share, Totals } from '@/api/generated'
 import { Side } from '@/api/generated'
 import type { Pair } from '@/components/shared/charts/pair-counts'
 import {
@@ -21,7 +21,10 @@ export const isFought = (p: Player): p is Fought => !!p.fights && p.fights.round
 
 export const fought = (players: Player[]): Fought[] => players.filter(isFought)
 
-export const detailMaps = (p: Player) => p.maps.reduce((n, m) => n + m.won.total, 0)
+export const bigRounds = ({ multikills, rounds }: Totals): Share => ({
+  count: multikills.reduce((n, m) => n + m.rounds.count, 0),
+  total: rounds,
+})
 
 export const kd = (f: Pick<Fights, 'kills' | 'deaths'>) => f.kills / Math.max(f.deaths, 1)
 export const kdText = (f: Pick<Fights, 'kills' | 'deaths'>) => kd(f).toFixed(2)
@@ -29,7 +32,7 @@ export const perMap = (f: Pick<Fights, 'kills' | 'deaths' | 'assists'>, maps: nu
   [f.kills, f.deaths, f.assists].map((n) => (n / Math.max(maps, 1)).toFixed(1))
 export const totalsCard = ({ name, totals }: Player): TipCard => ({
   title: name,
-  sub: 'Totals, every map',
+  sub: 'Totals',
   count: unitCount(totals.maps, 'maps'),
   rows: [
     { name: 'Kills', value: countText(totals.kills) },
@@ -47,7 +50,7 @@ const MAP_MIN = 3
 export function bestWorst(maps: MapFights[]): { best?: MapFights; worst?: MapFights } {
   const ranked = maps
     .filter((m) => m.won.total >= MAP_MIN)
-    .sort((a, b) => kd(b.fights) - kd(a.fights) || a.map.localeCompare(b.map))
+    .sort((a, b) => kd(b) - kd(a) || a.map.localeCompare(b.map))
   return ranked.length < 2 ? {} : { best: ranked[0], worst: ranked.at(-1) }
 }
 
@@ -87,38 +90,40 @@ const CLUTCH_MIN = 10
 
 const sniperRounds = (p: Player) => snipersOf(p)[0]?.rounds.total ?? 0
 
-const sniperShare = (p: Fought) =>
-  p.fights.rounds ? Math.round((100 * sniperRounds(p)) / p.fights.rounds) : 0
+const sniperShare = (p: Player) =>
+  p.fights?.rounds ? Math.round((100 * sniperRounds(p)) / p.fights.rounds) : 0
 
-export function snipersFirst(players: Fought[]): Fought[] {
-  const place = (p: Fought) => (sniperShare(p) >= SNIPER_SHARE ? sniperRounds(p) : 0)
+export function snipersFirst(players: Player[]): Player[] {
+  const place = (p: Player) => (sniperShare(p) >= SNIPER_SHARE ? sniperRounds(p) : 0)
   return players.toSorted((a, b) => place(b) - place(a))
 }
 
-export function styles(players: Fought[]): Map<string, Style[]> {
+export function styles(players: Player[]): Map<string, Style[]> {
   const out = new Map<string, Style[]>(players.map((p) => [p.name, []]))
-  const top = (score: (p: Fought) => number | undefined) =>
-    players
+  const seen = fought(players)
+  const among = seen.length === players.length ? 'on the team' : 'of the players with round detail'
+  const top = <P extends Player>(from: P[], score: (p: P) => number | undefined) =>
+    from
       .flatMap((p) => {
         const s = score(p)
         return s === undefined ? [] : [{ p, s }]
       })
       .sort((a, b) => b.s - a.s)[0]
-  const lead = top((p) => (detailMaps(p) >= GREY_UNDER ? kd(p.fights) : undefined))
+  const lead = top(players, (p) => (p.totals.maps >= GREY_UNDER ? kd(p.totals) : undefined))
   if (lead)
     out.get(lead.p.name)!.push({
       key: 'lead',
       label: 'Leads the team',
-      why: `${lead.p.fights.kills} kills and ${lead.p.fights.deaths} deaths in ${detailMaps(lead.p)} maps, the best on the team`,
+      why: `${countText(lead.p.totals.kills)} kills and ${countText(lead.p.totals.deaths)} deaths in ${lead.p.totals.maps} maps, the best on the team`,
     })
-  const entry = top((p) => percentOf(p.fights.first_kills))
+  const entry = top(seen, (p) => percentOf(p.fights.first_kills))
   if (entry)
     out.get(entry.p.name)!.push({
       key: 'entry',
       label: 'Opens rounds',
-      why: `First kill of the round in ${ofRounds(entry.p.fights.first_kills)} rounds, the most on the team`,
+      why: `First kill of the round in ${ofRounds(entry.p.fights.first_kills)} rounds, the most ${among}`,
     })
-  players.forEach((p) => {
+  seen.forEach((p) => {
     const rounds = sniperRounds(p)
     if (sniperShare(p) >= SNIPER_SHARE)
       out.get(p.name)!.push({
@@ -127,28 +132,28 @@ export function styles(players: Fought[]): Map<string, Style[]> {
         why: `A sniper rifle in ${ofRounds({ count: rounds, total: p.fights.rounds })} rounds`,
       })
   })
-  const alone = top((p) => (solid(p.lurks?.rounds) ? percentOf(p.lurks!.rounds) : undefined))
+  const alone = top(seen, (p) => (solid(p.lurks?.rounds) ? percentOf(p.lurks!.rounds) : undefined))
   if (alone && alone.s >= ALONE_SHARE)
     out.get(alone.p.name)!.push({
       key: 'alone',
       label: 'Plays alone',
-      why: `Away from the other attackers in ${ofRounds(alone.p.lurks!.rounds)} attack rounds, the most on the team`,
+      why: `Away from the other attackers in ${ofRounds(alone.p.lurks!.rounds)} attack rounds, the most ${among}`,
     })
-  const clutch = top((p) =>
+  const clutch = top(seen, (p) =>
     p.fights.clutches.total >= CLUTCH_MIN ? percentOf(p.fights.clutches) : undefined,
   )
   if (clutch)
     out.get(clutch.p.name)!.push({
       key: 'clutch',
       label: 'Clutch player',
-      why: `Won ${ofRounds(clutch.p.fights.clutches)} rounds as the last alive, the best rate on the team`,
+      why: `Won ${ofRounds(clutch.p.fights.clutches)} rounds as the last alive, the best rate ${among}`,
     })
-  const anchor = top((p) => percentOf(p.fights.survived))
+  const anchor = top(players, (p) => percentOf(p.totals.survived))
   if (anchor)
     out.get(anchor.p.name)!.push({
       key: 'survivor',
       label: 'Stays alive',
-      why: `Alive at the end of ${ofRounds(anchor.p.fights.survived)} rounds, the most on the team`,
+      why: `Alive at the end of ${ofRounds(anchor.p.totals.survived)} rounds, the most on the team`,
     })
   return out
 }
@@ -181,7 +186,7 @@ export function sideCard(
   }
 }
 
-export function mapRows(players: Fought[]): string[] {
+export function mapRows(players: Player[]): string[] {
   const n = new Map<string, number>()
   players.forEach((p) => p.maps.forEach((m) => n.set(m.map, (n.get(m.map) ?? 0) + m.won.total)))
   return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m]) => m)

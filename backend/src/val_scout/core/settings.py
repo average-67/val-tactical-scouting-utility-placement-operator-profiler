@@ -15,20 +15,15 @@ DATABASE_URL = "postgresql://vantage@127.0.0.1:5434/vantage-db"
 class Settings:
     database_url: str = DATABASE_URL
     logos_url: str | None = None
-    password: str | None = None
-    cors_origins: tuple[str, ...] = ()
     rate_limit: int = RATE
     client_ip_header: str | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
         env = os.environ
-        origins = env.get("CORS_ORIGINS", "").split(",")
         return cls(
             database_url=env.get("DATABASE_URL") or DATABASE_URL,
             logos_url=env.get("LOGOS_URL") or None,
-            password=env.get("APP_PASSWORD") or None,
-            cors_origins=tuple(origin.strip() for origin in origins if origin.strip()),
             rate_limit=int(env.get("RATE_LIMIT") or RATE),
             client_ip_header=env.get("CLIENT_IP_HEADER", "").lower() or None,
         )

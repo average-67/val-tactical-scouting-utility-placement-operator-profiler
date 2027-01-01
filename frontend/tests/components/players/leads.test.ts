@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { totalsOf } from '../../helpers/totals'
 import { type Fought, styles } from '@/components/players/fights/fights-data'
 
 const share = (count: number, total = 100) => ({ count, total })
@@ -6,7 +7,8 @@ const player = (name: string, maps: number, kills: number) =>
   ({
     name,
     guns: [],
-    maps: [{ won: share(0, maps) }],
+    maps: [],
+    totals: totalsOf({ maps, kills, deaths: 10 }),
     fights: {
       kills,
       deaths: 10,

@@ -26,9 +26,8 @@ export const COLUMN_HEAT: { heat: string; depth: number }[] = [
 ]
 
 export function bigRoundsGrid(players: Player[]): BigRow[] {
-  return players.flatMap((p) => {
-    const big = p.big_rounds
-    if (!big) return []
+  return players.map((p) => {
+    const { totals, clutches } = p
     const cell = (share: Share | undefined, what: string) =>
       share && live(share) && (share.count > 0 || what.startsWith('Won')) ? { share, what } : null
     return {
@@ -36,16 +35,13 @@ export function bigRoundsGrid(players: Player[]): BigRow[] {
       agent: p.agents[0]?.agent,
       cells: [
         ...MULTIKILLS.map((k) =>
-          cell(big.multikills.find((m) => m.kills === k)?.rounds, `${k} kills in a round`),
+          cell(totals.multikills.find((m) => m.kills === k)?.rounds, `${k} kills in a round`),
         ),
         ...CLUTCHES.map((a) =>
-          cell(
-            big.clutches.find((c) => c.against === a)?.won,
-            `Won as the last alive against ${a}`,
-          ),
+          cell(clutches.find((c) => c.against === a)?.won, `Won as the last alive against ${a}`),
         ),
-        cell(big.plants, 'Planted the spike on attack'),
-        cell(big.defuses, 'Defused the spike on defence'),
+        cell(totals.plants, 'Planted the spike on attack'),
+        cell(totals.defuses, 'Defused the spike on defence'),
       ],
     }
   })

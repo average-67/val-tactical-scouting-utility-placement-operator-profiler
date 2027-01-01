@@ -92,6 +92,62 @@ from
   join teams t on t.id = pg.team_id
   join weapons w on w.id = k.weapon_id;
 
+create view api.round_counts as
+select
+  pr.game_id game,
+  t.slug team,
+  pr.player_id player,
+  count(*) filter (
+    where
+      tr.side = 'attacker'
+  )::int attack_rounds,
+  count(*) filter (
+    where
+      tr.side = 'defender'
+  )::int defense_rounds,
+  count(*) filter (
+    where
+      pr.deaths = 0
+  )::int survived,
+  count(*) filter (
+    where
+      pr.has_planted
+  )::int plants,
+  count(*) filter (
+    where
+      pr.has_defused
+  )::int defuses,
+  count(*) filter (
+    where
+      pr.kills = 2
+  )::int kills_2,
+  count(*) filter (
+    where
+      pr.kills = 3
+  )::int kills_3,
+  count(*) filter (
+    where
+      pr.kills = 4
+  )::int kills_4,
+  count(*) filter (
+    where
+      pr.kills >= 5
+  )::int kills_5,
+  g.has_timeline detail
+from
+  player_rounds pr
+  join games g on g.id = pr.game_id
+  join team_rounds tr on tr.game_id = pr.game_id
+  and tr.round_number = pr.round_number
+  and tr.team_id = pr.team_id
+  and tr.is_winner is not null
+  join teams t on t.id = pr.team_id
+group by
+  pr.game_id,
+  t.slug,
+  pr.player_id,
+  g.has_timeline;
+
 create view api.assists as
 select
   p.game_id game,

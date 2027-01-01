@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Fights, MapFights, Share as ShareValue } from '@/api/generated'
+import type { Fights, MapFights, Player, Share as ShareValue, Totals } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Dashes } from '@/components/shared/charts/bars'
 import { GoPicture } from '@/components/shared/layout/go'
@@ -19,14 +19,16 @@ import {
 import { useKept } from '@/hooks/screen/use-kept'
 import { useLinks } from '@/hooks/address/use-links'
 import type { Go } from '@/lib/nav/go'
-import { countText, percentText, solid, rankOf } from '@/lib/stats/shapes'
+import { percentText, rankOf, solid } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
 import { rowOf, shareCard } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips/tips'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import {
-  detailMaps,
+  bigRounds,
+  isFought,
   kd,
   kdText,
   mapRows,
@@ -35,65 +37,69 @@ import {
   sideCard,
   totalsCard,
 } from './fights-data'
-import type { Fought } from './fights-data'
 import { SiteBadge, siteOf } from '@/components/players/site-badge'
 
 const num = 'px-2 tabular-nums whitespace-nowrap'
 
-type PctProps = { p: Fought; label: string; pick: (f: Fights) => ShareValue; unit?: string }
+type PctProps = { share: ShareValue; tip: TipCard }
 
-function Pct({ p, label, pick, unit }: PctProps) {
-  const share = pick(p.fights)
-  return (
-    <span
-      tabIndex={0}
-      {...tipOn(sideCard(p.name, pick, p, { sub: label, unit }))}
-      className={solid(share) ? undefined : 'text-muted-foreground'}
-    >
-      {percentText(share)}
-    </span>
-  )
-}
+const Pct = ({ share, tip }: PctProps) => (
+  <span tabIndex={0} {...tipOn(tip)} className={solid(share) ? undefined : 'text-muted-foreground'}>
+    {percentText(share)}
+  </span>
+)
 
-type AverageProps = { p: Fought }
+const always = (label: string, pick: (t: Totals) => ShareValue) => ({
+  sort: (p: Player) => rankOf(pick(p.totals)),
+  cell: (p: Player) => {
+    const share = pick(p.totals)
+    return <Pct share={share} tip={shareCard(p.name, share, { sub: label, unit: 'rounds' })} />
+  },
+})
 
-const Average = ({ p }: AverageProps) => {
-  const { fights } = p
-  const maps = detailMaps(p)
-  return (
-    <span
-      tabIndex={0}
-      {...tipOn({
-        title: p.name,
-        sub: 'Totals',
-        count: unitCount(maps, 'maps'),
-        rows: [
-          { name: 'Kills', value: countText(fights.kills) },
-          { name: 'Deaths', value: countText(fights.deaths) },
-          { name: 'Assists', value: countText(fights.assists) },
-        ],
-      })}
-    >
-      {perMap(fights, maps).join(' / ')}
-    </span>
-  )
-}
+const inDetail = (label: string, pick: (f: Fights) => ShareValue, unit?: string) => ({
+  sort: (p: Player) => (isFought(p) ? rankOf(pick(p.fights)) : undefined),
+  cell: (p: Player) =>
+    isFought(p) && (
+      <Pct share={pick(p.fights)} tip={sideCard(p.name, pick, p, { sub: label, unit })} />
+    ),
+})
+
+const NoDetail = ({ name }: { name: string }) => (
+  <span
+    tabIndex={0}
+    className="text-faint"
+    {...tipOn({
+      title: name,
+      sub: 'GRID sends damage, hits and who died first only for some matches, and none of theirs here is one.',
+    })}
+  >
+    —
+  </span>
+)
 
 type Col = {
   key: string
   label: string
   tip: string
   dashes?: string
-  sort: (f: Fights, maps: number, p: Fought) => number
-  cell: (p: Fought) => ReactNode
+  sort: (p: Player) => number | undefined
+  cell: (p: Player) => ReactNode
 }
 
 const COLS: Col[] = [
   {
-    key: 'all',
-    label: 'Every map',
-    tip: 'Kills, deaths and assists as the game counts them, average a map, over every map of the window. The other columns count the maps with round detail.',
-    sort: (_, __, { totals }) => totals.kills / Math.max(totals.maps, 1),
+    key: 'maps',
+    label: 'Maps',
+    tip: 'Maps they played in this window',
+    sort: (p) => p.totals.maps,
+    cell: (p) => p.totals.maps,
+  },
+  {
+    key: 'kda',
+    label: 'K / D / A',
+    tip: 'Kills, deaths and assists, average a map',
+    sort: ({ totals }) => totals.kills / Math.max(totals.maps, 1),
     cell: (p) => (
       <span tabIndex={0} {...tipOn(totalsCard(p))}>
         {perMap(p.totals, p.totals.maps).join(' / ')}
@@ -101,88 +107,101 @@ const COLS: Col[] = [
     ),
   },
   {
-    key: 'maps',
-    label: 'Maps',
-    tip: 'Maps these numbers count',
-    sort: (_, maps) => maps,
-    cell: detailMaps,
-  },
-  {
-    key: 'kda',
-    label: 'K / D / A',
-    tip: 'Kills, deaths and damage assists, average a map. An assist: they hit a player a teammate then killed',
-    sort: (f, maps) => f.kills / Math.max(maps, 1),
-    cell: (p) => <Average p={p} />,
-  },
-  {
     key: 'kd',
     dashes: 'bg-(--kind-smoke)',
     label: 'K/D',
     tip: 'Kills for each death',
-    sort: kd,
-    cell: (p) => kdText(p.fights),
+    sort: (p) => kd(p.totals),
+    cell: (p) => kdText(p.totals),
+  },
+  {
+    key: 'big',
+    dashes: 'bg-(--kind-ultimate)',
+    label: '2+ kills',
+    tip: 'Rounds with two or more kills',
+    ...always('Rounds with two or more kills', bigRounds),
+  },
+  {
+    key: 'alive',
+    dashes: 'bg-(--kind-other)',
+    label: 'Survived',
+    tip: 'Rounds they were not killed in',
+    ...always('Rounds survived', (t) => t.survived),
   },
   {
     key: 'adr',
     dashes: 'bg-(--kind-flash)',
     label: 'ADR',
-    tip: 'Average damage to the other team a round',
-    sort: perRound,
-    cell: (p) => perRound(p.fights),
+    tip: 'Average damage to the other team a round, where there is round detail',
+    sort: (p) => (isFought(p) ? perRound(p.fights) : undefined),
+    cell: (p) =>
+      isFought(p) && (
+        <span
+          tabIndex={0}
+          {...tipOn({
+            title: p.name,
+            sub: 'Damage a round',
+            count: unitCount(p.fights.rounds, 'rounds'),
+          })}
+        >
+          {perRound(p.fights)}
+        </span>
+      ),
   },
   {
     key: 'kast',
     dashes: 'bg-(--kind-recon)',
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, a survival or a trade within 5 s',
-    sort: (f) => rankOf(f.kast),
-    cell: (p) => <Pct p={p} label="KAST" pick={(f) => f.kast} />,
+    ...inDetail('KAST', (f) => f.kast),
   },
   {
     key: 'head',
     dashes: 'bg-(--kind-placeable)',
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
-    sort: (f) => rankOf(f.head),
-    cell: (p) => <Pct p={p} label="Headshots" pick={(f) => f.head} unit="hits" />,
+    ...inDetail('Headshots', (f) => f.head, 'hits'),
   },
   {
     key: 'fk',
     dashes: 'bg-(--kind-wall)',
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
-    sort: (f) => rankOf(f.first_kills),
-    cell: (p) => <Pct p={p} label="First kills" pick={(f) => f.first_kills} />,
+    ...inDetail('First kills', (f) => f.first_kills),
   },
   {
     key: 'fd',
     dashes: 'bg-(--kind-stall)',
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
-    sort: (f) => rankOf(f.first_deaths),
-    cell: (p) => <Pct p={p} label="First deaths" pick={(f) => f.first_deaths} />,
+    ...inDetail('First deaths', (f) => f.first_deaths),
   },
 ]
 
-const partOf = ({ sort }: Col, p: Fought, all: Fought[]) =>
-  Math.max(0, sort(p.fights, detailMaps(p), p)) /
-  Math.max(0.01, ...all.map((x) => sort(x.fights, detailMaps(x), x)))
+const partOf = ({ sort }: Col, p: Player, all: Player[]) =>
+  Math.max(0, sort(p) ?? 0) / Math.max(0.01, ...all.map((x) => sort(x) ?? 0))
 
-export function ScoreboardBlock({ players }: { players: Fought[] }) {
+export function ScoreboardBlock({ players }: { players: Player[] }) {
   const [by, setBy] = useKept('player stats by', 'kd')
   const [up, setUp] = useKept('player stats up', false)
   const links = useLinks()
-  const col = COLS.find((c) => c.key === by)!
-  const rows = [...players].sort(
-    (a, b) =>
-      (up ? -1 : 1) * (col.sort(b.fights, detailMaps(b), b) - col.sort(a.fights, detailMaps(a), a)),
-  )
+  const col = COLS.find((c) => c.key === by) ?? COLS[2]!
+  const rows = players.toSorted((a, b) => {
+    const [x, y] = [col.sort(a), col.sort(b)]
+    if (x === undefined || y === undefined) return Number(x === undefined) - Number(y === undefined)
+    return (up ? -1 : 1) * (y - x)
+  })
+  const some = !players.every(isFought)
   return (
     <Block
       mark="crosshair"
       title="Player stats"
-      sub="Every round of the window."
-      lead="Press a column to sort, again to turn it round, or a name to open that player. Point at a percent or an average to see its count."
+      sub={
+        some
+          ? 'Every map of the window. The five columns from ADR on count the maps with round detail, and some players have none.'
+          : 'Every map of the window. The five columns from ADR on count the maps with round detail.'
+      }
+      lead="Press a column to sort, again to turn it round, or a name to open that player. Point at a number to see its count."
     >
       <Table label="Player stats" className="min-w-[960px]">
         <TableHeader>
@@ -192,23 +211,23 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
               <TableHead
                 key={c.key}
                 className={num}
-                aria-sort={c.key === by ? (up ? 'ascending' : 'descending') : undefined}
+                aria-sort={c === col ? (up ? 'ascending' : 'descending') : undefined}
               >
                 <Tip tip={c.tip}>
                   <button
                     type="button"
-                    aria-pressed={c.key === by}
+                    aria-pressed={c === col}
                     onClick={() => {
-                      setUp(c.key === by && !up)
+                      setUp(c === col && !up)
                       setBy(c.key)
                     }}
                     className={cn(
                       'press cursor-pointer rounded-sm px-1 py-0.5 max-sm:min-h-11',
-                      c.key === by && 'text-accent-text',
+                      c === col && 'text-accent-text',
                     )}
                   >
                     {c.label}
-                    {c.key === by && (up ? ' ↑' : ' ↓')}
+                    {c === col && (up ? ' ↑' : ' ↓')}
                   </button>
                 </Tip>
               </TableHead>
@@ -239,7 +258,7 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
                 <TableCell key={c.key} className={num}>
                   {c.dashes ? (
                     <span className="inline-block w-14">
-                      {c.cell(p)}
+                      {c.cell(p) || <NoDetail name={p.name} />}
                       <Dashes part={partOf(c, p, rows)} look={c.dashes} />
                     </span>
                   ) : (
@@ -255,7 +274,7 @@ export function ScoreboardBlock({ players }: { players: Fought[] }) {
   )
 }
 
-const mapsPlayed = (players: Fought[], map: string) => {
+const mapsPlayed = (players: Player[], map: string) => {
   const n = Math.max(...players.map((p) => p.maps.find((m) => m.map === map)?.won.total ?? 0))
   return unitCount(n, 'maps')
 }
@@ -292,7 +311,7 @@ function MapAgent({ line, go }: MapAgentProps) {
   )
 }
 
-export function MapAgentsBlock({ players }: { players: Fought[] }) {
+export function MapAgentsBlock({ players }: { players: Player[] }) {
   const maps = mapRows(players)
   const links = useLinks()
   return (

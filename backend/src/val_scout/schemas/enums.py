@@ -15,7 +15,6 @@ class ErrorCode(StrEnum):
     not_found = "not_found"
     method_not_allowed = "method_not_allowed"
     rate_limited = "rate_limited"
-    unauthorized = "unauthorized"
 
 
 class OpponentReason(StrEnum):

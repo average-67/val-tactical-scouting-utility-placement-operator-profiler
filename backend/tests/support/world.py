@@ -355,6 +355,34 @@ class World:
             for seat in [(r["game"], r["player"])]
         ]
 
+    def _round_counts(self) -> list[Row]:
+        made, lost = Counter[tuple[int, int, int]](), set[tuple[int, int, int]]()
+        for k in self.rows.get("kills", ()):
+            made[k["game"], k["round"], k["killer"]] += k["killer_team"] != k["victim_team"]
+            lost.add((k["game"], k["round"], k["victim"]))
+        acts = Counter((s["game"], s["player"], s["action"]) for s in self.rows.get("spike", ()))
+        sides: dict[tuple[int, str], list[tuple[int, str]]] = {}
+        for r in self.rows.get("rounds", ()):
+            sides.setdefault((r["game"], r["team"]), []).append((r["round"], r["side"]))
+        rows = []
+        for seat in self.rows.get("rosters", ()):
+            game, player = seat["game"], seat["player"]
+            played = sides[game, seat["team"]]
+            multi = Counter(min(made[game, number, player], 5) for number, _ in played)
+            attacks = sum(side == "attacker" for _, side in played)
+            rows.append(
+                {name: seat[name] for name in ("game", "team", "player", "detail")}
+                | {
+                    "attack_rounds": attacks,
+                    "defense_rounds": len(played) - attacks,
+                    "survived": sum((game, number, player) not in lost for number, _ in played),
+                    "plants": acts[game, player, "planted"],
+                    "defuses": acts[game, player, "defused"],
+                }
+                | {f"kills_{n}": multi[n] for n in (2, 3, 4, 5)}
+            )
+        return rows
+
     def _weapon_kills(self) -> list[Row]:
         made = Counter(
             (k["game"], k["killer_team"], k["killer"], k["weapon"])
@@ -371,6 +399,7 @@ class World:
         return self.rows | {
             "round_facts": self._round_facts(),
             "rosters": self._rosters(),
+            "round_counts": self._round_counts(),
             "weapon_kills": self.rows.get("weapon_kills", []) + self._weapon_kills(),
             "loadouts": [
                 {"sidearm": "classic", "used_ultimate": False, "gun_from": "bought"} | r

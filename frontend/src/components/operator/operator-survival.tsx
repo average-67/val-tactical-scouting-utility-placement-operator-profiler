@@ -1,5 +1,4 @@
 import { usePlayers } from '@/api/generated'
-import { fought } from '@/components/players/fights/fights-data'
 import { PlayerName } from '@/components/shared/layout/names'
 import { Ring } from '@/components/shared/charts/ring'
 import { Block } from '@/components/shared/layout/block'
@@ -15,7 +14,7 @@ type OperatorSurvivalProps = { team: string; window?: string; map?: string }
 export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
   const { player } = useLineup()
   const players = ok(usePlayers(team, { window, map }).data)?.players ?? []
-  const held = fought(players).flatMap((p) => {
+  const held = players.flatMap((p) => {
     const share = p.operator_survival
     return share && live(share) ? [{ p, share }] : []
   })
