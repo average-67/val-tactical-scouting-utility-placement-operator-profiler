@@ -50,7 +50,11 @@ it('disposes the old scene and keeps one pending frame with motion on', () => {
   expect(b.dispose).toHaveBeenCalledOnce()
 })
 
-function run(reduced = false, host: Partial<Parameters<typeof createEngine>[2]> = {}) {
+function run(
+  reduced = false,
+  host: Partial<Parameters<typeof createEngine>[2]> = {},
+  ctx: object = { fillStyle: '#000000' },
+) {
   const queue = new Map<number, FrameRequestCallback>()
   let id = 0
   let clock = 1000
@@ -62,9 +66,8 @@ function run(reduced = false, host: Partial<Parameters<typeof createEngine>[2]> 
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }))
-  const ctx = { fillStyle: '#000000' } as unknown as CanvasRenderingContext2D
   const canvas = document.createElement('canvas')
-  const engine = createEngine(canvas, ctx, {
+  const engine = createEngine(canvas, ctx as CanvasRenderingContext2D, {
     light: () => false,
     subscribe: () => () => {},
     ...host,
@@ -100,6 +103,49 @@ it('stops with the waves off and starts again when they come back', () => {
   notify()
   advance(1000)
   expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(12)
+  engine.destroy()
+})
+
+it('leaves no red on the waves that stop under a press and a trail', () => {
+  vi.stubGlobal('getComputedStyle', () => ({
+    getPropertyValue: (name: string) => (name === '--brand' ? '#ff0000' : '#ffffff'),
+  }))
+  let waves = true
+  let notify = () => {}
+  let red = 0
+  const ctx = {
+    fillStyle: '',
+    clearRect: () => (red = 0),
+    fillRect() {
+      red += Number(this.fillStyle.startsWith('rgb(255 0 0'))
+    },
+  }
+  const { engine, advance } = run(
+    false,
+    { motion: () => waves, subscribe: (onChange) => ((notify = onChange), () => {}) },
+    ctx,
+  )
+  engine.setScene(contour())
+  const mouse = (kind: string, x: number) =>
+    dispatchEvent(
+      Object.assign(new MouseEvent(kind, { clientX: x, clientY: 300 }), { pointerType: 'mouse' }),
+    )
+  const press = () => {
+    mouse('pointerdown', 300)
+    for (let x = 300; x < 700; x += 40) {
+      mouse('pointermove', x)
+      advance(40)
+    }
+  }
+  press()
+  expect(red).toBeGreaterThan(0)
+  waves = false
+  notify()
+  expect(red).toBe(0)
+  press()
+  waves = true
+  notify()
+  expect(red).toBe(0)
   engine.destroy()
 })
 
