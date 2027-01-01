@@ -23,6 +23,7 @@ import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips/tips'
 import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
+import { cn } from '@/lib/utils'
 import {
   bestWorst,
   isFought,
@@ -193,9 +194,12 @@ type GunProps = {
   g: { weapon: string; rounds: ShareValue; kind?: string }
   p: Player
   map?: string
+  linked: boolean
 }
 
-function GunRow({ g, p, map }: GunProps) {
+const GUN_ROW = 'flex min-h-16 items-center gap-3 rounded-md bg-foreground/4 px-3 py-2 @sm:gap-4'
+
+function GunRow({ g, p, map, linked }: GunProps) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
   const unit = g.kind ? (KIND_WORD[g.kind] ?? 'rounds') : 'kills'
@@ -204,29 +208,43 @@ function GunRow({ g, p, map }: GunProps) {
     unit,
     rows: g.kind && kills ? [shareRow('Kills with it', kills, { unit: 'kills' })] : [],
   })
+  const row = (
+    <>
+      <span className="flex w-16 shrink-0 justify-center @sm:w-28 [&>*]:max-w-full">
+        <Gun weapon={g.weapon} width={96} />
+      </span>
+      <span className="flex min-w-0 grow flex-wrap items-baseline justify-between gap-x-4 tabular-nums">
+        <span className="font-semibold">{capitalise(g.weapon)}</span>
+        <Share share={g.rounds} unit={unit} percent compact />
+      </span>
+    </>
+  )
   return (
     <li>
-      <Link
-        {...teamTarget(team, 'operator', { window, map, weapon: g.weapon, player: p.name })}
-        {...tipOn(card)}
-        className="flex min-h-16 items-center gap-3 rounded-md bg-foreground/4 px-3 py-2 hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring @sm:gap-4"
-      >
-        <span className="flex w-16 shrink-0 justify-center @sm:w-28 [&>*]:max-w-full">
-          <Gun weapon={g.weapon} width={96} />
-        </span>
-        <span className="flex min-w-0 grow flex-wrap items-baseline justify-between gap-x-4 tabular-nums">
-          <span className="font-semibold">{capitalise(g.weapon)}</span>
-          <Share share={g.rounds} unit={unit} percent compact />
-        </span>
-        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-      </Link>
+      {linked ? (
+        <Link
+          {...teamTarget(team, 'operator', { window, map, weapon: g.weapon, player: p.name })}
+          {...tipOn(card)}
+          className={cn(
+            GUN_ROW,
+            'hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring',
+          )}
+        >
+          {row}
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        </Link>
+      ) : (
+        <div tabIndex={0} {...tipOn(card)} className={GUN_ROW}>
+          {row}
+        </div>
+      )}
     </li>
   )
 }
 
-type PlayerGunsProps = { p: Player; styles: Style[]; map?: string }
+type PlayerGunsProps = { p: Player; styles: Style[]; map?: string; linked: boolean }
 
-export function PlayerGuns({ p, styles, map }: PlayerGunsProps) {
+export function PlayerGuns({ p, styles, map, linked }: PlayerGunsProps) {
   const held = [
     ...gunsOf(p, 'rifle').slice(0, 1),
     ...(styles.some((s) => s.key === 'sniper') ? snipersOf(p) : []),
@@ -242,12 +260,12 @@ export function PlayerGuns({ p, styles, map }: PlayerGunsProps) {
     <Block
       mark="crosshair"
       title={`Guns of ${p.name}`}
-      lead="Press one to see where they use it."
+      lead={linked && 'Press one to open it on Weapons.'}
       sub={held.length ? 'Out of their rounds with a gun of that kind.' : 'Out of all their kills.'}
     >
       <ul className="grid gap-2">
         {guns.map((g) => (
-          <GunRow key={g.weapon} g={g} p={p} map={map} />
+          <GunRow key={g.weapon} g={g} p={p} map={map} linked={linked} />
         ))}
       </ul>
     </Block>

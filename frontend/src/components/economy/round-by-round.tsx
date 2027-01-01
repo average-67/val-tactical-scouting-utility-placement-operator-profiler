@@ -115,7 +115,8 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
   ] as const
   const [counted, setCounted] = useChoice('rounds', choices)
   if (maps.length === 0) return null
-  const shares = roundShares(counted === 'all' ? maps : maps.slice(0, Number(counted)))
+  const asked = counted === 'all' ? maps : maps.slice(0, Number(counted))
+  const shares = roundShares(asked)
   const chart = {
     beside: 'half',
     least: LEAST_GAP,
@@ -147,7 +148,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
       mark="crosshair"
       title="Wins by round"
       lead="The line is half of the maps. Above it: a round they win more often than not. Under the graph: their latest maps, one mark a round, the first half on top."
-      sub={`Counted from ${unitCount(maps.length)} with round detail. Round 1 and 13 are pistol rounds. Overtime is left out.`}
+      sub={`Counted from ${unitCount(asked.length)}. Round 1 and 13 are pistol rounds. Overtime is left out.`}
       controls={<Seg label="Show" value={counted} options={choices} onChange={setCounted} />}
     >
       <div className="hidden @2xl:block">

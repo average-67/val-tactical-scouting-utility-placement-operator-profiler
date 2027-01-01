@@ -128,8 +128,10 @@ export function Rounds({ o, team, window, cut }: OverviewProps) {
 
 type TeamProps = { team: string; window: string; map?: string }
 
-const useFive = ({ team, window, map }: TeamProps) =>
-  (ok(usePlayers(team, { window, map }).data)?.players ?? []).filter((p) => p.totals.maps > 0)
+const useSquad = ({ team, window, map }: TeamProps) => ok(usePlayers(team, { window, map }).data)
+
+const useFive = (props: TeamProps) =>
+  (useSquad(props)?.players ?? []).filter((p) => p.totals.maps > 0)
 
 export const FIGHTS = [
   { name: 'Kills', look: 'bg-chart-1' },
@@ -232,6 +234,7 @@ const RIFLES = ['vandal', 'phantom']
 
 export function TopRifle(props: TeamProps) {
   const links = useLinks()
+  const detail = !!useSquad(props)?.detail_five.length
   const kills = useFive(props).flatMap((p) => p.weapon_kills)
   const ranked = RIFLES.map((weapon) => ({
     weapon,
@@ -249,7 +252,7 @@ export function TopRifle(props: TeamProps) {
     <Block mark="crosshair" title="Top rifle" lead="Out of their kills with a Vandal or a Phantom.">
       <PhotoTile
         plain
-        go={links.gun(top.weapon, props.map)}
+        go={detail ? links.gun(top.weapon, props.map) : undefined}
         tip={tip}
         art={
           <GunArt

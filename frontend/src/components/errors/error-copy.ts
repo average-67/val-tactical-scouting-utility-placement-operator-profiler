@@ -16,7 +16,7 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.wider,
   },
   no_round_detail: {
-    text: 'GRID gives only the results of these maps: no skills, fights or money. Choose All, or an earlier season or event.',
+    text: 'GRID gives only the results of these maps: no skills, fights or money. Choose All, or another season or event.',
     fix: ErrorFix.wider,
   },
   not_recorded: {

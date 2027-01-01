@@ -11,6 +11,7 @@ import { useTop } from '@/components/shared/layout/use-top'
 import { useLinks } from '@/hooks/address/use-links'
 import { useChoice, usePickMap } from '@/hooks/address/use-pick'
 import { habitName, habitUnit } from '@/lib/stats/habits'
+import { live } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import { POOL, type SeriesMap } from '@/lib/veto/room'
 import { DifferenceMap } from './difference-map'
@@ -24,6 +25,8 @@ type Names = { them: string; us: string }
 type HabitsBlockProps = Names & { habits: MatchupHabit[] }
 
 export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
+  const known = habits.filter((h) => live(h.team) || live(h.opponent))
+  if (known.length === 0) return null
   return (
     <Block
       mark="crosshair"
@@ -34,7 +37,7 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
       <div className="[--label:12.5rem]">
         <PairBars
           names={[them, us]}
-          items={habits.map((h) => ({
+          items={known.map((h) => ({
             key: `${h.key}${h.side}`,
             label: habitName(h),
             icon: <HabitMark of={h.key} />,

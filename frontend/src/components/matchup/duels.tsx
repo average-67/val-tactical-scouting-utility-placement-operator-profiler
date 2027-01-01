@@ -52,6 +52,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
   const found = ok(q.data)
   const maps = found?.matches.flatMap((s) => s.games) ?? []
   const duels = maps.flatMap((m) => m.duels)
+  const detailed = maps.filter((m) => m.detail).length
   const title = 'Duels'
   if (duels.length === 0)
     return (
@@ -80,7 +81,7 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
       busy={q.isPlaceholderData}
       title={title}
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
-      sub={`Five of each side, the current players first, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
+      sub={`Five of each side, the current players first, over the ${unitCount(detailed)} with round detail these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
       controls={
         <Select
           label="Show"

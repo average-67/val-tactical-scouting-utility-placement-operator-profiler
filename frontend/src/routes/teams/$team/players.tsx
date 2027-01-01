@@ -125,7 +125,7 @@ function Body(props: BodyProps) {
             </Tile>
           )}
           <Tile id="guns" span={6}>
-            <PlayerGuns p={open} styles={known} map={map} />
+            <PlayerGuns p={open} styles={known} map={map} linked={detailFive.length > 0} />
           </Tile>
           <Tile id="places" span={6}>
             <PlayerPlaces p={open} map={map} />

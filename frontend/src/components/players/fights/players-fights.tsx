@@ -194,7 +194,7 @@ export function ScoreboardBlock({ players }: { players: Player[] }) {
       title="Player stats"
       sub={
         some
-          ? 'Every map of the window. The five columns from ADR on count the maps with round detail, and some players have none.'
+          ? 'Every map of the window. The five columns from ADR on count the maps with round detail: a player without one has a dash there.'
           : 'Every map of the window. The five columns from ADR on count the maps with round detail.'
       }
       lead="Press a column to sort, a name to open that player. Point at a number to see its count."
