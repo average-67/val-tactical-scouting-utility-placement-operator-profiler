@@ -1,4 +1,4 @@
-from grid_loader.read.feed.buy_phase import Placed, Purse, returned
+from grid_loader.read.feed.buy_phase import Placed, Purse, taken_back
 
 
 def _trap(event: str, gear: int, charges: int = 0) -> Placed:
@@ -10,26 +10,26 @@ def _free(event: str, charges: int) -> Placed:
 
 
 def test_what_stays_on_the_map_keeps_its_price_gone() -> None:
-    assert returned([_trap("a", 2800, 1), _trap("b", 2600)], Purse(100, 2600)) == set()
-    assert returned([], Purse(100, 2600)) == set()
+    assert taken_back([_trap("a", 2800, 1), _trap("b", 2600)], Purse(100, 2600)) == set()
+    assert taken_back([], Purse(100, 2600)) == set()
 
 
 def test_one_sold_back_gives_its_price_back() -> None:
     shock = Placed("s", "shock-bolt", 150, 0, Purse(1200, 400))
     drone = Placed("d", "owl-drone", 400, 0, Purse(1200, 0))
-    assert returned([shock, drone], Purse(1750, 0)) == {"s", "d"}
-    assert returned([shock, drone], Purse(550, 800)) == {"s"}
+    assert taken_back([shock, drone], Purse(1750, 0)) == {"s", "d"}
+    assert taken_back([shock, drone], Purse(550, 800)) == {"s"}
 
 
 def test_a_trap_placed_again_counts_once() -> None:
-    assert returned([_trap("a", 2800, 1), _trap("b", 2800, 1)], Purse(100, 2800)) == {"a"}
+    assert taken_back([_trap("a", 2800, 1), _trap("b", 2800, 1)], Purse(100, 2800)) == {"a"}
 
 
 def test_a_free_one_placed_again_has_its_charge_again() -> None:
-    assert returned([_free("a", 0), _free("b", 0), _free("c", 0)], Purse(100, 2800)) == {"a", "b"}
-    assert returned([_free("a", 1), _free("b", 0)], Purse(100, 2800)) == set()
+    assert taken_back([_free("a", 0), _free("b", 0), _free("c", 0)], Purse(100, 2800)) == {"a", "b"}
+    assert taken_back([_free("a", 1), _free("b", 0)], Purse(100, 2800)) == set()
 
 
 def test_a_gun_from_a_teammate_is_no_refund_and_hides_none() -> None:
-    assert returned([_trap("a", 2800)], Purse(100, 5700)) == set()
-    assert returned([_trap("a", 2800)], Purse(300, 5700)) == {"a"}
+    assert taken_back([_trap("a", 2800)], Purse(100, 5700)) == set()
+    assert taken_back([_trap("a", 2800)], Purse(300, 5700)) == {"a"}

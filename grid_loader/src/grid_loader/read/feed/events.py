@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from grid_loader.read.feed.buy_phase import Placed, Purse, returned
+from grid_loader.read.feed.buy_phase import Placed, Purse, taken_back
 from grid_loader.read.feed.damage import DamageMeter
 from grid_loader.read.feed.movement import Track
 from grid_loader.read.models import Loadout, VetoStep
@@ -251,7 +251,7 @@ class Feed:
                 )
                 self.points[player["id"]] = player.get("ultimatePoints") or 0
                 placed = now.placed.pop(player["id"], [])
-                now.returned |= returned(placed, _purse(player))
+                now.returned |= taken_back(placed, _purse(player))
 
     def _place(self, event: Json, _: float) -> None:
         now = self.current
