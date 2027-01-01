@@ -175,7 +175,7 @@
   content-visibility: visible;
 }
 
-[data-held] :is(.bg-card.rounded-lg, .reveal, h2, h3) {
+[data-held] :is(.bg-card.rounded-lg, .reveal, [data-snow], h2, h3) {
   translate: none !important;
   transition-property: opacity !important;
 }

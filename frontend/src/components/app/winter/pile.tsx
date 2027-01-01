@@ -184,7 +184,10 @@ export function Pile({
     if (!live) return
     return addLedge({
       boxed,
-      box: () => canvas.current?.getBoundingClientRect(),
+      box: () => {
+        const cv = canvas.current
+        if (cv && getComputedStyle(cv).visibility === 'visible') return cv.getBoundingClientRect()
+      },
       depth: (x) => {
         const c = pile.current[Math.floor(x / CELL)]
         return c && room(c) > 0 ? (edge - Math.max(0, reach(c, left(c)).over)) * CELL : undefined
