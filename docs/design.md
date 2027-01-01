@@ -181,7 +181,7 @@ One look per job, the same in both apps. The files are the same in the two repos
 | Parts of a whole in a row, or more than four | `Stack` | a thin 8 px bar in parts, each number over its part |
 | An amount per step | `Columns` | columns of 16 px at most, thin lines behind them, a total and a face or a badge under them |
 | Moments on a clock | `TimeDots` | one line per row, 12 px dots, the league a grey dot, a thick line between the two |
-| Who wins against whom | `PairTable` | two numbers in a cell with a "×" between them, the higher one filled in the colour of its team; the row and the column light up |
+| Who wins against whom | `PairTable` | two numbers in a cell with a "×" between them, the higher one filled in the colour of its team; the row and the column light up; two empty boxes where there is no data yet |
 | Counts in a grid | `HeatCell` | a small count, one colour for each column, 40% of it at most |
 | One main number | `Stat` | a share, the league beside it, the label, the same 8 px bar |
 | Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent; its count is in the tooltip |

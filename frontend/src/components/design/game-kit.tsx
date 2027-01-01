@@ -150,7 +150,7 @@ function Duels() {
       mark="crosshair"
       title="Who wins against whom?"
       part="PairTable"
-      use="Two line-ups against each other. The row and the column light up."
+      use="Two line-ups against each other. The row and the column light up. Empty boxes: no data yet."
     >
       <PairTable
         caption="Example duels"
@@ -169,6 +169,7 @@ function Duels() {
         pairOf={(row, col) => {
           const n = 9 + ((row.length * 7 + col.length * 5) % 12)
           const at = ROWS.findIndex((r) => r.name === row) + ROWS.findIndex((r) => r.name === col)
+          if (at === 7) return undefined
           const won = Math.round(n * (at % 2 ? 0.3 : 0.7))
           const left = of([won, n])
           const right = {

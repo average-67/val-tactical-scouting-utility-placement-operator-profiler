@@ -143,10 +143,10 @@ function Body(props: BodyProps) {
             <BigRoundsBlock players={players} />
           </Tile>
           <Tile id="trades" span={12}>
-            <TradeGridBlock lineup={lineup} five={detailFive} />
+            <TradeGridBlock lineup={snipersFirst(lineup)} five={detailFive} />
           </Tile>
           <Tile id="assists" span={12}>
-            <AssistGrid players={lineup} pairs={assists} open={open.name} />
+            <AssistGrid players={snipersFirst(lineup)} pairs={assists} open={open.name} />
           </Tile>
         </Bento>
       )}

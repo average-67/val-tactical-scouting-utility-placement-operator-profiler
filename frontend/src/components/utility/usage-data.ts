@@ -1,4 +1,5 @@
 import type { PlayersOut, UtilityUse } from '@/api/generated'
+import { snipersFirst } from '@/components/players/fights/fights-data'
 import { UtilityClass } from '@/hooks/data/utility-view'
 
 export const Use = { used: 'used', unused: 'unused' } as const
@@ -20,7 +21,7 @@ export type Usage = {
   total: number
   parts: { kind: UtilityClass; count: number }[]
 }
-export type PlayerUsage = Usage & { name: string; agent?: string; former?: boolean; at?: string }
+export type PlayerUsage = Usage & { name: string; agent?: string; at?: string }
 
 export function usageOf({ maps, kinds }: UtilityUse, use: Use): Usage {
   const parts = KINDS.map((kind) => ({
@@ -30,22 +31,24 @@ export function usageOf({ maps, kinds }: UtilityUse, use: Use): Usage {
   return { maps, parts, total: parts.reduce((sum, p) => sum + p.count, 0) }
 }
 
-type Detailed = Pick<PlayersOut, 'detail_five' | 'earlier'>
+const NO_USE: UtilityUse = { maps: 0, kinds: [] }
 
-export function playersUsage({ detail_five, earlier }: Detailed, use: Use): PlayerUsage[] {
-  const five = detail_five.map((p) => ({ ...p, former: !p.current, team: undefined }))
-  return [
-    ...five.filter((p) => !p.former),
-    ...earlier.map((p) => ({ ...p, former: false })),
-    ...five.filter((p) => p.former),
-  ].map(({ name, agent, former, team, utility }) => ({
-    name,
-    agent: agent ?? undefined,
-    former,
-    at: team,
-    ...usageOf(utility, use),
-  }))
+type Detailed = Pick<PlayersOut, 'players' | 'detail_five' | 'earlier'>
+
+export function playersUsage({ players, detail_five, earlier }: Detailed, use: Use): PlayerUsage[] {
+  return snipersFirst(players).map(({ name, agents }) => {
+    const before = earlier.find((p) => p.name === name)
+    const seen = before ?? detail_five.find((p) => p.name === name)
+    return {
+      name,
+      agent: agents[0]?.agent,
+      at: before?.team,
+      ...usageOf(seen?.utility ?? NO_USE, use),
+    }
+  })
 }
+
+export const aMap = (count: number, { maps }: Usage) => count / Math.max(maps, 1)
 
 export const KIND_FILL: Record<string, string> = {
   smoke: 'bg-(--kind-smoke)',
