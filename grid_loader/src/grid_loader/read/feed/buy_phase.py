@@ -17,7 +17,7 @@ class Placed(NamedTuple):
     left: Purse
 
 
-def taken_back(placed: list[Placed], at_end: Purse) -> set[str]:
+def undone_buys(placed: list[Placed], at_end: Purse) -> set[str]:
     standing: list[Placed] = []
     back: set[str] = set()
     last: Purse | None = None
