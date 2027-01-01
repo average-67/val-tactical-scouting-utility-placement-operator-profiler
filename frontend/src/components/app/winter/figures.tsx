@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { rem, ungrown } from '@/lib/app/grow'
 import { anyOf, type Move, SMALL, TRICKS } from '@/lib/app/winter/moves'
 import {
   bare,
@@ -197,14 +198,14 @@ export function Builder({ live, className }: LiveProps) {
   return (
     <div ref={box} data-stands className={cn(STANDS, className)}>
       <Figure live={live} onTouch={() => setBuilt((b) => !b)}>
-        <span className="flex items-end" style={{ gap: APART - MAN[0].length * FINE }}>
+        <span className="flex items-end" style={{ gap: rem(APART - MAN[0].length * FINE) }}>
           <Sprite rows={built ? PENGUIN : HANDS_UP} className="edged -scale-x-100" />
           <span className="relative block">
             <Sprite rows={MAN.slice(HEAD_ROWS)} className="edged" />
             <span
               className="absolute bottom-full left-0 motion-safe:transition-transform motion-safe:duration-700"
               style={{
-                transform: built ? 'none' : `translate(${-APART}px, ${-held * FINE}px)`,
+                transform: built ? 'none' : `translate(${rem(-APART)}, ${rem(-held * FINE)})`,
               }}
             >
               <Sprite rows={MAN.slice(0, HEAD_ROWS)} className="edged" />
@@ -238,7 +239,7 @@ export function Pine({ live, className }: LiveProps) {
   const full = white >= PINE.length
   useEffect(() => {
     if (full || !live) return
-    const box = () => el.current?.getBoundingClientRect()
+    const box = () => (el.current ? ungrown(el.current.getBoundingClientRect()) : undefined)
     return addLedge({
       boxed: false,
       box,
@@ -265,7 +266,10 @@ export function Pine({ live, className }: LiveProps) {
         <Lights bulbs={BULBS} size={[PINE[0].length, PINE.length]} live={live} />
         <span
           className="absolute"
-          style={{ left: ((PINE[0].length - STAR[0].length) / 2) * FINE, top: -3 * FINE }}
+          style={{
+            left: rem(((PINE[0].length - STAR[0].length) / 2) * FINE),
+            top: rem(-3 * FINE),
+          }}
         >
           <Sprite rows={STAR} />
         </span>

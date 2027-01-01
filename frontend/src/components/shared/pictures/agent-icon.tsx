@@ -1,5 +1,6 @@
 import { Flagged } from '@/components/shared/pictures/player-flag'
 import { Tip } from '@/components/shared/tips/hint'
+import { rem } from '@/lib/app/grow'
 import { AGENTS, agentImage, portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
 import { agentKey, capitalise } from '@/lib/text/format'
@@ -25,7 +26,7 @@ export function AgentIcon({ name, player, size = 24, className }: AgentIconProps
             player && 'rounded-full',
             className,
           )}
-          style={{ width: size, height: size }}
+          style={{ width: rem(size), height: rem(size) }}
         >
           {AGENTS.has(f) ? (
             <img src={agentImage(name)} alt={name} className="size-full" />

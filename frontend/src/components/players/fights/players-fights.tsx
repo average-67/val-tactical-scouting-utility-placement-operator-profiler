@@ -199,7 +199,7 @@ export function ScoreboardBlock({ players }: { players: Player[] }) {
       }
       lead="Press a column to sort, a name to open that player. Point at a number to see its count."
     >
-      <Table label="Player stats" className="min-w-[960px]">
+      <Table label="Player stats" className="min-w-240">
         <TableHeader>
           <TableRow>
             <TableHead>Player</TableHead>
@@ -297,7 +297,7 @@ export function MapAgentsBlock({ players }: { players: Player[] }) {
       lead="Under each player: the site they hold on defence, then the agent they play most there."
       sub="The site is the one they stand nearest 20 s into their defence rounds. The agent is the one they played most on the map."
     >
-      <Table label="Agents by map" className="min-w-[640px]">
+      <Table label="Agents by map" className="min-w-160">
         <TableHeader>
           <TableRow>
             <TableHead>Map</TableHead>

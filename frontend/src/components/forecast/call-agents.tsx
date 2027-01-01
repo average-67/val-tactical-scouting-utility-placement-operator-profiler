@@ -32,7 +32,7 @@ const Slots = ({ turn, shown }: SlotsProps) => (
         <li
           key={player}
           aria-current={now || undefined}
-          className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 rounded-lg border border-border bg-card/85 px-1 py-2 text-center aria-current:border-brand aria-current:ring-2 aria-current:ring-brand"
+          className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 rounded-lg border border-border bg-card/85 px-1 py-2 text-center aria-current:border-brand aria-current:ring-[0.125rem] aria-current:ring-brand"
         >
           {agent ? (
             <AgentIcon name={agent} player={player} size={40} />

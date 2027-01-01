@@ -85,6 +85,7 @@ The bigger the type, the tighter it is set: letter spacing is -4% on the page ti
 - Space on a 4 px grid: 4, 8, 12, 16, 24, 32. The space between blocks and inside cards is `--g`: 16 px on a phone, 24 px from 1024 px, 32 px from 1440 px. Tiles in one row end at the same height.
 - Corners: 12 px on cards, 8 px on chips, inputs and buttons, 6 px and 4 px on small marks. Round only for avatars, dots and bars.
 - Borders are 1 px in `border`.
+- On a monitor larger than Full HD the whole page grows with it: 2560 by 1440 and 4K show the same layout as Full HD, only larger. So sizes are written in rem, and `px` here means the size up to Full HD. Only thin lines, shadows and breakpoints stay in px. In rem, sizes also follow the text size a reader sets in the browser. Code that computes or measures a size uses `lib/app/grow.ts`.
 
 Layers read as tiles of hardware: a rim of light on top, a bevel at the bottom edge, a soft drop under.
 

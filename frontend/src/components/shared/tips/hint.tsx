@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { grown } from '@/lib/app/grow'
 import { OPEN_DELAY_MS } from '@/lib/app/tips/tip-events'
 import { tipOn } from '@/lib/app/tips/tips'
 import type { TipData } from '@/lib/stats/tip'
@@ -22,8 +23,6 @@ const bubbleClass = cn(
   'max-h-(--radix-popover-content-available-height) max-w-[min(calc(20rem*var(--fs,1)),var(--radix-popover-content-available-width))] overflow-y-auto',
   'data-[side=top]:slide-in-from-bottom-1 data-[side=bottom]:slide-in-from-top-1 data-[side=right]:slide-in-from-left-1',
 )
-
-const place = { align: 'center', sideOffset: 6, collisionPadding: 12 } as const
 
 type HintProps = {
   tip: ReactNode
@@ -86,7 +85,8 @@ export function Hint({ tip, children, side = 'top', wide, plain }: HintProps) {
       <Popover.Portal>
         <Popover.Content
           side={narrow ? 'top' : side}
-          {...place}
+          sideOffset={6 * grown()}
+          collisionPadding={12 * grown()}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
           onPointerEnter={hover(true)}

@@ -1,4 +1,5 @@
 import { type PointerEvent, useEffect, useRef } from 'react'
+import { grown, rem, ungrown } from '@/lib/app/grow'
 import { useTheme } from '@/lib/app/theme'
 import { sinceFrame } from '@/lib/app/motion/motion'
 import { carry, hold, release, toss } from '@/lib/app/winter/snow-bits'
@@ -79,18 +80,19 @@ function stand(canvas: HTMLCanvasElement, pile: Column[], shape: Shape | 'ground
   const box = canvas.parentElement!
   const figures = [...(box.parentElement?.querySelectorAll<HTMLElement>('[data-stands]') ?? [])]
   if (!figures.length) return
+  const cell = CELL * grown()
   const start = box.getBoundingClientRect().left
   const places = figures.map((el) => el.getBoundingClientRect())
   figures.forEach((el, i) => {
     const from = places[i].left - start
     const { width } = places[i]
     const feet = pile.slice(
-      Math.max(0, Math.round((from + width / 4) / CELL)),
-      Math.max(0, Math.round((from + (3 * width) / 4) / CELL)),
+      Math.max(0, Math.round((from + width / 4) / cell)),
+      Math.max(0, Math.round((from + (3 * width) / 4) / cell)),
     )
     if (!feet.length) return
     const high = Math.min(...feet.map((c) => (left(c) > 0 ? reach(c, left(c)).over + 1 : 0)))
-    const up = high ? `0px ${-high * CELL}px` : '0px'
+    const up = high ? `0px ${rem(-high * CELL)}` : '0px'
     if (el.style.translate !== up) el.style.translate = up
   })
 }
@@ -138,7 +140,9 @@ export function Pile({
       frame = requestAnimationFrame(tick)
     }
     const layout = () => {
-      const cols = Math.ceil(cv.clientWidth / CELL)
+      const by = grown()
+      cv.classList.toggle('pixels', by > 1)
+      const cols = Math.ceil(cv.clientWidth / (CELL * by))
       if (!cols || cols === pile.current.length) return
       const before = kept.get(place)
       let made = before
@@ -186,7 +190,8 @@ export function Pile({
       boxed,
       box: () => {
         const cv = canvas.current
-        if (cv && getComputedStyle(cv).visibility === 'visible') return cv.getBoundingClientRect()
+        if (cv && getComputedStyle(cv).visibility === 'visible')
+          return ungrown(cv.getBoundingClientRect())
       },
       depth: (x) => {
         const c = pile.current[Math.floor(x / CELL)]
@@ -207,10 +212,11 @@ export function Pile({
   const take = (e: PointerEvent, radius: number, layers: number) => {
     const box = canvas.current?.getBoundingClientRect()
     if (!box) return false
+    const cell = CELL * grown()
     const push = Math.max(-120, Math.min(120, e.movementX * 12))
-    const hit = brush(pile.current, Math.floor((e.clientX - box.left) / CELL), radius, layers)
+    const hit = brush(pile.current, Math.floor((e.clientX - box.left) / cell), radius, layers)
     for (const x of hit)
-      if (Math.random() < 0.5) toss(box.left + x * CELL, box.top + (edge - 1) * CELL, 1, push)
+      if (Math.random() < 0.5) toss(box.left + x * cell, box.top + (edge - 1) * cell, 1, push)
     if (hit.length) fade.current()
     return hit.length > 0
   }
@@ -234,13 +240,13 @@ export function Pile({
       aria-hidden
       data-snow
       className={cn('pointer-events-none', className)}
-      style={{ height: rows * CELL }}
+      style={{ height: rem(rows * CELL) }}
     >
       <canvas ref={canvas} className="size-full" />
       {live && (
         <div
           className="pointer-events-auto absolute inset-x-0 cursor-grab select-none active:cursor-grabbing"
-          style={{ top: (edge - BAND + 2) * CELL, height: BAND * CELL }}
+          style={{ top: rem((edge - BAND + 2) * CELL), height: rem(BAND * CELL) }}
           onPointerDown={grab}
           onPointerMove={move}
           onPointerUp={release}

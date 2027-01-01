@@ -1,3 +1,4 @@
+import { grown, ungrown } from '@/lib/app/grow'
 import { noise } from '@/lib/app/random'
 
 const PITCH = 8
@@ -17,13 +18,13 @@ function dotSize(k: number, x: number, y: number) {
 }
 
 function textLines(el: HTMLElement) {
-  const at = el.getBoundingClientRect()
+  const at = ungrown(el.getBoundingClientRect())
   const range = document.createRange()
   return [...(el.nextElementSibling?.querySelectorAll('h1, p') ?? [])].flatMap((text) => {
     range.selectNodeContents(text)
-    return [...range.getClientRects()].map(
-      (r) => new DOMRect(r.x - at.x, r.y - at.y, r.width, r.height),
-    )
+    return [...range.getClientRects()]
+      .map(ungrown)
+      .map((r) => new DOMRect(r.x - at.x, r.y - at.y, r.width, r.height))
   })
 }
 
@@ -31,11 +32,12 @@ const away = (r: DOMRect, x: number, y: number) =>
   Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
 
 function halftoneMask(el: HTMLElement) {
-  const { clientWidth: width, clientHeight: height } = el
+  const by = grown()
+  const [width, height] = [el.clientWidth / by, el.clientHeight / by]
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx || !width || !height) return
-  const px = window.devicePixelRatio || 1
+  const px = (window.devicePixelRatio || 1) * by
   canvas.width = Math.round(width * px)
   canvas.height = Math.round(height * px)
   const lines = textLines(el)

@@ -1,3 +1,4 @@
+import { grown } from '@/lib/app/grow'
 import { stillMotion } from '@/lib/app/motion/motion'
 import type { Scene, SceneContext } from './scene'
 
@@ -47,7 +48,7 @@ export function createEngine(
   const physical = () => [innerWidth * devicePixelRatio, innerHeight * devicePixelRatio]
   const measure = () => {
     screen = physical()
-    const scale = Math.min(1, Math.sqrt(MAX_AREA / Math.max(1, innerWidth * innerHeight)))
+    const scale = Math.min(1 / grown(), Math.sqrt(MAX_AREA / Math.max(1, innerWidth * innerHeight)))
     c.width = Math.round(innerWidth * scale)
     c.height = Math.round(innerHeight * scale)
     c.dpr = Math.max(

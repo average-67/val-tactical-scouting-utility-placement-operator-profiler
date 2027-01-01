@@ -17,7 +17,7 @@ export const Glyph = ({ name, className = 'size-9' }: GlyphProps) => (
 )
 
 export const PIXEL_ART =
-  'turn lean drop-shadow-[6px_6px_0_rgb(0_0_0/0.35)] [--by:4deg] [--turn:-5deg]'
+  'turn lean drop-shadow-[0.375rem_0.375rem_0_rgb(0_0_0/0.35)] [--by:4deg] [--turn:-5deg]'
 
 type MarkArtProps = { name: GlyphName; size?: string }
 

@@ -81,7 +81,7 @@ function Casts({ one, casts }: { one: OneRoundOut; casts: RoundCast[] }) {
           key={keyOf(c)}
           {...tipOn(castTip(c))}
           className={cn(
-            'absolute grid size-6 -translate-1/2 place-items-center rounded-sm border-2 bg-background/80',
+            'absolute grid size-6 -translate-1/2 place-items-center rounded-sm border-[0.125rem] bg-background/80',
             EDGE[sides[c.who]],
           )}
           style={at(c)}

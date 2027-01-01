@@ -53,7 +53,7 @@ const Games = ({ later }: { later: Square[] }) => (
       <span
         key={i}
         className={cn(
-          'grid size-[18px] place-items-center rounded-sm text-caption',
+          'grid size-4.5 place-items-center rounded-sm text-caption',
           i === EARLIER.length && 'ml-1.5',
           LOOK[s],
         )}
@@ -132,7 +132,7 @@ export function Scoreboard({ rows }: { rows: CallRow[] }) {
                   <span
                     key={r.kind}
                     className={cn(
-                      'size-2.5 rounded-[2px]',
+                      'size-2.5 rounded-[0.125rem]',
                       r.better ? 'bg-positive' : 'border border-input',
                     )}
                   />

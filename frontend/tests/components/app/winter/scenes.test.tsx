@@ -84,7 +84,7 @@ it('only the ground carries the figures, a drift on a widget leaves them alone',
         <Pile place={JSON.stringify(shape)} shape={shape} rows={8} edge={7} live />
       </div>,
     ).container.querySelector('i')!.style.translate
-  expect(lifted('ground')).toMatch(/^0px -\d+px$/)
+  expect(lifted('ground')).toMatch(/^0px -[\d.]+rem$/)
   expect(lifted({ peak: 9, reach: 22, deep: 3, seed: 2 })).toBe('')
   vi.restoreAllMocks()
 })
@@ -109,7 +109,7 @@ it('catches no flakes before its card is in', () => {
 
 function sky(width: number) {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => ({ clearRect: vi.fn(), fillRect: vi.fn() }) as never,
+    () => ({ clearRect: vi.fn(), fillRect: vi.fn(), scale: vi.fn() }) as never,
   )
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)

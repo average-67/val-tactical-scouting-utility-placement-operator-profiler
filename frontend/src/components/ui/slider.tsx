@@ -26,7 +26,7 @@ function Slider({ className, label, ...props }: SliderProps) {
       <SliderPrimitive.Thumb
         data-slot="slider-thumb"
         aria-label={label}
-        className="block size-3 rounded-full border-2 border-primary bg-background focus-visible:outline-2 focus-visible:outline-ring"
+        className="block size-3 rounded-full border-[0.125rem] border-primary bg-background focus-visible:outline-2 focus-visible:outline-ring"
       />
     </SliderPrimitive.Root>
   )

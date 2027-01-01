@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Tip } from '@/components/shared/tips/hint'
+import { rem } from '@/lib/app/grow'
 import { countryName, flagOf } from '@/lib/game/flags'
 import { useCountry } from '@/hooks/address/use-place'
 import { cn } from '@/lib/utils'
@@ -41,7 +42,7 @@ export function Flag({ src, name = '', className }: FlagProps) {
         width={16}
         height={12}
         className={cn(
-          'inline-block h-3 w-4 max-w-none rounded-[2px] object-cover align-baseline',
+          'inline-block h-3 w-4 max-w-none rounded-[0.125rem] object-cover align-baseline',
           className,
         )}
       />
@@ -51,7 +52,7 @@ export function Flag({ src, name = '', className }: FlagProps) {
 
 export const FLAGGED = 'relative block shrink-0 [container-type:size]'
 export const CORNER_FLAG =
-  'absolute -top-0.5 -right-1 m-0 @max-[31px]:h-[9px] @max-[31px]:w-3 @max-[23px]:hidden @min-[56px]:h-[15px] @min-[56px]:w-5'
+  'absolute -top-0.5 -right-1 m-0 @max-[1.9375rem]:h-2.25 @max-[1.9375rem]:w-3 @max-[1.4375rem]:hidden @min-[3.5rem]:h-3.75 @min-[3.5rem]:w-5'
 
 export const HEAD_FLAG = 'mr-0 h-6 w-8 shrink-0 rounded-xs'
 
@@ -59,7 +60,7 @@ type FlaggedProps = { player?: string; size?: number; children: ReactNode }
 
 export const Flagged = ({ player, size, children }: FlaggedProps) =>
   player ? (
-    <span className={FLAGGED} style={{ width: size, height: size }}>
+    <span className={FLAGGED} style={size ? { width: rem(size), height: rem(size) } : undefined}>
       {children}
       <PlayerFlag handle={player} className={CORNER_FLAG} />
     </span>

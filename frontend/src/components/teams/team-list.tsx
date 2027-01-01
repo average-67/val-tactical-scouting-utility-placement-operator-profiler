@@ -133,7 +133,7 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
         onClear={() => fields.forEach((f) => f.onChange([]))}
       />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
+        <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-120">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input
             ref={input}

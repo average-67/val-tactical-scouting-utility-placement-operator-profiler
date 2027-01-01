@@ -1,25 +1,25 @@
 @theme {
-  --spacing-bar: 8px;
-  --spacing-bar-sm: 4px;
-  --spacing-line: 2px;
-  --spacing-mark: 10px;
-  --spacing-cell: 44px;
-  --spacing-cell-sm: 28px;
-  --spacing-plot: 208px;
-  --text-mark: calc(12px * var(--fs, 1));
-  --text-mark--line-height: calc(16px * var(--fs, 1));
+  --spacing-bar: 0.5rem;
+  --spacing-bar-sm: 0.25rem;
+  --spacing-line: 0.125rem;
+  --spacing-mark: 0.625rem;
+  --spacing-cell: 2.75rem;
+  --spacing-cell-sm: 1.75rem;
+  --spacing-plot: 13rem;
+  --text-mark: calc(0.75rem * var(--fs, 1));
+  --text-mark--line-height: calc(1rem * var(--fs, 1));
   --opacity-few: 0.5;
 }
 
 @layer base {
   :root {
-    --map: min(640px, max(22rem, calc(100dvh - 24rem)));
+    --map: min(40rem, max(22rem, calc(100dvh - 24rem)));
   }
 }
 
 @media (width >= 40rem) {
   :root {
-    --spacing-plot: 240px;
+    --spacing-plot: 15rem;
   }
 }
 
@@ -83,8 +83,8 @@
   }
   .go {
     position: relative;
-    margin: -5px 0;
-    padding: 5px 0;
+    margin: -0.3125rem 0;
+    padding: 0.3125rem 0;
     border-radius: var(--radius-xs);
   }
   .go:hover {
@@ -96,12 +96,12 @@
     border-radius: var(--radius-sm);
     box-shadow:
       0 0 0 1px var(--card),
-      0 0 0 2px color-mix(in oklab, var(--foreground) 55%, transparent);
+      0 0 0 0.125rem color-mix(in oklab, var(--foreground) 55%, transparent);
   }
   .go-picture:hover {
     box-shadow:
       0 0 0 1px var(--card),
-      0 0 0 2px var(--brand);
+      0 0 0 0.125rem var(--brand);
   }
   :is(.go, .go-picture)::after {
     content: '';
@@ -109,7 +109,7 @@
     inset: 0;
   }
   .go-picture::after {
-    inset: -4px 0;
+    inset: -0.25rem 0;
   }
   :is(.go, .go-picture):focus-visible {
     outline: 2px solid var(--ring);
@@ -119,7 +119,7 @@
     outline-offset: -2px;
   }
   [data-slot='table'] .go::after {
-    inset: -9px 0;
+    inset: -0.5625rem 0;
   }
   .go-whole {
     position: static;
@@ -147,7 +147,7 @@
       content: '';
       position: absolute;
       inset: 50% 0 auto;
-      height: 44px;
+      height: 2.75rem;
       translate: 0 -50%;
     }
   }

@@ -73,13 +73,13 @@ export function SiteFooter() {
   return (
     <footer
       data-tip-theme="neutral"
-      className="relative isolate overflow-hidden border-t border-border bg-card pt-[clamp(96px,13vw,190px)] pb-6 print:hidden"
+      className="relative isolate overflow-hidden border-t border-border bg-card pt-[clamp(6rem,13vw,11.875rem)] pb-6 print:hidden"
     >
       <FooterWord />
-      <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-(--g) gap-y-8 px-4 sm:px-6 lg:px-8 min-[90rem]:px-12 md:grid-cols-12 md:*:col-span-4 lg:*:col-span-2 lg:*:first:col-span-4">
+      <div className="mx-auto grid max-w-340 grid-cols-2 gap-x-(--g) gap-y-8 px-4 sm:px-6 lg:px-8 min-[90rem]:px-12 md:grid-cols-12 md:*:col-span-4 lg:*:col-span-2 lg:*:first:col-span-4">
         <div>
           <Link {...(team ? teamTarget(team) : { to: '/' })} className="group block">
-            <span className="flex items-center gap-2.5 text-[length:calc(18px*var(--fs,1))] font-semibold group-hover:text-brand-2">
+            <span className="flex items-center gap-2.5 text-[length:var(--text-lg)] font-semibold group-hover:text-brand-2">
               <ScopeMark size={32} live="hover" />
               {APP.name}
             </span>
@@ -112,7 +112,7 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="mx-auto mt-14 max-w-[1360px] px-4 sm:px-6 lg:px-8 min-[90rem]:px-12">
+      <div className="mx-auto mt-14 max-w-340 px-4 sm:px-6 lg:px-8 min-[90rem]:px-12">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-dashed border-border pt-5 pr-24 font-mono text-caption text-faint uppercase">
           <span>
             © 2026 {APP.name} by{' '}

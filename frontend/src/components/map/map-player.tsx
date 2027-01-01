@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react'
+import { rem } from '@/lib/app/grow'
 import { stillMotion } from '@/lib/app/motion/motion'
 import { tipOn } from '@/lib/app/tips/tips'
 import { useReplayStore } from '@/lib/map/replay-store'
@@ -114,7 +115,7 @@ export function MapPlayer(props: MapPlayerProps) {
                   key={`${track.key}${trail[0]!.t}`}
                   points={trail.map((p) => `${p.u},${p.v}`).join(' ')}
                   stroke="currentColor"
-                  strokeWidth={track.key === follow ? 2.5 : 1.5}
+                  strokeWidth={rem(track.key === follow ? 2.5 : 1.5)}
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                   className={cn(track.ink, track.key !== follow && 'opacity-60')}
@@ -132,10 +133,11 @@ export function MapPlayer(props: MapPlayerProps) {
                   key={track.key}
                   {...tipOn(track.name)}
                   className={cn(
-                    'absolute grid size-6 -translate-1/2 place-items-center rounded-full border-2 bg-background @md:size-8',
+                    'absolute grid size-6 -translate-1/2 place-items-center rounded-full border-[0.125rem] bg-background @md:size-8',
                     track.look,
                     follow && follow !== track.key && 'opacity-30',
-                    ring && 'ring-2 ring-gold ring-offset-2 ring-offset-background',
+                    ring &&
+                      'ring-[0.125rem] ring-gold ring-offset-[0.125rem] ring-offset-background',
                   )}
                   style={{
                     ...at({ u: place.u + aside.u, v: place.v + aside.v }),

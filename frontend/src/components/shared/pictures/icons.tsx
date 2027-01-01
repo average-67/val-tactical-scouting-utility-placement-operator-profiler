@@ -1,5 +1,6 @@
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Tip } from '@/components/shared/tips/hint'
+import { rem } from '@/lib/app/grow'
 import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { cn } from '@/lib/utils'
@@ -46,8 +47,8 @@ function Mask({ src, w, h, className, label, ...props }: MaskProps) {
       aria-label={label}
       className={cn('inline-block shrink-0 bg-foreground', className)}
       style={{
-        width: w,
-        height: h,
+        width: rem(w),
+        height: rem(h),
         maskImage: m,
         WebkitMaskImage: m,
         maskSize: 'contain',
@@ -89,7 +90,7 @@ export function AbilityIcon({ ability, size = 22, className }: AbilityIconProps)
     <Tip tip={{ title: name, quiet: true }}>
       <span
         className="inline-grid shrink-0 place-items-center rounded-sm bg-secondary text-caption text-muted-foreground"
-        style={{ width: size, height: size }}
+        style={{ width: rem(size), height: rem(size) }}
       >
         {name[0]}
       </span>
@@ -118,7 +119,7 @@ export const GunFace = ({ agent, weapon, size }: GunFaceProps) => (
   <span className="relative inline-grid shrink-0">
     <AgentIcon name={agent} size={size} className="rounded-none" />
     {weapon && hasWeaponImage(weapon) && (
-      <span className="absolute -bottom-1 left-1/2 grid h-3 w-[calc(100%+6px)] -translate-x-1/2 place-items-center rounded-xs bg-foreground">
+      <span className="absolute -bottom-1 left-1/2 grid h-3 w-[calc(100%+0.375rem)] -translate-x-1/2 place-items-center rounded-xs bg-foreground">
         <WeaponImage
           weapon={weapon}
           width={Math.min(size, (9 * 512) / WEAPON_H[weapon])}
@@ -196,7 +197,7 @@ export const Gun = ({ weapon, width, name = capitalise(weapon) }: GunProps) =>
       <img
         src={weaponImage(weapon)}
         alt={name}
-        width={Math.round(Math.min(width, (0.42 * width * 512) / WEAPON_H[weapon]))}
+        style={{ width: rem(Math.round(Math.min(width, (0.42 * width * 512) / WEAPON_H[weapon]))) }}
         className={cn('turn shrink-0', shade(weapon))}
       />
     </Tip>

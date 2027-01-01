@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react'
+import { rem } from '@/lib/app/grow'
 import { mapTitle } from '@/lib/text/format'
 import { hasWeaponImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
@@ -116,15 +117,15 @@ export function MapView({
               onFocus={() => view.set(p.id)}
               onBlur={() => view.set(undefined)}
               className={cn(
-                'absolute grid -translate-x-1/2 -translate-y-1/2 *:pointer-events-none place-items-center rounded-sm border-2 border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'absolute grid -translate-x-1/2 -translate-y-1/2 *:pointer-events-none place-items-center rounded-sm border-[0.125rem] border-background text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] glide soft-in focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 on && 'z-10 outline-2 outline-foreground',
                 (selected || lighted) && !on && 'opacity-40',
               )}
               style={{
                 left: `${p.u * 100}%`,
                 top: `${p.v * 100}%`,
-                width: w + grow,
-                height: d,
+                width: rem(w + grow),
+                height: rem(d),
                 background: p.colour ?? (p.side ? sideColour(p.side) : 'var(--primary)'),
               }}
             >

@@ -1,4 +1,5 @@
 import { useNotice } from '@/hooks/screen/use-notice'
+import { rem } from '@/lib/app/grow'
 import { FINE } from '@/lib/app/winter/winter-art'
 
 export type Bulb = readonly [x: number, y: number]
@@ -35,8 +36,8 @@ export function Lights({ size: [width, height], live, bulbs }: LightsProps) {
       key={of}
       data-lights={pattern}
       data-string={of}
-      width={width * FINE}
-      height={height * FINE}
+      width={rem(width * FINE)}
+      height={rem(height * FINE)}
       viewBox={`0 0 ${width} ${height}`}
       className="absolute inset-0 overflow-visible"
     >

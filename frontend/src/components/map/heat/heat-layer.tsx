@@ -1,3 +1,4 @@
+import { grown } from '@/lib/app/grow'
 import { stillMotion } from '@/lib/app/motion/motion'
 import { useEffect, useRef } from 'react'
 import { heatDots } from './heat-dots'
@@ -105,8 +106,9 @@ type Paint = Required<Omit<HeatLayerProps, 'points'>>
 function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], options: Paint) {
   const { max, radius, ramp, contours, detail } = options
   const box = canvas.parentElement!
-  const W = Math.max(1, Math.round(box.clientWidth * SCALE * detail))
-  const H = Math.max(1, Math.round(box.clientHeight * SCALE * detail))
+  const scale = (SCALE * detail) / grown()
+  const W = Math.max(1, Math.round(box.clientWidth * scale))
+  const H = Math.max(1, Math.round(box.clientHeight * scale))
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')

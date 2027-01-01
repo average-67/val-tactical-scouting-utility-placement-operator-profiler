@@ -75,7 +75,7 @@ export function Block({
       data-settling={busy || undefined}
       aria-busy={busy}
       className={cn(
-        'group/tile tile flex min-w-0 flex-col p-(--g) not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
+        'group/tile tile flex min-w-0 flex-col p-(--g) not-print:[contain-intrinsic-block-size:auto_20rem] not-print:[content-visibility:auto]',
         className,
       )}
     >
@@ -92,7 +92,7 @@ export function Block({
               art && 'sm:max-w-[60%]',
             )}
           >
-            <Glyph name={mark} className="size-[18px] shrink-0 text-tone md:mt-[3px]" />
+            <Glyph name={mark} className="size-4.5 shrink-0 text-tone md:mt-0.75" />
             <div className="min-w-0 whitespace-nowrap [text-wrap-style:balance]">
               <h2 className="inline font-bold">
                 <TitleTip tip={tip}>

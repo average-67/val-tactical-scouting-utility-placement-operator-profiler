@@ -1,5 +1,6 @@
 import { stillMotion } from '@/lib/app/motion/motion'
 import { useEffect, useRef, useState } from 'react'
+import { rem } from '@/lib/app/grow'
 import { useAccess } from '@/lib/app/theme'
 import { APP } from '@/lib/game/app'
 
@@ -205,9 +206,9 @@ export function ScopeMark({
       ref={box}
       data-mark={letter}
       className={`relative inline-block shrink-0 ${className ?? ''}`}
-      style={{ width: size, height: size }}
+      style={{ width: rem(size), height: rem(size) }}
     >
-      <svg viewBox={`0 0 ${N} ${N}`} width={size} height={size} aria-hidden>
+      <svg viewBox={`0 0 ${N} ${N}`} className="size-full" aria-hidden>
         <path d={m.lit} fill={`var(${m.accent})`} />
         <path d={m.ink} fill="currentColor" />
         <g ref={blips}>

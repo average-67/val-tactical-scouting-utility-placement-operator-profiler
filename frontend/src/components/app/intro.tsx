@@ -1,5 +1,6 @@
 import { useIsFetching } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { grown } from '@/lib/app/grow'
 import { claimIntro } from '@/lib/app/kept/intro-seen'
 import { ScopeMark } from '@/components/app/sidebar/scope-mark'
 
@@ -70,9 +71,11 @@ export function Intro({ name }: IntroProps) {
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx || !play || !live) return
     let gone = false
-    const { innerWidth: W, innerHeight: H } = window
-    cv.width = W
-    cv.height = H
+    const by = grown()
+    const [W, H] = [innerWidth / by, innerHeight / by]
+    cv.width = innerWidth
+    cv.height = innerHeight
+    ctx.scale(by, by)
     const css = getComputedStyle(cv)
     const brand = css.getPropertyValue('--brand').trim()
     const ink = css.getPropertyValue('--muted-foreground').trim()

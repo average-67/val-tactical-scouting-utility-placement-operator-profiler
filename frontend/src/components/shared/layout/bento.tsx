@@ -27,6 +27,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import { inOrder, moveTile, resetTiles, turnTile, useBento } from '@/lib/app/bento'
+import { grown } from '@/lib/app/grow'
 import { stillMotion } from '@/lib/app/motion/motion'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -174,7 +175,12 @@ export function Bento({ page, className, children }: BentoProps) {
   }
   return (
     <PageCtx.Provider value={{ page, lone, wider }}>
-      <DndContext sensors={sensors} collisionDetection={over} onDragEnd={drop}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={over}
+        autoScroll={{ acceleration: 10 * grown() }}
+        onDragEnd={drop}
+      >
         <SortableContext items={order} strategy={nothing}>
           <div
             ref={grid}

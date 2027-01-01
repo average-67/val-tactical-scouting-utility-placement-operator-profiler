@@ -135,12 +135,10 @@ function RoundCell({ r, about, open, onOpen, children }: RoundCellProps) {
       className={cn(
         'grid h-7 place-items-center rounded-xs',
         took ? tone : 'bg-track/30',
-        took && r.turning && 'ring-2 ring-foreground',
+        took && r.turning && 'ring-[0.125rem] ring-foreground',
       )}
     >
-      {took && r.ended && (
-        <Glyph name={ENDS[r.ended].glyph} className="size-[18px] text-background" />
-      )}
+      {took && r.ended && <Glyph name={ENDS[r.ended].glyph} className="size-4.5 text-background" />}
     </span>
   )
   return (
@@ -151,7 +149,7 @@ function RoundCell({ r, about, open, onOpen, children }: RoundCellProps) {
         aria-label={tipText(about).replaceAll('\n', ', ')}
         {...tipOn(about)}
         onClick={onOpen}
-        className="grid w-full cursor-pointer gap-0.5 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-pressed:bg-accent-tint aria-pressed:ring-2 aria-pressed:ring-brand"
+        className="grid w-full cursor-pointer gap-0.5 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-pressed:bg-accent-tint aria-pressed:ring-[0.125rem] aria-pressed:ring-brand"
       >
         {lane(won)}
         {lane(!won)}
@@ -175,19 +173,19 @@ function StripLegend({ rounds, money }: StripLegendProps) {
       <ul className="contents">
         {ends.map((end) => (
           <li key={end} className="flex items-center gap-1.5">
-            <Glyph name={ENDS[end].glyph} className="size-[13.5px]" />
+            <Glyph name={ENDS[end].glyph} className="size-[0.84375rem]" />
             {ENDS[end].word}
           </li>
         ))}
         {turned && (
           <li className="flex items-center gap-2 pl-0.5">
-            <span aria-hidden className="size-mark rounded-xs ring-2 ring-foreground" />
+            <span aria-hidden className="size-mark rounded-xs ring-[0.125rem] ring-foreground" />
             Least expected wins
           </li>
         )}
         {money && (
           <li className="flex items-center gap-1.5">
-            <Glyph name="credits" className="size-[13.5px]" />
+            <Glyph name="credits" className="size-[0.84375rem]" />
             Value of what each team bought
           </li>
         )}

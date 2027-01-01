@@ -76,7 +76,7 @@ export function ShareIcon({ share, unit = APP.unit }: ShareIconProps) {
   const Icon = unit === 'series' ? Swords : APP.unitIcon
   return (
     <span {...tipOn(xOfN(share, unit))} className="whitespace-nowrap">
-      {percentText(share)} <Icon aria-hidden className="inline size-3.5 align-[-2px]" />
+      {percentText(share)} <Icon aria-hidden className="inline size-3.5 align-[-0.125rem]" />
       <span className="sr-only">({xOfN(share, unit)})</span>
     </span>
   )

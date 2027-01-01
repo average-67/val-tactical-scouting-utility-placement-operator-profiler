@@ -29,7 +29,7 @@ type HabitMarkProps = { of?: HabitKey; tone?: Tone }
 export function HabitMark({ of, tone = toneOf(of) }: HabitMarkProps) {
   return (
     <span data-tone={tone} className="shrink-0 text-tone">
-      <Glyph name={markOf(of)} className="size-[18px]" />
+      <Glyph name={markOf(of)} className="size-4.5" />
     </span>
   )
 }

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { type Share, Side } from '@/api/generated'
+import { grown } from '@/lib/app/grow'
 import type { TipChart, TipRow } from '@/lib/stats/tip'
 import { layOut } from './mark-logic'
 
@@ -54,7 +55,7 @@ export function useMapView({ points, max, side, limit, hover, onHover, selected 
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const read = () => setWidth((known) => el.clientWidth || known || 600)
+    const read = () => setWidth((known) => el.clientWidth / grown() || known || 600)
     read()
     const sizes = new ResizeObserver(read)
     sizes.observe(el)

@@ -47,6 +47,6 @@ export function GoPicture({ go, whole, label, className, children }: GoPicturePr
 export const GoSign = () => (
   <span aria-hidden className="whitespace-nowrap">
     &nbsp;
-    <ChevronRight className="inline size-4 align-[-3px] text-muted-foreground" />
+    <ChevronRight className="inline size-4 align-[-0.1875rem] text-muted-foreground" />
   </span>
 )

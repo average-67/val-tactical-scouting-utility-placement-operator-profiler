@@ -36,7 +36,7 @@ function ChooseOpponent() {
     }))
     .sort((a, b) => (met.get(b.slug) ?? 0) - (met.get(a.slug) ?? 0))
   return (
-    <div className="mx-auto max-w-[1300px]">
+    <div className="mx-auto max-w-325">
       <PageHead
         title="Choose the next opponent"
         sub={`The team ${name(team)} plays next. Head to head and the match report then set both teams side by side.`}

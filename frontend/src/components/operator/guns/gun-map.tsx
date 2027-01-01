@@ -113,7 +113,7 @@ function GunDetail({ g, map, side, mapped }: GunDetailProps) {
       <p className="mt-3 text-muted-foreground">{READ[view]}</p>
       <div className="mt-3">
         {source.isPending ? (
-          <Skeleton role="status" className="mt-4 h-[420px]" aria-label="Loading" />
+          <Skeleton role="status" className="mt-4 h-105" aria-label="Loading" />
         ) : !ok(source.data) ? (
           <FailedNote res={source.data} />
         ) : (

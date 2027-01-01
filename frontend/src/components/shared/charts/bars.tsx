@@ -79,7 +79,7 @@ type DashesProps = { part: number; look?: string }
 export const Dashes = ({ part, look = 'bg-bar' }: DashesProps) => (
   <span
     aria-hidden
-    className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_4px,transparent_4px_5.78px)]"
+    className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_0.25rem,transparent_0.25rem_0.36125rem)]"
   >
     <span className={cn('bar-fill block h-full', look)} style={{ width: `${100 * part}%` }} />
   </span>

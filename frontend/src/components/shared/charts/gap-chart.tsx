@@ -141,7 +141,7 @@ function Step({
             className={cn(
               'glide absolute left-1/2 -translate-x-1/2 font-label font-bold',
               few ? 'text-muted-foreground' : 'text-foreground',
-              less ? 'translate-y-2.5' : '-translate-y-[calc(100%+10px)]',
+              less ? 'translate-y-2.5' : '-translate-y-[calc(100%+0.625rem)]',
               !roomy && !widest && 'max-sm:hidden',
             )}
             style={{ top: `${end}%` }}
