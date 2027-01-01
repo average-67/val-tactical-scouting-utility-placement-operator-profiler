@@ -9,37 +9,20 @@ import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
 import { HoldsUp, type TestedCall } from '@/components/shared/cards/holds-up'
 import { Legend } from './legend'
-import { LeagueLine } from '@/components/shared/pictures/marks'
 import { Row, Rows } from '@/components/shared/layout/row'
 import { Share } from './share'
 
 export type League = ShareValue | number | null
 
-const placeOf = (league?: League) =>
-  typeof league === 'number' ? league : live(league) ? pct(league) : undefined
-
-type LineAt = { at: number; look: string }
-
 type ShareBarProps = {
   share: ShareValue
   won?: ShareValue
-  league?: League
-  lines?: LineAt[]
   fill?: string
   sm?: boolean
   className?: string
 }
 
-export function ShareBar({
-  won,
-  share,
-  league,
-  lines = [],
-  fill = 'bg-bar',
-  sm,
-  className,
-}: ShareBarProps) {
-  const at = placeOf(league)
+export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBarProps) {
   return (
     <span
       aria-hidden
@@ -66,10 +49,6 @@ export function ShareBar({
           )}
         </span>
       )}
-      {at !== undefined && <LeagueLine at={at} />}
-      {lines.map((line) => (
-        <LeagueLine key={line.look} {...line} />
-      ))}
     </span>
   )
 }
@@ -92,7 +71,6 @@ export type BarItem = {
   share: ShareValue
   won?: ShareValue
   ref?: League
-  lines?: LineAt[]
   name?: string
   hint?: string
   unit?: string
@@ -177,7 +155,7 @@ export function BarList({
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
             onPick={onPick && (() => onPick(it.key))}
           >
-            <ShareBar share={share} won={it.won} league={it.ref} lines={it.lines} fill={it.fill} />
+            <ShareBar share={share} won={it.won} fill={it.fill} />
           </Row>
         )
       })}

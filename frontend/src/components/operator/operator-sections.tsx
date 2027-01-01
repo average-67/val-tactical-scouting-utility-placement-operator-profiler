@@ -257,7 +257,7 @@ export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
       mark="credits"
       title={`${gun} by side and buy`}
       lead={pickable ? 'Press a side to see only its rounds.' : undefined}
-      sub="Rounds held at the end of the buy phase. The long tick is the league."
+      sub="Rounds held at the end of the buy phase."
       few="rounds"
     >
       <div className="fill flex flex-col gap-5">

@@ -230,7 +230,7 @@ it('leaves only the samples when both percents and the bar stand at the place', 
     <>
       <p {...tipOn(card)}>
         Lotus <small>most played</small> 85% <LeagueNumber>71%</LeagueNumber>
-        <ShareBar share={share} league={league} />
+        <ShareBar share={share} />
       </p>
       <p {...tipOn(even)}>
         Lotus 85% <ShareBar share={share} />

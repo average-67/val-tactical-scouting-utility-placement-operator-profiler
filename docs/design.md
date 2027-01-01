@@ -7,7 +7,7 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 ## The kit
 
 - Pages use only the parts on `/design`. A new part goes there first, with its state for few cases, for none and while loading.
-- One bar for every share: `ShareBar`, from zero, with the league as a line. `BarList`, `PairBars`, `PhotoTile`, `IconShares` and `Stat` are built on it.
+- One bar for every share: `ShareBar`, from zero. `BarList`, `PairBars`, `PhotoTile`, `IconShares` and `Stat` are built on it.
 - `tests/design-kit.test.ts` fails when a page draws its own table or bar, or uses a shared part that `/design` does not show.
 
 ## Colour
@@ -157,7 +157,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - One format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that rounds to zero but is not. On screen the count may move to the tooltip; the printed report keeps it.
 - Few cases, under 8, look the same everywhere: the mark at half strength, the percent in grey, no verdict.
 - A list to choose from leaves out what was seen in under 3% of the games. Where many are left out, one line under it counts them, and the tooltip names them. A zero in a fixed list, such as the maps or the kinds of buy, stays: it says something.
-- The league is one thin line on the bar, and its percent stands right after the team's, behind a trophy.
+- The bar shows the team alone. The league's percent stands right after the team's, behind a trophy. A small tile with a picture keeps it in the tooltip.
 - A row says what its number counts: "First kill in 12 of 20 rounds", not "They play slow".
 
 ## Widgets and graphs
@@ -170,12 +170,12 @@ One look per job, the same in both apps. The files are the same in the two repos
 | One more thing beside the answer | `PictureTile` | a small name, a title with a chevron, a number, its picture on the right half |
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
-| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100%, the league as a 2 px line over it |
+| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100% |
 | Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right; a row with a colour of its own (`fill`) has it over `chart-5` |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
-| The one share a card is about | `Ring` | 44 ticks, the league as one longer tick |
+| The one share a card is about | `Ring` | 44 ticks, the percent in the middle and the league's under it |
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
-| A gap to the league that is not a share | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
+| A gap to the league that is not a share, or a share in one list with such gaps | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
 | A gap over steps in order | `GapChart` | a zero line for the league, a solid dot for the team and a bar from the line to it; `plain` without a league, `dense` in a narrow place |
 | Up to four parts of the one whole a card is about | `SplitRing` | the ring with a colour for each part, and each part with its number and the league beside it |
 | Parts of a whole in a row, or more than four | `Stack` | a thin 8 px bar in parts, each number over its part |
@@ -186,7 +186,7 @@ One look per job, the same in both apps. The files are the same in the two repos
 | One main number | `Stat` | a share, the league beside it, the label, the same 8 px bar |
 | Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent; its count is in the tooltip |
 | Who has the most, in a table | `Dashes` | ten dashes under the number, a colour for each column |
-| A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar with its line |
+| A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar where every card is a share |
 | A past match | `MatchRow` | the badge, the other team, the date, the score in the colour of the result, a chevron |
 | A meeting of the two teams | `MeetingCard` | the date, the score in the colour of the result, a square for each map, a picture, a chevron |
 | Who used it, and with what | `CastIcon`, `GunFace` | the face of the agent, with the ability at its corner or the gun under it |

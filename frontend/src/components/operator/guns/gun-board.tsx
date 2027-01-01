@@ -23,7 +23,7 @@ const SHOWN = 8
 
 const TEXT = {
   team: {
-    lead: 'Held: rounds with the gun. Won: rounds won with it. White line: the league.',
+    lead: 'Held: rounds with the gun. Won: rounds won with it.',
     sub: 'Rounds a player had the gun after the buy, and how many of them the team won.',
   },
   full: {

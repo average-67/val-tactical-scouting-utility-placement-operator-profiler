@@ -2,7 +2,8 @@ import { tipOn } from '@/lib/app/tips/tips'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { LeagueLine } from '@/components/shared/pictures/marks'
+import type { Share } from '@/api/generated'
+import { ShareBar } from '@/components/shared/charts/bars'
 import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion/motion'
 import type { Go } from '@/lib/nav/go'
@@ -13,8 +14,6 @@ import { cn } from '@/lib/utils'
 import { GoSign } from '@/components/shared/layout/go'
 
 export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
-
-type Versus = { own: number; league: number; percent?: boolean }
 
 export type CallPage = Go
 
@@ -27,7 +26,7 @@ export type Call = Picture & {
   few?: boolean
   league?: string
   leagueCount?: string
-  versus?: Versus
+  share?: Share
   note?: ReactNode
   sample: string
   test?: ReactNode
@@ -220,20 +219,7 @@ const SwapButton = ({ label, onClick, children }: SwapButtonProps) => (
   </Button>
 )
 
-function VersusBar({ own, league, percent }: Versus) {
-  const full = percent ? 100 : Math.max(own, league) * 1.25
-  return (
-    <span aria-hidden data-bar="" className="relative h-bar-sm rounded-full bg-foreground/15">
-      <span
-        className="absolute inset-y-0 left-0 rounded-full bg-bar"
-        style={{ width: `${(100 * own) / full}%` }}
-      />
-      <LeagueLine at={(100 * league) / full} />
-    </span>
-  )
-}
-
-const CallText = ({ title, mark, value, league, versus, note, sample, test }: Call) => (
+const CallText = ({ title, mark, value, league, share, note, sample, test }: Call) => (
   <div className="relative @container flex flex-col bg-card">
     <div className="flex flex-1 flex-col px-4 py-2.5 text-caption">
       <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 @3xs:grid-cols-[1fr_auto] @3xs:gap-x-3">
@@ -251,8 +237,8 @@ const CallText = ({ title, mark, value, league, versus, note, sample, test }: Ca
         {note && <p className="order-4 col-span-2 text-pretty text-muted-foreground">{note}</p>}
       </div>
       <div className="mt-auto grid pt-1">
-        {versus ? (
-          <VersusBar {...versus} />
+        {share ? (
+          <ShareBar share={share} sm />
         ) : (
           <span aria-hidden className="h-bar-sm border-t border-foreground/20" />
         )}

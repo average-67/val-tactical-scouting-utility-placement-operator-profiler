@@ -120,7 +120,7 @@ export function Cards() {
             />
           }
         >
-          <ShareBar share={of([29, 48])} league={50} />
+          <ShareBar share={of([29, 48])} />
         </Spec>
       </Tile>
     </Bento>

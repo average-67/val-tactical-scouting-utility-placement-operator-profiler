@@ -11,9 +11,9 @@ import { GoLink } from '@/components/shared/layout/go'
 const TICKS = 44
 const UNLIT = 'fill-foreground/12'
 
-type TicksProps = { lookOf: (tick: number) => string; long?: number; className: string }
+type TicksProps = { lookOf: (tick: number) => string; className: string }
 
-const Ticks = ({ lookOf, long, className }: TicksProps) => (
+const Ticks = ({ lookOf, className }: TicksProps) => (
   <svg aria-hidden data-bar="" viewBox="-50 -50 100 100" className={cn('absolute', className)}>
     {Array.from({ length: TICKS }, (_, i) => (
       <rect
@@ -21,9 +21,9 @@ const Ticks = ({ lookOf, long, className }: TicksProps) => (
         x={-1.6}
         y={-49}
         width={3.2}
-        height={i === long ? 14 : 9}
+        height={9}
         transform={`rotate(${(360 * i) / TICKS})`}
-        className={i === long ? 'fill-foreground' : lookOf(i)}
+        className={lookOf(i)}
       />
     ))}
   </svg>
@@ -72,7 +72,6 @@ export function Ring({
 }: RingProps) {
   const lit = Math.round((TICKS * pct(share)) / 100)
   const other = solid(league) ? league : undefined
-  const at = other && Math.round((TICKS * pct(other)) / 100) % TICKS
   const about = shareCard(label, share, { unit, league: other })
   const box = cn(
     'relative grid aspect-square w-full place-items-center focus-visible:outline-2 focus-visible:outline-ring',
@@ -82,7 +81,6 @@ export function Ring({
     <>
       <Ticks
         lookOf={(i) => (i < lit ? cn(look, isSmall(share) && 'opacity-few') : UNLIT)}
-        long={at}
         className={onPick ? 'inset-2' : 'inset-0'}
       />
       <span className="grid justify-items-center text-center">

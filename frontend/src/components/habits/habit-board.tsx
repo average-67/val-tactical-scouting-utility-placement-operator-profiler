@@ -97,7 +97,7 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
       mark="crosshair"
       title="Other habits"
       sub="The league is all other teams on the same maps and dates."
-      lead="Biggest difference first: a bar far from the line is a habit to plan for."
+      lead="Biggest difference from the league first: these are habits to plan for."
     >
       {chosen && !rows.some((x) => habitId(x) === chosen) && (
         <Note>The chosen habit has no rounds with these filters.</Note>

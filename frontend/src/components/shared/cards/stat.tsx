@@ -136,7 +136,7 @@ export function Stat({
         {art}
       </dd>
       <dd className="row-start-3 mt-3 self-end">
-        <ShareBar share={share} league={other} fill={fill} />
+        <ShareBar share={share} fill={fill} />
       </dd>
       {note && <dd className="row-start-4 mt-2 text-label text-muted-foreground">{note}</dd>}
     </div>
