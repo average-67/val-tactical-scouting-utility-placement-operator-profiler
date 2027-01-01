@@ -14,7 +14,7 @@ DATABASE_URL = "postgresql://vantage@127.0.0.1:5434/vantage-db"
 @dataclass(frozen=True, slots=True)
 class Settings:
     database_url: str = DATABASE_URL
-    logos_url: str | None = None
+    assets_url: str | None = None
     rate_limit: int = RATE
     client_ip_header: str | None = None
 
@@ -23,7 +23,7 @@ class Settings:
         env = os.environ
         return cls(
             database_url=env.get("DATABASE_URL") or DATABASE_URL,
-            logos_url=env.get("LOGOS_URL") or None,
+            assets_url=env.get("ASSETS_URL") or None,
             rate_limit=int(env.get("RATE_LIMIT") or RATE),
             client_ip_header=env.get("CLIENT_IP_HEADER", "").lower() or None,
         )

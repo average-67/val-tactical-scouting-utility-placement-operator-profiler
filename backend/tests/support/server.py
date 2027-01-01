@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
 STARTUP_S = 60
-OURS = {"CLIENT_IP_HEADER", "LOGOS_URL", "RATE_LIMIT"}
+OURS = {"CLIENT_IP_HEADER", "ASSETS_URL", "RATE_LIMIT"}
 
 
 def _free_port() -> int:

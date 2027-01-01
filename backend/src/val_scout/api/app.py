@@ -43,7 +43,7 @@ def contract() -> dict[str, Any]:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
-    live = LiveData(connect(settings.database_url), Logos(settings.logos_url))
+    live = LiveData(connect(settings.database_url), Logos(settings.assets_url))
     app = _base()
     app.state.live = live
     app.middleware("http")(AnswerCache(CACHED))

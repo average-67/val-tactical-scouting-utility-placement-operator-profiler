@@ -63,7 +63,7 @@ A laptop needs none of these. In the cloud they are variables of the service.
 | Service | Variable | Default | Meaning |
 | -- | -- | -- | -- |
 | all but frontend | `DATABASE_URL` | the database of `compose.yaml` | address of PostgreSQL |
-| backend | `LOGOS_URL` | unset: badges | where the team logos are |
+| backend | `ASSETS_URL` | unset: badges | the server with our pictures |
 | backend | `RATE_LIMIT` | `1200` | API requests per minute per client |
 | backend | `CLIENT_IP_HEADER` | unset; `x-real-ip` in the image | proxy header that names the client |
 | frontend | `API_ADDRESS` | `localhost:8200` | where Caddy sends `/api` |
@@ -89,8 +89,8 @@ Everything in this table is in the settings file of the service, so a new servic
 
 | Service | Variables |
 | -- | -- |
-| frontend | `API_ADDRESS`: the private address of the backend, with its port |
-| backend | `PORT=8200`, `DATABASE_URL`, `LOGOS_URL` |
+| frontend | `PORT=8080`, `API_ADDRESS`: the private address of the backend, with its port |
+| backend | `PORT=8200`, `DATABASE_URL`, `ASSETS_URL` |
 | grid loader | `DATABASE_URL`, `GRID_KEY` (sealed) |
 
 Only the frontend gets a public address. The database has none: turn its public TCP proxy off once the data is copied.

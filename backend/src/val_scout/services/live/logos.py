@@ -4,10 +4,10 @@ from val_scout.core.settings import DATA
 
 
 class Logos:
-    def __init__(self, address: str | None = None) -> None:
+    def __init__(self, assets: str | None = None) -> None:
         names = json.loads((DATA / "logos.json").read_text(encoding="utf-8"))
-        self._names = frozenset(names) if address else frozenset()
-        self._address = address
+        self._names = frozenset(names) if assets else frozenset()
+        self._address = f"{assets}/logos/val"
 
     def of(self, team: str) -> dict[str, str | None]:
         return {"logo": self._find(team), "logo_dark": self._find(f"{team}.dark")}

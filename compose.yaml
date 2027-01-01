@@ -7,7 +7,7 @@ x-python: &python
     dockerfile: backend/Dockerfile
   environment: &settings
     DATABASE_URL: postgresql://vantage@postgres/vantage-db
-    LOGOS_URL: https://assets-web.up.railway.app/logos/val
+    ASSETS_URL: https://assets-web.up.railway.app
 
 services:
   postgres:
