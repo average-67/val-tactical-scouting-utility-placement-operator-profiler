@@ -3,13 +3,12 @@ import { useMedia } from '@/hooks/screen/use-media'
 import { useStuck } from '@/hooks/screen/use-stuck'
 import { FOLD, leave } from '@/lib/app/motion/leave'
 import { unitCount } from '@/lib/text/units'
-import type { WindowKind } from '@/lib/nav/window'
+import { windowNames } from '@/lib/nav/window'
 import { FilterChip } from './filter-chip'
 import { AllFilters, ClearAll, FilterDialog } from './filter-panel-parts'
 import { chip } from './filter-portal'
 import { listed, namesOf, windowCount } from './filter-split'
-import { WindowControls } from './window-fields'
-import { windowNames } from './window-parts'
+import { windowFields } from './window-fields'
 import { Options, Segmented as SelectSegmented } from './select'
 
 export type Choice = {
@@ -27,14 +26,13 @@ export type Choice = {
 export type Group = 'games' | 'who'
 
 type FilterAnswer = { value: string; games: number }
-export type WindowChoice = Choice & { kind: WindowKind }
 export type Field = {
   key: string
   label: string
   choices: Choice[]
   values: string[]
   onChange: (values: string[]) => void
-  any: string
+  partial?: boolean
   multi?: boolean
   segmented?: boolean
   required?: boolean
@@ -42,10 +40,10 @@ export type Field = {
   group?: Group
 }
 export type PanelProps = {
-  windows: WindowChoice[]
   window: string
+  seasons?: Choice[]
+  events?: Choice[]
   patches?: Choice[]
-  ranges?: string[]
   onWindow: (value: string) => void
   fields: Field[]
   answer?: FilterAnswer | null
@@ -74,7 +72,7 @@ export function Control({ f }: ControlProps) {
   )
 }
 
-const IDLE = 'All'
+export const IDLE = 'All'
 
 export function FieldChip({
   f,
@@ -100,8 +98,7 @@ type RowsProps = { p?: PanelProps; fields: Field[] }
 
 const Rows = ({ p, fields }: RowsProps) => (
   <div className="grid max-w-[42rem] grid-cols-[auto_1fr] items-center justify-items-start gap-3 max-sm:grid-cols-[fit-content(4.75rem)_1fr] [&>div]:contents">
-    {p && <WindowControls p={p} />}
-    {fields.map((f) => (
+    {[...(p ? windowFields(p) : []), ...fields].map((f) => (
       <Control key={f.key} f={f} />
     ))}
   </div>
@@ -123,7 +120,7 @@ const GroupChip = ({ label, names, reset, children }: GroupChipProps) => (
 const inGroup = (p: PanelProps, group?: Group) => p.fields.filter((f) => f.group === group)
 
 const gameNames = (p: PanelProps) => [
-  ...(p.window ? windowNames(p) : []),
+  ...(p.window ? windowNames(p.window) : []),
   ...inGroup(p, 'games').flatMap(namesOf),
 ]
 

@@ -8,7 +8,6 @@ import { EmptyState } from '@/components/shared/layout/section'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { scopeOf } from '@/lib/nav/scope'
 import { capitalise, mapTitle, splitCsv } from '@/lib/text/format'
 import { errorOf, ok } from '@/lib/query/api'
 import { timingLine } from '@/components/operator/operator-data'
@@ -63,7 +62,6 @@ function Operator() {
       <PageHead
         sub="Choose a gun: who holds it, where they aim, where it kills."
         map={map}
-        scope={scopeOf(q.data)}
         detail
         filters={
           boardGun

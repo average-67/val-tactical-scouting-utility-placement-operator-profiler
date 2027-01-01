@@ -229,14 +229,10 @@ class Player(Out):
         description="Their kills by weapon over every map of the slice, with round detail or not, "
         "most first (ties by name)."
     )
-    trades: list[Trade] = Field(
-        description="The teammates who traded their deaths, most first (ties by name)."
-    )
     guns: list[GunPick] = Field(description="Rifle, pistol, then sniper picks, most rounds first.")
     clutches: list[ClutchKind] = Field(
         description="1v1 to 1v5, only those they played; empty without round detail."
     )
-    utility: UtilityUse | None = Field(description="Null without round detail.")
 
 
 class GunWin(Out):
@@ -275,11 +271,46 @@ class NextAgent(Out):
     )
 
 
+class DetailPlayer(Out):
+    """One of the five behind the numbers that need round detail."""
+
+    name: str = Field(description="Player handle.")
+    current: bool = Field(description="Whether they are one of `players`.")
+    agent: str | None = Field(
+        description="The agent they played most in those maps; null when unknown."
+    )
+    deaths: int = Field(description="Their deaths in those maps.")
+    trades: list[Trade] = Field(
+        description="Which of these five traded their deaths, most first (ties by name)."
+    )
+    utility: UtilityUse = Field(description="Their utility in those maps.")
+
+
+class EarlierPlayer(Out):
+    """One of `players` whose only maps with round detail are for another team."""
+
+    name: str = Field(description="Player handle.")
+    team: str = Field(description="The slug of the team they played those maps for, the latest.")
+    agent: str | None = Field(
+        description="The agent they played most in those maps; null when unknown."
+    )
+    utility: UtilityUse = Field(description="Their utility in those maps.")
+
+
 class PlayersOut(Windowed):
     """The team's players in the window."""
 
     players: list[Player] = Field(
         description="The five with the latest maps of the window, most maps first (ties by name)."
+    )
+    detail_five: list[DetailPlayer] = Field(
+        description="At most five with maps with round detail for the team in the slice: those of "
+        "`players` first, then former players with the most such maps. GRID gives no round detail "
+        "for some maps, so a new player can be missing here."
+    )
+    earlier: list[EarlierPlayer] = Field(
+        description="Those of `players` missing in `detail_five` who have such maps for another "
+        "team in the window, on `map` when it is given."
     )
     assists: list[AssistPair] = Field(
         description="Who helps whom to a kill, for every two of `players` with one, over every "

@@ -33,9 +33,19 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
   ],
 })
 
-it('lists each opponent, map and agent once', () => {
+it('lists each opponent, map and agent once, most games first', () => {
   const o = historyOptions([series('nrg', 'haven', ['omen']), series('nrg', 'bind', ['omen'])])
-  expect(o).toEqual({ opponents: ['nrg'], maps: ['bind', 'haven'], agents: ['omen', 'sova'] })
+  expect(o).toEqual({
+    opponents: [{ value: 'nrg', count: 2 }],
+    maps: [
+      { value: 'bind', count: 1 },
+      { value: 'haven', count: 1 },
+    ],
+    agents: [
+      { value: 'omen', count: 2 },
+      { value: 'sova', count: 2 },
+    ],
+  })
 })
 
 it('writes the day first and names the month in the tooltip', () => {

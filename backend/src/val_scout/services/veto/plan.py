@@ -85,8 +85,6 @@ def build(
     done = min(len({*gone} & {*pool}), len(ORDER) - 1)
     found = names(forms[0], forms[1], gone, done) if forms[0] and forms[1] else []
     return VetoPlanOut(
-        team_window=team.window,
-        opponent_window=opponent.window,
         pool=pool,
         gone=list(dict.fromkeys(gone)),
         order=[

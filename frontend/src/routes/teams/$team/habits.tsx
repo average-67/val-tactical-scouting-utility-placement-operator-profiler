@@ -5,7 +5,6 @@ import { useHabits, useOverview, HabitKey } from '@/api/generated'
 import type { HabitsOut } from '@/api/generated'
 import { EmptyState } from '@/components/shared/layout/section'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { scopeOf } from '@/lib/nav/scope'
 import { mapTitle } from '@/lib/text/format'
 import { CompBlock } from '@/components/habits/comp-block'
 import { SpikeBlock } from '@/components/habits/spike'
@@ -31,7 +30,6 @@ function Habits() {
     <>
       <PageHead
         sub="What they repeat, and where they differ from other teams."
-        scope={scopeOf(q.data)}
         filters={['map', 'side']}
         detail
         map={map}

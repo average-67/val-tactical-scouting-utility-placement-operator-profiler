@@ -5,7 +5,6 @@ import { withoutMap } from '@/lib/nav/without-map'
 import { useCounters, useOverview, useVeto } from '@/api/generated'
 import type { Flag, NextMap, VetoOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 import { AfterLostMapBlock, banFlags, OpponentBansBlock } from '@/components/veto/veto-extra'
@@ -28,11 +27,7 @@ function Maps() {
   const v = ok(veto.data)
   return (
     <>
-      <PageHead
-        sub="What they ban and pick, and what they choose instead."
-        scope={scopeOf(veto.data)}
-        filters={[]}
-      />
+      <PageHead sub="What they ban and pick, and what they choose instead." filters={[]} />
       <Status pending={veto.isPending} res={veto.data} />
       {v && (
         <Body

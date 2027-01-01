@@ -23,7 +23,6 @@ from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotati
 )
 from val_scout.api.policy import Pair, RequestPolicy
 from val_scout.core.errors import InvalidInput
-from val_scout.core.windows import ALL
 from val_scout.schemas.enums import ErrorCode, HistoryHow, Weapon
 from val_scout.services.live.dataset import Dataset
 from val_scout.services.matches.history import Who
@@ -79,13 +78,13 @@ Policy = Annotated[RequestPolicy, Depends(get_policy)]
 
 
 def window_filters(team: Team, policy: Policy, window: WindowKey = None) -> Slice:
-    return policy.filters(team, window, meta=True)
+    return policy.filters(team, window)
 
 
 def map_filters(
     team: Team, policy: Policy, window: WindowKey = None, map_name: MapQuery = None
 ) -> Slice:
-    return policy.filters(team, window, map_name=map_name, meta=True)
+    return policy.filters(team, window, map_name=map_name)
 
 
 def opponent_map_filters(
@@ -121,7 +120,7 @@ def history_filters(
     map_name: MapQuery = None,
     opponent: HistoryOpponent = None,
 ) -> Slice:
-    found = policy.filters(team, window or ALL, map_name=map_name)
+    found = policy.filters(team, window, map_name=map_name)
     return replace(found, opponent=policy.other(team, opponent)) if opponent else found
 
 
@@ -151,14 +150,14 @@ def matchup_filters(
 def sheet_filters(
     team: Team, policy: Policy, window: WindowKey = None, opponent: SheetOpponent = None
 ) -> tuple[Slice, str | None]:
-    found = policy.filters(team, window, opponent, meta=True)
+    found = policy.filters(team, window, opponent)
     return Slice(team, found.window), opponent
 
 
 def veto_pair_filters(
     team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> Pair:
-    return policy.veto_pair(team, opponent, window)
+    return policy.matchup(team, opponent, window)
 
 
 def spots_cut(

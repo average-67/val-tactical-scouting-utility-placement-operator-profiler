@@ -37,8 +37,8 @@ const CLASSES = [
 ] as const
 export const kindLabel = (kind: string) => CLASSES.find(([k]) => k === kind)?.[1] ?? kind
 export const CLS_OPTIONS: readonly (readonly [UtilityClass, string])[] = [
-  ...CLASSES,
   [UtilityClass.all, 'All'],
+  ...CLASSES,
 ]
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
@@ -88,11 +88,10 @@ export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability
   )
   const base = pickable.filter((r) => !ability || r.ability === ability)
   const own = pickable.find((r) => r.ability === ability)?.cls as UtilityClass | undefined
-  const none = (list: AbilityRow[]) => !list.some((r) => r.cls === cls)
   const shown =
     own && cls !== UtilityClass.all
       ? own
-      : none(cls === UtilityClass.placeable ? pickable : rowsAll)
+      : !rowsAll.some((r) => r.cls === cls)
         ? UtilityClass.all
         : cls
   const visible = pickable
@@ -192,7 +191,7 @@ export function useUtilityView() {
         replace: true,
         search: (s) => ({
           ...s,
-          kind: kind === UtilityClass.placeable ? undefined : kind,
+          kind: kind === UtilityClass.all ? undefined : kind,
           ability: undefined,
         }),
       }),

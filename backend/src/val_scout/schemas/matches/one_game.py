@@ -92,7 +92,9 @@ class CastAim(Out):
 class RoundCast(Spot):
     """One ability used in the round, at the place it was cast."""
 
-    t: int = Field(description="Seconds since the round began; 0 for the buy phase.")
+    t: int = Field(
+        description="Seconds since the round began; below 0 when set up in the buy phase."
+    )
     who: StepWho = Field(description="team or opponent.")
     name: str = Field(description="Who cast it.")
     ability: str = Field(description="The ability.")

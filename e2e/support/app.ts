@@ -12,7 +12,7 @@ const season = (name: string, path: string) => ({
   path,
   pick: async (page: Page) => {
     await gamesFilter(page).click()
-    await page.getByRole('button', { name: /^Season 2025/ }).click()
+    await page.getByRole('button', { name: /^2025/ }).click()
   },
   url: /window=2025/,
   shows: (page: Page) => gamesFilter(page).filter({ hasText: 'Season 2025' }),

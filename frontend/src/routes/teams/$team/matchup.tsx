@@ -2,7 +2,7 @@ import { Bento, Tile } from '@/components/shared/layout/bento'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { useMatchup } from '@/api/generated'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 import type { MatchupOut } from '@/api/generated'
 import { useDetail, usePageSearch, useTeamList } from '@/hooks/data/use-teams'
 import { NeedOpponent } from '@/components/teams/need-opponent'
@@ -11,7 +11,6 @@ import { useOpponentMaps } from '@/hooks/address/page-scope'
 import { EmptyState } from '@/components/shared/layout/section'
 import { windowLabel } from '@/lib/nav/window'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { scopeOf } from '@/lib/nav/scope'
 import { DuelsBlock } from '@/components/matchup/duels'
 import { HistoryList } from '@/components/history/history-list'
 import { useMapEdges, WinChance } from '@/components/matchup/win-chance'
@@ -48,7 +47,6 @@ function Matchup() {
       <PageHead
         title={opponent ? `${name(team)} vs ${name(opponent)}` : undefined}
         sub="Who is better at what, and which maps to expect."
-        scope={scopeOf(q.data)}
         filters={opponent ? [] : undefined}
       />
       {!opponent && ready && <NeedOpponent />}
@@ -57,7 +55,7 @@ function Matchup() {
           team={team}
           opponent={opponent}
           window={window}
-          onWiden={() => navigate({ to: '.', search: (s) => ({ ...s, window: WindowKind.all }) })}
+          onWiden={() => navigate({ to: '.', search: (s) => ({ ...s, window: ALL_GAMES }) })}
           onClear={() => {
             rememberMyTeam('')
             navigate({ to: '.', search: (s) => ({ ...s, vs: undefined }) })
@@ -94,7 +92,7 @@ function NoMaps({ team, opponent, window, onWiden, onClear }: NoMapsProps) {
       what={`${name(opponent)} has no maps in ${windowLabel(window)}`}
       why={`Head to head sets both teams' habits side by side, so they do not need to have met. It still needs maps from both teams in the same window, and ${name(team)} is read in ${windowLabel(window)}.`}
       remove={[
-        ...(window !== WindowKind.all ? [{ label: 'Widen to All games', run: onWiden }] : []),
+        ...(window !== ALL_GAMES ? [{ label: 'Widen to All games', run: onWiden }] : []),
         { label: 'Choose another team', run: onClear },
       ]}
     />

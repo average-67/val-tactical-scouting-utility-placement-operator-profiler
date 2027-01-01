@@ -4,11 +4,10 @@ import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { type Player, type PlayersOut, usePlayers } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
-import { fought, snipersFirst, styles, type Fought } from '@/components/players/fights/fights-data'
+import { snipersFirst, styles } from '@/components/players/fights/fights-data'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { BigRoundsBlock } from '@/components/players/fights/big-rounds'
 import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/players/player-card'
@@ -30,7 +29,6 @@ function Players() {
   const agent = splitCsv(agentParam)
   const q = usePlayers(team, { window, map })
   const p = ok(q.data)
-  const roster = fought(p?.players ?? [])
   const matching = <T extends Player>(players: T[]) =>
     players
       .map((pl) => ({ ...pl, agents: pl.agents.filter((x) => matchesAgent(x.agent, agent)) }))
@@ -42,7 +40,6 @@ function Players() {
   return (
     <>
       <PageHead
-        scope={scopeOf(q.data)}
         filters={['map', 'agent']}
         map={map}
         detail
@@ -63,7 +60,7 @@ function Players() {
         <Body
           team={team}
           window={window}
-          roster={roster}
+          detailFive={p.detail_five}
           players={snipersFirst(listed)}
           map={map}
           asked={asked}
@@ -80,7 +77,7 @@ function Players() {
 type BodyProps = {
   team: string
   window?: string
-  roster: Fought[]
+  detailFive: PlayersOut['detail_five']
   players: Player[]
   map?: string
   asked?: string
@@ -91,7 +88,7 @@ type BodyProps = {
 }
 
 function Body(props: BodyProps) {
-  const { team, window, roster, players, map, asked, five, last, lineup, assists } = props
+  const { team, window, detailFive, players, map, asked, five, last, lineup, assists } = props
   const style = styles(lineup)
   const navigate = Route.useNavigate()
   const setOpen = (player: string) =>
@@ -146,11 +143,7 @@ function Body(props: BodyProps) {
             <BigRoundsBlock players={players} />
           </Tile>
           <Tile id="trades" span={12}>
-            <TradeGridBlock
-              players={fought(players)}
-              roster={roster}
-              without={players.filter((p) => !p.fights).map((p) => p.name)}
-            />
+            <TradeGridBlock lineup={lineup} five={detailFive} />
           </Tile>
           <Tile id="assists" span={12}>
             <AssistGrid players={lineup} pairs={assists} open={open.name} />

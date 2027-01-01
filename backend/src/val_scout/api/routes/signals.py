@@ -92,7 +92,7 @@ def _record_routes(api: APIRouter) -> None:
         "`series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each "
         "called from the two teams' earlier series and the real bans and picks before it: the "
         "map named, the map played, whether it was a hit and the running hit count "
-        "count/total. Counted from the record; the first ban in the meta window is tested "
+        "count/total. Counted from the record; the first ban is tested "
         "(`verdict` habit), the rest is history. `maps`: the team's agents on each map, called "
         "player by player from its last five there. A series without a replay: 404.",
         responses=ERRORS,

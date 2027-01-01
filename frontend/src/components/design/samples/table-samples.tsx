@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { ShareBar, Dashes } from '@/components/shared/charts/bars'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { DateText } from '@/components/shared/layout/date-text'
 import { LeagueBeside } from '@/components/shared/pictures/league'
 import { Flag } from '@/components/shared/pictures/player-flag'
 import { Share, ShareIcon, ShareStack } from '@/components/shared/charts/share'
+import { SortHead, useSort } from '@/components/shared/layout/sort-head'
 import { useTop } from '@/components/shared/layout/use-top'
 import { WonRate } from '@/components/shared/charts/won-rate'
 import {
@@ -33,15 +33,19 @@ function Most() {
     const [own, other] = [of(r.own).count, of(r.other).count]
     return { name: r.name, values: [own, other, own + other] }
   })
-  const [by, setBy] = useState(0)
-  const [up, setUp] = useState(false)
-  const sorted = amounts.toSorted((a, b) => (up ? 1 : -1) * (a.values[by]! - b.values[by]!))
+  const at = (column: string) => COLUMNS.findIndex((c) => c.name === column)
+  const { sort, rows: sorted } = useSort(
+    'design rows',
+    amounts,
+    (r, column) => r.values[at(column)],
+    COLUMNS[0].name,
+  )
   const { rows, toggle } = useTop('design rows', sorted, 3)
   return (
     <Spec
       mark={MARKS[3]}
       title="Who has the most of it?"
-      part="Table, Dashes, useTop"
+      part="Table, SortHead, Dashes, useTop"
       use="A colour a column, press a head to sort. A long list shows its first rows."
       needs
     >
@@ -49,27 +53,10 @@ function Most() {
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>
-            {COLUMNS.map((c, i) => (
-              <TableHead
-                key={c.name}
-                aria-sort={i === by ? (up ? 'ascending' : 'descending') : undefined}
-              >
-                <button
-                  type="button"
-                  aria-pressed={i === by}
-                  onClick={() => {
-                    setUp(i === by && !up)
-                    setBy(i)
-                  }}
-                  className={cn(
-                    'press cursor-pointer rounded-sm px-1 py-0.5 max-sm:min-h-11',
-                    i === by && 'text-accent-text',
-                  )}
-                >
-                  {c.name}
-                  {i === by && (up ? ' ↑' : ' ↓')}
-                </button>
-              </TableHead>
+            {COLUMNS.map((c) => (
+              <SortHead key={c.name} sort={sort} column={c.name}>
+                {c.name}
+              </SortHead>
             ))}
           </TableRow>
         </TableHeader>

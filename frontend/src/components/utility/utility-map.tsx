@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import type { AbilityRow, Spot, StackedRow, UtilityLayer } from '@/api/generated'
+import { IDLE } from '@/components/filters/filter-panel'
 import { Block, Note, Seg } from '@/components/shared/layout/block'
 import { GoLink } from '@/components/shared/layout/go'
 import { CastIcon } from '@/components/shared/pictures/icons'
@@ -24,7 +25,7 @@ export const TimeBand = { any: 'any', early: 'early', mid: 'mid', late: 'late' }
 export type TimeBand = (typeof TimeBand)[keyof typeof TimeBand]
 
 export const BANDS: readonly (readonly [TimeBand, string])[] = [
-  [TimeBand.any, 'Any time'],
+  [TimeBand.any, IDLE],
   [TimeBand.early, '0 → 20\u00a0s'],
   [TimeBand.mid, '20 → 40\u00a0s'],
   [TimeBand.late, '40\u00a0s+'],

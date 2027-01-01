@@ -56,7 +56,13 @@ it('says plainly that a window has no round detail, even with a map cut', () => 
   search = { map: 'lotus' }
   show('no_round_detail', { team: 'a', window: 'patches-13.01-13.02', map: 'lotus' })
   expect(screen.getByRole('alert').textContent).toContain(
-    'No round detail in this window: these games come from result-only data. Choose another window.',
+    'GRID gives only the results of these maps',
   )
   expect(screen.getByRole('button', { name: 'Show all games' })).toBeTruthy()
+})
+
+it('offers all games alone when the chosen season has results only', () => {
+  search = { map: 'lotus', window: '2026' }
+  show('no_round_detail', { team: 'a', map: 'lotus', window: '2026' })
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Show all games'])
 })

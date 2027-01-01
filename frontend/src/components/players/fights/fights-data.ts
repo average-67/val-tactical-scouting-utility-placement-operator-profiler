@@ -1,4 +1,12 @@
-import type { Fights, GunPick, MapFights, Player, Share, Totals } from '@/api/generated'
+import type {
+  DetailPlayer,
+  Fights,
+  GunPick,
+  MapFights,
+  Player,
+  Share,
+  Totals,
+} from '@/api/generated'
 import { Side } from '@/api/generated'
 import type { Pair } from '@/components/shared/charts/pair-counts'
 import {
@@ -192,18 +200,13 @@ export function mapRows(players: Player[]): string[] {
   return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m]) => m)
 }
 
-export const tradeNames = (players: Fought[], roster: Fought[]): string[] =>
-  [...new Set([...players, ...roster].map((p) => p.name))].filter((name) =>
-    players.some((p) => p.name === name || tradePair(roster, p.name, name)),
-  )
-
-export function tradePair(roster: Fought[], player: string, mate: string): Pair | undefined {
-  const [left, right] = [traded(roster, mate, player), traded(roster, player, mate)]
+export function tradePair(five: DetailPlayer[], player: string, mate: string): Pair | undefined {
+  const [left, right] = [traded(five, mate, player), traded(five, player, mate)]
   return player !== mate && left.count + right.count > 0 ? { left, right } : undefined
 }
 
-function traded(roster: Fought[], died: string, by: string): Share {
-  const p = roster.find((x) => x.name === died)
+function traded(five: DetailPlayer[], died: string, by: string): Share {
+  const p = five.find((x) => x.name === died)
   const found = p?.trades.find((t) => t.teammate === by)
-  return found?.traded ?? { count: 0, total: p?.fights.deaths ?? 0 }
+  return found?.traded ?? { count: 0, total: p?.deaths ?? 0 }
 }

@@ -6,7 +6,6 @@ import { useTeamList } from '@/hooks/data/use-teams'
 import { mapTitle } from '@/lib/text/format'
 import { EmptyState } from '@/components/shared/layout/section'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { scopeOf } from '@/lib/nav/scope'
 import { kindLabel, UtilityClass, useUtilityView } from '@/hooks/data/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
@@ -49,7 +48,6 @@ function Utility() {
     <>
       <PageHead
         sub="Choose an ability: where they use it, and how often."
-        scope={scopeOf(q.data)}
         map={map}
         detail
         filters={['oneMap', 'against', 'player', 'agent', 'side']}

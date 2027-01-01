@@ -4,7 +4,7 @@ from support.holders import block
 from support.spots import spot
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.numbers.evidence import Share
-from val_scout.schemas.enums import ComboKind, ErrorCode, HabitKey, Side, Weapon, WindowKind
+from val_scout.schemas.enums import ComboKind, ErrorCode, HabitKey, Side, Weapon
 from val_scout.schemas.map.maps import (
     ComboRow,
     Frame,
@@ -281,7 +281,7 @@ def test_a_side_cut_narrows_the_kills_and_angles_of_the_timing_page() -> None:
     )
     kills = Share(count=3, total=3)
     found = OperatorTimingOut(
-        window=Window(key="all", kind=WindowKind.all),
+        window=Window(key="all"),
         games=1,
         windows=[],
         league=[],

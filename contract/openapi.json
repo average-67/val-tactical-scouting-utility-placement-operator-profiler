@@ -1180,6 +1180,99 @@
         "title": "Credits",
         "type": "object"
       },
+      "DetailPlayer": {
+        "description": "One of the five behind the numbers that need round detail.",
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent they played most in those maps; null when unknown.",
+            "title": "Agent"
+          },
+          "current": {
+            "description": "Whether they are one of `players`.",
+            "title": "Current",
+            "type": "boolean"
+          },
+          "deaths": {
+            "description": "Their deaths in those maps.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Player handle.",
+            "title": "Name",
+            "type": "string"
+          },
+          "trades": {
+            "description": "Which of these five traded their deaths, most first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "title": "Trades",
+            "type": "array"
+          },
+          "utility": {
+            "$ref": "#/components/schemas/UtilityUse",
+            "description": "Their utility in those maps."
+          }
+        },
+        "required": [
+          "name",
+          "current",
+          "agent",
+          "deaths",
+          "trades",
+          "utility"
+        ],
+        "title": "DetailPlayer",
+        "type": "object"
+      },
+      "EarlierPlayer": {
+        "description": "One of `players` whose only maps with round detail are for another team.",
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent they played most in those maps; null when unknown.",
+            "title": "Agent"
+          },
+          "name": {
+            "description": "Player handle.",
+            "title": "Name",
+            "type": "string"
+          },
+          "team": {
+            "description": "The slug of the team they played those maps for, the latest.",
+            "title": "Team",
+            "type": "string"
+          },
+          "utility": {
+            "$ref": "#/components/schemas/UtilityUse",
+            "description": "Their utility in those maps."
+          }
+        },
+        "required": [
+          "name",
+          "team",
+          "agent",
+          "utility"
+        ],
+        "title": "EarlierPlayer",
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "team_not_found",
@@ -1454,7 +1547,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -1473,7 +1566,7 @@
         "description": "The values the filters of one team take.",
         "properties": {
           "agents": {
-            "description": "The agents the team played (`agent`: a row filter), most maps first.",
+            "description": "The agents played in `window` (`agent`: a row filter), most maps first.",
             "items": {
               "$ref": "#/components/schemas/ValueGames"
             },
@@ -1481,9 +1574,9 @@
             "type": "array"
           },
           "events": {
-            "description": "Events (`window`, the event slug), most maps first.",
+            "description": "Events (`window`, the event slug), newest first.",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Events",
             "type": "array"
@@ -1510,47 +1603,38 @@
             "type": "array"
           },
           "patches": {
-            "description": "Patches the team played, oldest first, e.g. \"11.04\": the ends of a patch range `window` such as \"patches-11.04-11.09\".",
+            "description": "The patches the team played in the seasons or events of `window`, newest first, e.g. \"11.04\": the ends of a patch range such as \"patches-11.04-11.09\".",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Patches",
             "type": "array"
           },
           "players": {
-            "description": "The players (`player`: a row filter), most maps first.",
+            "description": "Who played for the team in `window` (`player`: a row filter), most maps first.",
             "items": {
               "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Players",
             "type": "array"
           },
-          "ranges": {
-            "description": "Every patch-range `window` the routes answer for this team, from one patch it played to another, bare (\"patches-11.04-11.09\") or inside a season or an event (\"2025~patches-11.04-11.09\"); with `map`, those between the patches it played the map on. A range not listed without `map` is 404 `window_not_found`.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Ranges",
-            "type": "array"
-          },
           "seasons": {
-            "description": "Seasons (`window`), most maps first.",
+            "description": "Seasons (`window`), newest first.",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Seasons",
             "type": "array"
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
           "seasons",
           "events",
           "patches",
-          "ranges",
           "maps",
           "agents",
           "players",
@@ -1664,7 +1748,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -1693,7 +1777,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -2064,7 +2148,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -2262,7 +2346,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -3223,7 +3307,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -3755,7 +3839,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           },
           "won_with": {
             "$ref": "#/components/schemas/Share",
@@ -3853,7 +3937,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           },
           "windows": {
             "description": "0-20, 20-40, 40-60 and 60-100 s, in order.",
@@ -4078,7 +4162,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -4288,25 +4372,6 @@
             "$ref": "#/components/schemas/Totals",
             "description": "Their numbers over every map of the slice."
           },
-          "trades": {
-            "description": "The teammates who traded their deaths, most first (ties by name).",
-            "items": {
-              "$ref": "#/components/schemas/Trade"
-            },
-            "title": "Trades",
-            "type": "array"
-          },
-          "utility": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UtilityUse"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null without round detail."
-          },
           "weapon_kills": {
             "description": "Their kills by weapon over every map of the slice, with round detail or not, most first (ties by name).",
             "items": {
@@ -4328,10 +4393,8 @@
           "sides",
           "maps",
           "weapon_kills",
-          "trades",
           "guns",
-          "clutches",
-          "utility"
+          "clutches"
         ],
         "title": "Player",
         "type": "object"
@@ -4447,6 +4510,22 @@
             "title": "Assists",
             "type": "array"
           },
+          "detail_five": {
+            "description": "At most five with maps with round detail for the team in the slice: those of `players` first, then former players with the most such maps. GRID gives no round detail for some maps, so a new player can be missing here.",
+            "items": {
+              "$ref": "#/components/schemas/DetailPlayer"
+            },
+            "title": "Detail Five",
+            "type": "array"
+          },
+          "earlier": {
+            "description": "Those of `players` missing in `detail_five` who have such maps for another team in the window, on `map` when it is given.",
+            "items": {
+              "$ref": "#/components/schemas/EarlierPlayer"
+            },
+            "title": "Earlier",
+            "type": "array"
+          },
           "games": {
             "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
             "title": "Games",
@@ -4501,11 +4580,13 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
           "players",
+          "detail_five",
+          "earlier",
           "assists",
           "gun_wins",
           "utility",
@@ -4875,7 +4956,7 @@
             "type": "string"
           },
           "t": {
-            "description": "Seconds since the round began; 0 for the buy phase.",
+            "description": "Seconds since the round began; below 0 when set up in the buy phase.",
             "title": "T",
             "type": "integer"
           },
@@ -5211,7 +5292,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -5463,7 +5544,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -5853,7 +5934,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -6427,7 +6508,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -6640,7 +6721,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
           }
         },
         "required": [
@@ -6664,11 +6745,6 @@
             },
             "title": "Gone",
             "type": "array"
-          },
-          "opponent_window": {
-            "description": "As `team_window`, for the opponent.",
-            "title": "Opponent Window",
-            "type": "string"
           },
           "order": {
             "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when no veto was recorded at all or no map is left.",
@@ -6695,16 +6771,9 @@
             },
             "title": "Readiness",
             "type": "array"
-          },
-          "team_window": {
-            "description": "The window the team's veto was read in: its own meta window, else its latest season, or the `window` asked for. Every count/total of its steps is of that window.",
-            "title": "Team Window",
-            "type": "string"
           }
         },
         "required": [
-          "team_window",
-          "opponent_window",
           "order"
         ],
         "title": "VetoPlanOut",
@@ -6994,26 +7063,19 @@
       "Window": {
         "description": "The window an answer counted, by name; no game ids, no dates.",
         "properties": {
-          "event": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The event name it is cut to; null when none.",
-            "title": "Event"
+          "events": {
+            "default": [],
+            "description": "The names of the events it is cut to, newest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
           },
           "key": {
             "description": "What `window` takes to ask for this window again.",
             "title": "Key",
             "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/WindowKind",
-            "description": "What the window is; `meta` is the default patch range."
           },
           "patches": {
             "default": [],
@@ -7024,22 +7086,18 @@
             "title": "Patches",
             "type": "array"
           },
-          "season": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The season (year) it is cut to, e.g. \"2026\"; null when none.",
-            "title": "Season"
+          "seasons": {
+            "default": [],
+            "description": "The seasons (years) it is cut to, e.g. \"2026\", newest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Seasons",
+            "type": "array"
           }
         },
         "required": [
-          "key",
-          "kind"
+          "key"
         ],
         "title": "Window",
         "type": "object"
@@ -7070,23 +7128,37 @@
         "title": "WindowCell",
         "type": "object"
       },
-      "WindowKind": {
-        "enum": [
-          "all",
-          "season",
-          "event",
-          "meta",
-          "range",
-          "season_range",
-          "event_range"
+      "WindowGames": {
+        "description": "One season, event or patch, and how much of it has more than its results.",
+        "properties": {
+          "detail": {
+            "description": "Those of `games` with round detail; 0: results only.",
+            "title": "Detail",
+            "type": "integer"
+          },
+          "games": {
+            "description": "The team's maps with it (in `window`, on `map` when given).",
+            "title": "Games",
+            "type": "integer"
+          },
+          "value": {
+            "description": "Send it back as `window`, `map`, `agent` or `player`.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "games",
+          "detail"
         ],
-        "title": "WindowKind",
-        "type": "string"
+        "title": "WindowGames",
+        "type": "object"
       }
     }
   },
   "info": {
-    "description": "\nVALORANT match preparation for coaches: scouting reports, map play, single matches and a veto plan\nagainst the next opponent, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by handle, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 rounds); the client divides it and greys a\nsmall `total`. A record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", a season, an event or a range of patches;\n`/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the games an answer\ncounts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A filter the route\ncannot apply is 422.\n\n**Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place\nof utility is where its caster stood. Times are seconds after the buy phase.\n\n**Errors.** Every 404, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results, `not_recorded` that nobody wrote it down (map vetoes of some events).\n\n**Access.** Open to read, without a key. Each client may send a limited number of requests a\nminute, and far fewer for single matches.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc.\nGame images come from Riot's VALORANT content catalog; no Riot logos are used.\n",
+    "description": "\nVALORANT match preparation for coaches: scouting reports, map play, single matches and a veto plan\nagainst the next opponent, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by handle, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 rounds); the client divides it and greys a\nsmall `total`. A record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", one or more seasons or events, and a range of\npatches; `/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the\ngames an answer counts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A\nfilter the route cannot apply is 422.\n\n**Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place\nof utility is where its caster stood. Times are seconds after the buy phase.\n\n**Errors.** Every 404, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results, `not_recorded` that nobody wrote it down (map vetoes of some events).\n\n**Access.** Open to read, without a key. Each client may send a limited number of requests a\nminute, and far fewer for single matches.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Vantage is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc.\nGame images come from Riot's VALORANT content catalog; no Riot logos are used.\n",
     "title": "val-scout",
     "version": "0.1.0"
   },
@@ -7402,7 +7474,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nThe same flags as /flags, for the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
+        "description": "Decision: what to prepare against them.\n\nThe same flags as /flags, for the window: only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
         "operationId": "counters",
         "parameters": [
           {
@@ -7421,23 +7493,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -7600,7 +7673,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.",
+        "description": "Build the filter menus: the `seasons` and `events` (`window` values), the `patches` a range can run between, the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` picks the maps that `patches`, `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.",
         "operationId": "filter_values",
         "parameters": [
           {
@@ -7619,23 +7692,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -7683,6 +7757,16 @@
                       "code": "map_not_found",
                       "params": {
                         "map": "ascent"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
                       }
                     }
                   },
@@ -7766,23 +7850,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -7924,23 +8009,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8120,23 +8206,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8415,23 +8502,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8650,23 +8738,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8892,23 +8981,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -9564,23 +9654,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -9773,23 +9864,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -10029,23 +10121,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -10187,23 +10280,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -10346,7 +10440,7 @@
     },
     "/api/teams/{team}/replay/{series}": {
       "get": {
-        "description": "Decision: would their history have named what was played, step by step?\n\n`series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.",
+        "description": "Decision: would their history have named what was played, step by step?\n\n`series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.",
         "operationId": "replay",
         "parameters": [
           {
@@ -10667,23 +10761,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -10865,23 +10960,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -11023,23 +11119,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -11322,23 +11419,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -11461,7 +11559,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nThe team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nThe team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).",
         "operationId": "veto_plan",
         "parameters": [
           {
@@ -11522,23 +11620,24 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2025"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }

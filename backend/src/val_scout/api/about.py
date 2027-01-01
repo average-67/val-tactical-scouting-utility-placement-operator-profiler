@@ -12,10 +12,10 @@ every night. `data_cut` in `/api/health` names the last event it holds.
 small `total`. A record says what happened. A flag is a call that also held up on later games
 (`/api/teams/{team}/flags`); `/api/accuracy` lists every test.
 
-**Windows and filters.** `window` is "all", a season, an event or a range of patches;
-`/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the games an answer
-counts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A filter the route
-cannot apply is 422.
+**Windows and filters.** `window` is "all", one or more seasons or events, and a range of
+patches; `/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the
+games an answer counts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A
+filter the route cannot apply is 422.
 
 **Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place
 of utility is where its caster stood. Times are seconds after the buy phase.

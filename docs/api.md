@@ -44,15 +44,16 @@ The routes of a team share their filters, as query parameters. The most importan
 
 | `window` | Maps |
 | -- | -- |
-| `all` | every map we have |
+| `all`, or nothing | every map we have |
 | `2026` | a season |
-| `<event>` | an event |
+| `vct-americas-stage-2-2025` | an event |
+| `2025,2026` or `vct-americas-stage-1-2025,vct-americas-stage-2-2025` | a few seasons or events: a map counts when it is in one of them |
 | `patches-11.04-11.09` | a range of patches |
-| `2026~patches-11.04-11.09` | a range of patches inside a season or an event |
+| `2026~patches-11.04-11.09` | a range of patches inside the seasons or events |
 
-`GET /api/teams/{team}/filters` lists the windows of a team. There are no "last 30 days" windows: teams change with patches, events and seasons.
+Every route starts from all maps, so a filter means the same everywhere. The order of a list does not matter: `2026,2025` and `2025,2026` are one answer. A name this team does not have is 404 `window_not_found`; a season or event with no map in the patch range is 404 `no_games_in_window`.
 
-Without a `window`, an answer uses the team's latest patches, back to 5 maps, or its latest season if that is not possible. Weapons, utility, spots and the spike use all maps, because the newest ones are mostly results only. We tested it: on 1,266 team-maps of 2026, the latest patches predicted the next five agents better than the season, the event or the whole history. The pages open on all maps, so a filter means the same everywhere.
+`GET /api/teams/{team}/filters` lists what a team can choose, newest first for seasons, events and patches, and most maps first for the rest. Each entry has its `games`, and seasons, events and patches also have `detail`: how many of those maps have a timeline. With `detail` 0 there are results only. There are no "last 30 days" windows: teams change with patches, events and seasons.
 
 A filter that a route does not know is refused, never ignored. So an answer always counts what was asked.
 

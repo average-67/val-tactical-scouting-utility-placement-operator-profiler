@@ -24,13 +24,14 @@ SeriesKey = Annotated[
 WindowKey = Annotated[
     str | None,
     Query(
-        max_length=100,
-        description="One window: all, a season year (2025), an event slug or a patch window "
-        "(`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of "
-        "/api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) "
-        "has one with round detail (all games when it is result-only), else its latest season; "
-        "`window` of the answer says which. Unknown: 404.",
-        examples=["2025"],
+        max_length=1000,
+        description="Which games count: `all` (the default), a season (`2026`), an event slug, or "
+        "several of them with a comma (`2025,2026`): a game counts when it is in one of them. A "
+        "patch range narrows that (`2026~patches-11.04-11.09`) or stands alone "
+        "(`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of "
+        "/api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 "
+        "`no_games_in_window`.",
+        examples=["2026", "2025,2026"],
     ),
 ]
 MapQuery = Annotated[

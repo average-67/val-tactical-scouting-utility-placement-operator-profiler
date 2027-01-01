@@ -146,7 +146,7 @@ class Replay:
     def casts(self) -> list[RoundCast]:
         return [
             RoundCast(
-                t=max(0, round(r["t"])),
+                t=round(r["t"]),
                 who=self.who(r["team"]),
                 name=self.names[r["player"]],
                 ability=r["ability"],

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from sqlalchemy import func, select
 
 from val_scout.core.rules import HALF_ROUNDS
-from val_scout.core.windows import ALL, patch_range, patch_version, window_scope
+from val_scout.core.windows import patch_range, patch_version, scope_parts
 from val_scout.dao import tables as t
 from val_scout.dao.store import kept
 
@@ -97,11 +97,11 @@ def series_games(store: Store) -> dict[int, list[Game]]:
 
 
 def games_in(played: Iterable[Game], key: str) -> list[Game]:
-    span, scope = patch_range(key), window_scope(key)
+    span, scopes = patch_range(key), scope_parts(key)
     return [
         g
         for g in played
-        if (scope == ALL or scope in (str(g.season), g.event_key))
+        if (not scopes or str(g.season) in scopes or g.event_key in scopes)
         and (span is None or (g.patch and span[0] <= patch_version(g.patch) <= span[1]))
     ]
 

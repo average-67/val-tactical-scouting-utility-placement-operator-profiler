@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from val_scout.core.numbers.evidence import Share
+from val_scout.core.windows import ALL
 from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.veto import MapForm, VetoForm, VetoMap, VetoOut, VetoPlanOut
 from val_scout.services.matches.slices import Slice
@@ -18,7 +19,6 @@ if TYPE_CHECKING:
 
 type Plan = Callable[..., VetoPlanOut]
 
-META, SEASON = "patches-11.00-11.00", "2025"
 POOL = ("abyss", "ascent", "bind", "haven", "lotus", "split", "sunset")
 
 
@@ -74,7 +74,7 @@ def plan(monkeypatch: pytest.MonkeyPatch) -> Plan:
             return by_veto[s.team]
 
         answers = cast("Answers", SimpleNamespace(store=None, find=find))
-        return veto_plan.build(answers, Slice("a", META), Slice("b", SEASON), tuple(gone))
+        return veto_plan.build(answers, Slice("a", ALL), Slice("b", ALL), tuple(gone))
 
     return made
 
@@ -88,7 +88,6 @@ def test_order_follows_the_best_of_three_rules(plan: Plan) -> None:
         (4, VetoWho.opponent, "pick", "ascent"),
     ]
     assert (out.order[4].who, out.order[4].action) == (VetoWho.both, "decider")
-    assert (out.team_window, out.opponent_window) == (META, SEASON)
 
 
 def test_a_step_names_three_maps_and_none_a_step_before_it_named_first(plan: Plan) -> None:

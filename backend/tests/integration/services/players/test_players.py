@@ -113,11 +113,27 @@ def test_a_player_has_fights_guns_and_trades(ours: PlayersOut) -> None:
 
 
 def test_utility_counts_what_was_used_and_what_was_left(ours: PlayersOut) -> None:
-    use = _player(ours, "a-1").utility
-    assert use is not None
+    use = next(p.utility for p in ours.detail_five if p.name == "a-1")
     assert [(k.kind, k.used, k.unused) for k in use.kinds] == [("recon", 1, 2)]
     assert ours.utility is not None
     assert ours.utility.maps == 2
+
+
+def test_a_former_player_takes_the_place_of_one_without_round_detail(ours: PlayersOut) -> None:
+    assert _player(ours, "a-5").fights is None
+    assert [(p.name, p.current) for p in ours.detail_five] == [
+        ("a-0", True),
+        ("a-1", True),
+        ("a-3", True),
+        ("a-4", True),
+        ("a-2", False),
+    ]
+    ace = ours.detail_five[0]
+    fights = _player(ours, "a-0").fights
+    assert fights is not None
+    assert (ace.deaths, ace.utility.maps) == (fights.deaths, 2)
+    assert {t.teammate for t in ace.trades} <= {p.name for p in ours.detail_five}
+    assert ours.earlier == []
 
 
 def test_the_next_five_come_with_a_map(data: Store, ours: PlayersOut) -> None:
@@ -131,3 +147,20 @@ def test_the_next_five_come_with_a_map(data: Store, ours: PlayersOut) -> None:
 
 def test_a_team_without_games_has_no_players(data: Store) -> None:
     assert players.build(data, Slice("a", "all", "split")) is None
+
+
+def test_a_new_player_brings_the_maps_of_the_earlier_team(store: Open) -> None:
+    world = World()
+    world.game(Side("b"), Side("c"))
+    world.cast(3, 5.0, ("b", 1), "recon-bolt")
+    world.game(Side("a"), Side("c"), detail=False)
+    moved = world.player(("b", 1))
+    for row in world.rows["rosters"]:
+        if row["player"] == world.player(("a", 1)):
+            row["player"] = moved
+    found = players.build(store(world), Slice("a", "all"))
+    assert found is not None
+    assert found.detail_five == []
+    [one] = found.earlier
+    assert (one.name, one.team, one.agent, one.utility.maps) == ("b-1", "b", FIVE[1], 1)
+    assert [(k.kind, k.used) for k in one.utility.kinds] == [("recon", 1)]

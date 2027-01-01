@@ -34,7 +34,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   const region: Field = {
     key: 'region',
     label: 'Region',
-    any: 'All regions',
     multi: true,
     values: regions,
     choices: REGIONS.filter((r) => teams.some((t) => teamRegion(t) === r)).map((r) => ({
@@ -56,7 +55,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   const league: Field = {
     key: 'league',
     label: 'League',
-    any: 'All leagues',
     multi: true,
     values: leagues,
     choices: [...perLeague]
@@ -76,7 +74,6 @@ function useLeagueFilter(teams: TeamOption[]) {
   const from: Field = {
     key: 'country',
     label: 'Country',
-    any: 'All countries',
     multi: true,
     values: listed,
     choices: [...perPlace]
@@ -128,7 +125,6 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
   return (
     <>
       <FilterPanel
-        windows={[]}
         window=""
         onWindow={() => {}}
         fields={fields}

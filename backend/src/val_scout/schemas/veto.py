@@ -159,11 +159,6 @@ class MapReadiness(Out):
 class VetoPlanOut(Out):
     """A suggested veto order for the team against the opponent, from what the teams did before."""
 
-    team_window: str = Field(
-        description="The window the team's veto was read in: its own meta window, else its latest "
-        "season, or the `window` asked for. Every count/total of its steps is of that window."
-    )
-    opponent_window: str = Field(description="As `team_window`, for the opponent.")
     pool: list[str] = Field(
         default=[],
         description="The maps in rotation, by name: those of the league's latest veto. The steps "

@@ -71,7 +71,7 @@ def test_a_refusal_is_a_code_with_its_params(
 @pytest.mark.parametrize(
     "path",
     [
-        f"{T}/players?window={'x' * 101}",
+        f"{T}/players?window={'x' * 1001}",
         f"{T}/maps/operator?map={'x' * 41}",
         f"{T}/matchup?opponent={'x' * 41}",
         f"/api/teams/{'x' * 41}/overview",

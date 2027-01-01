@@ -1,13 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Player } from '@/api/generated'
-import { amountText, playersUsage, Use, usageOf } from '@/components/utility/usage-data'
-
-const utility = (maps: number, used = 0, unused = 0) => ({
-  maps,
-  kinds: [{ kind: 'recon', used, unused }],
-})
-const player = (name: string, maps?: number) =>
-  ({ name, agents: [{ agent: 'sova' }], utility: maps ? utility(maps) : null }) as unknown as Player
+import { amountText, Use, usageOf } from '@/components/utility/usage-data'
 
 it('gives every kind in one order, also those without a number, and adds them up', () => {
   const kinds = [
@@ -27,19 +19,6 @@ it('gives every kind in one order, also those without a number, and adds them up
     'other 0',
   ])
   expect(usageOf({ maps: 2, kinds }, Use.unused).total).toBe(10)
-})
-
-it('takes the five players with the most maps and skips those without round detail', () => {
-  const players = [
-    player('a', 3),
-    player('none'),
-    player('b', 9),
-    player('c', 9),
-    player('d', 8),
-    player('e', 1),
-    player('f', 7),
-  ]
-  expect(playersUsage(players, Use.used).map((p) => p.name)).toEqual(['b', 'c', 'd', 'f', 'a'])
 })
 
 it('writes big numbers whole, small ones with a decimal, and never hides a rare one as zero', () => {

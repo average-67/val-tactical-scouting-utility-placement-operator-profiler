@@ -51,8 +51,8 @@ def whole_team(store: Store, s: Slice) -> UtilityUse | None:
     return _out(found, maps) if maps else None
 
 
-def of_player(store: Store, s: Slice, player: int, maps: int) -> UtilityUse | None:
+def of_player(store: Store, s: Slice, player: int, maps: int) -> UtilityUse:
     found = Counter(
         {(kind, used): n for (p, kind, used), n in own(store, uses, s).items() if p == player}
     )
-    return _out(found, maps) if maps else None
+    return _out(found, maps)

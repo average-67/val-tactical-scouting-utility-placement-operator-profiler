@@ -28,7 +28,7 @@ from val_scout.services.fights.fight_rounds import (
     opens,
     player_games,
 )
-from val_scout.services.matches.slices import detail_games, league, lineup, own
+from val_scout.services.matches.slices import detail_games, league, own
 
 if TYPE_CHECKING:
     from val_scout.dao.reads.events import Kill
@@ -82,7 +82,6 @@ class PlayerFights(NamedTuple):
     fights: Fights
     sides: list[SideFights]
     guns: list[GunPick]
-    trades: list[Trade]
     clutches: list[ClutchKind]
 
 
@@ -130,9 +129,13 @@ def build(store: Store, s: Slice, player: int) -> PlayerFights | None:
         fights=line.total.out(),
         sides=[SideFights(side=sd, fights=line.sides[sd].out()) for sd in Side if sd in line.sides],
         guns=_guns_out(line.guns, line.total.c["rounds"]),
-        trades=_trades_out(lineup(store, s), line.total.c),
         clutches=_clutches(line.total.c),
     )
+
+
+def trades(store: Store, s: Slice, player: int, mates: dict[int, str]) -> tuple[int, list[Trade]]:
+    counted = _line(store, s, player).total.c
+    return counted["deaths"], _trades_out(mates, counted)
 
 
 def map_players(store: Store, game: int, team: str) -> list[MapPlayer]:

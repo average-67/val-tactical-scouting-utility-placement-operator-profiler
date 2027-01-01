@@ -75,14 +75,13 @@ def scoped() -> APIRouter:
         "/filters",
         summary="List the filter values a team has",
         description="Build the filter menus: the `seasons` and `events` (`window` values), the "
-        "`patches` and the patch-range `window` keys they make (`ranges`), the `maps`, "
+        "`patches` a range can run between, the `maps`, "
         "the `agents` and `players` and the `opponents` the team has, each "
         "with the number of maps behind it; with `map`, the values on that map alone; a map "
         "without data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
-        "`window` (default: the meta window with round detail, else the latest season, as every "
-        "team route) picks the window `maps` and `opponents` are listed for; with `map`, the "
-        "opponents the team met "
+        "`window` picks the maps that `patches`, `maps` and `opponents` are listed for; "
+        "with `map`, the opponents the team met "
         "on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow "
         "the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow "
         "its rows; a row filter a route cannot apply is 422.",
@@ -92,6 +91,7 @@ def scoped() -> APIRouter:
             ErrorCode.team_not_found,
             ErrorCode.map_not_found,
             ErrorCode.window_not_found,
+            ErrorCode.no_games_in_window,
         ),
     )
     def filter_values(f: MapFilters, data: Data) -> FiltersOut:

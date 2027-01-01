@@ -2,10 +2,12 @@ import { ChevronRight } from 'lucide-react'
 import { type HistorySeries, RoundWinner, useHistory } from '@/api/generated'
 import { GapChart } from '@/components/shared/charts/gap-chart'
 import { GoLink } from '@/components/shared/layout/go'
+import { IDLE } from '@/components/filters/filter-panel'
 import { Block, Seg, SubHead } from '@/components/shared/layout/block'
 import { MapArt } from '@/components/shared/pictures/map-image'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useLinks } from '@/hooks/address/use-links'
+import { unitCount } from '@/lib/text/units'
 import { useChoice } from '@/hooks/address/use-pick'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { ok } from '@/lib/query/api'
@@ -109,7 +111,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
     .filter((g) => g.rounds.length > 0)
   const latest = maps.slice(0, LATEST)
   const choices = [
-    [Maps.all, `${maps.length} maps`],
+    [Maps.all, IDLE],
     [Maps.latest, `Last ${latest.length}`],
   ] as const
   const [counted, setCounted] = useChoice('rounds', choices)
@@ -146,7 +148,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
       mark="crosshair"
       title="Wins by round"
       lead="The line is half of the maps. Above it: a round they win more often than not. Under the graph: their latest maps, one mark a round, the first half on top."
-      sub="Round 1 and 13 are pistol rounds. Overtime is left out."
+      sub={`Counted from ${unitCount(maps.length)} with round detail. Round 1 and 13 are pistol rounds. Overtime is left out.`}
       controls={<Seg label="Show" value={counted} options={choices} onChange={setCounted} />}
     >
       <div className="hidden @2xl:block">

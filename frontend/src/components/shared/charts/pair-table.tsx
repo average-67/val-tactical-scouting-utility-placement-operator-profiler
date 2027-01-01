@@ -10,10 +10,11 @@ import {
   type Pair,
   useBeside,
 } from '@/components/shared/charts/pair-counts'
+import { FormerNote } from '@/components/players/no-detail'
 import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 
-export type PairPlayer = { name: string; agent?: string; link?: Go }
+export type PairPlayer = { name: string; agent?: string; link?: Go; former?: boolean }
 
 type PairTableProps = {
   caption: string
@@ -21,7 +22,6 @@ type PairTableProps = {
   rows: PairPlayer[]
   cols: PairPlayer[]
   pairOf: (row: string, col: string) => (Pair & { tips: HalfTips }) | undefined
-  linkOf?: (player: string) => Go
 }
 
 type Lit = { row?: string; col?: string }
@@ -30,7 +30,7 @@ const MOST_COLS_BESIDE = 5
 
 export const NAME_CELL = `${NAME_LOOK} @3xl:w-48`
 
-export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairTableProps) {
+export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProps) {
   const beside = useBeside() && cols.length <= MOST_COLS_BESIDE
   const [lit, setLit] = useState<Lit>({})
   const light = (at: Lit) => ({
@@ -59,7 +59,8 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
             <th key={c.name} scope="col" className="px-2" {...light({ col: c.name })}>
               <span className="flex flex-col items-center gap-2">
                 <Face {...c} />
-                <GoLink go={c.link ?? linkOf?.(c.name)}>{c.name}</GoLink>
+                <GoLink go={c.link}>{c.name}</GoLink>
+                {c.former && <FormerNote />}
               </span>
             </th>
           ))}
@@ -70,7 +71,10 @@ export function PairTable({ caption, corner, rows, cols, pairOf, linkOf }: PairT
           <tr key={r.name}>
             <th scope="row" className={cn(NAME_CELL, 'border-t')} {...light({ row: r.name })}>
               <NameTag {...r}>
-                <GoLink go={r.link ?? linkOf?.(r.name)}>{r.name}</GoLink>
+                <span className="grid">
+                  <GoLink go={r.link}>{r.name}</GoLink>
+                  {r.former && <FormerNote />}
+                </span>
               </NameTag>
             </th>
             {cols.map((c) => {

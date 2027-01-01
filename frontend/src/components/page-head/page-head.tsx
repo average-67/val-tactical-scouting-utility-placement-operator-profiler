@@ -1,6 +1,5 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { Scope } from '@/lib/nav/scope'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { useLinks } from '@/hooks/address/use-links'
@@ -22,7 +21,6 @@ import { Card } from '@/components/ui/card'
 import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
-  scope?: Scope
   detail?: boolean
   children?: ReactNode
   filters?: FilterKey[]
@@ -31,7 +29,7 @@ type PageHeadProps = {
   map?: string
 }
 
-export function PageHead({ scope, detail, children, filters, title, sub, map }: PageHeadProps) {
+export function PageHead({ detail, children, filters, title, sub, map }: PageHeadProps) {
   const { slug, team, window } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
@@ -82,20 +80,18 @@ export function PageHead({ scope, detail, children, filters, title, sub, map }: 
                 <p className="head-sub mt-2.5 text-foreground/90">
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     {sub}
-                    {detail && <ScopeLines window={scope?.window ?? window} map={map} />}
+                    {detail && <ScopeLines window={window} map={map} />}
                   </span>
                 </p>
               )}
             </div>
-            {slug && start && (
-              <TeamKpis team={slug} window={scope?.window ?? window} map={map} still={sameTeam} />
-            )}
+            {slug && start && <TeamKpis team={slug} window={window} map={map} still={sameTeam} />}
           </div>
         </Card>
         <LyingSnow place="head-left" size="big" corner="left" />
         <LyingSnow place="head-right" size="big" corner="right" />
       </div>
-      {filters && <PageFilters keys={filters} map={map} scope={scope} actions={children} />}
+      {filters && <PageFilters keys={filters} map={map} actions={children} />}
       {children && !filters && (
         <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
       )}

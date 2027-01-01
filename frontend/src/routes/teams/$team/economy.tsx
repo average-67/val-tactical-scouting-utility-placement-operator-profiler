@@ -13,7 +13,6 @@ import { MoneyBlock } from '@/components/economy/money-block'
 import { RoundByRound } from '@/components/economy/round-by-round'
 import { RoundEndsBlock } from '@/components/economy/round-ends'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
 import { mapWithMost } from '@/lib/stats/totals'
 
@@ -30,12 +29,7 @@ function Economy() {
   const o = ok(q.data)
   return (
     <>
-      <PageHead
-        sub="What they buy, and which buys win them rounds."
-        scope={scopeOf(q.data)}
-        filters={[]}
-        detail
-      />
+      <PageHead sub="What they buy, and which buys win them rounds." filters={[]} detail />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} team={team} window={window} />}
     </>

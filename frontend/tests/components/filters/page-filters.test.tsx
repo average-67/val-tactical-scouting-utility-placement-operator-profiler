@@ -64,7 +64,7 @@ const asked = () => state.navigate.mock.lastCall?.[0].search
 it('lists the players first, then the agents under their role', () => {
   const who = open(['player', 'agent'], /^Edit players: All/)
   expect(who.getAllByRole('group').map((g) => g.textContent?.replaceAll('9', ''))).toEqual([
-    'OXYneT',
+    'AllOXYneT',
     'All duelistsJettRaze',
     'Omen',
     'Cypher',
@@ -100,14 +100,16 @@ it('holds one player or one agent where a page asks who holds the gun', () => {
 it('puts the opponent among the games', () => {
   state.search = { against: 'nrg' }
   const games = open(['against'], /^Edit games: Only vs NRG/)
-  fireEvent.click(games.getByRole('button', { name: 'All opponents' }))
+  fireEvent.click(
+    within(games.getByRole('group', { name: 'Opponent' })).getByRole('button', { name: 'All' }),
+  )
   expect(asked()).toEqual({ against: undefined })
 })
 
 it('says that the page can be read for one map, and picks it', () => {
   const maps = open(['map'], /^Edit map: All/)
   expect(maps.getAllByRole('option').map((b) => b.textContent)).toEqual([
-    'All maps',
+    'All',
     'Lotus18 maps',
     'Haven9 maps',
   ])

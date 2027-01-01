@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { MouseEvent } from 'react'
-import { usePlayers } from '@/api/generated'
+import { type Player, usePlayers } from '@/api/generated'
 import { Columns } from '@/components/shared/charts/columns'
 import { TeamName } from '@/components/shared/layout/names'
 import { Block, Seg } from '@/components/shared/layout/block'
@@ -9,7 +9,7 @@ import { Stack } from '@/components/shared/charts/stack'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useChoice } from '@/hooks/address/use-pick'
 import { usePageSearch, useTab, useTeamList } from '@/hooks/data/use-teams'
-import { NoDetail } from '@/components/players/no-detail'
+import { FormerNote, NoDetail } from '@/components/players/no-detail'
 import { kindLabel } from '@/hooks/data/utility-view'
 import { carryOpponent } from '@/lib/nav/carry'
 import { staysInTab } from '@/lib/nav/go'
@@ -27,7 +27,6 @@ import { cn } from '@/lib/utils'
 import {
   amountText,
   KIND_FILL,
-  namesWithout,
   playersUsage,
   type PlayerUsage,
   type Usage,
@@ -67,8 +66,9 @@ export function UsageBlock({ team, opponent, window, map, aside }: UsageBlockPro
           {
             ...side,
             whole: usageOf(out.utility, use),
-            players: playersUsage(out.players, use),
-            without: namesWithout(out.players),
+            players: playersUsage(out, use),
+            lineup: out.players,
+            games: out.games,
           },
         ]
       : [],
@@ -82,8 +82,8 @@ export function UsageBlock({ team, opponent, window, map, aside }: UsageBlockPro
       mark="smoke"
       busy={mine.isPlaceholderData || theirs.isPlaceholderData}
       title={`${TITLE[use]}${map ? ` on ${mapTitle(map)}` : ''}`}
-      lead="Average per map, whole team, both sides, every agent and opponent. Press a kind or a player to open their page."
-      sub="Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the current five."
+      lead={`Average per map, over ${sides.map((s) => mapsText(s.whole.maps, s.games)).join(' and ')}.`}
+      sub="GRID gives skills only for the maps of the hackathon's events; the others have results alone. Press a kind or a player to open their page. Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the players with round detail, with an earlier team when they have none here."
       aside={aside}
       controls={<Seg label="Show" value={use} options={USES} onChange={setUse} />}
     >
@@ -102,18 +102,21 @@ export function UsageBlock({ team, opponent, window, map, aside }: UsageBlockPro
   )
 }
 
+const mapsText = (detail: number, all: number) =>
+  detail === all ? unitCount(all) : `the ${detail} of ${unitCount(all)} with skill data`
+
 type TeamUsageProps = {
   slug: string
   vs?: string
   map?: string
   whole: Usage
   players: PlayerUsage[]
-  without: string[]
+  lineup: Player[]
   use: Use
   scale: Scale
 }
 
-function TeamUsage({ slug, vs, map, whole, players, without, use, scale }: TeamUsageProps) {
+function TeamUsage({ slug, vs, map, whole, players, lineup, use, scale }: TeamUsageProps) {
   const { options } = useTeamList()
   const open = useOpen(slug, vs, map)
   const tag = options.find((t) => t.slug === slug)?.tag ?? slug
@@ -139,7 +142,11 @@ function TeamUsage({ slug, vs, map, whole, players, without, use, scale }: TeamU
       </div>
       <Kinds open={open} whole={whole} players={players} use={use} />
       <Bars open={open} players={players} use={use} scale={scale} />
-      <NoDetail names={without} />
+      <NoDetail
+        lineup={lineup}
+        shown={players.map((p) => p.name)}
+        former={players.some((p) => p.former)}
+      />
     </section>
   )
 }
@@ -255,17 +262,18 @@ function Kinds({ open, whole, players, use }: KindsProps) {
 type BarsProps = Pick<KindsProps, 'open' | 'use'> & Pick<TeamUsageProps, 'players' | 'scale'>
 
 function Bars({ open, players, use, scale }: BarsProps) {
+  const { name: teamName } = useTeamList()
   return (
     <div className="mt-5">
       <Columns
         label="By player"
         scale={scale}
         steps={players.map((player) => {
-          const { name, agent, maps, total, parts } = player
+          const { name, agent, former, at, maps, total, parts } = player
           return {
             key: name,
             few: maps < GREY_UNDER,
-            link: open('player', name),
+            link: former ? undefined : open('player', name),
             tip: playerCard(player, use),
             parts: parts.map(({ kind, count }) => ({
               key: kind,
@@ -286,6 +294,8 @@ function Bars({ open, players, use, scale }: BarsProps) {
                 <span className="max-w-full text-center text-label font-semibold wrap-anywhere in-aria-[current=page]:text-accent-text sm:truncate">
                   {name}
                 </span>
+                {former && <FormerNote />}
+                {at && <FormerNote>at {teamName(at)}</FormerNote>}
               </>
             ),
           }

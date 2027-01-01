@@ -3,7 +3,7 @@ import type { Fights, MapFights, Player, Share as ShareValue, Totals } from '@/a
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Dashes } from '@/components/shared/charts/bars'
 import { GoPicture } from '@/components/shared/layout/go'
-import { Tip } from '@/components/shared/tips/hint'
+import { SortHead, useSort } from '@/components/shared/layout/sort-head'
 import { Block } from '@/components/shared/layout/block'
 import { MapImage } from '@/components/shared/pictures/map-image'
 import { MapName, PlayerName } from '@/components/shared/layout/names'
@@ -16,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useKept } from '@/hooks/screen/use-kept'
 import { useLinks } from '@/hooks/address/use-links'
 import type { Go } from '@/lib/nav/go'
 import { percentText, rankOf, solid } from '@/lib/stats/shapes'
@@ -25,7 +24,6 @@ import { rowOf, shareCard } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips/tips'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { cn } from '@/lib/utils'
 import {
   bigRounds,
   isFought,
@@ -182,15 +180,13 @@ const partOf = ({ sort }: Col, p: Player, all: Player[]) =>
   Math.max(0, sort(p) ?? 0) / Math.max(0.01, ...all.map((x) => sort(x) ?? 0))
 
 export function ScoreboardBlock({ players }: { players: Player[] }) {
-  const [by, setBy] = useKept('player stats by', 'kd')
-  const [up, setUp] = useKept('player stats up', false)
   const links = useLinks()
-  const col = COLS.find((c) => c.key === by) ?? COLS[2]!
-  const rows = players.toSorted((a, b) => {
-    const [x, y] = [col.sort(a), col.sort(b)]
-    if (x === undefined || y === undefined) return Number(x === undefined) - Number(y === undefined)
-    return (up ? -1 : 1) * (y - x)
-  })
+  const { sort, rows } = useSort(
+    'player stats',
+    players,
+    (p, column) => COLS.find((c) => c.key === column)?.sort(p),
+    'kd',
+  )
   const some = !players.every(isFought)
   return (
     <Block
@@ -201,36 +197,16 @@ export function ScoreboardBlock({ players }: { players: Player[] }) {
           ? 'Every map of the window. The five columns from ADR on count the maps with round detail, and some players have none.'
           : 'Every map of the window. The five columns from ADR on count the maps with round detail.'
       }
-      lead="Press a column to sort, again to turn it round, or a name to open that player. Point at a number to see its count."
+      lead="Press a column to sort, a name to open that player. Point at a number to see its count."
     >
       <Table label="Player stats" className="min-w-[960px]">
         <TableHeader>
           <TableRow>
             <TableHead>Player</TableHead>
             {COLS.map((c) => (
-              <TableHead
-                key={c.key}
-                className={num}
-                aria-sort={c === col ? (up ? 'ascending' : 'descending') : undefined}
-              >
-                <Tip tip={c.tip}>
-                  <button
-                    type="button"
-                    aria-pressed={c === col}
-                    onClick={() => {
-                      setUp(c === col && !up)
-                      setBy(c.key)
-                    }}
-                    className={cn(
-                      'press cursor-pointer rounded-sm px-1 py-0.5 max-sm:min-h-11',
-                      c === col && 'text-accent-text',
-                    )}
-                  >
-                    {c.label}
-                    {c === col && (up ? ' ↑' : ' ↓')}
-                  </button>
-                </Tip>
-              </TableHead>
+              <SortHead key={c.key} sort={sort} column={c.key} tip={c.tip} className={num}>
+                {c.label}
+              </SortHead>
             ))}
           </TableRow>
         </TableHeader>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Fights, MapFights } from '@/api/generated'
+import type { DetailPlayer, Fights, MapFights } from '@/api/generated'
 import { totalsOf } from '../../../helpers/totals'
 import {
   bestWorst,
@@ -8,7 +8,6 @@ import {
   sideCard,
   snipersFirst,
   styles,
-  tradeNames,
   tradePair,
 } from '@/components/players/fights/fights-data'
 import type { Fought } from '@/components/players/fights/fights-data'
@@ -81,9 +80,16 @@ it('puts a share of a player beside its attack and defence parts', () => {
 })
 
 describe('trades', () => {
-  const p = (name: string, deaths: number, trades: Record<string, number>) => ({
-    ...player(name, fights(0, deaths, 0)),
-    trades: Object.entries(trades).map(([teammate, n]) => ({ teammate, traded: s(n, deaths) })),
+  const p = (name: string, deaths: number, trades: Record<string, number>): DetailPlayer => ({
+    name,
+    current: true,
+    agent: null,
+    deaths,
+    utility: { maps: 1, kinds: [] },
+    trades: Object.entries(trades).map(([teammate, n]) => ({
+      teammate,
+      traded: s(n, deaths),
+    })),
   })
   const roster = [
     p('a', 50, { b: 5 }),
@@ -101,10 +107,5 @@ describe('trades', () => {
   it('has no pair with oneself or without a trade', () => {
     expect(tradePair(roster, 'a', 'a')).toBeUndefined()
     expect(tradePair(roster, 'a', 'd')).toBeUndefined()
-  })
-  it('names the players first, then every teammate they have a pair with', () => {
-    expect(tradeNames(roster, roster)).toEqual(['a', 'b', 'c', 'd'])
-    expect(tradeNames([roster[2]], roster)).toEqual(['c', 'b'])
-    expect(tradeNames([roster[1]], roster)).toEqual(['b', 'a', 'c'])
   })
 })

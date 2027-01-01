@@ -58,6 +58,9 @@ const otherOf = (who: StepWho) => (who === StepWho.team ? StepWho.opponent : Ste
 
 const spikeMark = (act: string) => (act === 'planted' ? 'spike' : 'scissors')
 
+const castTip = ({ name, ability, t }: RoundCast) =>
+  `${name}: ${abilityTitle(ability)}, ${t < 0 ? 'set up before the round began, ' : ''}at the place it was used from`
+
 type NowProps = { one: OneRoundOut; t: number; on: (layer: string) => boolean }
 
 function Casts({ one, casts }: { one: OneRoundOut; casts: RoundCast[] }) {
@@ -76,7 +79,7 @@ function Casts({ one, casts }: { one: OneRoundOut; casts: RoundCast[] }) {
       {casts.map((c) => (
         <span
           key={keyOf(c)}
-          {...tipOn(`${c.name}: ${abilityTitle(c.ability)}, at the place it was used from`)}
+          {...tipOn(castTip(c))}
           className={cn(
             'absolute grid size-6 -translate-1/2 place-items-center rounded-sm border-2 bg-background/80',
             EDGE[sides[c.who]],
@@ -96,7 +99,10 @@ function Ground({ one, t, on }: NowProps) {
   return (
     <>
       {on('utility') && (
-        <Casts one={one} casts={one.casts.filter((c) => c.t <= t && t - c.t < CAST_SECONDS)} />
+        <Casts
+          one={one}
+          casts={one.casts.filter((c) => c.t <= t && t - Math.max(0, c.t) < CAST_SECONDS)}
+        />
       )}
       {on('kills') && (
         <KillMarks

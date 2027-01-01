@@ -1,4 +1,4 @@
-import type { Player, UtilityUse } from '@/api/generated'
+import type { PlayersOut, UtilityUse } from '@/api/generated'
 import { UtilityClass } from '@/hooks/data/utility-view'
 
 export const Use = { used: 'used', unused: 'unused' } as const
@@ -15,14 +15,12 @@ const KINDS = [
   UtilityClass.other,
 ] as const
 
-const SHOWN_PLAYERS = 5
-
 export type Usage = {
   maps: number
   total: number
   parts: { kind: UtilityClass; count: number }[]
 }
-export type PlayerUsage = Usage & { name: string; agent?: string }
+export type PlayerUsage = Usage & { name: string; agent?: string; former?: boolean; at?: string }
 
 export function usageOf({ maps, kinds }: UtilityUse, use: Use): Usage {
   const parts = KINDS.map((kind) => ({
@@ -32,16 +30,22 @@ export function usageOf({ maps, kinds }: UtilityUse, use: Use): Usage {
   return { maps, parts, total: parts.reduce((sum, p) => sum + p.count, 0) }
 }
 
-export const playersUsage = (players: Player[], use: Use): PlayerUsage[] =>
-  players
-    .flatMap(({ name, agents, utility }) =>
-      utility ? [{ name, agent: agents[0]?.agent, ...usageOf(utility, use) }] : [],
-    )
-    .toSorted((a, b) => b.maps - a.maps)
-    .slice(0, SHOWN_PLAYERS)
+type Detailed = Pick<PlayersOut, 'detail_five' | 'earlier'>
 
-export const namesWithout = (players: Player[]): string[] =>
-  players.filter((p) => !p.utility).map((p) => p.name)
+export function playersUsage({ detail_five, earlier }: Detailed, use: Use): PlayerUsage[] {
+  const five = detail_five.map((p) => ({ ...p, former: !p.current, team: undefined }))
+  return [
+    ...five.filter((p) => !p.former),
+    ...earlier.map((p) => ({ ...p, former: false })),
+    ...five.filter((p) => p.former),
+  ].map(({ name, agent, former, team, utility }) => ({
+    name,
+    agent: agent ?? undefined,
+    former,
+    at: team,
+    ...usageOf(utility, use),
+  }))
+}
 
 export const KIND_FILL: Record<string, string> = {
   smoke: 'bg-(--kind-smoke)',

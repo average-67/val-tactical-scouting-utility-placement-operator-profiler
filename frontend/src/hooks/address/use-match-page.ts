@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useHistory } from '@/api/generated'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 
@@ -8,7 +8,7 @@ export function useMatchPage() {
   const navigate = useNavigate()
   const team = useRouteTeam() ?? ''
   const { match, matchOn, tab } = usePageSearch()
-  const q = useHistory(team, { window: WindowKind.all }, { query: { enabled: !!match } })
+  const q = useHistory(team, { window: ALL_GAMES }, { query: { enabled: !!match } })
   const s = ok(q.data)?.matches.find((m) => m.key === match)
   return {
     team,

@@ -83,6 +83,12 @@ class ValueGames(Out):
     games: int = Field(description="The team's maps with it (in `window`, on `map` when given).")
 
 
+class WindowGames(ValueGames):
+    """One season, event or patch, and how much of it has more than its results."""
+
+    detail: int = Field(description="Those of `games` with round detail; 0: results only.")
+
+
 class OpponentGames(Out):
     """An opponent met in the window, and the maps the team played against it."""
 
@@ -104,29 +110,23 @@ class OpponentGames(Out):
 class FiltersOut(Windowed):
     """The values the filters of one team take."""
 
-    seasons: list[ValueGames] = Field(description="Seasons (`window`), most maps first.")
-    events: list[ValueGames] = Field(
-        description="Events (`window`, the event slug), most maps first."
+    seasons: list[WindowGames] = Field(description="Seasons (`window`), newest first.")
+    events: list[WindowGames] = Field(
+        description="Events (`window`, the event slug), newest first."
     )
-    patches: list[ValueGames] = Field(
-        description='Patches the team played, oldest first, e.g. "11.04": the ends of a patch '
-        'range `window` such as "patches-11.04-11.09".'
-    )
-    ranges: list[str] = Field(
-        description="Every patch-range `window` the routes answer for this team, from one patch it "
-        'played to another, bare ("patches-11.04-11.09") or inside a season or an event '
-        '("2025~patches-11.04-11.09"); with `map`, those between the patches it played the map '
-        "on. A range not listed without `map` is 404 `window_not_found`."
+    patches: list[WindowGames] = Field(
+        description="The patches the team played in the seasons or events of `window`, newest "
+        'first, e.g. "11.04": the ends of a patch range such as "patches-11.04-11.09".'
     )
     maps: list[ValueGames] = Field(
         description="The maps the team played in `window` (`map`), most maps first; only the "
         "one asked with `map`."
     )
     agents: list[ValueGames] = Field(
-        description="The agents the team played (`agent`: a row filter), most maps first."
+        description="The agents played in `window` (`agent`: a row filter), most maps first."
     )
     players: list[ValueGames] = Field(
-        description="The players (`player`: a row filter), most maps first."
+        description="Who played for the team in `window` (`player`: a row filter), most maps first."
     )
     opponents: list[OpponentGames] = Field(
         description="The teams met in `window`, with the team's maps against each; `opponent` "

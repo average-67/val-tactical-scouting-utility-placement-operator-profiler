@@ -16,10 +16,10 @@
  * small `total`. A record says what happened. A flag is a call that also held up on later games
  * (`/api/teams/{team}/flags`); `/api/accuracy` lists every test.
  *
- * **Windows and filters.** `window` is "all", a season, an event or a range of patches;
- * `/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the games an answer
- * counts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A filter the route
- * cannot apply is 422.
+ * **Windows and filters.** `window` is "all", one or more seasons or events, and a range of
+ * patches; `/api/teams/{team}/filters` lists those of a team. `map` and `opponent` narrow the
+ * games an answer counts, `side`, `player`, `agent`, `role`, `ability` and `kind` narrow its rows. A
+ * filter the route cannot apply is 422.
  *
  * **Maps.** A position is a cell, `row * grid + col` on the minimap image named in `frame`. The place
  * of utility is where its caster stood. Times are seconds after the buy phase.
@@ -652,6 +652,70 @@ export interface Credits {
   middle?: number | null;
 }
 
+/**
+ * How often one teammate traded a player's deaths.
+ */
+export interface Trade {
+  /** The teammate's handle. */
+  teammate: string;
+  /** count = their deaths this teammate traded (killed their killer within 5 s); total = their deaths. */
+  traded: Share;
+}
+
+/**
+ * One kind of utility: what was used and what was left.
+ */
+export interface KindUse {
+  /** Utility class: placeable | recon | smoke | wall | stall | flash | ultimate | other. */
+  kind: string;
+  /** Charges still in hand when a round ended, of players alive or dead, added up over the rounds: a charge kept for the next round counts again there. */
+  unused: number;
+  /** Casts, buy phase included; for `ultimate`, the rounds a player used one in, added up over the players. */
+  used: number;
+}
+
+/**
+ * Utility used and left over, by kind. A record, not a forecast.
+ */
+export interface UtilityUse {
+  /** In class order; a kind neither used nor left is absent. Movement abilities, Astra's stars, Chamber's pistol and Reyna's Dismiss are not counted. */
+  kinds: KindUse[];
+  /** Maps with round detail these numbers were counted on. */
+  maps: number;
+}
+
+/**
+ * One of the five behind the numbers that need round detail.
+ */
+export interface DetailPlayer {
+  /** The agent they played most in those maps; null when unknown. */
+  agent: string | null;
+  /** Whether they are one of `players`. */
+  current: boolean;
+  /** Their deaths in those maps. */
+  deaths: number;
+  /** Player handle. */
+  name: string;
+  /** Which of these five traded their deaths, most first (ties by name). */
+  trades: Trade[];
+  /** Their utility in those maps. */
+  utility: UtilityUse;
+}
+
+/**
+ * One of `players` whose only maps with round detail are for another team.
+ */
+export interface EarlierPlayer {
+  /** The agent they played most in those maps; null when unknown. */
+  agent: string | null;
+  /** Player handle. */
+  name: string;
+  /** The slug of the team they played those maps for, the latest. */
+  team: string;
+  /** Their utility in those maps. */
+  utility: UtilityUse;
+}
+
 export type ErrorCode = typeof ErrorCode[keyof typeof ErrorCode];
 
 
@@ -802,33 +866,18 @@ export interface SightLine {
   weapon: string;
 }
 
-export type WindowKind = typeof WindowKind[keyof typeof WindowKind];
-
-
-export const WindowKind = {
-  all: 'all',
-  season: 'season',
-  event: 'event',
-  meta: 'meta',
-  range: 'range',
-  season_range: 'season_range',
-  event_range: 'event_range',
-} as const;
-
 /**
  * The window an answer counted, by name; no game ids, no dates.
  */
 export interface Window {
-  /** The event name it is cut to; null when none. */
-  event?: string | null;
+  /** The names of the events it is cut to, newest first. */
+  events?: string[];
   /** What `window` takes to ask for this window again. */
   key: string;
-  /** What the window is; `meta` is the default patch range. */
-  kind: WindowKind;
   /** The first and last patch of a patch range; empty otherwise. */
   patches?: string[];
-  /** The season (year) it is cut to, e.g. "2026"; null when none. */
-  season?: string | null;
+  /** The seasons (years) it is cut to, e.g. "2026", newest first. */
+  seasons?: string[];
 }
 
 /**
@@ -847,7 +896,7 @@ export interface FightsLayer {
   ranges: GunRange[];
   /** Per gun and side, the team's 6 spots with most kills (3+ kills from 2+ series), most kills first: where the holder looks from each, as a cone. */
   sight_lines: SightLine[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -855,6 +904,18 @@ export interface FightsLayer {
  * One value a filter takes, with the team's maps it keeps.
  */
 export interface ValueGames {
+  /** The team's maps with it (in `window`, on `map` when given). */
+  games: number;
+  /** Send it back as `window`, `map`, `agent` or `player`. */
+  value: string;
+}
+
+/**
+ * One season, event or patch, and how much of it has more than its results.
+ */
+export interface WindowGames {
+  /** Those of `games` with round detail; 0: results only. */
+  detail: number;
   /** The team's maps with it (in `window`, on `map` when given). */
   games: number;
   /** Send it back as `window`, `map`, `agent` or `player`. */
@@ -879,25 +940,23 @@ export interface OpponentGames {
  * The values the filters of one team take.
  */
 export interface FiltersOut {
-  /** The agents the team played (`agent`: a row filter), most maps first. */
+  /** The agents played in `window` (`agent`: a row filter), most maps first. */
   agents: ValueGames[];
-  /** Events (`window`, the event slug), most maps first. */
-  events: ValueGames[];
+  /** Events (`window`, the event slug), newest first. */
+  events: WindowGames[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
   /** The maps the team played in `window` (`map`), most maps first; only the one asked with `map`. */
   maps: ValueGames[];
   /** The teams met in `window`, with the team's maps against each; `opponent` answers 200 for those with `detail`. */
   opponents: OpponentGames[];
-  /** Patches the team played, oldest first, e.g. "11.04": the ends of a patch range `window` such as "patches-11.04-11.09". */
-  patches: ValueGames[];
-  /** The players (`player`: a row filter), most maps first. */
+  /** The patches the team played in the seasons or events of `window`, newest first, e.g. "11.04": the ends of a patch range such as "patches-11.04-11.09". */
+  patches: WindowGames[];
+  /** Who played for the team in `window` (`player`: a row filter), most maps first. */
   players: ValueGames[];
-  /** Every patch-range `window` the routes answer for this team, from one patch it played to another, bare ("patches-11.04-11.09") or inside a season or an event ("2025~patches-11.04-11.09"); with `map`, those between the patches it played the map on. A range not listed without `map` is 404 `window_not_found`. */
-  ranges: string[];
-  /** Seasons (`window`), most maps first. */
-  seasons: ValueGames[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** Seasons (`window`), newest first. */
+  seasons: WindowGames[];
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -931,7 +990,7 @@ export interface FlagCountersOut {
   flags: Flag[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -943,7 +1002,7 @@ export interface FlagsOut {
   flags: Flag[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -1119,7 +1178,7 @@ export interface HabitsOut {
   macro?: Macro | null;
   /** The team's gear and credits left after the buy by round of a half: both sides, attack, defence, in that order; a side without a recorded round is left out. A record. `side` keeps that side alone. */
   money?: Money[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -1359,7 +1418,7 @@ export interface HistoryOut {
   matches: HistorySeries[];
   /** count = listed maps the team won; total = listed maps with a known winner. After `opponent`, `map`, `agent` and `how` it counts the maps they leave. */
   record: Share;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -1401,18 +1460,6 @@ export const Kind = {
   flash: 'flash',
   other: 'other',
 } as const;
-
-/**
- * One kind of utility: what was used and what was left.
- */
-export interface KindUse {
-  /** Utility class: placeable | recon | smoke | wall | stall | flash | ultimate | other. */
-  kind: string;
-  /** Charges still in hand when a round ended, of players alive or dead, added up over the rounds: a charge kept for the next round counts again there. */
-  unused: number;
-  /** Casts, buy phase included; for `ultimate`, the rounds a player used one in, added up over the players. */
-  used: number;
-}
 
 /**
  * Who held the weapon on one agent the last time the team did.
@@ -1602,7 +1649,7 @@ export interface MatchupOut {
   team: MatchupSide;
   /** `team`'s chance of winning one map against `opponent` from both teams' map results; null when either has no rating yet. */
   win?: WinEstimate | null;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -1678,7 +1725,7 @@ export interface RoundCast {
   aim: CastAim | null;
   /** Who cast it. */
   name: string;
-  /** Seconds since the round began; 0 for the buy phase. */
+  /** Seconds since the round began; below 0 when set up in the buy phase. */
   t: number;
   /** Cell centre across the image, 0 at the left edge. */
   u: number;
@@ -1934,7 +1981,7 @@ export interface OperatorOut {
   tiers?: TierHold[];
   /** Every weapon's held rounds under the same window, map and opponent, in `Weapon` order: grey a weapon switch from one answer. */
   weapons?: WeaponHeld[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
   /** count = rounds won; total = rounds with an Operator held. */
   won_with: Share;
@@ -1995,7 +2042,7 @@ export interface OperatorTimingOut {
   layer: MapLayer;
   /** The same four windows over the window's games on the map the team did not play: the league curve to read the team's stance against: a count. */
   league: TimingWindow[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
   /** 0-20, 20-40, 40-60 and 60-100 s, in order. */
   windows: TimingWindow[];
@@ -2075,7 +2122,7 @@ export interface OverviewOut {
   rounds: number;
   /** Round win rate per side (attacker, defender), in that order; the n of the two add up to `rounds`. */
   sides: SideRecord[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -2116,26 +2163,6 @@ export interface Totals {
 }
 
 /**
- * How often one teammate traded a player's deaths.
- */
-export interface Trade {
-  /** The teammate's handle. */
-  teammate: string;
-  /** count = their deaths this teammate traded (killed their killer within 5 s); total = their deaths. */
-  traded: Share;
-}
-
-/**
- * Utility used and left over, by kind. A record, not a forecast.
- */
-export interface UtilityUse {
-  /** In class order; a kind neither used nor left is absent. Movement abilities, Astra's stars, Chamber's pistol and Reyna's Dismiss are not counted. */
-  kinds: KindUse[];
-  /** Maps with round detail these numbers were counted on. */
-  maps: number;
-}
-
-/**
  * The kills a player made with one weapon.
  */
 export interface WeaponKills {
@@ -2173,10 +2200,6 @@ export interface Player {
   sides: SideFights[];
   /** Their numbers over every map of the slice. */
   totals: Totals;
-  /** The teammates who traded their deaths, most first (ties by name). */
-  trades: Trade[];
-  /** Null without round detail. */
-  utility: UtilityUse | null;
   /** Their kills by weapon over every map of the slice, with round detail or not, most first (ties by name). */
   weapon_kills: WeaponKills[];
 }
@@ -2212,6 +2235,10 @@ export interface PlayerPlacesOut {
 export interface PlayersOut {
   /** Who helps whom to a kill, for every two of `players` with one, over every map of the slice: a record. */
   assists: AssistPair[];
+  /** At most five with maps with round detail for the team in the slice: those of `players` first, then former players with the most such maps. GRID gives no round detail for some maps, so a new player can be missing here. */
+  detail_five: DetailPlayer[];
+  /** Those of `players` missing in `detail_five` who have such maps for another team in the window, on `map` when it is given. */
+  earlier: EarlierPlayer[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
   /** Full-buy guns, half-buy guns, then pistol-round sidearms, most held first (ties by name). A record. */
@@ -2224,7 +2251,7 @@ export interface PlayersOut {
   players: Player[];
   /** Of everyone who played for the team in the slice, listed in `players` or not; null without round detail. */
   utility: UtilityUse | null;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -2456,7 +2483,7 @@ export interface SheetOut {
   games: number;
   /** The team's maps in the window that are in the active pool (`pool` of /veto), most played first; every map it played when no veto was recorded. */
   maps: SheetMap[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -2558,7 +2585,7 @@ export interface SpikeOut {
   games: number;
   /** Maps with round detail, by name. */
   maps: SpikeMap[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -2578,7 +2605,7 @@ export interface SpotsOut {
   metre: number;
   /** Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability). */
   spots: Spot[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -2697,7 +2724,7 @@ export interface UtilityLayer {
   u?: number[];
   /** Per row of `rows`, the cell centre down the image, 0..1 from the top: (row + 0.5) / grid. */
   v?: number[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -2776,7 +2803,7 @@ export interface VetoOut {
   sides?: VetoSide[];
   /** From the shares above only: the first ban it made most often, then the pick it made most often other than that map; most series first, ties by map name: a record. */
   usual: VetoUsual[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
 
@@ -2804,39 +2831,35 @@ export interface VetoStep {
 export interface VetoPlanOut {
   /** The maps taken in the veto so far (`gone`), in the order given; no step names one. */
   gone?: string[];
-  /** As `team_window`, for the opponent. */
-  opponent_window: string;
   /** Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. The steps of the maps in `gone` are over and left out. Empty when no veto was recorded at all or no map is left. */
   order: VetoStep[];
   /** The maps in rotation, by name: those of the league's latest veto. The steps name no other map. Empty when no veto was recorded at all. */
   pool?: string[];
   /** The team's sheet lines per map of the plan's pool (else per reviewed map), most lines first (ties by name): history, no claim. Empty without a review. */
   readiness?: MapReadiness[];
-  /** The window the team's veto was read in: its own meta window, else its latest season, or the `window` asked for. Every count/total of its steps is of that window. */
-  team_window: string;
 }
 
 export type CountersParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window: 422. */
   opponent?: string | null;
 };
 
 export type FilterValuesParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type FlagsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
 export type HabitsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -2845,7 +2868,7 @@ export type HabitsParams = {
 };
 
 export type HistoryParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -2864,7 +2887,7 @@ export type HistoryParams = {
 };
 
 export type MapsFightsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -2875,7 +2898,7 @@ export type MapsFightsParams = {
 export type MapsOperatorParams = {
   /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds. */
   weapon?: Weapon;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -2886,7 +2909,7 @@ export type MapsOperatorParams = {
 };
 
 export type MapsUtilityParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -2910,7 +2933,7 @@ export type MatchupParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -2919,7 +2942,7 @@ export type MatchupParams = {
 export type OperatorParams = {
   /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds. */
   weapon?: Weapon;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -2932,31 +2955,31 @@ export type OperatorParams = {
 };
 
 export type OverviewParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
 export type PlayersParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type SheetParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window: 422. */
   opponent?: string | null;
 };
 
 export type SpikeParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
 export type SpotsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -2973,7 +2996,7 @@ export type SpotsParams = {
 };
 
 export type VetoParams = {
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
@@ -2985,7 +3008,7 @@ export type VetoPlanParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one with round detail (all games when it is result-only), else its latest season; `window` of the answer says which. Unknown: 404. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
@@ -3822,7 +3845,7 @@ export const getCountersUrl = (team: string,
 /**
  * Decision: what to prepare against them.
  *
- * The same flags as /flags, for the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
+ * The same flags as /flags, for the window: only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
  * @summary Suggest counters from the team's strongest habits
  */
 export const counters = async (team: string,
@@ -3882,7 +3905,7 @@ export type CountersQueryError = ErrorOut
 /**
  * Decision: what to prepare against them.
  *
- * The same flags as /flags, for the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
+ * The same flags as /flags, for the window: only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
  * @summary Suggest counters from the team's strongest habits
  */
 export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError = ErrorOut>(
@@ -3899,7 +3922,7 @@ export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError
 /**
  * Decision: what to prepare against them.
  *
- * The same flags as /flags, for the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
+ * The same flags as /flags, for the window: only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
  * @summary Suggest counters from the team's strongest habits
  */
 export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError = ErrorOut>(
@@ -3916,7 +3939,7 @@ export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError
 /**
  * Decision: what to prepare against them.
  *
- * The same flags as /flags, for the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
+ * The same flags as /flags, for the window: only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
  * @summary Suggest counters from the team's strongest habits
  */
 export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError = ErrorOut>(
@@ -3927,7 +3950,7 @@ export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError
 /**
  * Decision: what to prepare against them.
  *
- * The same flags as /flags, for the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
+ * The same flags as /flags, for the window: only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.
  * @summary Suggest counters from the team's strongest habits
  */
 export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError = ErrorOut>(
@@ -3995,11 +4018,11 @@ export const getFilterValuesUrl = (team: string,
 }
 
 /**
- * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` a range can run between, the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` picks the maps that `patches`, `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export const filterValues = async (team: string,
@@ -4057,11 +4080,11 @@ export type FilterValuesQueryError = ErrorOut
 
 
 /**
- * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` a range can run between, the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` picks the maps that `patches`, `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -4076,11 +4099,11 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` a range can run between, the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` picks the maps that `patches`, `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -4095,11 +4118,11 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` a range can run between, the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` picks the maps that `patches`, `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -4108,11 +4131,11 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` and the patch-range `window` keys they make (`ranges`), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
+ * Build the filter menus: the `seasons` and `events` (`window` values), the `patches` a range can run between, the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the meta window with round detail, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
+ * `window` picks the maps that `patches`, `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -6285,7 +6308,7 @@ export const getReplayUrl = (team: string,
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
  * @summary Replay one series' veto and agents against our calls
  */
 export const replay = async (team: string,
@@ -6345,7 +6368,7 @@ export type ReplayQueryError = ErrorOut
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
  * @summary Replay one series' veto and agents against our calls
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
@@ -6362,7 +6385,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
  * @summary Replay one series' veto and agents against our calls
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
@@ -6379,7 +6402,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
  * @summary Replay one series' veto and agents against our calls
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
@@ -6390,7 +6413,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
 /**
  * Decision: would their history have named what was played, step by step?
  *
- * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban in the meta window is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
+ * `series` is a `key` of /history with `replay` true. `steps`: the plan's five steps, each called from the two teams' earlier series and the real bans and picks before it: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the first ban is tested (`verdict` habit), the rest is history. `maps`: the team's agents on each map, called player by player from its last five there. A series without a replay: 404.
  * @summary Replay one series' veto and agents against our calls
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
@@ -7336,7 +7359,7 @@ export const getVetoPlanUrl = (team: string,
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export const vetoPlan = async (team: string,
@@ -7396,7 +7419,7 @@ export type VetoPlanQueryError = ErrorOut
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -7413,7 +7436,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -7430,7 +7453,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -7441,7 +7464,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series): unset, each team's own meta window, else its latest season (`team_window`, `opponent_window` say which). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
+ * The team's first ban, the opponent's, the team's pick, the opponent's pick, the decider, each with up to three maps, most likely first. A ban or pick is the map the team banned first or picked most often over its last 10 vetoed series, the newest counting most; the decider is the maps both teams played most. The window does not change them; it sets `rate`, what the team did with the map before (count/total series). How often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). `readiness` is the team's sheet lines per map that held (count of total lines, /review). Opponent required; the team banning first is `team`. `gone` (repeated) names the maps taken so far: the plan starts after them (the what-if of /veto `after`).
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(

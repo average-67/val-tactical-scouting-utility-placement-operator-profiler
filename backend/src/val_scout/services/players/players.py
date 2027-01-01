@@ -1,13 +1,16 @@
 from collections import Counter, defaultdict
+from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.numbers.evidence import Share
 from val_scout.core.numbers.order import ranked
-from val_scout.dao.reads.games import seats
+from val_scout.dao.reads.games import handles, seats, window_games
 from val_scout.dao.reads.totals import RoundCounts, assists, round_counts, weapon_kills
 from val_scout.schemas.players import (
     AgentRate,
     AssistPair,
+    DetailPlayer,
+    EarlierPlayer,
     MapFights,
     Multikill,
     Player,
@@ -16,7 +19,7 @@ from val_scout.schemas.players import (
     WeaponKills,
 )
 from val_scout.services.fights import fights, lurk
-from val_scout.services.matches.slices import games_in, lineup, own
+from val_scout.services.matches.slices import LINEUP, games_in, lineup, own
 from val_scout.services.players import next_agents, traits
 from val_scout.services.utility import uses as utility_use
 
@@ -111,6 +114,10 @@ def _totals(played: list[Played]) -> Totals:
     )
 
 
+def _most_played(agents: list[str | None]) -> str | None:
+    return next((agent for agent, _ in ranked(Counter(filter(None, agents)))), None)
+
+
 class Squad:
     def __init__(self, store: Store, s: Slice) -> None:
         self.store, self.s = store, s
@@ -166,6 +173,52 @@ class Squad:
             if killer in names and assister in names
         ]
 
+    def detail_five(self) -> list[DetailPlayer]:
+        seen = {
+            player: agents
+            for player, played in self.seats.items()
+            if (agents := [p.seat.agent for p in played if p.detail])
+        }
+        every = handles(self.store)
+        five = sorted(seen, key=lambda p: (p not in self.names, -len(seen[p]), every[p]))[:LINEUP]
+        mates = {p: every[p] for p in five}
+        return [self._detailed(p, seen[p], mates) for p in five]
+
+    def _detailed(
+        self, player: int, agents: list[str | None], mates: dict[int, str]
+    ) -> DetailPlayer:
+        deaths, trades = fights.trades(self.store, self.s, player, mates)
+        return DetailPlayer(
+            name=mates[player],
+            current=player in self.names,
+            agent=_most_played(agents),
+            deaths=deaths,
+            trades=trades,
+            utility=utility_use.of_player(self.store, self.s, player, len(agents)),
+        )
+
+    def earlier(self) -> list[EarlierPlayer]:
+        found: dict[int, dict[str, list[str | None]]] = defaultdict(dict)
+        for g in window_games(self.store, self.s.window, self.s.map):
+            for team in g.teams if g.detail else ():
+                for seat in seats(self.store).get((g.game, team), ()):
+                    if seat.player in self.names:
+                        played = found[seat.player].pop(team, [])
+                        found[seat.player][team] = [*played, seat.agent]
+        return [
+            EarlierPlayer(
+                name=name,
+                team=team,
+                agent=_most_played(agents),
+                utility=utility_use.of_player(
+                    self.store, replace(self.s, team=team), player, len(agents)
+                ),
+            )
+            for player, name in self.names.items()
+            if player in found and self.s.team not in found[player]
+            for team, agents in [list(found[player].items())[-1]]
+        ]
+
     def player(self, player: int) -> Player | None:
         s, played = self.s, _played(self.store, self.s, player)
         n = sum(s.map in {None, m.map} for m in played)
@@ -173,7 +226,6 @@ class Squad:
             return None
         stood = None if s.map else traits.operator_survival(self.store, s, player)
         f = fights.build(self.store, s, player)
-        maps = sum(p.detail for p in self.seats[player])
         return Player(
             name=self.names[player],
             played=Share(count=n, total=self.team_maps),
@@ -187,9 +239,7 @@ class Squad:
             maps=self.maps(player),
             guns=f.guns if f else [],
             weapon_kills=self.weapon_kills(player),
-            trades=f.trades if f else [],
             clutches=f.clutches if f else [],
-            utility=utility_use.of_player(self.store, s, player, maps),
         )
 
 
@@ -202,6 +252,8 @@ def build(store: Store, s: Slice) -> PlayersOut | None:
         players=sorted(
             filter(None, map(squad.player, squad.names)), key=lambda p: (-p.played.count, p.name)
         ),
+        detail_five=squad.detail_five(),
+        earlier=squad.earlier(),
         assists=squad.assists(),
         gun_wins=fights.gun_wins(store, s),
         utility=utility_use.whole_team(store, s),

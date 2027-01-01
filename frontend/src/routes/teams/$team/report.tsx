@@ -2,14 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { withoutMap } from '@/lib/nav/without-map'
 import { useFilterValues, useSheet } from '@/api/generated'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet/sheet'
 import { SheetThemePicker } from '@/components/report/sheet/sheet-theme'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { EmptyState } from '@/components/shared/layout/section'
-import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/report')({
@@ -26,14 +25,13 @@ function Report() {
   const fd = ok(filters.data)
   const q = useSheet(team, { opponent, window: asked }, { query: { enabled: !!team } })
   const s = ok(q.data)
-  const draftWindow = asked ?? (filters.data ? (fd?.window.key ?? WindowKind.all) : undefined)
+  const draftWindow = asked ?? (filters.data ? (fd?.window.key ?? ALL_GAMES) : undefined)
   const window = asked ?? s?.window.key
   const meta = useReportMeta(team, opponent, asked, fd, s?.window.key)
   return (
     <>
       <PageHead
         title={opponent ? `${name(team)} vs ${name(opponent)}` : undefined}
-        scope={scopeOf(q.data)}
         filters={[]}
         sub="The match on one sheet: edit it, print it, take it to the room."
       >

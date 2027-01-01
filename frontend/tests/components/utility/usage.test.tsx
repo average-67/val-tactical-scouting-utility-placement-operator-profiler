@@ -50,8 +50,18 @@ import { UsageBlock } from '@/components/utility/usage'
 import { carryOpponent, useCarry } from '@/lib/nav/carry'
 
 const answer = (name: string, maps: number, smokes: number) => {
-  const utility = { maps, kinds: [{ kind: 'smoke', used: smokes, unused: maps }] }
-  return { players: [{ name, agents: [{ agent: 'omen' }], utility }], utility }
+  const utility = {
+    maps,
+    kinds: [{ kind: 'smoke', used: smokes, unused: maps }],
+  }
+  const five = [{ name, current: true, agent: 'omen', deaths: 0, trades: [], utility }]
+  return {
+    games: maps,
+    players: [{ name }],
+    detail_five: five,
+    earlier: [] as object[],
+    utility,
+  }
 }
 const card = (team: string) =>
   within(screen.getByRole('heading', { name: team }).closest('section')!)
@@ -129,4 +139,24 @@ it('shows nothing when one of the two teams has no round detail', () => {
   page.answers.g2 = { players: [], utility: null }
   const { container } = render(<UsageBlock team="c9" opponent="g2" />)
   expect(container.innerHTML).toBe('')
+})
+
+it('shows a former player beside the current ones and says who has no round detail', () => {
+  const c9 = answer('OXY', 45, 90)
+  const mitch = { ...c9.detail_five[0]!, name: 'mitch', current: false }
+  page.answers.c9 = {
+    ...c9,
+    players: [{ name: 'OXY' }, { name: 'Jackk' }, { name: 'Zellsis' }],
+    detail_five: [...c9.detail_five, mitch],
+  }
+  page.answers.c9 = {
+    ...page.answers.c9,
+    earlier: [{ name: 'Zellsis', team: 'sen', agent: 'sova', utility: c9.utility }],
+  }
+  render(<UsageBlock team="c9" />)
+  expect(card('C9').getByText('at SEN')).toBeTruthy()
+  expect(card('C9').getByRole('link', { name: /OXY/ })).toBeTruthy()
+  expect(card('C9').queryByRole('link', { name: /mitch/ })).toBeNull()
+  expect(card('C9').getByText('former')).toBeTruthy()
+  expect(card('C9').getByText(/no round detail for the maps of Jackk, so the players/)).toBeTruthy()
 })

@@ -2,7 +2,6 @@ import { useHistory } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Select } from '@/components/filters/select'
 import { Block, Note } from '@/components/shared/layout/block'
-import { NoDetail } from '@/components/players/no-detail'
 import { type PairPlayer, PairTable } from '@/components/shared/charts/pair-table'
 import { TeamPicture } from '@/components/teams/team-picture'
 import { useLineup } from '@/hooks/data/use-lineup'
@@ -70,17 +69,18 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
     )
   const badge = (slug: string) => <TeamPicture slug={slug} className="size-7 @md:size-10" />
   const five = (side: DuelSide) =>
-    busiest(duels, side).filter(faces[side].plays).slice(0, SIDE_SIZE).map(faces[side].of)
+    busiest(duels, side)
+      .toSorted((a, b) => Number(faces[side].left(a)) - Number(faces[side].left(b)))
+      .slice(0, SIDE_SIZE)
+      .map(faces[side].of)
   const [rows, cols] = [five(DuelSide.ours), five(DuelSide.theirs)]
-  const met = new Set([...rows, ...cols].map((p) => p.name))
-  const without = [...faces.player.names, ...faces.against.names].filter((n) => !met.has(n))
   return (
     <Block
       mark="skull"
       busy={q.isPlaceholderData}
       title={title}
       lead={`Left number: the ${name(team)} player. Right number: the ${name(opponent)} player. The bigger one is filled.`}
-      sub={`The current five of each side, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
+      sub={`Five of each side, the current players first, over the ${unitCount(maps.length)} these teams played in the window. A trade kill comes within 5 s after that player killed a teammate.`}
       controls={
         <Select
           label="Show"
@@ -109,21 +109,24 @@ export function DuelsBlock({ team, opponent, window }: DuelsBlockProps) {
           )
         }}
       />
-      <NoDetail names={without} />
     </Block>
   )
 }
 
 function useFaces(team: string) {
-  const { lineup, player } = useLineup(team)
-  const one = (name: string) => lineup.find((p) => p.name === name)
+  const { lineup, detailFive, player } = useLineup(team)
+  const agents = new Map([
+    ...detailFive.map((p) => [p.name, p.agent ?? undefined] as const),
+    ...lineup.map((p) => [p.name, p.agents[0]?.agent] as const),
+  ])
+  const left = (name: string) => lineup.length > 0 && !lineup.some((p) => p.name === name)
   return {
-    names: lineup.map((p) => p.name),
-    plays: (name: string) => lineup.length === 0 || !!one(name),
+    left,
     of: (name: string): PairPlayer => ({
       name,
       link: player(name),
-      agent: one(name)?.agents[0]?.agent,
+      agent: agents.get(name),
+      former: left(name),
     }),
   }
 }

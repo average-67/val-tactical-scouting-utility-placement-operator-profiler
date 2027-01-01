@@ -43,7 +43,7 @@ def test_a_round_is_played_back_on_a_coarse_grid(client: TestClient) -> None:
     assert (kill["who"], kill["killer"], kill["victim"], kill["t"]) == ("team", "b-0", "a-1", 21)
     assert (kill["u"], kill["v"]) == (0.5125, 0.9875)
     [cast] = body["casts"]
-    assert (cast["who"], cast["t"], cast["u"], cast["v"]) == ("opponent", 0, 0.2125, 0.3125)
+    assert (cast["who"], cast["t"], cast["u"], cast["v"]) == ("opponent", -4, 0.2125, 0.3125)
     assert [s["act"] for s in body["spike"]] == ["planted", "defuse_started"]
     [path] = body["paths"]
     assert [step["t"] for step in path["steps"]] == [0, 4, 8]

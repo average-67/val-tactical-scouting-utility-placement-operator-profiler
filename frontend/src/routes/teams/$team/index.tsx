@@ -11,7 +11,6 @@ import { Bento, Tile } from '@/components/shared/layout/bento'
 import { useStart } from '@/hooks/address/use-start'
 import { useDetail, useTeamList } from '@/hooks/data/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
-import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 
@@ -37,9 +36,8 @@ function Start() {
         sub="What to plan for, where they set up, which maps they win."
         map={map}
         title={`Scouting ${teams.name(team)}`}
-        scope={scopeOf(ovq.data)}
       />
-      <PageFilters keys={['map']} scope={scopeOf(ovq.data)} />
+      <PageFilters keys={['map']} />
       {ovq.data && !o ? (
         <Status pending={false} res={ovq.data} />
       ) : (

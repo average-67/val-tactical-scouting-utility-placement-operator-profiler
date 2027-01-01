@@ -4,6 +4,7 @@ import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/select'
 import { GapChart } from '@/components/shared/charts/gap-chart'
 import { SideName } from '@/components/shared/pictures/icons'
+import { IDLE } from '@/components/filters/filter-panel'
 import { Block, Note, Seg } from '@/components/shared/layout/block'
 import { withLeague } from '@/components/shared/pictures/league'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -14,7 +15,7 @@ import { gapInThousands, inThousands, unitCount } from '@/lib/text/units'
 import { MoneyKind, gapAt, halfOf, isThin, moneyAnswer, moneyCaption, roundTip } from './money-data'
 
 const SIDES = [
-  ['', 'Both sides'],
+  ['', IDLE],
   [Side.attacker, SIDE_LABEL.attacker],
   [Side.defender, SIDE_LABEL.defender],
 ] as const
@@ -35,7 +36,7 @@ type MoneyBlockProps = { team: string; window?: string; maps: MapRecord[] }
 export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
   const counted = maps.filter((m) => m.detail > 0).toSorted((a, b) => b.detail - a.detail)
   const names = counted.map((m) => [m.map, mapTitle(m.map)] as const)
-  const [map, setMap] = useChoice('moneyMap', [['', 'All maps'], ...names])
+  const [map, setMap] = useChoice('moneyMap', [['', IDLE], ...names])
   const [side, setSide] = useChoice('moneySide', SIDES)
   const [kind, setKind] = useChoice('money', KINDS)
   const { pick: beside, setPick: setBeside } = usePick('moneyLeague')
@@ -79,7 +80,7 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
             <Seg
               label="League"
               value={league.name ? OWN : ''}
-              options={leagues.map((l) => [l.name ? OWN : '', l.name ?? 'All matches'] as const)}
+              options={leagues.map((l) => [l.name ? OWN : '', l.name ?? IDLE] as const)}
               onChange={setBeside}
             />
           )}

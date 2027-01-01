@@ -1,20 +1,12 @@
 import type { MapRecord } from '@/api/generated'
 import { useFilterValues, useOverview } from '@/api/generated'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { mapWithMost } from '@/lib/stats/totals'
-
-function usePageWindow() {
-  const team = useRouteTeam()
-  const search = usePageSearch()
-  const base = useFilterValues(team ?? '', undefined, {
-    query: { enabled: !!team },
-  })
-  return search.window ?? (base.data?.status === 200 ? base.data.data.window.key : undefined)
-}
 
 export function useOpponentMaps() {
   const team = useRouteTeam()
-  const window = usePageWindow()
+  const { window = ALL_GAMES } = usePageSearch()
   const f = useFilterValues(team ?? '', { window }, { query: { enabled: !!team } })
   const d = f.data?.status === 200 ? f.data.data : undefined
   const maps = new Map(d?.opponents.map((o) => [o.value, o.games]))

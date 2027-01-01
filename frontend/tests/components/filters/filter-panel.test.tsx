@@ -31,7 +31,6 @@ beforeEach(() => {
 const field = (key: string, more: Partial<Field> = {}): Field => ({
   key,
   label: key,
-  any: 'Any',
   choices: [],
   values: [],
   onChange: vi.fn(),
@@ -41,7 +40,6 @@ const field = (key: string, more: Partial<Field> = {}): Field => ({
 const side = (more: Partial<Field> = {}) =>
   field('side', {
     label: 'Side',
-    any: 'Both sides',
     choices: [
       { value: 'one', label: 'One' },
       { value: 'two', label: 'Two' },
@@ -52,7 +50,6 @@ const side = (more: Partial<Field> = {}) =>
 const people = (values: string[]) =>
   field('player', {
     label: 'Players',
-    any: 'Everyone',
     multi: true,
     segmented: true,
     group: 'who',
@@ -61,10 +58,7 @@ const people = (values: string[]) =>
   })
 
 const props = (more: Partial<PanelProps> = {}): PanelProps => ({
-  windows: [
-    { value: 'all', label: 'All games', kind: 'all', count: 40 },
-    { value: '2026', label: 'Season 2026', kind: 'season', count: 20 },
-  ],
+  seasons: [{ value: '2026', label: 'Season 2026', count: 20 }],
   window: 'all',
   onWindow: vi.fn(),
   fields: [],

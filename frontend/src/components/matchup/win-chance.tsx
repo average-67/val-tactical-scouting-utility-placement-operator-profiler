@@ -11,7 +11,7 @@ import { useLinks } from '@/hooks/address/use-links'
 import { useTeamList, usePageSearch } from '@/hooks/data/use-teams'
 import { teamTarget, vetoTarget } from '@/lib/nav/nav'
 import { splash } from '@/lib/game/head-art'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { GREY_UNDER, live, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
@@ -54,7 +54,7 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
       mark="crosshair"
       title="Map win rate"
       lead="Over all games, whatever the filter says."
-      aside={window && window !== WindowKind.all ? 'All games' : undefined}
+      aside={window && window !== ALL_GAMES ? 'All games' : undefined}
       name={!ready ? 'Too few maps' : close ? 'Even' : <TeamName slug={a > b ? team : opponent} />}
       ground={map && splash(map)}
       {...facing(

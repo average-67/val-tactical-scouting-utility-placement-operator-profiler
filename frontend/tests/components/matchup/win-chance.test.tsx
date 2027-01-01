@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import { AccuracyKind } from '@/api/generated'
 import { WinChance } from '@/components/matchup/win-chance'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 
 vi.mock('@tanstack/react-router', async (real) => ({
   ...(await real<object>()),
@@ -55,7 +55,7 @@ it('says it keeps to all games only while a window is chosen', () => {
   const text = (window?: string) =>
     render(<WinChance w={w} team="a" opponent="b" window={window} />).container.textContent
   expect(text('2026')).toContain('All games')
-  expect(text(WindowKind.all)).not.toContain('All games')
+  expect(text(ALL_GAMES)).not.toContain('All games')
 })
 
 it('keeps the veto steps in the address on the way to the veto', () => {

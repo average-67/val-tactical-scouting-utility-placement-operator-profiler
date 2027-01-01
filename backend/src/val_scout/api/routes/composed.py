@@ -66,10 +66,9 @@ def router() -> APIRouter:
         "each with up to three maps, most likely first. A ban or pick is the map the team banned "
         "first or picked most often over its last 10 vetoed series, the newest counting most; "
         "the decider is the maps both teams played most. The window does not change them; it "
-        "sets `rate`, what the team did with the map before (count/total series): unset, each "
-        "team's own meta window, else its latest "
-        "season (`team_window`, `opponent_window` say which). How often the names were right is "
-        "in /api/accuracy (`veto_first_ban`, `veto_pick`, `veto_decider`). "
+        "sets `rate`, what the team did with the map before (count/total series). How "
+        "often the names were right is in /api/accuracy (`veto_first_ban`, `veto_pick`, "
+        "`veto_decider`). "
         "`readiness` is the team's sheet lines per map that held (count of total lines, /review). "
         "Opponent required; the team banning first is `team`. `gone` (repeated) names the "
         "maps taken so far: the plan starts after them (the what-if of /veto `after`).",
@@ -85,7 +84,7 @@ def router() -> APIRouter:
         "/counters",
         summary="Suggest counters from the team's strongest habits",
         description="Decision: what to prepare against them.\n\n"
-        "The same flags as /flags, for the window (the meta window when unset): only calls that "
+        "The same flags as /flags, for the window: only calls that "
         "held up, so the list can be empty. "
         "`counters` are the spot counters of /matchup (the same rows): with `opponent`, the "
         "abilities it cast near each of the team's defense spots; without, the spots alone.",
