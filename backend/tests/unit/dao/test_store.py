@@ -3,7 +3,7 @@ from threading import Barrier, Event
 
 from sqlalchemy import create_engine
 
-from val_scout.dao.store import Store
+from val_scout.dao.store import RECENT, Store
 
 
 def _store() -> Store:
@@ -43,3 +43,12 @@ def test_nothing_is_not_remembered() -> None:
     store = _store()
     assert store.keep_recent(("junk",), lambda: None) is None
     assert store.keep_recent(("junk",), lambda: "found") == "found"
+
+
+def test_many_small_answers_do_not_push_out_another_kind() -> None:
+    store = _store()
+    store.keep_recent(("league",), lambda: "first")
+    for game in range(RECENT + 1):
+        store.keep_recent(("game", game), lambda: "small")
+    assert store.keep_recent(("league",), lambda: "again") == "first"
+    assert store.keep_recent(("game", 0), lambda: "again") == "again"

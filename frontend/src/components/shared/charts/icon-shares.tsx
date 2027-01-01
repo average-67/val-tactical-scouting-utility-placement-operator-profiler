@@ -9,8 +9,6 @@ import { type League, ShareBar } from './bars'
 import { GoLink, GoPicture } from '@/components/shared/layout/go'
 import { ShareStack } from './share'
 
-export const ICON_SIZE = 40
-
 export type IconShare = {
   key: string
   icon: ReactNode

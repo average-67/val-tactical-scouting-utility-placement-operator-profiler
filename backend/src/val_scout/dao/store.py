@@ -1,4 +1,4 @@
-from collections import OrderedDict
+from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
 from functools import wraps
 from sys import intern
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 type Key = tuple[Any, ...]
 
 MISSING = object()
-RECENT = 2000
+RECENT = 500
 
 
 def connect(url: str, *, read_only: bool = True) -> Engine:
@@ -37,7 +37,7 @@ class Store:
         self.engine = engine
         self.detail_only = detail_only
         self._kept: dict[Key, Any] = {}
-        self._recent: OrderedDict[Key, Any] = OrderedDict()
+        self._recent: defaultdict[Any, OrderedDict[Key, Any]] = defaultdict(OrderedDict)
         self._turns: dict[Key, RLock] = {}
         self._lock = RLock()
 
@@ -76,23 +76,24 @@ class Store:
         return self._kept[key]
 
     def keep_recent[T](self, key: Key, work: Callable[[], T]) -> T:
-        found = self._recent.get(key, MISSING)
+        recent = self._recent[key[0]]
+        found = recent.get(key, MISSING)
         if found is not MISSING:
             return found
         with self._turn(key):
-            found = self._recent.get(key, MISSING)
+            found = recent.get(key, MISSING)
             if found is MISSING:
                 found = work()
-                self._remember(key, found)
+                self._remember(recent, key, found)
         return found
 
-    def _remember(self, key: Key, found: object) -> None:
+    def _remember(self, recent: OrderedDict[Key, Any], key: Key, found: object) -> None:
         if found is None:
             return
         with self._lock:
-            self._recent[key] = found
-            while len(self._recent) > RECENT:
-                self._recent.popitem(last=False)
+            recent[key] = found
+            while len(recent) > RECENT:
+                recent.popitem(last=False)
 
 
 def kept[**P, T](
