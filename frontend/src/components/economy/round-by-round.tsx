@@ -19,11 +19,11 @@ import { mapTitle } from '@/lib/text/format'
 import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
-const LATEST = 5
+const LATEST = [5, 10, 20]
+const CARDS = 5
 const EVEN = 50
 const LEAST_GAP = 20
 const PISTOLS = [1, HALF + 1]
-const Maps = { all: 'all', latest: 'latest' } as const
 
 const AFTER_PISTOL = [2, HALF + 2]
 
@@ -109,14 +109,13 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
       s.games.toReversed().map((g) => ({ ...g, key: s.key, day: s.date, against: s.opponent })),
     )
     .filter((g) => g.rounds.length > 0)
-  const latest = maps.slice(0, LATEST)
   const choices = [
-    [Maps.all, IDLE],
-    [Maps.latest, `Last ${latest.length}`],
+    ['all', IDLE],
+    ...LATEST.filter((n) => n < maps.length).map((n) => [String(n), `Last ${n}`] as const),
   ] as const
   const [counted, setCounted] = useChoice('rounds', choices)
   if (maps.length === 0) return null
-  const shares = roundShares(counted === Maps.all ? maps : latest)
+  const shares = roundShares(counted === 'all' ? maps : maps.slice(0, Number(counted)))
   const chart = {
     beside: 'half',
     least: LEAST_GAP,
@@ -160,7 +159,7 @@ export function RoundByRound({ team, window }: { team: string; window?: string }
       <div className="mt-5">
         <SubHead>Latest maps</SubHead>
         <ul aria-label="Latest maps" className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-5">
-          {latest.map((m) => (
+          {maps.slice(0, CARDS).map((m) => (
             <MapCard key={`${m.key}${m.map}`} m={m} />
           ))}
         </ul>
