@@ -5,6 +5,7 @@ import { FooterWinter } from '@/components/app/winter/scenes'
 import { Snow } from '@/components/app/winter/snow'
 import { useAccess, useBackgroundEffects } from '@/lib/app/theme'
 import { loose, onWake } from '@/lib/app/winter/snow-bits'
+import { inView } from '@/lib/app/winter/snow-land'
 
 const show = (day: string, reduced = false) => {
   vi.setSystemTime(new Date(day))
@@ -85,6 +86,24 @@ it('only the ground carries the figures, a drift on a widget leaves them alone',
     ).container.querySelector('i')!.style.translate
   expect(lifted('ground')).toMatch(/^0px -\d+px$/)
   expect(lifted({ peak: 9, reach: 22, deep: 3, seed: 2 })).toBe('')
+  vi.restoreAllMocks()
+})
+
+it('catches no flakes before its card is in', () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 60, 9))
+  const caught = (visibility: 'hidden' | 'visible') => {
+    render(
+      <div style={{ visibility }}>
+        <Pile place={visibility} shape="ground" rows={8} edge={7} live />
+      </div>,
+    )
+    const places = inView(false, 800).length
+    cleanup()
+    return places
+  }
+  expect(caught('hidden')).toBe(0)
+  expect(caught('visible')).toBe(1)
   vi.restoreAllMocks()
 })
 
