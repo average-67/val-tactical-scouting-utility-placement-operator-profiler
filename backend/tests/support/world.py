@@ -369,12 +369,12 @@ class World:
             game, player = seat["game"], seat["player"]
             played = sides[game, seat["team"]]
             multi = Counter(min(made[game, number, player], 5) for number, _ in played)
-            attacks = sum(side == "attacker" for _, side in played)
+            on_attack = sum(side == "attacker" for _, side in played)
             rows.append(
                 {name: seat[name] for name in ("game", "team", "player", "detail")}
                 | {
-                    "attack_rounds": attacks,
-                    "defense_rounds": len(played) - attacks,
+                    "attack_rounds": on_attack,
+                    "defense_rounds": len(played) - on_attack,
                     "survived": sum((game, number, player) not in lost for number, _ in played),
                     "plants": acts[game, player, "planted"],
                     "defuses": acts[game, player, "defused"],
