@@ -3,8 +3,7 @@ import { Card } from '@/components/ui/card'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { APP } from '@/lib/game/app'
 import { getSavedTeam } from '@/lib/nav/carry'
-import { FEATURED } from '@/lib/nav/nav'
-import { CLOUD9 } from '@/lib/teams/team-option'
+import { chooseTarget, FEATURED, pageOf } from '@/lib/nav/nav'
 
 const STEPS = [
   {
@@ -24,7 +23,7 @@ const STEPS = [
 export const SECTION = 'mb-2 font-mono text-lg leading-6 font-bold'
 
 export function AboutProduct() {
-  const team = getSavedTeam() ?? CLOUD9
+  const team = getSavedTeam() ?? undefined
   const search = useCarriedSearch(team, true)
   return (
     <section className="mt-(--g)" data-tip-theme="neutral">
@@ -44,7 +43,10 @@ export function AboutProduct() {
             >
               <Icon aria-hidden className="size-5 text-brand" />
               <p className="mt-2 font-semibold">
-                <GoLink go={{ to, params: { team }, search }} whole>
+                <GoLink
+                  go={team ? { to, params: { team }, search } : chooseTarget(pageOf(to))}
+                  whole
+                >
                   {label}
                   <GoSign />
                 </GoLink>

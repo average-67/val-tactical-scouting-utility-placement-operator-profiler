@@ -9,7 +9,6 @@ export const APP = {
   cases: 'cases',
   resultsOnly: 'Results and agents only',
   noDetail: 'buys, utility or positions',
-  rival: 'g2-esports',
   tagline: 'VALORANT scouting for esports coaches.',
   darkPage: { paper: '#0b0b0d', text: '#a3aab4', line: '#3a3f48' },
   sibling: {

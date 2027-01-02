@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import type { Go } from '@/lib/nav/go'
 import type { TipCard } from '@/lib/stats/tip'
 import { rowOf } from '@/lib/stats/tip-cards'
+import { wholePercent } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips/tips'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { cn } from '@/lib/utils'
@@ -19,6 +20,7 @@ type PlotItem = {
   noteTip?: TipCard
   go?: Go
   onTop?: number[]
+  few?: boolean[]
 }
 
 const allOf = (
@@ -45,6 +47,7 @@ type PlotProps = {
   note?: ReactNode
   most?: number
   chosen?: string
+  percent?: boolean
 }
 
 const NUMBER = '1.25rem'
@@ -60,12 +63,14 @@ const ROWS = [
 ] as const
 const rowsFor = (things: number) => ROWS.find(([most]) => things <= most)![1]
 
-export function Plot({ label, bars, items, note, most: beside = 1, chosen }: PlotProps) {
+export function Plot({ label, bars, items, note, most: beside = 1, chosen, percent }: PlotProps) {
   const at = useArrival<HTMLDivElement>(chosen)
   const most = Math.max(beside, ...items.flatMap((it) => it.values))
   return (
     <div ref={at} className="flex flex-col only:h-full">
-      <Legend items={bars}>{note && <span className="ml-auto">{note}</span>}</Legend>
+      {(bars.length > 1 || !percent || note) && (
+        <Legend items={bars}>{note && <span className="ml-auto">{note}</span>}</Legend>
+      )}
       <ul
         aria-label={label}
         className={cn(
@@ -73,7 +78,7 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
           rowsFor(items.length),
         )}
       >
-        {items.map(({ key, values, picture, name, note: from, go, onTop, ...it }) => (
+        {items.map(({ key, values, picture, name, note: from, go, onTop, few, ...it }) => (
           <li
             key={key}
             {...tipOn(allOf(it, bars))}
@@ -92,14 +97,23 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
                   {...tipOn(it.barTips[bar])}
                   className="flex h-full flex-col items-center justify-end gap-1 px-0.5 @md:px-1.25"
                 >
-                  <span className="text-caption text-muted-foreground tabular-nums">
-                    {Math.round(value)}
+                  <span
+                    className={cn(
+                      'text-caption tabular-nums',
+                      percent && !few?.[bar]
+                        ? 'text-body font-semibold text-foreground'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {percent ? wholePercent(value) : Math.round(value)}
                   </span>
                   <span
                     aria-hidden
                     className={cn(
-                      'glide relative w-1 overflow-hidden rounded-t-xs @md:w-1.5',
+                      'glide relative overflow-hidden rounded-t-xs',
+                      percent ? 'w-3 @md:w-4' : 'w-1 @md:w-1.5',
                       bars[bar]?.look,
+                      few?.[bar] && 'opacity-few',
                     )}
                     style={{ height: `calc((100% - ${NUMBER}) * ${value / most})` }}
                   >

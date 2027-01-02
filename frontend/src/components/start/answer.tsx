@@ -26,13 +26,19 @@ import { GREY_UNDER } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
+import { AskOpponent } from './guide'
 import { useUs } from './use-us'
 
 type AnswerProps = { team: string; window: string }
 
 export function Answer({ team, window }: AnswerProps) {
   const us = useUs(team)
-  return us ? <Plan key={`${team}|${us}`} them={team} us={us} window={window} /> : null
+  const next = useNextMap(team, us ?? '', window)
+  return us ? (
+    <Plan key={`${team}|${us}`} them={team} us={us} window={window} />
+  ) : (
+    <AskOpponent team={team} window={window} ground={next.map && splash(next.map)} />
+  )
 }
 
 function useWaiting(team: string, map: string | undefined, window: string) {
@@ -70,7 +76,7 @@ function useWaiting(team: string, map: string | undefined, window: string) {
 
 function useNextMap(them: string, us: string, window: string) {
   const { row } = useAccuracyRows()
-  const plan = useVetoPlan(them, { opponent: us, window })
+  const plan = useVetoPlan(them, { opponent: us, window }, { query: { enabled: !!us } })
   const overview = useOverview(them, { window })
   const step = (action: VetoAction) =>
     ok(plan.data)?.order.find((s) => s.who === VetoWho.team && s.action === action)
@@ -78,7 +84,7 @@ function useNextMap(them: string, us: string, window: string) {
   const ban = step(VetoAction.ban)
   const maps = ok(overview.data)?.maps ?? []
   const map = pick ? pick.map : mapWithMost(maps, (m) => m.maps.total)
-  const pending = plan.isPending || overview.isPending
+  const pending = (!!us && plan.isPending) || overview.isPending
   if (!map) return { pending }
   const played = {
     count: maps.find((m) => m.map === map)?.maps.total ?? 0,
@@ -138,7 +144,7 @@ function Plan({ them, us, window }: PlanProps) {
   return (
     <Hero
       mark="crosshair"
-      title={`Game plan vs ${name(them)}`}
+      title={`Plan of ${name(us)} vs ${name(them)}`}
       lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
       sub="What to expect, not a promise: the badge opens its test on later games."
       name={<MapName map={map} />}

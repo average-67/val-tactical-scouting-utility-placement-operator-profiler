@@ -1,3 +1,4 @@
+import { pct } from '@/lib/stats/shapes'
 import type { VetoFollow, VetoMap } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout/block'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
@@ -52,7 +53,10 @@ export function OrderBlock({ team, opponent, play }: OrderBlockProps) {
 type AfterCardProps = { rows: VetoFollow[] }
 
 export function AfterCard({ rows }: AfterCardProps) {
-  const after = useTop('gone maps', rows)
+  const after = useTop(
+    'gone maps',
+    rows.toSorted((a, b) => pct(b.rate) - pct(a.rate)),
+  )
   return (
     <Block
       className="overflow-x-auto"

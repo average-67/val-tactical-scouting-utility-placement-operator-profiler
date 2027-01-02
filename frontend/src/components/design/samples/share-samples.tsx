@@ -4,7 +4,10 @@ import { Bento, Tile } from '@/components/shared/layout/bento'
 import { GapList } from '@/components/shared/charts/gap-list'
 import { withLeague } from '@/components/shared/pictures/league'
 import { Seg } from '@/components/shared/layout/block'
-import { Ring, SplitRing } from '@/components/shared/charts/ring'
+import { SplitRing } from '@/components/shared/charts/ring'
+import { ShareColumns } from '@/components/shared/charts/share-columns'
+import { Squares } from '@/components/shared/charts/squares'
+import { LastResults, TrendLine } from '@/components/shared/charts/trend'
 import { Stat, Stats } from '@/components/shared/cards/stat'
 import type { Go } from '@/lib/nav/go'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
@@ -239,19 +242,67 @@ function OneRing() {
     <Spec
       mark={MARKS[2]}
       title="The one share it is about"
-      part="Ring"
-      use="One share a card, the league under its count."
+      part="Squares"
+      use="Ten squares, one for every 10%. The last one fills in part."
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] place-items-center gap-4">
-        <Ring label="Won" share={share(29, 48)} unit={UNIT} league={share(500, 1000)} />
-        <Ring label="Few games" share={share(3, 6)} unit="games" />
-        <Ring
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-4">
+        <Squares label="Won" share={share(29, 48)} unit={UNIT} league={share(500, 1000)} />
+        <Squares label="Few games" share={share(3, 6)} unit="games" />
+        <Squares
           label="To choose"
           share={share(17, 48)}
           unit={UNIT}
           on={ring}
           onPick={() => setRing(!ring)}
         />
+      </div>
+    </Spec>
+  )
+}
+
+const EVENTS = [18, 24, 22, 29, 31].map((count, i) => ({
+  name: `Event ${i + 1}`,
+  share: { count, total: 48 },
+}))
+const LAST_TEN = [true, true, false, true, false, true, true, true, false, true]
+
+function Upright() {
+  const share = useShare()
+  return (
+    <Spec
+      title="A few shares side by side"
+      part="ShareColumns"
+      use="Up to seven names, each with its picture. The number is over the bar."
+    >
+      <ShareColumns
+        label="Shares side by side"
+        unit="games"
+        bars={[
+          { name: SIDES[0], look: 'bg-chart-1' },
+          { name: SIDES[1], look: 'bg-chart-2' },
+        ]}
+        items={ROWS.slice(0, 4).map((r) => ({
+          key: r.name,
+          name: r.name,
+          picture: picture(r.name, 28),
+          shares: [share(r.own[0], r.own[1]), share(r.other[0], r.other[1])],
+        }))}
+      />
+    </Spec>
+  )
+}
+
+function Trends() {
+  const few = useSampleState() !== 'ready'
+  return (
+    <Spec
+      title="Is it going up or down?"
+      part="TrendLine, LastResults"
+      use="Beside a number: event by event, or the last ten results."
+    >
+      <div className="flex h-full flex-wrap items-center justify-around gap-4">
+        <TrendLine points={few ? [] : EVENTS} />
+        <LastResults last={few ? LAST_TEN.slice(0, 3) : LAST_TEN} />
       </div>
     </Spec>
   )
@@ -295,6 +346,12 @@ export const ShareSamples = () => (
     </Tile>
     <Tile id="wide" span={8}>
       <Wide />
+    </Tile>
+    <Tile id="upright" span={8}>
+      <Upright />
+    </Tile>
+    <Tile id="trends" span={4}>
+      <Trends />
     </Tile>
     <Tile id="pair" span={NOT_DRAWN.includes('GapList') ? 12 : 6}>
       <Pairs />

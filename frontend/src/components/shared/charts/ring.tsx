@@ -1,12 +1,10 @@
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
-import type { Go } from '@/lib/nav/go'
-import { countText, fraction, isSmall, pct, percentText, solid, unitOf } from '@/lib/stats/shapes'
+import { countText, fraction, isSmall, percentText, solid, unitOf } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips/tips'
 import { withLeague } from '@/components/shared/pictures/league'
 import { cn } from '@/lib/utils'
-import { GoLink } from '@/components/shared/layout/go'
 
 const TICKS = 44
 const UNLIT = 'fill-foreground/12'
@@ -44,76 +42,6 @@ const RingNumbers = ({ share, league, unit }: RingNumbersProps) => (
     )}
   </>
 )
-
-type RingProps = {
-  share: ShareValue
-  label: string
-  mark?: ReactNode
-  unit: string
-  league?: ShareValue | null
-  look?: string
-  go?: Go
-  onPick?: () => void
-  on?: boolean
-  big?: boolean
-}
-
-export function Ring({
-  share,
-  label,
-  mark,
-  unit,
-  league,
-  look = 'fill-bar',
-  go,
-  onPick,
-  on,
-  big,
-}: RingProps) {
-  const lit = Math.round((TICKS * pct(share)) / 100)
-  const other = solid(league) ? league : undefined
-  const about = shareCard(label, share, { unit, league: other })
-  const box = cn(
-    'relative grid aspect-square w-full place-items-center focus-visible:outline-2 focus-visible:outline-ring',
-    big ? 'max-w-52' : 'max-w-36',
-  )
-  const inner = (
-    <>
-      <Ticks
-        lookOf={(i) => (i < lit ? cn(look, isSmall(share) && 'opacity-few') : UNLIT)}
-        className={onPick ? 'inset-2' : 'inset-0'}
-      />
-      <span className="grid justify-items-center text-center">
-        <span className="max-w-[5.5rem] text-label leading-4 text-muted-foreground">
-          <GoLink go={go} whole className="block">
-            {mark}
-            {label}
-          </GoLink>
-        </span>
-        <RingNumbers share={share} league={other} unit={unit} />
-      </span>
-    </>
-  )
-  return onPick ? (
-    <button
-      type="button"
-      aria-pressed={!!on}
-      {...tipOn(about)}
-      onClick={onPick}
-      className={cn(box, 'press rounded-md')}
-    >
-      {inner}
-    </button>
-  ) : (
-    <div
-      {...tipOn(about)}
-      tabIndex={go ? undefined : 0}
-      className={cn(box, 'rounded-full', go && 'row-live')}
-    >
-      {inner}
-    </div>
-  )
-}
 
 type RingPart = {
   key: string

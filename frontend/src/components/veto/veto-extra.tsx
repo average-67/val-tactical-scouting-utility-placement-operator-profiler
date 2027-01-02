@@ -1,6 +1,7 @@
 import { AccuracyKind } from '@/api/generated'
 import type { Flag, MapReadiness, NextMap } from '@/api/generated'
 import { BarList } from '@/components/shared/charts/bars'
+import { ShareColumns } from '@/components/shared/charts/share-columns'
 import { Block } from '@/components/shared/layout/block'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { useLinks } from '@/hooks/address/use-links'
@@ -24,22 +25,22 @@ export function AfterLostMapBlock({ picks }: AfterLostProps) {
     <Block
       mark="pin"
       title="Picks after a loss"
-      lead="Longer bar: picked more often after a loss."
+      lead="Higher bar: picked more often after a loss."
       sub="Their own pick in the next game of a series after a lost map."
       few="lost maps"
     >
-      <div className={LABEL}>
-        <BarList
-          unit="lost maps"
-          items={picks.map((p) => ({
-            key: p.map,
-            name: mapTitle(p.map),
-            ...mapRow(p.map),
-            link: links.map(p.map),
-            share: p.rate,
-          }))}
-        />
-      </div>
+      <ShareColumns
+        label="Picks after a loss"
+        unit="lost maps"
+        bars={[{ name: 'Picked', look: 'bg-bar' }]}
+        items={picks.map((p) => ({
+          key: p.map,
+          name: mapTitle(p.map),
+          picture: <MapImage map={p.map} width={72} height={36} />,
+          go: links.map(p.map),
+          shares: [p.rate],
+        }))}
+      />
     </Block>
   )
 }

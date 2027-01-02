@@ -1,3 +1,4 @@
+import { chooseTarget, pageOf } from '@/lib/nav/nav'
 import { Link, useLocation } from '@tanstack/react-router'
 import { Check, Minus } from 'lucide-react'
 import { CallBars } from '@/components/accuracy/call-bars'
@@ -16,7 +17,6 @@ import { type Test, testOf } from '@/components/accuracy/accuracy-copy'
 import { countText } from '@/lib/stats/shapes'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
-import { CLOUD9 } from '@/lib/teams/team-option'
 import { cn } from '@/lib/utils'
 
 const Mark = ({ good }: { good: boolean }) =>
@@ -98,7 +98,7 @@ function Calls({ rows }: { rows: CallRow[] }) {
   )
 }
 export function TabGroup({ tab, rows }: TabGroupProps) {
-  const saved = getSavedTeam() ?? CLOUD9
+  const saved = getSavedTeam() ?? undefined
   const search = useCarriedSearch(saved, true)
   const { good, total } = tally(rows)
   return (
@@ -111,7 +111,12 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         aside={
           <>
             {total > 0 && `${good}/${total} better than a guess · `}
-            <Link to={tab.to} params={{ team: saved }} search={search} className="go">
+            <Link
+              {...(saved
+                ? { to: tab.to, params: { team: saved }, search }
+                : chooseTarget(pageOf(tab.to)))}
+              className="go"
+            >
               Open {tab.label}
             </Link>
           </>

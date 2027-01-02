@@ -13,7 +13,7 @@
 
 @layer base {
   :root {
-    --map: min(40rem, max(22rem, calc(100dvh - 24rem)));
+    --map: min(52rem, max(22rem, calc(100dvh - 18rem)));
   }
 }
 

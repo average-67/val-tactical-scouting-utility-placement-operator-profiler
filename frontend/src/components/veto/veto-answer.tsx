@@ -1,10 +1,19 @@
-import { type OverviewOut, type Share, useOverview, type VetoOut } from '@/api/generated'
+import {
+  type OverviewOut,
+  type Share,
+  useHistory,
+  useOverview,
+  type VetoOut,
+} from '@/api/generated'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/cards/hero'
 import { MapArt } from '@/components/shared/pictures/map-image'
 import { MapName } from '@/components/shared/layout/names'
 import { useLinks } from '@/hooks/address/use-links'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { splash } from '@/lib/game/head-art'
+import { LastResults, TrendLine } from '@/components/shared/charts/trend'
+import { mapTrend } from '@/lib/stats/map-trend'
+import { lastCard, trendCard } from '@/lib/stats/trend'
 import { ok } from '@/lib/query/api'
 import { GREY_UNDER, live, numberOf, percentText, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
@@ -64,6 +73,8 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
       : []),
   ]
   const main = pick ?? ban
+  const history = ok(useHistory(team, { window }).data)
+  const { picked, last } = mapTrend(history?.matches ?? [], main?.map ?? '')
   const none = noPattern(Math.max(0, ...veto.maps.map((m) => m.bans.total)))
   return [
     <Hero
@@ -79,8 +90,22 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
             pick ? 'Picked' : 'Banned first',
             pick ? pick.picks : main.first_bans,
             'series',
-          ).map((s) => ({ ...s, word: pick ? 'picks' : 'bans' })),
-          ...stat('Won on it', recordOn(own, main.map)),
+          ).map((s) => ({
+            ...s,
+            word: pick ? 'picks' : 'bans',
+            ...(pick &&
+              picked.length > 0 && {
+                trend: <TrendLine points={picked} />,
+                tip: trendCard('Picked', pick.picks, 'series', picked),
+              }),
+          })),
+          ...stat('Won on it', recordOn(own, main.map)).map((s) => ({
+            ...s,
+            trend: <LastResults last={last} />,
+            ...(last.length > 0 && {
+              tip: lastCard('Won on it', recordOn(own, main.map)!, last, 'maps'),
+            }),
+          })),
           ...stat('Rounds won', own?.maps.find((m) => m.map === main.map)?.rounds, 'rounds'),
         ]
       }

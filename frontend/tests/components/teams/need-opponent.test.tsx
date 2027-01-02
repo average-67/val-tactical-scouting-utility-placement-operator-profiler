@@ -78,13 +78,11 @@ describe('NeedOpponent', () => {
     expect(state.from).toBe('/teams/$team/report')
   })
 
-  it('preselects Cloud9 as your team when none is remembered', () => {
+  it('preselects nobody when no team is remembered', () => {
     state.status = 200
     state.mine = undefined
     render(<NeedOpponent />)
-    expect(state.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ search: { vs: 'cloud9' } }),
-    )
+    expect(state.navigate).not.toHaveBeenCalled()
   })
 
   it('preselects nothing and leaves Cloud9 out when scouting Cloud9', () => {

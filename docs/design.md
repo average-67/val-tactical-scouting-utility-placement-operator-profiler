@@ -173,7 +173,9 @@ One look per job, the same in both apps. The files are the same in the two repos
 | A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100% |
 | Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right; a row with a colour of its own (`fill`) has it over `chart-5` |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
-| The one share a card is about | `Ring` | 44 ticks, the percent in the middle and the league's under it |
+| The one share a card is about | `Squares` | ten squares, one for every 10%; the last one fills in part, so 8% and 16% look different; the percent and the league's over them |
+| A few shares side by side, up to seven | `ShareColumns` | upright bars with the percent over each, the counts under the name |
+| How a main number moved | `TrendLine`, `LastResults` | beside the number in the first tile: a line, event by event, or a bar for each of the last ten results, tall for a win |
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
 | A gap to the league that is not a share, or a share in one list with such gaps | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
 | A gap over steps in order | `GapChart` | a zero line for the league, a solid dot for the team and a bar from the line to it; `plain` without a league, `dense` in a narrow place |
@@ -243,7 +245,13 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark`): a thin ring wi
 
 ## Decoration
 
-No gradients as decoration, no glass or blur, no neon glow, no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
+No gradients as decoration, no glass or blur, no glow but one (see below), no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
+
+One glow for each tile that answers: its main number (`stands-out`) and its main button (`glows`). Nothing else glows, so the eye goes there first.
+
+No team is chosen for the reader. The first page says what the app does and shows three steps, and Start asks for the opponent until there is one.
+
+The colour-blind setting changes every colour with a meaning to blue against orange: the accent, wins and losses, sides, charts and glyphs.
 
 ## Words in the app
 

@@ -18,7 +18,7 @@ import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { Block, Note, SubHead } from '@/components/shared/layout/block'
 import { MapImage } from '@/components/shared/pictures/map-image'
 import { AgentName, MapName, PlayerName } from '@/components/shared/layout/names'
-import { Ring } from '@/components/shared/charts/ring'
+import { Squares } from '@/components/shared/charts/squares'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { useLinks } from '@/hooks/address/use-links'
@@ -176,8 +176,8 @@ function Calls({ r, team, opponent }: CallsProps) {
               rings={
                 named.length > 0 && (
                   <>
-                    <Ring share={r.hit} label="First name" unit={UNIT} />
-                    <Ring
+                    <Squares share={r.hit} label="First name" unit={UNIT} />
+                    <Squares
                       share={{
                         count: named.filter((s) => s.shown.some((m) => s.played.includes(m)))
                           .length,
@@ -233,7 +233,7 @@ function Calls({ r, team, opponent }: CallsProps) {
             <Called
               rings={
                 agents.length > 0 && (
-                  <Ring
+                  <Squares
                     share={{ count: agents.filter((a) => a.hit).length, total: agents.length }}
                     label="Agents"
                     unit="agents"

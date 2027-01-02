@@ -24,6 +24,7 @@ export type HeroStat = {
   league?: string
   leagueCount?: string
   few?: boolean
+  trend?: ReactNode
   test?: ReactNode
   tip?: TipData
 }
@@ -135,7 +136,7 @@ export const Hero = ({
         )}
         {stats.length > 0 && (
           <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-[auto_auto]">
-            {stats.map((s) => {
+            {stats.map((s, i) => {
               const about = statTip(s.label, s)
               return (
                 <div
@@ -147,9 +148,10 @@ export const Hero = ({
                   <dt className="text-label font-medium">{s.label}</dt>
                   <dd>
                     <span className="flex flex-wrap items-baseline gap-x-1.5">
-                      <TileNumber few={s.few} test={s.test}>
+                      <TileNumber few={s.few} test={s.test} look={lookOf(s.label, s, i === 0)}>
                         {s.value}
                       </TileNumber>
+                      {s.trend}
                       {s.word && <span className="xn">{s.word}</span>}
                       {isBeside(s.league) && (
                         <span className="text-label text-muted-foreground">
@@ -179,7 +181,10 @@ export const Hero = ({
               <Link
                 key={a.label}
                 {...a.to}
-                className={buttonVariants({ variant: i ? 'outline' : 'default', size: 'touch' })}
+                className={cn(
+                  buttonVariants({ variant: i ? 'outline' : 'default', size: 'touch' }),
+                  i === 0 && 'glows',
+                )}
               >
                 {a.label}
               </Link>
@@ -207,13 +212,33 @@ export const Hero = ({
   </Block>
 )
 
-type TileNumberProps = { few?: boolean; test?: ReactNode; children: ReactNode }
+const EVEN = 50
+const WON = /\bwon\b/i
 
-const TileNumber = ({ few, test, children }: TileNumberProps) => (
+type Rated = { value: ReactNode; few?: boolean; league?: ReactNode }
+
+function wonLook({ value, league }: Rated) {
+  const own = parseFloat(String(value))
+  const line = typeof league === 'string' ? /^league (\d+)%/.exec(league)?.[1] : undefined
+  const even = Number(line ?? EVEN)
+  if (own === even) return undefined
+  return own > even ? 'text-positive' : 'text-negative'
+}
+
+function lookOf(what: string | undefined, rated: Rated, main?: boolean) {
+  if (rated.few) return 'text-muted-foreground'
+  if (WON.test(what ?? '')) return wonLook(rated)
+  return main ? 'stands-out' : undefined
+}
+
+type TileNumberProps = { few?: boolean; test?: ReactNode; look?: string; children: ReactNode }
+
+const TileNumber = ({ few, test, look, children }: TileNumberProps) => (
   <span
     className={cn(
       'flex min-h-7 items-end gap-2 font-label font-bold tabular-nums',
       few ? 'text-kpi-sm' : 'text-kpi',
+      look,
     )}
   >
     <span>{children}</span>
@@ -247,7 +272,9 @@ export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
   const { counted, said } = tileTip(call, count)
   const numbers = (
     <>
-      <TileNumber few={call.few}>{call.value}</TileNumber>
+      <TileNumber few={call.few} look={lookOf(call.word, call)}>
+        {call.value}
+      </TileNumber>
       {call.word && <span className="xn">{call.word}</span>}
       {beside && (
         <span className="text-label text-muted-foreground">{withLeague(call.league)}</span>

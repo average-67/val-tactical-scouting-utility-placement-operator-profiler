@@ -8,7 +8,7 @@ import { Share, withCounts } from '@/components/shared/charts/share'
 import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { AgentName, PlayerName } from '@/components/shared/layout/names'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
-import { Ring } from '@/components/shared/charts/ring'
+import { Squares } from '@/components/shared/charts/squares'
 import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
@@ -261,16 +261,15 @@ export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
       few="rounds"
     >
       <div className="fill flex flex-col gap-5">
-        <div className="grid h-auto! grow grid-cols-2 content-stretch! place-items-center gap-4">
+        <div className="grid h-auto! grid-cols-2 gap-4">
           {[Side.attacker, Side.defender].map((s) => (
-            <Ring
-              big
+            <Squares
               key={s}
               label={SIDE_LABEL[s]}
               share={o.hold[s]}
               league={o.league_hold[s]}
               unit="rounds"
-              look={s === Side.attacker ? 'fill-side-1' : 'fill-side-2'}
+              look={s === Side.attacker ? 'bg-side-1' : 'bg-side-2'}
               on={pickable && side === s}
               onPick={pickable ? () => onSide(side === s ? MapSide.both : s) : undefined}
             />
